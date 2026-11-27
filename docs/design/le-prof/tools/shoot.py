@@ -52,34 +52,48 @@ SHOTS = [
     ('43-arabe-suite-mal-entendue', {'lang': 'ar', 'gender': 'female'}, "await PROF.go('cont-unsure')", 3600),
 ]
 
+def shoot_one(p, url, name, settings, script, after, errors):
+    browser = p.chromium.launch()
+    try:
+        page = browser.new_page(viewport={'width': 1180, 'height': 940}, device_scale_factor=2)
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+        page.goto(url); page.wait_for_timeout(1100)
+        if name == '00-planche':
+            page.evaluate("PROF.go('recite').then(()=>PROF.seek(30300))"); page.wait_for_timeout(900)
+            page.screenshot(path=str(OUT / '00-planche.png'), timeout=120000)
+            return
+        for k, v in settings.items():
+            page.evaluate(f"PROF.set('{k}', '{v}')")
+        page.evaluate(f"(async () => {{ {script} }})()")
+        page.wait_for_timeout(after)
+        page.locator('#phone').screenshot(path=str(OUT / f'{name}.png'), timeout=120000)
+    finally:
+        browser.close()
+
+
 def main():
     only = sys.argv[1:]
     OUT.mkdir(exist_ok=True)
+    url = (ROOT / 'index.html').as_uri()
+    errors = []
+    todo = [('00-planche', {}, '', 0)] + SHOTS
     with sync_playwright() as p:
-        browser = p.chromium.launch()
-        page = browser.new_page(viewport={'width': 1180, 'height': 940}, device_scale_factor=2)
-        errors = []
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
-        url = (ROOT / 'index.html').as_uri()
-        if not only or any('planche' in o for o in only):
-            page.goto(url); page.wait_for_timeout(1500)
-            page.evaluate("PROF.go('recite').then(()=>PROF.seek(30300))"); page.wait_for_timeout(800)
-            page.screenshot(path=str(OUT / '00-planche.png'))
-        for name, settings, script, after in SHOTS:
+        for name, settings, script, after in todo:
             if only and not any(o in name for o in only):
                 continue
-            page.goto(url); page.wait_for_timeout(1100)
-            for k, v in settings.items():
-                page.evaluate(f"PROF.set('{k}', '{v}')")
-            page.evaluate(f"(async () => {{ {script} }})()")
-            page.wait_for_timeout(after)
-            page.locator('#phone').screenshot(path=str(OUT / f'{name}.png'))
-            print('shot', name)
-        browser.close()
-        if errors:
-            print('PAGE ERRORS:', *errors, sep='\n  ')
-            sys.exit(1)
+            # A fresh browser per image, one retry: the machine is short on memory.
+            for attempt in (1, 2):
+                try:
+                    shoot_one(p, url, name, settings, script, after, errors)
+                    print('shot', name)
+                    break
+                except Exception as error:  # noqa: BLE001
+                    print(f'  {name}: essai {attempt} interrompu ({str(error).splitlines()[0]})')
+    if errors:
+        print('PAGE ERRORS:', *errors, sep='\n  ')
+        sys.exit(1)
+
 
 if __name__ == '__main__':
     main()

@@ -139,3 +139,16 @@ npx jest --testMatch '<rootDir>/docs/design/le-prof/tools/build-data.ts'   # js/
 python3 docs/design/le-prof/tools/shoot.py                                 # toutes les images
 python3 docs/design/le-prof/tools/shoot.py memoire fin                     # celles dont le nom contient ces mots
 ```
+
+## Centrage optique (mesuré, 27 novembre 2026)
+
+Chaque libellé (cartouche, boutons, puces, cartes, pastilles, étoiles, anneau, mots à revoir, fond
+rose du mot rouge) est centré sur **l'encre de ses glyphes**, pas sur sa boîte de ligne : estimation
+par les mesures des glyphes (`centerInk` dans `js/prof.js`), puis correction mesurée sur les pixels
+rendus (`js/optical.js`, écrit par `python3 tools/measure.py --calibrate`). `python3 tools/measure.py`
+vérifie : 55 libellés sur 13 écrans, écart haut/bas de 1 px au plus à 2x, aucun chevauchement.
+
+Le cartouche passe à 70 points (filet intérieur de 50) avec le nom en 26 points : en Amiri Quran,
+« سُورَةُ ٱلْفَاتِحَةِ » avec ses signes mesure environ 1,6 em de haut, il ne pouvait pas tenir dans
+le filet de 32 points de l'ancien cadre. Dans l'appli, le même centrage demandera une mesure de la
+police sur l'iPhone : React Native ne donne pas la boîte des glyphes.

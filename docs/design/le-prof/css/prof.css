@@ -566,7 +566,7 @@ svg {
 /* the cartouche of the surah (the reader's frame: two gold rules) */
 .cart {
   position: relative;
-  height: 56px;
+  height: 70px;
   display: grid;
   place-items: center;
   margin: 0 -2px;
@@ -582,10 +582,9 @@ svg {
   stroke: var(--gold-line);
 }
 .cart span {
-  font: 31px/1 var(--quran);
+  font: 26px/1 var(--quran);
   color: var(--gold);
   position: relative;
-  top: -2px;
 }
 .cart-sub {
   text-align: center;
@@ -1673,17 +1672,20 @@ svg {
 .e-ring .pct {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
+  display: grid;
+  place-items: center;
   font: 600 25px/1 var(--serif);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
+.e-ring .pctin {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  line-height: 1;
+}
 .e-ring .pct small {
   font-size: 14px;
-  margin-top: 5px;
 }
 .e-ttl {
   font: 600 22px/1.15 var(--serif);
@@ -1709,9 +1711,9 @@ svg {
   border-top: 1px solid var(--hair);
 }
 .rv .rw {
-  font: 26px/1 var(--quran);
+  font: 24px/1 var(--quran);
   min-width: 92px;
-  height: 46px;
+  height: 54px;
   padding: 0 10px;
   border-radius: 14px;
   display: grid;
@@ -1882,4 +1884,46 @@ svg {
   .anim-ink {
     animation: fadeIn 0.18s ease both;
   }
+}
+
+/* optical centring: the label is moved onto the middle of its ink (js: centerInk) */
+.oc {
+  display: inline-block;
+}
+.stp .node b.oc {
+  display: block;
+}
+
+/* « Quel mot manque ? » : the answers sit under the verse, the group in the middle of the free space */
+.ex.gap .col {
+  padding-bottom: 72px;
+}
+.answers {
+  position: relative;
+  margin-top: 34px;
+}
+.answers .choices {
+  position: static;
+}
+.answers .ok-mark {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%) scale(0.9);
+}
+.answers .ok-mark.on {
+  transform: translate(-50%, -50%) scale(1);
+}
+.oc-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* The cartouche keeps its height in every layout; the read screen scrolls like the reader. */
+.cart,
+.cart-sub {
+  flex: none;
+}
+.ex.read .col {
+  display: block;
+  overflow-y: auto;
 }

@@ -5,3 +5,4 @@ assets/data
 package-lock.json
 src/features/garden/garden-images.generated.ts
 docs/design/le-prof/js/data.js
+docs/design/le-prof/js/optical.js

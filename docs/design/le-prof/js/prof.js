@@ -216,11 +216,85 @@
     miniStar: '<svg viewBox="-12 -12 24 24"><path d="' + starPath(0, 0, 10) + '"/></svg>',
   };
   const cartouche = (name) =>
-    `<div class="cart"><svg viewBox="0 0 340 56" preserveAspectRatio="none"><rect x="1" y="7" width="338" height="42" rx="21" stroke-width="1"/><rect x="6" y="12" width="328" height="32" rx="16" stroke-width=".6" opacity=".7"/></svg><span lang="ar">سُورَةُ ${name}</span></div>`;
+    `<div class="cart"><svg viewBox="0 0 340 70" preserveAspectRatio="none"><rect x="1" y="5" width="338" height="60" rx="30" stroke-width="1"/><rect x="6" y="10" width="328" height="50" rx="25" stroke-width=".6" opacity=".7"/></svg><span class="oc" lang="ar">سُورَةُ ${name}</span></div>`;
   const FATIHA_AR = 'ٱلْفَاتِحَةِ'; // the reader's cartouche title (a heading, not Quran text)
   const W = D.words; // words per verse, Uthmani, from assets/data
   const verseText = (v) => W[v - 1].join(' ');
   const marker = (v) => `<span class="vn">۝${arNum(v)}</span>`;
+
+  // ------------------------------------------------------------------ optical centring
+  // A label is centred on its INK, not on its line box: Amiri Quran's line box is far taller than its
+  // glyphs, and a Latin line box keeps room for descenders. The ink is measured with the canvas
+  // (actualBoundingBox: the shaped glyphs, marks included) against the font box that CSS uses
+  // (fontBoundingBox), for the very font, size and line-height of the label.
+  // Residuals measured on the rendered pixels (tools/measure.py --calibrate), added to the estimate.
+  const OPTICAL = window.PROF_OPTICAL || {};
+  const metrics = document.createElement('canvas').getContext('2d');
+  /**
+   * The ink of an element's text, in px from the top of its box: the baseline is read from the page
+   * itself (a zero-size probe on the line), the glyph extents from the canvas (the shaped glyphs,
+   * marks included). A `.dots` row counts as ink by its own box.
+   */
+  function inkOf(el, text = el.textContent) {
+    const box = el.getBoundingClientRect();
+    if (el.classList.contains('dots')) return { top: 0, bottom: box.height, L: box.height };
+    const cs = getComputedStyle(el);
+    metrics.font = `${cs.fontWeight} ${parseFloat(cs.fontSize)}px ${cs.fontFamily}`;
+    metrics.direction = cs.direction === 'rtl' ? 'rtl' : 'ltr';
+    const m = metrics.measureText(text);
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    el.appendChild(probe);
+    const baseline = probe.getBoundingClientRect().top - box.top;
+    probe.remove();
+    return {
+      top: baseline - m.actualBoundingBoxAscent,
+      bottom: baseline + m.actualBoundingBoxDescent,
+      L: box.height,
+    };
+  }
+  /** Ink of a block of lines (`.oc-block`): from the top of its first line's ink to the bottom of its last. */
+  function blockInkOf(el) {
+    const box = el.getBoundingClientRect();
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const line of el.children) {
+      const dots = line.querySelector('.dots');
+      if (dots) {
+        const d = dots.getBoundingClientRect();
+        top = Math.min(top, d.top - box.top);
+        bottom = Math.max(bottom, d.bottom - box.top);
+        continue;
+      }
+      const r = line.getBoundingClientRect();
+      const k = inkOf(line, line.dataset.ocText || line.textContent);
+      top = Math.min(top, r.top - box.top + k.top);
+      bottom = Math.max(bottom, r.top - box.top + k.bottom);
+    }
+    return { top, bottom, L: box.height };
+  }
+  /** Wraps the bare text of labels in `.oc`, then moves every `.oc` so that its ink sits in the middle of its box. */
+  function centerInk(root) {
+    root.querySelectorAll('.btn, .chip, .vcard, .rv .rw').forEach((box) => {
+      for (const node of [...box.childNodes]) {
+        if (node.nodeType !== 3 || !node.textContent.trim()) continue;
+        const span = document.createElement('span');
+        span.className = 'oc';
+        span.textContent = node.textContent.trim();
+        box.replaceChild(span, node);
+      }
+    });
+    root.querySelectorAll('.oc, .oc-block').forEach((el) => {
+      el.style.transform = '';
+      const isBlock = el.classList.contains('oc-block');
+      const text = el.dataset.ocText || el.textContent;
+      const k = isBlock ? blockInkOf(el) : inkOf(el, text);
+      const key = `${isBlock ? 'b' : 't'}|${parseFloat(getComputedStyle(el).fontSize)}|${text.trim()}`;
+      el.dataset.ocKey = key;
+      const shift = k.L / 2 - (k.top + k.bottom) / 2 + (OPTICAL[key] || 0);
+      el.style.transform = `translateY(${shift.toFixed(2)}px)`;
+    });
+  }
 
   // ------------------------------------------------------------------ annotations
   function annotate(text, x, y, icon = 'haptic', ms = 1700) {
@@ -264,6 +338,7 @@
     }
     el.className = `screen ${name} ${cls || ''} ${el === screens[current] ? '' : 'off-next gone'}`;
     el.innerHTML = html;
+    centerInk(el);
     return el;
   }
   function show(name, dir) {
@@ -286,7 +361,7 @@
     current = name;
   }
   function chrome(left, title, sub, right = '<span class="spacer"></span>') {
-    return `<div class="top"><button class="round glass" data-act="${left}" aria-label="${t(left === 'close' ? 'close' : 'back')}">${I[left]}</button><div class="tpill glass"><span class="t1">${title}</span>${sub ? `<span class="t2">${sub}</span>` : ''}</div>${right}</div>`;
+    return `<div class="top"><button class="round glass" data-act="${left}" aria-label="${t(left === 'close' ? 'close' : 'back')}">${I[left]}</button><div class="tpill glass"><span class="oc-block"><span class="t1">${title}</span>${sub ? `<span class="t2">${sub}</span>` : ''}</span></div>${right}</div>`;
   }
   const dotsHtml = (n, total) =>
     `<span class="dots" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'done' : i === n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -310,7 +385,7 @@
         <header class="pick-head"><svg class="wm" viewBox="-50 -50 100 100" aria-hidden="true"><path d="${starPath(0, 0, 46)}"/><path d="${insidePath(0, 0, 46)}"/><path d="${starPath(0, 0, 46 * INNER)}"/></svg>
           <h1 class="h-large">${t('pickTitle')}</h1><p class="lead">${t('pickLead')}</p></header>
         <button class="resume glass thick" data-act="open-path">
-          <div class="r-top"><span class="r-ar" aria-hidden="true">${I.star(22)}<span lang="ar">${fatiha.nameArabic}</span></span><div><div class="r-name">${surahName(1)}</div><div class="r-step">${t('resumeStep', { n: num(4), step: t('s4') })}</div></div></div>
+          <div class="r-top"><span class="r-ar" aria-hidden="true">${I.star(22)}<span class="oc" lang="ar">${fatiha.nameArabic}</span></span><div><div class="r-name">${surahName(1)}</div><div class="r-step">${t('resumeStep', { n: num(4), step: t('s4') })}</div></div></div>
           <div class="mini-path" aria-hidden="true">${mini}</div>
           <span class="btn primary">${t('continue')}</span>
         </button>
@@ -328,7 +403,7 @@
           i === 4
             ? `<div class="card glass thick"><p class="peek" lang="ar">${verseText(4)} ${marker(4)}<br><span class="slot"></span></p><button class="btn primary" data-act="open-which">${t('continue')}</button></div>`
             : '';
-        return `<div class="stp ${cls}"><span class="node">${I.star()}<b>${num(i)}</b></span><div class="body"><div class="ttl">${t('s' + i)}</div><div class="dsc">${t('s' + i + 'd')}</div>${i < 4 ? `<span class="tag">${I.check}${t('done')}</span>` : ''}${card}</div></div>`;
+        return `<div class="stp ${cls}"><span class="node">${I.star()}<b class="oc">${num(i)}</b></span><div class="body"><div class="ttl">${t('s' + i)}</div><div class="dsc">${t('s' + i + 'd')}</div>${i < 4 ? `<span class="tag">${I.check}${t('done')}</span>` : ''}${card}</div></div>`;
       })
       .join('');
     mount(
@@ -362,9 +437,9 @@
         : '<p class="ctx"></p>';
     mount(
       'gap',
-      `${chrome('close', t('s2'), dotsHtml(gapAt, D.gaps.length))}<div class="col"><p class="prompt">${t('gapPrompt')}</p><div class="mid">${ctx}<p class="verse-big" lang="ar">${words} ${marker(ex.verse)}</p></div></div>
-      <div class="choices" id="choices">${ex.choices.map((c, i) => `<button class="chip glass thick" data-chip="${i}" lang="ar">${esc(c)}</button>`).join('')}</div>
-      <div class="ok-mark glass thick" id="okGap">${I.check}<span>${t('right')}</span></div>`,
+      `${chrome('close', t('s2'), dotsHtml(gapAt, D.gaps.length))}<div class="col"><p class="prompt">${t('gapPrompt')}</p><div class="mid">${ctx}<p class="verse-big" lang="ar">${words} ${marker(ex.verse)}</p>
+      <div class="answers"><div class="choices" id="choices">${ex.choices.map((c, i) => `<button class="chip glass thick" data-chip="${i}" lang="ar">${esc(c)}</button>`).join('')}</div>
+      <div class="ok-mark glass thick" id="okGap">${I.check}<span class="oc">${t('right')}</span></div></div></div></div>`,
       'ex',
     );
     gapMisses = 0;
@@ -448,7 +523,7 @@
       <div class="speak" id="speak"><button class="btn primary" data-act="speak">${I.mic}${t('speak')}</button><button class="btn text" data-act="cont-choose">${t('choose')}</button></div>
       <div class="cards off" id="contCards"><p class="note" id="contNote"></p>${CONT.choices.map((c, i) => `<button class="vcard glass thick" data-card="${i}" lang="ar">${c.map(esc).join(' ')}</button>`).join('')}</div>
       ${vbarHtml('contBar')}
-      <div class="ok-mark glass thick" id="okCont">${I.check}<span>${t('contRight')}</span></div>`,
+      <div class="ok-mark glass thick" id="okCont">${I.check}<span class="oc">${t('contRight')}</span></div>`,
       'ex',
     );
   }
@@ -553,7 +628,7 @@
       `${chrome('close', t('s4'), dotsHtml(3, 6))}<div class="col" style="padding-bottom:330px"><p class="prompt">${WHICH.after ? t('whichPrompt') : t('whichFirst')}</p><div class="mid">
       <p class="shown-v" lang="ar">${verseText(WHICH.after)} ${marker(WHICH.after)}</p><div class="qmark" aria-hidden="true"><svg viewBox="-8 -8 16 16"><path d="${starPath(0, 0, 7)}"/></svg></div><p class="next-v" lang="ar" id="nextV"></p></div></div>
       <div class="cards" id="whichCards">${WHICH.choices.map((v, i) => `<button class="vcard glass thick" data-which="${i}" lang="ar">${esc(verseText(v))}</button>`).join('')}</div>
-      <div class="ok-mark glass thick" id="okWhich">${I.check}<span>${t('right')}</span></div>`,
+      <div class="ok-mark glass thick" id="okWhich">${I.check}<span class="oc">${t('right')}</span></div>`,
       'ex',
     );
   }
@@ -655,7 +730,7 @@
     mount(
       'recite',
       `
-      <div class="top"><button class="round glass" data-act="close" aria-label="${t('close')}">${I.close}</button><div class="tpill glass"><span class="t1">${surahName(1)}</span><span class="t2">${t('byHeart')}</span></div><span class="spacer"></span></div>
+      <div class="top"><button class="round glass" data-act="close" aria-label="${t('close')}">${I.close}</button><div class="tpill glass"><span class="oc-block"><span class="t1">${surahName(1)}</span><span class="t2">${t('byHeart')}</span></span></div><span class="spacer"></span></div>
       <div class="counter glass" id="counter" hidden><b>0</b><small>/${num(FLAT.length)}</small></div>
       <div class="col" id="recCol" style="overflow:hidden"><div id="recMove" style="transition:transform .6s var(--ease-out)">${cartouche(FATIHA_AR)}<p class="cart-sub">${t('pathOf', { name: surahName(1) })}</p><p class="page" lang="ar" id="recPage">${page}</p></div></div>
       <div class="invite" id="invite">${t('invite')}<small>${t('inviteSub')}</small></div>
@@ -663,7 +738,7 @@
       ${vbarHtml('recBar')}
       <div class="drop" id="drop">${I.drop}</div>
       <div class="endcard glass thick" id="endCard">
-        <div class="e-head"><div class="e-ring"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pr" cx="42" cy="42" r="38" id="eRing"/></svg><span class="pct">${num(pct)}<small>${S.lang === 'ar' ? '٪' : '%'}</small></span></div>
+        <div class="e-head"><div class="e-ring"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pr" cx="42" cy="42" r="38" id="eRing"/></svg><span class="pct"><span class="oc pctin" data-oc-text="${num(pct)}"><span>${num(pct)}</span><small>${S.lang === 'ar' ? '٪' : '%'}</small></span></span></div>
           <div><div class="e-ttl">${t('endTitle', { name: surahName(1) })}</div><div class="e-sub">${t('endSub', { n: num(s.recited), total: num(s.total) })}</div></div></div>
         <div class="e-sec">${t('toReview')}</div>${review}
         <div class="water" id="water"><span class="wd">${I.drop}<i class="ring2"></i></span><span>${t('watered')}</span></div>
@@ -674,6 +749,17 @@
     pageCache = null;
   }
   let pageCache = null;
+  /** The rose fill of a red word wraps the word's own ink (marks included), with the same room above and below. */
+  const PILL_ROOM = 6;
+  const inkCache = new Map();
+  function fitPill(w, i) {
+    if (!inkCache.has(i)) inkCache.set(i, inkOf(w, FLAT[i]));
+    const k = inkCache.get(i);
+    const pill = w.querySelector('.pillbg');
+    const fix = OPTICAL[`p|${FLAT[i]}`] || 0;
+    pill.style.top = `${(k.top - PILL_ROOM - fix).toFixed(2)}px`;
+    pill.style.bottom = `${(w.offsetHeight - k.bottom - PILL_ROOM + fix).toFixed(2)}px`;
+  }
   const shown = new Set();
   function drawRecital(now) {
     const el = screens.recite;
@@ -731,6 +817,7 @@
         const k = clamp01((now - m.at) / 520);
         w.style.color = `color-mix(in srgb, var(--red-ink) ${Math.round((1 - easeOut(k)) * 100)}%, var(--ink))`;
         const pill = w.querySelector('.pillbg');
+        fitPill(w, i);
         pill.style.opacity = String(1 - easeOut(k));
         pill.style.transform = `scale(${1 + 0.06 * k})`;
         let ring = w.querySelector('.wash');
@@ -747,7 +834,10 @@
       }
       if (m.mark === 'red') {
         const k = easeOut((now - m.at) / 300);
-        w.querySelector('.pillbg').style.cssText = `opacity:${k};transform:scale(${0.9 + 0.1 * k})`;
+        const pill = w.querySelector('.pillbg');
+        fitPill(w, i);
+        pill.style.opacity = String(k);
+        pill.style.transform = `scale(${0.9 + 0.1 * k})`;
         // A small nudge, on the frame of the haptic (the owner's "impact light").
         const dt = now - m.at;
         if (!S.reduced && dt < 220)
@@ -1021,6 +1111,9 @@
 
   apply();
   document.fonts.ready.then(() => {
+    // Centring on the ink needs the real fonts: draw again once they are there.
+    inkCache.clear();
+    apply();
     show('pick');
     requestAnimationFrame(tick);
   });
