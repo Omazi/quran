@@ -45,7 +45,8 @@ regardant les rendus avant et après, et à valider par le propriétaire sur un 
   pelouse, par plaques et par traînées, jaunissent avec elle, les fleurs fanent), une floraison
   bien plus large à la dernière étape, cailloux et brins secs sur la terre nue (ceux qu'une pelouse
   recouvre partent quand elle arrive). Calculé par `tools/garden-3d/lib/cover.mjs`, dessiné par
-  instances : neuf dessins de plus au plus, aucune ombre portée.
+  instances : sept dessins de plus au plus, aucune ombre portée. Quand une pelouse pousse, ses
+  touffes sortent une à une depuis leur pied, toutes celles d'un même modèle en un seul dessin.
 - **L'eau a une profondeur** : hauts-fonds clairs le long de la rive, milieu plus sombre, reflets
   courts ; sur l'accueil, l'eau des niveaux 2 à 7 bouge aussi (houle lente, éclats).
 - **La tranche du sol** : une coupe de terre (lèvre, terre sombre, terre, socle en retrait, pierres
