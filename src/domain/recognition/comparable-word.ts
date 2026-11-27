@@ -205,3 +205,22 @@ export function isSameWordHeard(heard: string, expected: string): boolean {
   );
   return isCloseEnough(similarity);
 }
+
+/**
+ * True only when a heard word is clearly another word than the expected one: fewer than half
+ * of its letters agree (`mistakeBelowSimilarity`), and it is not merely a part of the expected
+ * word. This is the only evidence on which a word may be shown as a mistake: a close word or a
+ * truncated one gets the benefit of the doubt. Anything that is not exactly one word on either
+ * side is not evidence of anything.
+ */
+export function isClearlyOtherWord(heard: string, expected: string): boolean {
+  const heardWords = normalizeArabic(heard);
+  const expectedWords = normalizeArabic(expected);
+  if (heardWords.length !== 1 || expectedWords.length !== 1) return false;
+  const heardWord = toComparableWord(heardWords[0] ?? '');
+  const expectedWord = toComparableWord(expectedWords[0] ?? '');
+  return (
+    isClearlyDifferent(wordSimilarity(heardWord, expectedWord)) &&
+    !isPartOfWord(heardWord, expectedWord)
+  );
+}
