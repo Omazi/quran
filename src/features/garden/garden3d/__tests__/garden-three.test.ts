@@ -4,7 +4,7 @@ import type { GardenStage } from '../../garden-picture';
 import { DEFAULT_ORBIT } from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import { DAYLIGHT_LOOK } from '../garden-look';
-import { readGardenModel } from '../garden-model';
+import { growingPieces, isCoverMaterial, readGardenModel, visibleInstances } from '../garden-model';
 import { buildGardenThree } from '../garden-three';
 import { parseGlb } from '../glb';
 import { shippedGardenBytes } from '../test-support/shipped-model';
@@ -158,6 +158,86 @@ describe('the element growing with the hizb in progress', () => {
     // Two pieces, trunk and leaves, each at the very place the stage draws them.
     expect(grown.length).toBe(2);
     for (const mesh of grown) expect(mesh.matrix.determinant()).toBeGreaterThan(0);
+    three.dispose();
+  });
+
+  it('a lawn grows with its grass in a handful of draws: the cover of one model is one mesh', () => {
+    // Element 3 is the first bed: its soil, its lawn, and the tufts and wild flowers on it.
+    const pieces = growingPieces(MODEL, stage(2, 2, 0));
+    const cover = pieces.filter((piece) =>
+      isCoverMaterial(MODEL.meshes[piece.mesh]?.material.name ?? ''),
+    );
+    const coverModels = new Set(cover.map((piece) => piece.mesh)).size;
+    expect(cover.length).toBeGreaterThan(20);
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(2, 2, 0));
+    three.showGrowth({ hizb: 3, growth: 0.6 });
+    const group = growingGroup(three);
+    const drawn = group?.children ?? [];
+    expect(drawn.length).toBe(pieces.length - cover.length + coverModels);
+    const instanced = drawn.filter(
+      (child): child is THREE.InstancedMesh => child instanceof THREE.InstancedMesh,
+    );
+    expect(instanced.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(cover.length);
+    // Half grown: some tufts are out, the farthest are not yet.
+    const sizeOf = (mesh: THREE.InstancedMesh, k: number) => {
+      const matrix = new THREE.Matrix4();
+      mesh.getMatrixAt(k, matrix);
+      return matrix.getMaxScaleOnAxis();
+    };
+    const sizes = instanced.flatMap((mesh) =>
+      Array.from({ length: mesh.count }, (_, k) => sizeOf(mesh, k)),
+    );
+    expect(sizes.some((size) => size > 0.01)).toBe(true);
+    three.showGrowth({ hizb: 3, growth: 0.02 });
+    const early = instanced.flatMap((mesh) =>
+      Array.from({ length: mesh.count }, (_, k) => sizeOf(mesh, k)),
+    );
+    expect(early.filter((size) => size < 0.001).length).toBeGreaterThan(cover.length / 2);
+    three.dispose();
+  });
+
+  it('at the end every tuft is exactly where the next stage draws it', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(2, 2, 0));
+    three.showGrowth({ hizb: 3, growth: 1 });
+    const instanced = (growingGroup(three)?.children ?? []).filter(
+      (child): child is THREE.InstancedMesh => child instanceof THREE.InstancedMesh,
+    );
+    // Where each is drawn, and how large: x, z, its largest scale.
+    const drawn = instanced.flatMap((mesh) =>
+      Array.from({ length: mesh.count }, (_, k) => {
+        const matrix = new THREE.Matrix4();
+        mesh.getMatrixAt(k, matrix);
+        const at = new THREE.Vector3().setFromMatrixPosition(matrix);
+        return [at.x, at.z, matrix.getMaxScaleOnAxis()];
+      }),
+    );
+    const expected = MODEL.meshes.flatMap((mesh) => {
+      const instances = mesh.instances;
+      if (instances === null || !isCoverMaterial(mesh.material.name)) return [];
+      const before = new Set(visibleInstances(instances.items, stage(2, 2, 0)));
+      return visibleInstances(instances.items, stage(3, 2, 0))
+        .filter((k) => !before.has(k))
+        .map((k) => [
+          instances.translation[k * 3] ?? NaN,
+          instances.translation[k * 3 + 2] ?? NaN,
+          Math.max(
+            instances.scale[k * 3] ?? 0,
+            instances.scale[k * 3 + 1] ?? 0,
+            instances.scale[k * 3 + 2] ?? 0,
+          ),
+        ]);
+    });
+    const sorted = (rows: number[][]) =>
+      [...rows].sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0));
+    expect(expected.length).toBeGreaterThan(20);
+    expect(drawn).toHaveLength(expected.length);
+    sorted(drawn).forEach((row, k) => {
+      row.forEach((value, axis) =>
+        expect(value).toBeCloseTo(sorted(expected)[k]?.[axis] ?? NaN, 4),
+      );
+    });
     three.dispose();
   });
 
