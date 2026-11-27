@@ -175,6 +175,8 @@ function loadModel(path, cfg = {}) {
           : src;
         if (isFbx && !ov && src.color) base.color = src.color.clone();
         const m = matte(base, ov);
+        // A model painted in one texture (Higgsfield trial): baked at the size its pack asks for.
+        if (cfg.textureSize && m.map) m.map.userData.bakeSize = cfg.textureSize;
         if (ov && ov.map)
           jobs.push(
             loadTexture(ov.map).then((t) => {
@@ -1428,7 +1430,10 @@ async function bake(layout, pack, sourcePrefix) {
             m.material.texture && textureId(m.material.texture) === id && m.material.alphaTest > 0,
         );
         // A palette texture (Kenney's colormap) is small already: kept at its size.
-        size = Math.min(image.width, cutout ? TEXTURE_SIZE.cutout : TEXTURE_SIZE.plain);
+        size = Math.min(
+          image.width,
+          texture.userData?.bakeSize ?? (cutout ? TEXTURE_SIZE.cutout : TEXTURE_SIZE.plain),
+        );
       }
       textures.push({ name, size, pixels: pixelsOf(image, size, flipY) });
       textureIndex.set(id, textures.length - 1);

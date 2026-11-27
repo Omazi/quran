@@ -106,4 +106,5 @@ with Higgsfield's image_to_3d (Meshy).
   other users may receive similar Outputs (no uniqueness); section 13.2 leaves rights clearance
   of any Output to the user.
 
-  State on 27 November 2026: no generated model is in the repository yet (see the trial report).
+  State on 27 November 2026: the four models were generated (concepts gpt_image_2_6, 3D image_to_3d),
+  previewed only (tools/garden-3d/trial-hf); the GLBs are not in the repository and nothing shipped changed.
