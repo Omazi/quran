@@ -24,6 +24,42 @@ clairière (6), jardin de nuit (7). Le niveau 1 (cour à fontaine) ne change pas
   s'effacent), reprise, fondu des bords et zoom, images de repli (sec par étape et par
   feuillage, eau en calque, éléments découpés pour la pousse).
 
+## Le rendu : la lumière, l'air, le sol (27 novembre 2026)
+
+Demande du propriétaire : des jardins « dignes de 2027 ». Les modèles restent ceux de D22 (CC0) ;
+ce qui change est tout ce qui les entoure. Aucun skill du registre ne traite de la lumière d'une
+scène 3D : ces choix sont des **jugements** (règle 2 de `docs/design/SKILLS.md`), faits en
+regardant les rendus avant et après, et à valider par le propriétaire sur un iPhone.
+
+- **Un « look » par jardin** (`garden3d/garden-look.ts`, écrit dans le fichier du jardin par
+  l'outil) : le soleil plus fort et la lumière du ciel plus faible et plus froide (les ombres se
+  lisent et prennent la couleur du ciel), un liseré de lumière sur ce qui se détourne de l'œil, une
+  brume qui éloigne le fond du jardin, un étalonnage (contraste, saturation, teinte des ombres et
+  des lumières). Chaque style a son air : or du désert, matin clair du verger, air froid de la
+  montagne, rose du printemps, brume du sous-bois, bleu de la nuit. Le niveau 1 a le look du jour.
+  Sur l'accueil, la lumière de l'heure reste celle de la maquette validée : le look la façonne le
+  jour et la laisse telle quelle la nuit ; la brume prend la couleur de l'horizon.
+- **La sécheresse a son humeur** : l'air se charge de poussière chaude et les couleurs passent vers
+  l'ambre, avec l'état du feuillage. Triste, et beau quand même.
+- **Le sol vit** : touffes d'herbe et fleurs sauvages sur chaque pelouse (elles arrivent avec la
+  pelouse, par plaques et par traînées, jaunissent avec elle, les fleurs fanent), une floraison
+  bien plus large à la dernière étape, cailloux et brins secs sur la terre nue (ceux qu'une pelouse
+  recouvre partent quand elle arrive). Calculé par `tools/garden-3d/lib/cover.mjs`, dessiné par
+  instances : neuf dessins de plus au plus, aucune ombre portée.
+- **L'eau a une profondeur** : hauts-fonds clairs le long de la rive, milieu plus sombre, reflets
+  courts ; sur l'accueil, l'eau des niveaux 2 à 7 bouge aussi (houle lente, éclats).
+- **La tranche du sol** : une coupe de terre (lèvre, terre sombre, terre, socle en retrait, pierres
+  prises dedans), aux lignes qui ondulent, à la place d'une boîte unie. Même hauteur, même cadre.
+- **Les compositions** : arbres plus généreux partout (limités par le haut du cadre) ; la pinède a
+  des pins bien plus hauts, un sous-bois (fougères, buissons, rochers, avec les étapes des fleurs)
+  et des rochers présents dès la terre nue ; les lanternes de nuit jettent une lumière douce.
+
+Ce qui ne change pas : les 60 étapes et leurs identifiants, la pousse, la sécheresse, la reprise,
+la caméra, le cadre, le format des paquets. La couverture du sol pousse avec sa pelouse comme une
+chose construite (chaque touffe depuis son pied) : une pelouse reste une pelouse qu'on pose.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (D24). Le coût en plus est estimé, pas mesuré.
+
 ## Outils
 
 `tools/garden-3d/levels/make_levels.py` (les six aménagements) → `bake.py --level N` (le GLB) →

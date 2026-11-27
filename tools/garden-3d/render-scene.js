@@ -8,6 +8,7 @@ import { readGardenModel } from '/app/features/garden/garden3d/garden-model.js';
 import { createGardenRenderer } from '/app/features/garden/garden3d/garden-renderer.js';
 import { buildGardenThree } from '/app/features/garden/garden3d/garden-three.js';
 import { parseGlb } from '/app/features/garden/garden3d/glb.js';
+import { skyStateAt } from '/app/features/garden/sky/sky-state.js';
 
 let current = null;
 
@@ -41,6 +42,26 @@ window.shot = (stage) => {
   renderer.shadowMap.needsUpdate = true;
   renderer.render(garden.scene, garden.camera);
   return canvas.toDataURL('image/png');
+};
+
+/**
+ * A picture of the living garden (the home screen's) at an hour of the day, `time` seconds into
+ * its life: its light of the hour, its water moving. Returns the PNG and the three colours of the
+ * sky behind it, top to bottom, which the page draws under the garden. The garden then goes back
+ * to the still one of the pictures.
+ */
+window.living = (stage, hour, time) => {
+  const { canvas, renderer, garden } = current;
+  const sky = skyStateAt(hour);
+  garden.showStage(stage);
+  garden.setLiving(true);
+  garden.setSky(sky);
+  garden.tick(time, 1 / 60);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.render(garden.scene, garden.camera);
+  const png = canvas.toDataURL('image/png');
+  garden.setLiving(false);
+  return { png, sky: [sky.top, sky.mid, sky.low] };
 };
 
 window.ready = true;

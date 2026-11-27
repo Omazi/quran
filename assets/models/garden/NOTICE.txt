@@ -44,7 +44,10 @@ Not from a pack
 The earth block, its border, the beds, the paving, the channels, the basin, the water, the
 spring pools, the waterfall's water and pool, the mottled texture of the earth and the lawn,
 and the drought tint are the picture tool's own plain geometry and shader (D35). They belong to
-the project.
+the project. So do the sides of the plot cut through the ground (layers of earth and stones), the
+deeper water down the middle of the channels, and the ground cover (tufts of grass, wild flowers,
+pebbles, dry stalks): shapes computed by tools/garden-3d (bake-scene.js, lib/cover.mjs), with no
+model, texture or code from anyone else.
 
 To do before a store release (decisions D22, D35, D40)
 -------------------------------------------------------
@@ -88,4 +91,6 @@ built them on 26 November 2026: to download again from them before a store relea
 
   Not from a pack: the plots, the ground, paths, terraces, water, waterfalls' water, the glow
   under the night garden's lanterns and the moon on its pool are the tool's plain shapes; the
-  night garden's light is the tool's. They belong to the project.
+  night garden's light is the tool's. They belong to the project. So do the cut sides of the
+  plots, the shallows and the deeper middle of the water, and the ground cover (tufts of grass,
+  wild flowers, pebbles, dry stalks), computed by the tool as in level 1.
