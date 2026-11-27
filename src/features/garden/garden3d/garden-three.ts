@@ -269,8 +269,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     // The life (living-three.ts) is in every material; `uLife` at 0 keeps the pictures' garden.
     const sway = swayOfRole(roleOfMaterial(source));
     const water = waterKindOf(source.name);
-    // Lawns and the earth of the plot: the materials whose colour the stage changes.
-    const isGround = source.tint !== null;
+    // The ground: lawns and earth (the materials whose colour the stage changes) and what the
+    // tool lays on them, paths, paving and banks (bake-scene.js names them `ground-`).
+    const isGround = source.tint !== null || (water === null && /^ground-/.test(source.name));
     material.onBeforeCompile = (shader) => {
       if (source.wilts) {
         shader.uniforms.uWilt = wilt;

@@ -805,7 +805,7 @@ function slabSidesGeometry(outline, depth, colors, seed) {
   const index = [];
   const color = new THREE.Color();
   let along = 0;
-  const rows = outline.map(([x, z, nx, nz], i) => {
+  const rows = outline.map(([x, z, nx, nz, ex = 0, ez = 0], i) => {
     if (i > 0) along += Math.hypot(x - outline[i - 1][0], z - outline[i - 1][1]);
     const first = positions.length / 3;
     layers.forEach((layer, k) => {
@@ -813,7 +813,11 @@ function slabSidesGeometry(outline, depth, colors, seed) {
       const line = Math.floor((k + 1) / 2);
       const y =
         -depth * layer.at + (layer.wander > 0 ? wander(along, line % 3) * layer.wander * 2 : 0);
-      positions.push(x + nx * layer.out, Math.max(-depth, Math.min(0, y)), z + nz * layer.out);
+      positions.push(
+        x + (nx + ex) * layer.out,
+        Math.max(-depth, Math.min(0, y)),
+        z + (nz + ez) * layer.out,
+      );
       normals.push(nx, 0.12, nz);
       color.setHex(layer.color);
       cols.push(color.r, color.g, color.b, 1);
@@ -829,6 +833,21 @@ function slabSidesGeometry(outline, depth, colors, seed) {
         b = rows[i + 1] + k;
       index.push(a, a + 1, b, b, a + 1, b + 1);
     }
+  }
+  // The top of the lip, where it stands out of the plot's edge: without it one sees through.
+  const lipOut = layers[0].out;
+  color.setHex(colors.lip);
+  const capRows = outline.map(([x, z, nx, nz, ex = 0, ez = 0]) => {
+    const first = positions.length / 3;
+    positions.push(x, 0, z, x + (nx + ex) * lipOut, 0, z + (nz + ez) * lipOut);
+    normals.push(0, 1, 0, 0, 1, 0);
+    cols.push(color.r, color.g, color.b, 1, color.r, color.g, color.b, 1);
+    return first;
+  });
+  for (let i = 0; i + 1 < capRows.length; i += 1) {
+    const a = capRows[i],
+      b = capRows[i + 1];
+    index.push(a, a + 1, b, b, a + 1, b + 1);
   }
   // Stones caught in the cut: small blocks standing a little out of the side.
   const stone = new THREE.Color();
@@ -886,23 +905,21 @@ function slabSidesGeometry(outline, depth, colors, seed) {
 
 /** The edge of a square plot of half-side `H`: points every `step` metres, each side with its normal. */
 function squareOutline(H, step = 0.6) {
-  const corners = [
-    [-H, H, 0, 1],
-    [H, H, 0, 1],
-    [H, H, 1, 0],
-    [H, -H, 1, 0],
-    [H, -H, 0, -1],
-    [-H, -H, 0, -1],
-    [-H, -H, -1, 0],
-    [-H, H, -1, 0],
+  // Each side: from, to, its normal, and the normals of the sides before and after it. At a
+  // corner a point moves with both sides, so that layers set in or out still meet there.
+  const sides = [
+    [-H, H, H, H, 0, 1, -1, 0, 1, 0],
+    [H, H, H, -H, 1, 0, 0, 1, 0, -1],
+    [H, -H, -H, -H, 0, -1, 1, 0, -1, 0],
+    [-H, -H, -H, H, -1, 0, 0, -1, 0, 1],
   ];
   const out = [];
-  for (let s = 0; s < 4; s += 1) {
-    const [ax, az, nx, nz] = corners[s * 2];
-    const [bx, bz] = corners[s * 2 + 1];
+  for (const [ax, az, bx, bz, nx, nz, px, pz, qx, qz] of sides) {
     const n = Math.round(Math.hypot(bx - ax, bz - az) / step);
-    for (let k = 0; k <= n; k += 1)
-      out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, nx, nz]);
+    for (let k = 0; k <= n; k += 1) {
+      const [ex, ez] = k === 0 ? [px, pz] : k === n ? [qx, qz] : [0, 0];
+      out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, nx, nz, ex, ez]);
+    }
   }
   return out;
 }
