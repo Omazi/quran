@@ -90,18 +90,18 @@ export function GardenPanel({
           >
             <ProgressRing
               progress={next.growth}
-              size="large"
+              size="panel"
               tone="growth"
               accessibilityLabel={tGarden(`growing.${next.element.kind}`)}
               accessibilityValue={t('growing.value', { percent: Math.round(next.growth * 100) })}
             >
-              <Icon symbol={HOME_SYMBOLS.leaf} textStyle="title3" color="actionTint" />
+              <Icon symbol={HOME_SYMBOLS.leafOutline} textStyle="callout" color="actionTint" />
             </ProgressRing>
             <View style={styles.text}>
               <AppText variant="headline">
                 {sentenceCase(tGarden(`growing.${next.element.kind}`), i18n.language)}
               </AppText>
-              <AppText variant="subhead" color="muted">
+              <AppText variant="footnote" color="muted">
                 {growingDetail()}
               </AppText>
             </View>
@@ -134,7 +134,7 @@ export function GardenPanel({
             <Icon symbol={HOME_SYMBOLS.drop} textStyle="title2" color="waterFill" />
           </View>
           <View style={styles.text}>
-            <AppText variant="subheadEmphasized" color="water">
+            <AppText variant="footnoteEmphasized" color="water">
               {t('today.title')}
             </AppText>
             <SegmentProgress
@@ -222,17 +222,21 @@ function ThirstRow({ model }: { model: HomeReadyModel }) {
 }
 
 const styles = StyleSheet.create({
-  inside: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md },
+  inside: {
+    paddingHorizontal: spacing.md,
+    paddingTop: layout.panelTopPadding,
+    paddingBottom: spacing.md,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: layout.controlGap,
     minHeight: layout.touchTarget,
-    paddingVertical: spacing.sm,
+    paddingVertical: layout.panelRowPadding,
   },
   pressed: { opacity: stateOpacity.pressed },
   text: { flex: 1, rowGap: spacing.xs },
-  dropSlot: { width: pieceSizes.ringLarge, alignItems: 'center' },
+  dropSlot: { width: pieceSizes.ringPanel, alignItems: 'center' },
   count: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.xs },
   divider: { height: layout.outlineWidth },
   actions: { marginTop: spacing.sm, gap: layout.controlGap },

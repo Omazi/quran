@@ -14,6 +14,7 @@ import {
   cameraDirection,
   edgeFadeWidth,
   frustumOf,
+  isStageAnchor,
   type FrameAnchor,
   type Orbit,
 } from './camera-rig';
@@ -493,7 +494,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     isRippling: () => life.isRippling(),
     setOrbit(orbit, aspect, anchor = 'bottom') {
       // Full screen, the garden runs past the screen's edges at rest: nothing to dissolve.
-      fade.setWidth(anchor === 'stage' ? 0 : edgeFadeWidth(orbit.zoom), aspect);
+      fade.setWidth(isStageAnchor(anchor) ? 0 : edgeFadeWidth(orbit.zoom), aspect);
       const frame = frustumOf(orbit, aspect, anchor);
       camera.left = frame.left;
       camera.right = frame.right;

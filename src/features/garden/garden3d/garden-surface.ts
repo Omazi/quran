@@ -131,8 +131,11 @@ export class GardenSurface {
    * context goes with its view, and a call into a context that is gone ends the app.
    */
   private isDisposed = false;
+  /** Where the picture's frame rests: given at first, measured again for the home garden. */
+  private frameAnchor: FrameAnchor;
 
   constructor(private readonly options: GardenSurfaceOptions) {
+    this.frameAnchor = options.anchor ?? 'bottom';
     this.frames = options.frames ?? screenFrames;
     this.onGrow = options.onGrow;
     this.onGlideChange = options.onGlideChange;
@@ -147,7 +150,7 @@ export class GardenSurface {
       onChange: () => this.draw(),
       onUse: () => this.onUse(),
       isMotionReduced: () => this.motionReduced,
-      anchor: () => options.anchor ?? 'bottom',
+      anchor: () => this.frameAnchor,
       onFingerDown: () => {
         this.interruptGlide();
         this.stopLooking();
@@ -335,7 +338,16 @@ export class GardenSurface {
   }
 
   private get anchor(): FrameAnchor {
-    return this.options.anchor ?? 'bottom';
+    return this.frameAnchor;
+  }
+
+  /**
+   * The home garden's frame for this screen (`stageFrameFor`): measured once the glass around it
+   * has its size. Drawn again at once; a glide in progress keeps going from where it is.
+   */
+  setAnchor(anchor: FrameAnchor): void {
+    this.frameAnchor = anchor;
+    this.draw();
   }
 
   /** Arrived at the plant: it grows one step, with a ripple of light, then the camera goes back. */
@@ -555,7 +567,7 @@ export class GardenSurface {
       engine.three.setOrbit(
         this.controller.orbit,
         this.size.width / this.size.height,
-        this.options.anchor,
+        this.frameAnchor,
       );
       const isDrawn = engine.drawFrame(
         engine.renderer,

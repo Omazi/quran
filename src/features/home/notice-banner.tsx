@@ -41,6 +41,6 @@ const styles = StyleSheet.create({
     columnGap: layout.controlGap,
     paddingVertical: spacing.sm,
   },
-  symbol: { width: pieceSizes.ringLarge, alignItems: 'center' },
+  symbol: { width: pieceSizes.ringPanel, alignItems: 'center' },
   text: { flex: 1, rowGap: spacing.xs },
 });

@@ -172,6 +172,30 @@ export const skyKeyframes: readonly SkyKeyframe[] = [
 ];
 
 /**
+ * The radial light of the sun and of the moon (the mockup's `.sky-sun` and `.sky-moon`
+ * gradients): `at` is the distance from the centre as a share of the half-diagonal of the light's
+ * square, `alpha` the opacity there. The moon's crescent is a disc of the sky's colour laid over
+ * its face, `shadow` (points: offset from the centre, radius) at `opacity`.
+ */
+export const skyLightShapes = {
+  sun: [
+    { at: 0, color: 'core', alpha: 1 },
+    { at: 0.055, color: 'core', alpha: 1 },
+    { at: 0.085, color: 'tint', alpha: 0.7 },
+    { at: 0.26, color: 'tint', alpha: 0.26 },
+    { at: 0.62, color: 'tint', alpha: 0 },
+  ],
+  moon: [
+    { at: 0, color: 'face', alpha: 1 },
+    { at: 0.13, color: 'face', alpha: 1 },
+    { at: 0.15, color: 'halo', alpha: 0.35 },
+    { at: 0.32, color: 'halo', alpha: 0.1 },
+    { at: 0.6, color: 'halo', alpha: 0 },
+  ],
+  moonShadow: { dx: 6, dy: -4, radius: 15, opacity: 0.92 },
+} as const;
+
+/**
  * The fixed colours of the sky's lights (the mockup's `.sky-sun`, `.sky-moon`, stars, water):
  * the white core of the sun, the moon's face, the stars' warm white, the water's own blue before
  * the sky tints it, the fireflies' gold, the light of a growth's ripple.

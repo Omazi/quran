@@ -131,6 +131,7 @@ d'Apple, qui suivent le réglage de taille de texte de la personne :
 | Subhead            | 15 / 20                      | Texte secondaire                                                      |
 | Subhead Emphasized | 15 / 20, demi-gras           | Libellé court qui ouvre une carte (maquettes ; écart 72)              |
 | Footnote           | 13 / 18                      | Notes, légendes                                                       |
+| Footnote Emphasized | 13 / 18, demi-gras          | Libellé du panneau de l'accueil, « Arrosage du jour » (maquette-wow `.lbl`) |
 
 Minimum 11 points, pas de graisse fine (`typography.md › Ensuring legibility`).
 

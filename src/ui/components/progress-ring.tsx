@@ -8,8 +8,11 @@ import { useColors } from '../use-colors';
 export interface ProgressRingProps {
   /** From 0 to 1; values outside are refused. */
   progress: number;
-  /** `large`: the ring of the day's watering. `small`: the ring of the label over the garden. */
-  size: 'large' | 'small';
+  /**
+   * `large`: the ring of the day's watering. `panel`: the ring of what grows in the home panel.
+   * `small`: the ring of the label over the garden.
+   */
+  size: 'large' | 'panel' | 'small';
   /** `water`: teal on a pale teal track. `growth`: green on a pale green track. */
   tone: 'water' | 'growth';
   /** What the ring measures, for screen readers: "Arrosage du jour". */
@@ -26,6 +29,14 @@ const TONES: Readonly<
 > = {
   water: { fill: 'waterFill', track: 'waterTrack' },
   growth: { fill: 'actionTint', track: 'actionTonal' },
+};
+
+const RING_SIZES: Readonly<
+  Record<ProgressRingProps['size'], { diameter: number; stroke: number }>
+> = {
+  large: { diameter: pieceSizes.ringLarge, stroke: pieceSizes.ringLargeStroke },
+  panel: { diameter: pieceSizes.ringPanel, stroke: pieceSizes.ringPanelStroke },
+  small: { diameter: pieceSizes.ringSmall, stroke: pieceSizes.ringSmallStroke },
 };
 
 /**
@@ -47,8 +58,7 @@ export function ProgressRing({
     throw new RangeError(`ProgressRing: progress must be between 0 and 1, got ${progress}`);
   }
   const colors = useColors();
-  const diameter = size === 'large' ? pieceSizes.ringLarge : pieceSizes.ringSmall;
-  const stroke = size === 'large' ? pieceSizes.ringLargeStroke : pieceSizes.ringSmallStroke;
+  const { diameter, stroke } = RING_SIZES[size];
   const radius = (diameter - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const centre = diameter / 2;

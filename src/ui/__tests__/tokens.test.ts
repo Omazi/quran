@@ -423,6 +423,7 @@ describe('text styles', () => {
     subhead: 'Subhead',
     subheadEmphasized: 'Subhead Emphasized',
     footnote: 'Footnote',
+    footnoteEmphasized: 'Footnote Emphasized',
   };
   const names = Object.keys(textStyles) as TextStyleName[];
 
@@ -449,6 +450,7 @@ describe('text styles', () => {
       ['subhead', '400'],
       ['subheadEmphasized', '600'],
       ['footnote', '400'],
+      ['footnoteEmphasized', '600'],
     ]);
   });
 
@@ -500,6 +502,7 @@ describe('text styles', () => {
       subhead: 'subheadline',
       subheadEmphasized: 'subheadline',
       footnote: 'footnote',
+      footnoteEmphasized: 'footnote',
     });
   });
 });

@@ -41,6 +41,8 @@ export {
   type GardenView3DProps,
 } from './garden3d/garden-view-3d';
 export { type GardenControls, type LivingGarden } from './garden3d/garden-view-3d';
+export { type StageRoom } from './garden3d/stage-frame';
+export { SkyLights, type SkyLightsProps } from './sky/sky-lights';
 export {
   chromeAppearanceOf,
   hourOfDay,

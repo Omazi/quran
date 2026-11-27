@@ -1,0 +1,101 @@
+import { baseFrame, frustumOf, DEFAULT_ORBIT, isStageAnchor } from '../camera-rig';
+import { GARDEN_3D } from '../config';
+import { stageFrameFor, stagePictureRect } from '../stage-frame';
+
+const BOX_ASPECT = 1170 / 816;
+/** Share of the box's height between its edges and the garden (the 16 px the pictures were cut with). */
+const MARGIN = 16 / 816;
+
+/** The validated mockup's phone (390 × 844 shots): header ends at 180, panel starts at 529. */
+const MOCKUP = { view: { width: 390, height: 844 }, room: { top: 180, bottom: 529 } };
+
+describe('stageFrameFor: the home garden fills the width and rests on the panel', () => {
+  it('reproduces the mockup’s frame on the mockup’s phone (1.32 times the width)', () => {
+    const frame = stageFrameFor(MOCKUP.view, MOCKUP.room);
+    expect(frame.kind).toBe('stage');
+    expect(frame.widthShare).toBeCloseTo(GARDEN_3D.stage.widthShare, 5);
+  });
+
+  it('puts the slab’s front corner just above the panel', () => {
+    const { view, room } = MOCKUP;
+    const rect = stagePictureRect(view, stageFrameFor(view, room));
+    const frontCorner = rect.top + rect.height * (1 - MARGIN);
+    expect(frontCorner).toBeCloseTo(room.bottom - GARDEN_3D.stage.gapAbovePanel, 3);
+  });
+
+  it('follows a taller phone: same width, lower, still on the panel', () => {
+    const view = { width: 402, height: 874 };
+    const room = { top: 195, bottom: 579 };
+    const frame = stageFrameFor(view, room);
+    const rect = stagePictureRect(view, frame);
+    expect(frame.widthShare).toBeCloseTo(1.32, 5);
+    expect(rect.top + rect.height * (1 - MARGIN)).toBeCloseTo(579 - GARDEN_3D.stage.gapAbovePanel, 3);
+    expect(frame.centerYShare).toBeGreaterThan(0.44);
+  });
+
+  it('shrinks on a short phone so that the garden stays under the header', () => {
+    const view = { width: 375, height: 667 };
+    const room = { top: 170, bottom: 430 };
+    const frame = stageFrameFor(view, room);
+    const rect = stagePictureRect(view, frame);
+    expect(frame.widthShare).toBeLessThan(1.32);
+    expect(rect.top + rect.height * MARGIN).toBeCloseTo(room.top, 3);
+  });
+
+  it('never goes narrower than the screen: past that the header floats over the garden', () => {
+    const frame = stageFrameFor({ width: 375, height: 667 }, { top: 300, bottom: 360 });
+    expect(frame.widthShare).toBe(GARDEN_3D.stage.minWidthShare);
+  });
+
+  it('keeps the mockup’s frame while the room is not measured yet', () => {
+    const frame = stageFrameFor({ width: 390, height: 844 }, null);
+    expect(frame.widthShare).toBe(GARDEN_3D.stage.widthShare);
+    expect(frame.centerYShare).toBe(GARDEN_3D.stage.centerYShare);
+  });
+
+  it('refuses a view without a size', () => {
+    expect(() => stageFrameFor({ width: 0, height: 844 }, MOCKUP.room)).toThrow(RangeError);
+  });
+});
+
+describe('stagePictureRect: the still picture sits where the 3D garden will be', () => {
+  it('spans the frame’s share of the width, centred, at the frame’s height', () => {
+    const rect = stagePictureRect({ width: 390, height: 844 }, {
+      kind: 'stage',
+      widthShare: 1.32,
+      centerYShare: 0.44,
+    });
+    expect(rect.width).toBeCloseTo(390 * 1.32, 5);
+    expect(rect.height).toBeCloseTo((390 * 1.32) / BOX_ASPECT, 5);
+    expect(rect.left + rect.width / 2).toBeCloseTo(195, 5);
+    expect(rect.top + rect.height / 2).toBeCloseTo(844 * 0.44, 5);
+  });
+
+  it('matches the 3D camera’s frame for the same anchor', () => {
+    const view = { width: 402, height: 874 };
+    const anchor = stageFrameFor(view, { top: 195, bottom: 579 });
+    const rect = stagePictureRect(view, anchor);
+    const frustum = frustumOf(DEFAULT_ORBIT, view.width / view.height, anchor);
+    const metresPerPoint = (frustum.right - frustum.left) / view.width;
+    // The box of the pictures, in metres, seen through the camera: the same points on screen.
+    const box = GARDEN_3D.frame;
+    expect(rect.width * metresPerPoint).toBeCloseTo(box.width, 4);
+    const boxTop = box.centerY + box.height / 2;
+    expect(rect.top).toBeCloseTo((frustum.top - boxTop) / metresPerPoint, 3);
+  });
+});
+
+describe('the stage anchors', () => {
+  it('reads the named mockup stage and a measured one alike', () => {
+    expect(isStageAnchor('stage')).toBe(true);
+    expect(isStageAnchor({ kind: 'stage', widthShare: 1.2, centerYShare: 0.5 })).toBe(true);
+    expect(isStageAnchor('center')).toBe(false);
+    expect(baseFrame(0.5, 'stage')).toEqual(
+      baseFrame(0.5, {
+        kind: 'stage',
+        widthShare: GARDEN_3D.stage.widthShare,
+        centerYShare: GARDEN_3D.stage.centerYShare,
+      }),
+    );
+  });
+});

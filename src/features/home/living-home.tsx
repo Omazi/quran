@@ -1,18 +1,20 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { LocalDate } from '@/domain/shared/local-date';
 import {
   GardenView3D,
+  SkyLights,
   gardenLifeOf,
   mixHex,
   type GardenArt,
   type GardenControls,
   type GardenSceneTint,
   type LivingGarden,
+  type StageRoom,
 } from '@/features/garden';
 import {
   AppearanceScope,
@@ -31,6 +33,9 @@ import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
 import type { NeighbourGardens } from './neighbours';
 import { useSkyChrome, type SkyChrome } from './use-sky-chrome';
+
+/** The scroll view's padding above the panel (`panelContent`). */
+const PANEL_INSET = spacing.sm;
 
 /** The art of a level garden on the home screen (from `useGardenArt` in the route). */
 export interface HomeGardenArt {
@@ -103,9 +108,27 @@ export function LivingHome({
     [away],
   );
   const onGrow = useCallback(() => playFeedback('grow'), []);
+  // The room the glass leaves the garden: under the header and the friend's news, over the panel
+  // (the garden rests on the panel, maquette-wow shot 01). Both are measured in the overlay, which
+  // covers the screen from its top: their positions are the screen's.
+  const [headerBottom, setHeaderBottom] = useState<number | null>(null);
+  const [panelTop, setPanelTop] = useState<number | null>(null);
+  const onHeaderLayout = useCallback((event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    setHeaderBottom(y + height);
+  }, []);
+  const onPanelLayout = useCallback((event: LayoutChangeEvent) => {
+    // The panel starts below the scroll view's own padding.
+    setPanelTop(event.nativeEvent.layout.y + PANEL_INSET);
+  }, []);
+  const room = useMemo<StageRoom | null>(
+    () =>
+      headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
+    [headerBottom, panelTop],
+  );
   const living = useMemo<LivingGarden>(
-    () => ({ sky, life, onGrow, onGlideChange, onControlsReady }),
-    [sky, life, onGrow, onGlideChange, onControlsReady],
+    () => ({ sky, life, onGrow, onGlideChange, onControlsReady, room }),
+    [sky, life, onGrow, onGlideChange, onControlsReady, room],
   );
   const topStyle = useAnimatedStyle(() => ({
     opacity: 1 - away.get(),
@@ -120,6 +143,7 @@ export function LivingHome({
         low={sky.low}
         bottom={mixHex(sky.low, sky.mid, 0.25)}
       />
+      <SkyLights sky={sky} testID="home-sky-lights" />
       <View style={StyleSheet.absoluteFill} testID="home-garden-layer">
         <GardenView3D
           state={model.garden}
@@ -142,7 +166,11 @@ export function LivingHome({
           onTouchStart={() => controls.current?.interrupt()}
           testID="home-overlay"
         >
-          <Animated.View style={[styles.top, topStyle]} pointerEvents="box-none">
+          <Animated.View
+            style={[styles.top, topStyle]}
+            pointerEvents="box-none"
+            onLayout={onHeaderLayout}
+          >
             <HomeHeader
               today={today}
               streakDays={model.streakDays}
@@ -164,6 +192,7 @@ export function LivingHome({
           <View style={styles.room} pointerEvents="none" />
           <ScrollView
             style={styles.panelScroll}
+            onLayout={onPanelLayout}
             contentContainerStyle={styles.panelContent}
             bounces={false}
             showsVerticalScrollIndicator={false}
@@ -190,5 +219,5 @@ const styles = StyleSheet.create({
   friends: { paddingHorizontal: layout.screenMargin },
   room: { flex: 1, minHeight: spacing.none },
   panelScroll: { flexGrow: 0, flexShrink: 1 },
-  panelContent: { paddingHorizontal: spacing.sm + spacing.xs, paddingVertical: spacing.sm },
+  panelContent: { paddingHorizontal: spacing.sm + spacing.xs, paddingVertical: PANEL_INSET },
 });
