@@ -59,6 +59,12 @@ export function swayOfRole(role: PieceRole): number {
 }
 
 /**
+ * Where the vertex shader has the vertex's place in the garden (`livingWorld`, in metres): the
+ * look adds what it needs of it right after this line (look-three.ts).
+ */
+export const LIVING_WORLD_SET = 'vLivingPosition = livingWorld.xyz;';
+
+/**
  * The sway, in world space (the mockup's `PROJECT`): the higher a vertex, the further it moves,
  * each plant on its own phase, in gusts. Replaces three.js's `project_vertex`.
  */
@@ -79,7 +85,7 @@ const SWAY_VERTEX = `
     livingWorld.x += sin(uTime * 1.25 + phase) * reach;
     livingWorld.z += cos(uTime * 1.05 + phase * 1.3) * reach * 0.8;
   }
-  vLivingPosition = livingWorld.xyz;
+  ${LIVING_WORLD_SET}
   vec4 mvPosition = viewMatrix * livingWorld;
   gl_Position = projectionMatrix * mvPosition;`;
 

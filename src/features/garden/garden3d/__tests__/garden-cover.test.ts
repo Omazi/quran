@@ -2,6 +2,7 @@ import type { GardenStage } from '../../garden-picture';
 import {
   growingPieces,
   isCoverMaterial,
+  isGroundMark,
   plantFormOf,
   roleOfMaterial,
   type GardenModel,
@@ -67,6 +68,15 @@ const garden = (meshes: ModelMesh[]): GardenModel => ({
   props: {},
   light: null,
   look: null,
+});
+
+describe('the marks on the ground (the shade at a foot, the light of a lamp)', () => {
+  it('are named by their material', () => {
+    expect(isGroundMark('shade')).toBe(true);
+    expect(isGroundMark('glow')).toBe(true);
+    expect(isGroundMark('ground-e9e0d0')).toBe(false);
+    expect(isGroundMark('lawn')).toBe(false);
+  });
 });
 
 describe('the ground cover (tools/garden-3d/lib/cover.mjs)', () => {

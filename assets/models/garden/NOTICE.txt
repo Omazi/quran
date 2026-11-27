@@ -46,8 +46,9 @@ spring pools, the waterfall's water and pool, the mottled texture of the earth a
 and the drought tint are the picture tool's own plain geometry and shader (D35). They belong to
 the project. So do the sides of the plot cut through the ground (layers of earth and stones), the
 deeper water down the middle of the channels, and the ground cover (tufts of grass, wild flowers,
-pebbles, dry stalks): shapes computed by tools/garden-3d (bake-scene.js, lib/cover.mjs), with no
-model, texture or code from anyone else.
+pebbles, dry stalks) and the soft shade at the foot of what stands on the ground: shapes computed
+by tools/garden-3d (bake-scene.js, lib/cover.mjs), with no model, texture or code from anyone else.
+The joints of the paving are drawn by the app's shader from the place of each pixel: no texture.
 
 To do before a store release (decisions D22, D35, D40)
 -------------------------------------------------------
@@ -86,11 +87,14 @@ built them on 26 November 2026: to download again from them before a store relea
   cliff_waterfallTop_stone, fence_gate, fence_simple, lily_large, lily_small, log_large,
   log_stack, mushroom_redGroup, mushroom_tanGroup, path_stone, path_stoneCircle, pot_large,
   pot_small, stump_roundDetailed, tent_detailedOpen. Pirate Kit: boat-row-small, crate,
-  structure, structure-fence-sides. Survival Kit: bedroll, structure-canvas, structure-roof.
+  rocks-sand-a, rocks-sand-b, rocks-sand-c, structure, structure-fence-sides. Survival Kit: bedroll, structure-canvas, structure-roof.
   Some are recoloured by the tool (one plain colour, or their own colours multiplied).
 
   Not from a pack: the plots, the ground, paths, terraces, water, waterfalls' water, the glow
   under the night garden's lanterns and the moon on its pool are the tool's plain shapes; the
   night garden's light is the tool's. They belong to the project. So do the cut sides of the
   plots, the shallows and the deeper middle of the water, and the ground cover (tufts of grass,
-  wild flowers, pebbles, dry stalks), computed by the tool as in level 1.
+  wild flowers, pebbles, dry stalks), computed by the tool as in level 1; and the soft shade at
+  the foot of what stands on the ground, the halo around the night garden's lanterns and the
+  moonlight under its white trees. The joints of the paving, the courses of the terrace walls and
+  the ripples of the sand are drawn by the app's shader from the place of each pixel: no texture.

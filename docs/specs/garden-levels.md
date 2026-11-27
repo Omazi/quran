@@ -55,6 +55,29 @@ regardant les rendus avant et après, et à valider par le propriétaire sur un 
   des pins bien plus hauts, un sous-bois (fougères, buissons, rochers, avec les étapes des fleurs)
   et des rochers présents dès la terre nue ; les lanternes de nuit jettent une lumière douce.
 
+Deuxième passe (27 novembre 2026, après l'accord du propriétaire sur la direction) :
+
+- **Ce qui est posé sur le sol s'y tient** : une ombre douce au pied de chaque arbre, buisson,
+  mur, lampe ou pavillon (un seul dessin de plus par jardin), et, dans la matière même, un pied
+  plus sombre qui s'éclaircit en montant : les feuillages prennent du volume, les murs un bas.
+- **Les grandes surfaces ont une matière**, dessinée par le shader depuis la place de chaque pixel,
+  sans texture, et adoucie là où elle serait plus fine qu'un pixel : joints et pierres du dallage
+  (cour du niveau 1, allées de l'oasis, pierre de la nuit), assises des murs de terrasse de la
+  montagne, rides du sable de l'oasis.
+- **Les pins et les palmiers ne se dépouillent plus** : en sécheresse leurs aiguilles et leurs
+  palmes restent et brunissent. Nus, leurs modèles étaient des poteaux noirs. Les feuillus perdent
+  toujours leurs feuilles (les étapes de la sécheresse se lisent comme avant).
+- **Oasis** : un fourré autour de l'eau (roseaux, buissons, plantes basses, avec les étapes des
+  fleurs), du grès qui affleure au pied des dunes dès la terre nue, des palmiers plus grands.
+- **Verger** : les berges de la rivière prennent leurs roseaux et leurs buissons avec les fleurs.
+- **Montagne** : des rochers dressés sur les deux flancs, présents dès la première page.
+- **Nuit** : un halo de lumière autour de chaque lanterne, une flaque de clair de lune sous chaque
+  arbre à fleurs blanches (dès qu'il est planté : le jardin a de la lumière avant ses lanternes),
+  une pierre plus sombre pour que ces lumières se voient.
+- **Pinède** : plus aucun grand arbre entre la passerelle et l'œil.
+- **Niveau 1** : plates-bandes bien plus fournies ; il reste à 80 dessins (deux sortes de touffes de
+  fleurs au lieu de trois, pour payer l'ombre au pied).
+
 Ce qui ne change pas : les 60 étapes et leurs identifiants, la pousse, la sécheresse, la reprise,
 la caméra, le cadre, le format des paquets. La couverture du sol pousse avec sa pelouse comme une
 chose construite (chaque touffe depuis son pied) : une pelouse reste une pelouse qu'on pose.

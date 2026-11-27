@@ -259,6 +259,16 @@ export function isCoverMaterial(name: string): boolean {
 }
 
 /**
+ * What the bake lays flat on the ground under a thing, named by its material: the shade at its
+ * foot, the light of a lamp. In the growth of an element each grows where it lies.
+ */
+const GROUND_MARK = /^(shade|glow)$/;
+
+export function isGroundMark(name: string): boolean {
+  return GROUND_MARK.test(name);
+}
+
+/**
  * What a mesh is in the growth of an element. The cover arrives as something built, each piece
  * from its own foot: a lawn that comes with its grass is still a lawn being laid, not a plant.
  */

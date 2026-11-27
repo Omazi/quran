@@ -44,6 +44,13 @@ const COLORS = {
 const LIVING = /^(tree\.|flowers|roses|grass|bush|lily)/;
 const isLeaf = (material) => /lea(f|ves)|flower|petal/i.test(material.name);
 const isWater = (material) => /water/i.test(material.name);
+/**
+ * Pines and palms do not shed in a drought: their needles and fronds stay and turn brown with the
+ * wilt. Bare, their models are poles; browned, they are dead trees, which is what must be seen.
+ */
+const isEvergreen = (material) => /^(PineTree|PalmTree)_Leaves/i.test(material.name);
+/** What a bare tree, or a faded flower, no longer shows. */
+const sheds = (material) => isLeaf(material) && !isEvergreen(material);
 /** render_app.py FOLIAGE: how the plants look, from full leaf to bare branches. */
 const FOLIAGE = [{}, { wilt: 0.5 }, { wilt: 0.8, leafless: 0.5 }, { wilt: 1.0, leafless: 1.0 }];
 /** render_app.py WATER: 0 dry, 1 low, 2 flowing. */
@@ -311,11 +318,11 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
       `n|${key}|${JSON.stringify(material)}|${shape.map((v) => Math.round(v * 1e4)).join(',')}`,
       () => ({ kind: 'neutral', make, material, ...flags }),
     );
-  const box = (key, w, h, d, color, x, y, z) =>
+  const box = (key, w, h, d, color, x, y, z, name) =>
     neutral(
       key,
       () => new THREE.BoxGeometry(w, h, d).translate(x, y, z),
-      { color },
+      { color, ...(name ? { name } : {}) },
       { cast: true, receive: true },
       [w, h, d, x, y, z],
     );
@@ -372,10 +379,10 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
       b = P.walk.to,
       R = H - bw;
     for (const s of [-1, 1]) {
-      box('walk-x' + s, b - a, 0.08, 2 * R, COLORS.paving, (s * (a + b)) / 2, 0.04, 0);
-      box('walk-z' + s, 2 * R, 0.08, b - a, COLORS.paving, 0, 0.04, (s * (a + b)) / 2);
+      box('walk-x' + s, b - a, 0.08, 2 * R, COLORS.paving, (s * (a + b)) / 2, 0.04, 0, 'paving');
+      box('walk-z' + s, 2 * R, 0.08, b - a, COLORS.paving, 0, 0.04, (s * (a + b)) / 2, 'paving');
     }
-    box('plaza', 2 * P.walk.plaza, 0.08, 2 * P.walk.plaza, COLORS.paving, 0, 0.041, 0);
+    box('plaza', 2 * P.walk.plaza, 0.08, 2 * P.walk.plaza, COLORS.paving, 0, 0.041, 0, 'paving');
   }
   if (has('channels')) {
     const cw = P.channel.water,
@@ -510,7 +517,7 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
       materials.forEach((material, slot) => {
         // garden.js place(): bare trees and faded flowers lose their leaf material; a dry garden
         // hides a model's own water (only on meshes with a single material, as there).
-        if (leafless && isLeaf(material)) return;
+        if (leafless && sheds(material)) return;
         if (dry && !Array.isArray(mesh.material) && isWater(material)) return;
         emit(`t|${key}|${role}|${mk}|${meshIndex}|${slot}|${living ? 1 : 0}`, () => ({
           kind: 'model',
@@ -646,6 +653,18 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
             baseYaw + THREE.MathUtils.degToRad(t.entry.yaw ?? 0),
             scale,
           );
+          const band = (axis === 'x' ? t.size.z : t.size.x) * lineScale + 0.8;
+          const [bx, by, bz] = [from.x + dir.x * c, lineY + 0.004, from.y + dir.y * c];
+          neutral(
+            `${key}-${run}-${k}-shade`,
+            () =>
+              shadeBandGeometry(L / n, band)
+                .rotateY(-Math.atan2(dir.y, dir.x))
+                .translate(bx, by, bz),
+            SHADE,
+            { cast: false, receive: false },
+            [L / n, band, bx, by, bz],
+          );
         }
       });
       return;
@@ -680,6 +699,16 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
         living,
       },
     );
+    if (!NO_SHADE.test(item.role) && item.dy === undefined) {
+      const r = shadeRadius(item.role, Math.max(t.size.x, t.size.z) * s);
+      neutral(
+        `${key}-shade`,
+        () => glowGeometry(r, 20, SHADE_RINGS).translate(item.x, y + 0.004, item.z),
+        SHADE,
+        { cast: false, receive: false },
+        [r, item.x, y, item.z],
+      );
+    }
     if (item.role === 'carpet') carpetTop = t.size.y * s;
     if (item.role === 'waterfall') {
       const W = layout.plot.waterfall;
@@ -756,6 +785,7 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
     { lawns, shapes, items: layout.items, plot: { shape: 'square', half: H, margin: bw + 0.25 } },
     coverPalette(COLORS.lawn, COLORS.earth, layout.cover?.palette),
     { seed: 1, ...(layout.cover?.scatter ?? {}) },
+    layout.cover?.flowerKinds,
   );
   placeCover(cover, { has, leafless: (opts.leafless ?? 0) >= 1, place, dry: opts.water === false });
 }
@@ -1244,7 +1274,7 @@ const linearColor = (value) => new THREE.Color(hex(value));
  * The cover's models, as the templates of the packs' models (`buildTemplate`): `kind` to its
  * variants. `palette`: the garden's grass (foot and tip), its flowers, its stones, its straw.
  */
-function coverTemplates(palette) {
+function coverTemplates(palette, flowerKinds = 3) {
   const material = (name, extra = {}) =>
     Object.assign(
       new THREE.MeshLambertMaterial({ name, vertexColors: true, side: THREE.DoubleSide }),
@@ -1283,8 +1313,10 @@ function coverTemplates(palette) {
   const colors = palette.flowers.map(linearColor);
   const hearts = palette.flowers.map((_, k) => linearColor(palette.hearts?.[k] ?? '#f6c945'));
   const of = (list, k) => list[k % list.length];
-  const flowers = [0, 1, 2].map((k) => {
-    const heads = k === 2 ? [2, 3, 2, 3] : [k, k, k + 1];
+  // (Two clumps where a garden has no draw to spare: the four colours still, two by two.)
+  const flowers = [0, 1, 2].slice(0, flowerKinds).map((k) => {
+    const heads =
+      flowerKinds < 3 ? [k * 2, k * 2 + 1, k * 2] : k === 2 ? [2, 3, 2, 3] : [k, k, k + 1];
     return template(`cover.flower#${k}`, [
       new THREE.Mesh(
         flowerGeometry(71 + k, {
@@ -1327,9 +1359,13 @@ function coverPalette(lawn, earth, own = {}) {
 }
 
 /** The places of the cover of the garden being baked, and its models: made once per bake. */
-function coverOf(input, palette, options) {
+function coverOf(input, palette, options, flowerKinds = 3) {
   if (!state.cover) {
-    state.cover = { places: scatterCover(input, options), templates: coverTemplates(palette) };
+    const variants = { flower: flowerKinds, bloom: flowerKinds };
+    state.cover = {
+      places: scatterCover(input, { ...options, variants }),
+      templates: coverTemplates(palette, flowerKinds),
+    };
   }
   return state.cover;
 }
@@ -1397,14 +1433,7 @@ function ringGeometry(r1, r2, y, h, segments = 72) {
  * The light a lamp throws on the ground: a disc bright at its middle that fades to nothing at
  * its rim (the fade is in the vertices' alpha: no texture, no hard edge).
  */
-function glowGeometry(radius, segments) {
-  const rings = [
-    [0, 1],
-    [0.25, 0.82],
-    [0.5, 0.46],
-    [0.75, 0.16],
-    [1, 0],
-  ];
+function glowGeometry(radius, segments, rings = GLOW_RINGS) {
   const positions = [];
   const normals = [];
   const colors = [];
@@ -1431,6 +1460,113 @@ function glowGeometry(radius, segments) {
   geometry.setIndex(index);
   return geometry;
 }
+/** How a glow fades from its middle (share of the radius, alpha). */
+const GLOW_RINGS = [
+  [0, 1],
+  [0.25, 0.82],
+  [0.5, 0.46],
+  [0.75, 0.16],
+  [1, 0],
+];
+/** A halo is brightest in a small heart and falls fast: light in the air, not on a surface. */
+const HALO_RINGS = [
+  [0, 1],
+  [0.18, 0.7],
+  [0.42, 0.28],
+  [0.7, 0.08],
+  [1, 0],
+];
+/** The shade at a foot holds under the thing, then fades. */
+const SHADE_RINGS = [
+  [0, 1],
+  [0.5, 0.92],
+  [0.78, 0.42],
+  [1, 0],
+];
+
+/** Several geometries with positions, normals and colours, as one. */
+function joined(geometries) {
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  const index = [];
+  for (const g of geometries) {
+    const base = positions.length / 3;
+    positions.push(...g.attributes.position.array);
+    normals.push(...g.attributes.normal.array);
+    colors.push(...g.attributes.color.array);
+    for (let i = 0; i < g.index.count; i += 1) index.push(base + g.index.getX(i));
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/**
+ * The halo of a lamp: light hanging in the air around it. Three discs that cross (one lying, two
+ * standing), each fading to nothing: from wherever the garden is seen, a soft ball of light.
+ */
+function haloGeometry(radius, segments = 20) {
+  const disc = () => glowGeometry(radius, segments, HALO_RINGS);
+  return joined([
+    disc(),
+    disc()
+      .rotateX(Math.PI / 2)
+      .rotateY(Math.PI / 4),
+    disc()
+      .rotateX(Math.PI / 2)
+      .rotateY(-Math.PI / 4),
+  ]);
+}
+
+/** The shade under a wall or a hedge: a band along it, dark under it, fading on both sides. */
+function shadeBandGeometry(length, width) {
+  const rows = [
+    [-0.5, 0],
+    [-0.22, 0.85],
+    [0, 1],
+    [0.22, 0.85],
+    [0.5, 0],
+  ];
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  const index = [];
+  rows.forEach(([share, alpha]) => {
+    for (const end of [-0.5, 0.5]) {
+      positions.push(end * length, 0, share * width);
+      normals.push(0, 1, 0);
+      colors.push(1, 1, 1, alpha);
+    }
+  });
+  for (let r = 0; r + 1 < rows.length; r += 1) {
+    const a = r * 2;
+    index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/**
+ * The shade at the foot of what stands on the ground (soft, the colour of the sky's shadows):
+ * what sets a tree or a wall on its ground rather than above it. One material, one mesh.
+ */
+const SHADE = { color: 0x1c2244, name: 'shade', vertexColors: true, opacity: 0.36 };
+/** Roles that lie on the ground or on something else: nothing to set down. */
+const NO_SHADE = /^(lily|carpet|cushion|stepping-stones|bridge|boat|cover\.)/;
+/** How wide the shade of a placed model is, from its footprint `width` in metres. */
+function shadeRadius(role, width) {
+  if (/^tree\./.test(role)) return Math.min(1.15, Math.max(0.45, width * 0.3));
+  if (LIVING_LEVEL.test(role)) return Math.max(0.28, width * 0.6);
+  return Math.max(0.3, width * 0.66);
+}
 
 /** The geometry of one shape of a level's ground (layout `neutral`), lowered by `dy`. */
 function shapeGeometry(s, dy) {
@@ -1456,6 +1592,8 @@ function shapeGeometry(s, dy) {
         .translate(x, y + dy, z);
     case 'glow':
       return glowGeometry(s.r, s.segments ?? 32).translate(x, y + dy, z);
+    case 'halo':
+      return haloGeometry(s.r).translate(x, y, z);
     case 'mound':
       return new THREE.SphereGeometry(1, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2)
         .scale(...s.r)
@@ -1502,6 +1640,7 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
     textured: true,
     repeat: P.shape === 'round' ? 2 : 2,
     tint: 'dead',
+    ...(P.sand ? { name: 'sand' } : {}),
   };
   // The sides: a cut through the ground (slabSidesGeometry), the same in every stage.
   const cut = { color: 0xffffff, name: 'slab', vertexColors: true };
@@ -1572,7 +1711,9 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
       }
     }
     if (s.onlyWet && !wet) return;
-    const isFlat = ['poly', 'disc', 'glow', 'sheet'].includes(s.kind);
+    // What only a garden in leaf shows (the moonlight a white tree catches).
+    if (s.leafy && (opts.leafless ?? 0) >= 1) return;
+    const isFlat = ['poly', 'disc', 'glow', 'halo', 'sheet'].includes(s.kind);
     const materialOf = (shapeColor, name) => ({
       color: shapeColor,
       ...(name ? { name } : {}),
@@ -1586,11 +1727,18 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
         ? { emissive: hex(s.emissive), emissiveIntensity: s.emissiveIntensity ?? 1 }
         : {}),
       ...(s.kind === 'sheet' ? { doubleSided: true } : {}),
-      ...(s.kind === 'glow' ? { vertexColors: true, name: 'glow' } : {}),
+      ...(s.kind === 'glow' || s.kind === 'halo' ? { vertexColors: true, name: 'glow' } : {}),
+      ...(s.paved
+        ? { name: 'paving' }
+        : s.masonry
+          ? { name: 'masonry' }
+          : s.sand
+            ? { name: 'sand' }
+            : {}),
     });
     const flags = {
       cast: s.cast ?? (!isFlat && !s.water),
-      receive: s.receive ?? s.kind !== 'glow',
+      receive: s.receive ?? (s.kind !== 'glow' && s.kind !== 'halo'),
     };
     // Open water has depth: shallows along its bank, a deeper middle (waterLayers).
     if (s.water && wet && (s.kind === 'poly' || s.kind === 'disc') && s.opacity === undefined) {
@@ -1636,7 +1784,7 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
     t.meshes.forEach(({ mesh, matrix: local }, meshIndex) => {
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material, slot) => {
-        if (leafless && isLeaf(material)) return;
+        if (leafless && sheds(material)) return;
         if (dry && !Array.isArray(mesh.material) && isWater(material)) return;
         emit(`t|${key}|${role}|${mk}|${meshIndex}|${slot}|${living ? 1 : 0}`, () => ({
           kind: 'model',
@@ -1709,6 +1857,20 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
             scale,
             { leafless: false, dry: !wet, living },
           );
+          if (!NO_SHADE.test(item.role)) {
+            const band = (axis === 'x' ? t.size.z : t.size.x) * lineScale + 0.8;
+            const [bx, by, bz] = [from.x + dir.x * c, (item.y ?? 0) + 0.004, from.y + dir.y * c];
+            neutral(
+              `${key}-${run}-${k}-shade`,
+              () =>
+                shadeBandGeometry(L / n, band)
+                  .rotateY(-Math.atan2(dir.y, dir.x))
+                  .translate(bx, by, bz),
+              SHADE,
+              { cast: false, receive: false },
+              [L / n, band, bx, by, bz],
+            );
+          }
         }
       });
       return;
@@ -1728,6 +1890,17 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
       new THREE.Vector3(s * stretch[0], s * stretch[1], s * stretch[2]),
       { leafless, dry: !wet, living },
     );
+    if (!NO_SHADE.test(item.role) && !item.onWater && item.shade !== false) {
+      const r = shadeRadius(item.role, Math.max(t.size.x, t.size.z) * s);
+      const at = [item.x, (item.y ?? 0) + 0.004, item.z];
+      neutral(
+        `${key}-shade`,
+        () => glowGeometry(r, 20, SHADE_RINGS).translate(...at),
+        SHADE,
+        { cast: false, receive: false },
+        [r, ...at],
+      );
+    }
   });
 
   // The ground cover: tufts and wild flowers on the lawns, pebbles and straw on the bare earth.
@@ -1736,6 +1909,7 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
     coverInputOf(layout),
     coverPalette(hex(firstLawn?.color ?? C.lawn), hex(P.top), layout.cover?.palette),
     { seed: layout.level ?? 1, ...(layout.cover?.scatter ?? {}) },
+    layout.cover?.flowerKinds,
   );
   placeCover(cover, { has, leafless: (opts.leafless ?? 0) >= 1, place, dry: !wet });
 }

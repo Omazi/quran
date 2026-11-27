@@ -298,6 +298,14 @@
           "color": "#fbe3c6"
         }
       }
+    },
+    "sand-rock": {
+      "materials": {
+        "colormap": {
+          "color": "#d8b98a",
+          "flat": true
+        }
+      }
     }
   },
   "roles": {
@@ -380,13 +388,16 @@
     ],
     "sandstone": [
       {
-        "file": "packs/kenney-shorepine/3d/pirate/rocks-sand-a.glb"
+        "file": "packs/kenney-shorepine/3d/pirate/rocks-sand-a.glb",
+        "cfg": "sand-rock"
       },
       {
-        "file": "packs/kenney-shorepine/3d/pirate/rocks-sand-b.glb"
+        "file": "packs/kenney-shorepine/3d/pirate/rocks-sand-b.glb",
+        "cfg": "sand-rock"
       },
       {
-        "file": "packs/kenney-shorepine/3d/pirate/rocks-sand-c.glb"
+        "file": "packs/kenney-shorepine/3d/pirate/rocks-sand-c.glb",
+        "cfg": "sand-rock"
       }
     ],
     "reeds": [

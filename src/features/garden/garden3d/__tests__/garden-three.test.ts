@@ -155,9 +155,50 @@ describe('the element growing with the hizb in progress', () => {
     expect(young.length).toBeGreaterThan(0);
     three.showGrowth({ hizb: 5, growth: 1 });
     const grown = visibleMeshes(growingGroup(three));
-    // Two pieces, trunk and leaves, each at the very place the stage draws them.
-    expect(grown.length).toBe(2);
+    // Trunk and leaves, each at the very place the stage draws them, and the shade at their foot.
+    expect(grown.filter((mesh) => mesh.name !== 'ground-mark').length).toBe(2);
+    expect(grown.filter((mesh) => mesh.name === 'ground-mark').length).toBe(1);
     for (const mesh of grown) expect(mesh.matrix.determinant()).toBeGreaterThan(0);
+    three.dispose();
+  });
+
+  it('the shade at the foot of a tree grows where the tree stands: it does not slide there', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(4, 2, 0));
+    const middleOf = (mesh: THREE.Mesh): THREE.Vector3 => {
+      const range = mesh.geometry.drawRange;
+      const position = mesh.geometry.getAttribute('position');
+      const index = mesh.geometry.getIndex();
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      for (let i = range.start; i < range.start + range.count; i += 1) {
+        box.expandByPoint(
+          v.fromBufferAttribute(position, index?.getX(i) ?? i).applyMatrix4(mesh.matrix),
+        );
+      }
+      return box.getCenter(new THREE.Vector3());
+    };
+    const markAt = (growth: number) => {
+      three.showGrowth({ hizb: 5, growth });
+      const mark = (growingGroup(three)?.children ?? []).find(
+        (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.name === 'ground-mark',
+      );
+      if (mark === undefined) throw new Error('no shade at the foot of the growing tree');
+      // It spreads on the ground: its width grows, not its height.
+      return {
+        middle: middleOf(mark),
+        size: new THREE.Vector3().setFromMatrixScale(mark.matrix).x,
+      };
+    };
+    const young = markAt(0.5);
+    const grown = markAt(1);
+    expect(young.middle.x).toBeCloseTo(grown.middle.x, 3);
+    expect(young.middle.z).toBeCloseTo(grown.middle.z, 3);
+    expect(young.size).toBeLessThan(grown.size);
+    // The return glide still goes to the tree's foot, which is where its shade is.
+    const focus = three.growthFocus();
+    expect(focus?.[0]).toBeCloseTo(grown.middle.x, 1);
+    expect(focus?.[2]).toBeCloseTo(grown.middle.z, 1);
     three.dispose();
   });
 

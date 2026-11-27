@@ -435,7 +435,7 @@
       "at": [0, 0, 0],
       "r": 2.25,
       "h": 0.16,
-      "color": "#b7b2c6",
+      "color": "#a9a4bd",
       "segments": 56
     },
     {
@@ -515,7 +515,8 @@
       "at": [-3.6415999231107197, 0, -3.6415999231107197],
       "size": [2.2, 0.14, 6.300000000000001],
       "yaw": 45,
-      "color": "#b7b2c6"
+      "color": "#a9a4bd",
+      "paved": true
     },
     {
       "element": "channels",
@@ -532,7 +533,8 @@
       "at": [3.6415999231107197, 0, 3.6415999231107197],
       "size": [2.2, 0.14, 6.300000000000001],
       "yaw": 45,
-      "color": "#b7b2c6"
+      "color": "#a9a4bd",
+      "paved": true
     },
     {
       "element": "channels",
@@ -554,7 +556,8 @@
       ],
       "y": 0,
       "h": 0.05,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "paving",
@@ -567,7 +570,8 @@
       ],
       "y": 0,
       "h": 0.05,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "paving",
@@ -580,7 +584,8 @@
       ],
       "y": 0,
       "h": 0.05,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "paving",
@@ -593,7 +598,8 @@
       ],
       "y": 0,
       "h": 0.05,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "paving",
@@ -658,7 +664,8 @@
       ],
       "y": 0,
       "h": 0.045,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "paving",
@@ -671,7 +678,8 @@
       ],
       "y": 0,
       "h": 0.05,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "paving",
@@ -684,7 +692,8 @@
       ],
       "y": 0,
       "h": 0.05,
-      "color": "#aaa5bd"
+      "color": "#9893b0",
+      "paved": true
     },
     {
       "element": "bed-1",
@@ -743,12 +752,132 @@
       "dryColor": "#a99f80"
     },
     {
+      "element": "tree-1",
+      "kind": "glow",
+      "at": [-0.141, 0.036, -6.647],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-6",
+      "kind": "glow",
+      "at": [3.253, 0.036, -6.081],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-7",
+      "kind": "glow",
+      "at": [-6.081, 0.036, 3.253],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-12",
+      "kind": "glow",
+      "at": [-4.101, 0.036, 1.273],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-13",
+      "kind": "glow",
+      "at": [3.818, 0.036, -3.818],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-18",
+      "kind": "glow",
+      "at": [-1.697, 0.036, -8.202],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-19",
+      "kind": "glow",
+      "at": [-8.202, 0.036, -1.697],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-24",
+      "kind": "glow",
+      "at": [-8.627, 0.036, 1.838],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-25",
+      "kind": "glow",
+      "at": [7.212, 0.036, 1.838],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
+      "element": "tree-30",
+      "kind": "glow",
+      "at": [-0.46, 0.036, -4.632],
+      "r": 2.1,
+      "color": "#cdd6ff",
+      "opacity": 0.5,
+      "emissive": "#8ea0ea",
+      "emissiveIntensity": 0.9,
+      "segments": 24,
+      "leafy": true
+    },
+    {
       "element": "springs",
       "kind": "cyl",
       "at": [3.8183766184073566, 0, -5.232590180780452],
       "r": 0.55,
       "h": 0.12,
-      "color": "#b7b2c6"
+      "color": "#a9a4bd"
     },
     {
       "element": "springs",
@@ -764,7 +893,7 @@
       "at": [-3.8183766184073566, 0, 5.232590180780452],
       "r": 0.55,
       "h": 0.12,
-      "color": "#b7b2c6"
+      "color": "#a9a4bd"
     },
     {
       "element": "springs",
@@ -779,88 +908,168 @@
       "kind": "glow",
       "at": [-5.267945519839778, 0.078, -1.803122292025696],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [-5.267945519839778, 1.2, -1.803122292025696],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [-3.429467888754755, 0.078, 0.03535533905932756],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [-3.429467888754755, 1.2, 0.03535533905932756],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [-0.03535533905932756, 0.078, 3.429467888754755],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [-0.03535533905932756, 1.2, 3.429467888754755],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [1.803122292025696, 0.078, 5.267945519839778],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [1.803122292025696, 1.2, 5.267945519839778],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [-1.803122292025696, 0.078, -5.267945519839778],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [-1.803122292025696, 1.2, -5.267945519839778],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [0.03535533905932756, 0.078, -3.429467888754755],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [0.03535533905932756, 1.2, -3.429467888754755],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [3.429467888754755, 0.078, -0.03535533905932756],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [3.429467888754755, 1.2, -0.03535533905932756],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "lanterns",
       "kind": "glow",
       "at": [5.267945519839778, 0.078, 1.803122292025696],
       "r": 2.04,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "lanterns",
+      "kind": "halo",
+      "at": [5.267945519839778, 1.2, 1.803122292025696],
+      "r": 0.744,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "pavilion",
@@ -868,18 +1077,18 @@
       "at": [-7.7781745930520225, 0, 0.141421356237309],
       "size": [2.6, 0.18, 2.6],
       "yaw": 45,
-      "color": "#b7b2c6"
+      "color": "#a9a4bd"
     },
     {
       "element": "cushions",
       "kind": "glow",
       "at": [-7.228174593052023, 0.193, 0.691421356237309],
       "r": 1.275,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
     },
     {
       "element": "waterfall",
@@ -895,44 +1104,84 @@
       "kind": "glow",
       "at": [2.262741699796952, 0.053000000000000005, -3.676955262170047],
       "r": 1.19,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "full-bloom",
+      "kind": "halo",
+      "at": [2.262741699796952, 0.3, -3.676955262170047],
+      "r": 0.434,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "full-bloom",
       "kind": "glow",
       "at": [-2.262741699796952, 0.053000000000000005, 3.676955262170047],
       "r": 1.19,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "full-bloom",
+      "kind": "halo",
+      "at": [-2.262741699796952, 0.3, 3.676955262170047],
+      "r": 0.434,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "full-bloom",
       "kind": "glow",
       "at": [7.636753236814713, 0.053000000000000005, 0.5656854249492379],
       "r": 1.19,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "full-bloom",
+      "kind": "halo",
+      "at": [7.636753236814713, 0.3, 0.5656854249492379],
+      "r": 0.434,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     },
     {
       "element": "full-bloom",
       "kind": "glow",
       "at": [0.5656854249492379, 0.053000000000000005, 7.636753236814713],
       "r": 1.19,
+      "segments": 32,
       "color": "#ffb26b",
       "opacity": 0.85,
       "emissive": "#ff9a3c",
-      "emissiveIntensity": 1.9,
-      "segments": 32
+      "emissiveIntensity": 1.9
+    },
+    {
+      "element": "full-bloom",
+      "kind": "halo",
+      "at": [0.5656854249492379, 0.3, 7.636753236814713],
+      "r": 0.434,
+      "color": "#ffb26b",
+      "opacity": 0.85,
+      "emissive": "#ff9a3c",
+      "emissiveIntensity": 1.9
     }
   ],
   "items": [

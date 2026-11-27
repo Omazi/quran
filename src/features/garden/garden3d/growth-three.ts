@@ -11,7 +11,9 @@
  * - a built element (channels, walls, a pavilion): piece by piece, each from its foot;
  * - the ground cover that comes with a lawn or with the full bloom (tufts, wild flowers): each
  *   from its own foot, the nearest to the garden's centre first, all those of one model drawn as
- *   one instanced mesh, so that a lawn of a hundred tufts costs a few draws, not a hundred.
+ *   one instanced mesh, so that a lawn of a hundred tufts costs a few draws, not a hundred;
+ * - what lies on the ground under the element (the shade at its foot, the light of a lamp): it
+ *   spreads from its own middle as the element grows, where it lies.
  *
  * The per-vertex growth (branches, leaves) is a few lines in the vertex shader (`GROW_VERTEX`),
  * driven by two uniforms: nothing is rebuilt as the growth changes, so it animates in the render
@@ -33,6 +35,7 @@ import {
 import {
   growingPieces,
   isCoverMaterial,
+  isGroundMark,
   plantFormOf,
   type GardenModel,
   type GrowingPiece,
@@ -319,9 +322,13 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
   const isCover = (piece: GrowingPiece): boolean =>
     piece.instance !== null && isCoverMaterial(model.meshes[piece.mesh]?.material.name ?? '');
   const cover = pieces.filter(isCover);
+  // What lies on the ground under the element spreads where it lies (below).
+  const isMark = (piece: GrowingPiece): boolean =>
+    piece.range !== null && isGroundMark(model.meshes[piece.mesh]?.material.name ?? '');
+  const marks = pieces.filter(isMark);
   const units = unitsOf(
     model,
-    pieces.filter((piece) => !isCover(piece)),
+    pieces.filter((piece) => !isCover(piece) && !isMark(piece)),
   );
   const scratch = new THREE.Matrix4();
 
@@ -424,6 +431,27 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
     });
   }
 
+  for (const piece of marks) {
+    const source = model.meshes[piece.mesh];
+    if (source === undefined) continue;
+    const { mesh } = pieceMesh(source, piece, 'built');
+    mesh.name = 'ground-mark';
+    const base = baseMatrixOf(source, piece);
+    const foot = footOf(source, piece);
+    shown.push({
+      object: mesh,
+      update: (growth) => {
+        const s = growthPose(growth, form).scale;
+        mesh.visible = s > 0.001;
+        mesh.matrix
+          .makeTranslation(foot.x, foot.y, foot.z)
+          .multiply(scratch.makeScale(s, 1, s))
+          .multiply(scratch.makeTranslation(-foot.x, -foot.y, -foot.z))
+          .multiply(base);
+      },
+    });
+  }
+
   if (cover.length > 0) {
     // One delay per tuft, by its distance to the garden's centre, over the whole cover.
     const reach = cover.map((piece) => {
@@ -480,7 +508,11 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
   }
 
   scene.add(group);
-  const focus = focusOf(model, units.length > 0 ? units : cover.map((piece) => [piece]), form);
+  const focus = focusOf(
+    model,
+    units.length > 0 ? units : [...cover, ...marks].map((piece) => [piece]),
+    form,
+  );
   return {
     focus,
     update(growth) {

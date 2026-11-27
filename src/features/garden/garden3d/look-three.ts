@@ -7,6 +7,10 @@
  * - at the end of every material: the rim, the haze of the far side, the grade;
  * - on the lawns and the earth: broad, slow changes of tone, so that a large flat ground is not
  *   one flat colour;
+ * - on paving, masonry and sand: joints, courses and ripples drawn from the place of each pixel
+ *   in the garden (no texture), softened where they would be thinner than a pixel;
+ * - on what stands on the ground (trees, bushes, walls, lamps): a shade at its foot that fades
+ *   upward, which sets it on the ground and gives foliage a body;
  * - on the water: the far water mirrors the sky and the near water shows its depth, with a few
  *   fine ripples, in the still garden as in the living one;
  * - in a drought: the air fills with warm dust and the colours fade toward amber, as an old
@@ -19,6 +23,8 @@
 import * as THREE from 'three';
 
 import type { GardenLook } from './garden-look';
+import type { MaterialTint } from './garden-model';
+import { LIVING_WORLD_SET } from './living-three';
 
 export interface LookUniforms {
   /** The rim's colour times its strength. */
@@ -143,26 +149,142 @@ const LOOK_WATER = `#include <color_fragment>
     * smoothstep( 0.93, 1.0, lookLine ) * smoothstep( 0.55, 0.95, lookDash );
 }`;
 
-export interface LookOptions {
-  /** A lawn or the earth of the plot. */
+/** What is drawn on a surface from the place of each pixel. */
+export type SurfacePattern = 'paving' | 'masonry' | 'sand';
+
+export interface Surface {
+  /** A lawn, the earth, or what the tool lays on them: slow changes of tone. */
   readonly isGround: boolean;
+  readonly pattern: SurfacePattern | null;
+  /**
+   * The shade at the foot of what stands on the ground: how dark at the very foot (1: none) and
+   * up to what height, in metres. Null for the ground itself and for what does not stand on it.
+   */
+  readonly foot: { readonly shade: number; readonly height: number } | null;
+}
+
+/** Materials the bake names for what they are (tools/garden-3d/bake-scene.js). */
+const GROUND = /^(ground-|lawn$|earth$|sand$|paving$|masonry$)/;
+const NO_FOOT =
+  /^(ground-|lawn$|earth$|sand$|paving$|masonry$|slab$|glow$|shade$|pond|water|cover-)/;
+const PATTERN = /^(paving|masonry|sand)$/;
+const FOOT = {
+  living: { shade: 0.66, height: 1.25 },
+  built: { shade: 0.76, height: 0.55 },
+} as const;
+
+/** What a material is made of, from its name, its tint and whether it lives (wilts). */
+export function surfaceOf(name: string, tint: MaterialTint, lives = false): Surface {
+  const pattern = PATTERN.exec(name)?.[1] as SurfacePattern | undefined;
+  return {
+    isGround: tint !== null || GROUND.test(name),
+    pattern: pattern ?? null,
+    foot: tint !== null || NO_FOOT.test(name) ? null : lives ? FOOT.living : FOOT.built,
+  };
+}
+
+/**
+ * Paving: square stones laid in rows, each row half a stone along from the one before, every
+ * stone a little its own tone. The joint fades where a stone is only a few pixels wide.
+ */
+const LOOK_PAVING = `#include <color_fragment>
+{
+  vec2 lookStone = vLivingPosition.xz / 0.62;
+  lookStone.x += 0.5 * mod( floor( lookStone.y ), 2.0 );
+  vec2 lookIn = abs( fract( lookStone ) - 0.5 );
+  float lookThin = max( fwidth( lookStone.x ), fwidth( lookStone.y ) );
+  float lookJoint = smoothstep( 0.465 - lookThin, 0.465 + lookThin, max( lookIn.x, lookIn.y ) );
+  float lookTone = fract( sin( dot( floor( lookStone ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  float lookSeen = clamp( 1.0 - lookThin * 5.0, 0.0, 1.0 );
+  diffuseColor.rgb *= ( 0.955 + 0.09 * lookTone * lookSeen ) * ( 1.0 - 0.17 * lookJoint * lookSeen );
+}`;
+
+/**
+ * Masonry: courses of stone on what stands upright (a terrace wall), each stone a little its own
+ * tone; what lies flat (the top of the wall) stays plain.
+ */
+const LOOK_MASONRY = `#include <color_fragment>
+{
+  vec3 lookUp = normalize( ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).xyz );
+  float lookWall = 1.0 - smoothstep( 0.5, 0.8, abs( lookUp.y ) );
+  vec2 lookAlong = normalize( vec2( -lookUp.z, lookUp.x ) + vec2( 0.0001 ) );
+  vec2 lookStone = vec2( dot( vLivingPosition.xz, lookAlong ) / 0.52, vLivingPosition.y / 0.24 );
+  lookStone.x += 0.5 * mod( floor( lookStone.y ), 2.0 );
+  vec2 lookIn = abs( fract( lookStone ) - 0.5 );
+  float lookThin = max( fwidth( lookStone.x ), fwidth( lookStone.y ) );
+  float lookJoint = max(
+    smoothstep( 0.45 - lookThin, 0.45 + lookThin, lookIn.x ),
+    smoothstep( 0.42 - lookThin, 0.42 + lookThin, lookIn.y ) );
+  float lookTone = fract( sin( dot( floor( lookStone ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  float lookSeen = clamp( 1.0 - lookThin * 4.0, 0.0, 1.0 ) * lookWall;
+  diffuseColor.rgb *= ( 1.0 + 0.1 * ( lookTone - 0.5 ) * lookSeen ) * ( 1.0 - 0.2 * lookJoint * lookSeen );
+}`;
+
+/** Sand: the ripples the wind leaves, long wavering lines across the plot. */
+const LOOK_SAND = `#include <color_fragment>
+{
+  vec2 lookAt2 = vLivingPosition.xz;
+  float lookWave = sin( ( lookAt2.x * 0.8 + lookAt2.y ) * 6.4
+    + sin( lookAt2.x * 0.9 - lookAt2.y * 0.7 ) * 2.4 + sin( lookAt2.y * 0.33 ) * 3.0 );
+  float lookSeen = clamp( 1.0 - fwidth( lookAt2.x + lookAt2.y ) * 2.0, 0.0, 1.0 );
+  diffuseColor.rgb *= 1.0 + ( smoothstep( -0.3, 1.0, lookWave ) - 0.5 ) * 0.085 * lookSeen;
+}`;
+
+const LOOK_PATTERNS: Readonly<Record<SurfacePattern, string>> = {
+  paving: LOOK_PAVING,
+  masonry: LOOK_MASONRY,
+  sand: LOOK_SAND,
+};
+
+/** The shade at the foot: `vLookFoot` is the height above the foot, in metres. */
+const LOOK_FOOT = `#include <color_fragment>
+diffuseColor.rgb *= mix( uLookFoot.x, 1.0, smoothstep( 0.0, uLookFoot.y, vLookFoot ) );`;
+
+/**
+ * The height of a vertex above the foot of what it belongs to: an instance stands where its
+ * matrix puts it; anything else stands on the plot.
+ */
+const LOOK_FOOT_VERTEX = `${LIVING_WORLD_SET}
+  #ifdef USE_INSTANCING
+    vLookFoot = livingWorld.y - ( modelMatrix * instanceMatrix[ 3 ] ).y;
+  #else
+    vLookFoot = livingWorld.y;
+  #endif`;
+
+export interface LookOptions extends Surface {
   readonly isWater: boolean;
 }
 
-/** Adds the look to a material's fragment shader. Call from `onBeforeCompile`, last. */
+/** Adds the look to a material's shaders. Call from `onBeforeCompile`, last. */
 export function injectLook(
   shader: THREE.WebGLProgramParametersWithUniforms,
   uniforms: LookUniforms,
   options: LookOptions,
 ): void {
   Object.assign(shader.uniforms, uniforms);
-  const needsPlace = options.isGround || options.isWater;
+  const { foot, pattern } = options;
+  const needsPlace = options.isGround || options.isWater || pattern !== null;
   const hasPlace = shader.fragmentShader.includes('varying vec3 vLivingPosition;');
+  const pars = [
+    LOOK_PARS,
+    needsPlace && !hasPlace ? 'varying vec3 vLivingPosition;' : '',
+    foot === null ? '' : 'uniform vec2 uLookFoot;\nvarying float vLookFoot;',
+  ];
   let fragment = shader.fragmentShader.replace(
     '#include <common>',
-    `#include <common>\n${LOOK_PARS}${needsPlace && !hasPlace ? '\nvarying vec3 vLivingPosition;' : ''}`,
+    `#include <common>\n${pars.filter((line) => line !== '').join('\n')}`,
   );
   if (options.isGround) fragment = fragment.replace('#include <color_fragment>', LOOK_GROUND);
+  if (pattern !== null) {
+    fragment = fragment.replace('#include <color_fragment>', LOOK_PATTERNS[pattern]);
+  }
   if (options.isWater) fragment = fragment.replace('#include <color_fragment>', LOOK_WATER);
+  if (foot !== null) {
+    shader.uniforms.uLookFoot = { value: new THREE.Vector2(foot.shade, foot.height) };
+    fragment = fragment.replace('#include <color_fragment>', LOOK_FOOT);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vLookFoot;')
+      .replace(LIVING_WORLD_SET, LOOK_FOOT_VERTEX);
+  }
   shader.fragmentShader = fragment.replace('#include <tonemapping_fragment>', LOOK_GRADE);
 }

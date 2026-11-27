@@ -24,7 +24,7 @@ import { buildGrowthView, injectGrowth, type GrowthView, type GrowUniforms } fro
 import { buildLifeView } from './life-three';
 import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
 import { injectLiving, newLivingUniforms, swayOfRole, waterKindOf } from './living-three';
-import { applyLook, injectLook, newLookUniforms, setLookDrought } from './look-three';
+import { applyLook, injectLook, newLookUniforms, setLookDrought, surfaceOf } from './look-three';
 import { buildSkyView } from './sky-three';
 import {
   roleOfMaterial,
@@ -269,9 +269,8 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     // The life (living-three.ts) is in every material; `uLife` at 0 keeps the pictures' garden.
     const sway = swayOfRole(roleOfMaterial(source));
     const water = waterKindOf(source.name);
-    // The ground: lawns and earth (the materials whose colour the stage changes) and what the
-    // tool lays on them, paths, paving and banks (bake-scene.js names them `ground-`).
-    const isGround = source.tint !== null || (water === null && /^ground-/.test(source.name));
+    // What the material is made of (look-three.ts): ground, paving, what stands on the ground.
+    const surface = surfaceOf(source.name, source.tint, source.wilts);
     material.onBeforeCompile = (shader) => {
       if (source.wilts) {
         shader.uniforms.uWilt = wilt;
@@ -281,11 +280,13 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       }
       if (grows !== undefined) injectGrowth(shader, grows);
       injectLiving(shader, living, { sway, water });
-      injectLook(shader, lookUniforms, { isGround, isWater: water !== null });
+      injectLook(shader, lookUniforms, { ...surface, isWater: water !== null });
     };
     const key = `garden${source.wilts ? '-wilt' : ''}${grows === undefined ? '' : '-grow'}${
       sway > 0 ? '-sway' : ''
-    }${water === null ? '' : `-water-${water}`}${isGround ? '-ground' : ''}`;
+    }${water === null ? '' : `-water-${water}`}${surface.isGround ? '-ground' : ''}${
+      surface.pattern === null ? '' : `-${surface.pattern}`
+    }${surface.foot === null ? '' : `-foot${surface.foot.height}`}`;
     material.customProgramCacheKey = () => key;
     if (grows !== undefined) return material;
     if (source.tint !== null) tinted.push({ material, source });

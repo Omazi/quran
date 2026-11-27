@@ -148,11 +148,20 @@ describe('the garden that ships with the app', () => {
     expect(full.has('NormalTree_Bark')).toBe(true);
   });
 
-  it('shows no tree leaves once every tree is bare, and keeps the branches', () => {
-    // As in the pictures: every tree loses its leaves; the plain bushes keep theirs.
+  it('shows no leaves of the trees that shed once every tree is bare, and keeps the branches', () => {
+    // Every broadleaf loses its leaves; the plain bushes keep theirs.
     const bare = names(stage(60, 0, 3));
-    expect([...bare].some((name) => /Tree_Leaves/.test(name))).toBe(false);
+    expect([...bare].some((name) => /NormalTree_Leaves/.test(name))).toBe(false);
     expect(bare.has('NormalTree_Bark')).toBe(true);
+  });
+
+  it('keeps the needles of the pines and the fronds of the palms in a drought: they brown', () => {
+    // Bare, their models are poles: a dead pine keeps its needles, and the wilt turns them brown.
+    const bare = names(stage(60, 0, 3));
+    expect(bare.has('PineTree_Leaves')).toBe(true);
+    expect(bare.has('PalmTree_Leaves')).toBe(true);
+    const needles = MODEL.meshes.find((mesh) => mesh.name === 'PineTree_Leaves');
+    expect(needles?.material.wilts).toBe(true);
   });
 
   it('shows fewer leaf instances when half of the trees are bare', () => {
@@ -193,17 +202,21 @@ describe('the element growing with the hizb in progress (owner, 25 November 2026
     // Element 5 is the first tree of the catalogue (a pomegranate).
     const pieces = growingPieces(MODEL, stage(4, 2, 0));
 
+    // With the shade at its foot, which lies on the ground under it.
     expect(pieces.map((piece) => meshNamed(piece.mesh)).sort()).toEqual([
       'NormalTree_Bark',
       'NormalTree_Leaves',
+      'shade',
     ]);
-    expect(pieces.every((piece) => piece.instance !== null)).toBe(true);
+    expect(
+      pieces.filter((piece) => meshNamed(piece.mesh) !== 'shade').every((p) => p.instance !== null),
+    ).toBe(true);
     expect(plantFormOf(pieces)).toBe('tree');
   });
 
   it('names each piece by what it is: trunk, foliage, flowers, or built', () => {
     const roles = growingPieces(MODEL, stage(4, 2, 0)).map((piece) => piece.role);
-    expect(roles.sort()).toEqual(['foliage', 'trunk']);
+    expect(roles.sort()).toEqual(['built', 'foliage', 'trunk']);
     expect(growingPieces(MODEL, stage(0, 2, 0)).every((piece) => piece.role === 'built')).toBe(
       true,
     );
@@ -216,7 +229,7 @@ describe('the element growing with the hizb in progress (owner, 25 November 2026
 
   it('follows the water and the foliage of the stage: a bare tree grows no leaves', () => {
     const halfBare = growingPieces(MODEL, stage(4, 2, 3)).map((piece) => meshNamed(piece.mesh));
-    expect(halfBare).toEqual(['NormalTree_Bark']);
+    expect(halfBare.sort()).toEqual(['NormalTree_Bark', 'shade']);
   });
 
   it('is nothing once the garden is complete', () => {
