@@ -11,6 +11,7 @@
  */
 
 import type { GardenStage } from '../garden-picture';
+import { lookOf, type GardenLook } from './garden-look';
 import { GardenModelError, type GltfAccessor, type Glb } from './glb';
 
 const COMPONENT = {
@@ -150,6 +151,8 @@ export interface GardenModel {
   readonly props: Readonly<Record<string, readonly ModelMesh[]>>;
   /** The garden's own light, or null for the pictures' daylight (`GARDEN_3D.light`). */
   readonly light: GardenLight | null;
+  /** The garden's own look (garden-look.ts), or null for the daylight look. */
+  readonly look: GardenLook | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -245,8 +248,22 @@ export function roleOfMaterial(material: ModelMaterial): PieceRole {
   return 'built';
 }
 
+/**
+ * The ground cover (tufts of grass, wild flowers, pebbles: tools/garden-3d/lib/cover.mjs), named
+ * by its materials. It is alive (it wilts and sways), but it comes with the ground it grows on.
+ */
+const COVER = /^cover-/;
+
+export function isCoverMaterial(name: string): boolean {
+  return COVER.test(name);
+}
+
+/**
+ * What a mesh is in the growth of an element. The cover arrives as something built, each piece
+ * from its own foot: a lawn that comes with its grass is still a lawn being laid, not a plant.
+ */
 function roleOf(mesh: ModelMesh): PieceRole {
-  return roleOfMaterial(mesh.material);
+  return isCoverMaterial(mesh.material.name) ? 'built' : roleOfMaterial(mesh.material);
 }
 
 /**
@@ -546,5 +563,5 @@ export function readGardenModel(glb: Glb): GardenModel {
     if (typeof prop === 'string') (props[prop] ??= []).push(modelMesh);
     else meshes.push(modelMesh);
   }
-  return { meshes, textures, props, light: lightOf(garden.light) };
+  return { meshes, textures, props, light: lightOf(garden.light), look: lookOf(garden.look) };
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { GardenStage } from '../../garden-picture';
 import { DEFAULT_ORBIT } from '../camera-rig';
 import { GARDEN_3D } from '../config';
+import { DAYLIGHT_LOOK } from '../garden-look';
 import { readGardenModel } from '../garden-model';
 import { buildGardenThree } from '../garden-three';
 import { parseGlb } from '../glb';
@@ -63,7 +64,16 @@ describe('buildGardenThree', () => {
     expect(meshes(garden.scene)).toHaveLength(MODEL.meshes.length);
     const sun = garden.scene.children.find((c) => c instanceof THREE.DirectionalLight);
     expect(sun?.castShadow).toBe(true);
-    expect((sun as THREE.DirectionalLight).intensity).toBe(GARDEN_3D.light.sun.intensity);
+    // The light of the pictures, shaped by the garden's look (garden-look.ts).
+    expect((sun as THREE.DirectionalLight).intensity).toBeCloseTo(
+      GARDEN_3D.light.sun.intensity * DAYLIGHT_LOOK.key,
+      6,
+    );
+    const sky = garden.scene.children.find((c) => c instanceof THREE.HemisphereLight);
+    expect((sky as THREE.HemisphereLight).intensity).toBeCloseTo(
+      GARDEN_3D.light.sky.intensity * DAYLIGHT_LOOK.fill,
+      6,
+    );
     garden.dispose();
   });
 
@@ -195,6 +205,29 @@ describe('the living garden (maquette-wow, validated 27 November 2026)', () => {
     expect((hemisphere as THREE.HemisphereLight).intensity).toBeCloseTo(night.hemiIntensity);
     expect(garden.setSky(night)).toBe(false);
     expect(garden.setSky(skyStateAt(9))).toBe(true);
+  });
+
+  it('by day, shapes the light of the hour with the look; by night, leaves it as it is drawn', () => {
+    const garden = buildGardenThree(MODEL);
+    const lights = () => ({
+      sky: garden.scene.children.find(
+        (c) => c instanceof THREE.HemisphereLight,
+      ) as THREE.HemisphereLight,
+      sun: garden.scene.children.find(
+        (c) => c instanceof THREE.DirectionalLight,
+      ) as THREE.DirectionalLight,
+    });
+    const noon = skyStateAt(13);
+    garden.setSky(noon);
+    expect(noon.night).toBe(0);
+    expect(lights().sky.intensity).toBeCloseTo(noon.hemiIntensity * DAYLIGHT_LOOK.fill, 6);
+    expect(lights().sun.intensity).toBeCloseTo(noon.sunIntensity * DAYLIGHT_LOOK.key, 6);
+    expect(lights().sun.shadow.intensity).toBeGreaterThanOrEqual(DAYLIGHT_LOOK.shadow);
+    const night = skyStateAt(23);
+    garden.setSky(night);
+    expect(night.night).toBe(1);
+    expect(lights().sun.intensity).toBeCloseTo(night.sunIntensity, 6);
+    expect(lights().sun.shadow.intensity).toBeCloseTo(night.shadow, 6);
   });
 
   it('moves the sun a little with the tilt, and says how far from where the shadows were drawn', () => {

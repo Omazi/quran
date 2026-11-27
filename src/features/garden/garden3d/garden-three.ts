@@ -22,7 +22,9 @@ import type { GardenLife } from '../living/life-rules';
 import type { SkyState } from '../sky/sky-state';
 import { buildGrowthView, injectGrowth, type GrowthView, type GrowUniforms } from './growth-three';
 import { buildLifeView } from './life-three';
-import { injectLiving, isWaterMaterial, newLivingUniforms, swayOfRole } from './living-three';
+import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
+import { injectLiving, newLivingUniforms, swayOfRole, waterKindOf } from './living-three';
+import { applyLook, injectLook, newLookUniforms, setLookDrought } from './look-three';
 import { buildSkyView } from './sky-three';
 import {
   roleOfMaterial,
@@ -242,6 +244,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
    * move with the growth (growth-three.ts): the caller disposes of it.
    */
   const living = newLivingUniforms();
+  const look = model.look ?? DAYLIGHT_LOOK;
+  const lookUniforms = newLookUniforms();
+  applyLook(lookUniforms, look, GARDEN_3D.camera.distance);
   const materialOf = (source: ModelMaterial, grows?: GrowUniforms): THREE.MeshLambertMaterial => {
     const cached = grows === undefined ? materialCache.get(source) : undefined;
     if (cached !== undefined) return cached;
@@ -263,7 +268,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     }
     // The life (living-three.ts) is in every material; `uLife` at 0 keeps the pictures' garden.
     const sway = swayOfRole(roleOfMaterial(source));
-    const isWater = isWaterMaterial(source.name);
+    const water = waterKindOf(source.name);
+    // Lawns and the earth of the plot: the materials whose colour the stage changes.
+    const isGround = source.tint !== null;
     material.onBeforeCompile = (shader) => {
       if (source.wilts) {
         shader.uniforms.uWilt = wilt;
@@ -272,11 +279,12 @@ export function buildGardenThree(model: GardenModel): GardenThree {
           .replace('#include <color_fragment>', WILT_CHUNK);
       }
       if (grows !== undefined) injectGrowth(shader, grows);
-      injectLiving(shader, living, { sway, isWater });
+      injectLiving(shader, living, { sway, water });
+      injectLook(shader, lookUniforms, { isGround, isWater: water !== null });
     };
     const key = `garden${source.wilts ? '-wilt' : ''}${grows === undefined ? '' : '-grow'}${
       sway > 0 ? '-sway' : ''
-    }${isWater ? '-water' : ''}`;
+    }${water === null ? '' : `-water-${water}`}${isGround ? '-ground' : ''}`;
     material.customProgramCacheKey = () => key;
     if (grows !== undefined) return material;
     if (source.tint !== null) tinted.push({ material, source });
@@ -358,9 +366,19 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   const ownLight = model.light;
   const sky = ownLight?.sky ?? GARDEN_3D.light.sky;
   const sunLight = ownLight?.sun ?? GARDEN_3D.light.sun;
-  const hemisphere = new THREE.HemisphereLight(sky.color, sky.ground, sky.intensity);
+  // The look shapes it (garden-look.ts): a stronger sun, a cooler fill, darker shadows.
+  const lightOf = (light: LookLight, amount = 1): void => {
+    const shaped = shapedLight(light, look, amount);
+    hemisphere.color.setHex(shaped.sky.color);
+    hemisphere.groundColor.setHex(shaped.sky.ground);
+    hemisphere.intensity = shaped.sky.intensity;
+    sun.color.setHex(shaped.sun.color);
+    sun.intensity = shaped.sun.intensity;
+    sun.shadow.intensity = shaped.shadow;
+  };
+  const hemisphere = new THREE.HemisphereLight();
   scene.add(hemisphere);
-  const sun = new THREE.DirectionalLight(sunLight.color, sunLight.intensity);
+  const sun = new THREE.DirectionalLight();
   sun.position.set(...sunLight.position);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadow.mapSize, shadow.mapSize);
@@ -369,7 +387,11 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   sun.shadow.bias = shadow.bias;
   sun.shadow.normalBias = shadow.normalBias;
   sun.shadow.radius = shadow.radius;
-  sun.shadow.intensity = model.light?.shadowIntensity ?? shadow.intensity;
+  lightOf({
+    sky,
+    sun: sunLight,
+    shadow: model.light?.shadowIntensity ?? shadow.intensity,
+  });
   scene.add(sun);
   scene.add(sun.target);
 
@@ -406,6 +428,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       for (const part of parts) part.update(stage);
       const amount = GARDEN_3D.wiltByFoliage[stage.foliage];
       wilt.value = amount;
+      setLookDrought(lookUniforms, amount);
       // The lawn dries with the foliage; the earth is dry only once the garden has died.
       const isDeadEarth = stage.count === 0 && stage.foliage === 3;
       for (const { material, source } of tinted) {
@@ -445,12 +468,25 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       skyView.setSky(state);
       // A garden with its own light keeps it, and its moon does not move.
       if (ownLight !== null) return false;
-      hemisphere.color.set(state.hemiSky);
-      hemisphere.groundColor.set(state.hemiGround);
-      hemisphere.intensity = state.hemiIntensity;
-      sun.color.set(state.sunColor);
-      sun.intensity = state.sunIntensity;
-      sun.shadow.intensity = state.shadow;
+      const hex = (colour: string) => new THREE.Color(colour).getHex();
+      // By day the look shapes the light; by night the light of the hour stays as it is drawn.
+      lightOf(
+        {
+          sky: {
+            color: hex(state.hemiSky),
+            ground: hex(state.hemiGround),
+            intensity: state.hemiIntensity,
+          },
+          sun: { color: hex(state.sunColor), intensity: state.sunIntensity },
+          shadow: state.shadow,
+        },
+        1 - state.night,
+      );
+      // The air takes the colour of the horizon at this hour; the rim fades with the daylight.
+      applyLook(lookUniforms, look, GARDEN_3D.camera.distance, {
+        haze: state.low,
+        rim: 1 - 0.7 * state.night,
+      });
       // The shadows are drawn again only when the sun has really moved (a tenth of a metre).
       const [x, y, z] = state.sunDirection;
       const key = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`;

@@ -37,10 +37,20 @@ export function newLivingUniforms(): LivingUniforms {
 }
 
 /** The water of the channels, the fountain and the springs (bake-scene.js COLORS: not the dry bed). */
-const WATER_MATERIAL = /^ground-(6cc3d0|7fb3b6)$|^water$/i;
+const CHANNEL_WATER = /^ground-(6cc3d0|7fb3b6)$|^water(-deep)?$/i;
+/** The open water of the gardens of levels 2 to 7 (bake-scene.js: ponds, rivers, their shallows). */
+const OPEN_WATER = /^pond(-[a-z]+)?$/i;
+
+/** Water in channels flows outward from the fountain; open water only ripples where it is. */
+export type WaterKind = 'channels' | 'open';
+
+export function waterKindOf(name: string): WaterKind | null {
+  if (CHANNEL_WATER.test(name)) return 'channels';
+  return OPEN_WATER.test(name) ? 'open' : null;
+}
 
 export function isWaterMaterial(name: string): boolean {
-  return WATER_MATERIAL.test(name);
+  return waterKindOf(name) !== null;
 }
 
 /** How much each part sways: what grows sways, what is built stands. */
@@ -93,13 +103,29 @@ if (uLife > 0.0) {
   diffuseColor.rgb += vec3(0.86, 0.97, 1.0) * (band * 0.13 + max(caustic, 0.0) * 0.06 + glint * 0.12) * uLife;
 }`;
 
+/**
+ * Open water (a pond, a river): no channel to follow, so nothing flows from the middle. Two slow
+ * crossing swells and the same glints, over the water's colour mixed with the sky's.
+ */
+const OPEN_WATER_FRAGMENT = `#include <color_fragment>
+if (uLife > 0.0) {
+  vec2 p = vLivingPosition.xz;
+  float swell = sin(p.x * 2.1 + uTime * 0.6 + sin(p.y * 1.7 - uTime * 0.4))
+    * sin(p.y * 2.4 - uTime * 0.5 + sin(p.x * 1.3 + uTime * 0.3));
+  vec2 seen = p + uTilt * 0.6;
+  float glint = pow(max(sin(seen.x * 5.0 + uTime * 1.6) * sin(seen.y * 6.0 - uTime * 1.3), 0.0), 10.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uSkyTint, 0.22 * uLife);
+  diffuseColor.rgb += vec3(0.86, 0.97, 1.0) * (max(swell, 0.0) * 0.07 + glint * 0.12) * uLife;
+}`;
+
 const WATER_GLOW = `#include <emissivemap_fragment>
 totalEmissiveRadiance += vec3(0.10, 0.42, 0.52) * uNight * 0.55 * uLife;`;
 
 export interface LivingOptions {
   /** 0 for what does not sway. */
   readonly sway: number;
-  readonly isWater: boolean;
+  /** How the material's water moves, or null when it is not water. */
+  readonly water: WaterKind | null;
 }
 
 /** Adds the life to a material's shaders. Call from `onBeforeCompile`, after any other change. */
@@ -117,7 +143,7 @@ export function injectLiving(
       '#include <common>\nuniform float uTime;\nuniform float uLife;\nuniform float uSway;\nvarying vec3 vLivingPosition;',
     )
     .replace('#include <project_vertex>', SWAY_VERTEX);
-  if (!options.isWater) return;
+  if (options.water === null) return;
   shader.uniforms.uNight = uniforms.uNight;
   shader.uniforms.uSkyTint = uniforms.uSkyTint;
   shader.uniforms.uTilt = uniforms.uTilt;
@@ -126,6 +152,9 @@ export function injectLiving(
       '#include <common>',
       '#include <common>\nuniform float uTime;\nuniform float uLife;\nuniform float uNight;\nuniform vec3 uSkyTint;\nuniform vec2 uTilt;\nvarying vec3 vLivingPosition;',
     )
-    .replace('#include <color_fragment>', WATER_FRAGMENT)
+    .replace(
+      '#include <color_fragment>',
+      options.water === 'open' ? OPEN_WATER_FRAGMENT : WATER_FRAGMENT,
+    )
     .replace('#include <emissivemap_fragment>', WATER_GLOW);
 }
