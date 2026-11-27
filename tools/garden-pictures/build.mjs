@@ -6,6 +6,12 @@
  * npm run garden:verify : checks what is in the repository, without the source.
  *
  *   node tools/garden-pictures/build.mjs [--source <folder with base/ and water/>] [--verify]
+ *   node tools/garden-pictures/build.mjs --source <folder> --framed
+ *
+ * --framed: the pictures of the source are already drawn in the frame of the set (1170 x 816), as
+ * `python3 -I tools/garden-3d/render.py set --level 1 --out <folder>` draws them with the app's
+ * own 3D scene: they are copied as they are, not cut again (a second cut would move them off the
+ * frame the 3D garden is drawn in).
  *
  * An incomplete set stops the tool before anything is written.
  */
@@ -23,7 +29,15 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { checkSet, cropSet, fail, GardenPicturesError, tableSource } from './lib.mjs';
+import {
+  checkSet,
+  cropSet,
+  expectedNames,
+  fail,
+  FRAME,
+  GardenPicturesError,
+  tableSource,
+} from './lib.mjs';
 import { noticeText } from './notice.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -34,9 +48,16 @@ const NOTICE = join(ROOT, 'assets', 'images', 'garden', 'NOTICE.txt');
 
 function run() {
   const { values } = parseArgs({
-    options: { source: { type: 'string', default: DEFAULT_SOURCE }, verify: { type: 'boolean' } },
+    options: {
+      source: { type: 'string', default: DEFAULT_SOURCE },
+      verify: { type: 'boolean' },
+      framed: { type: 'boolean' },
+    },
   });
-  const checked = checkSet(values.verify ? ASSETS : values.source);
+  const checked = checkSet(
+    values.verify ? ASSETS : values.source,
+    values.framed && !values.verify ? FRAME : null,
+  );
   console.log(
     `checked: ${checked.base.length} base pictures, ${checked.water.length} water pictures`,
   );
@@ -55,6 +76,22 @@ function run() {
     console.log(
       `verified: pictures (${checked.size.width}x${checked.size.height}), table and notice agree`,
     );
+    return;
+  }
+
+  if (values.framed) {
+    // Already in the frame: the pictures the set names, as they are (not the renderer's marks).
+    const names = expectedNames();
+    for (const kind of ['base', 'water']) {
+      rmSync(join(ASSETS, kind), { recursive: true, force: true });
+      mkdirSync(join(ASSETS, kind), { recursive: true });
+      for (const name of names[kind]) {
+        cpSync(join(values.source, kind, name), join(ASSETS, kind, name));
+      }
+    }
+    writeFileSync(TABLE, writeTable(FRAME));
+    writeFileSync(NOTICE, notice);
+    console.log(`copied ${relative(ROOT, ASSETS)} (${FRAME.width}x${FRAME.height}, not cut again)`);
     return;
   }
 
