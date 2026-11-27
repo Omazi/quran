@@ -1,0 +1,176 @@
+{
+ "style_references": [
+  "d28ae211-247d-4afa-8ff4-b478768db22c",
+  "2353ebc6-0f07-4704-870e-326b4e512094"
+ ],
+ "objects": [
+  {
+   "level": 1,
+   "name": "lantern",
+   "subject": "A single tall Andalusian Moorish garden lantern on a slender carved stone post: a pierced brass lantern with star-shaped openings and a small dome top.",
+   "image_job": "332f68eb-4dc9-41ec-9d3e-291632ba67af",
+   "model_job": "24629ad8-2181-4987-8671-4dd8bdf32b6e"
+  },
+  {
+   "level": 2,
+   "name": "fountain",
+   "subject": "A single small desert oasis spring well: a low round sandstone basin with a carved rim and blue tile band, filled with clear blue water.",
+   "image_job": "d123be01-dbbd-43d2-bd2d-3af8ea283daf",
+   "model_job": "f76b9328-c060-4263-a27f-310b4a636e8e"
+  },
+  {
+   "level": 2,
+   "name": "gate",
+   "subject": "A single desert gateway: a thick ochre mud-brick square tower with a tall arched passage through it, crenellated top, a thin blue tile band.",
+   "image_job": "1fc044bb-443c-4b50-a4d4-04eb0e9ae000",
+   "model_job": "c965ff27-e008-43d3-9fac-2e1bac6700a6"
+  },
+  {
+   "level": 2,
+   "name": "lantern",
+   "subject": "A single tall standing Moroccan brass floor lantern with small coloured glass panes and a pointed dome top.",
+   "image_job": "a9a03364-7dac-4ed2-a5af-21a586801414",
+   "model_job": "6a255948-aa6f-4ef3-ac64-d2055818a18c"
+  },
+  {
+   "level": 2,
+   "name": "pavilion",
+   "subject": "A single open Bedouin desert tent: a dark brown woven wool canopy stretched on wooden poles and ropes, open at the front, a red striped rug inside.",
+   "image_job": "8e127b32-188c-45b9-a72c-b76a8fe5bfb8",
+   "model_job": "d15978e1-4b8a-4298-84ca-079dd6dba15d"
+  },
+  {
+   "level": 3,
+   "name": "bridge",
+   "subject": "A single small arched wooden footbridge for a stream, simple wooden handrails, weathered warm wood.",
+   "image_job": "9c34dc7b-af9a-4b19-bafc-d298af19834b",
+   "model_job": "50686f34-89d0-44f3-a324-1dad77ca3e38"
+  },
+  {
+   "level": 3,
+   "name": "fountain",
+   "subject": "A single square stone garden water trough with a small bronze spout on a low back wall, a little moss, clear blue water.",
+   "image_job": "4bed1655-3663-4506-917b-62628795c56c",
+   "model_job": "b8562b79-d782-430e-9ab9-d81f1ad210c2"
+  },
+  {
+   "level": 3,
+   "name": "lantern",
+   "subject": "A single rustic wooden lamp post with a small black iron lantern hanging from a curved arm.",
+   "image_job": "616c6f73-21e5-481e-9efb-054bfd9bb8c1",
+   "model_job": "088f4d02-40c9-49af-9fd2-a3ad8f2179fb"
+  },
+  {
+   "level": 3,
+   "name": "mill",
+   "subject": "A single small rustic watermill: a stone and timber cottage with a terracotta tile roof and a large wooden water wheel on its side.",
+   "image_job": "39a8a26b-809b-4360-9498-9dba0106614d",
+   "model_job": "f8c2a9eb-da79-4a4f-b9f9-131c063b5149"
+  },
+  {
+   "level": 4,
+   "name": "fountain",
+   "subject": "A single mountain spring fountain: a low round basin of rough grey fieldstones with a short wooden spout pouring water into it.",
+   "image_job": "a3a1cd4c-9150-44ef-846c-274036647a4b",
+   "model_job": "a63840b5-70cb-4f1c-a63c-b2c68c0fdaa6"
+  },
+  {
+   "level": 4,
+   "name": "pavilion",
+   "subject": "A single small open mountain shelter: a timber hut open on two sides, on a low dry-stone base, with a steep wooden shingle roof.",
+   "image_job": "b8de9a8a-6558-4339-97d1-22820a6d0537",
+   "model_job": "330f1799-479e-4a75-a2a3-836daff9276d"
+  },
+  {
+   "level": 5,
+   "name": "bridge",
+   "subject": "A single small arched Japanese garden bridge with vermilion red wooden railings and a curved wooden deck.",
+   "image_job": "f4a413ba-d0e7-4ed4-8995-58c45f714ce7",
+   "model_job": "fa0445ee-983a-4225-9885-1dbe47984647"
+  },
+  {
+   "level": 5,
+   "name": "arbor",
+   "subject": "A single small Japanese roofed garden gate (mon): two dark wooden posts, cross beams and a small dark grey tiled roof with upturned eaves.",
+   "image_job": "be527f7b-9953-4afd-a6e9-f0fa3f7b0c0d",
+   "model_job": "46f76232-d956-4a43-8bd3-6cbc95fd1f13"
+  },
+  {
+   "level": 5,
+   "name": "lantern",
+   "subject": "A single Japanese stone garden lantern (toro): grey granite, a lantern box with an opening and a small roof cap.",
+   "image_job": "f84348d6-54da-45bd-a6b4-ff7c10f294bb",
+   "model_job": "ec7b87cd-319b-4152-ac68-e700c40d518d"
+  },
+  {
+   "level": 5,
+   "name": "pavilion",
+   "subject": "A single small Japanese garden pavilion (azumaya): four dark wooden posts, open sides, a hipped roof of dark grey tiles with gently upturned eaves.",
+   "image_job": "c6415cbc-ad85-4571-af53-326009e3a735",
+   "model_job": "5429cd4c-ac97-4dbe-9f41-ad2be811db92"
+  },
+  {
+   "level": 6,
+   "name": "bridge",
+   "subject": "A single long narrow footbridge made of split pine logs laid on two beams, with a rope handrail on wooden posts.",
+   "image_job": "3f6ddb96-9df9-4922-9be4-57d43e16adff",
+   "model_job": "032d9c6e-fa07-4c05-87db-37f7ac7ecf35"
+  },
+  {
+   "level": 6,
+   "name": "fountain",
+   "subject": "A single forest spring: a hollowed log trough full of fresh blue water, fed by a small wooden spout, a few mossy stones at its base.",
+   "image_job": "86e9c28c-eda0-45e4-8196-b6f7b97ed0dc",
+   "model_job": null
+  },
+  {
+   "level": 6,
+   "name": "shelter",
+   "subject": "A single open lean-to forest shelter built of pine logs with a sloping bark-shingle roof.",
+   "image_job": "9036289b-4b6d-49a2-adbd-5fa8d15010dc",
+   "model_job": "fb51afe9-966b-426d-b895-04f0140d3793"
+  },
+  {
+   "level": 6,
+   "name": "lantern",
+   "subject": "A single wooden post with a crossbar from which a small warm camping lantern hangs.",
+   "image_job": "6b85f9c6-9e3b-47d1-98fe-7690d504c486",
+   "model_job": "022e645a-81e6-4789-ae6e-a9b5fe9c1e7c"
+  },
+  {
+   "level": 6,
+   "name": "tent",
+   "subject": "A single cream canvas A-frame camping tent with its front flaps tied open, wooden poles and pegs.",
+   "image_job": "8445887e-df9a-4544-a29f-cf45c3f80cd2",
+   "model_job": "3c27a1f2-e93d-4be1-8e2b-e48a9b8f3996"
+  },
+  {
+   "level": 7,
+   "name": "fountain",
+   "subject": "A single elegant square fountain of pale marble with a raised central bowl, deep blue water, delicate carved edges.",
+   "image_job": "11360ccd-a0bb-4a20-ae15-26e4bec62157",
+   "model_job": "7b5e6312-18a0-4b76-a681-d1cb503faf2a"
+  },
+  {
+   "level": 7,
+   "name": "pergola",
+   "subject": "A single pale stone pergola: four slender white columns and a light lattice roof with a little climbing white jasmine.",
+   "image_job": "08eac130-d921-4a0a-8b4d-a25daa96f874",
+   "model_job": "96e70fd3-ec6b-483f-9084-35d98a616bc2"
+  },
+  {
+   "level": 7,
+   "name": "lamp",
+   "subject": "A single tall elegant garden lamp post of dark iron topped by a glass lantern with a warm glowing light.",
+   "image_job": "966a2ecc-c40e-4d2b-a7c0-3f342f496d77",
+   "model_job": "65e73822-5b72-400b-bd2f-91fd654d24d8"
+  },
+  {
+   "level": 7,
+   "name": "pavilion",
+   "subject": "A single small white marble domed pavilion with four slender columns, open sides and a pale blue dome with a small gold finial.",
+   "image_job": "75197a95-ab5f-4ee3-8604-6945f24166c5",
+   "model_job": "8903515c-c83f-414c-a49f-0a95015787b4"
+  }
+ ]
+}

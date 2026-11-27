@@ -108,3 +108,20 @@ with Higgsfield's image_to_3d (Meshy).
 
   State on 27 November 2026: the four models were generated (concepts gpt_image_2_6, 3D image_to_3d),
   previewed only (tools/garden-3d/trial-hf); the GLBs are not in the repository and nothing shipped changed.
+
+Higgsfield objects for the seven gardens (27 November 2026, not shipped yet)
+---------------------------------------------------------------------------
+The owner chose on 27 November 2026 to use Higgsfield for objects only (fountains, pavilions, gates,
+lanterns, bridges, tents, the mill, shelters), never for trees. 25 models were made: for each, a
+concept image (Higgsfield, gpt_image_2_6, with the level-1 fountain and pavilion as style references)
+turned into a textured mesh (Higgsfield image_to_3d, Meshy), then reduced by the project's tools
+(meshoptimizer, MIT; textures 512 px JPEG in the source GLB, baked at 256 px). Their list, and the
+kit model each replaces, is tools/garden-3d/source/hf-objects/mapping.json; the GLB files sit beside
+the kits in the source folder (packs/hf-objects/level-N/), outside the repository.
+
+  Licence: same as the trial above - Higgsfield Terms of Use Agreement, section 4.4, read on
+  27 November 2026 (version "Last updated: October 23, 2026"): Higgsfield claims no ownership of
+  Outputs and does not restrict their commercial use; the same caveats apply (Higgsfield may use
+  Outputs to train its models and in its marketing; no uniqueness; rights clearance is the user's,
+  section 13.2). The kit models they replace stay CC0 and stay listed above until a garden is
+  baked again with these objects.

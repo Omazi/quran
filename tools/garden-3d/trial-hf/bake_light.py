@@ -36,4 +36,4 @@ def main(source, pack_path, output, level=1):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:4], level=int(sys.argv[4]) if len(sys.argv) > 4 else 1)
