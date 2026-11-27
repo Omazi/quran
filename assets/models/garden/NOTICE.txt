@@ -89,3 +89,21 @@ built them on 26 November 2026: to download again from them before a store relea
   Not from a pack: the plots, the ground, paths, terraces, water, waterfalls' water, the glow
   under the night garden's lanterns and the moon on its pool are the tool's plain shapes; the
   night garden's light is the tool's. They belong to the project.
+
+Trial: models generated with Higgsfield (branch work/hf-trial, not shipped)
+---------------------------------------------------------------------------
+On 27 November 2026 the owner approved a trial of four garden models made with Higgsfield
+(higgsfield.ai): a pomegranate tree, a date palm, the level-1 fountain and the level-1 pavilion.
+Concept images: Higgsfield, model gpt_image_2_6 (OpenAI GPT Image 2.6). 3D conversion planned
+with Higgsfield's image_to_3d (Meshy).
+
+  Licence of the outputs: Higgsfield Terms of Use Agreement (higgsfield.ai/terms-of-use-agreement,
+  "Last updated: October 23, 2026"), section 4.4 "User Inputs and Outputs", read on
+  27 November 2026: "Company does not claim ownership of any of your Inputs or Outputs, nor does
+  it restrict your commercial use of Outputs." Rights in exported Outputs survive the end of the
+  subscription, and may be transferred or sublicensed. To know before shipping: the same section
+  lets Higgsfield use Inputs and Outputs to train its models and in its own marketing, and says
+  other users may receive similar Outputs (no uniqueness); section 13.2 leaves rights clearance
+  of any Output to the user.
+
+  State on 27 November 2026: no generated model is in the repository yet (see the trial report).
