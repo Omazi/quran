@@ -15,7 +15,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 
-import { copyLook } from '../story-math';
+import { pageSlide } from '../paging';
 import { SceneDescription } from './page-copy';
 import type { PageProps } from './page-props';
 import { ChoiceButton, ChoiceGrid, RollingText, SettingsCard, SwitchLine } from './settings-parts';
@@ -42,16 +42,14 @@ export function formatKhatmaDate(date: LocalDate, today: LocalDate, language: st
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-/** The settings pages slide with the finger like the words, and take touches once in place. */
-function usePanelStyle({
-  position,
-  index,
-  reducedMotion,
-}: Pick<PageProps, 'position' | 'index' | 'reducedMotion'>) {
-  return useAnimatedStyle(() => {
-    const look = copyLook(position.get(), index, L.copyTravel, reducedMotion);
-    return { opacity: look.opacity, transform: [{ translateY: look.translateY }] };
-  });
+/**
+ * The settings pages slide sideways with the finger like the words (the pager moves them), fade
+ * as `1 − 1.1 × distance`, and take touches once in place.
+ */
+function usePanelStyle({ position, index }: Pick<PageProps, 'position' | 'index'>) {
+  return useAnimatedStyle(() => ({
+    opacity: pageSlide(position.get(), index, 0, false, true).opacity,
+  }));
 }
 
 /**
@@ -83,6 +81,7 @@ export function GoalPage(props: PageProps) {
       <SceneDescription layout={layout} label={sceneLabel} />
       <Animated.View
         style={[styles.panel, { top: layout.goalTop }, style]}
+        onLayout={(event) => props.onPanelHeight?.('goal', event.nativeEvent.layout.height)}
         testID="onboarding-goal"
       >
         <AppText variant="title1" color="heading" accessibilityRole="header">
@@ -172,6 +171,7 @@ export function RemindersPage(props: PageProps) {
       <SceneDescription layout={layout} label={sceneLabel} />
       <Animated.View
         style={[styles.panel, { top: layout.remindersTop }, style]}
+        onLayout={(event) => props.onPanelHeight?.('reminders', event.nativeEvent.layout.height)}
         testID="onboarding-reminders"
       >
         <AppText variant="title1" color="heading" accessibilityRole="header">

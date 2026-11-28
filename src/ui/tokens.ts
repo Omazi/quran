@@ -192,6 +192,12 @@ export const palette = {
   followBarEnd: { light: '#0B4A3D', dark: '#08362D' },
   onFollowBar: { light: '#FFFFFF', dark: '#FFFFFF' },
   onFollowBarSecondary: { light: '#E4EFEB', dark: '#D6E6E1' },
+  /**
+   * The recognition story of the first launch (maquette-wow MOTION-SPEC.md §3): the button's
+   * pulsing ring (the rosette's heart colour) and the demonstration's finger, a soft white touch.
+   */
+  tapRing: { light: '#8FE0EAB3', dark: '#8FE0EAB3' },
+  tapFinger: { light: '#FFFFFFD9', dark: '#FFFFFFD9' },
   followBarControl: { light: '#FFFFFF2E', dark: '#FFFFFF29' },
 
   // --- The reader's glass and water thread (maquette-wow, 27 November 2026, shots 14-16, 20-22) ---
@@ -655,6 +661,8 @@ export type IconColorRole = Exclude<
   | 'followRereadBack'
   | 'followCurrentBack'
   | 'followBarStart'
+  | 'tapRing'
+  | 'tapFinger'
   | 'followBarEnd'
   | 'followBarControl'
   | 'launchWater'
@@ -1187,6 +1195,55 @@ export const voiceStoryLayout = {
   dotsTouchWidth: 44,
   hintFromBottom: 74,
   hintGap: 4,
+  /**
+   * The horizontal page indicator under the pages (maquette-wow MOTION-SPEC.md §4): 6 pt dots,
+   * the current page's 20 pt long, 5 pt apart, its row 22 pt high, 8 pt above the bottom inset;
+   * the swipe hint above it, its arrow nudged 6 pt towards where the page goes.
+   */
+  indicatorDot: 6,
+  indicatorDotCurrent: 20,
+  indicatorGap: 5,
+  indicatorHeight: 22,
+  indicatorFromBottom: 8,
+  hintAboveIndicator: 14,
+  hintHeight: 32,
+  hintNudge: 6,
+  /** The app's name at the top: its line (title 2), for what must stay under it. */
+  brandHeight: 30,
+  /**
+   * The voice page, stacked so that nothing covers anything (owner, 27 November 2026): the mushaf
+   * page, 12 pt, the listening pill on its own line, 20 pt, the words, 16 pt, the indicator. The
+   * page keeps 8 pt under the name; its text is 17 pt at least, its lines 1.6 to 1.9 em; on a short
+   * screen its head is compact. The word highlight is 1.45 em high (MOTION-SPEC.md §4).
+   */
+  /** The garden a month from now shrinks to make room for a settings panel, to a third at most. */
+  previewScaleMin: 0.33,
+  pageBelowBrand: 8,
+  pillGapAbove: 12,
+  copyGapAboveWords: 20,
+  copyAboveIndicator: 16,
+  pageTextMin: 17,
+  pageLineEmMin: 1.6,
+  pageBottomPadOwn: 18,
+  pageHeadTopCompact: 14,
+  pageHeadHeightCompact: 34,
+  pagePillEm: 1.45,
+  /**
+   * The recognition page (MOTION-SPEC.md §3): the rosette in its band under the name, the state
+   * line under it, then the slot where the button waits and the card rises, then the words.
+   */
+  listenStateHeight: 32,
+  listenGap: 14,
+  slotAboveCopy: 20,
+  tapButtonHeight: 52,
+  tapButtonTop: 18,
+  tapRingInset: 6,
+  tapFinger: 34,
+  tapPaddingStart: 20,
+  tapPaddingEnd: 24,
+  tapGap: 9,
+  /** The card of the passage rises 40 pt into its slot (MOTION-SPEC.md §2). */
+  storyCardTravel: 40,
   /** How far each drifting thing travels: the words, the hint's nudge, a rising garden element. */
   copyTravel: 56,
   /** The sentence under a title comes from further down, so it follows the title (motion spec §3). */
@@ -1197,8 +1254,6 @@ export const voiceStoryLayout = {
   introLineRise: 10,
   introTitleRise: 16,
   introTextRise: 20,
-  hintTravelFrom: 6,
-  hintTravelTo: -8,
   riseTravel: 26,
   /** The garden above the settings: its top, its scale (share of the height, at most). */
   previewTop: 50,
@@ -1328,6 +1383,12 @@ export const voiceStoryLayout = {
  */
 export const voiceStoryDetails = {
   hairGap: 2,
+  /** The voice inside the pill "J'écoute": 12 bars of 2 pt, 3.5 pt apart, a fifth high at rest. */
+  pillVoiceWidth: 2,
+  pillVoiceGap: 3.5,
+  pillVoiceMin: 0.2,
+  /** The ring that pulses round the button "Écouter" of the recognition story. */
+  tapRingWidth: 1.5,
   friendCardPadding: 7,
   friendCardPaddingBottom: 12,
   friendNameGap: 5,

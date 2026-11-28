@@ -11,7 +11,7 @@ import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
 import { droughtLeafColors, useColorValues, voiceStoryLayout as L } from '@/ui';
 
 import { STORY_MOTION } from '../config';
-import { earthPoint, seededRandom } from '../cracks';
+import { earthPoint, seededRandom } from '../earth';
 import {
   barEnvelope,
   clamp,
@@ -135,8 +135,11 @@ export function VoiceThread({
       ),
       grey: alpha * (1 - thread.inBar),
       alive: alpha * alive * (1 - thread.inBar),
-      white: alpha * inFollow,
-      ring: alpha * thread.inRing,
+      // The thread goes into the pill "J'écoute" and stays there as the pill's own voice
+      // (mushaf-demo.tsx `PillVoice`), which slides with its page: it fades as it arrives. No ring
+      // round the rosette any more: the rosette beats and sends its own ripples (MOTION-SPEC §1).
+      white: alpha * inFollow * (1 - thread.inBar),
+      ring: 0,
     };
   };
   const shape = () => {

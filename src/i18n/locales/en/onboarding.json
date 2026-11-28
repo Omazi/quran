@@ -86,7 +86,7 @@
       "text": "So your garden never runs out of water."
     }
   },
-  "hint": "Swipe up",
+  "hint": "Swipe to turn the page",
   "captions": {
     "hizb": "Hizb {{hizb}}",
     "drought_one": "{{count}} day without reading",
@@ -101,6 +101,12 @@
   },
   "recognition": {
     "listening": "Listening…",
+    "listen": "Listen",
+    "state": {
+      "tap": "Tap to listen",
+      "listening": "Listening…",
+      "found": "Found"
+    },
     "found": "Passage recognised",
     "page": "Page {{page}}",
     "where": "{{surah}}, verse {{verse}}",

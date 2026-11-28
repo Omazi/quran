@@ -13,10 +13,15 @@ export const STORY_MOTION = {
    * spring (§1), critically damped with a response of 0.45 s, seeded with the finger's speed.
    */
   pagingSettle: { mass: 1, stiffness: 195, damping: 27.9 },
+  /**
+   * The horizontal pages (owner, 27 November 2026; maquette-wow MOTION-SPEC.md §4): a page's
+   * content fades as `1 − 1.1 × distance` while it slides; the swipe hint's arrow swings over
+   * 1.8 s.
+   */
+  pageFadeRate: 1.1,
+  swipeHintLoopMs: 1800,
   /** A page's own visual leaves before the next one arrives (`presence`): 1 / 1.85 of a page. */
   presenceRate: 1.85,
-  /** A page's words fade over 1 / 2.2 of a page either side (`pins`). */
-  copyRate: 2.2,
   /** The garden picture of the next stage settles over the last 28 % of the way (`gardenShow`). */
   settleFrom: 0.72,
   /** What a new stage adds rises over the first 80 % of the way and is whole at 40 %. */
@@ -33,7 +38,6 @@ export const STORY_MOTION = {
   introWaveDelayMs: 250,
   /** The hint to swipe fades out over the first third of a page. */
   hintRate: 3,
-  hintLoopMs: 1800,
   /**
    * The voice. Its level comes from the finger's speed (the faster, the louder), from the
    * demonstrations' simulated reciter, and at rest it still breathes (`idle`).
@@ -134,19 +138,6 @@ export const STORY_MOTION = {
   /** A leaf starts this far above the earth's top, in picture pixels, and up to 150 more. */
   leafStartAbove: 60,
   leafStartRange: 150,
-  /**
-   * The earth cracks from page 7.35 over 1.55 pages in eight layers (motion spec §5: layer b shows
-   * over `[b·0.11875 − 0.02, b·0.11875 + 0.14]` of the cracking), and the cracks leave after the
-   * dead page.
-   */
-  crackFrom: 7.35,
-  crackSpan: 1.55,
-  crackLeaveFrom: 9,
-  crackLeaveRate: 1.7,
-  crackLayers: 8,
-  crackLayerStep: 0.11875,
-  crackLayerLead: 0.02,
-  crackLayerSpan: 0.16,
   /** The revival: two rings of water leave the fountain, the green follows (`ring1`, `ring2`). */
   ringSecondDelay: 0.12,
   ringStart: 0.04,
@@ -171,7 +162,8 @@ export const STORY_MOTION = {
   verseBreathMs: 260,
   recitationRestMs: 1900,
   wordFadeMs: 280,
-  pillSlideMs: 320,
+  /** The word highlight glides from word to word in 180 ms, ease-out (MOTION-SPEC.md §4). */
+  pillSlideMs: 180,
   /**
    * The night of the two voice pages is a curtain 1.5 screens high (the dusk, then a 0.5 screen
    * tail) that comes down over `[10, 11]` and leaves upwards over `[12, 13]` (motion spec §4).
@@ -184,28 +176,10 @@ export const STORY_MOTION = {
   /** The red word shakes 0, −3, 3, −2, 1, 0 points over 360 ms (motion spec §8). */
   shakeMs: 360,
   shakeOffsets: [0, -3, 3, -2, 1, 0] as const,
-  /** Springs of the listening page (motion spec §0): rosette 0.55 s, card 0.5 s 80 ms after it. */
-  foundRosetteResponseS: 0.55,
-  foundCardResponseS: 0.5,
-  foundCardDelayMs: 80,
   /** The first page arrives on a 0.9 s spring (motion spec §2). */
   introResponseS: 0.9,
   /** The thirsty friend's words change in 250 ms once the heart has landed. */
   encouragedFadeMs: 250,
-  /** The listening demonstration loops every 9 s: it listens 2.7 s, the card comes in 0.7 s. */
-  recognitionLoopMs: 9000,
-  recognitionListenMs: 2700,
-  recognitionLeaveAtMs: 8300,
-  /** It leaves faster than it came (motion spec §9: 0.45 s). */
-  recognitionLeaveMs: 450,
-  rosetteTravel: 50,
-  labelTravel: 40,
-  labelLift: 14,
-  /** The words « À l’écoute… » are gone before the card covers them (`1 − 2.5·r`). */
-  labelFadeRate: 2.5,
-  /** The card: opacity `1.4·c`. */
-  cardFadeRate: 1.4,
-  cardScaleFrom: 0.96,
   /** Friends: each card arrives at its own speed, the heart flies over the second half of 12–13. */
   cardTravel: 60,
   cardTravelStep: 34,
@@ -228,8 +202,6 @@ export const STORY_MOTION = {
   /** A choice under the finger: 97 % in 140 ms (`.opt:active`, skill `animate` › press feedback). */
   pressScale: 0.97,
   pressMs: 140,
-  /** The hint's chevron: visible after 35 % of its loop, then fading as it rises. */
-  hintPeak: 0.35,
   /** The settings: the rolling figures, the garden preview's crossfade. */
   rollMs: 260,
   /** The four bars beside "Récite" sway over 0.9 s (`.mini`). */
@@ -242,18 +214,10 @@ export const STORY_MOTION = {
   touchableWithin: 0.3,
   /** The last button is touchable when it is nearly opaque (`ctaO > .9`). */
   finishTouchableFrom: 0.9,
-  /** The dots: the current one, its neighbours, then smaller, then gone. */
-  dotsNear: 2,
 } as const;
 
 /** The strong ease-out of the prototype (`--ease-out`), as the cubic it is: `1 − (1 − t)³`. */
 export const EASE_OUT_POWER = 3;
-
-/**
- * The drought's cracks are drawn on the picture with the prototype's seeded generator (`rnd`, a
- * Park–Miller sequence from 7), so that every launch cracks the same way.
- */
-export const CRACK_SEED = 7;
 
 /** The top of the earth block in picture pixels (`ISO`): its top, right and left corners. */
 export const EARTH_TOP = {

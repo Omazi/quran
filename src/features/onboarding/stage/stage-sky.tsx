@@ -43,14 +43,8 @@ export function StageSky({ position, pages, layout, marks, reducedMotion }: Stag
     const night = nightLook(position.get(), marks).night;
     return {
       opacity: night * night,
-      transform: [
-        {
-          translateY:
-            layout.rosetteY -
-            L.duskGlowSize / 2 +
-            (position.get() - marks.recognition) * -STORY_MOTION.labelTravel,
-        },
-      ],
+      // The pages turn sideways now: the glow stays at its height (the world does not slide).
+      transform: [{ translateY: layout.rosetteY - L.duskGlowSize / 2 }],
     };
   });
   return (

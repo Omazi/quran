@@ -1,18 +1,30 @@
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import type { MushafPage } from '@/domain/quran';
-import { SwipePager, useReducedMotion, useSafeInsets, type PagerDrive } from '@/ui';
+import {
+  SwipePager,
+  getWritingDirection,
+  useReducedMotion,
+  useSafeInsets,
+  type PagerDrive,
+} from '@/ui';
 
 import { STORY_MOTION } from './config';
 import { GoalPage, RemindersPage } from './pages/settings-pages';
 import { PageCopy, sceneLabelKey } from './pages/page-copy';
 import type { PageProps } from './pages/page-props';
+import { pageSlide, pinnedPosition } from './paging';
 import { previewStageOf } from './preview-stage';
-import { buildRecitation, type Recitation } from './recitation';
+import { buildRecitation, pageLines, type Recitation } from './recitation';
 import { FriendsDemo } from './stage/friends-demo';
 import { GardenStage, StageCaptions } from './stage/garden-stage';
 import { MushafDemo } from './stage/mushaf-demo';
@@ -21,7 +33,15 @@ import { RecognitionDemo } from './stage/recognition-demo';
 import { isNear, type StageProps } from './stage/stage-props';
 import { StageSky } from './stage/stage-sky';
 import { VoiceThread } from './stage/voice-thread';
-import { stageLayout, type StageLayout } from './stage-layout';
+import {
+  recognitionPageLayout,
+  settingsPageLayout,
+  stageLayout,
+  voicePageLayout,
+  type RecognitionPageLayout,
+  type StageLayout,
+  type VoicePageLayout,
+} from './stage-layout';
 import { StoryOverlay } from './story-overlay';
 import { storyMarks } from './story-math';
 import { useRunStageEngine, useStageEngine, type StageEngine } from './use-stage-engine';
@@ -37,13 +57,23 @@ export interface OnboardingScreenProps {
   readonly onTouchStart?: () => void;
 }
 
+/** Until the words of the voice and recognition pages are measured: about three lines and a title. */
+const COPY_ESTIMATE = 150;
+/** Until the card of the passage is measured: its head and two lines of the verse. */
+const CARD_ESTIMATE = 160;
+/** Al-Fatiha's lines on page 1 of the mushaf, until the page is loaded. */
+const FATIHA_LINES = 7;
+
 /**
  * The first launch in the "voix" direction the owner chose (docs/design/premier-lancement-voix/
- * index.html): one vertical swipe is one page, and everything on the screen is tied to the finger
- * (the pager's position, on the UI thread): the garden grows, dries and revives, the thread of the
- * voice runs under it, Al-Fatiha lights word by word; then the voice page, the listening page,
- * friends, the goal and the reminders, and "Créer mon jardin". Scrubbing back plays it backwards.
- * No skip and no next button (owner's decision). With "reduce motion", crossfades only.
+ * index.html), its pages turned sideways (owner, 27 November 2026; maquette-wow MOTION-SPEC.md
+ * §4): the finger moves from right to left (left to right in Arabic), the page follows it 1:1, the
+ * flick's speed picks the page, and a page can be caught while it settles. The words and each
+ * page's demonstration slide with the page; the world (the sky, the garden, the voice's thread)
+ * stays and changes with the position: the garden grows, dries and revives, Al-Fatiha lights word
+ * by word; then the voice page, the recognition story, friends, the goal and the reminders, and
+ * "Créer mon jardin". Scrubbing back plays it backwards. No skip and no next button (owner's
+ * decision). With "reduce motion", crossfades only.
  *
  * This component composes: the pages are data (pages.ts), the arithmetic is story-math.ts, the
  * choreography's values are config.ts, the sizes and colours are src/ui's.
@@ -64,9 +94,70 @@ export function OnboardingScreen({
   const { pages, pageIndex } = model;
   const marks = useMemo(() => storyMarks(pages), [pages]);
   const recitation = useMemo(() => (fatiha === null ? null : buildRecitation(fatiha)), [fatiha]);
-  const layout = useMemo(
+  const base = useMemo(
     () => (size === null ? null : stageLayout({ ...size, top: insets.top, bottom: insets.bottom })),
     [size, insets.top, insets.bottom],
+  );
+  // The voice and recognition pages stack their pieces from their measured words up (no overlap).
+  const [measured, setMeasured] = useState<{
+    voice?: number;
+    recognition?: number;
+    card?: number;
+    goal?: number;
+    reminders?: number;
+  }>({});
+  const onPanelHeight = useCallback((kind: 'goal' | 'reminders', height: number) => {
+    setMeasured((now) => (now[kind] === height ? now : { ...now, [kind]: height }));
+  }, []);
+  // The settings panels, once measured, stay above the indicator (the garden above them shrinks).
+  const layout = useMemo(() => {
+    if (base === null) return null;
+    const goal =
+      measured.goal === undefined
+        ? null
+        : settingsPageLayout(base, { kind: 'goal', panelHeight: measured.goal });
+    const reminders =
+      measured.reminders === undefined
+        ? null
+        : settingsPageLayout(base, { kind: 'reminders', panelHeight: measured.reminders });
+    return {
+      ...base,
+      goalTop: goal?.top ?? base.goalTop,
+      goalScale: goal?.scale ?? base.goalScale,
+      remindersTop: reminders?.top ?? base.remindersTop,
+      remindersScale: reminders?.scale ?? base.remindersScale,
+    };
+  }, [base, measured.goal, measured.reminders]);
+  const onCopyHeight = useCallback(
+    (index: number, height: number) => {
+      const kind = pages[index]?.kind;
+      if (kind !== 'voice' && kind !== 'recognition') return;
+      setMeasured((now) => (now[kind] === height ? now : { ...now, [kind]: height }));
+    },
+    [pages],
+  );
+  const onCardHeight = useCallback((height: number) => {
+    setMeasured((now) => (now.card === height ? now : { ...now, card: height }));
+  }, []);
+  const voice = useMemo(
+    () =>
+      layout === null
+        ? null
+        : voicePageLayout(layout, {
+            lineCount: fatiha === null ? FATIHA_LINES : pageLines(fatiha).length,
+            copyHeight: measured.voice ?? COPY_ESTIMATE,
+          }),
+    [layout, fatiha, measured.voice],
+  );
+  const recognition = useMemo(
+    () =>
+      layout === null
+        ? null
+        : recognitionPageLayout(layout, {
+            copyHeight: measured.recognition ?? COPY_ESTIMATE,
+            cardHeight: measured.card ?? CARD_ESTIMATE,
+          }),
+    [layout, measured.recognition, measured.card],
   );
   const shown = pages[pageIndex];
   if (shown === undefined) {
@@ -86,13 +177,13 @@ export function OnboardingScreen({
     <View style={styles.screen} onLayout={onLayout} testID="onboarding">
       {/* Light status bar over the dusk of the voice and listening pages. */}
       <StatusBar style={shown.sky.dusk > 0.5 ? 'light' : 'auto'} />
-      {layout === null ? null : (
+      {layout === null || voice === null || recognition === null ? null : (
         <SwipePager
           pageCount={pages.length}
           page={pageIndex}
           onPageChange={actions.showPage}
-          axis="vertical"
-          pageMotion="still"
+          axis="horizontal"
+          pageMotion="slide"
           release="projected"
           settleSpring={STORY_MOTION.pagingSettle}
           testID="onboarding-pager"
@@ -111,6 +202,9 @@ export function OnboardingScreen({
               recitation={recitation}
               followY={followY}
               model={model}
+              voice={voice}
+              recognition={recognition}
+              onCardHeight={onCardHeight}
             />
           )}
           renderPage={(index, position) => (
@@ -123,6 +217,10 @@ export function OnboardingScreen({
               sceneLabel={sceneLabel(index)}
               model={model}
               actions={actions}
+              onPanelHeight={onPanelHeight}
+              voice={voice}
+              recognition={recognition}
+              onCopyHeight={onCopyHeight}
             />
           )}
           renderOverlay={(position) => (
@@ -147,12 +245,18 @@ function Stage({
   recitation,
   followY,
   model,
+  voice,
+  recognition,
+  onCardHeight,
   ...stage
 }: StageProps & {
   fatiha: MushafPage | null;
   recitation: Recitation | null;
   followY: SharedValue<number>;
   model: OnboardingModel;
+  voice: VoicePageLayout;
+  recognition: RecognitionPageLayout;
+  onCardHeight: (height: number) => void;
 }) {
   const voices = useMemo(() => stage.pages.map((page) => page.voice), [stage.pages]);
   useRunStageEngine(stage.engine, {
@@ -169,13 +273,67 @@ function Stage({
       <GardenStage {...stage} previewStage={previewStageOf(model.plan.hizbAfter30Days)} />
       <StageCaptions {...stage} previewHizb={model.plan.hizbAfter30Days} />
       {isNear(pageIndex, marks.voice) ? (
-        <MushafDemo {...stage} fatiha={fatiha} recitation={recitation} followY={followY} />
+        <PageSlide {...stage} page={marks.voice}>
+          {(held) => (
+            <MushafDemo
+              {...stage}
+              position={held}
+              fatiha={fatiha}
+              recitation={recitation}
+              followY={followY}
+              voice={voice}
+            />
+          )}
+        </PageSlide>
       ) : null}
       <VoiceThread {...stage} followY={followY} />
       {pageIndex <= marks.voice ? <RecitedVerse {...stage} fatiha={fatiha} /> : null}
-      <RecognitionDemo {...stage} />
-      <FriendsDemo {...stage} />
+      {isNear(pageIndex, marks.recognition) ? (
+        <PageSlide {...stage} page={marks.recognition}>
+          {(held) => (
+            <RecognitionDemo
+              {...stage}
+              position={held}
+              recognition={recognition}
+              onCardHeight={onCardHeight}
+            />
+          )}
+        </PageSlide>
+      ) : null}
+      {isNear(pageIndex, marks.friends) ? (
+        <PageSlide {...stage} page={marks.friends}>
+          {(held) => <FriendsDemo {...stage} position={held} heartPosition={stage.position} />}
+        </PageSlide>
+      ) : null}
     </>
+  );
+}
+
+/**
+ * A page's own demonstration (the mushaf, the recognition story, the friends) slides with its
+ * page, by the whole width, and fades as `1 − 1.1 × distance` (MOTION-SPEC.md §4); inside, it
+ * sees its page's position while it slides (`pinnedPosition`), so it does not also move by itself.
+ */
+function PageSlide({
+  position,
+  layout,
+  reducedMotion,
+  page,
+  children,
+}: Pick<StageProps, 'position' | 'layout' | 'reducedMotion'> & {
+  page: number;
+  children: (held: SharedValue<number>) => ReactNode;
+}) {
+  const isRightToLeft = getWritingDirection() === 'rtl';
+  const held = useDerivedValue(() => pinnedPosition(position.get(), page));
+  const style = useAnimatedStyle(() => {
+    const look = pageSlide(position.get(), page, layout.width, isRightToLeft, reducedMotion);
+    return { opacity: look.opacity, transform: [{ translateX: look.translateX }] };
+  });
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+      {children(held)}
+    </Animated.View>
   );
 }
 
@@ -183,8 +341,17 @@ function Stage({
 function Page({
   index,
   engine,
+  voice,
+  recognition,
+  onCopyHeight,
   ...props
-}: Omit<PageProps, 'page' | 'introMs'> & { engine: StageEngine; layout: StageLayout }) {
+}: Omit<PageProps, 'page' | 'introMs'> & {
+  engine: StageEngine;
+  layout: StageLayout;
+  voice: VoicePageLayout;
+  recognition: RecognitionPageLayout;
+  onCopyHeight: (index: number, height: number) => void;
+}) {
   const page = props.model.pages[index];
   if (page === undefined) return null;
   const pageProps: PageProps = { ...props, index, page, introMs: engine.introMs };
@@ -193,6 +360,10 @@ function Page({
       return <GoalPage {...pageProps} />;
     case 'reminders':
       return <RemindersPage {...pageProps} />;
+    case 'voice':
+      return <PageCopy {...pageProps} copyTop={voice.copyTop} onCopyHeight={onCopyHeight} />;
+    case 'recognition':
+      return <PageCopy {...pageProps} copyTop={recognition.copyTop} onCopyHeight={onCopyHeight} />;
     default:
       return <PageCopy {...pageProps} />;
   }

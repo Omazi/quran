@@ -60,7 +60,8 @@ describe('the pages of the first launch (owner’s chosen "voix" prototype)', ()
     expect(translate('pages.voice.text')).toBe(
       'Chaque mot s’allume quand tu le récites. Un mot mal lu passe en rouge, pour que tu le reprennes.',
     );
-    expect(translate('hint')).toBe('Glisse vers le haut');
+    // The pages turn sideways now (owner, 27 November 2026; maquette-wow `.o-hint`).
+    expect(translate('hint')).toBe('Glisse pour tourner la page');
     expect(translate('finish.start')).toBe('Créer mon jardin');
   });
 

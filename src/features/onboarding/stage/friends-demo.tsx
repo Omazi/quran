@@ -45,8 +45,18 @@ const KHATMA = { juz: 18, total: 30 } as const;
  * comes, a heart leaves her card and lands on the thirsty garden, whose words turn to
  * "Encouragée"; under them, a khatma read together. Decorative: the page describes it in words.
  */
-export function FriendsDemo(stage: StageProps) {
+export function FriendsDemo({
+  heartPosition,
+  ...stage
+}: StageProps & {
+  /**
+   * The pager's own position for the heart's flight, which plays as the page slides in; the rest
+   * of the demonstration reads `position`, held on its page while it slides (paging.ts).
+   */
+  heartPosition?: StageProps['position'];
+}) {
   const { position, layout, marks, pageIndex, reducedMotion } = stage;
+  const flight = heartPosition ?? position;
   const { t } = useTranslation('onboarding');
   const colors = useColors();
   const values = useColorValues();
@@ -133,7 +143,7 @@ export function FriendsDemo(stage: StageProps) {
                 </View>
               ) : (
                 <Encouragement
-                  position={position}
+                  position={flight}
                   marks={marks}
                   thirsty={t('friends.thirsty', { count: friend.hizb })}
                   encouraged={t('friends.encouraged')}
@@ -184,7 +194,7 @@ export function FriendsDemo(stage: StageProps) {
       </Animated.View>
       {reciting !== undefined && thirsty !== undefined ? (
         <Heart
-          position={position}
+          position={flight}
           marks={marks}
           reducedMotion={reducedMotion}
           start={[
