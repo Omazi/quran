@@ -24,6 +24,7 @@ export interface WhisperBinding {
     isBundleAsset: boolean;
     useGpu: boolean;
     useCoreMLIos: boolean;
+    useFlashAttn: boolean;
   }): Promise<WhisperContextLike>;
 }
 
@@ -125,6 +126,10 @@ export function createWhisperTranscriber(
             useGpu: true,
             // No Core ML encoder is shipped: Metal runs the GGML model directly.
             useCoreMLIos: false,
+            // As tools/voice-bench reads (whisper.cpp's default): the same readings, and the
+            // attention matrix is never stored whole (base q5_1, on the bench's CPU: 227.8 MB
+            // reserved instead of 290.6 MB; docs/DECISIONS.md, D54).
+            useFlashAttn: true,
           }),
         )
         .catch((error: unknown) => {
