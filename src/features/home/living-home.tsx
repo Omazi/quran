@@ -326,6 +326,7 @@ export function LivingHome({
           name={selfName}
           when={when}
           ink={signatureInk}
+          inkAppearance={signatureInk === colorValuesFor('light').heading ? 'light' : 'dark'}
           isMotionReduced={isMotionReduced}
           onLeave={contemplation.leave}
         />

@@ -108,6 +108,7 @@ function propsOf(model: HomeModel, overrides: Partial<HomeScreenProps> = {}): Ho
     arrival: null,
     // Noon by default: the tests do not depend on the hour they run at.
     chrome: chromeOf(skyStateAt(12.5), 'light'),
+    sunNotice: null,
     ...overrides,
   };
 }
@@ -257,6 +258,16 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(line).toHaveProp('accessibilityLabel', 'Un grenadier pousse, 3 pages sur 10 du hizb 25');
     expect(line).toHaveProp('accessibilityHint', 'Montre l’endroit dans le jardin');
     expect(touchTargetHeight(line)).toBeGreaterThanOrEqual(layout.touchTarget);
+  });
+
+  it('says what the real sun does near sunset, above the title (v3)', async () => {
+    await showLanguage('fr');
+    await render(
+      <HomeScreen {...propsOf(model, { sunNotice: { kind: 'sunset-soon', minutes: 36 } })} />,
+    );
+    expect(screen.getByTestId('home-sky-line')).toHaveTextContent(
+      'Le soleil se couche dans 36 min',
+    );
   });
 
   it('fills "Lire et arroser" with the day’s water, its count written at its end (v3)', async () => {

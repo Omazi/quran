@@ -114,8 +114,14 @@ export function FoundView({
       sealed.set(withTiming(1, { duration: FOUND_MOTION.sealMs, easing: EASE_IN_OUT }));
     }
   }, [reducedMotion, sealed]);
+  // A verse that cannot be read (no file on this platform, an error) must not hold back the rest.
+  const [hasWaited, setHasWaited] = useState(false);
   useEffect(() => {
-    if (tokens === null && isFontReady) return;
+    const timer = setTimeout(() => setHasWaited(true), FOUND_MOTION.textWaitMs);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (tokens === null && isFontReady && !hasWaited) return;
     const { metaAfterMs, metaMs, actionsDelayMs, actionsMs, reducedMs } = FOUND_MOTION;
     const metaAt = reducedMotion ? 0 : writingMs + metaAfterMs - FOUND_MOTION.wordMs;
     after.set(
@@ -130,7 +136,7 @@ export function FoundView({
         withTiming(1, { duration: reducedMotion ? reducedMs : actionsMs, easing: DRAWER }),
       ),
     );
-  }, [tokens, isFontReady, reducedMotion, writingMs, after, actions]);
+  }, [tokens, isFontReady, hasWaited, reducedMotion, writingMs, after, actions]);
 
   const rise = listening.cy - sealY;
   const bigStyle = useAnimatedStyle(() => {

@@ -38,15 +38,16 @@ function assertView(view: ViewSize): void {
 
 /**
  * The frame for this screen. The box of the pictures is as wide as the mockup's (1.46 screens, v3),
- * placed so that the garden's front corner (the box's bottom margin) sits `gapAbovePanel` over the
- * panel; on a screen too short for that, it narrows until the garden's top (the box's top margin)
- * meets the header, but never below one screen's width: past that the header's glass floats over
- * the garden rather than the garden shrinking to a stamp. Unmeasured: the mockup's frame.
+ * centred at the maquette's height when the room allows it (v3), never lower than the garden's
+ * front corner (the box's bottom margin) `gapAbovePanel` over the panel; on a screen too short for
+ * that, it narrows until the garden's top (the box's top margin) meets the header, but never below
+ * one screen's width: past that the header's glass floats over the garden rather than the garden
+ * shrinking to a stamp. Unmeasured: the mockup's frame.
  */
 export function stageFrameFor(view: ViewSize, room: StageRoom | null): StageFrame {
   assertView(view);
   if (room === null) return MOCKUP_STAGE;
-  const { widthShare, minWidthShare, gapAbovePanel, margin } = GARDEN_3D.stage;
+  const { widthShare, minWidthShare, gapAbovePanel, margin, centerYShare } = GARDEN_3D.stage;
   const corner = room.bottom - gapAbovePanel;
   // From the front corner to the garden's top, the box minus its two margins.
   const tallestBox = (corner - room.top) / (1 - 2 * margin);
@@ -55,12 +56,15 @@ export function stageFrameFor(view: ViewSize, room: StageRoom | null): StageFram
     Math.min(widthShare, (tallestBox * BOX_ASPECT) / view.width),
   );
   const boxHeight = (share * view.width) / BOX_ASPECT;
-  const boxBottom = corner + margin * boxHeight;
-  return {
-    kind: 'stage',
-    widthShare: share,
-    centerYShare: (boxBottom - boxHeight / 2) / view.height,
-  };
+  // Lowest: the front corner just above the panel. Highest: the garden's top at the header.
+  const lowest = corner + margin * boxHeight - boxHeight / 2;
+  const highest = room.top - margin * boxHeight + boxHeight / 2;
+  // v3 (approved on 28 November 2026): where the room allows, the garden's centre is the
+  // maquette's (44.4 % of the height), so a shorter dock leaves the garden in the middle of the
+  // sky rather than sliding it down onto the dock.
+  const wanted = centerYShare * view.height;
+  const centre = Math.min(lowest, Math.max(highest, wanted));
+  return { kind: 'stage', widthShare: share, centerYShare: centre / view.height };
 }
 
 /** The box of the pictures on screen for this frame: where the still picture is laid. */

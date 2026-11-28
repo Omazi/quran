@@ -41,7 +41,7 @@ describe('the screen check opens the page it asks for (`?page=N`, 1-based)', () 
     mockParams.page = '4';
     await openRoute();
     expect(
-      screen.getByRole('header', { name: 'Si tu arrêtes de lire, il a soif.' }),
+      screen.getByRole('header', { name: 'Si tu arrêtes de lire, il\u00a0a\u00a0soif.' }),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
       text: 'Page 4 sur 10',

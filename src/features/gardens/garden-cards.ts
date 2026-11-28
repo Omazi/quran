@@ -32,6 +32,8 @@ export interface CardSky {
   readonly veilOpacity: number;
   /** True under a night sky: the misty garden is drawn darker. */
   readonly isNight: boolean;
+  /** The appearance whose heading is the ink: the card's words take it through their role. */
+  readonly appearance: 'light' | 'dark';
 }
 
 /** The sky of a level's card (level 1 is the dawn), its ink, and the veil its words need. */
@@ -55,6 +57,7 @@ export function cardSkyOf(level: number, inks: { dark: string; light: string }):
     veil: isDark ? inks.light : inks.dark,
     veilOpacity: isDark ? darkVeil : lightVeil,
     isNight: sky.theme === 'night',
+    appearance: isDark ? 'light' : 'dark',
   };
 }
 

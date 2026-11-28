@@ -26,6 +26,11 @@ const NOTICE_FILES = [
   { id: 'fonts', source: 'assets/fonts/NOTICE.txt', title: 'Fonts' },
   { id: 'garden3d', source: 'assets/models/garden/NOTICE.txt', title: 'The 3D garden' },
   { id: 'gardenPictures', source: 'assets/images/garden/NOTICE.txt', title: 'Garden pictures' },
+  {
+    id: 'gardenMist',
+    source: 'assets/images/garden/mist/NOTICE.txt',
+    title: 'Gardens to come, in the mist',
+  },
   { id: 'sounds', source: 'assets/sounds/NOTICE.txt', title: 'Sounds' },
   {
     id: 'voiceModelLicence',

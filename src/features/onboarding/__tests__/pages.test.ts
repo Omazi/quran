@@ -32,7 +32,7 @@ describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
       'Une terre nue.',
       'Lis, et l’eau coule.',
       'Ton jardin est complet.',
-      'Si tu arrêtes de lire, il a soif.',
+      'Si tu arrêtes de lire, il\u00a0a\u00a0soif.',
       'Et il redevient une terre morte.',
       'Une page suffit pour le faire revivre.',
       'Lis à voix haute, l’appli te suit.',
@@ -41,7 +41,7 @@ describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
       'Ton objectif du jour.',
     ]);
     expect(translate('pages.growing.text')).toBe(
-      'Chaque nouvelle page que tu lis arrose ton jardin. Un arbre, des fleurs, une fontaine\u00a0: chaque hizb terminé ajoute quelque chose.',
+      'Chaque nouvelle page que tu lis arrose ton jardin. Un arbre, des fleurs, une fontaine\u00a0: chaque hizb terminé ajoute quelque\u00a0chose.',
     );
     expect(translate('pages.drying.text')).toBe(
       'L’eau ne coule plus. L’herbe jaunit, les arbres prennent leurs couleurs d’automne.',
@@ -99,7 +99,7 @@ describe('the story of the stage (the sixteen pages of the "voix" prototype)', (
       'À mi-chemin, les murs s’élèvent.',
       'Les portes s’ouvrent.',
       'Ton jardin est complet.',
-      'Si tu arrêtes de lire, il a soif.',
+      'Si tu arrêtes de lire, il\u00a0a\u00a0soif.',
       'Puis il fane.',
       'Les arbres se dénudent.',
       'Et il redevient une terre morte.',

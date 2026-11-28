@@ -13,7 +13,7 @@ import { GARDEN_HOLD, type GardenControls, type GardenHold } from '@/features/ga
 import { playHaptic } from '@/features/feedback';
 import { useGenderedTranslation } from '@/features/gender';
 import { BrandMark } from '@/features/launch';
-import { AppText, spacing, useSafeInsets } from '@/ui';
+import { AppearanceScope, AppText, spacing, useSafeInsets } from '@/ui';
 
 import { CONTEMPLATE_MOTION } from './config';
 import { setContemplating, signatureKey } from './contemplation';
@@ -131,6 +131,8 @@ export interface ContemplateLayerProps {
   readonly when: string;
   /** The ink of the signature, read on the foot of the sky (`signatureInkOf`). */
   readonly ink: string;
+  /** The appearance whose heading is that ink: its words take it through their colour role. */
+  readonly inkAppearance: 'light' | 'dark';
   readonly isMotionReduced: boolean;
   readonly onLeave: () => void;
 }
@@ -146,6 +148,7 @@ export function ContemplateLayer({
   name,
   when,
   ink,
+  inkAppearance,
   isMotionReduced,
   onLeave,
 }: ContemplateLayerProps) {
@@ -207,12 +210,14 @@ export function ContemplateLayer({
           testID="home-contemplate-signature"
         >
           <BrandMark size={CONTEMPLATE_MOTION.markSize} ink={ink} />
-          <AppText variant="title2" align="center" style={{ color: ink }}>
-            {t(signature.key, { name: signature.name })}
-          </AppText>
-          <AppText variant="footnote" align="center" style={[styles.when, { color: ink }]}>
-            {when}
-          </AppText>
+          <AppearanceScope appearance={inkAppearance}>
+            <AppText variant="title2" color="heading" align="center">
+              {t(signature.key, { name: signature.name })}
+            </AppText>
+            <AppText variant="footnote" color="heading" align="center" style={styles.when}>
+              {when}
+            </AppText>
+          </AppearanceScope>
         </Animated.View>
       )}
     </View>

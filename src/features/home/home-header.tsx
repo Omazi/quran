@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { LocalDate } from '@/domain/shared/local-date';
 import {
@@ -55,6 +55,9 @@ export function HomeHeader({
   datePreview,
 }: HomeHeaderProps) {
   const { t, i18n } = useTranslation('home');
+  // The line above the title wraps beside the streak rather than pushing it to a second row; at
+  // large text sizes the whole row stacks (typography.md › Supporting Dynamic Type).
+  const isStacked = useWindowDimensions().fontScale > layout.sideBySideMaxFontScale;
   const streakColor = streakDays > 0 ? 'water' : 'muted';
   const streakLabel = t('streak', { count: streakDays });
   const dateText = (
@@ -76,7 +79,7 @@ export function HomeHeader({
     </View>
   );
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, isStacked ? styles.stacked : styles.inline]}>
       <View style={styles.titles}>
         {datePreview === undefined ? (
           dateText
@@ -142,7 +145,6 @@ export function HomeHeader({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     columnGap: spacing.md,
@@ -150,6 +152,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenMargin + spacing.xs,
     paddingTop: layout.controlGap,
   },
+  inline: { flexWrap: 'nowrap' },
+  stacked: { flexWrap: 'wrap' },
   titles: { flexShrink: 1 },
   streakChip: {
     flexDirection: 'row',

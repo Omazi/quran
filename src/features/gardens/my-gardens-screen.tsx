@@ -9,6 +9,7 @@ import { HIZB_COUNT } from '@/domain/quran';
 import { GARDEN_PICTURE_ASPECT_RATIO, previewGardenState } from '@/features/garden';
 import {
   ActionButton,
+  AppearanceScope,
   AppText,
   colorValuesFor,
   layout,
@@ -136,7 +137,8 @@ function GardenCard({
   if (step.status === 'completed' && step.khatm !== null && step.completedOn !== null) {
     detail = t('card.completed', {
       khatm: step.khatm,
-      date: formatBadgeDate(step.completedOn, i18n.language),
+      // The date stays on one line: never a year alone at the end (POLISH-CHECKLIST, rule 9).
+      date: formatBadgeDate(step.completedOn, i18n.language).replace(/ /g, '\u00a0'),
     });
   } else if (step.status === 'current' && progression !== null) {
     detail = progression.hasStarted
@@ -163,7 +165,6 @@ function GardenCard({
   const isCurrent = step.status === 'current';
   const progress =
     isCurrent && progression !== null ? progression.hizbCompleted / HIZB_COUNT : null;
-  const ink = { color: sky.ink };
   const { gardenCard } = pieceSizes;
   return (
     <View testID={`my-gardens-level-${step.level}`} style={styles.cardRow}>
@@ -217,19 +218,21 @@ function GardenCard({
             ]}
           />
         )}
-        <View style={[styles.words, { maxWidth: gardenCard.wordsWidth }]}>
-          {isMist ? null : (
-            <AppText variant="footnoteEmphasized" style={[ink, styles.quiet]}>
-              {level}
+        <AppearanceScope appearance={sky.appearance}>
+          <View style={[styles.words, { maxWidth: gardenCard.wordsWidth }]}>
+            {isMist ? null : (
+              <AppText variant="footnoteEmphasized" color="heading" style={styles.quiet}>
+                {level}
+              </AppText>
+            )}
+            <AppText variant="title2" color="heading">
+              {name}
             </AppText>
-          )}
-          <AppText variant="title2" style={ink}>
-            {name}
-          </AppText>
-          <AppText variant="subhead" style={[ink, styles.soft]}>
-            {detail}
-          </AppText>
-        </View>
+            <AppText variant="subhead" color="heading" style={styles.soft}>
+              {detail}
+            </AppText>
+          </View>
+        </AppearanceScope>
         {progress === null ? null : (
           <View style={styles.bar} pointerEvents="none">
             <View
