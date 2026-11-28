@@ -23,7 +23,7 @@ describe('buildFriendsModel', () => {
       today: TODAY,
     });
     expect(model.isDemonstration).toBe(true);
-    expect(model.requests).toEqual([{ userId: DEMO_USERS.yacine, name: 'Yacine' }]);
+    expect(model.requests).toEqual([{ userId: DEMO_USERS.taghread, name: 'Taghread' }]);
     const sarah = model.friends.find((card) => card.userId === DEMO_USERS.sarah);
     expect(sarah).toMatchObject({ name: 'Sarah', hizbCompleted: 9 });
     expect(sarah?.water).toEqual({ kind: 'days-ago', days: 6 });
@@ -82,15 +82,15 @@ describe('buildFriendPageModel', () => {
     expect(
       buildFriendPageModel({
         isDemonstration: true,
-        view: await repository.getPersonView(DEMO_USERS.yacine),
+        view: await repository.getPersonView(DEMO_USERS.taghread),
         encouragedToday: false,
         today: TODAY,
       }),
     ).toEqual({
       status: 'not-friend',
       isDemonstration: true,
-      userId: DEMO_USERS.yacine,
-      name: 'Yacine',
+      userId: DEMO_USERS.taghread,
+      name: 'Taghread',
     });
     await repository.blockPerson(DEMO_USERS.sarah);
     expect(

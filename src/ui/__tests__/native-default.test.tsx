@@ -762,8 +762,12 @@ describe('default ButtonPairRow', () => {
   const pair = (onAccept = jest.fn()) => (
     <InList>
       <ButtonPairRow
-        preferred={{ label: 'Accepter', accessibilityLabel: 'Accepter Yacine', onPress: onAccept }}
-        other={{ label: 'Refuser', accessibilityLabel: 'Refuser Yacine', onPress: jest.fn() }}
+        preferred={{
+          label: 'Accepter',
+          accessibilityLabel: 'Accepter Taghread',
+          onPress: onAccept,
+        }}
+        other={{ label: 'Refuser', accessibilityLabel: 'Refuser Taghread', onPress: jest.fn() }}
       />
     </InList>
   );
@@ -772,8 +776,8 @@ describe('default ButtonPairRow', () => {
     setDeviceConditions({ os: 'android', fontScale: 1 });
     const onAccept = jest.fn();
     await render(pair(onAccept));
-    const accept = screen.getByRole('button', { name: 'Accepter Yacine' });
-    const decline = screen.getByRole('button', { name: 'Refuser Yacine' });
+    const accept = screen.getByRole('button', { name: 'Accepter Taghread' });
+    const decline = screen.getByRole('button', { name: 'Refuser Taghread' });
     expect(touchTargetHeight(accept)).toBeGreaterThanOrEqual(touchTargets.ios);
     expect(touchTargetHeight(decline)).toBeGreaterThanOrEqual(touchTargets.ios);
     expect(accept).toHaveStyle({ backgroundColor: expect.anything() });

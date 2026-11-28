@@ -439,7 +439,7 @@ describe('returning person', () => {
 
   it('scans a friend, then shows their page under the tab bar, and goes back to the list', async () => {
     const { demo } = freshAppDemoForTest();
-    const invite = await demo.repositoryAs(DEMO_USERS.yacine).createInvite();
+    const invite = await demo.repositoryAs(DEMO_USERS.taghread).createInvite();
     setCamera('undetermined', 'granted');
     const app = await openApp('/friends');
     // From the sheet: it closes, then the scanner opens as a page of the tab.
@@ -449,12 +449,12 @@ describe('returning person', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/friends/scan'));
     expect(tabs()).toHaveLength(4);
 
-    // Yacine's invitation, as his phone shows it.
+    // Taghread's invitation, as her phone shows it.
     await fireEvent(await screen.findByTestId('camera-view'), 'barcodeScanned', {
       data: `quranapp://invite/${invite.code}`,
       type: 'qr',
     });
-    await waitFor(() => expect(app.getPathname()).toBe(`/friends/${DEMO_USERS.yacine}`));
+    await waitFor(() => expect(app.getPathname()).toBe(`/friends/${DEMO_USERS.taghread}`));
     expect(tabs()).toHaveLength(4);
     // The scanner and "Ajouter un proche" are gone: back leads to the list.
     await act(async () => router.back());

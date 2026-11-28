@@ -10,7 +10,7 @@ import {
 } from '../index';
 
 const START = parseLocalDate('2026-11-24');
-const { omar, mustapha, sarah, taghread, yacine } = DEMO_USERS;
+const { omar, mustapha, sarah, taghread } = DEMO_USERS;
 
 /** A demonstration with a clock the test moves, signed in as Omar. */
 async function signedIn(): Promise<{ demo: DemoSocial; clock: { day: LocalDate } }> {
@@ -117,7 +117,7 @@ describe('Demonstration of accounts and friends', () => {
       await demo.auth.signInWithGoogle();
 
       expect((await demo.repository.getMyProfile()).displayName).toBe('Omar');
-      expect(await demo.repository.listFriends()).toHaveLength(3);
+      expect(await demo.repository.listFriends()).toHaveLength(2);
     });
   });
 
@@ -133,7 +133,7 @@ describe('Demonstration of accounts and friends', () => {
       });
     });
 
-    it('the demonstration people each say what they are: Omar and Mostapha men, Sarah and Taghread women, Yacine a man', async () => {
+    it('the demonstration people each say what they are: Omar and Mostapha men, Sarah and Taghread women', async () => {
       const { demo } = await signedIn();
 
       expect((await demo.repository.getMyProfile()).gender).toBe('male');
@@ -141,14 +141,15 @@ describe('Demonstration of accounts and friends', () => {
       expect(Object.fromEntries(friends.map((friend) => [friend.userId, friend.gender]))).toEqual({
         [mustapha]: 'male',
         [sarah]: 'female',
-        [taghread]: 'female',
       });
-      // Yacine's request is a stranger's: the name only, no gender (rule 4).
+      // Taghread's request is a stranger's: the name only, no gender (rule 4); hers once a friend.
       const requests = await demo.repository.listFriendRequests();
       expect(requests.incoming.map((request) => request.person)).toEqual([
-        { kind: 'other', userId: yacine, displayName: 'Yacine' },
+        { kind: 'other', userId: taghread, displayName: 'Taghread' },
       ]);
       expect(await demo.repositoryAs(sarah).getMyProfile()).toMatchObject({ gender: 'female' });
+      await demo.repository.acceptFriendRequest(taghread);
+      expect(await demo.repository.getPersonView(taghread)).toMatchObject({ gender: 'female' });
     });
 
     it('the person changes their gender, and friends see it at once; null says "not said"', async () => {
@@ -182,6 +183,8 @@ describe('Demonstration of accounts and friends', () => {
     it('a friend sees the reading counters of the demonstration people, as numbers that fit their gardens', async () => {
       const { demo } = await signedIn();
 
+      // Taghread's garden is seen once her request is accepted.
+      await demo.repository.acceptFriendRequest(taghread);
       const seen = await demo.repository.getPersonView(taghread);
       // Taghread has finished one whole khatma: 77,430 words and 6,236 verses.
       expect(seen).toMatchObject({
@@ -223,8 +226,8 @@ describe('Demonstration of accounts and friends', () => {
       expect(await demo.repository.searchPeople('sa')).toEqual([
         { userId: sarah, displayName: 'Sarah', relation: 'friend' },
       ]);
-      expect(await demo.repository.searchPeople(' YA ')).toEqual([
-        { userId: yacine, displayName: 'Yacine', relation: 'request-received' },
+      expect(await demo.repository.searchPeople(' TA ')).toEqual([
+        { userId: taghread, displayName: 'Taghread', relation: 'request-received' },
       ]);
     });
 
@@ -248,11 +251,11 @@ describe('Demonstration of accounts and friends', () => {
       const { demo } = await signedIn();
       const mustaphas = demo.repositoryAs(mustapha);
 
-      expect(await mustaphas.searchPeople('yac')).toEqual([
-        { userId: yacine, displayName: 'Yacine', relation: 'none' },
+      expect(await mustaphas.searchPeople('tag')).toEqual([
+        { userId: taghread, displayName: 'Taghread', relation: 'none' },
       ]);
-      await mustaphas.sendFriendRequest(yacine);
-      expect((await mustaphas.searchPeople('yac'))[0]?.relation).toBe('request-sent');
+      await mustaphas.sendFriendRequest(taghread);
+      expect((await mustaphas.searchPeople('tag'))[0]?.relation).toBe('request-sent');
     });
 
     it('a block hides both people from each other, whoever blocked', async () => {
@@ -269,55 +272,51 @@ describe('Demonstration of accounts and friends', () => {
   });
 
   describe('friends (rules 2 and 4)', () => {
-    it('lists three friends in three states, by name', async () => {
+    it('lists two friends in two states, by name', async () => {
       const { demo } = await signedIn();
 
       const friends = await demo.repository.listFriends();
 
-      expect(friends.map((friend) => friend.displayName)).toEqual([
-        'Mostapha',
-        'Sarah',
-        'Taghread',
-      ]);
-      expect(friends.map((friend) => friend.garden?.hizbCompleted)).toEqual([42, 9, 60]);
+      expect(friends.map((friend) => friend.displayName)).toEqual(['Mostapha', 'Sarah']);
+      expect(friends.map((friend) => friend.garden?.hizbCompleted)).toEqual([42, 9]);
     });
 
-    it('lists the request that waits, and accepting it makes a fourth friend', async () => {
+    it('lists the request that waits, and accepting it makes a third friend, her garden complete', async () => {
       const { demo } = await signedIn();
       const before = await demo.repository.listFriendRequests();
-      expect(before.incoming.map((request) => request.person.displayName)).toEqual(['Yacine']);
+      expect(before.incoming.map((request) => request.person.displayName)).toEqual(['Taghread']);
       expect(before.outgoing).toEqual([]);
 
-      await demo.repository.acceptFriendRequest(yacine);
+      await demo.repository.acceptFriendRequest(taghread);
 
-      expect((await demo.repository.listFriends()).map((friend) => friend.displayName)).toContain(
-        'Yacine',
-      );
+      const friends = await demo.repository.listFriends();
+      expect(friends.map((friend) => friend.displayName)).toContain('Taghread');
+      expect(friends.find((friend) => friend.userId === taghread)?.garden?.hizbCompleted).toBe(60);
       expect((await demo.repository.listFriendRequests()).incoming).toEqual([]);
     });
 
-    it('a request is answered by the other side: Mostapha asks Yacine, Yacine accepts, only he can', async () => {
+    it('a request is answered by the other side: Mostapha asks Taghread, she accepts, only she can', async () => {
       const { demo } = await signedIn();
-      await demo.repositoryAs(mustapha).sendFriendRequest(yacine);
+      await demo.repositoryAs(mustapha).sendFriendRequest(taghread);
 
       await refusedWith(
-        () => demo.repositoryAs(mustapha).acceptFriendRequest(yacine),
+        () => demo.repositoryAs(mustapha).acceptFriendRequest(taghread),
         'not-the-addressee',
       );
-      await demo.repositoryAs(yacine).acceptFriendRequest(mustapha);
+      await demo.repositoryAs(taghread).acceptFriendRequest(mustapha);
 
       expect(
         (await demo.repositoryAs(mustapha).listFriends()).map((friend) => friend.userId),
-      ).toContain(yacine);
+      ).toContain(taghread);
     });
 
     it('a request to someone who asked first accepts theirs: one relation per pair', async () => {
       const { demo } = await signedIn();
 
-      await demo.repository.sendFriendRequest(yacine);
+      await demo.repository.sendFriendRequest(taghread);
 
       expect((await demo.repository.listFriends()).map((friend) => friend.userId)).toContain(
-        yacine,
+        taghread,
       );
     });
 
@@ -333,18 +332,18 @@ describe('Demonstration of accounts and friends', () => {
 
     it('a declined request can be sent again after the waiting time, not before', async () => {
       const { demo, clock } = await signedIn();
-      await demo.repositoryAs(mustapha).sendFriendRequest(yacine);
-      await demo.repositoryAs(yacine).declineFriendRequest(mustapha);
+      await demo.repositoryAs(mustapha).sendFriendRequest(taghread);
+      await demo.repositoryAs(taghread).declineFriendRequest(mustapha);
 
       await refusedWith(
-        () => demo.repositoryAs(mustapha).sendFriendRequest(yacine),
+        () => demo.repositoryAs(mustapha).sendFriendRequest(taghread),
         'request-declined-recently',
       );
       clock.day = addDays(START, 7);
-      await demo.repositoryAs(mustapha).sendFriendRequest(yacine);
+      await demo.repositoryAs(mustapha).sendFriendRequest(taghread);
 
       // Still one row for the pair: the new request replaced the declined one.
-      const incoming = (await demo.repositoryAs(yacine).listFriendRequests()).incoming;
+      const incoming = (await demo.repositoryAs(taghread).listFriendRequests()).incoming;
       expect(incoming.map((request) => [request.person.userId, request.sentOn])).toEqual([
         [mustapha, addDays(START, 7)],
       ]);
@@ -357,7 +356,6 @@ describe('Demonstration of accounts and friends', () => {
 
       expect((await demo.repository.listFriends()).map((friend) => friend.displayName)).toEqual([
         'Mostapha',
-        'Taghread',
       ]);
       await demo.repository.sendFriendRequest(sarah);
       expect((await demo.repository.listFriendRequests()).outgoing).toHaveLength(1);
@@ -366,10 +364,10 @@ describe('Demonstration of accounts and friends', () => {
     it('a person who is not a friend shows a name only', async () => {
       const { demo } = await signedIn();
 
-      expect(await demo.repository.getPersonView(yacine)).toEqual({
+      expect(await demo.repository.getPersonView(taghread)).toEqual({
         kind: 'other',
-        userId: yacine,
-        displayName: 'Yacine',
+        userId: taghread,
+        displayName: 'Taghread',
       });
     });
   });
@@ -434,7 +432,7 @@ describe('Demonstration of accounts and friends', () => {
       const { demo } = await signedIn();
       const invite = await demo.repository.createInvite();
 
-      const view = await demo.repositoryAs(yacine).acceptInvite(invite.code);
+      const view = await demo.repositoryAs(taghread).acceptInvite(invite.code);
 
       expect(view).toMatchObject({ kind: 'friend', userId: omar, displayName: 'Omar' });
       expect(invite.createdOn).toBe(START);
@@ -458,17 +456,17 @@ describe('Demonstration of accounts and friends', () => {
       const invite = await demo.repository.createInvite();
 
       await refusedWith(
-        () => demo.repositoryAs(yacine).acceptInvite('abc'),
+        () => demo.repositoryAs(taghread).acceptInvite('abc'),
         'invite-code-malformed',
       );
       await refusedWith(
-        () => demo.repositoryAs(yacine).acceptInvite('AAAAAAAA'),
+        () => demo.repositoryAs(taghread).acceptInvite('AAAAAAAA'),
         'invite-not-found',
       );
       await refusedWith(() => demo.repository.acceptInvite(invite.code), 'invite-is-yours');
       clock.day = addDays(invite.expiresOn, 1);
       await refusedWith(
-        () => demo.repositoryAs(yacine).acceptInvite(invite.code),
+        () => demo.repositoryAs(taghread).acceptInvite(invite.code),
         'invite-expired',
       );
     });
@@ -504,7 +502,7 @@ describe('Demonstration of accounts and friends', () => {
     it('is refused to someone who is not a friend', async () => {
       const { demo } = await signedIn();
 
-      await refusedWith(() => demo.repository.sendNudge(yacine, 'encourage'), 'not-friends');
+      await refusedWith(() => demo.repository.sendNudge(taghread, 'encourage'), 'not-friends');
     });
   });
 
@@ -524,14 +522,8 @@ describe('Demonstration of accounts and friends', () => {
         ['Omar', 'owner'],
         ['Mostapha', 'member'],
         ['Sarah', 'member'],
-        ['Taghread', 'member'],
       ]);
-      expect(board.map((entry) => entry.displayName).sort()).toEqual([
-        'Mostapha',
-        'Omar',
-        'Sarah',
-        'Taghread',
-      ]);
+      expect(board.map((entry) => entry.displayName).sort()).toEqual(['Mostapha', 'Omar', 'Sarah']);
       expect(board[0]!.rank).toBe(1);
     });
 
@@ -557,7 +549,7 @@ describe('Demonstration of accounts and friends', () => {
       expect(
         (await demo.repository.listGroupMembers(group.id)).map((member) => member.userId),
       ).toEqual([omar, mustapha]);
-      await refusedWith(() => demo.repository.addGroupMember(group.id, yacine), 'not-friends');
+      await refusedWith(() => demo.repository.addGroupMember(group.id, taghread), 'not-friends');
       await refusedWith(() => demo.repository.createGroup(''), 'name-empty');
     });
 
@@ -578,13 +570,13 @@ describe('Demonstration of accounts and friends', () => {
         'owner-must-hand-over',
       );
       await refusedWith(
-        () => demo.repository.leaveGroup(DEMO_GROUP_ID, yacine),
+        () => demo.repository.leaveGroup(DEMO_GROUP_ID, taghread),
         'successor-not-a-member',
       );
-      await demo.repository.leaveGroup(DEMO_GROUP_ID, taghread);
+      await demo.repository.leaveGroup(DEMO_GROUP_ID, sarah);
 
       expect(await demo.repository.listMyGroups()).toEqual([]);
-      expect((await demo.repositoryAs(taghread).listMyGroups())[0]?.ownerId).toBe(taghread);
+      expect((await demo.repositoryAs(sarah).listMyGroups())[0]?.ownerId).toBe(sarah);
     });
 
     it('a group of other people cannot be seen: it is the answer for a group that does not exist', async () => {
@@ -701,7 +693,7 @@ describe('Demonstration of accounts and friends', () => {
   it('what a friend sees of Omar holds no page number and no hour', async () => {
     const { demo } = await signedIn();
 
-    const text = JSON.stringify(await demo.repositoryAs(taghread).getPersonView(omar));
+    const text = JSON.stringify(await demo.repositoryAs(sarah).getPersonView(omar));
 
     expect(text).not.toMatch(/page|journal|hour|time/i);
   });

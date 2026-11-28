@@ -148,9 +148,11 @@ Les fausses données :
   applique les règles de la section 3 par les fonctions du domaine (elle ne les recopie
   pas). Envoyer une demande, l'accepter, bloquer, créer un groupe : tout réagit comme le
   fera le serveur.
-- Un jeu de départ déterministe : la personne connectée et trois proches à des états
-  variés (un jardin florissant, un jardin qui a soif, un jardin complet), une demande en
-  attente, un groupe avec un classement.
+- Un jeu de départ déterministe : la personne connectée, deux proches à des états variés
+  (un jardin florissant, un jardin qui a soif), une demande en attente, celle de Taghread,
+  dont le jardin complet se voit une fois la demande acceptée, et un groupe avec un
+  classement. Seuls les prénoms de D25 servent (audit du 27 novembre 2026 : « Yacine »
+  retiré) ; avec trois prénoms en plus d'Omar, la demande prend la place du troisième proche.
 - Une fausse connexion : les trois façons de se connecter ouvrent la même session de
   démonstration ; rien ne sort du téléphone.
 - L'écran ne doit jamais présenter ces données comme réelles sans le dire : la

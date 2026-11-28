@@ -4,16 +4,16 @@
  */
 
 /**
- * The people of the demonstration. The first names are those of docs/DECISIONS.md, D25, and
- * Yacine, the author of the pending request: the spec asks for three friends and a request, and
- * D25 gives only three names besides Omar.
+ * The people of the demonstration: only the first names of docs/DECISIONS.md, D25 (Omar,
+ * Mostapha, Sarah, Taghread). With three names besides Omar, the spec's "friends and a request"
+ * are two friends and Taghread's request; accepting it shows her complete garden (audit of
+ * 27 November 2026, I1: an invented « Yacine » was outside the list).
  */
 export const DEMO_USERS = Object.freeze({
   omar: 'demo-omar',
   mustapha: 'demo-mustapha',
   sarah: 'demo-sarah',
   taghread: 'demo-taghread',
-  yacine: 'demo-yacine',
 });
 
 /** Who the demonstration signs in, whatever the way chosen. */
