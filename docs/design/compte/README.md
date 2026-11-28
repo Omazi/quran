@@ -19,7 +19,7 @@ dossier (`00-planche.png`).
   passe » dans l'appli.
 - Les erreurs : mauvais mot de passe, e-mail déjà utilisé, mot de passe trop faible, pas de réseau.
 - Les chargements.
-- Le prénom (il faut un nom pour les proches) ; le genre, s'il n'est pas déjà demandé : il ne l'est
+- Le profil : le prénom, un pseudo unique pour les proches (demande ajoutée le 27 novembre) ; le genre, s'il n'est pas déjà demandé : il ne l'est
   pas dans la présentation (`src/domain/shared/gender.ts`, la question vit sur l'onglet Profil),
   donc il est ici.
 - Jour et nuit ; français et arabe (de droite à gauche).
@@ -85,32 +85,36 @@ validée (Fraunces, verre crème) ; l'accent est le vert forêt de la charte, pa
 Ce que j'ai changé après relecture : j'avais prévu une barre « étape 1 sur 3 » en haut du
 panneau ; retirée (trois étapes courtes, le titre suffit).
 
-## Les états (19, chacun en 4 versions : fr-jour, fr-nuit, ar-jour, ar-nuit)
+## Les états (23, chacun en 4 versions : fr-jour, fr-nuit, ar-jour, ar-nuit)
 
-| N°  | État                      | Ce qu'on voit                                                                                                                                                                                                      |
-| --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 01  | Choisir comment continuer | « Ton jardin est prêt. » (texte validé), Apple noir (blanc la nuit, règle d'Apple), Google blanc (sombre la nuit, règle de Google), « Continuer avec un e-mail », « Déjà un compte ? Se connecter », « Plus tard » |
-| 02  | Apple : chargement        | Au retour de la feuille d'Apple : le bouton Apple tourne, les autres s'effacent                                                                                                                                    |
-| 03  | S'inscrire, vide          | Segments « S'inscrire / Se connecter », e-mail, mot de passe avec l'œil, la règle (8 caractères, un chiffre ou un symbole), bouton éteint                                                                          |
-| 04  | S'inscrire, saisie        | Clavier levé, « Mot de passe fort » du trousseau iCloud, jauge « Solide », bouton au-dessus du clavier                                                                                                             |
-| 05  | Création du compte        | Champs et segments éteints, « Création du compte… » qui tourne                                                                                                                                                     |
-| 06  | E-mail déjà utilisé       | Champ en rouge, « Cette adresse a déjà un compte. » et « Se connecter avec cette adresse » (garde l'adresse)                                                                                                       |
-| 07  | Mot de passe trop faible  | Jauge rouge « Trop faible », la règle en rouge, bouton éteint                                                                                                                                                      |
-| 08  | Se connecter              | « Te revoilà. », « Mot de passe oublié ? » sous le champ                                                                                                                                                           |
-| 09  | Connexion en cours        | « Connexion… »                                                                                                                                                                                                     |
-| 10  | Mauvais mot de passe      | « L'e-mail ou le mot de passe ne correspond pas. » (voir la note plus bas)                                                                                                                                         |
-| 11  | Pas de réseau             | Encadré « Pas de connexion à Internet », ce qui a été tapé est gardé, bouton « Réessayer »                                                                                                                         |
-| 12  | Mot de passe oublié       | L'adresse (reprise du formulaire), « Envoyer le lien »                                                                                                                                                             |
-| 13  | Envoi du lien             | « Envoi du lien… »                                                                                                                                                                                                 |
-| 14  | Vérifie ta boîte          | L'enveloppe scellée de l'étoile dorée, l'adresse, « Ouvrir Mail », « Renvoyer le lien dans 0:45 », les indésirables                                                                                                |
-| 15  | Nouveau mot de passe      | Ouvert par le lien (l'appli s'ouvre dessus), clavier levé, jauge, « Enregistrer »                                                                                                                                  |
-| 16  | Le lien a expiré          | Enveloppe grise, « Recevoir un nouveau lien », « Retour à la connexion »                                                                                                                                           |
-| 17  | Le prénom                 | « Comment t'appeler ? », l'aperçu de ce que verront les proches (initiale, prénom, petit jardin), clavier levé                                                                                                     |
-| 18  | Le genre                  | Les mots validés de la carte du Profil, plus un exemple : « Tu t'es arrêté » ou « Tu t'es arrêtée »                                                                                                                |
-| 19  | Fini                      | Le panneau descend : le jardin, et « Ton jardin est sauvegardé »                                                                                                                                                   |
+| N°  | État                        | Ce qu'on voit                                                                                                                                                                                                      |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 01  | Choisir comment continuer   | « Ton jardin est prêt. » (texte validé), Apple noir (blanc la nuit, règle d'Apple), Google blanc (sombre la nuit, règle de Google), « Continuer avec un e-mail », « Déjà un compte ? Se connecter », « Plus tard » |
+| 02  | Apple : chargement          | Au retour de la feuille d'Apple : le bouton Apple tourne, les autres s'effacent                                                                                                                                    |
+| 03  | S'inscrire, vide            | Segments « S'inscrire / Se connecter », e-mail, mot de passe avec l'œil, la règle (8 caractères, un chiffre ou un symbole), bouton éteint                                                                          |
+| 04  | S'inscrire, saisie          | Clavier levé, « Mot de passe fort » du trousseau iCloud, jauge « Solide », bouton au-dessus du clavier                                                                                                             |
+| 05  | Création du compte          | Champs et segments éteints, « Création du compte… » qui tourne                                                                                                                                                     |
+| 06  | E-mail déjà utilisé         | Champ en rouge, « Cette adresse a déjà un compte. » et « Se connecter avec cette adresse » (garde l'adresse)                                                                                                       |
+| 07  | Mot de passe trop faible    | Jauge rouge « Trop faible », la règle en rouge, bouton éteint                                                                                                                                                      |
+| 08  | Se connecter                | « Te revoilà. », « Mot de passe oublié ? » sous le champ                                                                                                                                                           |
+| 09  | Connexion en cours          | « Connexion… »                                                                                                                                                                                                     |
+| 10  | Mauvais mot de passe        | « L'e-mail ou le mot de passe ne correspond pas. » (voir la note plus bas)                                                                                                                                         |
+| 11  | Pas de réseau               | Encadré « Pas de connexion à Internet », ce qui a été tapé est gardé, bouton « Réessayer »                                                                                                                         |
+| 12  | Mot de passe oublié         | L'adresse (reprise du formulaire), « Envoyer le lien »                                                                                                                                                             |
+| 13  | Envoi du lien               | « Envoi du lien… »                                                                                                                                                                                                 |
+| 14  | Vérifie ta boîte            | L'enveloppe scellée de l'étoile dorée, l'adresse, « Ouvrir Mail », « Renvoyer le lien dans 0:45 », les indésirables                                                                                                |
+| 15  | Nouveau mot de passe        | Ouvert par le lien (l'appli s'ouvre dessus), clavier levé, jauge, « Enregistrer »                                                                                                                                  |
+| 16  | Le lien a expiré            | Enveloppe grise, « Recevoir un nouveau lien », « Retour à la connexion »                                                                                                                                           |
+| 17  | Profil : pseudo libre       | Titre « Ce que verront tes proches », l'aperçu (initiale, prénom, `@pseudo`, petit jardin), le prénom et le pseudo dans un même groupe, coche verte, « @omar.b est libre. », la règle, « Continuer » allumé        |
+| 18  | Profil : vérification       | Pendant la question au serveur (après une courte pause de frappe) : l'indicateur tourne, « Vérification… », bouton éteint                                                                                          |
+| 19  | Profil : pseudo déjà pris   | « @omar est déjà pris. Ceux-ci sont libres : » et trois suggestions qu'on touche (@omar.b, @omar_27, @omar.jardin)                                                                                                 |
+| 20  | Profil : caractère interdit | « Le tiret « - » n'est pas permis. Seulement a à z, 0 à 9, « . » ou « _ ». » (vérifié sur le téléphone, sans appel au serveur)                                                                                     |
+| 21  | Profil : trop court         | « Encore un caractère : 3 au moins. »                                                                                                                                                                              |
+| 22  | Le genre                    | Les mots validés de la carte du Profil (la ligne douce qui dit pourquoi : « Pour s'adresser à toi correctement »), plus un exemple : « Tu t'es arrêté » ou « Tu t'es arrêtée » ; sautée si le genre est déjà connu |
+| 23  | Fini                        | Le panneau descend : le jardin, et « Ton jardin est sauvegardé »                                                                                                                                                   |
 
-Parcours : 01 → Apple ou Google → 17 → 18 → 19. 01 → e-mail → 03/04 → 17 → 18 → 19.
-« Se connecter » → 08 → 19 (le prénom et le genre reviennent avec le compte). « Plus tard » → le
+Parcours : 01 → Apple ou Google → 17 (profil) → 22 (genre) → 23. 01 → e-mail → 03/04 → 05 → 17 →
+22 → 23. « Se connecter » → 08 → 23 (le prénom, le pseudo et le genre reviennent avec le compte). « Plus tard » → le
 jardin, sans message (le compte anonyme du téléphone continue de garder la progression).
 
 ## Ce que le propriétaire doit trancher
@@ -125,6 +129,16 @@ jardin, sans message (le compte anonyme du téléphone continue de garder la pro
 4. **Un écran ou une feuille** : dessiné comme un grand panneau de verre posé sur le jardin, qui
    monte jusqu'en haut quand le clavier sort. Le jardin et la graine restent visibles au-dessus.
 5. **L'exemple sous la question du genre** (« Tu t'es arrêté / arrêtée ») : nouveau, à garder ?
+6. **Le pseudo en lettres latines seulement** (a à z, 0 à 9, « . », « _ »), aussi pour l'arabe :
+   c'est ce qui évite les pseudos qui se ressemblent à l'œil (lettres arabes de même forme, lettres
+   latines et cyrilliques identiques) et ce que tapent tous les claviers. Le prénom, lui, s'écrit
+   dans n'importe quelle écriture. D'accord ? Pour un prénom arabe, la première proposition de
+   pseudo demande une petite translittération (« عمر » → « omar »), sinon le champ part vide.
+7. **Changer de pseudo plus tard** : permis dans les réglages ? Avec un délai (par exemple une fois
+   par mois) pour qu'un proche ne perde pas la trace ?
+8. **Le genre déjà connu** : la présentation ne le demande pas (il vit sur l'onglet Profil). Si la
+   personne l'a déjà donné (onglet Profil avant l'inscription, ou compte retrouvé), l'étape 22 est
+   sautée et la valeur gardée.
 
 ## Notes pour la construction (après le « oui »)
 
@@ -137,12 +151,36 @@ jardin, sans message (le compte anonyme du téléphone continue de garder la pro
 - **Le lien du mot de passe** ouvre `quranapp://…` (déjà dans les adresses de retour de Supabase)
   et l'appli montre l'état 15. Un lien de Supabase vaut une heure par défaut et ne sert qu'une
   fois : état 16. Le modèle d'e-mail « Reset password » est à écrire en français et en arabe.
+- **Le pseudo** : règle vérifiée d'abord sur le téléphone (instantané, aucun appel), puis
+  disponibilité demandée au serveur 400 ms après la dernière touche (état 18). Entre la
+  vérification et l'enregistrement, quelqu'un peut le prendre : l'enregistrement peut donc encore
+  répondre « déjà pris », et l'écran revient à l'état 19. Besoins en données plus bas.
 - **Apple ne donne le prénom qu'à la première connexion** : il pré-remplit l'état 17 ; sinon, champ
   vide. Google le donne toujours.
 - **Champs** : `textContentType` e-mail, `newPassword` (inscription, déclenche le mot de passe fort
   d'iCloud), `password` (connexion), `givenName` (prénom).
 - **Les segments** font 34 points de haut, comme le contrôle d'iOS : l'appli utilisera le contrôle
   du système (zone de toucher élargie).
+
+## Besoins en données (une migration à écrire et à relire ; rien n'est appliqué)
+
+- `public.profiles.pseudo text` : vide au début (comptes existants et comptes anonymes), puis
+  obligatoire pour qui a un vrai compte. Gardé en minuscules ; contrôle
+  `pseudo ~ '^[a-z][a-z0-9._]{2,19}$'` (3 à 20 caractères, d'abord une lettre).
+- Unicité sans tenir compte de la casse : `create unique index profiles_pseudo_lower_key on
+public.profiles (lower(pseudo)) where pseudo is not null`.
+- Une liste de pseudos réservés (jannatuk, admin, support, moderation…), refusés comme « pris ».
+- Une fonction `check_pseudo(p text)` qui répond `available`, `taken`, `invalid` ou `reserved`,
+  limitée en nombre d'appels par compte et par minute (comme `search_attempts`), refusée aux
+  comptes anonymes ; et une fonction qui propose trois pseudos libres à partir d'une base (état 19)
+  pour ne pas multiplier les appels.
+- L'enregistrement (`grant update (pseudo)` ou une fonction `set_pseudo`) traduit le refus de
+  l'index unique en `pseudo_taken`.
+- Plus tard : `pseudo` dans `get_public_profiles` et la recherche des proches par pseudo exact.
+- À savoir : dire « libre » ou « pris » révèle qu'un pseudo existe. C'est le propre d'un pseudo
+  public ; la limite d'appels empêche d'en faire la liste.
+- Déjà là : `display_name` (le prénom, 30 caractères au plus, toute écriture) et `gender`
+  (migration `20261126120000_profile_gender.sql`, pas encore appliquée au projet).
 
 ## Ce qui est vérifié, et ce qui ne l'est pas
 
@@ -151,8 +189,11 @@ jardin, sans message (le compte anonyme du téléphone continue de garder la pro
   sur les pixels, troncatures, zones de toucher) et par un contrôle propre à cette maquette : aucun
   texte, bouton, champ ou icône ne chevauche un autre, ne sort de l'écran, ne frôle le bord du
   panneau (8 points au moins) ni ne passe sous le clavier. Résultat : `shots/audit.txt`.
-- Un défaut trouvé puis corrigé : l'initiale arabe « ع » de l'avatar, 1,1 point trop haute (bande
-  des lettres). Corrigés aussi après relecture des images : l'enveloppe qui n'était pas centrée, un
+- Défauts trouvés puis corrigés : l'initiale arabe « ع » de l'avatar, 1,1 point trop haute (bande
+  des lettres) ; les libellés arabes des boutons 1,8 point trop bas dans la police de remplacement ;
+  au profil, le bouton passé sous le clavier (suggestions sur deux lignes, panneau trop haut), le
+  libellé et la valeur d'une ligne sur deux lignes de base, la règle arabe dont l'ordre des
+  symboles se mélangeait (réécrite avec des mots, plages latines isolées). Corrigés aussi après relecture des images : l'enveloppe qui n'était pas centrée, un
   mot seul en fin de paragraphe, une citation coupée en deux lignes, « Plus tard » qui affichait
   « Ton jardin est sauvegardé ».
 - **« À voir »** restants, expliqués : le texte en police système est dessiné ici en Inter et IBM

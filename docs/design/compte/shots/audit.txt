@@ -66,7 +66,8 @@
    [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
    [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
 == fr-jour/16-expired: rien à signaler
-== fr-jour/17-name: 9 remarque(s)
+== fr-jour/17-profile: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
    [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
    [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
    [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
@@ -76,8 +77,58 @@
    [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
    [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
    [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
-== fr-jour/18-gender: rien à signaler
-== fr-jour/19-done: rien à signaler
+== fr-jour/18-profile-checking: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
+== fr-jour/19-profile-taken: 16 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus.err) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « @omar.b » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 11.5 / bas 11.0, gauche 13.5 / droite 13.5 ; décalage vertical +0.3 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « @omar_27 » (button.chip) : 1.5 pt trop haut (bande capitals) dans 36 pt || pixels : marges haut 11.1 / bas 11.1, gauche 14.1 / droite 12.6 ; décalage vertical +0.0 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « @omar.jardin » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 11.0 / bas 11.0, gauche 13.5 / droite 13.5 ; décalage vertical +0.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt
+   [à voir] cible tactile : « @omar.b » (button.chip) : 89 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar_27 » (button.chip) : 101 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar.jardin » (button.chip) : 119 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+== fr-jour/20-profile-invalid: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus.err) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
+== fr-jour/21-profile-short: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus.err) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
+== fr-jour/22-gender: rien à signaler
+== fr-jour/23-done: rien à signaler
 == fr-nuit/01-choice: 1 remarque(s)
    [à voir] cible tactile : « Se connecter » (button.link) : 96 × 21 pt (44 demandés ; vérifier la zone élargie dans le code)
 == fr-nuit/02-apple-loading: 1 remarque(s)
@@ -146,7 +197,8 @@
    [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
    [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
 == fr-nuit/16-expired: rien à signaler
-== fr-nuit/17-name: 9 remarque(s)
+== fr-nuit/17-profile: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
    [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
    [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
    [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
@@ -156,8 +208,58 @@
    [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
    [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
    [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
-== fr-nuit/18-gender: rien à signaler
-== fr-nuit/19-done: rien à signaler
+== fr-nuit/18-profile-checking: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
+== fr-nuit/19-profile-taken: 16 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus.err) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « @omar.b » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 11.5 / bas 11.0, gauche 13.5 / droite 13.5 ; décalage vertical +0.3 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « @omar_27 » (button.chip) : 1.5 pt trop haut (bande capitals) dans 36 pt || pixels : marges haut 11.1 / bas 11.1, gauche 14.1 / droite 12.6 ; décalage vertical +0.0 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « @omar.jardin » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 11.0 / bas 11.0, gauche 13.5 / droite 13.5 ; décalage vertical +0.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt
+   [à voir] cible tactile : « @omar.b » (button.chip) : 89 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar_27 » (button.chip) : 101 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar.jardin » (button.chip) : 119 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+== fr-nuit/20-profile-invalid: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus.err) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
+== fr-nuit/21-profile-short: 10 remarque(s)
+   [à voir] décentré : « Pseudo » (label.frow.focus.err) : 2.1 pt trop haut (bande capitals) dans 52 pt || pixels : marges haut 18.0 / bas 21.0, gauche 17.5 / droite 257.5 ; décalage vertical -1.5 pt (haut), horizontal -120.0 pt (gauche)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « ’ » (i.k) : 6.0 pt trop haut (bande ink) dans 43 pt || pixels : marges haut 13.0 / bas 23.5, gauche 15.0 / droite 14.5 ; décalage vertical -5.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « espace » (i.k.wide) : 1.6 pt trop bas (bande x) dans 43 pt || pixels : marges haut 19.0 / bas 11.5, gauche 95.0 / droite 95.0 ; décalage vertical +3.8 pt (bas), horizontal +0.0 pt (gauche)
+== fr-nuit/22-gender: rien à signaler
+== fr-nuit/23-done: rien à signaler
 == ar-jour/01-choice: 1 remarque(s)
    [à voir] cible tactile : « تسجيل الدخول » (button.link) : 90 × 21 pt (44 demandés ; vérifier la zone élargie dans le code)
 == ar-jour/02-apple-loading: 1 remarque(s)
@@ -227,43 +329,64 @@
    [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
    [à voir] icône et texte : « كلمة سر قوية » (div.qt) : le texte est 1.8 pt plus bas que le milieu de l'icône
 == ar-jour/16-expired: rien à signaler
-== ar-jour/17-name: 34 remarque(s)
-   [à voir] pile décentrée : « عمر / حديقة جديدة » (div.preview) : le bloc (icône et texte, ou deux lignes) est 1.5 pt trop bas dans 68 pt
-   [à voir] décentré : « ض » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.0 / bas 13.1, gauche -4.2 / droite 6.0 ; décalage vertical +4.5 pt (bas), horizontal -5.1 pt (gauche) ; DÉBORDE
-   [à voir] décentré : « ص » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 20.7 / bas 9.1, gauche 2.5 / droite 2.5 ; décalage vertical +5.8 pt (bas), horizontal +0.0 pt (gauche)
-   [à voir] décentré : « ث » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 17.2 / bas 13.7, gauche 7.1 / droite 6.6 ; décalage vertical +1.8 pt (bas), horizontal +0.3 pt (droite)
-   [à voir] décentré : « ق » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 17.2 / bas 9.1, gauche 8.1 / droite 8.1 ; décalage vertical +4.0 pt (bas), horizontal +0.0 pt (gauche)
-   [à voir] décentré : « ف » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 13.7 / bas 13.7, gauche 6.6 / droite 6.1 ; décalage vertical +0.0 pt (haut), horizontal +0.3 pt (droite)
-   [à voir] décentré : « غ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 12.6 / bas 7.6, gauche 10.1 / droite 7.6 ; décalage vertical +2.5 pt (bas), horizontal +1.3 pt (droite)
-   [à voir] décentré : « ع » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 16.7 / bas 7.6, gauche 9.6 / droite 8.1 ; décalage vertical +4.6 pt (bas), horizontal +0.8 pt (droite)
-   [à voir] décentré : « ه » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 20.7 / bas 13.7, gauche 11.1 / droite 10.6 ; décalage vertical +3.5 pt (bas), horizontal +0.3 pt (droite)
-   [à voir] décentré : « خ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 16.2 / bas 7.6, gauche 9.6 / droite 8.1 ; décalage vertical +4.3 pt (bas), horizontal +0.8 pt (droite)
-   [à voir] décentré : « ح » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 19.7 / bas 7.6, gauche 9.6 / droite 7.6 ; décalage vertical +6.1 pt (bas), horizontal +1.0 pt (droite)
-   [à voir] décentré : « ج » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 25.6 / bas 11.3, gauche 13.7 / droite 1.8 ; décalage vertical +7.1 pt (bas), horizontal +6.0 pt (droite)
-   [à voir] décentré : « ش » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.6 / bas 13.1, gauche -2.4 / droite 7.1 ; décalage vertical +4.8 pt (bas), horizontal -4.8 pt (gauche) ; DÉBORDE
-   [à voir] décentré : « س » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ي » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ب » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ل » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ا » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ت » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ن » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « م » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ك » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ة » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ء » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ظ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ط » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ذ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « د » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ز » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ر » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « و » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ى » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « مسافة » (i.k.wide) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « تم » (i.k.alt.ret) : 2.0 pt trop bas (bande arabic) dans 43 pt
-== ar-jour/18-gender: rien à signaler
-== ar-jour/19-done: rien à signaler
+== ar-jour/17-profile: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-jour/18-profile-checking: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-jour/19-profile-taken: 15 remarque(s)
+   [à voir] décentré : « @omar.b » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 11.0 / bas 11.5, gauche 13.5 / droite 13.5 ; décalage vertical -0.3 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « @omar_27 » (button.chip) : 1.5 pt trop haut (bande capitals) dans 36 pt || pixels : marges haut 10.6 / bas 11.6, gauche 13.6 / droite 12.6 ; décalage vertical -0.5 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « @omar.jardin » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 10.5 / bas 11.5, gauche 13.5 / droite 13.0 ; décalage vertical -0.5 pt (haut), horizontal +0.3 pt (droite)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+   [à voir] cible tactile : « @omar.b » (button.chip) : 89 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar_27 » (button.chip) : 101 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar.jardin » (button.chip) : 119 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+== ar-jour/20-profile-invalid: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-jour/21-profile-short: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.0 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.2 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-jour/22-gender: rien à signaler
+== ar-jour/23-done: rien à signaler
 == ar-nuit/01-choice: 1 remarque(s)
    [à voir] cible tactile : « تسجيل الدخول » (button.link) : 90 × 21 pt (44 demandés ; vérifier la zone élargie dans le code)
 == ar-nuit/02-apple-loading: 1 remarque(s)
@@ -333,42 +456,63 @@
    [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
    [à voir] icône et texte : « كلمة سر قوية » (div.qt) : le texte est 1.8 pt plus bas que le milieu de l'icône
 == ar-nuit/16-expired: rien à signaler
-== ar-nuit/17-name: 34 remarque(s)
-   [à voir] pile décentrée : « عمر / حديقة جديدة » (div.preview) : le bloc (icône et texte, ou deux lignes) est 1.5 pt trop bas dans 68 pt
-   [à voir] décentré : « ض » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.0 / bas 13.1, gauche -4.2 / droite 6.0 ; décalage vertical +4.5 pt (bas), horizontal -5.1 pt (gauche) ; DÉBORDE
-   [à voir] décentré : « ص » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 20.7 / bas 9.1, gauche 2.5 / droite 2.5 ; décalage vertical +5.8 pt (bas), horizontal +0.0 pt (gauche)
-   [à voir] décentré : « ث » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 17.2 / bas 13.7, gauche 7.1 / droite 6.6 ; décalage vertical +1.8 pt (bas), horizontal +0.3 pt (droite)
-   [à voir] décentré : « ق » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 17.2 / bas 9.1, gauche 8.1 / droite 8.1 ; décalage vertical +4.0 pt (bas), horizontal +0.0 pt (gauche)
-   [à voir] décentré : « ف » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 13.7 / bas 13.7, gauche 6.6 / droite 6.1 ; décalage vertical +0.0 pt (haut), horizontal +0.3 pt (droite)
-   [à voir] décentré : « غ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 12.6 / bas 7.6, gauche 10.1 / droite 7.6 ; décalage vertical +2.5 pt (bas), horizontal +1.3 pt (droite)
-   [à voir] décentré : « ع » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 16.7 / bas 7.6, gauche 9.6 / droite 8.1 ; décalage vertical +4.6 pt (bas), horizontal +0.8 pt (droite)
-   [à voir] décentré : « ه » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 20.7 / bas 13.7, gauche 11.1 / droite 10.6 ; décalage vertical +3.5 pt (bas), horizontal +0.3 pt (droite)
-   [à voir] décentré : « خ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 16.2 / bas 7.6, gauche 9.6 / droite 8.1 ; décalage vertical +4.3 pt (bas), horizontal +0.8 pt (droite)
-   [à voir] décentré : « ح » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 19.7 / bas 7.6, gauche 9.6 / droite 7.6 ; décalage vertical +6.1 pt (bas), horizontal +1.0 pt (droite)
-   [à voir] décentré : « ج » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 25.6 / bas 11.3, gauche 13.7 / droite 1.8 ; décalage vertical +7.1 pt (bas), horizontal +6.0 pt (droite)
-   [à voir] décentré : « ش » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.6 / bas 13.1, gauche -2.4 / droite 7.1 ; décalage vertical +4.8 pt (bas), horizontal -4.8 pt (gauche) ; DÉBORDE
-   [à voir] décentré : « س » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ي » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ب » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ل » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ا » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ت » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ن » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « م » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ك » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ة » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ء » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ظ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ط » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ذ » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « د » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ز » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ر » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « و » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « ى » (i.k) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « مسافة » (i.k.wide) : 2.0 pt trop bas (bande arabic) dans 43 pt
-   [à voir] décentré : « تم » (i.k.alt.ret) : 2.0 pt trop bas (bande arabic) dans 43 pt
-== ar-nuit/18-gender: rien à signaler
-== ar-nuit/19-done: rien à signaler
+== ar-nuit/17-profile: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-nuit/18-profile-checking: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-nuit/19-profile-taken: 15 remarque(s)
+   [à voir] décentré : « @omar.b » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 11.0 / bas 11.5, gauche 13.5 / droite 13.5 ; décalage vertical -0.3 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « @omar_27 » (button.chip) : 1.5 pt trop haut (bande capitals) dans 36 pt || pixels : marges haut 10.6 / bas 11.6, gauche 13.6 / droite 12.6 ; décalage vertical -0.5 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « @omar.jardin » (button.chip) : 1.5 pt trop haut (bande h) dans 36 pt || pixels : marges haut 10.5 / bas 11.5, gauche 13.5 / droite 13.0 ; décalage vertical -0.5 pt (haut), horizontal +0.3 pt (droite)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+   [à voir] cible tactile : « @omar.b » (button.chip) : 89 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar_27 » (button.chip) : 101 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+   [à voir] cible tactile : « @omar.jardin » (button.chip) : 119 × 36 pt (44 demandés ; vérifier la zone élargie dans le code)
+== ar-nuit/20-profile-invalid: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-nuit/21-profile-short: 9 remarque(s)
+   [à voir] décentré : « t » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 14.0 / bas 13.5, gauche 13.0 / droite 13.0 ; décalage vertical +0.2 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « d » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 10.5 / droite 11.5 ; décalage vertical -0.2 pt (haut), horizontal -0.5 pt (gauche)
+   [à voir] décentré : « f » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 12.0 / bas 14.0, gauche 12.5 / droite 12.5 ; décalage vertical -1.0 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « h » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 11.5 / droite 11.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « k » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 12.0 / droite 10.5 ; décalage vertical -0.5 pt (haut), horizontal +0.8 pt (droite)
+   [à voir] décentré : « l » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 14.0, gauche 15.5 / droite 15.5 ; décalage vertical -0.5 pt (haut), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « b » (i.k) : 1.1 pt trop haut (bande h) dans 43 pt || pixels : marges haut 13.0 / bas 13.5, gauche 11.5 / droite 10.5 ; décalage vertical -0.2 pt (haut), horizontal +0.5 pt (droite)
+   [à voir] décentré : « مسافة » (i.k.wide) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 15.5 / bas 14.5, gauche 101.0 / droite 101.0 ; décalage vertical +0.5 pt (bas), horizontal +0.0 pt (gauche)
+   [à voir] décentré : « تم » (i.k.alt.ret) : 1.9 pt trop bas (bande arabic) dans 43 pt || pixels : marges haut 22.8 / bas 13.0, gauche 41.9 / droite 31.5 ; décalage vertical +4.9 pt (bas), horizontal +5.2 pt (droite)
+== ar-nuit/22-gender: rien à signaler
+== ar-nuit/23-done: rien à signaler
 
 Défauts : 0

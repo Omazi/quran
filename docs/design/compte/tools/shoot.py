@@ -27,7 +27,7 @@ OVERLAPS = r"""() => {
   const kb = document.querySelector('.kb');
   const kbTop = kb ? kb.getBoundingClientRect().top : Infinity;
   const panel = document.querySelector('.panel');
-  const sel = '.panel h2, .panel .lead, .panel .btn, .panel .field > span, .panel .box, .panel .msg, .panel .meter, .panel .hint, .panel .forgot, .panel .foot, .panel .notice, .panel .preview, .panel .example, .panel .small, .panel .seg, .panel .round, .panel .star, .panel .mail-art, .toast';
+  const sel = '.panel h2, .panel .lead, .panel .btn, .panel .field > span, .panel .box, .panel .msg, .panel .meter, .panel .hint, .panel .forgot, .panel .foot, .panel .notice, .panel .preview, .panel .example, .panel .small, .panel .seg, .panel .round, .panel .star, .panel .mail-art, .panel .frow .lbl, .panel .frow .v, .panel .frow .st, .panel .avail, .panel .rules, .panel .chip, .toast';
   const items = [...document.querySelectorAll(sel)].filter((e) => e.checkVisibility() && !e.closest('[hidden]'));
   const boxes = items.map((e) => ({ e, r: e.getBoundingClientRect(), name: (e.className.baseVal ?? e.className) + ' «' + (e.textContent || '').trim().slice(0, 28) + '»' }));
   const out = [];

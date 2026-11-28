@@ -1088,3 +1088,152 @@ body.shot .spin,
 .phone[data-lang='ar'] .seg button {
   padding-bottom: 3.6px;
 }
+
+/* profile: first name and pseudo in one group (iOS grouped rows), the live answer under it */
+.group {
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--fill-edge);
+  margin-bottom: 10px;
+  flex: none;
+}
+.frow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  font-size: 17px;
+}
+.frow + .frow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 16px 0;
+  height: 1px;
+  background: var(--fill-edge);
+}
+.frow.focus {
+  box-shadow: inset 0 0 0 2px var(--action-tint);
+  border-radius: 0 0 16px 16px;
+}
+.frow.focus.err {
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+.frow.focus::before {
+  display: none;
+}
+.frow .lbl {
+  width: 84px;
+  flex: none;
+  color: var(--muted);
+}
+.phone[data-lang='ar'] .frow .lbl {
+  width: 104px;
+}
+.frow .v {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.frow .v.ltr {
+  direction: ltr;
+  text-align: start;
+}
+.phone[dir='rtl'] .frow .v.ltr {
+  text-align: end;
+}
+.frow .at {
+  color: var(--muted);
+}
+.frow .st {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.frow .st svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.frow .st.free {
+  color: var(--meter-strong);
+}
+.frow .st.checking {
+  color: var(--muted);
+}
+.frow .st.taken,
+.frow .st.invalid,
+.frow .st.short {
+  color: var(--error);
+}
+.frow .st .spin line {
+  stroke-width: 2.2;
+}
+.avail {
+  margin: 0 4px 10px;
+  font-size: 14px;
+  line-height: 1.38;
+  color: var(--muted);
+  flex: none;
+}
+.phone[data-lang='ar'] .avail {
+  line-height: 1.6;
+}
+.avail.ok {
+  color: var(--meter-strong);
+  font-weight: 600;
+}
+.avail.err {
+  color: var(--error);
+}
+.avail bdi {
+  font-weight: 600;
+}
+.rules {
+  margin: -4px 4px 10px;
+  font-size: 13px;
+  line-height: 1.38;
+  color: var(--muted);
+  flex: none;
+}
+.phone[data-lang='ar'] .rules {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+  flex: none;
+}
+.chip {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 0.5px var(--fill-edge);
+  color: var(--action-tint);
+  font-size: 14.5px;
+  font-weight: 600;
+  direction: ltr;
+}
+.preview span bdi {
+  font-weight: 500;
+}
+
+.profile-title {
+  margin: 14px 0 14px;
+}
+.phone[data-lang='ar'] .profile-title {
+  margin: 10px 0 10px;
+}

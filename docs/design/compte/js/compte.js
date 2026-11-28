@@ -64,9 +64,17 @@
       expLead: 'Un lien reste valable une heure et ne sert qu’une fois. Demande-en un nouveau.',
       expCta: 'Recevoir un nouveau lien',
       expBack: 'Retour à la connexion',
-      nameTitle: 'Comment t’appeler ?',
-      nameLead: 'Tes proches verront ce prénom à côté de ton jardin.',
+      profileTitle: 'Ce que verront tes proches',
+      profileLead: 'Voici ce que verront tes proches. Ton pseudo leur sert à te trouver.',
       nameLabel: 'Prénom',
+      handleLabel: 'Pseudo',
+      handleRules:
+        'Tes proches te trouvent avec lui. 3 à 20 caractères : a à z, 0 à 9, « . » ou « _ », et d’abord une lettre.',
+      checking: 'Vérification…',
+      free: (h) => `<bdi>@${h}</bdi> est libre.`,
+      taken: (h) => `<bdi>@${h}</bdi> est déjà pris. Ceux-ci sont libres :`,
+      invalid: 'Le tiret « - » n’est pas permis. Seulement a à z, 0 à 9, « . » ou « _ ».',
+      short: 'Encore un caractère : 3 au moins.',
       nameValue: 'Omar',
       initial: 'O',
       previewSub: 'Nouveau jardin',
@@ -142,9 +150,18 @@
       expLead: 'يبقى الرابط صالحًا ساعة واحدة، ولمرة واحدة. يمكن طلب رابط جديد.',
       expCta: 'طلب رابط جديد',
       expBack: 'العودة إلى تسجيل الدخول',
-      nameTitle: 'بأي اسم نناديك؟',
-      nameLead: 'يرى أحبّتك هذا الاسم بجانب حديقتك.',
-      nameLabel: 'الاسم الأول',
+      profileTitle: 'ما يراه أحبّتك',
+      profileLead: 'هذا ما يراه أحبّتك. باسم المستخدم يجدونك.',
+      nameLabel: 'الاسم',
+      handleLabel: 'اسم المستخدم',
+      handleRules:
+        'به يجدك أحبّتك. من 3 إلى 20 حرفًا، أولها حرف: <bdi dir="ltr">a-z</bdi> و<bdi dir="ltr">0-9</bdi> والنقطة والشرطة السفلية.',
+      checking: 'جارٍ التحقق…',
+      free: (h) => `<bdi dir="ltr">@${h}</bdi> متاح.`,
+      taken: (h) => `<bdi dir="ltr">@${h}</bdi> مأخوذ. هذه متاحة:`,
+      invalid:
+        'الشرطة «-» غير مسموحة. المسموح: <bdi dir="ltr">a-z</bdi> و<bdi dir="ltr">0-9</bdi> والنقطة والشرطة السفلية.',
+      short: 'حرف واحد بعد: 3 أحرف على الأقل.',
       nameValue: 'عمر',
       initial: 'ع',
       previewSub: 'حديقة جديدة',
@@ -279,8 +296,8 @@
     <div class="grab"></div>
     <svg class="star" viewBox="-30 -30 60 60" aria-hidden="true"><path d="${STAR(26)}"/><path d="${INSIDE(26)}" opacity=".7"/></svg>
     <h2>${T.choiceTitle}</h2><p class="lead">${T.choiceLead}</p>
-    ${appleLoading ? loading('apple', T.appleLoading) : btn('apple', T.apple, 'name', I.apple)}
-    ${btn('google' + (appleLoading ? ' dim' : ''), T.google, 'name', I.google)}
+    ${appleLoading ? loading('apple', T.appleLoading) : btn('apple', T.apple, 'profile', I.apple)}
+    ${btn('google' + (appleLoading ? ' dim' : ''), T.google, 'profile', I.google)}
     ${btn('tonal' + (appleLoading ? ' dim' : ''), T.email, 'up', I.mail)}
     <div class="foot">${T.have} <button class="link" data-go="in">${T.signIn}</button></div>
     ${btn('plain', T.later, 'home')}`;
@@ -295,6 +312,35 @@
     <h2>${T.inTitle}</h2><p class="lead">${T.inLead}</p>
     ${emailField(email)}${pwField(pw)}<button class="forgot link" data-go="forgot">${T.forgot}</button>${after}<div class="grow"></div>${cta}`;
 
+  /** The profile step: first name and pseudo in one group, the live answer under it. */
+  function profile(handle, status) {
+    const icon = {
+      free: I.check,
+      checking: SPIN,
+      taken: I.alert,
+      invalid: I.alert,
+      short: I.alert,
+    }[status];
+    const isError = status === 'taken' || status === 'invalid' || status === 'short';
+    const line = {
+      free: `<p class="avail ok" role="status">${T.free(handle)}</p>`,
+      checking: `<p class="avail" role="status">${T.checking}</p>`,
+      taken: `<p class="avail err" role="alert">${T.taken(handle)}</p><div class="chips">${['omar.b', 'omar_27', 'omar.jardin'].map((h) => `<button class="chip" data-go="profile"><bdi>@${h}</bdi></button>`).join('')}</div>`,
+      invalid: `<p class="avail err" role="alert">${T.invalid}</p>`,
+      short: `<p class="avail err" role="alert">${T.short}</p>`,
+    }[status];
+    const nameDir = L === 'ar' ? 'rtl' : 'ltr';
+    return `
+      <h2 class="profile-title">${T.profileTitle}</h2>
+      <div class="preview" aria-hidden="true"><div class="avatar">${T.initial}</div><div><b>${T.nameValue}</b><span><bdi dir="ltr">@${handle}</bdi></span></div>${MINI_GARDEN}</div>
+      <div class="group">
+        <label class="frow"><span class="lbl">${T.nameLabel}</span><span class="v ${nameDir}">${T.nameValue}</span></label>
+        <label class="frow focus${isError ? ' err' : ''}"><span class="lbl">${T.handleLabel}</span><span class="v ltr"><span class="at">@</span>${handle}<i class="caret"></i></span><span class="st ${status}">${icon}</span></label>
+      </div>
+      ${line}${status === 'free' || status === 'checking' ? `<p class="rules">${T.handleRules}</p>` : ''}
+      <div class="grow"></div>${status === 'free' ? btn('primary', T.next, 'gender') : btn('primary off', T.next, '', '', ' aria-disabled="true"')}`;
+  }
+
   const STATES = [
     {
       group: 'Entrée',
@@ -302,7 +348,12 @@
       name: 'Choisir comment continuer',
       render: () => choice(false),
     },
-    { id: 'apple-loading', name: 'Apple : chargement', render: () => choice(true) },
+    {
+      id: 'apple-loading',
+      next: 'profile',
+      name: 'Apple : chargement',
+      render: () => choice(true),
+    },
 
     {
       group: 'S’inscrire',
@@ -329,6 +380,7 @@
     },
     {
       id: 'up-loading',
+      next: 'profile',
       name: 'Création du compte',
       render: () =>
         upForm({
@@ -369,6 +421,7 @@
     },
     {
       id: 'in-loading',
+      next: 'done',
       name: 'Connexion en cours',
       render: () =>
         inForm({
@@ -409,6 +462,7 @@
     },
     {
       id: 'forgot-loading',
+      next: 'inbox',
       name: 'Envoi du lien',
       render: () => `
       <div class="top-row">${back('in')}</div>
@@ -446,16 +500,40 @@
     },
 
     {
-      group: 'Profil',
-      id: 'name',
-      name: 'Le prénom (pour les proches)',
-      kb: 'name',
+      group: 'Profil (prénom, pseudo, genre)',
+      id: 'profile',
+      name: 'Pseudo libre',
+      kb: 'handle',
       full: true,
-      render: () => `
-      <div class="grab"></div>
-      <h2>${T.nameTitle}</h2><p class="lead">${T.nameLead}</p>
-      <div class="preview" aria-hidden="true"><div class="avatar">${T.initial}</div><div><b>${T.nameValue}</b><span>${T.previewSub}</span></div>${MINI_GARDEN}</div>
-      ${field({ label: T.nameLabel, kind: 'name', value: T.nameValue, focus: true })}<div class="grow"></div>${btn('primary', T.next, 'gender')}`,
+      render: () => profile('omar.b', 'free'),
+    },
+    {
+      id: 'profile-checking',
+      name: 'Pseudo : vérification',
+      kb: 'handle',
+      full: true,
+      render: () => profile('omar.b', 'checking'),
+    },
+    {
+      id: 'profile-taken',
+      name: 'Pseudo déjà pris, suggestions',
+      kb: 'handle',
+      full: true,
+      render: () => profile('omar', 'taken'),
+    },
+    {
+      id: 'profile-invalid',
+      name: 'Pseudo : caractère interdit',
+      kb: 'handle',
+      full: true,
+      render: () => profile('omar-b', 'invalid'),
+    },
+    {
+      id: 'profile-short',
+      name: 'Pseudo trop court',
+      kb: 'handle',
+      full: true,
+      render: () => profile('om', 'short'),
     },
     {
       id: 'gender',
@@ -498,8 +576,8 @@
     const qt =
       kind === 'pw'
         ? `<div class="qt">${I.key}<span>${T.strongPw}</span></div>`
-        : kind === 'name'
-          ? `<div class="qt"><span>${T.nameValue}</span></div>`
+        : kind === 'name' || kind === 'handle'
+          ? '<div class="qt"></div>'
           : `<div class="qt">${I.key}<span>${T.passwords}</span></div>`;
     const ret = kind === 'name' ? T.kbDone : T.kbDone;
     return `<div class="kb${isArabic ? ' ar' : ''}" aria-hidden="true">${qt}
@@ -550,6 +628,9 @@
     panel.classList.toggle('full', !!s.full);
     panel.innerHTML = `<div class="step">${s.render()}</div>`;
     current = id;
+    clearTimeout(show.timer);
+    // In the live page, a loading state moves on by itself, as the real answer would.
+    if (s.next && !isShot) show.timer = setTimeout(() => show(s.next, 'forward'), 1400);
     document
       .querySelectorAll('.states button')
       .forEach((b) => b.classList.toggle('on', b.dataset.s === id));
