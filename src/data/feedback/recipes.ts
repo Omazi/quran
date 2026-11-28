@@ -63,12 +63,14 @@ export const FEEDBACK_RECIPES: Readonly<Record<FeedbackEvent, FeedbackRecipe>> =
   'drop-received': { sound: 'plop', haptic: 'light', minIntervalMs: 400 },
   // The tree grows a step.
   grow: { sound: 'grow', haptic: 'light', minIntervalMs: 600 },
-  // A screen opens out of its button (reader, listening, a friend's garden).
+  // A screen opens out of its button (reader, listening, a friend's garden: the home screen).
   open: { sound: 'open', haptic: 'light', minIntervalMs: 500 },
-  // A page turns, a page is passed: the lightest of the palette.
+  // A page turns, a page is passed: the lightest of the palette (the pages of the introduction).
   page: { sound: 'page', haptic: 'selection', minIntervalMs: 120 },
-  // A passage is found.
+  // A passage is found: played once the microphone is closed (everything is muted while it
+  // listens; src/features/listening/use-listening.ts).
   found: { sound: 'found', haptic: 'success', minIntervalMs: 800 },
+  // The water comes back to the dead garden (the introduction, "l'eau revient" of the mockup).
   splash: { sound: 'splash', haptic: 'light', minIntervalMs: 500 },
   // A hizb or a khatma is completed.
   celebrate: { sound: 'celebrate', haptic: 'success', minIntervalMs: 2000 },
@@ -76,6 +78,8 @@ export const FEEDBACK_RECIPES: Readonly<Record<FeedbackEvent, FeedbackRecipe>> =
   encourage: { sound: 'encourage', haptic: 'success', minIntervalMs: 800 },
   // A choice under the finger (a switch, a segment, a step): the hand only.
   select: { sound: null, haptic: 'selection', minIntervalMs: 60 },
+  // A listening that broke (the microphone or the voice model failed), once the microphone is
+  // closed. Nothing found is not an error: it stays quiet.
   error: { sound: 'error', haptic: 'warning', minIntervalMs: 800 },
 });
 

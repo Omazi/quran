@@ -41,8 +41,12 @@ import {
 } from '../home-model';
 import { HomeScreen, type HomeScreenProps } from '../home-screen';
 import type { NeighbourGardens } from '../neighbours';
+import { playFeedback } from '../feedback-events';
 import { chromeOf } from '../use-sky-chrome';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
+
+// The feedback service is the app's; here only which moment is played matters.
+jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
 
 afterEach(resetDeviceConditions);
 
@@ -545,5 +549,23 @@ describe('the status bar and the tab bar over the home sky', () => {
       />,
     );
     expect(currentStatusBarStyle('tabs')).toBe('auto');
+  });
+});
+
+// Audit of 27 November 2026, M2: the sound "open" was played nowhere. A screen that opens out of
+// its button (the reader, the listening, a friend's garden) is heard and felt as it opens.
+describe('the sound of a screen that opens', () => {
+  beforeEach(() => jest.mocked(playFeedback).mockClear());
+
+  it('plays as "Lire et arroser" opens the reader, and as "Reconnaître" opens the listening', async () => {
+    await showLanguage('fr');
+    const actions = actionsSpy();
+    await render(<HomeScreen {...propsOf(MODELS.thriving, { actions })} />);
+    await fireEvent.press(screen.getByRole('button', { name: /Lire et arroser/ }));
+    expect(playFeedback).toHaveBeenLastCalledWith('open');
+    expect(actions.readAndWater).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Reconnaître un passage' }));
+    expect(jest.mocked(playFeedback).mock.calls.filter(([e]) => e === 'open')).toHaveLength(2);
+    expect(actions.recognize).toHaveBeenCalledTimes(1);
   });
 });
