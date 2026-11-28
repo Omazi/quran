@@ -91,47 +91,6 @@ export function presence(position: number, page: number): number {
   return smooth(1 - Math.abs(position - page) * STORY_MOTION.presenceRate);
 }
 
-/**
- * A page's title and its sentence (motion spec §3): the title leads, the sentence follows it in
- * (later, from further down: 76 points a page against 56), and the block leaves as one. Hidden
- * beyond 0.6 of a page. With "reduce motion", they only fade.
- */
-export function copyBlockLook(
-  position: number,
-  page: number,
-  part: 'title' | 'text',
-  travel: { title: number; text: number },
-  reducedMotion: boolean,
-): { opacity: number; translateY: number } {
-  'worklet';
-  const d = position - page;
-  if (Math.abs(d) >= 0.6) return { opacity: 0, translateY: 0 };
-  if (d <= 0) {
-    const opacity = part === 'title' ? smooth(ramp(d, -0.5, -0.08)) : smooth(ramp(d, -0.42, 0));
-    const lift = part === 'title' ? travel.title : travel.text;
-    return { opacity, translateY: reducedMotion ? 0 : -lift * d };
-  }
-  return {
-    opacity: 1 - smooth(ramp(d, 0, 0.42)),
-    translateY: reducedMotion ? 0 : -travel.title * d,
-  };
-}
-
-/** How visible a page's words are, and how far they have drifted (`pins`). */
-export function copyLook(
-  position: number,
-  page: number,
-  travel: number,
-  reducedMotion: boolean,
-): { opacity: number; translateY: number } {
-  'worklet';
-  const distance = position - page;
-  return {
-    opacity: smooth(1 - Math.abs(distance) * STORY_MOTION.copyRate),
-    translateY: reducedMotion ? 0 : -distance * travel,
-  };
-}
-
 /** A value of each page, mixed between the two pages around the position with the eased amount. */
 export function pageValue(values: readonly number[], position: number): number {
   'worklet';
@@ -359,30 +318,6 @@ export function revivalLook(
     ring2: m.ringStart + m.ringSecondGrowth * easeOut(second),
     ring2Opacity: Math.sin(Math.PI * second) * m.ringSecondOpacity,
   };
-}
-
-/** How far the earth has cracked (0 to 1) and how visible the cracks still are. */
-export function crackLook(position: number): { progress: number; opacity: number } {
-  'worklet';
-  const m = STORY_MOTION;
-  const progress = clamp((position - m.crackFrom) / m.crackSpan);
-  const opacity =
-    position > m.crackLeaveFrom ? 1 - smooth((position - m.crackLeaveFrom) * m.crackLeaveRate) : 1;
-  return { progress, opacity };
-}
-
-/**
- * One of the eight layers of cracks (`b`, 0 to 7), at a position: it shows over its own part of
- * the cracking, and every layer leaves after the dead page. With "reduce motion", all the layers
- * crossfade in together at the middle of the cracking.
- */
-export function crackLayerOpacity(layer: number, position: number, reducedMotion: boolean): number {
-  'worklet';
-  const m = STORY_MOTION;
-  const { progress, opacity } = crackLook(position);
-  if (reducedMotion) return smooth(ramp(progress, 0.4, 0.6)) * opacity;
-  const from = layer * m.crackLayerStep - m.crackLayerLead;
-  return ramp(progress, from, from + m.crackLayerSpan) * opacity;
 }
 
 /**
@@ -625,63 +560,6 @@ export function heartPoint(
   const y = iu * iu * start[1] + 2 * iu * u * cy + u * u * end[1];
   const pop = progress < 1 ? 1 + m.heartPop * Math.sin(Math.PI * progress) : 1;
   return { x, y, scale: pop * (progress >= 1 ? m.heartRest : 1), rotate: (1 - u) * -m.heartTilt };
-}
-
-/**
- * One dot of the page dots, as the prototype's classes make it at a position: the current dot a
- * long capsule, its two neighbours either side plain, then smaller, then gone. Continuous in the
- * position, so the dots change with the finger. Returns its length along the column, its width,
- * and the room it takes (its length and the gap after it, nothing once gone).
- */
-export function dotShape(
-  index: number,
-  position: number,
-  sizes: { dot: number; small: number; smaller: number; current: number; gap: number },
-): { length: number; width: number; room: number; current: number } {
-  'worklet';
-  const distance = Math.abs(index - position);
-  const current = clamp(1 - distance);
-  const near = STORY_MOTION.dotsNear;
-  let width = sizes.dot;
-  if (distance >= near + 3) width = 0;
-  else if (distance > near + 2) width = mix(sizes.smaller, 0, distance - near - 2);
-  else if (distance > near + 1) width = mix(sizes.small, sizes.smaller, distance - near - 1);
-  else if (distance > near) width = mix(sizes.dot, sizes.small, distance - near);
-  const length = width + (sizes.current - sizes.dot) * current;
-  const visible = clamp(near + 3 - distance);
-  return { length, width, room: length + sizes.gap * visible, current };
-}
-
-/**
- * The listening page's demonstration at `ms` of its 9 s loop (motion spec §9): `rosette`, how far
- * the rosette has moved up and shrunk (its 0.55 s spring from 2.7 s), and `card`, how far the card
- * "Passage reconnu" has risen (its 0.5 s spring, 80 ms later); both leave from 8.3 s, faster than
- * they came. With "reduce motion", found at once and still.
- */
-export function recognitionLook(
-  ms: number,
-  reducedMotion: boolean,
-): { rosette: number; card: number } {
-  'worklet';
-  if (reducedMotion) return { rosette: 1, card: 1 };
-  if (ms < 0) return { rosette: 0, card: 0 };
-  const m = STORY_MOTION;
-  const at = m.recognitionListenMs;
-  const leave =
-    ms < m.recognitionLeaveAtMs
-      ? 1
-      : 1 - easeOut((ms - m.recognitionLeaveAtMs) / m.recognitionLeaveMs);
-  return {
-    rosette: springT((ms - at) / 1000, m.foundRosetteResponseS) * leave,
-    card: springT((ms - at - m.foundCardDelayMs) / 1000, m.foundCardResponseS) * leave,
-  };
-}
-
-/** True when the passage is recognised between two moments of the loop (the success haptic). */
-export function isFoundBetween(before: number, now: number): boolean {
-  'worklet';
-  const at = STORY_MOTION.recognitionListenMs;
-  return before >= 0 && before < at && now >= at;
 }
 
 /**

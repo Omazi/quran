@@ -16,7 +16,15 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SRC = join(ROOT, 'src');
 const GARDEN3D = join(SRC, 'features', 'garden', 'garden3d');
-const ENTRIES = ['glb', 'garden-model', 'garden-three', 'camera-rig', 'config', 'garden-renderer'];
+const ENTRIES = [
+  'glb',
+  'garden-model',
+  'garden-three',
+  'camera-rig',
+  'config',
+  'garden-renderer',
+  'dead-three',
+];
 const STAND_INS = {
   [join(GARDEN3D, 'growth-three.ts')]: `export function buildGrowthView() { return null; }
 export function injectGrowth() {}

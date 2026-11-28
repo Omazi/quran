@@ -10,7 +10,6 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 
 import { GARDEN_PICTURE_PIXELS, baseAsset, riseAsset, waterAsset } from '@/features/garden';
 import {
@@ -23,12 +22,11 @@ import {
 } from '@/ui';
 
 import { FOUNTAIN, REVIVAL_ELLIPSE, STORY_MOTION } from '../config';
-import { crackGroups } from '../cracks';
+import { DROUGHT_PICTURES } from '../drought-pictures';
 import type { PreviewStage } from '../preview-stage';
 import type { StageCaption, StageGarden } from '../pages';
 import {
   captionOpacity,
-  crackLayerOpacity,
   gardenLayerLook,
   gardenLook,
   gardenPresence,
@@ -36,11 +34,14 @@ import {
   springT,
   waterFlow,
 } from '../story-math';
-import { isNear, type StageProps } from './stage-props';
+import type { StageProps } from './stage-props';
 
-/** The pictures of each garden of the story (the prototype's `GS`): dry, still water, flowing. */
+/**
+ * The pictures of each garden of the story (the prototype's `GS`): dry, still water, flowing. A
+ * base is the name of a level picture, or the asset of a drought picture (drought-pictures.ts).
+ */
 interface StagePictures {
-  readonly base: string;
+  readonly base: string | number;
   readonly still?: string;
   readonly flowing?: string;
 }
@@ -52,11 +53,18 @@ const STORY_PICTURES: Readonly<Record<Exclude<StageGarden, 'preview'>, StagePict
   g30: { base: 'h30-f0', still: 'h30-f0-w1', flowing: 'h30-f0-w2' },
   g40: { base: 'h40-f0', still: 'h40-f0-w1', flowing: 'h40-f0-w2' },
   g60: { base: 'h60-f0', still: 'h60-f0-w1', flowing: 'h60-f0-w2' },
-  d3: { base: 'h60-f1', still: 'h60-f1-w1' },
-  d6: { base: 'h60-f2' },
-  d10: { base: 'h60-f3' },
-  d14: { base: 'h00-f3' },
+  // The drought: the real 3D garden drying in a dimming light, then dead (owner, 27 November).
+  d3: { base: DROUGHT_PICTURES.d3 },
+  d6: { base: DROUGHT_PICTURES.d6 },
+  d10: { base: DROUGHT_PICTURES.d10 },
+  d14: { base: DROUGHT_PICTURES.d14 },
 };
+
+/** The asset of a picture's base: a level picture by name, or a drought picture's asset. */
+function assetOfBase(base: string | number): number | undefined {
+  // A name is a string; an asset is what `require` gave (a number, an object on the web).
+  return typeof base === 'string' ? baseAsset(base) : base;
+}
 
 /** What a stage garden adds alone (tools/garden-pictures/rise-layers.py): its hizb. */
 const RISE_HIZB: Readonly<Partial<Record<StageGarden, number>>> = {
@@ -132,7 +140,7 @@ function layerAssets(key: LayerKey): number[] {
   }
   const pictures = STORY_PICTURES[key as Exclude<StageGarden, 'preview'>];
   return [
-    baseAsset(pictures.base),
+    assetOfBase(pictures.base),
     pictures.still === undefined ? undefined : waterAsset(pictures.still),
     pictures.flowing === undefined ? undefined : waterAsset(pictures.flowing),
   ].filter((asset): asset is number => asset !== undefined);
@@ -175,8 +183,9 @@ export interface GardenStageProps extends StageProps {
 /**
  * The garden of the story (`#garden`): pictures of the shipped garden, laid one over the other and
  * shown, risen and faded by the position (pages.ts, story-math.ts). The whole garden moves and
- * turns a few degrees per page (the camera walking around it) with transforms only; the cracks of
- * the drought and the rings of the returning water are drawn on the picture, so they turn with it.
+ * turns a few degrees per page (the camera walking around it) with transforms only; the drought is
+ * the 3D garden drying (drought-pictures.ts), and the rings of the returning water are drawn on
+ * the picture, so they turn with it.
  * No GL in the pager (owner's decision): pictures only. Decorative: each page describes its garden
  * to screen readers.
  */
@@ -190,7 +199,6 @@ export function GardenStage(props: GardenStageProps) {
   };
   const near = layersNear(gardens, pageIndex);
   useDecodedAhead(gardens, pageIndex);
-  const crackPages = pages.some((page, index) => page.isDry && isNear(pageIndex, index, 2));
   const box = layout.garden;
   const look = useAnimatedStyle(() => {
     const garden = gardenLook(position.get(), pages, marks, preview, reducedMotion);
@@ -252,7 +260,6 @@ export function GardenStage(props: GardenStageProps) {
             showPreview={pageIndex >= marks.friends - 1}
           />
         ))}
-        {crackPages ? <Cracks position={position} reducedMotion={reducedMotion} /> : null}
         {near.has('revival') && !reducedMotion ? (
           <RevivalRings gardens={gardens} position={position} box={box} />
         ) : null}
@@ -348,7 +355,7 @@ function Pictures({
   isAlwaysFlowing?: boolean;
 }) {
   const flow = useAnimatedStyle(() => ({ opacity: isAlwaysFlowing ? 1 : waterFlow(level.get()) }));
-  const base = baseAsset(pictures.base);
+  const base = assetOfBase(pictures.base);
   const still = pictures.still === undefined ? undefined : waterAsset(pictures.still);
   const flowing = pictures.flowing === undefined ? undefined : waterAsset(pictures.flowing);
   return (
@@ -472,68 +479,6 @@ function RevivalPictures({
       >
         <Pictures pictures={STORY_PICTURES.g60} level={level} />
       </Animated.View>
-    </Animated.View>
-  );
-}
-
-/**
- * The cracks of the drying earth, in the motion spec's eight layers (§5): each layer is drawn
- * once, on the picture so that it turns with it, and shown by its own opacity.
- */
-function Cracks({
-  position,
-  reducedMotion,
-}: {
-  position: SharedValue<number>;
-  reducedMotion: boolean;
-}) {
-  const colors = useColorValues();
-  const groups = useMemo(() => crackGroups(), []);
-  return (
-    <>
-      {groups.map((group) => (
-        <CrackLayer
-          key={group.layer}
-          layer={group.layer}
-          path={group.path}
-          position={position}
-          color={colors.crack}
-          reducedMotion={reducedMotion}
-        />
-      ))}
-    </>
-  );
-}
-
-function CrackLayer({
-  layer,
-  path,
-  position,
-  color,
-  reducedMotion,
-}: {
-  layer: number;
-  path: string;
-  position: SharedValue<number>;
-  color: string;
-  reducedMotion: boolean;
-}) {
-  const { width, height } = GARDEN_PICTURE_PIXELS;
-  const style = useAnimatedStyle(() => ({
-    opacity: crackLayerOpacity(layer, position.get(), reducedMotion),
-  }));
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]}>
-      <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-        <Path
-          d={path}
-          fill="none"
-          stroke={color}
-          strokeWidth={L.crackWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
     </Animated.View>
   );
 }

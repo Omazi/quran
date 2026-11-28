@@ -238,8 +238,24 @@ export interface WordBox {
 }
 
 /**
- * The gold pill under the word just recited (`#mpG`): which box it is on (moving from the word
- * before over 320 ms) and how visible it is (it fades in 250 ms after a pause, out at a pause).
+ * The highlight drawn for a word's measured box (the word's own Text, laid out by the system: its
+ * real width on its real line): the word's width plus `pad` either side, `height` high (1.45 em),
+ * centred on the word's line.
+ */
+export function highlightBox(word: WordBox, pad: number, height: number): WordBox {
+  'worklet';
+  return {
+    x: word.x - pad,
+    y: word.y + (word.height - height) / 2,
+    width: word.width + 2 * pad,
+    height,
+  };
+}
+
+/**
+ * The gold pill under the word just recited (`#mpG`): which box it is on (gliding from the word
+ * before in 180 ms on the same line) and how visible it is (it fades in after a pause, out at a
+ * pause).
  */
 export function readPillLook(
   recitation: Recitation,
@@ -254,7 +270,10 @@ export function readPillLook(
   if (step >= 0 && kinds[step] === STEP.word) {
     const word = words[step] ?? 0;
     const here = boxes[word] ?? empty;
-    const before = boxes[word - 1] ?? here;
+    const previous = boxes[word - 1] ?? here;
+    // Across a line break the pill does not cross the text diagonally: it is on the new word at
+    // once, on its line (MOTION-SPEC.md §4: the piece of the current line).
+    const before = Math.abs(previous.y - here.y) < 1 ? previous : here;
     const slide = easeOut(ramp(t, starts[step] ?? 0, STORY_MOTION.pillSlideMs));
     const joined = step > 0 && kinds[step - 1] === STEP.word && ends[step - 1] === starts[step];
     return {

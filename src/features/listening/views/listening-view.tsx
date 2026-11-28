@@ -5,10 +5,15 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ListeningPhase, Unsubscribe } from '@/domain/listening';
+import { playHaptic } from '@/features/feedback';
 import { AppText, Button, layout, Screen, spacing } from '@/ui';
 
 import { HEARD_WORDS, LISTENING_LAYOUT } from '../config';
+import { beatHaptic, type Beat } from '../rosette/heartbeat';
 import { Rosette } from '../rosette/rosette';
+
+/** Each beat felt in the hand. While the microphone is open iOS mutes haptics (suppression.ts). */
+const onBeat = (beat: Beat) => playHaptic(beatHaptic(beat));
 
 /** What the screen says: `preparing` before the microphone is open (the model loading). */
 export type ListeningViewPhase = 'preparing' | ListeningPhase;
@@ -38,6 +43,9 @@ const TITLE_KEY: Readonly<Record<ListeningViewPhase, string>> = {
  * deviation 123): the rosette is dim until the microphone is open, then swells with the voice;
  * the title says what happens ("J'écoute…", "Je t'entends", "Je cherche le passage…"); the words
  * heard appear under it, faint, as they come.
+ *
+ * While it listens the rosette beats like a heart, "boum-boum… ta" (owner, 27 November 2026;
+ * maquette-wow MOTION-SPEC.md §1): two close beats, a rest, a punch and a ripple per beat.
  */
 export function ListeningView({
   subscribeToLevel,
@@ -67,6 +75,8 @@ export function ListeningView({
           subscribeToLevel={subscribeToLevel}
           reducedMotion={reducedMotion}
           isLive={phase !== 'preparing'}
+          heartbeat
+          onBeat={onBeat}
           testID="rosette"
         />
         <View style={[styles.title, { top: size.height * LISTENING_LAYOUT.titleTop }]}>

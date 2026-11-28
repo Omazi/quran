@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
+import { playHaptic } from '@/features/feedback';
+import { beatHaptic, type Beat } from '@/features/listening/rosette/heartbeat';
 import { Rosette } from '@/features/listening/rosette/rosette';
 import {
   AppText,
@@ -16,114 +19,177 @@ import {
   voiceStoryShadows,
 } from '@/ui';
 
-import { STORY_MOTION } from '../config';
-import { clamp, mix, presence, recognitionLook } from '../story-math';
+import { RECOGNITION_STORY as S, recognitionStory, type StoryState } from '../recognition-story';
+import type { RecognitionPageLayout } from '../stage-layout';
 import { useDemoVoice } from '../use-demo-voice';
 import { useSamplePassage } from '../use-sample-passage';
 import { isNear, type StageProps } from './stage-props';
 
+/** Each beat felt in the hand, as in the listening screen (MOTION-SPEC.md §1). */
+const onBeat = (beat: Beat) => playHaptic(beatHaptic(beat));
+
 /**
- * The listening page (page 12 of the prototype): the app's own listening rosette (D27, D29, its
- * night values on the dusk sky) listens to a simulated voice for 2.7 s, then the card "Passage
- * reconnu" rises under it (Al-Kahf 18:10, the validated mockup's passage, its text from the data
- * layer) while the rosette shrinks above it; the loop starts again every 9 s. With "reduce
- * motion" the card is shown at once and the rosette is still.
+ * The recognition page, told as a story (owner, 27 November 2026; maquette-wow MOTION-SPEC.md §3):
+ * a cue (the button "Écouter" with its pulsing ring, a finger coming), the finger taps, the
+ * button goes and the app's own rosette listens with its heartbeat, it blooms in gold with
+ * « Trouvé », and only then the card of the passage rises, into the room the button had (Al-Kahf
+ * 18:10, the validated mockup's passage, its text from the data layer). Once per visit; it then
+ * rests on the card. With reduce motion, the card is shown at once.
+ *
+ * A demonstration: nothing here takes a touch, and screen readers hear the page's words and the
+ * scene's description instead (the rest of the stage does the same).
  */
-export function RecognitionDemo(stage: StageProps) {
-  const { position, engine, layout, marks, pageIndex, reducedMotion } = stage;
+export function RecognitionDemo({
+  recognition,
+  onCardHeight,
+  ...stage
+}: StageProps & {
+  recognition: RecognitionPageLayout;
+  /** The card's measured height: the page's layout gives it its slot. */
+  onCardHeight: (height: number) => void;
+}) {
+  const { engine, layout, marks, pageIndex, reducedMotion } = stage;
   const { t } = useTranslation('onboarding');
   const light = useColorValues('light');
+  const dark = useColorValues('dark');
   const passage = useSamplePassage(true);
   const isHere = pageIndex === marks.recognition;
-  const subscribe = useDemoVoice(isHere && !reducedMotion);
-  const [cardHeight, setCardHeight] = useState(0);
-  const m = STORY_MOTION;
-  const cardTop = layout.copyTop - L.foundAboveCopy - cardHeight;
-  const foundY = Math.max(
-    layout.top + L.rosetteMinTop,
-    cardTop - L.rosetteAboveCard - layout.rosetteRadius * L.rosetteFoundScale * L.rosetteFoundRoom,
+  // The state the rosette and the line under it show, kept in React state: it changes 4 times.
+  const [state, setState] = useState<StoryState>(reducedMotion ? 'where' : 'tap');
+  useAnimatedReaction(
+    () => recognitionStory(engine.recognitionMs.get(), reducedMotion).state,
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setState, now);
+    },
   );
-  // The rosette first (0.55 s spring), the card 80 ms after it (0.5 s): motion spec §9.
-  const rosette = useAnimatedStyle(() => {
-    const d = position.get() - marks.recognition;
-    const shown = presence(position.get(), marks.recognition);
-    const r = recognitionLook(engine.recognitionMs.get(), reducedMotion).rosette;
-    const y = mix(layout.rosetteY, foundY, r) - (reducedMotion ? 0 : d * m.rosetteTravel);
-    const scale = mix(1, L.rosetteFoundScale, r) * (reducedMotion ? 1 : 0.86 + 0.14 * shown);
-    return { opacity: shown, transform: [{ translateY: y - layout.rosetteY }, { scale }] };
+  const isListening = isHere && state === 'listening';
+  const subscribe = useDemoVoice(isListening && !reducedMotion);
+  const button = useAnimatedStyle(() => {
+    const look = recognitionStory(engine.recognitionMs.get(), reducedMotion);
+    const pressed = 1 - (1 - S.pressScale) * look.press;
+    const gone = S.buttonGoneScale + (1 - S.buttonGoneScale) * look.button;
+    return { opacity: look.button, transform: [{ scale: Math.min(pressed, gone) }] };
   });
-  const label = useAnimatedStyle(() => {
-    const d = position.get() - marks.recognition;
-    const r = recognitionLook(engine.recognitionMs.get(), reducedMotion).rosette;
+  const ring = useAnimatedStyle(() => {
+    const look = recognitionStory(engine.recognitionMs.get(), reducedMotion);
+    if (look.ring === 0) return { opacity: 0 };
+    const k = look.ring;
+    const eased = 1 - Math.pow(1 - k, 3);
     return {
-      opacity: presence(position.get(), marks.recognition) * (1 - clamp(m.labelFadeRate * r)),
-      transform: [{ translateY: reducedMotion ? 0 : -d * m.labelTravel - r * m.labelLift }],
+      opacity: S.ringOpacity * (1 - k),
+      transform: [{ scale: S.ringFrom + (S.ringTo - S.ringFrom) * eased }],
+    };
+  });
+  const finger = useAnimatedStyle(() => {
+    const look = recognitionStory(engine.recognitionMs.get(), reducedMotion);
+    const from = { x: L.tapFinger * 0.4, y: L.tapFinger * 0.55 };
+    const to = { x: -L.tapFinger * 0.9, y: -L.tapFinger * 0.8 };
+    return {
+      opacity: look.finger,
+      transform: [
+        { translateX: from.x + (to.x - from.x) * look.finger },
+        { translateY: from.y + (to.y - from.y) * look.finger },
+        { scale: 1 - 0.2 * look.press },
+      ],
     };
   });
   const card = useAnimatedStyle(() => {
-    const d = position.get() - marks.recognition;
-    const c = recognitionLook(engine.recognitionMs.get(), reducedMotion).card;
+    const look = recognitionStory(engine.recognitionMs.get(), reducedMotion);
+    const fade = Math.min(1, look.card * (S.cardRiseMs / S.cardFadeMs));
     return {
-      opacity:
-        cardHeight === 0
-          ? 0
-          : presence(position.get(), marks.recognition) * clamp(m.cardFadeRate * c),
+      opacity: look.card === 0 ? 0 : fade,
       transform: reducedMotion
         ? []
         : [
-            { translateY: (1 - c) * L.foundRise - d * m.rosetteTravel },
-            { scale: m.cardScaleFrom + (1 - m.cardScaleFrom) * c },
+            { translateY: (1 - look.card) * L.storyCardTravel },
+            { scale: S.cardScaleFrom + (1 - S.cardScaleFrom) * look.card },
           ],
     };
   });
   if (!isNear(pageIndex, marks.recognition)) return null;
+  const stateLine =
+    state === 'where'
+      ? t('recognition.where', { surah: passage.surahName, verse: passage.verse })
+      : t(`recognition.state.${state}`);
   return (
     <View
       style={StyleSheet.absoluteFill}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      testID="onboarding-recognition"
     >
+      <Rosette
+        width={layout.width}
+        height={layout.height}
+        subscribeToLevel={subscribe}
+        reducedMotion={reducedMotion}
+        appearance="dark"
+        heartbeat
+        isLive={state !== 'tap'}
+        isFound={state === 'found' || state === 'where'}
+        onBeat={isHere ? onBeat : undefined}
+        frame={{
+          cx: layout.width / 2,
+          cy: recognition.rosetteY,
+          radius: recognition.rosetteRadius,
+        }}
+        testID="onboarding-rosette"
+      />
+      <View
+        style={[styles.state, { top: recognition.stateTop, height: L.listenStateHeight }]}
+        testID="onboarding-recognition-state"
+      >
+        <AppText variant="headline" color="onAction" align="center" numberOfLines={1}>
+          {stateLine}
+        </AppText>
+      </View>
       <Animated.View
         style={[
-          StyleSheet.absoluteFill,
-          { transformOrigin: [layout.width / 2, layout.rosetteY, 0] },
-          rosette,
+          styles.tap,
+          { top: recognition.slotTop + L.tapButtonTop, backgroundColor: dark.followBarStart },
+          button,
         ]}
+        testID="onboarding-recognition-tap"
       >
-        <Rosette
-          width={layout.width}
-          height={layout.height}
-          subscribeToLevel={subscribe}
-          reducedMotion={reducedMotion}
-          appearance="dark"
-          frame={{ cx: layout.width / 2, cy: layout.rosetteY, radius: layout.rosetteRadius }}
-          testID="onboarding-rosette"
+        <Animated.View style={[styles.ring, { borderColor: dark.tapRing }, ring]} />
+        <Icon
+          symbol={{ ios: 'mic.fill', android: 'mic' }}
+          tint={dark.onFollowBar}
+          textStyle="body"
+        />
+        <Text style={[textStyles.headline, { color: dark.onFollowBar }]}>
+          {t('recognition.listen')}
+        </Text>
+        <Animated.View
+          style={[styles.finger, { backgroundColor: dark.tapFinger }, finger]}
+          testID="onboarding-recognition-finger"
         />
       </Animated.View>
-      <Animated.View style={[styles.label, { top: layout.listenLabelTop }, label]}>
-        <AppText variant="title1" color="onAction" align="center">
-          {t('recognition.listening')}
-        </AppText>
-      </Animated.View>
       <Animated.View
-        style={[styles.card, { top: cardTop, backgroundColor: light.surfaceInset }, card]}
-        onLayout={(event: LayoutChangeEvent) => setCardHeight(event.nativeEvent.layout.height)}
+        style={[
+          styles.card,
+          { top: recognition.slotTop, backgroundColor: light.surfaceInset },
+          card,
+        ]}
+        onLayout={(event: LayoutChangeEvent) => onCardHeight(event.nativeEvent.layout.height)}
         testID="onboarding-found-card"
       >
         <View style={styles.cardTop}>
-          <Text style={[textStyles.footnote, styles.bold, { color: light.action }]}>
-            {t('recognition.found')}
-          </Text>
+          <View style={styles.cardTitle}>
+            <Text style={[textStyles.footnote, styles.bold, { color: light.action }]}>
+              {t('recognition.found')}
+            </Text>
+            <Text style={[textStyles.title3, { color: light.heading }]}>
+              {t('recognition.where', { surah: passage.surahName, verse: passage.verse })}
+            </Text>
+          </View>
           <View style={[styles.pagePill, { backgroundColor: light.actionTonal }]}>
             <Text style={[textStyles.footnote, styles.bold, { color: light.action }]}>
               {t('recognition.page', { page: passage.page })}
             </Text>
           </View>
         </View>
-        <Text style={[textStyles.title3, { color: light.heading }]}>
-          {t('recognition.where', { surah: passage.surahName, verse: passage.verse })}
-        </Text>
         {passage.text === null ? null : (
           <View style={[styles.verse, { backgroundColor: light.foundVerseBack }]}>
             <Text style={[styles.verseText, { color: light.ink }]} accessibilityLanguage="ar">
@@ -131,27 +197,41 @@ export function RecognitionDemo(stage: StageProps) {
             </Text>
           </View>
         )}
-        <View style={styles.actions}>
-          <View style={[styles.open, { backgroundColor: light.action }]}>
-            <Text style={[textStyles.headline, { color: light.onAction }]}>
-              {t('recognition.open')}
-            </Text>
-          </View>
-          <View style={[styles.listen, { backgroundColor: light.actionTonal }]}>
-            <Icon
-              symbol={{ ios: 'headphones', android: 'headphones' }}
-              tint={light.action}
-              textStyle="title3"
-            />
-          </View>
-        </View>
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { position: 'absolute', start: 0, end: 0 },
+  state: { position: 'absolute', start: L.margin, end: L.margin, justifyContent: 'center' },
+  tap: {
+    position: 'absolute',
+    alignSelf: 'center',
+    height: L.tapButtonHeight,
+    borderRadius: L.tapButtonHeight / 2,
+    paddingStart: L.tapPaddingStart,
+    paddingEnd: L.tapPaddingEnd,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: L.tapGap,
+  },
+  ring: {
+    position: 'absolute',
+    top: -L.tapRingInset,
+    bottom: -L.tapRingInset,
+    start: -L.tapRingInset,
+    end: -L.tapRingInset,
+    borderRadius: L.tapButtonHeight / 2 + L.tapRingInset,
+    borderWidth: D.tapRingWidth,
+  },
+  finger: {
+    position: 'absolute',
+    end: -L.tapFinger * 0.4,
+    bottom: -L.tapFinger * 0.75,
+    width: L.tapFinger,
+    height: L.tapFinger,
+    borderRadius: L.tapFinger / 2,
+  },
   card: {
     position: 'absolute',
     start: L.foundInset,
@@ -161,7 +241,8 @@ const styles = StyleSheet.create({
     gap: D.hairGap,
     boxShadow: voiceStoryShadows.found,
   },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  cardTitle: { flexShrink: 1, gap: D.hairGap },
   bold: { fontWeight: '600' },
   pagePill: {
     paddingHorizontal: D.pagePillPaddingH,
@@ -180,20 +261,5 @@ const styles = StyleSheet.create({
     lineHeight: L.foundVerseSize * L.foundVerseLineEm,
     textAlign: 'center',
     writingDirection: 'rtl',
-  },
-  actions: { flexDirection: 'row', gap: D.actionsGap, marginTop: D.actionsTop },
-  open: {
-    flex: 1,
-    height: L.foundButtonHeight,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listen: {
-    width: L.foundButtonHeight,
-    height: L.foundButtonHeight,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

@@ -4,24 +4,20 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { playHaptic } from '@/features/feedback';
 
 import { STORY_MOTION } from './config';
+import { RECOGNITION_STORY, storyEventsBetween } from './recognition-story';
 import { turnsRed, type Recitation } from './recitation';
-import {
-  clamp,
-  heartProgress,
-  isFoundBetween,
-  mix,
-  pageValue,
-  voiceLevel,
-  type StoryMarks,
-} from './story-math';
+import { clamp, heartProgress, mix, pageValue, voiceLevel, type StoryMarks } from './story-math';
 
 /** The three haptics of the demonstrations (motion spec §13), played on the JavaScript side. */
-export type StageHaptic = 'wrong-word' | 'found' | 'heart';
+export type StageHaptic = 'wrong-word' | 'tap' | 'found' | 'heart';
 
 export function playStageHaptic(kind: StageHaptic): void {
   switch (kind) {
     case 'wrong-word':
       playHaptic('warning');
+      return;
+    case 'tap':
+      playHaptic('light');
       return;
     case 'found':
       playHaptic('success');
@@ -39,7 +35,8 @@ export function playStageHaptic(kind: StageHaptic): void {
  * - `speed`: how fast the finger moves the pages, smoothed (the prototype's `scrollLv`);
  * - `level`: the voice's level as the thread, the water and the rosette show it;
  * - `recitationMs`: the voice page's demonstration clock, or -1 when it is not shown;
- * - `recognitionMs`: the listening page's, or -1.
+ * - `recognitionMs`: the recognition page's story (recognition-story.ts), from its arrival, or -1;
+ *   told once per visit, not looped.
  */
 export interface StageEngine {
   readonly clock: SharedValue<number>;
@@ -137,16 +134,20 @@ export function useRunStageEngine(
     }
     if (Math.abs(pos - marks.recognition) < DEMO_RANGE) {
       if (recognitionStart.get() < 0) recognitionStart.set(now);
-      const t = (now - recognitionStart.get()) % m.recognitionLoopMs;
-      // The passage is recognised: a success, as the card starts to rise (each loop).
-      if (!reducedMotion && isFoundBetween(recognitionMs.get(), t)) {
-        scheduleOnRN(playStageHaptic, 'found');
+      const t = now - recognitionStart.get();
+      // The finger taps "Écouter" (light), the passage is found (success): MOTION-SPEC.md §3.
+      if (!reducedMotion) {
+        for (const event of storyEventsBetween(recognitionMs.get(), t)) {
+          scheduleOnRN(playStageHaptic, event);
+        }
       }
       recognitionMs.set(t);
       // While it listens, the reciter's voice comes in bursts (`pulse(.5 + …)`, 3.6 a second).
+      const S = RECOGNITION_STORY;
       if (
         !reducedMotion &&
-        t < m.recognitionListenMs &&
+        t >= S.listenMs &&
+        t < S.foundMs &&
         Math.random() < dt * m.listeningPulsesPerS
       ) {
         pulse.set(Math.max(pulse.get(), m.listeningPulse + Math.random() * m.listeningPulseRange));

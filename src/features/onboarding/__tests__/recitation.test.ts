@@ -2,11 +2,11 @@ import { quranRepository } from '@/data/quran';
 import type { MushafPage } from '@/domain/quran';
 
 import { STORY_MOTION } from '../config';
-import { crackGroups, earthPoint } from '../cracks';
 import {
   buildRecitation,
   currentWord,
   pageLines,
+  highlightBox,
   readPillLook,
   recitedLines,
   rereadAmount,
@@ -114,6 +114,43 @@ describe('the demonstration of the voice page', () => {
     expect(readPillLook(recitation, boxes, breath).box.x).toBe(30);
   });
 
+  it('fits the highlight to the measured word: its width plus the padding, 1.45 em high, centred', () => {
+    const word = { x: 100, y: 40, width: 64, height: 38 };
+    expect(highlightBox(word, 6, 29)).toEqual({ x: 94, y: 44.5, width: 76, height: 29 });
+  });
+
+  it('glides from word to word in 180 ms with the strong ease-out (MOTION-SPEC.md §4)', () => {
+    expect(STORY_MOTION.pillSlideMs).toBe(180);
+    const recitation = buildRecitation(page);
+    const boxes = Array.from({ length: 29 }, (_, index) => ({
+      x: 300 - index * 40,
+      y: 0,
+      width: 30 + index,
+      height: 30,
+    }));
+    const start = recitation.wordStarts[1] ?? 0;
+    const half = readPillLook(recitation, boxes, start + 90).box;
+    // Past the middle of the way at half the time (ease-out), between the two words.
+    expect(half.x).toBeLessThan(300 - 20);
+    expect(half.x).toBeGreaterThan(300 - 40);
+    const done = readPillLook(recitation, boxes, start + 180).box;
+    expect(done).toEqual(boxes[1]);
+  });
+
+  it('does not slide across the page when the next word is on the next line (RTL break)', () => {
+    const recitation = buildRecitation(page);
+    // Word 1 ends its line at the left; word 2 starts the next line at the right.
+    const boxes = Array.from({ length: 29 }, (_, index) => ({
+      x: index === 2 ? 300 : 20,
+      y: index >= 2 ? 50 : 0,
+      width: 40,
+      height: 30,
+    }));
+    const start = recitation.wordStarts[2] ?? 0;
+    // From the first frame, on the new line, on the new word: never a diagonal across the text.
+    expect(readPillLook(recitation, boxes, start + 1).box).toEqual(boxes[2]);
+  });
+
   it('stops on the word to read again with reduce motion, the words before it read', () => {
     const recitation = buildRecitation(page);
     const still = stillMoment(recitation);
@@ -145,17 +182,7 @@ describe('the demonstration of the voice page', () => {
   });
 });
 
-describe('the drought’s cracks and the stage’s layout', () => {
-  it('cracks the earth the same way at every launch, in eight layers', () => {
-    const groups = crackGroups();
-    expect(groups).toEqual(crackGroups());
-    expect(groups.length).toBeGreaterThan(5);
-    // The motion spec's eight layers, in the order they appear.
-    expect(groups.map((group) => group.layer)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-    expect(STORY_MOTION.crackLayers).toBe(8);
-    expect(earthPoint(0, 0)).toEqual([584, 85]);
-  });
-
+describe('the stage’s layout', () => {
   it('places the stage as the prototype does on a 390 × 844 screen', () => {
     const layout = stageLayout({ width: 390, height: 844, top: 47, bottom: 34 });
     expect(layout.garden.height).toBeCloseTo(288.4, 0);

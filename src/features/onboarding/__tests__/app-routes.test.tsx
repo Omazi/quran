@@ -231,6 +231,31 @@ describe('first launch', () => {
     expect((await storedSettings()).onboardingCompleted).toBe(false);
   });
 
+  it('opens on the introduction after a fresh install (nothing stored), its pages turned sideways', async () => {
+    // A phone where the app was deleted and installed again: nothing at all is stored.
+    expect(await AsyncStorage.getAllKeys()).toEqual([]);
+    const app = await openApp();
+    await layOutIntroduction();
+    expect(app.getPathname()).toBe('/onboarding');
+    expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
+    // Sideways: the next page waits one width to the right, the hint says to swipe it in.
+    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
+    expect(screen.getByText('Glisse pour tourner la page')).toBeOnTheScreen();
+    expect(screen.queryByText('Glisse vers le haut')).toBeNull();
+    // No way to skip it (owner: no "Passer" button).
+    expect(screen.queryByRole('button', { name: /passer/i })).toBeNull();
+  });
+
+  it('opens on the introduction again after a reinstall, even if it was finished before', async () => {
+    await store({ onboardingCompleted: true });
+    // Deleting the app deletes what it stored: the next install starts empty.
+    await AsyncStorage.clear();
+    const app = await openApp();
+    await layOutIntroduction();
+    expect(app.getPathname()).toBe('/onboarding');
+  });
+
   it('describes the garden of each page as the person turns them: it grows, dries, revives', async () => {
     await openApp();
     await layOutIntroduction();

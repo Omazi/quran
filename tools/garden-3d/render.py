@@ -10,6 +10,10 @@ usage:
       The whole set, as the level-1 set (docs/specs/garden-pictures.md): <folder>/base/hNN-fF.webp,
       the dry garden of NN elements and foliage F, and <folder>/water/hNN-fF-wW.webp, what the
       water (W 1 low, 2 flowing) changes on it. 1170 x 816, the frame of the level-1 pictures.
+  python3 -I tools/garden-3d/render.py onboarding --level 1 --out assets/images/onboarding
+      The four drought pictures of the first launch (DROUGHT below): the 3D garden drying, in a
+      light that dims and greys page after page, then dead, with the dead garden's decor
+      (dead-three.ts). Same frame as the level pictures, so they lie over them exactly.
 
 Needs Python with Playwright and its Chromium, Pillow and numpy, and node (to make the app's
 TypeScript readable by the browser).
@@ -55,8 +59,11 @@ class Renderer:
         big = (round(SIZE[0] * SUPERSAMPLE), round(SIZE[1] * SUPERSAMPLE))
         self.info = page.evaluate("([u, w, h]) => window.load(u, w, h)", [glb_url, big[0], big[1]])
 
-    def shot(self, count, water, foliage):
-        data = self.page.evaluate("(s) => window.shot(s)", {"count": count, "water": water, "foliage": foliage})
+    def shot(self, count, water, foliage, dead=0.0, mute=0.0):
+        data = self.page.evaluate(
+            "([s, l]) => window.shot(s, l)",
+            [{"count": count, "water": water, "foliage": foliage}, {"dead": dead, "mute": mute}],
+        )
         image = Image.open(io.BytesIO(base64.b64decode(data.split(",", 1)[1]))).convert("RGBA")
         return image.resize(SIZE, Image.LANCZOS)
 
@@ -110,9 +117,35 @@ def full_set(renderer, out, first, last):
         print(f"  hizb {count}: {time.time() - started:.0f} s", flush=True)
 
 
+# The drought of the first launch (src/features/onboarding/pages.ts, d3 to d14): the stage of the
+# level-1 garden, how dead it is (the decor), how far its light is muted (dead-three.ts
+# mutedLight) and how much colour it keeps. The mockup (maquette-wow) mutes the light only once the
+# garden is dead; the owner asked for a muted, greyer light on every page of the drought
+# (27 November 2026), so it dims step by step and reaches the mockup's values on the dead page.
+DROUGHT = (
+    ("drought-03", (60, 1, 1), 0.0, 0.25, 0.90),
+    ("drought-06", (60, 0, 2), 0.0, 0.50, 0.80),
+    ("drought-10", (60, 0, 3), 0.0, 0.75, 0.70),
+    ("drought-14", (0, 0, 3), 1.0, 1.00, 0.66),
+)
+
+
+def onboarding(renderer, out):
+    from PIL import ImageEnhance
+
+    os.makedirs(out, exist_ok=True)
+    for name, (count, water, foliage), dead, mute, colour in DROUGHT:
+        image = renderer.shot(count, water, foliage, dead, mute)
+        alpha = image.getchannel("A")
+        rgb = ImageEnhance.Color(image.convert("RGB")).enhance(colour)
+        rgb.putalpha(alpha)
+        rgb.save(os.path.join(out, name + ".webp"), "WEBP", quality=QUALITY, method=4)
+        print("written:", os.path.join(out, name + ".webp"))
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=["check", "set"])
+    parser.add_argument("what", choices=["check", "set", "onboarding"])
     parser.add_argument("--level", type=int, required=True)
     parser.add_argument("--glb")
     parser.add_argument("--out")
@@ -139,6 +172,8 @@ def main():
                     out = args.out or f"/tmp/garden-level-{args.level}-check.png"
                     check(renderer, out)
                     print("written:", out)
+                elif args.what == "onboarding":
+                    onboarding(renderer, args.out)
                 else:
                     full_set(renderer, args.out, args.first, args.last)
             except Exception:

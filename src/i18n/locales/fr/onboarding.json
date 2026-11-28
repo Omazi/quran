@@ -86,7 +86,7 @@
       "text": "Pour que ton jardin ne manque jamais d’eau."
     }
   },
-  "hint": "Glisse vers le haut",
+  "hint": "Glisse pour tourner la page",
   "captions": {
     "hizb": "Hizb {{hizb}}",
     "drought_one": "{{count}} jour sans lecture",
@@ -101,6 +101,12 @@
   },
   "recognition": {
     "listening": "À l’écoute…",
+    "listen": "Écouter",
+    "state": {
+      "tap": "Touche pour écouter",
+      "listening": "J’écoute…",
+      "found": "Trouvé"
+    },
     "found": "Passage reconnu",
     "page": "Page {{page}}",
     "where": "{{surah}}, verset {{verse}}",

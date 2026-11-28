@@ -5,7 +5,7 @@
  */
 
 import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
-import { voiceStoryLayout as L } from '@/ui';
+import { voiceStoryDetails as D, voiceStoryLayout as L } from '@/ui';
 
 export interface StageSize {
   readonly width: number;
@@ -101,4 +101,144 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     rosetteY,
     listenLabelTop: rosetteY + rosetteRadius * L.rosetteLabelBelow,
   };
+}
+
+/** The top of the horizontal page indicator, above the bottom inset. */
+export function indicatorTop(stage: StageLayout): number {
+  return stage.height - stage.bottom - L.indicatorFromBottom - L.indicatorHeight;
+}
+
+/** The lowest the words of a page may reach: above the indicator. */
+function wordsLimit(stage: StageLayout): number {
+  return indicatorTop(stage) - L.copyAboveIndicator;
+}
+
+export interface VoicePageLayout {
+  readonly pageTop: number;
+  readonly pageTextSize: number;
+  readonly pageLineHeight: number;
+  /** The head of the page (the surah's cartouche): its margin above and its height. */
+  readonly headTop: number;
+  readonly headHeight: number;
+  /** Everything of the card but its lines, and the whole card. */
+  readonly cardFixedHeight: number;
+  readonly cardHeight: number;
+  /** The listening pill, on its own line under the page. */
+  readonly barTop: number;
+  /** The words of the page, under the pill. */
+  readonly copyTop: number;
+  /** The word highlight's height: 1.45 em. */
+  readonly pillHeight: number;
+}
+
+/**
+ * The voice page stacked without overlap (owner, 27 November 2026: the pill "J'écoute" drawn over
+ * the title): the mushaf page under the app's name, the pill on its own line under it, the words
+ * under the pill and above the indicator. The words are measured (`copyHeight`); the Quran text
+ * takes the room that is left, between 17 and 24 pt, its lines as printed (`lineCount`).
+ */
+export function voicePageLayout(
+  stage: StageLayout,
+  { lineCount, copyHeight }: { lineCount: number; copyHeight: number },
+): VoicePageLayout {
+  if (!(lineCount > 0)) throw new RangeError(`The page needs lines, received ${lineCount}.`);
+  const pageTop =
+    Math.max(stage.pageTop - L.pageBelowBrand, stage.brandTop + L.brandHeight) + L.pageBelowBrand;
+  const limit = wordsLimit(stage);
+  // From the bottom: the words, the pill, then the room left for the page.
+  const lowestCopy = limit - copyHeight;
+  const roomForCard = lowestCopy - L.copyGapAboveWords - L.followHeight - L.pillGapAbove - pageTop;
+  const widest = Math.min(L.pageTextMax, (stage.width - 4 * L.pageInset) / L.pageTextEms);
+  const fixedOf = (headTop: number, headHeight: number) =>
+    headTop + headHeight + D.pageHeadBottom + D.pageLinesTop + L.pageBottomPadOwn;
+  const fit = (headTop: number, headHeight: number) => {
+    const fixed = fixedOf(headTop, headHeight);
+    const line = (roomForCard - fixed) / lineCount;
+    const size = Math.min(widest, line / L.pageLineEmMin);
+    return { fixed, size, line: Math.min(line, size * L.pageLineEm) };
+  };
+  let headTop: number = L.pageHeadTop;
+  let headHeight: number = L.pageHeadHeight;
+  let chosen = fit(headTop, headHeight);
+  if (chosen.size < widest) {
+    // A short screen: the compact head first, then the text shrinks, never under 17 pt.
+    headTop = L.pageHeadTopCompact;
+    headHeight = L.pageHeadHeightCompact;
+    chosen = fit(headTop, headHeight);
+  }
+  const pageTextSize = Math.max(L.pageTextMin, Math.floor(chosen.size * 2) / 2);
+  const pageLineHeight = Math.max(
+    Math.ceil(pageTextSize * L.pageLineEmMin),
+    Math.floor(Math.min(chosen.line, pageTextSize * L.pageLineEm)),
+  );
+  const cardHeight = chosen.fixed + lineCount * pageLineHeight;
+  const barTop = pageTop + cardHeight + L.pillGapAbove;
+  const copyTop = Math.max(barTop + L.followHeight + L.copyGapAboveWords, lowestCopy);
+  return {
+    pageTop,
+    pageTextSize,
+    pageLineHeight,
+    headTop,
+    headHeight,
+    cardFixedHeight: chosen.fixed,
+    cardHeight,
+    barTop,
+    copyTop,
+    pillHeight: pageTextSize * L.pagePillEm,
+  };
+}
+
+export interface RecognitionPageLayout {
+  readonly rosetteY: number;
+  readonly rosetteRadius: number;
+  /** The state line under the rosette ("Touche pour écouter", "J'écoute…", "Trouvé"). */
+  readonly stateTop: number;
+  /** The slot under it: the button "Écouter" waits at its top, the card rises into it. */
+  readonly slotTop: number;
+  readonly copyTop: number;
+}
+
+/**
+ * The recognition page stacked without overlap (MOTION-SPEC.md §3: the card rises into the room
+ * the button had): from the bottom, the indicator, the words (measured), the slot as tall as the
+ * card (measured), the state line, and the rosette in the band left under the app's name.
+ */
+export function recognitionPageLayout(
+  stage: StageLayout,
+  { copyHeight, cardHeight }: { copyHeight: number; cardHeight: number },
+): RecognitionPageLayout {
+  const copyTop = wordsLimit(stage) - copyHeight;
+  const slotTop = copyTop - L.slotAboveCopy - cardHeight;
+  const stateTop = slotTop - L.listenGap - L.listenStateHeight;
+  const bandTop = stage.brandTop + L.brandHeight + L.listenGap;
+  const bandBottom = stateTop - L.listenGap;
+  const rosetteRadius = Math.max(0, Math.min(stage.rosetteRadius, (bandBottom - bandTop) / 2));
+  // As high as the prototype puts it (34 % of the height), never into the state line.
+  const rosetteY = Math.max(
+    bandTop + rosetteRadius,
+    Math.min(stage.rosetteY, bandBottom - rosetteRadius),
+  );
+  return { rosetteY, rosetteRadius, stateTop, slotTop, copyTop };
+}
+
+/**
+ * A settings page (the goal, the reminders): its panel under the garden a month from now, never
+ * under the indicator (the goal) or off the screen (the reminders, whose last button takes the
+ * indicator's room on the last page). When the measured panel does not fit, it goes up and the
+ * garden above it gets smaller, never under `previewScaleMin`.
+ */
+export function settingsPageLayout(
+  stage: StageLayout,
+  { kind, panelHeight }: { kind: 'goal' | 'reminders'; panelHeight: number },
+): { top: number; scale: number } {
+  const top = kind === 'goal' ? stage.goalTop : stage.remindersTop;
+  const scale = kind === 'goal' ? stage.goalScale : stage.remindersScale;
+  const gap = kind === 'goal' ? L.goalPanelGap : L.remindersPanelGap;
+  const limit =
+    kind === 'goal' ? wordsLimit(stage) : stage.height - stage.bottom - L.indicatorFromBottom;
+  if (top + panelHeight <= limit) return { top, scale };
+  const previewTop = stage.top + L.previewTop;
+  const room = limit - panelHeight - gap - previewTop;
+  const fitted = Math.max(L.previewScaleMin, Math.min(scale, room / stage.garden.height));
+  return { top: previewTop + stage.garden.height * fitted + gap, scale: fitted };
 }

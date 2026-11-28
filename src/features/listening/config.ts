@@ -250,3 +250,48 @@ export const HEARD_WORDS = {
   /** A new line fades in (skill animate: a state change, short). */
   fadeInMs: 200,
 } as const;
+
+/**
+ * The heartbeat of listening (owner, 27 November 2026: "boum, boum… ta"), the values of the
+ * validated mockup (maquette-wow MOTION-SPEC.md §1 and §2, `js/rosette.js` BEAT): two close beats,
+ * then a rest, over 1100 ms; each beat punches the rosette, lights its lines and sends a ripple;
+ * once the passage is found the beat stops and the rosette blooms in gold.
+ */
+export const ROSETTE_HEARTBEAT = {
+  cycleMs: 1100,
+  beats: [
+    { atMs: 0, amplitude: 1 },
+    { atMs: 240, amplitude: 0.62 },
+  ],
+  /** To the peak, ease-out; back to rest, ease-in-out. */
+  attackMs: 90,
+  decayMs: 300,
+  /** Scale added at the peak of a full beat (1.065, then 1.040 for the second). */
+  punch: 0.065,
+  /** The light on the lines: 0.22 at rest, + 0.55 × amplitude at the peak. */
+  glowRest: 0.22,
+  glowByBeat: 0.55,
+  /** The gold lines inside: 0.50 at rest, + 0.35 × amplitude. */
+  insideRest: 0.5,
+  insideByBeat: 0.35,
+  /** A ripple per beat: the outer star grows ×1 → ×1.6 in 950 ms, fades from 0.5 × amplitude. */
+  rippleMs: 950,
+  rippleScale: 1.6,
+  rippleOpacity: 0.5,
+  rippleWidthFrom: 1.6,
+  rippleWidthTo: 0.5,
+  /** The found moment: ×1.14 in 225 ms (ease-out), back to 1 by 900 ms (ease-in-out). */
+  bloomUpMs: 225,
+  bloomMs: 900,
+  bloomScale: 0.14,
+  /** During the bloom the light and the gold lines rise further. */
+  bloomGlow: 0.6,
+  bloomInside: 0.5,
+  /** Three gold ripples at 0, 120 and 240 ms, 1100 ms each, the strongest first. */
+  goldRipples: [
+    { atMs: 0, amplitude: 1.2 },
+    { atMs: 120, amplitude: 0.9 },
+    { atMs: 240, amplitude: 0.6 },
+  ],
+  goldRippleMs: 1100,
+} as const;
