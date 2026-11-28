@@ -11,6 +11,13 @@ pour l'instant** (décision du propriétaire) : le drapeau `friendsSignIn` d'`ap
 configurés ; l'onglet ouvre alors seul la session de la démonstration (`useTabSession`) et va droit
 aux proches. À passer à `true` avec `accountInvitation`, dont la feuille mène à cette connexion. Spécification : `docs/specs/social.md` ; décisions D23, D33, D36, D37.
 
+Sans serveur ni session (« ne cache rien », avec douceur) : avec `friendsAnonymous`, l'onglet
+ouvre seul le compte anonyme du téléphone ; s'il ne peut pas (pas de réseau, trousseau
+indisponible, compte illisible, liste injoignable), les proches de démonstration prennent sa
+place avec la ligne « Pas encore relié au serveur… », jamais une erreur ni une liste vide. Le
+contrôle des écrans (`-screenCheckSeed`) montre toujours la démonstration
+(`__tests__/demo-without-server.test.tsx`).
+
 ## Pièces
 
 | Fichier                            | Rôle                                                                                                                                                                                                                                                                                                                                                                       |

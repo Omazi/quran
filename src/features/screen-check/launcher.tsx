@@ -32,7 +32,11 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
           // One change, on the device before the picture: every launch starts from the same state.
           const seed = launch.seedsGardens ? seedGardens : seedDemo;
           await seed(store, deviceLocalDate(new Date()), quranStructure.hizbPageRanges());
-          // The friends of the demonstration, signed in as the demonstration does.
+          // The friends of the demonstration, with its calm line, whatever client the build has:
+          // with the keychain (work/account) it is the real one, and the simulator's sync makes
+          // an empty real account at launch (iOS check of 423da7a: no friends, Mostapha's page
+          // failed). Then signed in as the demonstration does.
+          social.fallBackToDemo();
           await social.client.auth.signInWithApple();
           social.changed();
         }

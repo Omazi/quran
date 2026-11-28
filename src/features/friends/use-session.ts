@@ -13,27 +13,43 @@ export type SessionState =
   | { readonly status: 'signed-out' }
   | { readonly status: 'signed-in'; readonly session: Session };
 
-/** Who is signed in, read again after every action of the tab. */
-export function useSession(): SessionState {
-  const store = useSocialStore();
-  const version = useSocialVersion(store);
-  const state = useAsync(() => store.client.auth.getSession(), [store, version]);
-  if (state.status === 'loading') return { status: 'loading' };
-  // A session that cannot be read is no session: the sign-in screen offers to sign in again.
-  if (state.status === 'failed' || state.value === null) return { status: 'signed-out' };
-  return { status: 'signed-in', session: state.value };
-}
-
 /** The session of a page of the tab: also 'failed' when the local session could not open. */
 export type TabSessionState = SessionState | { readonly status: 'failed' };
 
+/** Who is signed in, read again after every action; 'failed' when it could not be read. */
+function useSessionRead(store: SocialStore): TabSessionState {
+  const version = useSocialVersion(store);
+  const state = useAsync(() => store.client.auth.getSession(), [store, version]);
+  if (state.status === 'loading') return { status: 'loading' };
+  if (state.status === 'failed') return { status: 'failed' };
+  if (state.value === null) return { status: 'signed-out' };
+  return { status: 'signed-in', session: state.value };
+}
+
+/** Who is signed in, read again after every action of the tab. */
+export function useSession(): SessionState {
+  const session = useSessionRead(useSocialStore());
+  // A session that cannot be read is no session here (the profile, the home's neighbours).
+  return session.status === 'failed' ? { status: 'signed-out' } : session;
+}
+
 /**
- * How the tab opens a session without a screen, or null when only the sign-in screen can: the
- * anonymous account of a real client (`friendsAnonymous`), or the invented session of the
- * demonstration. Never where the build shows its sign-in screen (`friendsSignIn`).
+ * How the tab opens a session without a screen, or null when only the sign-in screen can.
+ *
+ * - The anonymous account of a real client (`friendsAnonymous`) opens by itself, even where the
+ *   build shows its sign-in screen (`friendsSignIn`): the sync makes the same account at launch
+ *   anyway, and the sign-in screen no longer offers « Continuer sans compte » since its ways open
+ *   the account flow (also reached from the profile). If it cannot open (no network, no keychain,
+ *   switched off), the demonstration takes its place (owner: "ne cache rien", gracefully).
+ * - The demonstration that stands in for that account opens by itself too: nothing could sign
+ *   in there, and its friends show at once, with their line.
+ * - Otherwise the demonstration's invented session, only where the build shows no sign-in screen.
  */
 function silentOpener(store: SocialStore): (() => Promise<unknown>) | null {
-  if (store.showsSignIn) return null;
+  const { client } = store;
+  if (client.openSilently !== undefined) return client.openSilently;
+  const standsIn = client.isDemonstration && store.notice() === 'not-connected';
+  if (store.showsSignIn && !standsIn) return null;
   return openerOf(store);
 }
 
@@ -45,15 +61,30 @@ function openerOf(store: SocialStore): (() => Promise<unknown>) | null {
 }
 
 /**
- * The session the pages of the tab work with. Where the build shows no sign-in screen (the
- * `friendsSignIn` flag, off until real accounts exist), a person signed out is signed in at once,
- * without a screen: with the anonymous account of the phone (flag `friendsAnonymous`), or in the
- * demonstration, whose list says it is one. A real client without a silent way keeps its sign-in.
+ * The session the pages of the tab work with. A person signed out is signed in at once, without
+ * a screen, with the anonymous account of the phone (flag `friendsAnonymous`), or, where the build
+ * shows no sign-in screen (`friendsSignIn`), in the demonstration, whose list says it is one (see
+ * `silentOpener`). A real account out of reach (unreadable, or failing to open) gives way to the
+ * demonstration with its calm line: never an error, an empty list or a sign-in screen for it.
  */
 export function useTabSession(): TabSessionState {
   const store = useSocialStore();
-  const session = useSession();
+  const read = useSessionRead(store);
   const client = store.client;
+  // A real account that cannot be read (keychain unavailable, no network to refresh it): it may
+  // well exist, so no sign-in screen; the demonstration takes its place, with its line.
+  const isUnreadable = read.status === 'failed' && !client.isDemonstration && store.hasFallback;
+  useEffect(() => {
+    if (!isUnreadable) return;
+    console.warn('The session of the Proches tab could not be read.');
+    store.fallBackToDemo();
+  }, [isUnreadable, store]);
+  // Until the demonstration is there, the tab waits: neither a sign-in screen nor a second try.
+  const session: SessionState = isUnreadable
+    ? { status: 'loading' }
+    : read.status === 'failed'
+      ? { status: 'signed-out' }
+      : read;
   // Kept for the client's life: a new function at each render would open the session again.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the client is what changes
   const open = useMemo(() => silentOpener(store), [store, client]);
