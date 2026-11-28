@@ -12,12 +12,12 @@ import type { GrowthSegment } from '../growth-motion';
 import type { GardenLife } from '../living/life-rules';
 import { nextTilt, RESTING_TILT, type Tilt, type TiltState } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
-import type { FrameAnchor, Orbit } from './camera-rig';
+import { MOCKUP_STAGE, type FrameAnchor, type Orbit, type StageFrame } from './camera-rig';
 import { GARDEN_3D, HOME_PASSAGE } from './config';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
-import { focusOrbit, shouldGlideOnGrowth } from './glide';
+import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
 import {
   OrbitController,
@@ -89,11 +89,23 @@ const TILT_SHADOW = { minMove: 0.25, minIntervalMs: 66 } as const;
  */
 export const GPU_BEHIND = { waitMs: 50, noteEveryMs: 5000 } as const;
 
+/**
+ * Told, once the camera has reached the growing plant, where it stands on screen (points from the
+ * view's top left); calls `proceed` when the drop has landed on it, and the plant grows.
+ */
+export type GlideDropListener = (plant: { x: number; y: number }, proceed: () => void) => void;
+
+/** A frame that can be moved smoothly: a stage frame, the mockup's for `'stage'`, else none. */
+function stageFrameOf(anchor: FrameAnchor): StageFrame | null {
+  if (anchor === 'stage') return MOCKUP_STAGE;
+  return typeof anchor === 'object' ? anchor : null;
+}
+
 interface Glide {
   /** Where the camera was: it comes back there. */
   readonly from: Orbit;
   readonly segments: readonly GrowthSegment[];
-  phase: 'to' | 'grow' | 'hold' | 'back';
+  phase: 'to' | 'drop' | 'grow' | 'hold' | 'back';
   /** The wait between the growth and the way back. */
   holdFrame: number | null;
 }
@@ -154,6 +166,21 @@ export class GardenSurface {
   private passingFrom: Orbit | null = null;
   private onGrow: (() => void) | undefined;
   private onGlideChange: ((isGliding: boolean) => void) | undefined;
+  /**
+   * Arrived at the plant, before it grows (v3, the drop that comes home): told where the plant
+   * stands on screen, it calls `proceed` when the drop lands. Absent: the plant grows at once.
+   */
+  private beforeGrow: GlideDropListener | undefined;
+  /** Contemplating the garden (v3): where the camera and the frame were, to come back to. */
+  private contemplation: { readonly from: Orbit; readonly anchor: FrameAnchor } | null = null;
+  /** The frame moving from one stage frame to another, while it moves. */
+  private anchorTween: {
+    readonly from: StageFrame;
+    readonly to: StageFrame;
+    readonly start: number;
+    readonly ms: number;
+    frame: number | null;
+  } | null = null;
   /**
    * Set when the view goes. A GL context that arrives later (expo-gl calls `onContextCreate`
    * from the native side, possibly after the screen closed) is never drawn into: the native
@@ -217,9 +244,11 @@ export class GardenSurface {
   setGlideListeners(listeners: {
     readonly onGrow?: () => void;
     readonly onGlideChange?: (isGliding: boolean) => void;
+    readonly beforeGrow?: GlideDropListener;
   }): void {
     this.onGrow = listeners.onGrow;
     this.onGlideChange = listeners.onGlideChange;
+    this.beforeGrow = listeners.beforeGrow;
   }
 
   /** Whether the render loop of the living garden runs: for the tests and the screen check. */
@@ -404,13 +433,35 @@ export class GardenSurface {
    * has its size. Drawn again at once; a glide in progress keeps going from where it is.
    */
   setAnchor(anchor: FrameAnchor): void {
+    // Measured again while the garden is contemplated: it is where the frame comes back to.
+    if (this.contemplation !== null) {
+      this.contemplation = { ...this.contemplation, anchor };
+      return;
+    }
     this.frameAnchor = anchor;
     this.draw();
   }
 
-  /** Arrived at the plant: it grows one step, with a ripple of light, then the camera goes back. */
+  /**
+   * Arrived at the plant. With a drop to wait for (v3), the plant grows when the drop lands: the
+   * camera has put the plant at the middle of the screen's width, at `glide.focusY` of its height.
+   */
   private growDuringGlide(glide: Glide): void {
     if (this.glide !== glide) return;
+    const before = this.beforeGrow;
+    if (before === undefined) {
+      this.growNow(glide);
+      return;
+    }
+    glide.phase = 'drop';
+    before({ x: this.size.width / 2, y: this.size.height * GARDEN_3D.glide.focusY }, () =>
+      this.growNow(glide),
+    );
+  }
+
+  /** It grows one step, with a ripple of light, then the camera goes back. */
+  private growNow(glide: Glide): void {
+    if (this.glide !== glide || glide.phase === 'grow') return;
     glide.phase = 'grow';
     this.engine?.three.rippleAtGrowth(this.lifeTime);
     this.onGrow?.();
@@ -532,6 +583,71 @@ export class GardenSurface {
     this.onGlideChange?.(false);
   }
 
+  /**
+   * Contemplating the garden (v3, approved on 28 November 2026): the frame grows to
+   * `GARDEN_3D.contemplate` and the garden turns very slowly, one turn in about three minutes;
+   * leaving, the camera and the frame go back where they were. With Reduce Motion, no turning, and
+   * the frame changes at once (motion.md › Make motion optional).
+   */
+  contemplate(isOn: boolean): void {
+    const { contemplate } = GARDEN_3D;
+    if (isOn) {
+      if (this.contemplation !== null) return;
+      this.interruptGlide();
+      this.stopLooking();
+      this.cancelPassage();
+      this.contemplation = { from: this.controller.orbit, anchor: this.frameAnchor };
+      this.tweenAnchor(contemplate.frame, this.motionReduced ? 0 : contemplate.toMs);
+      return;
+    }
+    const was = this.contemplation;
+    if (was === null) return;
+    this.contemplation = null;
+    this.tweenAnchor(was.anchor, this.motionReduced ? 0 : contemplate.backMs);
+    this.controller.glideTo(was.from, contemplate.orbitBackMs, GARDEN_3D.glide.easeInOut);
+  }
+
+  /** Whether the garden is being contemplated: for the tests and the screen check. */
+  get isContemplating(): boolean {
+    return this.contemplation !== null;
+  }
+
+  /** Moves the frame to `target` over `ms` (ease-in-out), or at once. */
+  private tweenAnchor(target: FrameAnchor, ms: number): void {
+    if (this.anchorTween?.frame !== null && this.anchorTween?.frame !== undefined) {
+      this.frames.cancel(this.anchorTween.frame);
+    }
+    this.anchorTween = null;
+    const from = stageFrameOf(this.frameAnchor);
+    const to = stageFrameOf(target);
+    if (ms <= 0 || from === null || to === null) {
+      this.frameAnchor = target;
+      this.draw();
+      return;
+    }
+    const tween = { from, to, start: this.frames.now(), ms, frame: null as number | null };
+    this.anchorTween = tween;
+    const step = (time: number) => {
+      if (this.anchorTween !== tween) return;
+      const k = easeAlong(GARDEN_3D.glide.easeInOut, (time - tween.start) / tween.ms);
+      this.frameAnchor = {
+        kind: 'stage',
+        widthShare: tween.from.widthShare + (tween.to.widthShare - tween.from.widthShare) * k,
+        centerYShare:
+          tween.from.centerYShare + (tween.to.centerYShare - tween.from.centerYShare) * k,
+      };
+      this.draw();
+      if (k >= 1) {
+        this.anchorTween = null;
+        // The frame it was given, exactly (a measured frame is kept as it was measured).
+        this.frameAnchor = target;
+        return;
+      }
+      tween.frame = this.frames.request(step);
+    };
+    tween.frame = this.frames.request(step);
+  }
+
   /** Whether the camera is at the growing plant after a tap on its line. */
   get isLookingAtGrowth(): boolean {
     return this.lookingFrom !== null;
@@ -593,6 +709,14 @@ export class GardenSurface {
     try {
       engine.three.tick(this.lifeTime, dt);
       this.followTilt(engine, time, dt * MS_PER_SECOND);
+      // Contemplated, the garden turns very slowly (the loop does not run with Reduce Motion).
+      if (this.contemplation !== null && this.anchorTween === null) {
+        const orbit = this.controller.orbit;
+        this.controller.drift({
+          ...orbit,
+          azimuth: orbit.azimuth + GARDEN_3D.contemplate.turnPerSecond * dt,
+        });
+      }
     } catch (error) {
       this.fail(error);
       return;

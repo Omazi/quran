@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { LocalDate } from '@/domain/shared/local-date';
+import type { SunNotice } from '@/domain/sun';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   Button,
@@ -50,6 +51,10 @@ export interface HomeScreenProps {
   today: LocalDate;
   neighbours: NeighbourGardens;
   avatarInitial: string | null;
+  /** The person's name in the app, for the signature of a contemplated garden (v3). */
+  selfName?: string | null;
+  /** Tests give what the sun does near sunrise and sunset; the app reads the real sun. */
+  sunNotice?: SunNotice | null;
   arrival: Arrival | null;
   /** The screen is in front (not under the reader): the garden's growth plays when it is. */
   isFocused?: boolean;
@@ -122,6 +127,8 @@ function HomeScreenBody(props: BodyProps) {
           today={props.today}
           neighbours={props.neighbours}
           avatarInitial={props.avatarInitial}
+          selfName={props.selfName ?? null}
+          sunNotice={props.sunNotice}
           isFocused={props.isFocused ?? true}
           chrome={props.chrome}
           gardenArt={props.gardenArt}

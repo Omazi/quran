@@ -1,5 +1,5 @@
 import { STORY_MOTION } from '../config';
-import { ONBOARDING_PAGES } from '../pages';
+import { STORY_PAGES } from '../pages';
 import {
   captionOpacity,
   easeOut,
@@ -24,7 +24,7 @@ import {
   voiceLevel,
 } from '../story-math';
 
-const pages = ONBOARDING_PAGES;
+const pages = STORY_PAGES;
 const marks = storyMarks(pages);
 const gardens = pages.map((page) => page.garden);
 const preview = { lift: -100, goalScale: 0.7, remindersScale: 0.55 };

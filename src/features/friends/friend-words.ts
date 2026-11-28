@@ -55,3 +55,26 @@ export function cardLabel(card: FriendCard, t: TFunction<'friends'>): string {
   if (card.hizbCompleted === null) return t('card.hiddenLabel', { name: card.name });
   return t('card.label', { name: card.name, details: cardDetails(card, t) });
 }
+
+/**
+ * The line of a friend's garden in the Proches tab, v3 (award review, approved on 28 November
+ * 2026): where the garden is and when it last had water, as one sentence, without a middle dot
+ * and without a streak to compare (« Hizb 38 sur 60, arrosé aujourd’hui »; Gentler Streak: one
+ * compares with oneself only).
+ */
+export function rowDetails(card: FriendCard, t: TFunction<'friends'>): string {
+  if (card.hizbCompleted === null || card.water === null) return t('card.hidden');
+  const water = card.water;
+  let words: string;
+  if (water.kind === 'today') words = t('row.today');
+  else if (water.kind === 'never') words = t('row.never');
+  else if (water.days === 1) words = t('row.yesterday');
+  else words = t('row.dry', { count: water.days });
+  return t('row.details', { hizb: card.hizbCompleted, water: words });
+}
+
+/** What a screen reader says of a friend's garden row: the name, then the same words. */
+export function rowLabel(card: FriendCard, t: TFunction<'friends'>): string {
+  if (card.hizbCompleted === null) return t('card.hiddenLabel', { name: card.name });
+  return t('card.label', { name: card.name, details: rowDetails(card, t) });
+}

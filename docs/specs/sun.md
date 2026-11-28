@@ -67,3 +67,18 @@ positifs au nord et à l'est.
   heures d'écart à Kachgar). C'est le prix de ne pas demander la position, choisi par le
   propriétaire.
 - L'altitude du lieu et la météo ne sont pas prises en compte.
+
+## La ligne du ciel sur l'accueil (v3, 28 novembre 2026)
+
+`sunNoticeAt(instant, position)` dit ce que fait le vrai soleil près du lever et du coucher, pour la
+ligne au-dessus de « Ton jardin » (revue « prix », validée par le propriétaire) :
+
+- dans l'heure qui précède le lever ou le coucher (`noticeBeforeMinutes`), les minutes restantes,
+  arrondies au-dessus, jamais 0 (« Le soleil se couche dans 36 min ») ;
+- pendant la demi-heure qui suit (`noticeAfterMinutes`), que c'est arrivé (« Le soleil vient de se
+  coucher », « Le jour se lève ») ;
+- sinon rien : l'accueil écrit la date. Un jour sans lever ni coucher (nuit ou jour polaire) n'a pas
+  de ligne.
+
+Elle lit le même instant et le même lieu que le ciel (`useSunMoment`), donc la ligne et le ciel ne se
+contredisent jamais. Un jardin assoiffé dit d'abord depuis quand il est sans eau.

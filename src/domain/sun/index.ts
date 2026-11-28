@@ -13,3 +13,4 @@ export {
   type SolarDay,
   type SunPassage,
 } from './solar-day';
+export { sunNoticeAt, type SunNotice } from './sun-notice';

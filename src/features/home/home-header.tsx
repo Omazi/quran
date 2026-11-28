@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { LocalDate } from '@/domain/shared/local-date';
 import {
@@ -19,6 +19,11 @@ import { formatHeaderDate } from './format-date';
 
 export interface HomeHeaderProps {
   today: LocalDate;
+  /**
+   * The line above the title in place of the date, v3: what the sky is doing near sunrise and
+   * sunset ("Le soleil se couche dans 36 min"), or how long the garden has been without water.
+   */
+  line?: string | null;
   streakDays: number;
   /** The initial of the signed-in person; null shows a symbol instead. */
   avatarInitial: string | null;
@@ -42,6 +47,7 @@ export interface HomeHeaderProps {
  */
 export function HomeHeader({
   today,
+  line = null,
   streakDays,
   avatarInitial,
   onOpenProfile,
@@ -49,15 +55,31 @@ export function HomeHeader({
   datePreview,
 }: HomeHeaderProps) {
   const { t, i18n } = useTranslation('home');
-  const streakSymbol = streakDays > 0 ? HOME_SYMBOLS.flame : HOME_SYMBOLS.flameOff;
+  // The line above the title wraps beside the streak rather than pushing it to a second row; at
+  // large text sizes the whole row stacks (typography.md › Supporting Dynamic Type).
+  const isStacked = useWindowDimensions().fontScale > layout.sideBySideMaxFontScale;
+  const streakColor = streakDays > 0 ? 'water' : 'muted';
   const streakLabel = t('streak', { count: streakDays });
   const dateText = (
-    <AppText variant="subhead" color={glass === undefined ? 'dateLabel' : 'heading'}>
-      {formatHeaderDate(today, i18n.language)}
+    <AppText
+      variant="subhead"
+      color={glass === undefined ? 'dateLabel' : 'heading'}
+      testID="home-sky-line"
+    >
+      {line ?? formatHeaderDate(today, i18n.language)}
     </AppText>
   );
+  // "12 j": the number, and its unit smaller and quieter (v3, `.streak small`).
+  const streakValue = (
+    <View style={styles.streakValue}>
+      <AppText variant="title3">{String(streakDays)}</AppText>
+      <AppText variant="subheadEmphasized" color="muted">
+        {t('streakUnit')}
+      </AppText>
+    </View>
+  );
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, isStacked ? styles.stacked : styles.inline]}>
       <View style={styles.titles}>
         {datePreview === undefined ? (
           dateText
@@ -79,9 +101,9 @@ export function HomeHeader({
       <View style={styles.trailing}>
         {glass === undefined ? (
           <Pill
-            symbol={streakSymbol}
-            symbolColor={streakDays > 0 ? 'flame' : 'muted'}
-            label={String(streakDays)}
+            symbol={HOME_SYMBOLS.streak}
+            symbolColor={streakColor}
+            label={t('progress.days', { count: streakDays })}
             accessibilityLabel={streakLabel}
             testID="home-streak"
           />
@@ -95,12 +117,8 @@ export function HomeHeader({
             style={styles.streakChip}
             testID="home-streak"
           >
-            <Icon
-              symbol={streakSymbol}
-              textStyle="headline"
-              color={streakDays > 0 ? 'flame' : 'muted'}
-            />
-            <AppText variant="title3">{String(streakDays)}</AppText>
+            <Icon symbol={HOME_SYMBOLS.streak} textStyle="headline" color={streakColor} />
+            {streakValue}
           </GlassSurface>
         )}
         <Pressable
@@ -127,7 +145,6 @@ export function HomeHeader({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     columnGap: spacing.md,
@@ -135,6 +152,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenMargin + spacing.xs,
     paddingTop: layout.controlGap,
   },
+  inline: { flexWrap: 'nowrap' },
+  stacked: { flexWrap: 'wrap' },
   titles: { flexShrink: 1 },
   streakChip: {
     flexDirection: 'row',
@@ -143,6 +162,7 @@ const styles = StyleSheet.create({
     minHeight: pieceSizes.actionHeight,
     paddingHorizontal: spacing.md,
   },
+  streakValue: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.xs },
   trailing: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
   avatarButton: {
     minWidth: layout.touchTarget,

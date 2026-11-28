@@ -131,11 +131,15 @@ describe.each(SCREEN_CONDITIONS)('Proches tab ($scheme, $language)', ({ language
       expect(card).toHaveProp('accessibilityRole', 'button');
       expect(touchTargetHeight(card)).toBeGreaterThanOrEqual(44);
     }
-    // Each card says its water in words, never by colour alone.
+    // Each garden says its water in words, never by colour alone, and no streak (v3).
     expect(screen.getByTestId(`friend-card-${DEMO_USERS.sarah}`)).toHaveProp(
       'accessibilityLabel',
-      expect.stringContaining(t('card.notWatered', { count: 6 })),
+      expect.stringContaining(t('row.dry', { count: 6 })),
     );
+    // A garden that waits for water gets one gesture: send water (the encouragement).
+    const water = screen.getByTestId(`friend-water-${DEMO_USERS.sarah}`);
+    expect(touchTargetHeight(water)).toBeGreaterThanOrEqual(44);
+    expect(screen.queryByTestId(`friend-water-${DEMO_USERS.mustapha}`)).toBeNull();
     expect(screen.getByTestId(`group-${DEMO_GROUP_ID}`)).toBeOnTheScreen();
     // The gardens of the demonstration are examples, each marked, in words for VoiceOver too.
     expect(screen.getByText(t('list.examples'))).toBeOnTheScreen();
@@ -433,68 +437,59 @@ describe('the list', () => {
   });
 });
 
-describe('the list without an account: adding at the top (maquettes 2026-11-26, "friends")', () => {
+describe('the list, v3: their gardens first, one line to invite (approved on 28 November 2026)', () => {
   beforeEach(() => {
     NAVIGATION.addFriend.mockClear();
     NAVIGATION.openScanner.mockClear();
   });
 
-  it('opens on "Ajoute tes proches", before the gardens, and says the codes are a demonstration', async () => {
+  it('shows the gardens before anything else, the invitation last, and says it is a demonstration', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    const card = await screen.findByTestId('friends-add-card');
-    expect(within(card).getByRole('header', { name: 'Ajoute tes proches' })).toBeOnTheScreen();
-    expect(
-      within(card).getByText('Vois leurs jardins pousser et encouragez-vous.'),
-    ).toBeOnTheScreen();
-    // Honest while the server is not there: the code does not reach another phone yet.
-    expect(within(card).getByTestId('friends-demo-note')).toHaveTextContent(
-      'Démonstration : les codes ne relient pas encore deux téléphones, et rien ne quitte le tien.',
-    );
-    expect(screen.queryByText(/Pas besoin de compte/)).toBeNull();
+    await screen.findByTestId('friends-gardens');
     const list = screen.getByTestId('friends-list');
     const order = list.queryAll(
-      ({ props }) => props.testID === 'friends-add-card' || props.testID === 'friends-grid',
+      ({ props }) =>
+        props.testID === 'friends-gardens' ||
+        props.testID === `group-${DEMO_GROUP_ID}` ||
+        props.testID === 'friends-invite',
     );
-    expect(order.map(({ props }) => props.testID)).toEqual(['friends-add-card', 'friends-grid']);
+    expect(order.map(({ props }) => props.testID)).toEqual([
+      'friends-gardens',
+      `group-${DEMO_GROUP_ID}`,
+      'friends-invite',
+    ]);
+    // Honest while the server is not there: the code does not reach another phone yet.
+    expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(
+      'Démonstration : les codes ne relient pas encore deux téléphones, et rien ne quitte le tien.',
+    );
+    // No more tiles nor code card on the list.
+    expect(screen.queryByTestId('friends-add-card')).toBeNull();
+    expect(screen.queryByLabelText('Nom à chercher')).toBeNull();
   });
 
-  it('offers two ways, Scanner and Mon QR code, and no search by name (owner decision)', async () => {
-    setDeviceConditions({ fontScale: 1 });
+  it('« Inviter un proche » opens the sheet where the QR code, my code, scanning and typing are', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    const card = await screen.findByTestId('friends-add-card');
-    const scan = within(card).getByRole('button', { name: 'Scanner un QR code' });
-    const myQr = within(card).getByRole('button', { name: 'Mon QR code' });
-    expect(scan).toHaveTextContent('Scanner');
-    expect(touchTargetHeight(scan)).toBeGreaterThanOrEqual(44);
-    expect(touchTargetHeight(myQr)).toBeGreaterThanOrEqual(44);
-    expect(within(card).queryByText(/Par nom/)).toBeNull();
-    expect(screen.queryByLabelText('Nom à chercher')).toBeNull();
-
-    await fireEvent.press(myQr);
+    const invite = await screen.findByRole('button', {
+      name: 'Inviter un proche, Par QR code, ou avec ton code',
+    });
+    expect(touchTargetHeight(invite)).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(invite);
     expect(NAVIGATION.addFriend).toHaveBeenCalledTimes(1);
     expect(cameraQuestionsShown()).toBe(0);
-    await fireEvent.press(scan);
-    await waitFor(() => expect(NAVIGATION.openScanner).toHaveBeenCalledTimes(1));
-    expect(cameraQuestionsShown()).toBe(1);
   });
 
-  it('shows my code in two groups and shares it, with its link, from the card', async () => {
+  it('sends water to a garden that waits for it, once a day', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
-    const share = jest.fn(async () => undefined);
-    await render(withStore(store, <FriendsHome {...NAVIGATION} share={share} />));
-    const code = await screen.findByTestId('friends-my-code');
-    await waitFor(() => expect(code).toHaveTextContent(/^Mon code[A-Z0-9]{4} [A-Z0-9]{4}$/));
-    await fireEvent.press(screen.getByRole('button', { name: 'Partager mon code' }));
-    expect(share).toHaveBeenCalledWith(expect.stringMatching(/quranapp:\/\/invite\/[A-Z0-9]{8}/));
-    // The same code as the sheet will show: one invitation, kept by the tab.
-    const kept = store.invite()?.code;
-    if (kept === undefined) throw new Error('No invitation was made.');
-    expect(code).toHaveTextContent(`Mon code${kept.slice(0, 4)} ${kept.slice(4)}`);
+    await render(withStore(store, <FriendsHome {...NAVIGATION} />));
+    const send = await screen.findByRole('button', { name: 'Envoyer de l’eau à Sarah' });
+    await fireEvent.press(send);
+    const sent = await screen.findByRole('button', { name: 'Eau envoyée à Sarah' });
+    expect(sent).toHaveProp('accessibilityState', { disabled: true });
   });
 
   it('without the demonstration, shows real friends without the Exemple mark', async () => {

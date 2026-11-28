@@ -30,3 +30,24 @@ export function formatHeaderDate(date: LocalDate, language: string): string {
   const [first = '', ...rest] = Array.from(text);
   return first.toLocaleUpperCase(language) + rest.join('');
 }
+
+/**
+ * A day inside a sentence, weekday, day and month: "jeudi 26 novembre", "Thursday, November 26"
+ * (the signature of a contemplated garden, v3). French keeps its weekday in lower case.
+ */
+export function formatInlineDate(date: LocalDate, language: string): string {
+  return new Intl.DateTimeFormat(`${language}-u-nu-latn`, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** The time on the phone's clock, hours and minutes, as the language writes them ("18:24"). */
+export function formatClockTime(moment: Date, language: string): string {
+  return new Intl.DateTimeFormat(`${language}-u-nu-latn`, {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(moment);
+}

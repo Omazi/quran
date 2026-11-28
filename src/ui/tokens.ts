@@ -118,6 +118,23 @@ export const palette = {
    */
   action: { light: '#1F5C45', dark: '#2E7A5B' },
   onAction: { light: '#FFFFFF', dark: '#FFFFFF' },
+  /**
+   * The home's "Lire et arroser", which is also the day's gauge (award review, v3, approved on
+   * 28 November 2026; plan 1.1): its dry part is the action green darkened by 20 % by day and by
+   * 38 % at night (`color-mix(var(--action) 80 %, #06140f)`), the water that fills it `#1F7A86`,
+   * drawn as a light-to-deep gradient. White on them, computed: 9.57:1 and 8.88:1 on the dry part,
+   * 5.02:1 on the water, 4.55:1 at its lightest top edge (4.5:1 needed). The level itself is only
+   * about 2:1 against the dry part: it is never the only carrier, the count "5/8" says it in text.
+   */
+  actionDry: { light: '#1A4E3A', dark: '#1F533E' },
+  actionWater: { light: '#1F7A86', dark: '#1F7A86' },
+  actionWaterTop: { light: '#2A818C', dark: '#2A818C' },
+  actionWaterDeep: { light: '#1B6D79', dark: '#1B6D79' },
+  /** The rim of a garden's card in "Mes jardins" (v3: white at 22 %, 60 % for the one in progress). */
+  skyCardRim: { light: 'rgba(255, 255, 255, 0.22)', dark: 'rgba(255, 255, 255, 0.22)' },
+  skyCardRimCurrent: { light: 'rgba(255, 255, 255, 0.6)', dark: 'rgba(255, 255, 255, 0.6)' },
+  /** The light on the lip of that water (the mockup's white at 32 %). */
+  actionWaterLip: { light: 'rgba(255, 255, 255, 0.32)', dark: 'rgba(255, 255, 255, 0.32)' },
   /** Green words and symbols: "Tout voir", the leaf, the filled dots, a link button. */
   actionTint: { light: '#1F5C45', dark: '#7FCCA6' },
   /** The quiet button ("Partager", "Encourager"): pale green #E6EFE9, label `actionTint`. */
@@ -135,8 +152,6 @@ export const palette = {
   waterTrack: { light: '#E3F1F3', dark: '#1D3439' },
 
   // --- The garden's states -------------------------------------------------------------------
-  /** The flame of the streak (#F57834). A graphic beside the number. */
-  flame: { light: '#F57834', dark: '#FF9152' },
   /** A step not reached yet in a row of dots (#D1D8D4). */
   dotEmpty: { light: '#D1D8D4', dark: '#3A403D' },
   /** Thirst (soif.png): the banner, its title, its text, its symbol. */
@@ -716,6 +731,13 @@ export type IconColorRole = Exclude<
   | 'threadTrack'
   | 'waterHighlight'
   | 'waterGlow'
+  | 'actionDry'
+  | 'actionWater'
+  | 'actionWaterTop'
+  | 'actionWaterDeep'
+  | 'actionWaterLip'
+  | 'skyCardRim'
+  | 'skyCardRimCurrent'
 >;
 
 /**
@@ -724,7 +746,7 @@ export type IconColorRole = Exclude<
  */
 export type TextColorRole = Exclude<
   IconColorRole,
-  'warning' | 'waterFill' | 'flame' | 'thirstIcon' | 'orbRays'
+  'warning' | 'waterFill' | 'thirstIcon' | 'orbRays'
 >;
 
 /**
@@ -963,6 +985,10 @@ export const radius = {
   xl: 24,
   /** The glass panel over the home garden (maquette-wow `.hm-panel`: 30 points). */
   glassPanel: 30,
+  /** The home garden's dock, v3 (`.hm-panel { border-radius: 32px }`): one row and one button row. */
+  homeDock: 32,
+  /** A garden's card in "Mes jardins", v3 (`.gw-c`: 28 points). */
+  gardenCard: 28,
   /** The one glass panel of the account flow (docs/design/compte `.panel`: 38 points). */
   accountPanel: 38,
   /** Half of any height: a capsule, a circle. */
@@ -1001,6 +1027,42 @@ export const pieceSizes = {
   tileLarge: 72,
   /** The main button: a capsule taller than the 44-point minimum. */
   actionHeight: 52,
+  /**
+   * The home's water gauge button (v3, `.water-cta`): the wave on the water's edge (9 wide), how
+   * far the edge stands back from the level so the wave sits on it (7), the drop to label gap (9).
+   */
+  waterLipWidth: 9,
+  waterLipInset: 7,
+  waterLabelGap: 9,
+  /** Its padding (`padding: 0 20px 0 18px`) and the light on the lip (2 wide, 6 from the ends). */
+  waterPadStart: 18,
+  waterPadEnd: 20,
+  waterShineWidth: 2,
+  waterShineInset: 6,
+  waterShineEdge: 4,
+  /** The round rosette of "Reconnaître" on the home panel (v3, `.reco-round`: 52, mark 28). */
+  markInRound: 28,
+  /**
+   * A garden's card in "Mes jardins", v3 (`.gw-c`): 176 high; its words 20 from the edge, 18
+   * from the top, at most 190 wide beside the picture; the picture of an earned or misty garden
+   * 190 wide, 10 from the edge, 4 below; the garden in progress 300 wide, 40 past the edge, 70
+   * below; the progress bar 104 by 6, 20 from the edges.
+   */
+  gardenCard: {
+    height: 176,
+    inset: 20,
+    top: 18,
+    wordsWidth: 190,
+    picture: 190,
+    pictureEnd: 10,
+    pictureBelow: -4,
+    current: 300,
+    currentEnd: -40,
+    currentBelow: -70,
+    bar: 104,
+    barHeight: 6,
+    gap: 12,
+  },
   /** A drawn mark in place of a symbol in a button: the rosette of "Reconnaître" (3C: 24). */
   markInButton: 24,
   /**
@@ -1085,6 +1147,11 @@ export const layout = {
    */
   panelTopPadding: 6,
   panelRowPadding: 10,
+  /**
+   * The v3 dock (`.hm-panel { padding: 4px 14px 14px }`, `.hm-row.grow { padding: 10px 2px }`,
+   * `.hm-actions { margin-top: 4px }`): 64 points shorter than the panel it replaces.
+   */
+  dock: { top: 4, sides: 14, bottom: 14, rowSides: 2, actionsTop: 4 },
   /** Smallest width and height of anything that can be touched. */
   touchTarget: Platform.select(touchTargets),
   /** Outline of a default (non-iOS) control. */

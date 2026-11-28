@@ -187,8 +187,9 @@ function homeHizbCount(text: string) {
   });
 }
 
-function accessibilityLabelOf(testID: string): string {
-  return String(screen.getByTestId(testID).props.accessibilityLabel);
+/** The day's pages, as VoiceOver hears them on "Lire et arroser", the home's gauge (v3). */
+function todayOnHome(): string {
+  return String(screen.getByTestId('home-read').props.accessibilityValue?.text);
 }
 
 beforeEach(async () => {
@@ -241,7 +242,7 @@ describe('pages read in the reader, seen on the tabs', () => {
     const app = await openApp('/');
     await waitFor(() => expect(app.getPathname()).toBe('/'));
     expect(await homeHizbCount('0 hizb sur 60')).toBeOnTheScreen();
-    expect(accessibilityLabelOf('home-today-pages')).toMatch(/0 page sur 5/);
+    expect(todayOnHome()).toMatch(/0 page sur 5/);
 
     // The profile tab is visited once before reading: it stays mounted under the native tabs.
     await act(() => router.navigate('/profile'));
@@ -265,9 +266,7 @@ describe('pages read in the reader, seen on the tabs', () => {
     const pageCount = lastPage - firstPage + 1;
     // The garden: one hizb, and the pages of the day.
     expect(await homeHizbCount('1 hizb sur 60')).toBeOnTheScreen();
-    expect(accessibilityLabelOf('home-today-pages')).toMatch(
-      new RegExp(`${pageCount} pages sur 5`),
-    );
+    expect(todayOnHome()).toMatch(new RegExp(`${pageCount} pages sur 5`));
 
     // The profile, mounted before the reading, follows the store.
     await act(() => router.navigate('/profile'));
@@ -299,7 +298,7 @@ describe('pages read in the reader, seen on the tabs', () => {
     await closeReader();
     await waitFor(() => expect(app.getPathname()).toBe('/'));
     expect(await homeHizbCount('0 hizb sur 60')).toBeOnTheScreen();
-    expect(accessibilityLabelOf('home-today-pages')).toMatch(/0 page sur 5/);
+    expect(todayOnHome()).toMatch(/0 page sur 5/);
   });
 
   it('finds the same garden after a restart, from what the reader saved', async () => {
@@ -316,8 +315,6 @@ describe('pages read in the reader, seen on the tabs', () => {
     const app = await openApp('/');
     await waitFor(() => expect(app.getPathname()).toBe('/'));
     expect(await homeHizbCount('1 hizb sur 60')).toBeOnTheScreen();
-    expect(accessibilityLabelOf('home-today-pages')).toMatch(
-      new RegExp(`${lastPage - firstPage + 1} pages sur 5`),
-    );
+    expect(todayOnHome()).toMatch(new RegExp(`${lastPage - firstPage + 1} pages sur 5`));
   });
 });

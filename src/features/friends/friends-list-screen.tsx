@@ -10,31 +10,20 @@ import {
   Icon,
   SectionHeader,
   layout,
-  radius,
   spacing,
-  useColors,
   type ActionButtonVariant,
   type IconSymbol,
 } from '@/ui';
 
 import { avatarIndexOf, initialOf } from './friend-avatar';
-import { FriendCardGrid } from './friend-card-grid';
-import {
-  FriendsButtonPair,
-  FriendsPage,
-  FriendsRow,
-  FriendsSeparator,
-  FriendsTile,
-} from './friends-kit';
+import { FriendGardenRows } from './friend-garden-rows';
+import { FriendsButtonPair, FriendsPage, FriendsRow, FriendsSeparator } from './friends-kit';
 import type { FriendsModel } from './friends-model';
-import { shownInviteCode } from './invite-code-text';
 import type { ShownRefusal } from './refusal';
 import type { SocialNotice } from './social-store';
 import type { FriendsListActions } from './use-friends';
 
-const SCAN_SYMBOL: IconSymbol = { ios: 'qrcode.viewfinder', android: 'qr_code_scanner' };
 const QR_SYMBOL: IconSymbol = { ios: 'qrcode', android: 'qr_code_2' };
-const SHARE_SYMBOL: IconSymbol = { ios: 'square.and.arrow.up', android: 'share' };
 const GROUP_SYMBOL: IconSymbol = { ios: 'person.3', android: 'groups' };
 const PLUS_SYMBOL: IconSymbol = { ios: 'plus', android: 'add' };
 
@@ -56,6 +45,12 @@ export interface FriendsListScreenProps {
 
 /**
  * The Proches tab: "how are my friends' gardens, and who is waiting for me?"
+ *
+ * v3 (award review, approved by the owner on 28 November 2026): their gardens first, one row
+ * each, with no column of streaks, and « Envoyer de l'eau » on a garden that waits for water;
+ * then the requests and the groups; one line « Inviter un proche » at the end, which rises to the
+ * top as the empty state when there is no one yet. What follows is the earlier description, kept
+ * for what did not change.
  *
  * As the owner validated it without an account (maquettes 2026-11-26, "friends"): a serif title
  * on the warm sky, then white cards on the page's cream. First the card "Ajoute tes proches",
@@ -88,12 +83,30 @@ export function FriendsListScreen({
         </AppText>
       </View>
 
-      <AddCard
-        isDemonstration={model.isDemonstration}
-        notice={notice}
-        invite={invite}
-        actions={actions}
-      />
+      {model.friends.length === 0 ? (
+        // No one yet: the invitation is the empty state, at the top (plan 1.7).
+        <InviteLine
+          title={t('list.noFriends')}
+          text={t('list.noFriendsNote')}
+          onPress={actions.addFriend}
+          testID="friends-empty"
+        />
+      ) : (
+        <View style={styles.part}>
+          <FriendGardenRows
+            cards={model.friends}
+            areExamples={model.gardensAreExamples}
+            onOpen={actions.openFriend}
+            onSendWater={actions.sendWater}
+            hasSentWater={actions.hasSentWater}
+          />
+          {model.gardensAreExamples ? (
+            <AppText variant="footnote" color="muted">
+              {t('list.examples')}
+            </AppText>
+          ) : null}
+        </View>
+      )}
 
       {model.requests.length === 0 ? null : (
         <View style={styles.part}>
@@ -141,33 +154,6 @@ export function FriendsListScreen({
       )}
 
       <View style={styles.part}>
-        <View style={styles.header}>
-          <SectionHeader title={t('list.gardensTitle')} />
-          {model.gardensAreExamples && model.friends.length > 0 ? (
-            <AppText variant="footnote" color="muted">
-              {t('list.examples')}
-            </AppText>
-          ) : null}
-        </View>
-        {model.friends.length === 0 ? (
-          <Card contentGap="md">
-            <AppText variant="headline" testID="friends-empty">
-              {t('list.noFriends')}
-            </AppText>
-            <AppText variant="subhead" color="muted">
-              {t('list.noFriendsNote')}
-            </AppText>
-          </Card>
-        ) : (
-          <FriendCardGrid
-            cards={model.friends}
-            areExamples={model.gardensAreExamples}
-            onOpen={actions.openFriend}
-          />
-        )}
-      </View>
-
-      <View style={styles.part}>
         <SectionHeader title={t('list.groupsTitle')} />
         <Card contentGap="md" style={styles.groups}>
           {model.groups.length === 0 ? (
@@ -197,79 +183,52 @@ export function FriendsListScreen({
           />
         </Card>
       </View>
-    </FriendsPage>
-  );
-}
 
-/**
- * "Ajoute tes proches": why (their gardens, encouraging each other), the two ways as tiles of the
- * same size (buttons.md › Style: a set of choices), then my code in two groups, with the system's
- * share sheet beside it (activity-views.md), which also offers to copy it. In the demonstration a
- * line says the codes do not reach another phone yet: nothing here claims more than the app does.
- */
-function AddCard({
-  isDemonstration,
-  notice,
-  invite,
-  actions,
-}: {
-  isDemonstration: boolean;
-  notice: SocialNotice | null;
-  invite: Invite | null;
-  actions: FriendsListActions;
-}) {
-  const { t } = useGenderedTranslation('friends');
-  const colors = useColors();
-  return (
-    <Card contentGap="md" testID="friends-add-card">
-      <View style={styles.addWords}>
-        <AppText variant="headline" accessibilityRole="header">
-          {t('list.addTitle')}
-        </AppText>
-        <AppText variant="subhead" color="muted">
-          {t('list.addText')}
-        </AppText>
-        {isDemonstration ? (
+      <View style={styles.part}>
+        {model.friends.length === 0 ? null : (
+          <InviteLine
+            title={t('invite.title')}
+            text={t('invite.text')}
+            onPress={actions.addFriend}
+            testID="friends-invite"
+          />
+        )}
+        {model.isDemonstration ? (
           <AppText variant="footnote" color="muted" testID="friends-demo-note">
             {notice === 'not-connected' ? t('notConnected') : t('demoNote')}
           </AppText>
         ) : null}
       </View>
-      <View style={styles.ways}>
-        <FriendsTile
-          label={t('list.scan')}
-          accessibilityLabel={t('add.scan')}
-          symbol={SCAN_SYMBOL}
-          onPress={actions.scan}
-          testID="friends-scan"
-        />
-        <FriendsTile
-          label={t('list.myQr')}
-          symbol={QR_SYMBOL}
-          onPress={actions.addFriend}
-          testID="friends-my-qr"
-        />
-      </View>
-      <View style={[styles.code, { backgroundColor: colors.field }]}>
-        <View accessible style={styles.codeWords} testID="friends-my-code">
-          <AppText variant="footnote" color="muted">
-            {t('add.myCode')}
-          </AppText>
-          <AppText variant="title3" color="heading">
-            {invite === null ? '…' : shownInviteCode(invite.code)}
-          </AppText>
-        </View>
-        <ActionButton
-          variant="surface"
-          isCompact
-          fullWidth={false}
-          symbol={SHARE_SYMBOL}
-          accessibilityLabel={t('add.share')}
-          onPress={() => actions.shareInvite((link, code) => t('add.shareMessage', { link, code }))}
-          disabled={invite === null}
-          testID="friends-share-code"
-        />
-      </View>
+    </FriendsPage>
+  );
+}
+
+/**
+ * « Inviter un proche », v3: the three tiles and the code card become one line, which opens the
+ * sheet where everything is (the QR code, sharing my code, scanning theirs, typing their code).
+ * One row, one action (apple-design › simplicity; lists-and-tables.md: a disclosure row).
+ */
+function InviteLine({
+  title,
+  text,
+  onPress,
+  testID,
+}: {
+  title: string;
+  text: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Card tone="raised" padding="sm">
+      <FriendsRow
+        label={title}
+        detail={text}
+        leading={<Icon symbol={QR_SYMBOL} textStyle="title2" color="actionTint" />}
+        onPress={onPress}
+        accessibilityLabel={`${title}, ${text}`}
+        testID={testID}
+      />
     </Card>
   );
 }
@@ -282,19 +241,6 @@ const styles = StyleSheet.create({
     marginStart: layout.tabTitle.inset - layout.screenMargin,
     gap: spacing.xs,
   },
-  header: { gap: spacing.xs },
-  addWords: { gap: spacing.xs },
-  ways: { flexDirection: 'row', gap: spacing.sm },
-  code: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layout.controlGap,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.sm,
-    paddingStart: spacing.md,
-    paddingEnd: spacing.sm,
-  },
-  codeWords: { flex: 1 },
   part: { gap: spacing.md },
   groups: { gap: spacing.none, paddingVertical: spacing.sm },
 });

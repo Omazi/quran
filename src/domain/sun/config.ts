@@ -24,4 +24,12 @@ export const SUN_CONFIG = Object.freeze({
   /** The UTC offsets clocks use: from 12 hours west (Baker Island) to 14 east (Kiribati). */
   minimumUtcOffsetMinutes: -12 * 60,
   maximumUtcOffsetMinutes: 14 * 60,
+  /**
+   * The line above the home title counts down to sunrise and sunset in the hour before them
+   * (award review, plan 1.1: « dans l'heure qui précède le coucher ou le lever »), then says it
+   * happened for half an hour: the mockup's « vient de se coucher » window, 0.6 of its drawn hour
+   * (36 minutes), rounded to the half hour.
+   */
+  noticeBeforeMinutes: 60,
+  noticeAfterMinutes: 30,
 });

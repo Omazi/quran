@@ -121,24 +121,30 @@ export function useNeighbourGardens(today: LocalDate): NeighbourGardens {
   return gardens === null ? { status: 'loading' } : { status: 'ready', gardens };
 }
 
-/** The initial of the signed-in person, for the avatar of the header; null when signed out. */
-export function useSelfInitial(): string | null {
+/** The name of the signed-in person in the app; null when signed out or unknown. */
+export function useSelfName(): string | null {
   const session = useSession();
   const store = useSocialStore();
   const version = useSocialVersion(store);
-  const [initial, setInitial] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
   const isSignedIn = session.status === 'signed-in';
   useEffect(() => {
     if (!isSignedIn) return undefined;
     let isCurrent = true;
     store.client.repository.getMyProfile().then(
-      (profile) => isCurrent && setInitial(initialOf(profile.displayName)),
-      () => isCurrent && setInitial(null),
+      (profile) => isCurrent && setName(profile.displayName),
+      () => isCurrent && setName(null),
     );
     return () => {
       isCurrent = false;
     };
   }, [isSignedIn, store, version]);
-  // Signed out, no initial, whatever was read before.
-  return isSignedIn ? initial : null;
+  // Signed out, no name, whatever was read before.
+  return isSignedIn ? name : null;
+}
+
+/** The initial of the signed-in person, for the avatar of the header; null when signed out. */
+export function useSelfInitial(): string | null {
+  const name = useSelfName();
+  return name === null ? null : initialOf(name);
 }

@@ -195,5 +195,19 @@
     "unknown": "Ça n’a pas marché. Réessaie dans un instant.",
     "coming-soon": "Bientôt disponible. En attendant, continue sans compte."
   },
-  "notConnected": "Pas encore relié au serveur : voici des proches de démonstration."
+  "notConnected": "Pas encore relié au serveur : voici des proches de démonstration.",
+  "row": {
+    "details": "Hizb {{hizb}} sur 60, {{water}}",
+    "today": "arrosé aujourd’hui",
+    "yesterday": "arrosé hier",
+    "dry_one": "sans eau depuis {{count}} jour",
+    "dry_other": "sans eau depuis {{count}} jours",
+    "never": "pas encore arrosé",
+    "sendWater": "Envoyer de l’eau à {{name}}",
+    "sentWater": "Eau envoyée à {{name}}"
+  },
+  "invite": {
+    "title": "Inviter un proche",
+    "text": "Par QR code, ou avec ton code"
+  }
 }

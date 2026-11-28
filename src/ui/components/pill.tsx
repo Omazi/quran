@@ -17,7 +17,7 @@ export interface PillProps {
 }
 
 /**
- * A capsule that shows one value and its symbol (accueil.png: the flame and the streak). It is
+ * A capsule that shows one value and its symbol (the streak and its water, v3). It is
  * read as one element, by the sentence that says what the number means.
  */
 export function Pill({ symbol, symbolColor, label, accessibilityLabel, testID }: PillProps) {

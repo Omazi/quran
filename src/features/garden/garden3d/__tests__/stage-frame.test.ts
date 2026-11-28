@@ -6,34 +6,40 @@ const BOX_ASPECT = 1170 / 816;
 /** Share of the box's height between its edges and the garden (the 16 px the pictures were cut with). */
 const MARGIN = 16 / 816;
 
-/** The validated mockup's phone (390 × 844 shots): header ends at 180, panel starts at 529. */
-const MOCKUP = { view: { width: 390, height: 844 }, room: { top: 180, bottom: 529 } };
+/**
+ * The validated mockup's phone (390 × 844 shots): header ends at 180; the v3 dock (64 points
+ * shorter than the panel, which started at 529) starts at 593.
+ */
+const MOCKUP = { view: { width: 390, height: 844 }, room: { top: 180, bottom: 593 } };
 
 describe('stageFrameFor: the home garden fills the width and rests on the panel', () => {
-  it('reproduces the mockup’s frame on the mockup’s phone (1.32 times the width)', () => {
+  it('reproduces the mockup’s frame on the mockup’s phone (1.46 times the width, v3)', () => {
     const frame = stageFrameFor(MOCKUP.view, MOCKUP.room);
     expect(frame.kind).toBe('stage');
     expect(frame.widthShare).toBeCloseTo(GARDEN_3D.stage.widthShare, 5);
   });
 
-  it('puts the slab’s front corner just above the panel', () => {
+  it('centres the garden where the maquette does when the room allows it (v3)', () => {
     const { view, room } = MOCKUP;
-    const rect = stagePictureRect(view, stageFrameFor(view, room));
-    const frontCorner = rect.top + rect.height * (1 - MARGIN);
-    expect(frontCorner).toBeCloseTo(room.bottom - GARDEN_3D.stage.gapAbovePanel, 3);
+    const frame = stageFrameFor(view, room);
+    expect(frame.centerYShare).toBeCloseTo(GARDEN_3D.stage.centerYShare, 5);
+    const rect = stagePictureRect(view, frame);
+    // Above the dock, under the header.
+    expect(rect.top + rect.height * (1 - MARGIN)).toBeLessThanOrEqual(
+      room.bottom - GARDEN_3D.stage.gapAbovePanel,
+    );
+    expect(rect.top + rect.height * MARGIN).toBeGreaterThanOrEqual(room.top);
   });
 
-  it('follows a taller phone: same width, lower, still on the panel', () => {
+  it('never lets the garden slide under the dock: on a low dock it rests just above it', () => {
     const view = { width: 402, height: 874 };
-    const room = { top: 195, bottom: 579 };
+    const room = { top: 195, bottom: 560 };
     const frame = stageFrameFor(view, room);
     const rect = stagePictureRect(view, frame);
-    expect(frame.widthShare).toBeCloseTo(1.32, 5);
     expect(rect.top + rect.height * (1 - MARGIN)).toBeCloseTo(
-      579 - GARDEN_3D.stage.gapAbovePanel,
+      560 - GARDEN_3D.stage.gapAbovePanel,
       3,
     );
-    expect(frame.centerYShare).toBeGreaterThan(0.44);
   });
 
   it('shrinks on a short phone so that the garden stays under the header', () => {
@@ -41,7 +47,7 @@ describe('stageFrameFor: the home garden fills the width and rests on the panel'
     const room = { top: 170, bottom: 430 };
     const frame = stageFrameFor(view, room);
     const rect = stagePictureRect(view, frame);
-    expect(frame.widthShare).toBeLessThan(1.32);
+    expect(frame.widthShare).toBeLessThan(GARDEN_3D.stage.widthShare);
     expect(rect.top + rect.height * MARGIN).toBeCloseTo(room.top, 3);
   });
 

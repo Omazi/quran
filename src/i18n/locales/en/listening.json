@@ -17,7 +17,10 @@
     "announcement": "Passage found: {{surah}}, {{verses}}",
     "open": "Open at Page {{page}}",
     "where": "{{verses}} · Page {{page}}",
-    "continues": "The rest opens in the reader."
+    "continues": "The rest opens in the reader.",
+    "heading": "{{name}}, {{verses}}",
+    "place": "Page {{page}} of the mushaf, juz {{juz}}",
+    "screenTitle": "Recognize a passage"
   },
   "several": {
     "title": "Several Passages",
@@ -90,5 +93,7 @@
     "announcement": "Read this word again",
     "hearing": "I can hear you",
     "heard": "Words heard: {{words}}"
-  }
+  },
+  "verseInline": "verse {{verse}}",
+  "versesInline": "verses {{first}} to {{last}}"
 }

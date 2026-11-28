@@ -122,16 +122,25 @@ describe('the khatma celebration', () => {
 });
 
 describe('"Mes jardins"', () => {
-  it('shows the completed level with its khatma and date, the current one, and secrets', async () => {
+  it('shows the earned garden, the one in progress, and the gardens to come in the mist (v3)', async () => {
     await showLanguage('fr');
     await render(<MyGardensScreen progression={progression} garden={null} />);
     expect(
-      screen.getByLabelText('Niveau 1, Cour à fontaine, Achevé, Khatma 1 · 7 mars 2026'),
+      screen.getByLabelText('Jardin 1, Cour à fontaine, Achevé, Khatma 1, le 7 mars 2026'),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Niveau 2, Oasis, En cours · 9 hizb sur 60')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Jardin 2, Oasis, 9 hizb sur 60')).toBeOnTheScreen();
+    const ordinals = ['deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième'];
     for (let level = 3; level <= 7; level += 1) {
-      expect(screen.getByLabelText(`Niveau ${level}, à venir, encore secret`)).toBeOnTheScreen();
+      const ordinal = ordinals[level - 3];
+      expect(
+        screen.getByLabelText(
+          `Jardin ${level}, encore dans la brume. Il s’ouvre après ta ${ordinal} khatma.`,
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(`Après ta ${ordinal} khatma`)).toBeOnTheScreen();
     }
+    // No padlock: the gardens to come wait in the mist.
+    expect(screen.queryByText('À venir')).toBeNull();
     for (const secret of ['Verger au bord de l’eau', 'Jardin de nuit', 'Cerisiers en fleurs']) {
       expect(screen.queryByText(secret)).toBeNull();
     }

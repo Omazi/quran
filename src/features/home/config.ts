@@ -8,9 +8,12 @@ import type { GardenElementKind } from '@/domain/garden';
 import type { IconSymbol } from '@/ui';
 
 export const HOME_SYMBOLS = {
-  /** The streak (accueil.png): a filled flame while it runs, an outline at zero (soif.png). */
-  flame: { ios: 'flame.fill', android: 'local_fire_department' },
-  flameOff: { ios: 'flame', android: 'local_fire_department' },
+  /**
+   * The streak, v3 (approved on 28 November 2026): the sign of water, not a flame (fire has no
+   * place in a garden; the review's "un seul vocabulaire": water, the eight-pointed star, the
+   * garden). Outline symbol beside a number (sf-symbols.md › Design variants).
+   */
+  streak: { ios: 'water.waves', android: 'waves' },
   /** The hizb count, and the dry earth's reassurance (mort.png). */
   leaf: { ios: 'leaf.fill', android: 'eco' },
   /** The leaf in the ring of what grows: an outline, as in the mockup's `.ring .leaf`. */
@@ -65,3 +68,30 @@ export const ELEMENT_SYMBOLS: Readonly<Record<GardenElementKind, IconSymbol>> = 
  * out; the return, after the camera, a little slower).
  */
 export const HOME_MOTION = { topOutMs: 260, topInMs: 420, topShift: 10 } as const;
+
+/**
+ * Contemplating the garden (award review v3, approved on 28 November 2026; maquette `js/v3.js`).
+ * While the finger holds, the interface fades linearly from 100 % to 45 % over the 520 ms of the
+ * hold, so that one sees time passing (gestures skill, "Hold gestures are asymmetric"); let go
+ * early, it comes back four times faster. Then it leaves in 460 ms (180 with Reduce Motion), the
+ * top rising 12 points and the dock sinking 24; the signature arrives 420 ms later in 620 ms,
+ * rising 10. Coming back: 460 ms, 80 ms after the tap, on the drawer curve.
+ */
+export const CONTEMPLATE_MOTION = {
+  holdFadeTo: 0.45,
+  earlyReleaseRate: 4,
+  outMs: 460,
+  outReducedMs: 180,
+  topShift: 12,
+  bottomShift: 24,
+  backMs: 460,
+  backDelayMs: 80,
+  signDelayMs: 420,
+  signMs: 620,
+  signReducedMs: 200,
+  signRise: 10,
+  /** The calligraphy of the signature (`.v3-sign svg`: 46), and its date line at 82 %. */
+  markSize: 46,
+  whenOpacity: 0.82,
+  drawer: [0.32, 0.72, 0, 1] as const,
+} as const;

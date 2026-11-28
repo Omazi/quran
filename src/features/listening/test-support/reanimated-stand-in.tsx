@@ -75,9 +75,15 @@ export function withTiming<Value>(target: Value): Value {
   return target;
 }
 
+/** A delay before an animation lands at once too: the found passage's words, title and buttons. */
+export function withDelay<Value>(_delayMs: number, animation: Value): Value {
+  return animation;
+}
+
 /** Curves are not run: only their name is needed. */
 export const Easing = {
   bezier: (_x1: number, _y1: number, _x2: number, _y2: number) => (t: number) => t,
+  linear: (t: number) => t,
 };
 
 /** An entering animation: its builder methods return it, and it does nothing here. */

@@ -11,12 +11,11 @@ import {
   GlassSurface,
   Icon,
   ProgressRing,
-  SegmentProgress,
+  WaterButton,
   layout,
   pieceSizes,
   spacing,
   stateOpacity,
-  useColors,
   type IconSymbol,
 } from '@/ui';
 
@@ -38,6 +37,8 @@ export interface GardenPanelProps {
   onRecognize: (button: ActionButtonView | null) => void;
   /** "Un grenadier pousse": the camera goes to the plant, a second tap comes back. */
   onLookAtGrowth: () => void;
+  /** A new number when the drop of a page has just landed on the tree: the water in the button moves. */
+  sloshKey?: number;
 }
 
 /** The first letter in capitals: the garden module writes its phrases to sit inside a sentence. */
@@ -45,14 +46,27 @@ function sentenceCase(text: string, language: string): string {
   return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
 }
 
+/** What "Lire et arroser" says: the day's goal reached, a thirsty garden, or the usual words. */
+export function readLabelKey(
+  layout: HomeReadyModel['layout'],
+  pagesRead: number,
+  goalPages: number,
+): 'actions.read' | 'actions.giveWater' | 'actions.continue' {
+  if (layout === 'thirsty') return 'actions.giveWater';
+  return goalPages > 0 && pagesRead >= goalPages ? 'actions.continue' : 'actions.read';
+}
+
 /**
- * The glass panel at the bottom of the home garden (maquette-wow, `.hm-panel`, validated on 27
- * November 2026): what grows and how far ("Un grenadier pousse · 3 pages sur 10 du hizb 25", its
- * ring), the day's watering ("Arrosage du jour", one bar per page of the goal, "5 sur 8"), then
- * the one main button and its quiet neighbour (buttons.md › Style: one prominent button, the
- * other quieter by style, not by size). Rows read as one sentence each for VoiceOver
- * (voiceover.md › Descriptions); the two buttons stack rather than cut a word at large text
- * sizes (typography.md › Supporting Dynamic Type).
+ * The glass dock at the bottom of the home garden (award review v3, approved by the owner on 28
+ * November 2026; maquette `css/v3.css`, `.hm-panel`): one row about what grows ("Un grenadier
+ * pousse, 3 pages sur 10 du hizb 25", its ring), then one button that is also the day's gauge
+ * ("Lire et arroser 5/8", `WaterButton`) and the round rosette of "Reconnaître". The row of the
+ * day's watering is gone: two gauges for one question was one too many (apple-design › 16,
+ * simplicity; the review's "Moonlitt": hide the complexity). The rosette is a plain fill, not
+ * glass, because it sits on the glass (liquid-glass.md › Review checklist, 2: no glass on glass).
+ * A thirsty garden keeps the same places and changes its words, never its tone: "Le grenadier
+ * t'attend", "Lui donner de l'eau" (ux-writing › empathy; review 3.8). The two buttons stack at
+ * large text sizes rather than cut a word (typography.md › Supporting Dynamic Type).
  */
 export function GardenPanel({
   model,
@@ -61,10 +75,10 @@ export function GardenPanel({
   onRead,
   onRecognize,
   onLookAtGrowth,
+  sloshKey,
 }: GardenPanelProps) {
   const { t, i18n } = useGenderedTranslation('home');
   const { t: tGarden } = useGenderedTranslation('garden');
-  const colors = useColors();
   const { fontScale } = useWindowDimensions();
   const readButton = useRef<ActionButtonView>(null);
   const recognizeButton = useRef<ActionButtonView>(null);
@@ -73,40 +87,42 @@ export function GardenPanel({
   const isThirsty = homeLayout === 'thirsty';
   const next = garden.nextElement;
   const pagesToday = t('today.pages', { count: today.pagesRead, goal: today.goalPages });
-  // Where "Lire et arroser" opens, said to VoiceOver (voiceover.md › Hints): the card that wrote
-  // it on screen is not in the validated mockup.
+  // Where "Lire et arroser" opens, said to VoiceOver (voiceover.md › Hints).
   const place = resumePlaceOf(model.reading.nextPage, i18n.language);
   const where = t(model.reading.hasStarted ? 'today.resume' : 'today.start', {
     page: model.reading.nextPage,
   });
+  const growingTitle =
+    next === null
+      ? ''
+      : sentenceCase(
+          tGarden(`${isThirsty ? 'waiting' : 'growing'}.${next.element.kind}`),
+          i18n.language,
+        );
   return (
-    <GlassSurface appearance={appearance} shape="panel" veil={veil} testID="home-panel">
+    <GlassSurface appearance={appearance} shape="dock" veil={veil} testID="home-panel">
       <View style={styles.inside}>
         {model.notice === 'recovering' ? <RecoveringBanner /> : null}
-        {isThirsty && model.drought !== null ? (
-          <ThirstRow model={model} />
-        ) : next !== null && hizb.inProgress !== null ? (
+        {next !== null && hizb.inProgress !== null ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={growingLabel()}
+            accessibilityLabel={`${growingTitle}, ${growingDetail()}`}
             accessibilityHint={t('growing.lookHint')}
             onPress={onLookAtGrowth}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            testID="home-growing"
+            testID={isThirsty ? `home-notice-${garden.phase}` : 'home-growing'}
           >
             <ProgressRing
               progress={next.growth}
               size="panel"
               tone="growth"
-              accessibilityLabel={tGarden(`growing.${next.element.kind}`)}
+              accessibilityLabel={growingTitle}
               accessibilityValue={t('growing.value', { percent: Math.round(next.growth * 100) })}
             >
               <Icon symbol={HOME_SYMBOLS.leafOutline} textStyle="callout" color="actionTint" />
             </ProgressRing>
             <View style={styles.text}>
-              <AppText variant="headline">
-                {sentenceCase(tGarden(`growing.${next.element.kind}`), i18n.language)}
-              </AppText>
+              <AppText variant="headline">{growingTitle}</AppText>
               <AppText variant="footnote" color="muted">
                 {growingDetail()}
               </AppText>
@@ -129,51 +145,26 @@ export function GardenPanel({
             </AppText>
           </View>
         )}
-        <View style={[styles.divider, { backgroundColor: colors.glassDivider }]} />
-        <View
-          style={styles.row}
-          accessible
-          accessibilityLabel={`${t('today.title')}, ${pagesToday}`}
-          testID="home-today-pages"
-        >
-          <View style={styles.dropSlot}>
-            <Icon symbol={HOME_SYMBOLS.drop} textStyle="title2" color="waterFill" />
-          </View>
-          <View style={styles.text}>
-            <AppText variant="footnoteEmphasized" color="water">
-              {t('today.title')}
-            </AppText>
-            <SegmentProgress
-              total={today.goalPages}
-              reached={today.pagesRead}
-              accessibilityLabel={t('today.title')}
-              accessibilityValue={pagesToday}
-            />
-          </View>
-          <View style={styles.count}>
-            <AppText variant="title3">{String(today.pagesRead)}</AppText>
-            <AppText variant="footnote" color="muted">
-              {t('today.ofGoal', { goal: today.goalPages })}
-            </AppText>
-          </View>
-        </View>
         <View style={[styles.actions, isSideBySide ? styles.actionRow : styles.actionColumn]}>
-          <ActionButton
-            label={t(isThirsty ? 'actions.waterNow' : 'actions.read')}
+          <WaterButton
+            label={t(readLabelKey(homeLayout, today.pagesRead, today.goalPages))}
             symbol={HOME_SYMBOLS.drop}
+            read={today.pagesRead}
+            goal={today.goalPages}
+            accessibilityValue={t('today.value', { pages: pagesToday })}
             accessibilityHint={`${place.name}, ${where}`}
             onPress={() => onRead(readButton.current)}
+            sloshKey={sloshKey}
             grows={isSideBySide}
             measureRef={readButton}
             testID="home-read"
           />
           <ActionButton
             variant="glass"
-            label={t('actions.recognize')}
             accessibilityLabel={t('actions.recognizeLabel')}
-            leading={<RosetteMark size={pieceSizes.markInButton} tone="tonal" />}
+            leading={<RosetteMark size={pieceSizes.markInRound} tone="tonal" />}
             onPress={() => onRecognize(recognizeButton.current)}
-            grows={isSideBySide}
+            fullWidth={!isSideBySide}
             measureRef={recognizeButton}
             testID="home-recognize"
           />
@@ -191,49 +182,13 @@ export function GardenPanel({
       hizb: inProgress,
     });
   }
-
-  function growingLabel(): string {
-    if (next === null) return '';
-    const title = sentenceCase(tGarden(`growing.${next.element.kind}`), i18n.language);
-    return `${title}, ${growingDetail()}`;
-  }
-}
-
-/** A thirsty garden: what the drought did, and what one page brings back (soif.png's words). */
-function ThirstRow({ model }: { model: HomeReadyModel }) {
-  const { t } = useGenderedTranslation('home');
-  const phase = model.garden.phase;
-  const drought = model.drought;
-  if (drought === null || (phase !== 'thirsty' && phase !== 'wilting' && phase !== 'dying')) {
-    return null;
-  }
-  const title = t(`thirst.title.${phase}`);
-  const text = t(`thirst.text.${phase}`, { count: drought.daysWithoutReading });
-  return (
-    <View
-      style={styles.row}
-      accessible
-      accessibilityLabel={`${title}. ${text}`}
-      testID={`home-notice-${phase}`}
-    >
-      <View style={styles.dropSlot}>
-        <Icon symbol={HOME_SYMBOLS.drop} textStyle="title2" color="thirstIcon" />
-      </View>
-      <View style={styles.text}>
-        <AppText variant="headline">{title}</AppText>
-        <AppText variant="subhead" color="muted">
-          {text}
-        </AppText>
-      </View>
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
   inside: {
-    paddingHorizontal: spacing.md,
-    paddingTop: layout.panelTopPadding,
-    paddingBottom: spacing.md,
+    paddingHorizontal: layout.dock.sides,
+    paddingTop: layout.dock.top,
+    paddingBottom: layout.dock.bottom,
   },
   row: {
     flexDirection: 'row',
@@ -241,13 +196,11 @@ const styles = StyleSheet.create({
     columnGap: layout.controlGap,
     minHeight: layout.touchTarget,
     paddingVertical: layout.panelRowPadding,
+    paddingHorizontal: layout.dock.rowSides,
   },
   pressed: { opacity: stateOpacity.pressed },
   text: { flex: 1, rowGap: spacing.xs },
-  dropSlot: { width: pieceSizes.ringPanel, alignItems: 'center' },
-  count: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.xs },
-  divider: { height: layout.outlineWidth },
-  actions: { marginTop: spacing.sm, gap: layout.controlGap },
+  actions: { marginTop: layout.dock.actionsTop, gap: layout.controlGap },
   actionRow: { flexDirection: 'row', alignItems: 'center' },
-  actionColumn: { flexDirection: 'column' },
+  actionColumn: { flexDirection: 'column', alignItems: 'stretch' },
 });

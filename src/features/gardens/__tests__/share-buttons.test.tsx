@@ -137,7 +137,7 @@ describe('"Partager" on "Mes jardins"', () => {
     await render(<MyGardensScreen progression={progression} garden={null} />);
     expect(
       screen.getByLabelText(
-        `Niveau 1, Cour à fontaine, Achevé, Khatma 1 · ${formatBadgeDate(first!.completedOn, 'fr')}`,
+        `Jardin 1, Cour à fontaine, Achevé, Khatma 1, le ${formatBadgeDate(first!.completedOn, 'fr')}`,
       ),
     ).toBeOnTheScreen();
   });

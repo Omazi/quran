@@ -201,6 +201,15 @@ export class OrbitController {
     this.set(target);
   }
 
+  /**
+   * Moves the camera a little without counting as a use or stopping anything: the very slow turn
+   * of the contemplated garden (v3), one small step per frame of the render loop.
+   */
+  drift(target: Orbit): void {
+    if (this.isDisposed || !isFiniteOrbit(target)) return;
+    this.set(target);
+  }
+
   // Drag: turn around the vertical axis, tilt within limits -----------------------------------
 
   dragStart(): void {

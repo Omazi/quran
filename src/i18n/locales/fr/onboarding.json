@@ -46,7 +46,7 @@
       "text": "Soixante hizb : tu as lu le Coran en entier."
     },
     "thirsty": {
-      "title": "Si tu arrêtes de lire, il a soif.",
+      "title": "Si tu arrêtes de lire, il a soif.",
       "text": "L’eau ne coule plus, l’herbe pâlit."
     },
     "wilting": {
@@ -84,6 +84,16 @@
     "reminders": {
       "title": "Tes rappels.",
       "text": "Pour que ton jardin ne manque jamais d’eau."
+    },
+    "growing": {
+      "text": "Chaque nouvelle page que tu lis arrose ton jardin. Un arbre, des fleurs, une fontaine : chaque hizb terminé ajoute quelque chose."
+    },
+    "drying": {
+      "text": "L’eau ne coule plus. L’herbe jaunit, les arbres prennent leurs couleurs d’automne."
+    },
+    "setup": {
+      "title": "Ton objectif du jour.",
+      "text": "C’est toi qui décides. Tu pourras tout changer quand tu veux."
     }
   },
   "hint": "Glisse pour tourner la page",
@@ -164,5 +174,8 @@
     "bodyOwnPace": "Une page {{moment}} suffit pour l’arroser.",
     "fridayKahf": "Le vendredi, sourate Al-Kahf",
     "thirsty": "Quand mon jardin a soif"
+  },
+  "setup": {
+    "remindLabel": "Me le rappeler"
   }
 }

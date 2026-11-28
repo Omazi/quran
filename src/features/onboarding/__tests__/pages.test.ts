@@ -1,6 +1,6 @@
 import fr from '@/i18n/locales/fr/onboarding.json';
 
-import { ONBOARDING_PAGES, GROWS_FROM, pageIndexOf } from '../pages';
+import { ONBOARDING_PAGES, GROWS_FROM, STORY_PAGES, pageIndexOf } from '../pages';
 
 function translate(key: string): string {
   const value = key
@@ -10,9 +10,66 @@ function translate(key: string): string {
   return value;
 }
 
-describe('the pages of the first launch (owner’s chosen "voix" prototype)', () => {
-  it('has the prototype’s sixteen pages, the voice page before the recognition', () => {
+describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
+  it('keeps the story’s order in ten pages, the goal and the reminder on the last one', () => {
     expect(ONBOARDING_PAGES.map((page) => page.id)).toEqual([
+      'bareEarth',
+      'growing',
+      'hizb60',
+      'drying',
+      'dead',
+      'revival',
+      'voice',
+      'recognition',
+      'friends',
+      'setup',
+    ]);
+    expect(ONBOARDING_PAGES.at(-1)?.kind).toBe('setup');
+  });
+
+  it('says the validated words, two texts joined where two pages became one', () => {
+    expect(ONBOARDING_PAGES.map((page) => translate(page.title))).toEqual([
+      'Une terre nue.',
+      'Lis, et l’eau coule.',
+      'Ton jardin est complet.',
+      'Si tu arrêtes de lire, il\u00a0a\u00a0soif.',
+      'Et il redevient une terre morte.',
+      'Une page suffit pour le faire revivre.',
+      'Lis à voix haute, l’appli te suit.',
+      'D’où vient ce passage ?',
+      'Avec tes proches.',
+      'Ton objectif du jour.',
+    ]);
+    expect(translate('pages.growing.text')).toBe(
+      'Chaque nouvelle page que tu lis arrose ton jardin. Un arbre, des fleurs, une fontaine\u00a0: chaque hizb terminé ajoute quelque\u00a0chose.',
+    );
+    expect(translate('pages.drying.text')).toBe(
+      'L’eau ne coule plus. L’herbe jaunit, les arbres prennent leurs couleurs d’automne.',
+    );
+    expect(translate('pages.setup.text')).toBe(
+      'C’est toi qui décides. Tu pourras tout changer quand tu veux.',
+    );
+  });
+
+  it('rests on the gardens of hizb 20 and 6 days, as the maquette’s stops', () => {
+    expect(ONBOARDING_PAGES.map((page) => page.garden)).toEqual([
+      'g0',
+      'g20',
+      'g60',
+      'd6',
+      'd14',
+      'g60',
+      null,
+      null,
+      null,
+      'preview',
+    ]);
+  });
+});
+
+describe('the story of the stage (the sixteen pages of the "voix" prototype)', () => {
+  it('has the prototype’s sixteen pages, the voice page before the recognition', () => {
+    expect(STORY_PAGES.map((page) => page.id)).toEqual([
       'bareEarth',
       'hizb8',
       'hizb20',
@@ -34,7 +91,7 @@ describe('the pages of the first launch (owner’s chosen "voix" prototype)', ()
   });
 
   it('says the prototype’s words, exactly, in French', () => {
-    const titles = ONBOARDING_PAGES.map((page) => translate(page.title));
+    const titles = STORY_PAGES.map((page) => translate(page.title));
     expect(titles).toEqual([
       'Une terre nue.',
       'Lis, et l’eau coule.',
@@ -42,7 +99,7 @@ describe('the pages of the first launch (owner’s chosen "voix" prototype)', ()
       'À mi-chemin, les murs s’élèvent.',
       'Les portes s’ouvrent.',
       'Ton jardin est complet.',
-      'Si tu arrêtes de lire, il a soif.',
+      'Si tu arrêtes de lire, il\u00a0a\u00a0soif.',
       'Puis il fane.',
       'Les arbres se dénudent.',
       'Et il redevient une terre morte.',
@@ -66,7 +123,7 @@ describe('the pages of the first launch (owner’s chosen "voix" prototype)', ()
   });
 
   it('grows the garden, dries the complete one, revives it, as the prototype’s stops', () => {
-    expect(ONBOARDING_PAGES.map((page) => page.garden)).toEqual([
+    expect(STORY_PAGES.map((page) => page.garden)).toEqual([
       'g0',
       'g8',
       'g20',
@@ -88,19 +145,19 @@ describe('the pages of the first launch (owner’s chosen "voix" prototype)', ()
   });
 
   it('greys the sky and silences the voice over the drought, and darkens it for the voice pages', () => {
-    expect(ONBOARDING_PAGES.map((page) => page.sky.grey)).toEqual([
+    expect(STORY_PAGES.map((page) => page.sky.grey)).toEqual([
       0, 0, 0, 0, 0, 0, 0.4, 0.65, 0.85, 1, 0, 0, 0, 0, 0, 0,
     ]);
-    expect(ONBOARDING_PAGES.map((page) => page.voice)).toEqual([
+    expect(STORY_PAGES.map((page) => page.voice)).toEqual([
       1, 1, 1, 1, 1, 1, 0.5, 0.22, 0.06, 0, 1, 1, 1, 0, 0, 0,
     ]);
-    expect(ONBOARDING_PAGES.filter((page) => page.sky.dusk === 1).map((page) => page.id)).toEqual([
+    expect(STORY_PAGES.filter((page) => page.sky.dusk === 1).map((page) => page.id)).toEqual([
       'voice',
       'recognition',
     ]);
     // The camera walks around the garden, a few degrees a page (motion spec §5), and is straight
     // from the dead page on: the revival masks the garden.
-    expect(ONBOARDING_PAGES.map((page) => page.turn)).toEqual([
+    expect(STORY_PAGES.map((page) => page.turn)).toEqual([
       -5, -3, -1, 1, 3, 5, 4, 3, 1.5, 0, 0, 0, 0, 0, 0, 0,
     ]);
   });

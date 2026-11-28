@@ -10,6 +10,7 @@ import {
   type SkyState,
 } from '@/features/garden';
 import { screenCheckClock } from '@/features/screen-check/pinned-clock';
+import { sunNoticeAt, type SunNotice } from '@/domain/sun';
 import { useSunMoment } from '@/features/sky-clock';
 import { colorValuesFor, glassVeilMinimum } from '@/ui';
 
@@ -19,6 +20,9 @@ import type { Clock } from './use-today';
 // The check's photographs pin the hour (`-screenCheckHour`), read against the computed sun like
 // any clock reading; every other build, the real one.
 const systemClock: Clock = screenCheckClock ?? (() => new Date());
+
+/** The clock the sky reads: the check's pinned hour in its build, the real one in every other. */
+export const skyClock: Clock = systemClock;
 
 /** What floats over the home garden takes from the sky of the hour. */
 export interface SkyChrome {
@@ -81,4 +85,13 @@ export function useSkyChrome(clock?: Clock): SkyChrome {
   const hour = useSkyHour(clock);
   const device: Appearance = useColorScheme() === 'dark' ? 'dark' : 'light';
   return useMemo(() => chromeOf(skyStateAt(hour), device), [hour, device]);
+}
+
+/**
+ * What the real sun is doing near sunrise and sunset, for the line above the home title (v3):
+ * read from the same clock and the same place as the sky, so the line and the sky never disagree.
+ */
+export function useSunNotice(clock: Clock = systemClock): SunNotice | null {
+  const { instant, place } = useSunMoment(clock);
+  return useMemo(() => sunNoticeAt(instant, place), [instant, place]);
 }

@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { LocalDate } from '@/domain/shared/local-date';
+import type { SunNotice } from '@/domain/sun';
 import {
   GardenView3D,
   SkyLights,
@@ -15,17 +16,24 @@ import {
   type LivingGarden,
   type StageRoom,
 } from '@/features/garden';
+import { useGenderedTranslation } from '@/features/gender';
+import { DropOverlay } from '@/features/reader/drop-overlay';
 import {
   AppearanceScope,
   ScrollEdgeVeil,
   SkyGradient,
+  colorValuesFor,
   layout,
   spacing,
   useReducedMotion,
+  useSafeInsets,
   useStatusBarStyle,
 } from '@/ui';
 
-import { HOME_MOTION } from './config';
+import { CONTEMPLATE_MOTION, HOME_MOTION } from './config';
+import { ContemplateLayer, useContemplation } from './contemplate-layer';
+import { signatureInkOf } from './contemplation';
+import { formatInlineDate, formatClockTime } from './format-date';
 import { playFeedback } from './feedback-events';
 import { FriendsChip } from './friends-chip';
 import { GardenPanel } from './garden-panel';
@@ -34,7 +42,9 @@ import type { HomeActions, HomeReadyModel } from './home-model';
 import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
 import { useHomePassage } from './transitions/use-home-passage';
-import { useSkyChrome, type SkyChrome } from './use-sky-chrome';
+import { homeLineOf, homeLineText } from './sky-line';
+import { useDropHome } from './use-drop-home';
+import { skyClock, useSkyChrome, useSunNotice, type SkyChrome } from './use-sky-chrome';
 
 /** The scroll view's padding above the panel (`panelContent`). */
 const PANEL_INSET = spacing.sm;
@@ -59,6 +69,10 @@ export interface LivingHomeProps {
   gardenArt?: HomeGardenArt;
   /** Test builds: the long-press on the date that opens the preview of the states. */
   datePreview?: HomeHeaderProps['datePreview'];
+  /** Tests give what the sun does; the app reads the real sun (`useSunNotice`). */
+  sunNotice?: SunNotice | null;
+  /** The person's name in the app, for the signature of a contemplated garden. */
+  selfName?: string | null;
 }
 
 /**
@@ -83,11 +97,17 @@ export function LivingHome({
   chrome: givenChrome,
   gardenArt,
   datePreview,
+  sunNotice: givenSunNotice,
+  selfName = null,
 }: LivingHomeProps) {
+  const { t, i18n } = useGenderedTranslation('home');
   const skyChrome = useSkyChrome();
   const chrome = givenChrome ?? skyChrome;
+  const realSunNotice = useSunNotice();
+  const sunNotice = givenSunNotice === undefined ? realSunNotice : givenSunNotice;
   const { sky, appearance } = chrome;
   const isMotionReduced = useReducedMotion();
+  const insets = useSafeInsets();
   // The time and the battery follow the sky, not the phone (audit of 27 November 2026, I3); the
   // tab bar follows them. Only while the garden is in front: another tab has its own.
   useStatusBarStyle('tabs', isFocused ? (appearance === 'dark' ? 'light' : 'dark') : null);
@@ -102,6 +122,9 @@ export function LivingHome({
     controls.current = next;
   }, []);
   const away = useSharedValue(0);
+  // The drop of the page read comes home and falls on the tree (v3).
+  const dropHome = useDropHome(insets.top);
+  const { cancel: cancelDrop } = dropHome;
   const onGlideChange = useCallback(
     (isGliding: boolean) => {
       away.set(
@@ -109,8 +132,16 @@ export function LivingHome({
           duration: isGliding ? HOME_MOTION.topOutMs : HOME_MOTION.topInMs,
         }),
       );
+      if (!isGliding) cancelDrop();
     },
-    [away],
+    [away, cancelDrop],
+  );
+  // « Contempler » (v3): hold the garden, nothing is left but the garden, the sky and a signature.
+  const contemplation = useContemplation(controls, isMotionReduced, isFocused);
+  const { enter: contemplate, hold } = contemplation;
+  const contemplateAction = useMemo(
+    () => ({ label: t('contemplate.action'), onActivate: contemplate }),
+    [t, contemplate],
   );
   const onGrow = useCallback(() => playFeedback('grow'), []);
   // The room the glass leaves the garden: under the header and the friend's news, over the panel
@@ -131,9 +162,20 @@ export function LivingHome({
       headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
     [headerBottom, panelTop],
   );
+  const beforeGrow = dropHome.beforeGrow;
   const living = useMemo<LivingGarden>(
-    () => ({ sky, life, onGrow, onGlideChange, onControlsReady, room }),
-    [sky, life, onGrow, onGlideChange, onControlsReady, room],
+    () => ({
+      sky,
+      life,
+      onGrow,
+      onGlideChange,
+      onControlsReady,
+      room,
+      beforeGrow,
+      hold,
+      contemplateAction,
+    }),
+    [sky, life, onGrow, onGlideChange, onControlsReady, room, beforeGrow, hold, contemplateAction],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
   const passage = useHomePassage(isFocused);
@@ -154,19 +196,47 @@ export function LivingHome({
   useEffect(() => {
     if (isFocused) controls.current?.comeBackFromFriend();
   }, [isFocused]);
+  const { chrome: shownChrome, aside } = contemplation;
   const topStyle = useAnimatedStyle(() => ({
-    opacity: 1 - away.get(),
-    transform: [{ translateY: -HOME_MOTION.topShift * away.get() }],
+    opacity: (1 - away.get()) * shownChrome.get(),
+    transform: [
+      {
+        translateY: -HOME_MOTION.topShift * away.get() - CONTEMPLATE_MOTION.topShift * aside.get(),
+      },
+    ],
   }));
+  const veilStyle = useAnimatedStyle(() => ({ opacity: shownChrome.get() }));
+  const dockStyle = useAnimatedStyle(() => ({
+    opacity: shownChrome.get(),
+    transform: [{ translateY: CONTEMPLATE_MOTION.bottomShift * aside.get() }],
+  }));
+  // The line above the title (v3): the drought, the real sun near sunrise and sunset, or the date.
+  const line = homeLineText(
+    homeLineOf(
+      { layout: model.layout, daysWithoutReading: model.drought?.daysWithoutReading ?? null },
+      sunNotice,
+    ),
+    t,
+  );
+  // The signature's ink is read on the foot of the sky, where it sits (`signatureInkOf`).
+  const skyBottom = mixHex(sky.low, sky.mid, 0.25);
+  const signatureInk = signatureInkOf(skyBottom, {
+    dark: colorValuesFor('light').heading,
+    light: colorValuesFor('dark').heading,
+  });
+  const hizbShown = model.hizb.inProgress ?? model.hizb.completed;
+  const when = contemplation.isOn
+    ? t('contemplate.when', {
+        hizb: hizbShown,
+        date: formatInlineDate(today, i18n.language),
+        time: formatClockTime(skyClock(), i18n.language),
+      })
+    : '';
+  const chromeTouches = contemplation.isOn ? 'none' : 'box-none';
 
   return (
     <View style={styles.screen} testID="home">
-      <SkyGradient
-        top={sky.top}
-        mid={sky.mid}
-        low={sky.low}
-        bottom={mixHex(sky.low, sky.mid, 0.25)}
-      />
+      <SkyGradient top={sky.top} mid={sky.mid} low={sky.low} bottom={skyBottom} />
       <SkyLights sky={sky} testID="home-sky-lights" />
       <View style={StyleSheet.absoluteFill} testID="home-garden-layer">
         <GardenView3D
@@ -181,11 +251,13 @@ export function LivingHome({
         />
       </View>
       <AppearanceScope appearance={appearance}>
-        <ScrollEdgeVeil appearance={appearance} opacity={chrome.headerVeil} style={styles.veil} />
+        <Animated.View style={[styles.veil, veilStyle]} pointerEvents="none">
+          <ScrollEdgeVeil appearance={appearance} opacity={chrome.headerVeil} style={styles.fill} />
+        </Animated.View>
         <SafeAreaView
           edges={['top', 'bottom', 'left', 'right']}
           style={StyleSheet.absoluteFill}
-          pointerEvents="box-none"
+          pointerEvents={chromeTouches}
           onTouchStart={() => controls.current?.interrupt()}
           testID="home-overlay"
         >
@@ -196,6 +268,7 @@ export function LivingHome({
           >
             <HomeHeader
               today={today}
+              line={line}
               streakDays={model.streakDays}
               avatarInitial={avatarInitial}
               onOpenProfile={actions.openProfile}
@@ -213,8 +286,8 @@ export function LivingHome({
           </Animated.View>
           {/* The garden shows through here: nothing is laid over it. */}
           <View style={styles.room} pointerEvents="none" />
-          <ScrollView
-            style={styles.panelScroll}
+          <AnimatedScrollView
+            style={[styles.panelScroll, dockStyle]}
             onLayout={onPanelLayout}
             contentContainerStyle={styles.panelContent}
             bounces={false}
@@ -234,9 +307,29 @@ export function LivingHome({
                 })
               }
               onLookAtGrowth={() => controls.current?.lookAtGrowth()}
+              sloshKey={dropHome.sloshKey}
             />
-          </ScrollView>
+          </AnimatedScrollView>
         </SafeAreaView>
+        {dropHome.drop !== null ? (
+          <DropOverlay
+            dropId={dropHome.drop.id}
+            from={dropHome.drop.from}
+            to={dropHome.drop.to}
+            timings={dropHome.drop.timings}
+            size="garden"
+            testID="home-drop"
+          />
+        ) : null}
+        <ContemplateLayer
+          isOn={contemplation.isOn}
+          name={selfName}
+          when={when}
+          ink={signatureInk}
+          inkAppearance={signatureInk === colorValuesFor('light').heading ? 'light' : 'dark'}
+          isMotionReduced={isMotionReduced}
+          onLeave={contemplation.leave}
+        />
         {passage.passage !== null ? (
           <PassageOverlay
             passage={passage.passage}
@@ -250,8 +343,11 @@ export function LivingHome({
   );
 }
 
+const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  fill: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 },
   veil: { position: 'absolute', top: 0, start: 0, end: 0, height: layout.homeHeaderVeil },
   top: { rowGap: spacing.md },
   friends: { paddingHorizontal: layout.screenMargin },

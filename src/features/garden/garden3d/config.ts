@@ -108,14 +108,15 @@ export const GARDEN_3D = {
   /** How long the 3D garden takes to replace the picture once its first frame is drawn. */
   revealMs: 200,
   /**
-   * The home garden, full screen under the sky (maquette-wow, `app.js` VIEWS.home): the picture's
-   * box is 1.32 times as wide as the screen, its centre at 44 % of the screen's height. The garden
+   * The home garden, full screen under the sky (maquette-wow, `app.js` VIEWS.home; v3, approved on
+   * 28 November 2026: « un jardin plus grand »): the picture's box is 1.46 times as wide as the
+   * screen (1.32 before), its centre at 44.4 % of the screen's height. The garden
    * runs past both edges of the screen, as in the validated shots 01 to 04. Those are the values
    * of the mockup's phone; on another screen the frame is measured (`stageFrameFor`).
    */
   stage: {
-    widthShare: 1.32,
-    centerYShare: 0.44,
+    widthShare: 1.46,
+    centerYShare: 0.444,
     /**
      * Per screen (`stageFrameFor`): the slab's front corner rests this many points above the
      * glass panel, as in shot 01; the garden is never narrower than the screen.
@@ -145,6 +146,19 @@ export const GARDEN_3D = {
     look: { zoom: 2.1, toMs: 900, backMs: 700 },
     easeInOut: { x1: 0.77, y1: 0, x2: 0.175, y2: 1 },
     easeOut: { x1: 0.23, y1: 1, x2: 0.32, y2: 1 },
+  },
+  /**
+   * Contemplating the home garden (award review v3, approved on 28 November 2026; maquette
+   * `js/v3.js`, `contemplate`): the frame grows to 1.58 screens wide, its centre at 45.5 % of the
+   * height, in 1100 ms; the garden turns one turn in about three minutes (`az += 0.00055` a frame
+   * at 60 fps, in radians a second here); leaving, the frame comes back in 800 ms, the camera in 700.
+   */
+  contemplate: {
+    frame: { kind: 'stage', widthShare: 1.58, centerYShare: 0.455 } as const,
+    toMs: 1100,
+    backMs: 800,
+    orbitBackMs: 700,
+    turnPerSecond: 0.00055 * 60,
   },
 } as const;
 
