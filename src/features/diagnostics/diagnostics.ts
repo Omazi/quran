@@ -26,6 +26,7 @@ import {
   type CrashSource,
 } from './crash-record';
 import type { RecordFile } from './record-file';
+import { decodeJournal, encodeJournal, nativeClosureOf } from './session-journal';
 
 /** The part of React Native's `ErrorUtils` this uses. */
 export interface ErrorUtilsLike {
@@ -42,6 +43,11 @@ export interface DiagnosticsSnapshot {
 
 export interface DiagnosticsDependencies {
   readonly file: RecordFile;
+  /**
+   * The journal of the session (session-journal.ts): what tells the next launch that the app
+   * ended in front without a JavaScript error. None: no such detection (the recorder's tests).
+   */
+  readonly journal?: RecordFile;
   /** Milliseconds since 1970. */
   readonly now: () => number;
   readonly app: AppInfo;
@@ -65,12 +71,43 @@ function consoleText(args: readonly unknown[]): string {
     .slice(0, CONSOLE_ERROR_LENGTH);
 }
 
-export function createDiagnostics({ file, now, app }: DiagnosticsDependencies) {
+export function createDiagnostics({ file, journal, now, app }: DiagnosticsDependencies) {
   const breadcrumbs: Breadcrumbs = createBreadcrumbs(now);
   const consoleErrors: string[] = [];
   const listeners = new Set<() => void>();
   let route: string | null = null;
   let snapshot: DiagnosticsSnapshot = { previous: null, isSheetOpen: false };
+  const startedAt = now();
+  let isInFront = true;
+
+  /** Rewrites the journal, synchronously. Never throws: it runs on the app's busiest paths. */
+  const writeJournal = (): void => {
+    if (journal === undefined) return;
+    try {
+      journal.write(
+        encodeJournal({
+          state: isInFront ? 'foreground' : 'background',
+          startedAt,
+          lastAt: now(),
+          route,
+          app,
+          breadcrumbs: breadcrumbs.snapshot(),
+        }),
+      );
+    } catch {
+      // A journal that cannot be written only means a closure that cannot be explained.
+    }
+  };
+
+  /** The record the previous launch's journal reveals, if any (read before this launch's own). */
+  const findNativeClosure = (record: CrashRecord | null): CrashRecord | null => {
+    if (journal === undefined) return null;
+    try {
+      return nativeClosureOf(decodeJournal(journal.read()), record);
+    } catch {
+      return null;
+    }
+  };
 
   const publish = (next: DiagnosticsSnapshot) => {
     snapshot = next;
@@ -116,6 +153,29 @@ export function createDiagnostics({ file, now, app }: DiagnosticsDependencies) {
     setRoute: (next: string) => {
       route = next;
       breadcrumbs.add('nav', next);
+      writeJournal();
+    },
+
+    /**
+     * A native call is about to be made, or was just made (a model loaded, a GL context, a
+     * sensor): one line in the trail, and the journal written at once, so that a native crash
+     * that follows still tells what ran. Cheap enough for a few calls a second; never throws.
+     */
+    noteNative: (label: string): void => {
+      breadcrumbs.add('native', label);
+      writeJournal();
+    },
+
+    /** The app is still alive: the journal keeps the time (called every few seconds in front). */
+    beat: (): void => {
+      if (isInFront) writeJournal();
+    },
+
+    /** React Native's AppState: in front (`active`, `inactive`) or not (`background`). */
+    setAppState: (state: string): void => {
+      breadcrumbs.add('app', `app ${state}`);
+      isInFront = state !== 'background';
+      writeJournal();
     },
 
     /** The last console errors, oldest first. */
@@ -179,6 +239,18 @@ export function createDiagnostics({ file, now, app }: DiagnosticsDependencies) {
       } catch {
         record = null;
       }
+      const closure = findNativeClosure(record);
+      if (closure !== null) {
+        record = closure;
+        try {
+          // Kept like any record: the settings show it until the person clears it.
+          file.write(encodeCrashRecord(closure));
+        } catch {
+          // Shown this time only.
+        }
+      }
+      // This launch's own journal, from now on.
+      writeJournal();
       if (record === null) {
         publish({ previous: null, isSheetOpen: false });
         return;
@@ -192,7 +264,7 @@ export function createDiagnostics({ file, now, app }: DiagnosticsDependencies) {
           // Shown again at the next launch rather than lost.
         }
       }
-      publish({ previous: record, isSheetOpen: isNew && record.source === 'fatal' });
+      publish({ previous: record, isSheetOpen: isNew && record.source !== 'boundary' });
     },
 
     /** Opens the sheet again, from the settings. Nothing to show without a record. */

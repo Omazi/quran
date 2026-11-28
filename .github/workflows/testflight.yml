@@ -22,7 +22,7 @@ on:
   workflow_call:
     inputs:
       mode:
-        description: 'send = build, sign and upload; prepare = only check the Apple side'
+        description: 'send = build, sign and upload; prepare = only check the Apple side; crashes = download the crash reports testers shared'
         type: string
         default: send
       ref:
@@ -43,9 +43,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'send = build, sign and upload; prepare = only check the Apple side'
+        description: 'send = build, sign and upload; prepare = only check the Apple side; crashes = download the crash reports testers shared'
         type: choice
-        options: [send, prepare]
+        options: [send, prepare, crashes]
         default: send
       ref:
         description: Commit or branch of Omazi/quran to send (it must be on main)
@@ -103,6 +103,36 @@ jobs:
           APPLE_ISSUER_ID: ${{ vars.APPLE_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
         run: python3 tools/apple/prepare.py --bundle "$BUNDLE_ID" --name "$APP_ID_NAME"
+
+  # The crash reports testers shared through TestFlight (D52): nothing is built or sent. The
+  # artifact holds no e-mail, name or comment (tools/apple/crash-logs.py) and is kept one day: an
+  # artifact of a public repository can be downloaded by anyone signed in to GitHub.
+  crashes:
+    name: Download the TestFlight crash reports
+    needs: prepare
+    if: inputs.mode == 'crashes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: testflight
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ env.APP_REPOSITORY }}
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - name: Crash reports, newest first
+        env:
+          APPLE_KEY_ID: ${{ vars.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ vars.APPLE_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: python3 tools/apple/crash-logs.py --bundle "$BUNDLE_ID" --out "$RUNNER_TEMP/crashes" --limit 20
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: testflight-crash-reports
+          path: ${{ runner.temp }}/crashes
+          retention-days: 1
+          if-no-files-found: ignore
 
   # The compilation is a workflow of its own, called without any secret: see its header.
   build:

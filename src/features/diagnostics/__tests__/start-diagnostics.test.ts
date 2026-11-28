@@ -1,5 +1,10 @@
 import { decodeCrashRecord } from '../crash-record';
-import { getActiveDiagnostics, noteGestureStart, setActiveDiagnostics } from '../active';
+import {
+  getActiveDiagnostics,
+  noteGestureStart,
+  noteNative,
+  setActiveDiagnostics,
+} from '../active';
 import { createDeviceRecordFile } from '../device-record-file';
 import { startDiagnostics, stopDiagnosticsForTests } from '../start-diagnostics';
 
@@ -33,6 +38,9 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Paths: { document: { uri: 'file:///documents' } } };
 });
+
+const RECORD = 'file:///documents/last-closure.json';
+const JOURNAL = 'file:///documents/last-session.json';
 
 beforeEach(() => mockFiles.clear());
 afterEach(() => stopDiagnosticsForTests());
@@ -71,7 +79,7 @@ describe('starting the diagnostics with the app', () => {
     expect(getActiveDiagnostics()).toBe(diagnostics);
     diagnostics.setRoute('/onboarding');
     first.fatal(new Error('boom'));
-    const stored = decodeCrashRecord([...mockFiles.values()][0] ?? null);
+    const stored = decodeCrashRecord(mockFiles.get(RECORD) ?? null);
     expect(stored).toMatchObject({ message: 'boom', route: '/onboarding', source: 'fatal' });
 
     stopDiagnosticsForTests();
@@ -81,6 +89,22 @@ describe('starting the diagnostics with the app', () => {
     });
     expect(second.getSnapshot().previous?.message).toBe('boom');
     expect(second.getSnapshot().isSheetOpen).toBe(true);
+  });
+
+  it('keeps a journal of the session on the phone; an end in front is found at the next launch', () => {
+    const diagnostics = startDiagnostics({ errorUtils: undefined, console: undefined });
+    noteNative('voice model: loading');
+    expect(JSON.parse(mockFiles.get(JOURNAL) ?? '{}')).toMatchObject({ state: 'foreground' });
+    expect(diagnostics.breadcrumbs.snapshot().map((crumb) => crumb.label)).toContain(
+      'voice model: loading',
+    );
+
+    // The process ends without a word; the next launch reads the journal.
+    stopDiagnosticsForTests();
+    const second = startDiagnostics({ errorUtils: undefined, console: undefined });
+    expect(second.getSnapshot()).toMatchObject({ isSheetOpen: true });
+    expect(second.getSnapshot().previous?.source).toBe('native');
+    expect(decodeCrashRecord(mockFiles.get(RECORD) ?? null)?.source).toBe('native');
   });
 
   it('starts once: a second call gives the same diagnostics, and installs nothing twice', () => {

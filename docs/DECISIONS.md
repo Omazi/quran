@@ -1063,7 +1063,7 @@ question laissée ouverte par D45 (passer à `base`). Complète D42 et D45.
 3. **whisper.rn corrigé** (`patches/whisper.rn+0.7.4.patch`, `patch-package` au `postinstall`) :
    une fonction JSI `whisperReadHeld` qui compile la même source C++ que le banc (docs/BUILD.md).
    Une version sans elle fait comme avant (les mots seuls).
-4. **Le modèle chargé à l'avance** (Accueil, onglet Coran, 1,5 s après l'affichage) et **une minute**
+4. **Le modèle chargé à l'avance** (Accueil — retiré par D52 —, onglet Coran, 1,5 s après l'affichage) et **une minute**
    pour le charger (la vérification iOS a vu plus de 30 s dans le simulateur ; l'écran dit
    « préparation » pendant ce temps).
 5. **La preuve dans le simulateur** fait aussi le contrôle par le son et écrit sa durée.
@@ -1251,3 +1251,79 @@ ciel. **Pas vérifié** : sur un iPhone (D24), en particulier que Hermes donne b
 
 _Changerait si_ le propriétaire accepte de demander la position (le domaine prend déjà une
 latitude et une longitude), ou veut un crépuscule de la maquette d'une autre durée.
+
+## D52 — Fermeture sur l'accueil : pas de modèle vocal chargé depuis l'accueil, un jardin 3D plus sobre, un journal des fermetures natives
+
+Décidé le 27 novembre 2026 (développeur, branche `work/crash-home`), après le signalement du
+propriétaire : sur la version TestFlight de `e35a007`, sur l'accueil (le jardin 3D vivant : il
+regardait, touchait, inclinait le téléphone), iOS a affiché « "Jannatuk" a rencontré un problème »
+et l'appli s'est fermée. Aucune feuille « L'app s'est fermée » au lancement suivant : la cause
+n'est pas du JavaScript. Aucun journal de plantage n'a encore été lu : **la cause n'est pas
+prouvée**. Révise le point 4 de D49 pour l'accueil.
+
+**Nouveau sur l'accueil depuis la version précédente installée (`fb886a3`, 25 novembre)** : le jardin
+plein écran dessiné en continu (60 images par seconde, ciel, lucioles, eau, vent), l'inclinaison
+(capteur à 30 Hz, ombres redessinées jusqu'à 15 fois par seconde), le chargement de Whisper `base`
+1,5 s après l'arrivée sur l'accueil, les sons, le verre. Avant, le jardin de l'accueil était une
+bande dessinée seulement au toucher, et Whisper ne se chargeait qu'à l'écoute.
+
+**Mesuré** (le whisper.cpp de l'appli, sur ordinateur, processeur ; mêmes fichiers que l'appli,
+vérifiés par leur SHA-256) : réservé à l'ouverture, `base` q5_1 = 59,1 Mo de modèle + 28,3 Mo de
+caches + 203,2 Mo de tampons de calcul = **290,6 Mo** ; `tiny` q8_0 = 43,0 + 15,0 + 177,8 =
+**235,7 Mo**. Réellement touché après l'ouverture : 104 Mo (`base`), 79 Mo (`tiny`). Avec Metal,
+ces tampons sont des tampons du GPU, comptés dans la mémoire de l'appli. Le GL du jardin, estimé
+d'après le code d'expo-gl (sans multi-échantillonnage) : environ 12 octets par pixel plus la couche
+affichée, soit 45 à 60 Mo en plein écran (3 Mpx) contre 15 à 20 Mo pour l'ancienne bande, plus la
+carte d'ombres (2048², couleur et profondeur : 32 Mo).
+
+**Trouvé dans le code d'expo-gl 58** (`common/EXWebGLMethodsDraw.cpp`, `EXGLNativeContext.cpp`) :
+`endFrameEXP` met l'image en file pour le fil GL et revient aussitôt ; rien ne limite cette file.
+Si le GPU dessine moins vite que la boucle (plein écran, ombres pendant l'inclinaison, verre
+par-dessus), la file grossit sans fin, en mémoire, jusqu'à ce qu'iOS ferme l'appli.
+
+**Décisions**
+
+1. **L'accueil ne charge plus le modèle vocal à l'avance.** L'onglet Coran le fait toujours (1,5 s
+   après son affichage). Une écoute ouverte depuis l'accueil le charge à ce moment (« Préparation… »,
+   environ une seconde estimée sur iPhone, pas mesurée).
+2. **Une seule image en attente pour le jardin 3D** (`garden-renderer.ts`) : chaque image attend
+   d'abord que le fil GL ait fini la précédente (`flushEXP`, l'opération bloquante vide d'expo-gl).
+   Quand le GPU suit, l'attente est un aller-retour ; quand il ne suit plus, le jardin ralentit au
+   lieu d'empiler des images. Vaut aussi pour le jardin d'un proche.
+3. **La carte d'ombres est libérée** avec la scène (32 Mo de GPU que ni les matériaux ni le
+   renderer ne libéraient).
+4. **Un journal de la session** (`Documents/last-session.json`) : réécrit tout de suite à chaque
+   écran, à chaque appel natif qui compte (contexte GL, capteur, chargement du modèle vocal, GPU en
+   retard d'une image de plus de 50 ms), au passage en arrière-plan et toutes les 10 s. Au lancement
+   suivant, un journal qui dit encore « au premier plan » sans erreur JavaScript donne une fiche
+   « fermeture native » : la feuille « L'app s'est fermée la dernière fois » vient, avec ce que
+   l'appli faisait, l'heure où elle était encore en vie et où trouver le rapport d'iOS.
+
+5. **La vie du jardin à 30 images par seconde au plus** quand rien ne bouge la caméra (vent, eau,
+   lucioles, lumière de l'inclinaison) ; toutes les images de l'écran tant que le doigt, un
+   glissement de caméra ou une croissance la font bouger (le jardin suit le doigt 1:1).
+6. **Deux pixels par point au plus pour le GL** (`GARDEN_3D.maxPixelRatio`) : sur un écran 3x, une
+   vue GL des deux tiers, agrandie de 1,5 depuis son centre (2,25 fois moins de pixels à remplir et
+   à garder). L'image est un peu plus douce qu'en 3x : **à montrer au propriétaire** ; une ligne à
+   changer pour revenir en arrière.
+7. **Le GL de l'accueil est rendu quand on quitte l'accueil** (lecteur, écoute, autre onglet :
+   l'onglet reste monté) : la vue GL est retirée, le contexte et tout ce qu'il tient libérés ; au
+   retour, l'image fixe se montre jusqu'à la première image du nouveau contexte, puis la croissance
+   joue. Le jardin d'un proche n'est pas concerné (il part avec son écran).
+8. **Un tampon que expo-gl dit 0×0 est dessiné à la taille de la vue.** Trouvé dans le code
+   d'expo-gl 58 (`EXGLNativeContext::prepareOpenGLESContext`) : `drawingBufferWidth` est fixé une
+   fois, d'après le viewport GL au moment où le contexte est préparé, et jamais mis à jour. Un
+   contexte préparé avant que ses tampons aient leur taille ne dessinait jamais : l'image fixe
+   restait pour toujours. **C'est une cause possible, pas prouvée**, de l'accueil vivant jamais vu
+   sur les photos du simulateur (le jardin d'un proche, lui, se dessine : son indice « Glisse pour
+   tourner » n'apparaît qu'après la première image). Le journal le note (« reports a 0×0 buffer »).
+
+**Pas changé** (faute de preuve) : le rythme des ombres de l'inclinaison (15 par seconde au plus),
+la taille de la carte d'ombres, le capteur (son écoute est bien retirée quand l'accueil n'est plus
+vu), le mode économie d'énergie (`living-home.tsx` passe toujours `isLowPower: false` : aucun module
+installé ne le lit).
+
+_Changerait si_ le rapport d'iOS ou le journal montre une autre cause ; si le journal note souvent
+« GPU behind » (alors réduire le travail par image : ombres moins souvent, carte 1024², ou moins de
+pixels, à montrer au propriétaire) ; ou si l'attente du chargement à l'écoute gêne (charger alors à
+l'appui sur le bouton d'écoute de l'accueil).
