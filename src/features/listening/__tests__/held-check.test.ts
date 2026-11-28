@@ -84,3 +84,30 @@ describe('checkHeardWords', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('checkHeardWords, the same words in several places', () => {
+  /** Said six times in the sample's surah 55 (13, 16, 18, 21, 23, 25). */
+  const FAVOURS = 'فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ';
+  const cheapIn55 = (held: readonly string[]) =>
+    held.map((text) =>
+      /^55 /m.test(text)
+        ? { text: FAVOURS, cost: 0, letters: 19, freeLetters: 0, abandoned: false }
+        : { text: 'نص', cost: 90, letters: 2, freeLetters: 0, abandoned: false },
+    );
+
+  it('gives every place, as tied places, when the audio cannot tell them apart', async () => {
+    const { engine } = engineWith(cheapIn55);
+    const result = await checkHeardWords(engine, index, texts, FAVOURS.split(' '));
+    expect(result?.status).toBe('ambiguous');
+    expect(result?.tiedCount).toBe(6);
+    expect(result?.candidates.map((c) => c.start.verse)).toEqual([13, 16, 18, 21, 23, 25]);
+  });
+
+  it('keeps those places when the second chance adds nothing better', async () => {
+    const { engine } = engineWith(cheapIn55);
+    const result = await checkHeardWords(engine, index, texts, FAVOURS.split(' '), {
+      secondChance: true,
+    });
+    expect(result?.status).toBe('ambiguous');
+  });
+});

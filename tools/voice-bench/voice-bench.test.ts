@@ -1094,6 +1094,12 @@ describeBench('voice benchmark', () => {
         bothWrong: number;
         /** No passage announced, but the words end tied between places, the right one among them. */
         tied: number;
+        /** No passage announced, the audio check lists places (same words), the right one among them. */
+        audioTied: number;
+        /** The audio check lists places, the right one not among them. */
+        audioTiedWrong: number;
+        /** …and the same with the right passage left out of the candidates. */
+        audioTiedWrongIfLeftOut: number;
       }
     >();
     const byClip = new Map(clips.map((clip) => [clip.id, clip]));
@@ -1113,7 +1119,17 @@ describeBench('voice benchmark', () => {
               ? truthOf(decision.candidate)
                 ? 'right'
                 : 'wrong'
-              : 'none',
+              : decision.status === 'tied'
+                ? decision.result.candidates.some((c) => isRight(c, clip.truth))
+                  ? 'tied-right'
+                  : 'tied-wrong'
+                : 'none',
+          wordsTied: (() => {
+            const last = searchHeardWords(index, whisperWords(record.free));
+            return (
+              last.status === 'ambiguous' && last.candidates.some((c) => isRight(c, clip.truth))
+            );
+          })(),
           rightProposed: record.candidates.some(truthOf),
           free: record.free,
           truth: clip.truth,
@@ -1136,6 +1152,18 @@ describeBench('voice benchmark', () => {
         kept.map(([, r]) => r),
         record.free,
       );
+      if (leftOut.status !== 'unsure') {
+        perClip.push(
+          JSON.stringify({
+            clip: record.clip,
+            leftOut: leftOut.status,
+            places:
+              leftOut.status === 'tied'
+                ? leftOut.places.map((p) => `${p.first.surah}:${p.first.verse}-${p.last.verse}`)
+                : undefined,
+          }),
+        );
+      }
       const reader = clip.stream.professional ? 'pro' : 'ordinary';
       // What the screen lists when nothing is announced: the places tied for the words heard.
       const lastWords = searchHeardWords(index, whisperWords(record.free));
@@ -1152,6 +1180,9 @@ describeBench('voice benchmark', () => {
           both: 0,
           bothWrong: 0,
           tied: 0,
+          audioTied: 0,
+          audioTiedWrong: 0,
+          audioTiedWrongIfLeftOut: 0,
         };
         g.n += 1;
         const app = appAnswers.get(record.clip) ?? 'none';
@@ -1162,6 +1193,18 @@ describeBench('voice benchmark', () => {
         if (both === 'right') g.both += 1;
         if (both === 'wrong') g.bothWrong += 1;
         if (both === 'none' && rightAmongTied) g.tied += 1;
+        const listed =
+          decision.status === 'tied'
+            ? decision.result.candidates.some((c) => isRight(c, clip.truth))
+            : null;
+        if (both === 'none' && !rightAmongTied && listed === true) g.audioTied += 1;
+        if (both === 'none' && listed === false) g.audioTiedWrong += 1;
+        if (
+          leftOut.status === 'tied' &&
+          !leftOut.result.candidates.some((c) => isRight(c, clip.truth))
+        ) {
+          g.audioTiedWrongIfLeftOut += 1;
+        }
         if (decision.status === 'found') {
           if (truthOf(decision.candidate)) g.right += 1;
           else g.wrong += 1;
@@ -1171,13 +1214,14 @@ describeBench('voice benchmark', () => {
       }
     }
     const lines = [
-      'group | clips | app search | held check | wrong | wrong with the right passage left out | app then held | wrong | right among tied places | right or among tied',
+      'group | clips | app search | held check | wrong | wrong with the right passage left out | app then held | wrong | right among tied places | right or among tied | + listed by the audio | listed wrong | listed wrong if left out | right or listed',
     ];
     for (const [key, g] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
       lines.push(
         `${key} | ${g.n} | ${percent(g.app, g.n)} | ${percent(g.right, g.n)} | ${g.wrong} | ` +
           `${g.wrongIfLeftOut} | ${percent(g.both, g.n)} | ${g.bothWrong} | ${g.tied} | ` +
-          `${percent(g.both + g.tied, g.n)}`,
+          `${percent(g.both + g.tied, g.n)} | ${g.audioTied} | ${g.audioTiedWrong} | ` +
+          `${g.audioTiedWrongIfLeftOut} | ${percent(g.both + g.tied + g.audioTied, g.n)}`,
       );
     }
     // Other thresholds, on the same readings: how much is left on the table, at what risk.

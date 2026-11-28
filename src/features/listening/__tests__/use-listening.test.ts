@@ -408,3 +408,69 @@ describe('the audio check (D49)', () => {
     expect(result.current.state.status).not.toBe('found');
   });
 });
+
+describe('the audio check, the same words in several places', () => {
+  /** 2:255 and 3:2 both say "الله لا إله إلا هو الحي القيوم" (simplified texts). */
+  const SAME = 'الله لا إله إلا هو الحي القيوم';
+  const texts = {
+    text: ({ surah, verse }: { surah: number; verse: number }) =>
+      (surah === 2 && verse === 255) || (surah === 3 && verse === 2)
+        ? SAME
+        : `نص ${surah} ${verse}`,
+    verseCount: (surah: number) => (surah === 2 ? 286 : surah === 3 ? 200 : 7),
+  };
+  const loadHeldTexts = async () => texts;
+  /** Two words: too few for the word search, enough for the audio check. */
+  const HEARD = ['الحي', 'القيوم'];
+
+  function tiedEngine(heard: readonly string[]) {
+    const checkHeard = jest.fn(async (held: readonly string[]) => ({
+      freeText: heard.join(' '),
+      audio: null,
+      readings: held.map((text) =>
+        /^(2 255|3 2) /m.test(text)
+          ? { text: SAME, cost: 1, letters: 22, freeLetters: 0, abandoned: false }
+          : { text: 'نص', cost: 90, letters: 2, freeLetters: 0, abandoned: false },
+      ),
+    }));
+    const steps = recitationSteps(heard, { startAt: 200, seed: 3 });
+    const simulated = createSimulatedSpeechEngine({
+      permission: 'granted',
+      steps: [...steps, { at: steps[steps.length - 1]!.at + 500, end: 'finished' }],
+    });
+    const engine: SpeechEngine = { ...simulated, checkHeard };
+    return { engine, checkHeard };
+  }
+
+  const TIED = {
+    status: 'ambiguous',
+    passages: {
+      totalCount: 2,
+      isComplete: true,
+      candidates: [{ start: { surah: 2, verse: 255 } }, { start: { surah: 3, verse: 2 } }],
+    },
+  };
+
+  it('lists every place the audio cannot tell apart once the listening ends', async () => {
+    expect(index.search(HEARD).status).not.toBe('found');
+    const { engine, checkHeard } = tiedEngine(HEARD);
+    const { result } = await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: true, loadHeldTexts }),
+    );
+    await wait(20000);
+    expect(checkHeard).toHaveBeenCalled();
+    expect(result.current.state).toMatchObject(TIED);
+  });
+
+  it('keeps listening after those places, and keeps them when later words place nothing', async () => {
+    // Checked at the third word; the words after it place nothing, and the check goes on.
+    const heard = [...HEARD, 'كلام', 'غير', 'مفهوم', 'ابدا'];
+    const { engine, checkHeard } = tiedEngine(heard);
+    const { result } = await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: true, loadHeldTexts }),
+    );
+    await wait(30000);
+    expect(checkHeard.mock.calls.length).toBeGreaterThan(1);
+    expect(result.current.state).toMatchObject(TIED);
+  });
+});

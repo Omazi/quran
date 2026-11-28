@@ -56,7 +56,9 @@ function quranLettersOf(texts: HeldTexts): QuranLetters {
 
 /**
  * Checks `words` against the audio of the engine's latest reading. Resolves with a `found`
- * search result naming the passage, or null (unsure, nothing to check, or a build that cannot).
+ * search result naming the passage, an `ambiguous` one listing every place when the words heard
+ * are said, letter for letter, in a few places (2:255 and 3:2), or null (unsure, nothing to
+ * check, or a build that cannot).
  * With `secondChance` (the last check of a listening, before "nothing found"), when the passages
  * the words propose leave it unsure, the audio is read once more held to the whole Quran, and the
  * passages that reading proposes are read too (two more native calls; +1 clip in 208 on the
@@ -79,6 +81,8 @@ export async function checkHeardWords(
   const candidates = audioCheckCandidates(index, words, verseCount);
   let readings: readonly HeldReading[] = [];
   let first: HeldCheck | null = null;
+  /** What the first check gives when the second chance proposes nothing more. */
+  let firstAnswer: SearchResult | null = null;
   if (candidates.length > 0) {
     first = await engine.checkHeard(candidates.map(textOf));
     if (first === null) return null;
@@ -92,15 +96,16 @@ export async function checkHeardWords(
       letters,
     );
     if (decision.status === 'found') return decision.result;
+    if (decision.status === 'tied') firstAnswer = decision.result;
   }
-  if (!secondChance) return null;
+  if (!secondChance) return firstAnswer;
   // Second chance: the same audio held to the whole Quran proposes its own passages.
   const whole = await engine.checkHeard([wholeQuranOf(texts)], first ?? undefined);
-  if (whole === null || whole.readings.length !== 1) return null;
+  if (whole === null || whole.readings.length !== 1) return firstAnswer;
   const more = followUpCandidates(index, whole.readings[0]!, candidates, verseCount);
-  if (more.length === 0) return null;
+  if (more.length === 0) return firstAnswer;
   const extra = await engine.checkHeard(more.map(textOf), whole);
-  if (extra === null) return null;
+  if (extra === null) return firstAnswer;
   const decision = decideByAudio(
     index,
     [...candidates, ...more],
@@ -109,5 +114,5 @@ export async function checkHeardWords(
     AUDIO_CHECK,
     letters,
   );
-  return decision.status === 'found' ? decision.result : null;
+  return decision.status === 'unsure' ? null : decision.result;
 }

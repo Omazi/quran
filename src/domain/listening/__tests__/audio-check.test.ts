@@ -12,8 +12,9 @@ import {
   passageWords,
   wholeQuranText,
   type AudioCheckCandidate,
+  type AudioCheckThresholds,
 } from '../audio-check';
-import { createQuranLetters } from '../quran-letters';
+import { createQuranLetters, lettersOf } from '../quran-letters';
 import type { HeldReading } from '../types';
 
 const index = createVerseIndex(UTHMANI_SAMPLE);
@@ -261,5 +262,139 @@ describe('the second chance', () => {
       verse: 1,
     });
     expect(followUpCandidates(index, fromWhole, [candidate(112, 1, 4)], verseCount)).toEqual([]);
+  });
+});
+
+describe('decideByAudio, the same words in several places', () => {
+  const letters = createQuranLetters(imlaei, verseCount, [
+    ...new Set(IMLAEI_SAMPLE.map((v) => v.surah)),
+  ]);
+  const EASE = 'إِنَّ مَعَ الْعُسْرِ يُسْرًا';
+  const MERCY = 'الرَّحْمَنِ الرَّحِيمِ';
+  /** Said six times in the sample's surah 55 (13, 16, 18, 21, 23, 25). */
+  const FAVOURS = 'فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ';
+  const FAVOURS_AT = [13, 16, 18, 21, 23, 25];
+
+  it('lists every place where the cheap reading is said, when it is said in a few places', () => {
+    const decision = decideByAudio(
+      index,
+      [candidate(55, 12, 14)],
+      [reading(FAVOURS, 0)],
+      FAVOURS,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('tied');
+    if (decision.status !== 'tied') return;
+    expect(decision.result.status).toBe('ambiguous');
+    expect(decision.result.tiedCount).toBe(FAVOURS_AT.length);
+    expect(decision.result.candidates.map((c) => [c.start.verse, c.end.verse])).toEqual(
+      FAVOURS_AT.map((verse) => [verse, verse]),
+    );
+  });
+
+  it('lists them when other cheap readings are among those places', () => {
+    const decision = decideByAudio(
+      index,
+      [candidate(55, 12, 14), candidate(55, 15, 17)],
+      [reading(FAVOURS, 0), reading(FAVOURS, 1)],
+      FAVOURS,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('tied');
+  });
+
+  it('stays unsure when a reading nearly as cheap says something else', () => {
+    const decision = decideByAudio(
+      index,
+      [candidate(55, 12, 14), candidate(112, 1, 4)],
+      [reading(FAVOURS, 0), reading(SURAH_112, AUDIO_CHECK.minLead - 1)],
+      FAVOURS,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('unsure');
+  });
+
+  it('stays unsure when the places are more than the screen may list', () => {
+    expect(letters.placesOf(lettersOf(FAVOURS))).toHaveLength(FAVOURS_AT.length);
+    const decide = (tiedMaxPlaces: number) =>
+      decideByAudio(
+        index,
+        [candidate(55, 12, 14)],
+        [reading(FAVOURS, 0)],
+        FAVOURS,
+        { ...AUDIO_CHECK, tiedMaxPlaces },
+        letters,
+      ).status;
+    expect(decide(FAVOURS_AT.length - 1)).toBe('unsure');
+    expect(decide(FAVOURS_AT.length)).toBe('tied');
+  });
+
+  it('stays unsure when the cheapest reading had to be forced on the audio', () => {
+    const decision = decideByAudio(
+      index,
+      [candidate(55, 12, 14)],
+      [reading(FAVOURS, 500)],
+      FAVOURS,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('unsure');
+  });
+
+  it('stays unsure for too few letters', () => {
+    const short = 'الْعُسْرِ يُسْرًا';
+    const decision = decideByAudio(
+      index,
+      [candidate(94, 4, 6)],
+      [reading(short, 0)],
+      short,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('unsure');
+  });
+
+  it('stays unsure for words of an opening formula', () => {
+    // "الرحمن الرحيم" (1:1 and 1:3 in the sample) ends the basmala, said before any passage.
+    expect(letters.placesOf(lettersOf(MERCY))).toHaveLength(2);
+    const decision = decideByAudio(
+      index,
+      [candidate(1, 2, 4)],
+      [reading(MERCY, 0)],
+      MERCY,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('unsure');
+  });
+
+  it('stays unsure without the letters of the Quran, or when the rule is off', () => {
+    const decide = (thresholds: AudioCheckThresholds, withLetters: boolean) =>
+      decideByAudio(
+        index,
+        [candidate(55, 12, 14)],
+        [reading(FAVOURS, 0)],
+        FAVOURS,
+        thresholds,
+        withLetters ? letters : undefined,
+      ).status;
+    expect(decide(AUDIO_CHECK, false)).toBe('unsure');
+    expect(decide({ ...AUDIO_CHECK, tiedMaxPlaces: 0 }, true)).toBe('unsure');
+  });
+
+  it('stays unsure when the places are not where the cheap reading was held', () => {
+    // A reading held to 112 cannot say 94's words: the places do not touch its candidate.
+    const decision = decideByAudio(
+      index,
+      [candidate(112, 1, 4)],
+      [reading(EASE, 0)],
+      EASE,
+      AUDIO_CHECK,
+      letters,
+    );
+    expect(decision.status).toBe('unsure');
   });
 });
