@@ -11,7 +11,7 @@ import {
   type ReadingMoment,
 } from '@/domain/goal-plan';
 import type { LocalDate } from '@/domain/shared/local-date';
-import { playHaptic } from '@/features/feedback';
+import { playFeedback, playHaptic } from '@/features/feedback';
 import { useToday } from '@/features/home/use-today';
 import { useAppStore } from '@/store';
 
@@ -153,8 +153,11 @@ export function useOnboarding({
       showPage: (next) => {
         if (next === pageIndex) return;
         setPageIndex(next);
-        // A light tick as the page settles into place (playing-haptics.md › Selection).
-        tick();
+        // The water comes back to the dead garden: the splash of the validated mockup (« l’eau
+        // revient »). Any other page: the lightest sound of the palette and a light tick as it
+        // settles (playing-haptics.md › Selection). Audit of 27 November 2026, M2.
+        const isRevival = pages[pageIndex]?.id === 'dead' && pages[next]?.id === 'revival';
+        playFeedback(isRevival ? 'splash' : 'page');
       },
       chooseGoal: (next) => {
         if (next === goal) return;

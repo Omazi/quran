@@ -12,6 +12,7 @@ import {
   type SpeechEngine,
 } from '@/domain/listening';
 import type { VerseIndex } from '@/domain/recognition';
+import { playFeedback } from '@/features/feedback';
 
 import { checkHeardWords, type HeldTexts } from './held-check';
 
@@ -243,15 +244,28 @@ export function useListening({
     return () => {
       session.current += 1;
       unsubscribe.current?.();
-      void engine.stop();
+      engine.stop().catch(() => undefined);
     };
   }, [engine, start, autoStart]);
 
-  // As soon as the screen has its answer, the microphone is closed.
+  // As soon as the screen has its answer, the microphone is closed. Then the outcome is heard
+  // (audit of 27 November 2026, M2): every sound is muted while the microphone is open, so
+  // "found" and "error" play once it is closed. Nothing found, a refusal or a stop stay quiet.
   const isOver = state.status !== 'idle' && !isActive(state);
+  const outcome = state.status === 'found' ? 'found' : state.status === 'failed' ? 'error' : null;
   useEffect(() => {
-    if (isOver) void engine.stop();
-  }, [isOver, engine]);
+    if (!isOver) return;
+    let isCurrent = true;
+    void engine
+      .stop()
+      .catch(() => undefined)
+      .then(() => {
+        if (isCurrent && outcome !== null) playFeedback(outcome);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isOver, outcome, engine]);
 
   const listenAgain = useCallback(() => {
     unsubscribe.current?.();

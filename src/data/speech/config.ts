@@ -76,10 +76,16 @@ export const SPEECH_ENGINE_CONFIG = Object.freeze({
     /** …or when no voice came at all for this long. */
     endWithoutVoiceMs: 8000,
   },
-  /** Following a recitation (`/voice-follow`, the reader): it listens until stopped… */
+  /**
+   * Following a recitation (`/voice-follow`, the reader): it listens until stopped, at most this
+   * long without a break, so that a microphone forgotten open closes by itself (audit of
+   * 27 November 2026, I2). Ten minutes: a few pages recited at a steady pace; the person taps
+   * the microphone again to go on. Judgment, to adjust after trying on an iPhone…
+   */
   follow: {
-    maxListenMs: Number.POSITIVE_INFINITY,
-    /** …unless nobody recites for this long. */
+    maxListenMs: 10 * 60 * 1000,
+    /** …or when nobody recites for this long (the reader itself stops sooner, after
+     * `READER_CONFIG.follow.silenceSeconds` without a word). */
     endAfterSilenceMs: 60000,
     endWithoutVoiceMs: 60000,
   },

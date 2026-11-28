@@ -66,7 +66,7 @@ describe('neighbourGardenOf: a friend\'s card in "Jardins voisins" (accueil.png)
 
   it('a friend in good health with no streak: "arrosé il y a 2 j"', () => {
     const card = neighbourGardenOf(
-      friend('Yacine', { lastWateredOn: addDays(TODAY, -2), streakDays: 0, health: 0.95 }),
+      friend('Sarah', { lastWateredOn: addDays(TODAY, -2), streakDays: 0, health: 0.95 }),
       3,
       TODAY,
     );

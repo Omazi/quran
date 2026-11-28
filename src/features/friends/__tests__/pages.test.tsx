@@ -125,8 +125,8 @@ describe.each(SCREEN_CONDITIONS)('Proches tab ($scheme, $language)', ({ language
       offsetInScreen(screen.getByRole('header', { name: t('title') }), 'friends-list'),
     ).toEqual({ top: layout.tabTitle.top, start: layout.tabTitle.inset });
     expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(t('demoNote'));
-    expect(screen.getByText('Yacine')).toBeOnTheScreen();
-    for (const id of [DEMO_USERS.mustapha, DEMO_USERS.sarah, DEMO_USERS.taghread]) {
+    expect(screen.getByText('Taghread')).toBeOnTheScreen();
+    for (const id of [DEMO_USERS.mustapha, DEMO_USERS.sarah]) {
       const card = screen.getByTestId(`friend-card-${id}`);
       expect(card).toHaveProp('accessibilityRole', 'button');
       expect(touchTargetHeight(card)).toBeGreaterThanOrEqual(44);
@@ -227,15 +227,15 @@ describe("a friend's page", () => {
     await render(
       withStore(
         store,
-        <FriendPage userId={DEMO_USERS.taghread} goBack={goBack} confirm={(o) => asked.push(o)} />,
+        <FriendPage userId={DEMO_USERS.mustapha} goBack={goBack} confirm={(o) => asked.push(o)} />,
       ),
     );
-    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquer Taghread' }));
-    expect(asked[0]).toMatchObject({ title: 'Bloquer Taghread ?', isDestructive: true });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquer Mostapha' }));
+    expect(asked[0]).toMatchObject({ title: 'Bloquer Mostapha ?', isDestructive: true });
     asked[0]?.onConfirm();
     await waitFor(() => expect(goBack).toHaveBeenCalled());
     expect(await demo.repository.listBlockedPeople()).toEqual([
-      expect.objectContaining({ userId: DEMO_USERS.taghread }),
+      expect.objectContaining({ userId: DEMO_USERS.mustapha }),
     ]);
   });
 
@@ -334,7 +334,7 @@ describe("a friend's page", () => {
   it('shows only the name of someone who is not a friend', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
-    await render(withStore(store, <FriendPage userId={DEMO_USERS.yacine} goBack={jest.fn()} />));
+    await render(withStore(store, <FriendPage userId={DEMO_USERS.taghread} goBack={jest.fn()} />));
     expect(await screen.findByTestId('friend-not-friend')).toBeOnTheScreen();
     expect(screen.queryByTestId('friend-encourage')).toBeNull();
   });
@@ -353,8 +353,8 @@ describe('the list', () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    const accept = await screen.findByRole('button', { name: 'Accepter Yacine' });
-    const decline = screen.getByRole('button', { name: 'Refuser Yacine' });
+    const accept = await screen.findByRole('button', { name: 'Accepter Taghread' });
+    const decline = screen.getByRole('button', { name: 'Refuser Taghread' });
     expect(accept).toHaveTextContent('Accepter');
     expect(decline).toHaveTextContent('Refuser');
     // Side by side: the nearest view around both lays its children out in a row.
@@ -370,8 +370,8 @@ describe('the list', () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    const accept = await screen.findByRole('button', { name: 'Accepter Yacine' });
-    const decline = screen.getByRole('button', { name: 'Refuser Yacine' });
+    const accept = await screen.findByRole('button', { name: 'Accepter Taghread' });
+    const decline = screen.getByRole('button', { name: 'Refuser Taghread' });
     let around = accept.parent;
     while (around !== null && !around.queryAll(() => true).includes(decline)) {
       around = around.parent;
@@ -385,9 +385,9 @@ describe('the list', () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Refuser Yacine' }));
-    await waitFor(() => expect(screen.queryByTestId(`request-${DEMO_USERS.yacine}`)).toBeNull());
-    expect(screen.queryByTestId(`friend-card-${DEMO_USERS.yacine}`)).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Refuser Taghread' }));
+    await waitFor(() => expect(screen.queryByTestId(`request-${DEMO_USERS.taghread}`)).toBeNull());
+    expect(screen.queryByTestId(`friend-card-${DEMO_USERS.taghread}`)).toBeNull();
   });
 
   it('says it is a demonstration once, on the list, not on the pages it opens', async () => {
@@ -409,9 +409,9 @@ describe('the list', () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Accepter Yacine' }));
-    expect(await screen.findByTestId(`friend-card-${DEMO_USERS.yacine}`)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Accepter Yacine' })).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Accepter Taghread' }));
+    expect(await screen.findByTestId(`friend-card-${DEMO_USERS.taghread}`)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Accepter Taghread' })).toBeNull();
   });
 
   it('keeps every word whole at the largest text size', async () => {
@@ -566,7 +566,7 @@ describe('adding a friend', () => {
   it('refuses a code that does not exist, and opens the friend of a good code', async () => {
     await showLanguage('fr');
     const { store, demo } = await signedInDemoForTest();
-    const invite = await demo.repositoryAs(DEMO_USERS.yacine).createInvite();
+    const invite = await demo.repositoryAs(DEMO_USERS.taghread).createInvite();
     const openFriend = jest.fn();
     await render(withStore(store, addFriendPage({ openFriend })));
     const field = await screen.findByLabelText('Code d’invitation');
@@ -577,7 +577,7 @@ describe('adding a friend', () => {
     const typed = `${invite.code.slice(0, 4)} ${invite.code.slice(4)}`.toLowerCase();
     await fireEvent.changeText(field, typed);
     await fireEvent.press(screen.getByRole('button', { name: 'Ajouter ce proche' }));
-    await waitFor(() => expect(openFriend).toHaveBeenCalledWith(DEMO_USERS.yacine));
+    await waitFor(() => expect(openFriend).toHaveBeenCalledWith(DEMO_USERS.taghread));
   });
 
   it('draws my invitation as a QR code that carries the link of my code', async () => {
@@ -628,14 +628,14 @@ describe('adding a friend', () => {
   it('fills the code field from a link of invitation, and accepts it only on the button', async () => {
     await showLanguage('fr');
     const { store, demo } = await signedInDemoForTest();
-    const invite = await demo.repositoryAs(DEMO_USERS.yacine).createInvite();
+    const invite = await demo.repositoryAs(DEMO_USERS.taghread).createInvite();
     const openFriend = jest.fn();
     await render(withStore(store, addFriendPage({ openFriend, linkedCode: invite.code })));
     const field = await screen.findByLabelText('Code d’invitation');
     expect(field).toHaveDisplayValue(`${invite.code.slice(0, 4)} ${invite.code.slice(4)}`);
     expect(openFriend).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Ajouter ce proche' }));
-    await waitFor(() => expect(openFriend).toHaveBeenCalledWith(DEMO_USERS.yacine));
+    await waitFor(() => expect(openFriend).toHaveBeenCalledWith(DEMO_USERS.taghread));
   });
 
   it('drops a link whose code is not well formed', async () => {
@@ -651,12 +651,12 @@ describe('scanning a QR code', () => {
     setCamera('granted');
     await showLanguage('fr');
     const { store, demo } = await signedInDemoForTest();
-    const invite = await demo.repositoryAs(DEMO_USERS.yacine).createInvite();
+    const invite = await demo.repositoryAs(DEMO_USERS.taghread).createInvite();
     const openFriend = jest.fn();
     await render(withStore(store, <ScanInvitePage openFriend={openFriend} />));
     const preview = await cameraReads(inviteLink(invite.code));
     expect(preview.barcodeScannerSettings).toEqual({ barcodeTypes: ['qr'] });
-    await waitFor(() => expect(openFriend).toHaveBeenCalledWith(DEMO_USERS.yacine));
+    await waitFor(() => expect(openFriend).toHaveBeenCalledWith(DEMO_USERS.taghread));
     expect(cameraQuestionsShown()).toBe(0);
   });
 

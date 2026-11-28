@@ -1,0 +1,51 @@
+import { act, render, renderHook } from '@testing-library/react-native';
+
+import { tabBarColorSchemeOf, useStatusBarStyle, useStatusBarStyleOf } from '../status-bar-style';
+
+function Wish({ style }: { style: 'light' | 'dark' | null }) {
+  useStatusBarStyle('reader', style);
+  return null;
+}
+
+describe('the status bar a screen asks for (audit of 27 November 2026, I3)', () => {
+  it('is the style of its place while the screen is there, the automatic one after', async () => {
+    const { result } = await renderHook(() => useStatusBarStyleOf('reader'));
+    expect(result.current).toBe('auto');
+    const shown = await render(<Wish style="light" />);
+    expect(result.current).toBe('light');
+    await shown.rerender(<Wish style="dark" />);
+    expect(result.current).toBe('dark');
+    await act(() => shown.unmount());
+    expect(result.current).toBe('auto');
+  });
+
+  it('asks nothing with no style (a screen out of focus)', async () => {
+    const { result } = await renderHook(() => useStatusBarStyleOf('reader'));
+    await render(<Wish style={null} />);
+    expect(result.current).toBe('auto');
+  });
+
+  it('is kept apart for each place', async () => {
+    const { result } = await renderHook(() => useStatusBarStyleOf('tabs'));
+    await render(<Wish style="light" />);
+    expect(result.current).toBe('auto');
+  });
+});
+
+describe('the tab bar over the home sky', () => {
+  it('is dark under light status bar text, light under dark text, the phone’s otherwise', () => {
+    expect(tabBarColorSchemeOf('light')).toBe('dark');
+    expect(tabBarColorSchemeOf('dark')).toBe('light');
+    expect(tabBarColorSchemeOf('auto')).toBe('inherit');
+  });
+});
+
+describe('the app configuration', () => {
+  it('keeps the status bar to the view controllers, which the screens’ option needs', () => {
+    // react-native-screens asserts it, and apps built with the iOS 27 SDK have no other way.
+    const appConfig = jest.requireActual<{
+      expo: { ios: { infoPlist: Record<string, unknown> } };
+    }>('../../../app.json');
+    expect(appConfig.expo.ios.infoPlist.UIViewControllerBasedStatusBarAppearance).toBe(true);
+  });
+});

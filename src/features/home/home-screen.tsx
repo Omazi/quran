@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { LocalDate } from '@/domain/shared/local-date';
@@ -18,6 +18,7 @@ import {
 import type { Arrival } from './arrival';
 import { ArrivalSheet } from './arrival-sheet';
 import { DeadGarden } from './dead-garden';
+import { playFeedback } from './feedback-events';
 import { GardenStage } from './garden-stage';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeLayout, HomeModel, HomeReadyModel } from './home-model';
@@ -81,8 +82,34 @@ export function HomeScreen(props: HomeScreenProps) {
 
 type BodyProps = HomeScreenProps & { datePreview: HomeHeaderProps['datePreview'] };
 
+/**
+ * The actions, with the sound of a screen that opens out of its button (the reader, the listening,
+ * a friend's garden; audit of 27 November 2026, M2: `open` was played nowhere).
+ */
+function useOpeningActions(actions: HomeActions): HomeActions {
+  return useMemo(
+    () => ({
+      ...actions,
+      readAndWater: () => {
+        playFeedback('open');
+        actions.readAndWater();
+      },
+      recognize: () => {
+        playFeedback('open');
+        actions.recognize();
+      },
+      openFriend: (userId: string) => {
+        playFeedback('open');
+        actions.openFriend(userId);
+      },
+    }),
+    [actions],
+  );
+}
+
 function HomeScreenBody(props: BodyProps) {
-  const { model, actions } = props;
+  const { model } = props;
+  const actions = useOpeningActions(props.actions);
   if (model.status !== 'ready') return <UnavailableHome {...props} />;
   if (model.layout === 'growing' || model.layout === 'thirsty') {
     return (
@@ -120,7 +147,7 @@ function HomeScreenBody(props: BodyProps) {
           }
         />
       ) : (
-        <DeadHome {...props} model={model} />
+        <DeadHome {...props} model={model} actions={actions} />
       )}
     </HomeFrame>
   );

@@ -405,7 +405,9 @@ comparer l'empreinte SHA-256 des fichiers avec `SHA256SUMS`.
    l'usage, la copie et la diffusion gratuits, et interdit la vente et la modification. Aucun
    texte de licence n'a été trouvé pour le fichier de données, et la page officielle n'a pas
    pu être relue. L'intégration dans une appli n'est pas traitée explicitement : la décision
-   D19 l'assume, dans une appli gratuite, avec la mention du Complexe.
+   D19 l'assume, dans une appli gratuite, avec la mention du Complexe. Note pour le
+   propriétaire, avec ses choix et un modèle de demande d'accord écrit :
+   [licence-complexe-roi-fahd.md](licence-complexe-roi-fahd.md).
 2. **Copie prise sur un miroir.** Texte et police viennent d'un dépôt GitHub tiers. Leur
    identité avec les fichiers du Complexe n'a pas pu être contrôlée à la source. À faire
    avant publication : télécharger sur le site du Complexe et comparer les empreintes.

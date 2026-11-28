@@ -7,6 +7,7 @@ import { computeGoalPlan } from '@/domain/goal-plan';
 import type { MushafPage } from '@/domain/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { OnboardingScreen } from '../onboarding-screen';
@@ -91,6 +92,17 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.getByRole('header', { name: 'Lis, et l’eau coule.' })).toBeOnTheScreen();
     expect(screen.getByRole('image', { name: 'Jardin au hizb 8' })).toBeOnTheScreen();
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  // Audit of 27 November 2026, I3: the StatusBar component had no effect on iOS.
+  it('asks for light status bar text over the dusk of the voice pages', async () => {
+    await open({ page: 11 });
+    expect(currentStatusBarStyle('onboarding')).toBe('light');
+  });
+
+  it('leaves the status bar to the phone over the warm sky (dusk everywhere in Dark Mode)', async () => {
+    await open({ page: 0 });
+    expect(currentStatusBarStyle('onboarding')).toBe('auto');
   });
 
   it('describes each feature page in words for screen readers', async () => {

@@ -36,8 +36,6 @@ jest.mock('expo-keep-awake', () => ({
   activateKeepAwakeAsync: jest.fn(() => Promise.resolve()),
   deactivateKeepAwake: jest.fn(() => Promise.resolve()),
 }));
-// The system status bar batches its updates on timers that the fake ones of these tests hold.
-jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-haptics', () => ({
   ...jest.requireActual('expo-haptics'),
   impactAsync: jest.fn(() => Promise.resolve()),

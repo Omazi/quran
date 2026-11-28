@@ -351,6 +351,100 @@ describe('stopping', () => {
   });
 });
 
+/** A promise the test settles by hand. */
+function deferred<T = void>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+// Audit of 27 November 2026, I2: the screen closed while the model was loading, `stop()` did
+// nothing, then `start()` went on and opened the microphone with no screen listening.
+describe('stopping before the microphone is open', () => {
+  it('during the model load: the microphone never opens', async () => {
+    const capture = fakeCapture();
+    const opened = jest.spyOn(capture, 'start');
+    const loading = deferred();
+    const transcriber: Transcriber = {
+      prepare: () => loading.promise,
+      transcribe: async () => '',
+    };
+    const engine = createWhisperSpeechEngine({ capture, transcriber });
+    const { ends } = record(engine);
+    const starting = engine.start();
+    await settle();
+    await engine.stop();
+    loading.resolve();
+    await expect(starting).resolves.toBeUndefined();
+    await settle();
+    expect(opened).not.toHaveBeenCalled();
+    expect(capture.isOpen()).toBe(false);
+    expect(ends).toEqual([]);
+  });
+
+  it('during the permission check: the microphone never opens', async () => {
+    const capture = fakeCapture();
+    const opened = jest.spyOn(capture, 'start');
+    const asking = deferred<MicrophonePermission>();
+    capture.getPermission = () => asking.promise;
+    const engine = createWhisperSpeechEngine({ capture, transcriber: fakeTranscriber() });
+    const starting = engine.start();
+    await engine.stop();
+    asking.resolve('granted');
+    await starting;
+    await settle();
+    expect(opened).not.toHaveBeenCalled();
+    expect(capture.isOpen()).toBe(false);
+  });
+
+  it('while the microphone is opening: it is closed again at once', async () => {
+    const capture = fakeCapture();
+    const realStart = capture.start;
+    const opening = deferred();
+    capture.start = async (listeners) => {
+      await opening.promise;
+      await realStart(listeners);
+    };
+    const engine = createWhisperSpeechEngine({ capture, transcriber: fakeTranscriber() });
+    const { heard, ends } = record(engine);
+    const starting = engine.start();
+    await settle();
+    await engine.stop();
+    opening.resolve();
+    await starting;
+    await settle();
+    expect(capture.isOpen()).toBe(false);
+    await capture.feed('voice', 3000);
+    expect(heard).toEqual([]);
+    expect(ends).toEqual([]);
+  });
+
+  it('does not stand in the way of the next listening', async () => {
+    const capture = fakeCapture();
+    const loading = deferred();
+    let loads = 0;
+    const transcriber = fakeTranscriber();
+    transcriber.prepare = () => {
+      loads += 1;
+      return loads === 1 ? loading.promise : Promise.resolve();
+    };
+    const engine = createWhisperSpeechEngine({ capture, transcriber });
+    const { heard } = record(engine);
+    const first = engine.start();
+    await settle();
+    await engine.stop();
+    loading.resolve();
+    await first;
+    await engine.start();
+    expect(capture.isOpen()).toBe(true);
+    await capture.feed('voice', 1800);
+    await capture.feed('silence', 1000);
+    expect(heard).toEqual(SURAH_112.slice(0, 5));
+  });
+});
+
 /** A clock moved by hand: the engine's limits on time, without waiting for them. */
 function manualTimers() {
   let now = 0;
@@ -477,6 +571,30 @@ describe('nothing hangs without saying what broke', () => {
     await settle();
     await settle();
     expect(ends).toEqual(['finished']);
+  });
+
+  // Audit of 27 November 2026, I2: in the reader the microphone had no limit while someone spoke.
+  it('ends a recitation followed for too long, even while the voice goes on', async () => {
+    expect(SPEECH_ENGINE_CONFIG.follow.maxListenMs).toBe(10 * 60 * 1000);
+    const timers = manualTimers();
+    const capture = fakeCapture();
+    const engine = createWhisperSpeechEngine({
+      capture,
+      transcriber: fakeTranscriber(),
+      timers,
+      mode: 'follow',
+    });
+    const { ends } = record(engine);
+    await engine.start();
+    await capture.feed('voice', 300);
+    timers.advance(SPEECH_ENGINE_CONFIG.follow.maxListenMs - 1000);
+    await settle();
+    expect(ends).toEqual([]);
+    timers.advance(1000 + SPEECH_ENGINE_CONFIG.clockSlackMs);
+    await settle();
+    await settle();
+    expect(ends).toEqual(['finished']);
+    expect(capture.isOpen()).toBe(false);
   });
 
   it('fails with transcription-failed when a reading does not answer', async () => {
