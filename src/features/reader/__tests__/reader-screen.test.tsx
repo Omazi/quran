@@ -18,6 +18,7 @@ import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { deviceLocalDate } from '@/features/home';
 import { AppStoreProvider, READER_TEXT_SIZE_RANGE, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { appColors, backdropGradients, palette, readerShapes } from '@/ui/tokens';
 import {
   changeReducedMotion,
@@ -55,15 +56,6 @@ jest.mock('expo-haptics', () => ({
 }));
 
 jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
-
-// The system status bar batches its updates on timers that fake ones would hold: a stand-in that
-// shows the style asked.
-jest.mock('expo-status-bar', () => {
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return {
-    StatusBar: ({ style }: { style: string }) => <View testID={`status-bar-${style}`} />,
-  };
-});
 
 const WIDTH = 390;
 /** The height of the scroll on screen, in points. */
@@ -947,7 +939,8 @@ describe('the paper by day, the night page at night (owner, 27 November 2026)', 
     await openAt(10);
     expect(pageColor()).toBe(backdropGradients.readerPage.light[1]?.[1]);
     expect(ink()).toBe(appColors.ink.light);
-    expect(screen.getByTestId('status-bar-dark')).toBeTruthy();
+    // The stack's own option, the only one iOS follows (audit of 27 November 2026, I3).
+    expect(currentStatusBarStyle('reader')).toBe('dark');
   });
 
   it('is the warm night page in the evening, even with the phone light', async () => {
@@ -956,7 +949,7 @@ describe('the paper by day, the night page at night (owner, 27 November 2026)', 
     expect(pageColor()).toBe(backdropGradients.readerPage.dark[1]?.[1]);
     expect(ink()).toBe(appColors.ink.dark);
     // Light status bar text on the night page.
-    expect(screen.getByTestId('status-bar-light')).toBeTruthy();
+    expect(currentStatusBarStyle('reader')).toBe('light');
   });
 
   it('is the night page whenever the phone is dark', async () => {

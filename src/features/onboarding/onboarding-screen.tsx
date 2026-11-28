@@ -1,11 +1,16 @@
-import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import type { MushafPage } from '@/domain/quran';
-import { SwipePager, useReducedMotion, useSafeInsets, type PagerDrive } from '@/ui';
+import {
+  SwipePager,
+  useReducedMotion,
+  useSafeInsets,
+  useStatusBarStyle,
+  type PagerDrive,
+} from '@/ui';
 
 import { STORY_MOTION } from './config';
 import { GoalPage, RemindersPage } from './pages/settings-pages';
@@ -68,6 +73,10 @@ export function OnboardingScreen({
     () => (size === null ? null : stageLayout({ ...size, top: insets.top, bottom: insets.bottom })),
     [size, insets.top, insets.bottom],
   );
+  // Light status bar text over the dusk of the voice and listening pages, the phone's elsewhere (in
+  // Dark Mode every sky takes its dusk values). Through the stack's own option: the StatusBar
+  // component had no effect on iOS (audit of 27 November 2026, I3).
+  useStatusBarStyle('onboarding', (pages[pageIndex]?.sky.dusk ?? 0) > 0.5 ? 'light' : null);
   const shown = pages[pageIndex];
   if (shown === undefined) {
     throw new RangeError(`There is no page ${pageIndex} in a flow of ${pages.length} pages.`);
@@ -84,8 +93,6 @@ export function OnboardingScreen({
   };
   return (
     <View style={styles.screen} onLayout={onLayout} testID="onboarding">
-      {/* Light status bar over the dusk of the voice and listening pages. */}
-      <StatusBar style={shown.sky.dusk > 0.5 ? 'light' : 'auto'} />
       {layout === null ? null : (
         <SwipePager
           pageCount={pages.length}

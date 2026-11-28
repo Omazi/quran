@@ -25,6 +25,14 @@ export {
   type SkyGradientProps,
 } from './components/sky-gradient';
 export { useSafeInsets } from './safe-insets';
+export {
+  tabBarColorSchemeOf,
+  useStatusBarStyle,
+  useStatusBarStyleOf,
+  type StatusBarStyle,
+  type StatusBarSurface,
+  type TabBarColorScheme,
+} from './status-bar-style';
 export { listeningOpacity, listeningShape, useUpcomingInk } from './listening-tokens';
 export { getWritingDirection, type WritingDirection } from './direction';
 export { appFonts, simpleScriptFont } from './fonts';

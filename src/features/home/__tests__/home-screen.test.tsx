@@ -42,6 +42,7 @@ import {
 import { HomeScreen, type HomeScreenProps } from '../home-screen';
 import type { NeighbourGardens } from '../neighbours';
 import { chromeOf } from '../use-sky-chrome';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
 
 afterEach(resetDeviceConditions);
 
@@ -513,5 +514,36 @@ describe('the home locale files', () => {
         expect(t(key, { count, hizb: 25 })).not.toContain(key);
       }
     }
+  });
+});
+
+// Audit of 27 November 2026, I3: the time and the battery stayed dark over the night sky with the
+// phone in light mode, and the tab bar stayed light (the StatusBar component has no effect on iOS).
+describe('the status bar and the tab bar over the home sky', () => {
+  it('asks for light text over the night sky, the phone in light mode', async () => {
+    await showLanguage('fr');
+    await render(
+      <HomeScreen {...propsOf(MODELS.thriving, { chrome: chromeOf(skyStateAt(22.5), 'light') })} />,
+    );
+    expect(currentStatusBarStyle('tabs')).toBe('light');
+  });
+
+  it('asks for dark text over the day sky', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS.thriving)} />);
+    expect(currentStatusBarStyle('tabs')).toBe('dark');
+  });
+
+  it('asks nothing once another tab is in front', async () => {
+    await showLanguage('fr');
+    await render(
+      <HomeScreen
+        {...propsOf(MODELS.thriving, {
+          chrome: chromeOf(skyStateAt(22.5), 'light'),
+          isFocused: false,
+        })}
+      />,
+    );
+    expect(currentStatusBarStyle('tabs')).toBe('auto');
   });
 });

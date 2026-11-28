@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -21,6 +20,7 @@ import {
   layout,
   spacing,
   useReducedMotion,
+  useStatusBarStyle,
 } from '@/ui';
 
 import { HOME_MOTION } from './config';
@@ -81,6 +81,9 @@ export function LivingHome({
   const chrome = givenChrome ?? skyChrome;
   const { sky, appearance } = chrome;
   const isMotionReduced = useReducedMotion();
+  // The time and the battery follow the sky, not the phone (audit of 27 November 2026, I3); the
+  // tab bar follows them. Only while the garden is in front: another tab has its own.
+  useStatusBarStyle('tabs', isFocused ? (appearance === 'dark' ? 'light' : 'dark') : null);
   const visibleElements = model.garden.visibleElements;
   const life = useMemo(
     () => gardenLifeOf(visibleElements, { isLowPower: false, isMotionReduced }),
@@ -133,7 +136,6 @@ export function LivingHome({
         />
       </View>
       <AppearanceScope appearance={appearance}>
-        {isFocused ? <StatusBar style={appearance === 'dark' ? 'light' : 'dark'} /> : null}
         <ScrollEdgeVeil appearance={appearance} opacity={chrome.headerVeil} style={styles.veil} />
         <SafeAreaView
           edges={['top', 'bottom', 'left', 'right']}

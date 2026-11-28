@@ -32,7 +32,7 @@ import {
 } from '@/features/screen-check';
 import { SyncProvider, useAppSync, type AppSyncDependencies } from '@/features/sync';
 import { AppStoreProvider } from '@/store';
-import { appFonts, pushedPageOptions, useColorValues } from '@/ui';
+import { appFonts, pushedPageOptions, useColorValues, useStatusBarStyleOf } from '@/ui';
 
 // The app has been closing by itself on some phones with no log to read: before anything else
 // loads, the diagnostics start (the record of a fatal error, the trail, the error screen's
@@ -146,11 +146,17 @@ function RootStack() {
   // 101). Its colours are plain values of the appearance: a dynamic colour given to the bar was
   // resolved as light, so the dark appearance had a cream bar over a dark page.
   const pushedPage = pushedPageOptions(colors);
+  // The status bar of the screens that draw their own sky or paper. On iOS only the screen's own
+  // option counts (react-native-screens decides for the root view controller): the StatusBar
+  // component had no effect (audit of 27 November 2026, I3, `src/ui/status-bar-style.ts`).
+  const tabsBar = useStatusBarStyleOf('tabs');
+  const readerBar = useStatusBarStyleOf('reader');
+  const onboardingBar = useStatusBarStyleOf('onboarding');
   return (
     <DiagnosticBoundary>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(tabs)" options={{ statusBarStyle: tabsBar }} />
         <Stack.Screen name="+not-found" />
         {/* Opened from the last row of the profile, with the system bar, its title and its back
             button, (deviation 52). */}
@@ -173,13 +179,18 @@ function RootStack() {
             headerTransparent: true,
             headerTintColor: colors.actionTint,
             headerBackButtonDisplayMode: 'minimal',
+            statusBarStyle: readerBar,
           }}
         />
         {/* Its header, with the system's back button, is only shown when the introduction is
             opened again from the settings (see onboarding/index.tsx). */}
         <Stack.Screen
           name="onboarding/index"
-          options={{ title: t('replayTitle'), headerTintColor: colors.actionTint }}
+          options={{
+            title: t('replayTitle'),
+            headerTintColor: colors.actionTint,
+            statusBarStyle: onboardingBar,
+          }}
         />
       </Stack>
     </DiagnosticBoundary>
