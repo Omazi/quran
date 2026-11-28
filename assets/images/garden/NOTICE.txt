@@ -45,3 +45,13 @@ layers level-1/rise/new-hNN-f0.webp (tools/garden-pictures/rise-layers.py: what 
 the stage before it) are cut from the pictures above and carry the same provenance and licences.
 
 CC0 asks for no credit; this notice is kept for provenance, not because it is required.
+
+Gardens to come, in the mist (mist/level-2.webp to level-7.webp)
+----------------------------------------------------------------
+Added on 28 November 2026 for "Mes jardins" (award review v3, approved by the owner). Each is a
+still render of a complete level garden (2 to 7), cut out of the renders of
+/home/claude/gen/garden-beauty/v2 for the v3 mockup, then washed out once here so the app needs
+no image filter: saturation 12 % (20 % for the night garden), contrast 55 % (60 %), brightness
+102 % (50 %), opacity 50 %, a 0.8 px blur. Same models and licences as above (Quaternius and
+Kenney, CC0 1.0); no Higgsfield object. Provisional: the cut-outs were made by hand for the
+mockup; they are to be rendered again cleanly with the tool of docs/specs/garden-pictures.md.

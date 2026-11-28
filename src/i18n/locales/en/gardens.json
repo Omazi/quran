@@ -39,7 +39,7 @@
   },
   "path": {
     "title": "My gardens",
-    "subtitle": "Every khatma grows a new garden.",
+    "subtitle": "Seven gardens, from dawn to night. Each khatma opens one.",
     "completed": "Khatma {{khatm}} · {{date}}",
     "current_one": "In progress · {{count}} hizb of 60",
     "current_other": "In progress · {{count}} hizb of 60",
@@ -85,5 +85,22 @@
   },
   "friend": {
     "title": "Their badges"
+  },
+  "card": {
+    "level": "Garden {{level}}",
+    "after": "After your {{ordinal}} khatma",
+    "hizb_one": "{{count}} hizb of 60",
+    "hizb_other": "{{count}} hizb of 60",
+    "completed": "Khatma {{khatm}}, {{date}}",
+    "label": "{{level}}, {{name}}, {{detail}}",
+    "mistLabel": "Garden {{level}}, still in the mist. It opens after your {{ordinal}} khatma."
+  },
+  "ordinal": {
+    "1": "first",
+    "2": "second",
+    "3": "third",
+    "4": "fourth",
+    "5": "fifth",
+    "6": "sixth"
   }
 }

@@ -39,7 +39,7 @@
   },
   "path": {
     "title": "Mes jardins",
-    "subtitle": "Chaque khatma fait pousser un nouveau jardin.",
+    "subtitle": "Sept jardins, de l’aube à la nuit. Chaque khatma en ouvre un.",
     "completed": "Khatma {{khatm}} · {{date}}",
     "current_one": "En cours · {{count}} hizb sur 60",
     "current_other": "En cours · {{count}} hizb sur 60",
@@ -85,5 +85,22 @@
   },
   "friend": {
     "title": "Ses badges"
+  },
+  "card": {
+    "level": "Jardin {{level}}",
+    "after": "Après ta {{ordinal}} khatma",
+    "hizb_one": "{{count}} hizb sur 60",
+    "hizb_other": "{{count}} hizb sur 60",
+    "completed": "Khatma {{khatm}}, le {{date}}",
+    "label": "{{level}}, {{name}}, {{detail}}",
+    "mistLabel": "Jardin {{level}}, encore dans la brume. Il s’ouvre après ta {{ordinal}} khatma."
+  },
+  "ordinal": {
+    "1": "première",
+    "2": "deuxième",
+    "3": "troisième",
+    "4": "quatrième",
+    "5": "cinquième",
+    "6": "sixième"
   }
 }

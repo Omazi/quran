@@ -130,6 +130,9 @@ export const palette = {
   actionWater: { light: '#1F7A86', dark: '#1F7A86' },
   actionWaterTop: { light: '#2A818C', dark: '#2A818C' },
   actionWaterDeep: { light: '#1B6D79', dark: '#1B6D79' },
+  /** The rim of a garden's card in "Mes jardins" (v3: white at 22 %, 60 % for the one in progress). */
+  skyCardRim: { light: 'rgba(255, 255, 255, 0.22)', dark: 'rgba(255, 255, 255, 0.22)' },
+  skyCardRimCurrent: { light: 'rgba(255, 255, 255, 0.6)', dark: 'rgba(255, 255, 255, 0.6)' },
   /** The light on the lip of that water (the mockup's white at 32 %). */
   actionWaterLip: { light: 'rgba(255, 255, 255, 0.32)', dark: 'rgba(255, 255, 255, 0.32)' },
   /** Green words and symbols: "Tout voir", the leaf, the filled dots, a link button. */
@@ -733,6 +736,8 @@ export type IconColorRole = Exclude<
   | 'actionWaterTop'
   | 'actionWaterDeep'
   | 'actionWaterLip'
+  | 'skyCardRim'
+  | 'skyCardRimCurrent'
 >;
 
 /**
@@ -982,6 +987,8 @@ export const radius = {
   glassPanel: 30,
   /** The home garden's dock, v3 (`.hm-panel { border-radius: 32px }`): one row and one button row. */
   homeDock: 32,
+  /** A garden's card in "Mes jardins", v3 (`.gw-c`: 28 points). */
+  gardenCard: 28,
   /** The one glass panel of the account flow (docs/design/compte `.panel`: 38 points). */
   accountPanel: 38,
   /** Half of any height: a capsule, a circle. */
@@ -1035,6 +1042,27 @@ export const pieceSizes = {
   waterShineEdge: 4,
   /** The round rosette of "Reconnaître" on the home panel (v3, `.reco-round`: 52, mark 28). */
   markInRound: 28,
+  /**
+   * A garden's card in "Mes jardins", v3 (`.gw-c`): 176 high; its words 20 from the edge, 18
+   * from the top, at most 190 wide beside the picture; the picture of an earned or misty garden
+   * 190 wide, 10 from the edge, 4 below; the garden in progress 300 wide, 40 past the edge, 70
+   * below; the progress bar 104 by 6, 20 from the edges.
+   */
+  gardenCard: {
+    height: 176,
+    inset: 20,
+    top: 18,
+    wordsWidth: 190,
+    picture: 190,
+    pictureEnd: 10,
+    pictureBelow: -4,
+    current: 300,
+    currentEnd: -40,
+    currentBelow: -70,
+    bar: 104,
+    barHeight: 6,
+    gap: 12,
+  },
   /** A drawn mark in place of a symbol in a button: the rosette of "Reconnaître" (3C: 24). */
   markInButton: 24,
   /**

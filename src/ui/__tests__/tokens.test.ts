@@ -521,6 +521,7 @@ describe('spacing, shapes and targets', () => {
       xl: 24,
       glassPanel: 30,
       homeDock: 32,
+      gardenCard: 28,
       accountPanel: 38,
       full: 999,
     });

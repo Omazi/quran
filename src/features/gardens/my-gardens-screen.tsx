@@ -1,39 +1,34 @@
+import { Image } from 'expo-image';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import type { GardenState } from '@/domain/garden';
 import { levelPath, type LevelStep, type Progression } from '@/domain/levels';
 import { HIZB_COUNT } from '@/domain/quran';
-import { previewGardenState } from '@/features/garden';
+import { GARDEN_PICTURE_ASPECT_RATIO, previewGardenState } from '@/features/garden';
 import {
   ActionButton,
   AppText,
-  getWritingDirection,
-  Icon,
+  colorValuesFor,
   layout,
+  pieceSizes,
+  radius,
   spacing,
   useColors,
-  useColorValues,
   useSafeInsets,
-  type IconSymbol,
 } from '@/ui';
 
 import { formatBadgeDate } from './format';
-import { GardenSilhouette, GardenThumb } from './garden-thumb';
+import { CARD_GRADIENT, cardSkyOf } from './garden-cards';
+import { GardenThumb } from './garden-thumb';
 import { SHARE_SYMBOL, useBadgeShare, type BadgeShare } from './share';
 
-const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
-const LOCK: IconSymbol = { ios: 'lock.fill', android: 'lock' };
+/** The words of a card at 78 % (its number) and 86 % (its line), its bar's track at 16 %. */
+const CARD_INK = { quiet: 0.78, soft: 0.86, track: 0.16 } as const;
 
 const COMPLETE_GARDEN = previewGardenState({ hizbCompleted: HIZB_COUNT });
 const BARE_EARTH = previewGardenState({ hizbCompleted: 0 });
-
-/** Height of the dotted path between two steps, in points. */
-const CONNECTOR_HEIGHT = 44;
-/** Size of the gold check on a completed garden. */
-const SEAL = 36;
 
 export interface MyGardensScreenProps {
   progression: Progression | null;
@@ -44,11 +39,10 @@ export interface MyGardensScreenProps {
 }
 
 /**
- * "Mes jardins" (path.png): the levels of this version as a path, one garden after the other on
- * alternate sides. A completed level shows its garden whole, with a gold check and the khatma and
- * day that completed it; the current one its garden as it grows; the levels to come a blank plot
- * and a lock, nothing of their name or look (D46: a surprise). One scroll view; each step is one
- * element for VoiceOver.
+ * "Mes jardins", v3 (award review, approved by the owner on 28 November 2026): the seven gardens
+ * from the dawn to the night, one card each under the sky of its hour (`GardenCard`). The names
+ * of the gardens to come stay secret (D46); their shape shows in the mist. One scroll view; each
+ * card is one element for VoiceOver.
  */
 export function MyGardensScreen({ progression, garden, displayName = null }: MyGardensScreenProps) {
   const { t } = useTranslation('gardens');
@@ -75,20 +69,17 @@ export function MyGardensScreen({ progression, garden, displayName = null }: MyG
           {t('path.subtitle')}
         </AppText>
       </View>
-      {steps.map((step, index) => (
-        <View key={step.level}>
-          {index === 0 ? null : (
-            <Connector fromStart={index % 2 === 1} isWalked={step.status !== 'locked'} />
-          )}
-          <PathStep
+      <View style={styles.cards}>
+        {steps.map((step) => (
+          <GardenCard
+            key={step.level}
             step={step}
-            pictureAtStart={index % 2 === 0}
             progression={progression}
             garden={garden}
             sharing={sharing}
           />
-        </View>
-      ))}
+        ))}
+      </View>
       {progression !== null && progression.level === progression.maxLevel ? (
         <AppText variant="footnote" color="muted" style={styles.note} testID="my-gardens-last">
           {t('path.lastLevel')}
@@ -101,157 +92,189 @@ export function MyGardensScreen({ progression, garden, displayName = null }: MyG
   );
 }
 
-function PathStep({
+/** The gardens to come, washed out once into the mist (assets/images/garden/NOTICE.txt). */
+const MIST_PICTURES: Readonly<Record<number, number>> = {
+  2: require('../../../assets/images/garden/mist/level-2.webp'),
+  3: require('../../../assets/images/garden/mist/level-3.webp'),
+  4: require('../../../assets/images/garden/mist/level-4.webp'),
+  5: require('../../../assets/images/garden/mist/level-5.webp'),
+  6: require('../../../assets/images/garden/mist/level-6.webp'),
+  7: require('../../../assets/images/garden/mist/level-7.webp'),
+};
+
+/**
+ * One garden of the seven, v3 (award review, approved on 28 November 2026): a card under the sky
+ * of its own hour, from the dawn (garden 1) to the night (garden 7). An earned garden shows itself
+ * whole; the garden in progress shows itself as it grows, with its bar; a garden to come is a
+ * shape in the mist with how to reach it ("Après ta deuxième khatma"), its name still secret,
+ * never a padlock (ux-writing › empty states: say what will appear and how). The words never lie
+ * on the picture: they keep to their column, and a veil lies under them only where the sky of
+ * the hour needs it (accessibility.md › Vision). Each card is one element for VoiceOver.
+ */
+function GardenCard({
   step,
-  pictureAtStart,
   progression,
   garden,
   sharing,
 }: {
   step: LevelStep;
-  pictureAtStart: boolean;
   progression: Progression | null;
   garden: GardenState | null;
   sharing: BadgeShare;
 }) {
   const { t, i18n } = useTranslation('gardens');
   const colors = useColors();
-  const values = useColorValues();
-  const level = t('level.value', { level: step.level });
-  const isLocked = step.styleId === null;
-  const name = step.styleId === null ? t('path.locked') : t(`styles.${step.styleId}`);
+  const sky = cardSkyOf(step.level, {
+    dark: colorValuesFor('light').heading,
+    light: colorValuesFor('dark').heading,
+  });
+  const level = t('card.level', { level: step.level });
+  const isMist = step.styleId === null;
+  const ordinal = t(`ordinal.${step.level - 1}`);
+  const name = step.styleId === null ? level : t(`styles.${step.styleId}`);
   let detail: string;
   if (step.status === 'completed' && step.khatm !== null && step.completedOn !== null) {
-    detail = t('path.completed', {
+    detail = t('card.completed', {
       khatm: step.khatm,
       date: formatBadgeDate(step.completedOn, i18n.language),
     });
   } else if (step.status === 'current' && progression !== null) {
     detail = progression.hasStarted
-      ? t('path.current', { count: progression.hizbCompleted })
+      ? t('card.hizb', { count: progression.hizbCompleted })
       : t('path.currentNotStarted');
   } else {
-    detail = '';
+    detail = t('card.after', { ordinal });
   }
-  const label = isLocked
-    ? t('path.lockedLabel', { level: step.level })
-    : [level, name, step.status === 'completed' ? t('path.doneLabel') : null, detail]
-        .filter((part): part is string => part !== null && part !== '')
-        .join(', ');
+  const label = isMist
+    ? t('card.mistLabel', { level: step.level, ordinal })
+    : t('card.label', {
+        level,
+        name,
+        detail: step.status === 'completed' ? `${t('path.doneLabel')}, ${detail}` : detail,
+      });
   const currentState =
     progression !== null && (progression.hasStarted || progression.currentKhatm === 1) && garden
       ? garden
       : BARE_EARTH;
-
   const earned =
     step.status === 'completed' && step.khatm !== null
       ? progression?.completed.find((khatma) => khatma.khatm === step.khatm)
       : undefined;
-  const direction = pictureAtStart ? styles.pictureFirst : styles.pictureLast;
-
+  const isCurrent = step.status === 'current';
+  const progress =
+    isCurrent && progression !== null ? progression.hizbCompleted / HIZB_COUNT : null;
+  const ink = { color: sky.ink };
+  const { gardenCard } = pieceSizes;
   return (
-    <View testID={`my-gardens-level-${step.level}`}>
-      <View accessible accessibilityLabel={label} style={[styles.step, direction]}>
-        <View style={styles.picture}>
-          {step.status === 'current' ? (
-            <View style={[styles.halo, { backgroundColor: colors.actionTonal }]} />
-          ) : null}
-          {step.styleId === null ? (
-            <View style={styles.locked}>
-              <GardenSilhouette />
-              <View style={styles.lock}>
-                <Icon symbol={LOCK} textStyle="title3" tint={values.muted} />
-              </View>
-            </View>
-          ) : (
-            <GardenThumb
-              styleId={step.styleId}
-              state={step.status === 'completed' ? COMPLETE_GARDEN : currentState}
-            />
-          )}
-          {step.status === 'completed' ? (
-            <View style={[styles.seal, { backgroundColor: colors.gold }]}>
-              <Icon symbol={CHECK} textStyle="subheadEmphasized" tint={values.onAction} />
-            </View>
-          ) : null}
-        </View>
-        <View style={styles.words}>
-          <AppText variant="subheadEmphasized" color={isLocked ? 'muted' : 'actionTint'}>
-            {level}
-          </AppText>
-          <AppText variant="title3" color={isLocked ? 'muted' : 'heading'}>
-            {name}
-          </AppText>
-          {detail === '' ? null : (
-            <AppText variant="subhead" color="muted">
-              {detail}
-            </AppText>
-          )}
-        </View>
-      </View>
-      {earned === undefined ? null : (
-        // Beside the step, not inside it: the step is one element for VoiceOver, a button in it
-        // would be swallowed. Under the words, the side the picture is not on.
-        <View style={[styles.step, direction]}>
-          <View style={styles.picture} />
-          <View style={styles.words}>
-            <ActionButton
-              variant="tonal"
-              symbol={SHARE_SYMBOL}
-              label={t('share.button')}
-              accessibilityLabel={t('share.buttonLabel', { khatm: earned.khatm })}
-              onPress={() =>
-                sharing.share({
-                  khatm: earned.khatm,
-                  styleId: earned.styleId,
-                  completedOn: earned.completedOn,
-                  days: earned.daysTaken,
-                })
-              }
-              disabled={sharing.isBusy}
-              fullWidth={false}
-              testID={`my-gardens-share-${earned.khatm}`}
+    <View testID={`my-gardens-level-${step.level}`} style={styles.cardRow}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        style={[
+          styles.card,
+          {
+            backgroundColor: sky.low,
+            backgroundImage: `linear-gradient(180deg, ${sky.top} 0%, ${sky.mid} ${CARD_GRADIENT.midStop * 100}%, ${sky.low} 100%)`,
+            borderColor: isCurrent ? colors.skyCardRimCurrent : colors.skyCardRim,
+          },
+        ]}
+      >
+        {step.styleId === null ? (
+          <View style={styles.picture} pointerEvents="none">
+            {MIST_PICTURES[step.level] === undefined ? null : (
+              <Image
+                source={MIST_PICTURES[step.level]}
+                style={styles.pictureFill}
+                contentFit="contain"
+                accessible={false}
+              />
+            )}
+            {/* The mist the garden waits in: the foot of its sky, rising over it. */}
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  backgroundImage: `linear-gradient(180deg, transparent 38%, ${sky.low}C7 100%)`,
+                },
+              ]}
             />
           </View>
+        ) : (
+          <GardenThumb
+            styleId={step.styleId}
+            state={step.status === 'completed' ? COMPLETE_GARDEN : currentState}
+            style={isCurrent ? styles.currentPicture : styles.picture}
+          />
+        )}
+        {sky.veilOpacity === 0 ? null : (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundImage: `linear-gradient(180deg, ${withAlpha(sky.veil, sky.veilOpacity)} 0%, ${withAlpha(sky.veil, sky.veilOpacity)} ${CARD_GRADIENT.midStop * 100}%, ${withAlpha(sky.veil, 0)} 100%)`,
+              },
+            ]}
+          />
+        )}
+        <View style={[styles.words, { maxWidth: gardenCard.wordsWidth }]}>
+          {isMist ? null : (
+            <AppText variant="footnoteEmphasized" style={[ink, styles.quiet]}>
+              {level}
+            </AppText>
+          )}
+          <AppText variant="title2" style={ink}>
+            {name}
+          </AppText>
+          <AppText variant="subhead" style={[ink, styles.soft]}>
+            {detail}
+          </AppText>
         </View>
+        {progress === null ? null : (
+          <View style={styles.bar} pointerEvents="none">
+            <View
+              style={[StyleSheet.absoluteFill, styles.barTrack, { backgroundColor: sky.ink }]}
+            />
+            <View
+              style={[
+                styles.barFill,
+                { width: `${Math.round(progress * 100)}%`, backgroundColor: sky.ink },
+              ]}
+            />
+          </View>
+        )}
+      </View>
+      {earned === undefined ? null : (
+        // Beside the card, not inside it: the card is one element for VoiceOver.
+        <ActionButton
+          variant="tonal"
+          symbol={SHARE_SYMBOL}
+          label={t('share.button')}
+          accessibilityLabel={t('share.buttonLabel', { khatm: earned.khatm })}
+          onPress={() =>
+            sharing.share({
+              khatm: earned.khatm,
+              styleId: earned.styleId,
+              completedOn: earned.completedOn,
+              days: earned.daysTaken,
+            })
+          }
+          disabled={sharing.isBusy}
+          fullWidth={false}
+          testID={`my-gardens-share-${earned.khatm}`}
+        />
       )}
     </View>
   );
 }
 
-/**
- * The dotted path from one step to the next, from the side of one picture to the side of the
- * other: green where the person has walked, quiet where the way is still to come. Drawn for left to
- * right and mirrored in Arabic, where the pictures change sides too.
- */
-function Connector({ fromStart, isWalked }: { fromStart: boolean; isWalked: boolean }) {
-  const values = useColorValues();
-  const drawnLeftToRight = getWritingDirection() === 'rtl' ? !fromStart : fromStart;
-  return (
-    <View
-      style={[styles.connector, drawnLeftToRight ? null : styles.mirrored]}
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Svg
-        width="100%"
-        height={CONNECTOR_HEIGHT}
-        viewBox={`0 0 100 ${CONNECTOR_HEIGHT}`}
-        preserveAspectRatio="none"
-      >
-        <Path
-          d={`M 30 0 C 30 ${CONNECTOR_HEIGHT / 2}, 70 ${CONNECTOR_HEIGHT / 2}, 70 ${CONNECTOR_HEIGHT}`}
-          fill="none"
-          stroke={isWalked ? values.actionTint : values.dotEmpty}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeDasharray="0.1 6"
-          vectorEffect="non-scaling-stroke"
-        />
-      </Svg>
-    </View>
-  );
+/** A colour with an opacity, for a gradient stop. */
+function withAlpha(hex: string, alpha: number): string {
+  const byte = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
+  return `${hex}${byte.toString(16).padStart(2, '0')}`;
 }
+
+const { gardenCard } = pieceSizes;
 
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
@@ -261,45 +284,47 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
     rowGap: spacing.xs,
   },
-  step: {
-    alignItems: 'center',
-    columnGap: spacing.md,
-    paddingHorizontal: layout.screenMargin,
+  cards: { paddingHorizontal: layout.screenMargin, rowGap: gardenCard.gap },
+  cardRow: { rowGap: spacing.sm, alignItems: 'flex-start' },
+  card: {
+    alignSelf: 'stretch',
+    height: gardenCard.height,
+    borderRadius: radius.gardenCard,
+    borderWidth: layout.outlineWidth,
+    overflow: 'hidden',
   },
-  pictureFirst: { flexDirection: 'row' },
-  pictureLast: { flexDirection: 'row-reverse' },
-  picture: { width: '52%', justifyContent: 'center' },
-  halo: {
+  picture: {
     position: 'absolute',
-    top: '-6%',
-    bottom: '-6%',
-    start: '4%',
-    end: '4%',
-    borderRadius: 999,
-    opacity: 0.7,
+    end: gardenCard.pictureEnd,
+    bottom: gardenCard.pictureBelow,
+    width: gardenCard.picture,
+    aspectRatio: GARDEN_PICTURE_ASPECT_RATIO,
   },
-  locked: { opacity: 0.6 },
-  lock: {
+  pictureFill: { width: '100%', height: '100%' },
+  currentPicture: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    start: 0,
-    end: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+    end: gardenCard.currentEnd,
+    bottom: gardenCard.currentBelow,
+    width: gardenCard.current,
   },
-  seal: {
+  words: {
     position: 'absolute',
-    top: 0,
-    end: spacing.sm,
-    width: SEAL,
-    height: SEAL,
-    borderRadius: SEAL / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    start: gardenCard.inset,
+    top: gardenCard.top,
+    rowGap: spacing.xs / 2,
   },
-  words: { flex: 1, rowGap: spacing.xs },
-  connector: { height: CONNECTOR_HEIGHT },
-  mirrored: { transform: [{ scaleX: -1 }] },
+  quiet: { opacity: CARD_INK.quiet },
+  soft: { opacity: CARD_INK.soft },
+  bar: {
+    position: 'absolute',
+    start: gardenCard.inset,
+    bottom: gardenCard.inset,
+    width: gardenCard.bar,
+    height: gardenCard.barHeight,
+    borderRadius: radius.full,
+    overflow: 'hidden',
+  },
+  barTrack: { opacity: CARD_INK.track },
+  barFill: { height: '100%', borderRadius: radius.full },
   note: { paddingHorizontal: layout.screenMargin + spacing.xs, paddingTop: spacing.lg },
 });
