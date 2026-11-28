@@ -657,6 +657,8 @@ describeBench('voice benchmark', () => {
       try {
         for (const clip of clips) {
           if (done.has(clip.id)) continue;
+          // VOICE_BENCH_CLIPS limits the free readings too (a slow model on chosen clips).
+          if (onlyClips !== null && !onlyClips.has(clip.id)) continue;
           const path = `${streamDir}/${clip.condition}/${clip.stream.id}.wav`;
           if (!audioOf.has(path)) {
             audioOf.clear();

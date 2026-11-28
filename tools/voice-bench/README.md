@@ -78,6 +78,21 @@ les mêmes relectures (`VOICE_BENCH_EXPLORE`, liste JSON de variantes). Sur une 
 `VOICE_BENCH_DECODING='{"threads":1}'` donne les mêmes lectures (vérifié sur 8 extraits), bien
 plus vite que deux fils qui s'attendent.
 
+**Les mêmes mots à plusieurs endroits (D54)** : `held-score` compte aussi, à part, les extraits
+sans réponse pour lesquels le contrôle liste des endroits (« + listed by the audio » : le bon
+parmi eux ; « listed wrong » : le bon absent ; « listed wrong if left out » : le bon passage ôté
+des candidats), et « right or listed » (juste, ou le bon parmi les endroits que l'écran liste,
+par les mots ou par le son). Quand `held` n'a relu que les extraits laissés sans réponse par les
+mots (`VOICE_BENCH_CLIPS`, liste faite par `clips-offline-...`), `held-score` compte quand même
+tous les extraits lus librement ; seule la colonne « held check » ne vaut alors que pour ceux-là.
+
+**Une écoute qui continue (D54)** : avec des extraits plus longs du même enregistrement
+(`VOICE_BENCH_PLAN='clean:6,10,15,20;noise10:10,15,20;phone8k:10,15,20'`), la phase
+`session-score` suit chaque extrait de 6 et 10 s (`VOICE_BENCH_SESSION_FROM`) comme si la
+personne récitait encore : la première réponse donnée (les mots, puis le contrôle ; la deuxième
+chance seulement à la dernière longueur), jusqu'à 10, 15 ou 20 s. Il lui faut `offline-score`,
+`held` et `held2` des extraits longs.
+
 Les temps du repli de température (D45) : `python3 -I tools/voice-bench/retime.py <données>
 <travail> <travail>/offline-before.jsonl`.
 
