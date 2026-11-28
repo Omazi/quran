@@ -214,6 +214,49 @@ Licence:  MIT. "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
 File:     node_modules/expo-sharing/LICENSE
 
 
+expo-secure-store 58.0.3 (dependency; version chosen for SDK 58, owner's approval of 27 November 2026)
+-----------------
+Use:      keeps the account of the phone (its id and refresh token) in the iOS Keychain or the
+          Android Keystore (src/data/auth/secure-session-storage.ts, docs/SECURITY.md). Its config
+          plugin is not used: its Android backup rules would leave the progress out of backups.
+          No dependency of its own.
+Licence:  MIT. "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+File:     node_modules/expo-secure-store/LICENSE
+
+
+expo-apple-authentication 58.0.3 (dependency; version chosen for SDK 58, owner's approval of 27 November 2026)
+-------------------------
+Use:      "Continuer avec Apple" (Sign in with Apple, Apple's AuthenticationServices framework).
+          Its config plugin adds the Sign in with Apple entitlement (app.json, ios.usesAppleSignIn).
+          No dependency of its own. Called by the account flow (src/data/auth/identity-providers.ts)
+          since 28 November 2026.
+Licence:  MIT. "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+File:     node_modules/expo-apple-authentication/LICENSE
+
+
+@react-native-google-signin/google-signin 17.0.0 (dependency; owner's approval of 27 November 2026)
+-----------------------------------------
+Use:      "Continuer avec Google" (native Google Sign-In). No npm dependency of its own. Its config
+          plugin is added by app.config.js only when the build gives a Google iOS client ID.
+          Called by the account flow (src/data/auth/identity-providers.ts) since 28 November 2026.
+          The "G" drawn in the button (src/ui/components/google-mark.tsx) is Google's mark, used
+          as Google's sign-in branding guidelines ask for a "Continue with Google" button; it is
+          a trademark, not a licensed work, and is used for nothing else.
+Licence:  MIT. "Copyright (c) 2015 Apptailor"
+File:     node_modules/@react-native-google-signin/google-signin/LICENSE
+It brings native SDKs of Google, fetched at build time (not in node_modules):
+  - iOS: the GoogleSignIn pod 10.1.0 (RNGoogleSignin.podspec) and what it depends on. Licence
+    Apache-2.0 for GoogleSignIn and, as far as known, for its dependencies (AppAuth, GTMAppAuth,
+    GTMSessionFetcher and the like): NOT read here (no CocoaPods on this machine). To check in
+    the Pods folder of a Mac build before the App Store; Apache-2.0 asks for its text and the
+    NOTICE files in the app's notices.
+  - Android: com.google.android.gms:play-services-auth 21.4.0 (android/build.gradle). This one is
+    NOT an open-source licence: Google Play services come under the Android Software Development
+    Kit License Agreement (free, redistributable inside an app, but proprietary). Raised to the
+    owner: the rule of the project names MIT, BSD and Apache-2.0 only. iOS is the only platform
+    built today.
+
+
 The garden model itself (Quaternius and Kenney, CC0) has its own notice:
 assets/models/garden/NOTICE.txt. It also covers the gardens of levels 2 to 7, downloaded by the
 app (same packs, same licence; each downloaded pack carries a copy of that notice).

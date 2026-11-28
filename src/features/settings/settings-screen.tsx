@@ -21,6 +21,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 
+import { AccountSection } from '@/features/account';
 import { DiagnosticsSection } from '@/features/diagnostics';
 import { SyncStatusSection } from '@/features/sync';
 
@@ -57,6 +58,8 @@ export function SettingsScreen({ model, actions, onOpenLicences }: SettingsScree
     <Screen background="canvas" hasScrollingList testID="settings">
       <GroupedList appearance="garden" testID="settings-list">
         <DataResetNoticeSection model={model} actions={actions} />
+        {/* The account: how the person is signed in, the pseudo, signing out (docs/design/compte). */}
+        <AccountSection />
         <SettingsSections model={model} actions={actions} />
         {/* The backup of the progress, on the phone and in the account (docs/specs/sync.md). */}
         <SyncStatusSection />

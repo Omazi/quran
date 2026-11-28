@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { parseEmail, signInProvidersFor, type Session, type SignInProvider } from '@/domain/social';
+import { openAccountFlow } from '@/features/account';
 
 import { refusalOf, type ShownRefusal } from './refusal';
 import { useSocialStore, useSocialVersion, type SocialStore } from './social-store';
@@ -152,6 +153,9 @@ export function useSignIn(): { model: SignInModel; actions: SignInActions } {
   const typedEmail = email.trim();
   const isComingSoon = !store.providersReady;
   const comingSoon = () => setRefusal('coming-soon');
+  // A real client signs in through the account flow (docs/design/compte), over this tab; the
+  // demonstration keeps its invented session, where nothing leaves the phone.
+  const usesAccountFlow = !auth.isDemonstration && !isComingSoon;
   const actions: SignInActions = {
     continueWithoutAccount: () => {
       const open = openerOf(store);
@@ -161,11 +165,25 @@ export function useSignIn(): { model: SignInModel; actions: SignInActions } {
         if (!store.fallBackToDemo()) setRefusal('unknown');
       });
     },
-    signInWithApple: () => (isComingSoon ? comingSoon() : run(() => auth.signInWithApple())),
-    signInWithGoogle: () => (isComingSoon ? comingSoon() : run(() => auth.signInWithGoogle())),
+    signInWithApple: () =>
+      isComingSoon
+        ? comingSoon()
+        : usesAccountFlow
+          ? openAccountFlow({ kind: 'provider', method: 'apple' })
+          : run(() => auth.signInWithApple()),
+    signInWithGoogle: () =>
+      isComingSoon
+        ? comingSoon()
+        : usesAccountFlow
+          ? openAccountFlow({ kind: 'provider', method: 'google' })
+          : run(() => auth.signInWithGoogle()),
     openEmail: () => {
       if (isComingSoon) {
         comingSoon();
+        return;
+      }
+      if (usesAccountFlow) {
+        openAccountFlow({ kind: 'email', mode: 'up' });
         return;
       }
       setRefusal(null);

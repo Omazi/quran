@@ -31,6 +31,11 @@ export const GENDER_MIGRATION =
   process.env.GENDER_MIGRATION ??
   join(here, '..', 'migrations', '20261126120000_profile_gender.sql');
 
+// The pseudo of a profile (check_pseudo, suggest_pseudos, save_my_profile).
+export const PSEUDO_MIGRATION =
+  process.env.PSEUDO_MIGRATION ??
+  join(here, '..', 'migrations', '20261128120000_profile_pseudo.sql');
+
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const U = {
   omar: id(1), // the owner of the rows

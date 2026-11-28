@@ -21,11 +21,6 @@ import { useResumePage } from '@/features/reader';
  * is followed by the invitation to create an account, where the `accountInvitation` flag allows it
  * (docs/specs/account-invitation.md).
  */
-/** The e-mail way of the sign-in is in the Proches tab: the invitation hands over to it. */
-function openFriendsSignIn() {
-  router.push('/friends');
-}
-
 /** The listening, opened under the rosette the home screen has grown (no system animation). */
 function openListeningAfterPassage() {
   router.push({ pathname: '/listening', params: { via: PASSAGE_VIA } });
@@ -81,7 +76,6 @@ export default function HomeRoute() {
       <AccountInvitation
         requested={welcome === '1'}
         gardenShown={model.status === 'ready' && isFocused}
-        onOpenEmail={openFriendsSignIn}
       />
     </>
   );

@@ -41,11 +41,18 @@ export function createSupabaseSocial({
   fetch: request,
 }: SupabaseSocialOptions): SupabaseSocial {
   const rest = createSupabaseRest({ config, getAccessToken: auth.getAccessToken, fetch: request });
-  const sessionOf = (userId: string): Session => ({
+  const sessionOf = (userId: string, provider: Session['provider'] = 'anonymous'): Session => ({
     userId,
-    provider: 'anonymous',
+    provider,
     isDemonstration: false,
   });
+  /** How the phone's account was made, once a person signed in (docs/design/compte). */
+  const providerOf = (session: { isAnonymous: boolean; provider: string }): Session['provider'] =>
+    session.isAnonymous
+      ? 'anonymous'
+      : session.provider === 'apple' || session.provider === 'google'
+        ? session.provider
+        : 'email';
   const repository = createSupabaseRepository({
     rest,
     myId: async () => (await auth.ensure()).userId,
@@ -56,7 +63,7 @@ export function createSupabaseSocial({
     isDemonstration: false,
     getSession: async () => {
       const current = await auth.current();
-      return current === null ? null : sessionOf(current.userId);
+      return current === null ? null : sessionOf(current.userId, providerOf(current));
     },
     signInWithApple: notYet,
     signInWithGoogle: notYet,

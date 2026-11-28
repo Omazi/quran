@@ -1,6 +1,7 @@
 import type { SupabaseConfig, SyncSession } from '@/data/sync';
 
 import type { SessionStorage } from './session-storage';
+import { parseTokenAnswer, type TokenAnswer } from './supabase-auth-api';
 
 /**
  * The anonymous account of this phone (owner's decision, 27 November 2026: no sign-in screen
@@ -27,6 +28,15 @@ export interface AnonymousSession {
   readonly accessToken: string;
   /** When the access token expires, in milliseconds since 1970. */
   readonly expiresAt: number;
+  /**
+   * True for the account the phone made by itself; false once a person signed in or up (the
+   * account flow, docs/design/compte): the same session then carries the real account.
+   */
+  readonly isAnonymous: boolean;
+  /** How the account was first made: `anonymous`, `email`, `apple`, `google`. */
+  readonly provider: string;
+  /** The address of the account, or null. */
+  readonly email: string | null;
 }
 
 /**
@@ -59,6 +69,20 @@ export interface AnonymousAuth {
   forget(): Promise<void>;
   /** What the sync needs: the account is created on its first sync. */
   syncSession(): SyncSession;
+  /**
+   * Replaces the session of the phone by one answered by the server (a sign-in, a sign-up, an
+   * identity linked, the link of an e-mail). Everyone who reads the account (the Proches tab, the
+   * sync) uses it from now on: it is the "real session given to the sync".
+   */
+  adopt(answer: TokenAnswer): Promise<AnonymousSession>;
+  /**
+   * Refreshes the access token now, even if it is still valid: after an address is linked the
+   * server says the account is no longer anonymous, but only a new token carries it. Null when
+   * there is no account or it is gone.
+   */
+  refreshNow(): Promise<AnonymousSession | null>;
+  /** Called after every change of account (adopted, forgotten). Returns how to stop. */
+  subscribe(listener: () => void): () => void;
 }
 
 export interface AnonymousAuthOptions {
@@ -71,7 +95,9 @@ export interface AnonymousAuthOptions {
   readonly timeoutMs?: number;
 }
 
-const STORED_VERSION = 1;
+/** Version 2 keeps whether the account is anonymous; version 1 only ever kept anonymous ones. */
+const STORED_VERSION = 2;
+const ANONYMOUS_ONLY_VERSION = 1;
 /** The access token is refreshed this long before it expires. */
 const REFRESH_MARGIN_MS = 60_000;
 const FIRST_RETRY_DELAY_MS = 60_000;
@@ -95,6 +121,9 @@ interface StoredSession {
   readonly version: typeof STORED_VERSION;
   readonly userId: string;
   readonly refreshToken: string;
+  readonly isAnonymous: boolean;
+  readonly provider: string;
+  readonly email: string | null;
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -109,26 +138,51 @@ function parseStored(text: string | null): StoredSession | null {
   } catch {
     return null;
   }
-  if (!isRecord(value) || value.version !== STORED_VERSION) return null;
+  if (!isRecord(value)) return null;
   const { userId, refreshToken } = value;
   if (typeof userId !== 'string' || !UUID_PATTERN.test(userId)) return null;
   if (typeof refreshToken !== 'string' || !TOKEN_PATTERN.test(refreshToken)) return null;
-  return { version: STORED_VERSION, userId, refreshToken };
+  if (value.version === ANONYMOUS_ONLY_VERSION) {
+    return { version: STORED_VERSION, userId, refreshToken, ...ANONYMOUS_KIND };
+  }
+  if (value.version !== STORED_VERSION || typeof value.isAnonymous !== 'boolean') return null;
+  return {
+    version: STORED_VERSION,
+    userId,
+    refreshToken,
+    isAnonymous: value.isAnonymous,
+    provider: typeof value.provider === 'string' ? value.provider : 'email',
+    email: typeof value.email === 'string' ? value.email : null,
+  };
 }
+
+const ANONYMOUS_KIND = { isAnonymous: true, provider: 'anonymous', email: null } as const;
 
 /** A session answered by Supabase Auth, or null when the answer is not one. */
 function parseAnswer(
   value: unknown,
   now: number,
 ): { session: AnonymousSession; refreshToken: string } | null {
-  if (!isRecord(value) || !isRecord(value.user)) return null;
-  const { access_token: accessToken, refresh_token: refreshToken, expires_in: expiresIn } = value;
-  const userId = value.user.id;
-  if (typeof userId !== 'string' || !UUID_PATTERN.test(userId)) return null;
-  if (typeof accessToken !== 'string' || !TOKEN_PATTERN.test(accessToken)) return null;
-  if (typeof refreshToken !== 'string' || !TOKEN_PATTERN.test(refreshToken)) return null;
-  if (typeof expiresIn !== 'number' || !(expiresIn > 0)) return null;
-  return { session: { userId, accessToken, expiresAt: now + expiresIn * 1000 }, refreshToken };
+  const answer = parseTokenAnswer(value);
+  return answer === null ? null : sessionOfAnswer(answer, now);
+}
+
+function sessionOfAnswer(
+  answer: TokenAnswer,
+  now: number,
+): { session: AnonymousSession; refreshToken: string } {
+  const { user } = answer;
+  return {
+    session: {
+      userId: user.id,
+      accessToken: answer.accessToken,
+      expiresAt: now + answer.expiresIn * 1000,
+      isAnonymous: user.isAnonymous,
+      provider: user.provider,
+      email: user.email,
+    },
+    refreshToken: answer.refreshToken,
+  };
 }
 
 export function createAnonymousAuth({
@@ -139,6 +193,8 @@ export function createAnonymousAuth({
   timeoutMs = 15_000,
 }: AnonymousAuthOptions): AnonymousAuth {
   let session: AnonymousSession | null = null;
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach((listener) => listener());
   let failedCreations = 0;
   let nextCreationAt = 0;
   // Every operation runs after the previous one: two screens asking at once make one account.
@@ -195,8 +251,15 @@ export function createAnonymousAuth({
     return parseStored(text);
   }
 
-  async function keep(userId: string, refreshToken: string): Promise<void> {
-    const stored: StoredSession = { version: STORED_VERSION, userId, refreshToken };
+  async function keep(next: AnonymousSession, refreshToken: string): Promise<void> {
+    const stored: StoredSession = {
+      version: STORED_VERSION,
+      userId: next.userId,
+      refreshToken,
+      isAnonymous: next.isAnonymous,
+      provider: next.provider,
+      email: next.email,
+    };
     try {
       await storage.write(JSON.stringify(stored));
     } catch {
@@ -214,7 +277,7 @@ export function createAnonymousAuth({
       if (answer === null || answer.session.userId !== stored.userId) {
         throw new AnonymousAuthError('unavailable', 'refresh: unexpected answer');
       }
-      await keep(answer.session.userId, answer.refreshToken);
+      await keep(answer.session, answer.refreshToken);
       return answer.session;
     }
     const code =
@@ -255,7 +318,7 @@ export function createAnonymousAuth({
       }
       const answer = parseAnswer(payload, now());
       if (answer === null) throw new AnonymousAuthError('unavailable', 'signup: unexpected answer');
-      await keep(answer.session.userId, answer.refreshToken);
+      await keep(answer.session, answer.refreshToken);
       failedCreations = 0;
       nextCreationAt = 0;
       session = answer.session;
@@ -280,12 +343,39 @@ export function createAnonymousAuth({
           // Best effort: the token dies on the server too. The phone forgets it either way.
           await call('logout', {}, last.accessToken).catch(() => undefined);
         }
-        await storage.clear();
+        try {
+          await storage.clear();
+        } finally {
+          notify();
+        }
       }),
     syncSession: () => ({
       getAccount: async () => (await auth.ensure()).userId,
       getAccessToken: () => auth.getAccessToken(),
     }),
+    adopt: (answer) =>
+      serial(async () => {
+        const next = sessionOfAnswer(answer, now());
+        await keep(next.session, next.refreshToken);
+        session = next.session;
+        failedCreations = 0;
+        nextCreationAt = 0;
+        notify();
+        return next.session;
+      }),
+    refreshNow: () =>
+      serial(async () => {
+        const stored = await readStored();
+        session = stored === null ? null : await refresh(stored);
+        notify();
+        return session;
+      }),
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
   };
   return auth;
 }

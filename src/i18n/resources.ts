@@ -1,3 +1,4 @@
+import arAccount from './locales/ar/account.json';
 import arCommon from './locales/ar/common.json';
 import arFriends from './locales/ar/friends.json';
 import arGarden from './locales/ar/garden.json';
@@ -11,6 +12,7 @@ import arProfile from './locales/ar/profile.json';
 import arReader from './locales/ar/reader.json';
 import arSettings from './locales/ar/settings.json';
 import arSync from './locales/ar/sync.json';
+import enAccount from './locales/en/account.json';
 import enCommon from './locales/en/common.json';
 import enFriends from './locales/en/friends.json';
 import enGarden from './locales/en/garden.json';
@@ -24,6 +26,7 @@ import enProfile from './locales/en/profile.json';
 import enReader from './locales/en/reader.json';
 import enSettings from './locales/en/settings.json';
 import enSync from './locales/en/sync.json';
+import frAccount from './locales/fr/account.json';
 import frCommon from './locales/fr/common.json';
 import frFriends from './locales/fr/friends.json';
 import frGarden from './locales/fr/garden.json';
@@ -61,6 +64,7 @@ export const NAMESPACES = [
   'notifications',
   'sync',
   'memorize',
+  'account',
 ] as const;
 
 export const resources = {
@@ -78,6 +82,7 @@ export const resources = {
     friends: frFriends,
     sync: frSync,
     memorize: frMemorize,
+    account: frAccount,
   },
   en: {
     common: enCommon,
@@ -93,6 +98,7 @@ export const resources = {
     friends: enFriends,
     sync: enSync,
     memorize: enMemorize,
+    account: enAccount,
   },
   ar: {
     common: arCommon,
@@ -108,5 +114,6 @@ export const resources = {
     friends: arFriends,
     sync: arSync,
     memorize: arMemorize,
+    account: arAccount,
   },
 } as const;

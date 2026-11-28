@@ -44,3 +44,6 @@ export {
   readAccountInvitationFlag,
   type AccountInvitationProps,
 } from './account-invitation';
+
+// The sky of the hour, for what floats over the garden from elsewhere (the account flow).
+export { useSkyChrome, type SkyChrome } from './use-sky-chrome';

@@ -6,6 +6,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { createDeviceProgressBackup, deviceStorage } from '@/data/storage';
+import { AccountFlowHost } from '@/features/account';
 import { LaunchOverlay, useLaunch } from '@/features/launch';
 import { createSyncClock } from '@/data/sync';
 import {
@@ -18,7 +19,7 @@ import {
 import { useFeedbackSetup } from '@/features/feedback';
 import { appSyncSession } from '@/features/friends';
 import { CELEBRATION_PATH, useKhatmaCelebration } from '@/features/gardens';
-import { passageScreenOptions } from '@/features/home';
+import { passageScreenOptions, useSkyChrome } from '@/features/home';
 import { useForegroundTimeRecording } from '@/features/profile';
 import { useNotificationTaps, useReminderSync } from '@/features/reminders';
 import {
@@ -111,6 +112,9 @@ export default function RootLayout() {
               {ScreenCheckVoiceProof === null ? null : <ScreenCheckVoiceProof />}
               {/* "L'app s'est fermée la dernière fois", once, when the app saw why. */}
               {launch.isShown ? null : <ClosureSheet />}
+              {/* The account flow over the garden (docs/design/compte), and the links of its
+                  e-mails; never over the launch animation. */}
+              <AccountFlow isEnabled={!launch.isShown} />
             </DiagnosticsProvider>
           </SyncProvider>
         </AppStoreProvider>
@@ -125,6 +129,14 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
 });
+
+/** The account flow, in the glass of the sky of the hour (night glass at night). */
+function AccountFlow({ isEnabled }: { isEnabled: boolean }) {
+  const chrome = useSkyChrome();
+  return (
+    <AccountFlowHost appearance={chrome.appearance} veil={chrome.panelVeil} isEnabled={isEnabled} />
+  );
+}
 
 function RootStack() {
   // The time spent in the app and in the reader, for the statistics (D37).

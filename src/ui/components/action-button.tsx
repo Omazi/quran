@@ -1,5 +1,5 @@
 import type { ComponentRef, ReactNode, RefObject } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
@@ -28,6 +28,9 @@ export type ActionButtonView = ComponentRef<typeof View>;
  * white capsule with a green symbol, on the cream of a field inside a card ("Partager" beside
  * "Mon code", maquettes 2026-11-26, "friends"). `glass`: the quiet action on the glass over the
  * home garden ("Reconnaître", maquette-wow `.btn.glassy`): more glass, a bright rim, green words.
+ * `google`: "Continuer avec Google" as Google's branding draws it, white by day and its dark theme
+ * at night. `field`: the quiet button on the account panel (docs/design/compte `.btn.tonal`), the
+ * fill of its fields with green words. `quiet`: grey words, for the way out ("Plus tard").
  */
 export type ActionButtonVariant =
   | 'filled'
@@ -38,7 +41,10 @@ export type ActionButtonVariant =
   | 'destructive'
   | 'onAction'
   | 'surface'
-  | 'glass';
+  | 'glass'
+  | 'google'
+  | 'field'
+  | 'quiet';
 
 export interface ActionButtonProps {
   /** Says what the button does, starting with a verb. Omit only for a button with a symbol. */
@@ -73,6 +79,18 @@ export interface ActionButtonProps {
    * label says what was done. Other disabled buttons are dimmed.
    */
   isDone?: boolean;
+  /**
+   * Waiting for an answer: the system's activity indicator before the label, which says what is
+   * happening ("Connexion…"; buttons.md › Mobile: an activity indicator inside the button, with
+   * a different label). The button cannot be pressed meanwhile, and keeps its strength.
+   */
+  isLoading?: boolean;
+  /**
+   * How a disabled capsule looks: `dimmed` (default), or `off`, the grey capsule of the account
+   * mockup (`.btn.primary.off`): the ink's light fill and grey words, so that a green button
+   * means "ready" and nothing else.
+   */
+  disabledLook?: 'dimmed' | 'off';
   testID?: string;
 }
 
@@ -91,7 +109,14 @@ const LOOK: Readonly<
   onAction: { background: 'actionCapsule', foreground: 'onActionCapsule' },
   surface: { background: 'surface', foreground: 'actionTint' },
   glass: { background: 'glassTonal', foreground: 'actionTint', border: 'glassEdge' },
+  google: { background: 'googleButton', foreground: 'onGoogleButton', border: 'googleOutline' },
+  field: { background: 'glassField', foreground: 'actionTint', border: 'glassFieldEdge' },
+  quiet: { foreground: 'muted' },
 };
+
+type Look = { background?: PaletteRole; foreground: TextColorRole; border?: PaletteRole };
+
+const OFF_LOOK: Look = { background: 'meterOff', foreground: 'muted' };
 
 /**
  * The capsule button of the validated mockups ("Lire et arroser", "Voir dans mon jardin",
@@ -115,6 +140,8 @@ export function ActionButton({
   isCompact = false,
   disabled = false,
   isDone = false,
+  isLoading = false,
+  disabledLook = 'dimmed',
   measureRef,
   testID,
 }: ActionButtonProps) {
@@ -124,8 +151,10 @@ export function ActionButton({
     );
   }
   const colors = useColors();
-  const look = LOOK[variant];
+  const isOff = disabled && disabledLook === 'off' && LOOK[variant].background !== undefined;
+  const look: Look = isOff ? OFF_LOOK : LOOK[variant];
   const isWords = look.background === undefined;
+  const isInert = disabled || isDone || isLoading;
   return (
     <View
       ref={measureRef}
@@ -136,8 +165,8 @@ export function ActionButton({
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint}
-        accessibilityState={{ disabled: disabled || isDone }}
-        disabled={disabled || isDone}
+        accessibilityState={{ disabled: disabled || isDone, busy: isLoading }}
+        disabled={isInert}
         onPress={onPress}
         testID={testID}
         style={({ pressed }) => [
@@ -153,17 +182,18 @@ export function ActionButton({
             ? null
             : { borderColor: colors[look.border], borderWidth: layout.outlineWidth },
           pressed && styles.pressed,
-          disabled && styles.disabled,
+          disabled && !isOff && styles.disabled,
         ]}
       >
-        {symbol === undefined ? null : (
+        {isLoading ? <ActivityIndicator color={colors[look.foreground]} /> : null}
+        {symbol === undefined || isLoading ? null : (
           <Icon
             symbol={symbol}
             textStyle={isCompact ? 'subheadEmphasized' : 'headline'}
             color={look.foreground}
           />
         )}
-        {leading === undefined ? null : (
+        {leading === undefined || isLoading ? null : (
           <View
             accessible={false}
             accessibilityElementsHidden

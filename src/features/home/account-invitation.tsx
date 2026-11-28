@@ -1,10 +1,9 @@
 import Constants from 'expo-constants';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { openAccountFlow } from '@/features/account';
 import { useSession } from '@/features/friends';
 import type { KeyValueStorage } from '@/store';
-
-import { AccountInvitationSheet } from './account-invitation-sheet';
 
 /** Remembered as soon as the invitation is shown: it is offered once. */
 export const ACCOUNT_INVITATION_SEEN_KEY = 'account-invitation-seen';
@@ -112,15 +111,20 @@ export interface AccountInvitationProps {
   readonly requested: boolean;
   /** The garden is on the screen. */
   readonly gardenShown: boolean;
-  /** Opens the e-mail way of the sign-in (the sign-in of the friends tab). */
-  readonly onOpenEmail: () => void;
+  /**
+   * Opens the account flow on its choice (docs/design/compte, state 01). Defaults to the app's
+   * (`openAccountFlow`); tests give their own.
+   */
+  readonly onOpen?: () => void;
   /** Where "seen" is kept; defaults to the device's. */
   readonly storage?: KeyValueStorage | null;
   readonly delayMs?: number;
 }
 
 /**
- * The invitation to create an account, over the new garden (docs/specs/account-invitation.md).
+ * The invitation to create an account, over the new garden (docs/specs/account-invitation.md):
+ * since the account flow exists (docs/design/compte), it opens the flow on its choice, "Ton
+ * jardin est prêt.", the same words and buttons the sheet had, with the e-mail now inside.
  * Nothing at all happens while the flag is off: not even a look at the session.
  */
 export function AccountInvitation({
@@ -130,10 +134,12 @@ export function AccountInvitation({
   return enabled ? <EnabledAccountInvitation {...props} /> : null;
 }
 
+const openChoice = () => openAccountFlow({ kind: 'choice' });
+
 function EnabledAccountInvitation({
   requested,
   gardenShown,
-  onOpenEmail,
+  onOpen = openChoice,
   storage,
   delayMs,
 }: Omit<AccountInvitationProps, 'enabled'>) {
@@ -149,6 +155,12 @@ function EnabledAccountInvitation({
     storage: deviceStorage,
     delayMs,
   });
-  if (!isOpen) return null;
-  return <AccountInvitationSheet onDismiss={dismiss} onOpenEmail={onOpenEmail} />;
+  // The choice is the first state of the account flow, over this garden: it opens once, and the
+  // flow keeps it from then on ("Plus tard" closes it for good, as the sheet did).
+  useEffect(() => {
+    if (!isOpen) return;
+    onOpen();
+    dismiss();
+  }, [isOpen, onOpen, dismiss]);
+  return null;
 }

@@ -1,0 +1,148 @@
+{
+  "back": "Back",
+  "close": "Close",
+  "choice": {
+    "title": "Your garden is ready.",
+    "lead": "Create an account to find it on all your devices.",
+    "apple": "Continue with Apple",
+    "google": "Continue with Google",
+    "email": "Continue with Email",
+    "have": "Already have an account?",
+    "signIn": "Sign In",
+    "later": "Not Now",
+    "loading": "Signing in…"
+  },
+  "segments": {
+    "label": "Create an account or sign in",
+    "up": "Sign Up",
+    "in": "Sign In"
+  },
+  "up": {
+    "title": "Create your account",
+    "lead": "With your email and a password.",
+    "cta": "Create Account",
+    "loading": "Creating account…"
+  },
+  "in": {
+    "title": "Welcome back.",
+    "lead": "Sign in to find your garden and your friends.",
+    "cta": "Sign In",
+    "loading": "Signing in…",
+    "forgot": "Forgot password?"
+  },
+  "fields": {
+    "email": "Email address",
+    "emailPlaceholder": "name@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "8 characters or more",
+    "passwordHint": "At least 8 characters, with a number or a symbol.",
+    "newPassword": "New password",
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "meter": {
+    "label": "Password strength",
+    "weak": "Too weak",
+    "fair": "Fair",
+    "strong": "Strong"
+  },
+  "errors": {
+    "wrongCredentials": "The email or password doesn’t match.",
+    "emailUsed": "This address already has an account.",
+    "emailUsedAction": "Sign in with this address",
+    "weakPassword": "Too short: at least 8 characters, with a number or a symbol.",
+    "samePassword": "That’s your current password. Choose another one.",
+    "emailInvalid": "This address doesn’t look complete. Check it.",
+    "offlineTitle": "No Internet Connection",
+    "offlineText": "What you typed is kept. Try again when you’re back online.",
+    "retry": "Try Again",
+    "rateLimited": "Too many tries at once. Try again in a minute.",
+    "notConfigured": "Signing in with {{method}} isn’t ready yet. Meanwhile, continue with email.",
+    "unknown": "That didn’t work. Try again in a moment."
+  },
+  "methods": {
+    "apple": "Apple",
+    "google": "Google",
+    "email": "email"
+  },
+  "forgot": {
+    "title": "Forgot password",
+    "lead": "Enter your email: we’ll send you a link to choose a new password.",
+    "cta": "Send Link",
+    "loading": "Sending link…"
+  },
+  "inbox": {
+    "title": "Check your inbox",
+    "resetBefore": "A link is on its way to ",
+    "resetAfter": ". Open it on this phone: Jannatuk will open so you can choose a new password.",
+    "confirmBefore": "A link is on its way to ",
+    "confirmAfter": ". Open it on this phone to confirm your address: your garden will then be saved.",
+    "open": "Open Mail",
+    "resendIn": "Resend link in {{time}}",
+    "resend": "Resend Link",
+    "small": "Nothing yet? Check your junk folder."
+  },
+  "newPassword": {
+    "title": "New password",
+    "leadBefore": "For ",
+    "leadAfter": ".",
+    "save": "Save",
+    "saving": "Saving…"
+  },
+  "expired": {
+    "title": "This link has expired",
+    "lead": "A link works for one hour, and only once. Ask for a new one.",
+    "cta": "Get a New Link",
+    "back": "Back to Sign In"
+  },
+  "profile": {
+    "title": "What your friends will see",
+    "changeTitle": "Your username",
+    "nameLabel": "First name",
+    "pseudoLabel": "Username",
+    "rules": "Your friends find you with it. 3 to 20 characters: a to z, 0 to 9, “.” or “_”, starting with a letter.",
+    "checking": "Checking…",
+    "free": "@{{pseudo}} is available.",
+    "taken": "@{{pseudo}} is taken. These are available:",
+    "takenAlone": "@{{pseudo}} is taken. Try another ending.",
+    "forbidden": "“{{character}}” isn’t allowed. Only a to z, 0 to 9, “.” or “_”.",
+    "forbiddenDash": "The hyphen “-” isn’t allowed. Only a to z, 0 to 9, “.” or “_”.",
+    "forbiddenSpace": "Spaces aren’t allowed. Only a to z, 0 to 9, “.” or “_”.",
+    "startWithLetter": "Start with a letter, from a to z.",
+    "short_one": "One more character: 3 at least.",
+    "short_other": "{{count}} more characters: 3 at least.",
+    "tooLong": "20 characters at most.",
+    "checkFailed": "Can’t check right now. You can continue: it will be checked when saving.",
+    "next": "Continue",
+    "save": "Save",
+    "saving": "Saving…",
+    "suggestionWord": "garden",
+    "choose": "Take @{{pseudo}}",
+    "preview": "Preview: {{name}}, @{{pseudo}}",
+    "statusFree": "Available",
+    "statusProblem": "Needs a change"
+  },
+  "gender": {
+    "title": "So the app speaks to you properly",
+    "lead": "Are you a man or a woman? It’s optional, and you can change it in the settings. Your friends see it too.",
+    "example": "Some languages need it: in French, “Tu t’es arrêté” or “Tu t’es arrêtée”.",
+    "male": "A man",
+    "female": "A woman",
+    "unspecified": "Prefer not to say"
+  },
+  "done": {
+    "saved": "Your garden is saved"
+  },
+  "settings": {
+    "title": "Account",
+    "create": "Create an Account or Sign In",
+    "createFooter": "An account keeps your garden and your friends on all your devices.",
+    "signedInWith": "Signed in with {{method}}",
+    "pseudo": "Username",
+    "noPseudo": "Not chosen",
+    "signOut": "Sign Out",
+    "signOutTitle": "Sign out?",
+    "signOutMessage": "Your progress stays on this phone. To find your friends again, sign back in with the same account.",
+    "cancel": "Cancel"
+  }
+}

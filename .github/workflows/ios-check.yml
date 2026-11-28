@@ -29,6 +29,7 @@ on:
       - 'assets/**'
       - 'modules/**'
       - 'app.json'
+      - 'app.config.js'
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
