@@ -31,9 +31,10 @@ const surah = await quranRepository.getSurahVerses(18);
 - **Le texte n'est jamais modifié ni normalisé.** Le texte uthmani est celui que publie le
   complexe du roi Fahd (version 0.18) : le signe ۞ est collé au premier mot de 199 versets,
   le signe ۩ au dernier mot de 15 versets.
-- **Le texte uthmani s'affiche avec sa police, et elle seule** (`fontFamily.quran`,
-  `assets/fonts`, décision D19). Certains signes n'ont le bon dessin que dans cette version
-  de cette police. Texte et police ne se remplacent qu'ensemble.
+- **Le texte uthmani s'affiche en Amiri Quran, et elle seule** (`fontFamily.quran`,
+  `assets/fonts`, décision D52), à travers `quranDisplayText` (`src/ui/quran-display.ts`) : le
+  Complexe encode quelques signes à sa façon, et ce tableau leur donne le point de code de la
+  police. Remplacer le texte par une autre version demande de revoir ce tableau.
 - **Couper un verset en mots : `splitVerseWords` uniquement.** Les mots sont séparés par une
   espace ordinaire ; la fonction refuse un texte qui donnerait un mot vide.
 - **Deux textes, aucun en écriture simple.** `uthmani` est le texte du mushaf.

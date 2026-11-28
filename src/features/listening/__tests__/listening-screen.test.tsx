@@ -10,6 +10,7 @@ import {
   showLanguage,
   type ScreenConditions,
 } from '@/features/garden/test-support/screen-conditions';
+import { quranDisplayText } from '@/ui/quran-display';
 import { appColors, palette } from '@/ui/tokens';
 import {
   directionDependentStyles,
@@ -239,18 +240,20 @@ describe.each(MATRIX)(
 );
 
 describe('passage found, the verse', () => {
-  it('is shown exactly as the data layer gives it, in the Quran font, with its verse mark', async () => {
+  it('is shown as the data layer gives it, as the Quran font is given it, with its verse mark', async () => {
     await showScenario('found', { language: 'fr' });
     const verse = await loadQuranVerseText({ surah: 2, verse: 255 });
     const block = screen.getByTestId('listening-verses');
     const quran = withDescendants(block).find(
-      (element) => element.type === 'Text' && styleOf(element).fontFamily === 'KFGQPCHafsUthmanic',
+      (element) => element.type === 'Text' && styleOf(element).fontFamily === 'AmiriQuran',
     );
     expect(quran).toBeDefined();
     const runs = withDescendants(quran as RenderedElement)
       .filter((element) => element.type === 'Text' && typeof element.props.children === 'string')
       .map((element) => element.props.children as string);
-    expect(runs).toEqual([verse, ' ٢٥٥']);
+    // The publisher's signs as Amiri Quran draws them, and its ornate end of ayah (D52).
+    expect(runs).toEqual([quranDisplayText(verse), ' \u06DD٢٥٥']);
+    expect(quran?.props.accessibilityLabel).toBe(`${verse} \u06DD٢٥٥`);
     expect(quran?.props.accessibilityLanguage).toBe('ar');
   });
 
@@ -306,7 +309,7 @@ describe('several passages, the rows', () => {
     await showScenario('several', { language: 'fr' });
     const verse = await loadQuranVerseText({ surah: 6, verse: 45 });
     const row = screen.getByTestId('listening-place-6-45');
-    const opening = verse.split(' ').slice(0, 6).join(' ');
+    const opening = quranDisplayText(verse.split(' ').slice(0, 6).join(' '));
     expect(hasText(row, opening)).toBe(true);
     expect(row.props.accessibilityLabel).toBe('Sourate Al-An’am, Verset 45 · Page 133');
     expect(touchTargetHeight(row)).toBeGreaterThanOrEqual(44);

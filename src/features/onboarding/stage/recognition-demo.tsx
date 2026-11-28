@@ -8,6 +8,7 @@ import {
   AppText,
   Icon,
   fontFamily,
+  quranDisplayText,
   radius,
   textStyles,
   useColorValues,
@@ -127,7 +128,7 @@ export function RecognitionDemo(stage: StageProps) {
         {passage.text === null ? null : (
           <View style={[styles.verse, { backgroundColor: light.foundVerseBack }]}>
             <Text style={[styles.verseText, { color: light.ink }]} accessibilityLanguage="ar">
-              {passage.text}
+              {quranDisplayText(passage.text)}
             </Text>
           </View>
         )}

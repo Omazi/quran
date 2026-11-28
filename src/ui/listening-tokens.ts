@@ -27,9 +27,13 @@ export const listeningShape = {
   /** The round buttons above the page, and their touch area (buttons.md › Best practices). */
   sceneButtonDiameter: 40,
   sceneButtonHit: 44,
-  /** The followed page: its text as a share of the page's inner width, its line height in em. */
-  followTextOfWidth: 0.054,
-  followLineHeightEm: 1.9,
+  /**
+   * The followed page: its text as a share of the page's inner width, its line height in em.
+   * Amiri Quran (D52): a thirteenth smaller than the old font's share, which it draws larger, on
+   * the reader's line of 2.15 em.
+   */
+  followTextOfWidth: 0.05,
+  followLineHeightEm: 2.15,
   /** Its two gold rules, outer and inner, the gap between them, the frame's corners. */
   followOuterRule: 1.5,
   followInnerRule: 1,
@@ -44,8 +48,8 @@ export const listeningShape = {
   meterBarWidth: 3,
   meterBarGap: 4,
   meterHeight: 26,
-  /** The word to read again, in the bar, in the Quran font. */
-  barWordSize: 18,
+  /** The word to read again, in the bar, in the Quran font (Amiri Quran: 17 reads like 18). */
+  barWordSize: 17,
   /** The symbol on a round button. */
   buttonSymbol: 17,
   /** The soft shadows under the raised buttons and under the bar. */

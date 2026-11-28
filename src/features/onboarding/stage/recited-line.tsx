@@ -8,7 +8,15 @@ import Animated, {
 
 import type { MushafPage } from '@/domain/quran';
 import { verseMarkText } from '@/features/listening/passage-words';
-import { fontFamily, useColors, useColorValues, voiceStoryLayout as L } from '@/ui';
+import {
+  bandCentredLine,
+  fontFamily,
+  inkMetrics,
+  quranDisplayText,
+  useColors,
+  useColorValues,
+  voiceStoryLayout as L,
+} from '@/ui';
 
 import { STORY_MOTION } from '../config';
 import { recitedLines, surahWords, type RecitedLine } from '../recitation';
@@ -26,8 +34,8 @@ import type { StageProps } from './stage-props';
 /**
  * Al-Fatiha under the garden (`.fline`): one verse at a time, its words lighting one by one as the
  * finger brings the garden up through its five growing pages, a gold pill on the word the voice is
- * on. The words are page 1 of the mushaf as the data layer gives them, in the Quran's own font
- * (KFGQPC Hafs, the one the text was published for); nothing is typed or changed. After the
+ * on. The words are page 1 of the mushaf as the data layer gives them, in the Quran font (Amiri
+ * Quran, through `quranDisplayText`, D52); nothing is typed or changed. After the
  * revival the line rises away. Decorative: the pages say what it shows.
  */
 export function RecitedVerse({ fatiha, ...stage }: StageProps & { fatiha: MushafPage | null }) {
@@ -177,10 +185,18 @@ function Word({
       accessibilityLanguage="ar"
       style={[styles.text, { color }, style]}
     >
-      {text}
+      {quranDisplayText(text)}
     </Animated.Text>
   );
 }
+
+/**
+ * The letters of the line in the middle of its row, where the pill is centred: Amiri Quran's
+ * letters sit low in its tall box (D52, ink-centre.ts). The text's line holds the font; the row
+ * keeps its height.
+ */
+const TEXT_LINE = bandCentredLine(inkMetrics.quran, L.verseTextSize, L.verseLineHeight);
+const MARK_LINE = bandCentredLine(inkMetrics.quran, L.verseMarkSize, TEXT_LINE.lineHeight);
 
 const styles = StyleSheet.create({
   line: { position: 'absolute', left: 0, right: 0, height: L.verseLineHeight },
@@ -196,9 +212,10 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: fontFamily.quran,
     fontSize: L.verseTextSize,
-    lineHeight: L.verseLineHeight,
+    lineHeight: TEXT_LINE.lineHeight,
+    transform: [{ translateY: TEXT_LINE.translateY }],
   },
-  mark: { fontSize: L.verseMarkSize },
+  mark: { fontSize: L.verseMarkSize, transform: [{ translateY: MARK_LINE.translateY }] },
   pill: {
     position: 'absolute',
     left: 0,

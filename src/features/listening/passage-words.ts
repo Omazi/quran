@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { locatePassage } from '@/domain/listening';
 import type { QuranStructure, VerseRef } from '@/domain/quran';
 import type { PassageCandidate } from '@/domain/recognition';
+import { quranVerseMark } from '@/ui';
 
 import { RESULT_TEXT } from './config';
 
@@ -77,18 +78,11 @@ export function describePassage(
   };
 }
 
-/** The digits the mushaf numbers its verses with. */
-const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-
 /**
- * The number that ends a verse, as the reader writes it after the verse (Arabic-Indic digits,
- * which the Quran font draws inside its verse ornament). The reader's own function is private to
- * it; this is the same rule.
+ * The mark that ends a verse, as the reader writes it after the verse: the end-of-ayah sign and the
+ * number in Arabic-Indic digits, which the Quran font draws inside its verse ornament (D52). The
+ * same rule as the reader's, from the design system.
  */
 export function verseMarkText(verse: number): string {
-  if (!Number.isInteger(verse) || verse < 1) throw new RangeError(`Invalid verse number: ${verse}`);
-  return String(verse)
-    .split('')
-    .map((digit) => ARABIC_INDIC_DIGITS.charAt(Number(digit)))
-    .join('');
+  return quranVerseMark(verse);
 }

@@ -1,4 +1,4 @@
-import { centredLine, inkMetrics, type InkMetrics } from '../ink-centre';
+import { bandCentredLine, centredLine, inkMetrics, type InkMetrics } from '../ink-centre';
 
 // The font files are read with Node's own modules, typed here: the project has no Node types.
 interface FontBytes {
@@ -14,6 +14,7 @@ const { resolve } = jest.requireActual<{ resolve: (...segments: string[]) => str
 
 const FONT_FILES = {
   quranTitle: 'node_modules/@expo-google-fonts/amiri/700Bold/Amiri_700Bold.ttf',
+  quran: 'assets/fonts/AmiriQuran-Regular.ttf',
 } as const;
 
 /** The ascent and descent of a font file in ems, read from its `hhea` and `head` tables. */
@@ -42,7 +43,7 @@ function bandMiddleInLine(metrics: InkMetrics, fontSize: number, lineHeight: num
   return baseline - ((metrics.bandTop - metrics.bandBottom) / 2) * fontSize;
 }
 
-describe('the measures of the fonts of framed titles', () => {
+describe('the measures of the fonts of framed Arabic text', () => {
   it.each(Object.entries(FONT_FILES))(
     'keeps the ascent and descent of the font file of %s',
     (name, file) => {
@@ -112,5 +113,46 @@ describe('centredLine', () => {
     const line = centredLine(title, 33.6, 56);
     expect(line.translateY).toBeCloseTo(-0.71, 2);
     expect(centredLine(title, 67.2, 112).translateY).toBeCloseTo(2 * line.translateY, 5);
+  });
+});
+
+describe('bandCentredLine — a line of Quran words with its letters in the middle (D52)', () => {
+  const quran = inkMetrics.quran;
+
+  it('keeps the ascent and descent of Amiri Quran: 1.815 em above the baseline, 0.634 below', () => {
+    expect(quran.ascent).toBe(1.815);
+    expect(quran.descent).toBe(0.634);
+  });
+
+  it.each([
+    [23, 46],
+    [21.5, 46],
+    [17, 36],
+  ])('puts the band of a %f-point word in the middle of its line', (fontSize, asked) => {
+    const line = bandCentredLine(quran, fontSize, asked);
+    expect(bandMiddleInLine(quran, fontSize, line.lineHeight) + line.translateY).toBeCloseTo(
+      line.lineHeight / 2,
+      5,
+    );
+  });
+
+  it('gives a line that holds the font box, and no more: the marks may rise above it', () => {
+    // 23 points of Amiri Quran are 56.3 points tall: a 46-point line would be cut on iOS.
+    const line = bandCentredLine(quran, 23, 46);
+    expect(line.lineHeight).toBe(57);
+    // Where centredLine would hold the highest waqf sign.
+    expect(centredLine(quran, 23, 46).lineHeight).toBeGreaterThan(70);
+  });
+
+  it('keeps a line that is already tall enough', () => {
+    expect(bandCentredLine(quran, 20, 56).lineHeight).toBe(56);
+  });
+
+  it('lifts Amiri Quran by more than a third of its size: its letters sit low in its tall box', () => {
+    expect(bandCentredLine(quran, 23, 46).translateY).toBeCloseTo(-8.2, 1);
+    expect(bandCentredLine(quran, 46, 92).translateY).toBeCloseTo(
+      2 * bandCentredLine(quran, 23, 46).translateY,
+      5,
+    );
   });
 });

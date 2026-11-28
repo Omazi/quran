@@ -14,7 +14,7 @@ export interface ArabicDisplayTextProps {
 /**
  * An Arabic name or phrase set large in the calligraphic font of surah names, in gold
  * (accueil.png: "الكهف" in the card to resume; khatm.png: "تقبّل الله منك"). Not for verses, which
- * `QuranText` sets in the Hafs font. It always reads right to left and is heard in Arabic. Gold is
+ * `QuranText` sets in Amiri Quran. It always reads right to left and is heard in Arabic. Gold is
  * the ornament colour, which keeps 3:1 for large text on the cream and sunrise surfaces it sits on
  * (accessibility.md › Vision).
  */

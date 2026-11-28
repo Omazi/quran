@@ -10,7 +10,14 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import type { Unsubscribe } from '@/domain/listening';
 import { useGenderedTranslation } from '@/features/gender';
-import { fontFamily, listeningShape, spacing, useColorValues, type IconSymbol } from '@/ui';
+import {
+  fontFamily,
+  listeningShape,
+  quranDisplayText,
+  spacing,
+  useColorValues,
+  type IconSymbol,
+} from '@/ui';
 
 import { METER_MOTION } from '../config';
 import { RoundButton } from './round-button';
@@ -115,13 +122,14 @@ export function FollowBar({
             </SceneText>
           )}
           {rereadWord === null ? null : (
-            // The word exactly as the data writes it, in the Quran font, right to left.
+            // The word as the data writes it, in the Quran font (through quranDisplayText, D52),
+            // right to left.
             <Text
               accessibilityLanguage="ar"
               style={[styles.quranWord, { color: colors.onFollowBarSecondary }]}
               testID="follow-reread-word"
             >
-              {rereadWord}
+              {quranDisplayText(rereadWord)}
             </Text>
           )}
         </View>

@@ -158,15 +158,16 @@ describe('the text of a section (exigence absolue: exactly the source text)', ()
     expect(blocks[2]).toEqual({ kind: 'basmala', text: imlaei({ surah: 1, verse: 1 }) });
   });
 
-  it('ends each verse with its mark: the publisher number in the Uthmani font, ornate brackets in the simple one', () => {
-    expect(verseMark(110, 'uthmani')).toBe('١١٠');
+  it('ends each verse with its mark: the ornate end of ayah of Amiri Quran, ornate brackets in the simple one', () => {
+    // U+06DD END OF AYAH, then the number: Amiri Quran draws the ornament around it (D52).
+    expect(verseMark(110, 'uthmani')).toBe('\u06DD١١٠');
     expect(verseMark(7, 'imlaei')).toBe(
       `${READER_CONFIG.simpleVerseMark.open}٧${READER_CONFIG.simpleVerseMark.close}`,
     );
     const [verse] = versesOf(
       buildSectionBlocks(pageSection(quranStructure, 1), uthmani, 'uthmani'),
     );
-    expect(verse?.mark).toBe('١');
+    expect(verse?.mark).toBe('\u06DD١');
   });
 
   it('gives an integrity error rather than a partial text', () => {

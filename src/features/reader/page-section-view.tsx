@@ -17,6 +17,7 @@ import {
   ContentUnavailable,
   Icon,
   layout,
+  quranDisplayText,
   readerShapes,
   spacing,
   useColors,
@@ -174,6 +175,14 @@ interface BlockProps {
 
 const base = scriptTextStyle;
 
+/**
+ * The text given to the font of `script`: the Uthmani text through `quranDisplayText` (the
+ * publisher's signs as Amiri Quran draws them, D52); the simple script as it is.
+ */
+function shownIn(script: ReaderScript): (text: string) => string {
+  return script === 'uthmani' ? quranDisplayText : (text) => text;
+}
+
 function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: BlockProps) {
   if (block.kind === 'surah-header') {
     return (
@@ -191,7 +200,7 @@ function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: B
         align="center"
         testID="basmala"
       >
-        {block.text}
+        {shownIn(script)(block.text)}
       </ScriptText>
     );
   }
@@ -210,6 +219,7 @@ function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: B
         <VerseRun
           key={verse.verse}
           verse={verse}
+          shown={shownIn(script)}
           isLast={index === block.verses.length - 1}
           look={lookOfVerse?.(verse, splitVerseWords(verse.text).length) ?? null}
         />
@@ -222,14 +232,16 @@ function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: B
  * A verse inside the paragraph: its text, untouched, then its mark in the ornament colour. While
  * a voice is followed (voix.png), the word just recited lies on light gold and the word to read
  * again is red on rose; the words are the verse's own, split at its single spaces and joined by
- * them again, so the text stays exactly the data's.
+ * them again, so the text stays the data's, given to the font through `shown`.
  */
 function VerseRun({
   verse,
+  shown,
   isLast,
   look,
 }: {
   verse: SectionVerse;
+  shown: (text: string) => string;
   isLast: boolean;
   look: VerseLook | null;
 }) {
@@ -241,9 +253,9 @@ function VerseRun({
       : wordLook === 'reread'
         ? { color: values.followRereadInk, backgroundColor: values.followRereadBack }
         : undefined;
-  let text: React.ReactNode = verse.text;
+  let text: React.ReactNode = shown(verse.text);
   if (look?.kind === 'verse') {
-    text = <Text style={styleOf(look.look)}>{verse.text}</Text>;
+    text = <Text style={styleOf(look.look)}>{shown(verse.text)}</Text>;
   } else if (look?.kind === 'words') {
     text = splitVerseWords(verse.text).map((word, index) => (
       <Text key={index}>
@@ -252,7 +264,7 @@ function VerseRun({
           style={styleOf(look.looks[index] ?? 'upcoming')}
           testID={`verse-${verse.surah}:${verse.verse}-word-${index}`}
         >
-          {word}
+          {shown(word)}
         </Text>
       </Text>
     ));

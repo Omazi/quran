@@ -163,7 +163,8 @@ describe('the drought’s cracks and the stage’s layout', () => {
     // The words sit 40 points under the thread, or 246 points above the bottom, whichever is lower.
     expect(layout.copyTop).toBeCloseTo(Math.max(layout.waveY + 40, 844 - 246 - 34));
     expect(layout.waveY).toBeGreaterThan(layout.verseTop);
-    expect(layout.pageTextSize).toBe(24);
+    // Amiri Quran (D52): the prototype's 24 points of the old font read as 22.
+    expect(layout.pageTextSize).toBe(22);
     expect(() => stageLayout({ width: 0, height: 844, top: 0, bottom: 0 })).toThrow(RangeError);
   });
 });

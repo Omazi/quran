@@ -1,20 +1,32 @@
 /**
  * The Quran font shipped with the app must be the verified file, unmodified, and must have a
- * glyph for every code point of the shipped Uthmani text. The font's character map (cmap)
- * is read here directly from the file: no font library is needed.
+ * glyph for every character the app gives it: the Uthmani text as the Quran font draws it
+ * (`quranDisplayText`, D52), the verse marks and the space before them. The font's character map
+ * (cmap) is read here directly from the file: no font library is needed.
  */
 /* global __dirname -- Jest runs this file as CommonJS */
 import { describe, expect, it } from '@jest/globals';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import {
+  AMIRI_QURAN_SUBSTITUTIONS,
+  END_OF_AYAH,
+  quranDisplayText,
+  SAJDA_LINE,
+} from '../../../src/ui/quran-display';
+
 const ROOT = resolve(__dirname, '../../..');
-const FONT_PATH = resolve(ROOT, 'assets/fonts/KFGQPC-HAFS-Uthmanic-Script-v0.18.ttf');
+const FONT_PATH = resolve(ROOT, 'assets/fonts/AmiriQuran-Regular.ttf');
+const LICENCE_PATH = resolve(ROOT, 'assets/fonts/AmiriQuran-OFL.txt');
 const UTHMANI_PATH = resolve(ROOT, 'assets/data/verses/uthmani.json');
 
-/** SHA-256 of hafs/font/hafs.18.ttf in github.com/ibnhazm/kfgqpc (see assets/fonts/NOTICE.txt). */
-const VERIFIED_FONT_SHA256 = 'a0636e68e375af9552470d67773936f54d536e6586ce2608311b2fe7f9cbec3a';
+/**
+ * SHA-256 of 400Regular/AmiriQuran_400Regular.ttf in the npm package
+ * @expo-google-fonts/amiri-quran 0.4.1 (Amiri Quran 1.003; see assets/fonts/NOTICE.txt).
+ */
+const VERIFIED_FONT_SHA256 = '6814dda5c41a412ce873da0551b11fa924d01f79592e6294b702911e49b9d3a6';
 
 const WINDOWS_PLATFORM = 3;
 const UNICODE_BMP_ENCODING = 1;
@@ -72,42 +84,69 @@ function mappedCodePoints(font) {
 
 const hex = (codePoint) => `U+${codePoint.toString(16).toUpperCase().padStart(4, '0')}`;
 
-describe('Quran font — the shipped file is the verified one, unmodified', () => {
+describe('Quran font — the shipped file is the verified one, unmodified (D52)', () => {
   const font = readFileSync(FONT_PATH);
 
-  it('has the checksum of the file published with version 0.18 of the Hafs data', () => {
+  it('has the checksum of Amiri Quran 1.003 as the npm package ships it', () => {
     expect(createHash('sha256').update(font).digest('hex')).toBe(VERIFIED_FONT_SHA256);
   });
 
   it('allows embedding without restriction (OS/2 fsType is 0), as the notice says', () => {
     expect(font.readUInt16BE(tableOffset(font, 'OS/2') + 8)).toBe(0);
   });
-});
 
-describe('Quran font — every code point of the shipped Uthmani text has a glyph', () => {
-  const mapped = mappedCodePoints(readFileSync(FONT_PATH));
-  const verses = Object.values(JSON.parse(readFileSync(UTHMANI_PATH, 'utf8'))).flat();
-  const usedCodePoints = new Set(verses.flatMap((text) => [...text].map((c) => c.codePointAt(0))));
-
-  it('the character map is really read: a letter is there, a thin space is not', () => {
-    expect(mapped.size).toBe(608);
-    expect(mapped.has(0x0627)).toBe(true); // alif
-    expect(mapped.has(0x2009)).toBe(false); // thin space: in no version of this font
+  it('travels with the full text of its licence, the SIL Open Font License 1.1', () => {
+    const licence = readFileSync(LICENCE_PATH, 'utf8');
+    expect(licence).toContain('SIL OPEN FONT LICENSE Version 1.1');
+    expect(licence).toContain('The Amiri Quran Project Authors');
   });
 
-  it('no code point of the 6236 verses is missing from the font', () => {
+  it('is the only Quran font: the King Fahd font, whose licence was unclear, is gone', () => {
+    expect(existsSync(resolve(ROOT, 'assets/fonts/KFGQPC-HAFS-Uthmanic-Script-v0.18.ttf'))).toBe(
+      false,
+    );
+  });
+});
+
+describe('Quran font — every character the app gives it has a glyph', () => {
+  const mapped = mappedCodePoints(readFileSync(FONT_PATH));
+  const verses = Object.values(JSON.parse(readFileSync(UTHMANI_PATH, 'utf8'))).flat();
+  const codePointsOf = (texts) =>
+    new Set(texts.flatMap((text) => [...text].map((c) => c.codePointAt(0))));
+  const stored = codePointsOf(verses);
+  const shown = codePointsOf(verses.map(quranDisplayText));
+
+  it('the character map is really read: a letter is there, a Chinese character is not', () => {
+    expect(mapped.size).toBe(266);
+    expect(mapped.has(0x0627)).toBe(true); // alif
+    expect(mapped.has(0x4e00)).toBe(false); // 一: no Chinese in an Arabic font
+  });
+
+  it('the stored text lacks exactly one glyph in this font: the open tanwin with damma', () => {
     expect(verses).toHaveLength(6236);
-    expect(usedCodePoints.size).toBe(72);
-    const missing = [...usedCodePoints].filter((codePoint) => !mapped.has(codePoint)).map(hex);
+    expect(stored.size).toBe(72);
+    const missing = [...stored].filter((codePoint) => !mapped.has(codePoint)).map(hex);
+    expect(missing).toEqual(['U+065E']);
+  });
+
+  it('no character of the 6236 verses, as shown, is missing from the font', () => {
+    const missing = [...shown].filter((codePoint) => !mapped.has(codePoint)).map(hex);
     expect(missing).toEqual([]);
   });
 
-  it('the signs whose shape depends on the font version are the ones of version 0.18', () => {
-    // 11:41 is written with U+06EA from version 0.18 on, with U+065C before (other glyph).
-    expect(usedCodePoints.has(0x06ea)).toBe(true);
-    expect(usedCodePoints.has(0x065c)).toBe(false);
-    for (const codePoint of [0x0656, 0x0657, 0x065e, 0x06e4, 0x06e9, 0x06ea, 0x06ec, 0x06de]) {
-      expect(mapped.has(codePoint)).toBe(true);
+  it('the substituted signs are gone from the text shown, and their replacements are there', () => {
+    for (const [from, to] of Object.entries(AMIRI_QURAN_SUBSTITUTIONS)) {
+      expect(shown.has(from.codePointAt(0))).toBe(false);
+      expect(shown.has(to.codePointAt(0))).toBe(true);
     }
+    // The line over a word of prostration is left out (it would fall on the line above).
+    expect(stored.has(SAJDA_LINE.codePointAt(0))).toBe(true);
+    expect(shown.has(SAJDA_LINE.codePointAt(0))).toBe(false);
+  });
+
+  it('the verse mark and the space before it have their glyphs', () => {
+    // END OF AYAH, the ten Arabic-Indic digits, the no-break space the reader puts before a mark.
+    const marks = [END_OF_AYAH, ...'٠١٢٣٤٥٦٧٨٩', '\u00A0'].map((c) => c.codePointAt(0));
+    expect(marks.filter((codePoint) => !mapped.has(codePoint)).map(hex)).toEqual([]);
   });
 });

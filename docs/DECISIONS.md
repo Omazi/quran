@@ -124,6 +124,9 @@ modifier et de la vendre, et ne dit rien de son intégration dans une appli. On 
 sans la modifier, dans une appli gratuite, avec la mention du Complexe dans les crédits.
 Amiri Quran (D6) n'est plus utilisée pour le texte uthmani.
 
+**Remplacée par D52 (27 novembre 2026)** : la police du Complexe n'est plus livrée ; le texte
+uthmani s'affiche en Amiri Quran.
+
 ## D20 — Rythme du jardin et nouvelle khatma : confirmés
 
 Décisions du propriétaire (24 novembre 2026). Un jour de lecture retire trois jours de
@@ -137,6 +140,7 @@ de la police ne correspondait exactement au texte d'origine (venu d'un tiers, il
 du texte du Complexe en 1 120 endroits). On prend donc le texte publié par le Complexe et
 sa police dans la **même version** (0.18) : ils correspondent par construction. Ne jamais
 mélanger les versions : l'encodage de certains signes a changé de l'une à l'autre.
+**Depuis D52**, le texte reste celui du Complexe (0.18), mais sa police n'est plus livrée.
 
 ## D22 — Modèles du jardin : packs libres, plantes Quaternius stylisé et architecture Kenney
 
@@ -619,7 +623,8 @@ maquette `mushaf.png`. Détail : `specs/reader.md`, sections 2, 3 et 9.
   voix.png ; une page suivie en entière par la voix compte comme lue (une fois, règles D8).
   L'écran d'essai `/voice-follow` est retiré : son adresse ouvre le lecteur en suivi. La
   reconnaissance de passage s'ouvre depuis l'onglet Coran (bouton à côté du titre).
-- **Écriture uthmani** : texte et police du Complexe, version 0.18 (D19, D21), inchangés.
+- **Écriture uthmani** : texte et police du Complexe, version 0.18 (D19, D21), inchangés. Police
+  remplacée par Amiri Quran depuis D52.
 - **Écriture simple** : la colonne `aya_text_emlaey` du **même fichier** du Complexe
   (`hafsData_v18.json`, déjà dans `tools/quran-data/sources`, même empreinte), copiée sans aucun
   changement dans `assets/data/verses/imlaei.json` : 6 236 versets, 77 491 mots, empreinte
@@ -1251,3 +1256,77 @@ ciel. **Pas vérifié** : sur un iPhone (D24), en particulier que Hermes donne b
 
 _Changerait si_ le propriétaire accepte de demander la position (le domaine prend déjà une
 latitude et une longitude), ou veut un crépuscule de la maquette d'une autre durée.
+
+## D52 — Le texte du Coran en Amiri Quran, police libre, à la place de la police du Complexe
+
+Décision du propriétaire (27 novembre 2026) : la police « KFGQPC HAFS Uthmanic Script » 0.18 du
+complexe du roi Fahd quitte l'appli, parce que sa licence ne dit pas clairement qu'on peut la
+livrer dans une appli (D19 l'assumait). **Tout le texte du Coran en écriture uthmani** s'affiche en
+**Amiri Quran 1.003** (The Amiri Quran Project Authors, SIL Open Font License 1.1, licence
+permissive, sans nom de police réservé) : lecteur, basmala, pages du premier lancement, carte
+« Passage reconnu » et lignes des passages, suivi de la récitation, sommaire, lignes de liste.
+L'écriture simple (Amiri Regular, D41) ne change pas. Remplace D19 ; le texte reste celui de D21.
+
+- **Le fichier** : `assets/fonts/AmiriQuran-Regular.ttf`, pris tel quel dans le paquet npm
+  `@expo-google-fonts/amiri-quran` 0.4.1 (`npm pack`, pas de dépendance ajoutée), avec le texte de
+  la licence (`AmiriQuran-OFL.txt`) et son avis (`assets/fonts/NOTICE.txt`). Empreinte, `fsType`
+  0 et couverture contrôlés par `tools/quran-data/__tests__/font-coverage.test.js`. Le fichier du
+  Complexe est retiré du dépôt.
+- **Le texte stocké ne change pas.** Le Complexe donne à quelques points de code le sens que sa
+  police dessine (`DATA_SOURCES.md`, « Caractères du texte uthmani »). Amiri Quran suit Unicode :
+  affiché tel quel, le texte montrerait une damma inversée à la place de 2 901 tanwin, un alif
+  souscrit à la place de 1 935, un carré vide à la place de 1 807 (U+065E absent de la police) et
+  un petit madda au lieu du trait des mots de prosternation. L'affichage seul passe donc par
+  `quranDisplayText` (`src/ui/quran-display.ts`), comme le veut `ARCHITECTURE.md` (« un ajustement
+  propre à une police se fait au rendu ») :
+
+  | Signe du Complexe                      | Occurrences         | Donné à Amiri Quran                                 |
+  | -------------------------------------- | ------------------- | --------------------------------------------------- |
+  | U+0657 tanwin fatha (ouvert)           | 2 901               | U+08F0 ARABIC OPEN FATHATAN                         |
+  | U+065E tanwin damma (ouvert)           | 1 807               | U+08F1 ARABIC OPEN DAMMATAN                         |
+  | U+0656 tanwin kasra (ouvert)           | 1 935               | U+08F2 ARABIC OPEN KASRATAN                         |
+  | U+06EA imâla de 11:41                  | 1                   | U+065C (point plein dessous, le dessin du Complexe) |
+  | U+06E4 trait des mots de prosternation | 26 mots, 15 versets | Rien : le trait est omis (voir dessous)             |
+
+  Les quatre premiers changent un caractère pour un caractère (longueur et places gardées). **Le
+  trait des mots de prosternation est omis** : Amiri Quran dessine U+06E4 en petit madda, signe
+  d'allongement ; son trait combinant (U+0305 après chaque lettre) se joint bien en un trait, mais
+  à 1,6 em au-dessus de la ligne de base, si bien que sur les lignes de 2,15 em il souligne les mots
+  de la ligne du dessus (rendu web de la page 293, 17:107 : « أُوتُواْ ٱلۡعِلۡمَ مِن » paraissait
+  marqué). Mieux vaut pas de trait qu'un trait sur les mauvais mots ; le signe ۩ reste, dans 11 des
+  15 versets. À reprendre si l'on sait dessiner ce trait soi-même au-dessus du mot. Le
+  repli par une seconde police libre a été écarté : aucune police OFL ne donne à ces points de code
+  le sens du Complexe. Les 67 autres caractères du texte sont dessinés par Amiri Quran avec le même
+  signe (comparé sur des rendus des deux polices, Chromium, hors dépôt) ; U+0652 y est déjà le zéro
+  rond du Complexe. Les lecteurs d'écran reçoivent le texte stocké (`QuranText`).
+
+- **La marque de fin de verset** devient U+06DD (fin d'âya) suivi du numéro : Amiri Quran dessine
+  la rosace autour (`quranVerseMark`) ; la police du Complexe la dessinait à partir des chiffres
+  seuls.
+- **Tailles** : Amiri Quran dessine ses lettres environ un dixième plus grandes à taille égale
+  (alif 0,695 em contre 0,633). Verset 26 points (au lieu de 28), comme l'écriture simple ; débuts
+  de verset 20 (au lieu de 22) ; premier lancement, suivi et barre réduits dans le même rapport.
+  **Interligne** : 2,15 em, celui de la maquette validée du lecteur, déjà en Amiri Quran
+  (`maquette-wow`, `.pg`) : 26 sur 56, la ligne du lecteur ne change pas (pages, ligne de lecture et
+  estimation de la ligne du mot suivi inchangées). La boîte de la police fait 2,449 em (1,815 au
+  dessus de la ligne de base, 0,634 dessous) parce que ses signes de pause flottent haut : les
+  lignes ne la contiennent pas, les signes de deux lignes restent séparés.
+- **Mots sur une pastille** (premier lancement) : la bande des lettres est mise au milieu de la
+  ligne par `bandCentredLine` (`ink-centre.ts`, mesures d'Amiri Quran lues dans le fichier) ; les
+  lettres d'Amiri Quran sont 0,357 em trop bas si l'on centre la boîte.
+
+**Écarts visibles avec la police du Complexe, acceptés** : pas de trait sur les 26 mots de
+prosternation (ci-dessus) ; le ya final porte ses deux points (le
+mushaf de Médine les omet) ; le point de l'ishmâm de 12:11 est au-dessus du mim, pas sur la ligne ;
+les signes de pause (ج, صلى, قلى…) sont plus hauts, au-dessus de l'espace entre deux mots ; le
+dessin général est celui du naskh d'Amiri, plus large d'environ 2 %.
+
+**Vérifié** : tests (couverture des 6 236 versets tels qu'affichés, substitutions, marque, mesures
+d'Amiri Quran) ; rendus web du lecteur, du premier lancement et de la carte « Passage reconnu ».
+**Pas vérifié** : sur un iPhone (D24) — en particulier que CoreText dessine la rosace de U+06DD
+comme HarfBuzz ; ni par une personne qui lit le Coran : **elle doit
+relire les dessins** avant publication. Les notifications en arabe ne sont pas concernées : le
+système les dessine dans sa propre police (voir `docs/DATA_SOURCES.md`).
+
+_Changerait si_ le Complexe accordait par écrit le droit de livrer sa police dans l'appli, ou si une
+relecture compétente refusait un des dessins ci-dessus.

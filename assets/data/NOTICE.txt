@@ -15,11 +15,15 @@ which mirrors the Complex's developer page.
 
 Exactly two things are removed from the printed verse, and nothing else is
 changed: the no-break space and verse number at its end, and the no-break space
-after the hizb sign. The text is made to be displayed with that version of that
-font (assets/fonts, with its own notice).
+after the hizb sign. The Complex made the text for that version of its font. The
+app does not ship that font: it shows the text in Amiri Quran (SIL Open Font
+License 1.1, see assets/fonts/NOTICE.txt), and gives the few signs the Complex
+encodes in its own way the code points Amiri Quran draws them with, at display
+time only (src/ui/quran-display.ts). This file is not changed.
 
 No licence text for the data file itself was found in the mirror. The font
-shipped with it carries the Complex's licence: see assets/fonts/NOTICE.txt.
+published with it carries the Complex's licence (free use, copy and
+distribution; no sale, no modification): see docs/DATA_SOURCES.md.
 
 
 verses/imlaei.json

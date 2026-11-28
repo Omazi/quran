@@ -5,6 +5,7 @@ import {
   fontFamily,
   listeningOpacity,
   listeningShape,
+  quranDisplayText,
   spacing,
   useColors,
   useColorValues,
@@ -41,7 +42,7 @@ function lookOf(index: number, follow: FollowState, startIndex: number): WordLoo
  * double gold frame, each line set from edge to edge as printed. The words recited are in ink,
  * the word just recited on a light gold, the word to read again in red on rose, and the words
  * still to come are faint (full ink when the person asks for more contrast). The
- * text is exactly the data layer's; nothing is added to it.
+ * text is the data layer's, given to the font through `quranDisplayText` (D52); nothing is added.
  */
 export function FollowPage({
   lines,
@@ -54,8 +55,7 @@ export function FollowPage({
   const colors = useColors();
   const palette = useColorValues();
   const isHighContrast = useHighContrast();
-  // The Hafs font's own line height is 1.76 em; 1.9 keeps the marks of two lines apart, as the
-  // reader does.
+  // The reader's line of 2.15 em in Amiri Quran (D52) keeps the marks of two lines apart.
   const fontSize = textSize ?? Math.round(width * listeningShape.followTextOfWidth);
   const lineHeight = Math.round(fontSize * listeningShape.followLineHeightEm);
   const upcomingInk = useUpcomingInk();
@@ -95,7 +95,7 @@ export function FollowPage({
                     ]}
                     testID={`follow-word-${index}`}
                   >
-                    {word.text}
+                    {quranDisplayText(word.text)}
                   </Text>
                   {verseEnd === undefined ? null : (
                     <Text

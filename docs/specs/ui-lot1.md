@@ -114,7 +114,7 @@ userSeed, pauses, reminders }` et journal de lecture (type du domaine). `reminde
    - **La nuit** des deux pages de la voix est un rideau (1,5 écran) qui descend puis remonte comme
      l'aube, par translation ; le nom et les points changent de couleur en 400 ms à un instant.
    - **Al-Fâtiha 1:1–7** s'allume mot à mot sous le jardin pendant les cinq pages de croissance :
-     texte uthmani de la page 1 de la couche de données, police KFGQPC Hafs.
+     texte uthmani de la page 1 de la couche de données, police Amiri Quran (D52).
    - **La voix** : la page 1 du mushaf, de nuit ; les mots s'allument, « نَسۡتَعِينُ » passe en rouge
      avec « Relis ce mot : », puis est relu. **Pas de bouton de lecture** : l'appli n'a pas encore
      de récitation sous licence, et le propriétaire interdit de livrer une fonction inachevée.

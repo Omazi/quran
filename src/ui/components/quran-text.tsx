@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { quranDisplayText } from '../quran-display';
 import { quranTextStyles, type QuranTextStyleName } from '../tokens';
 import { useColors } from '../use-colors';
 
@@ -24,8 +25,9 @@ export interface QuranTextProps {
 
 /**
  * Quran text outside the mushaf page: the bundled font, ink, and a verse mark in the ornament
- * colour, as the reader draws them. The text is never changed: runs are joined by a space, the
- * separator of the data. It always reads right to left, whatever the language of the interface
+ * colour, as the reader draws them. The text is the data's: runs are joined by a space, the
+ * separator of the data, and drawn through `quranDisplayText` (the publisher's signs as the font
+ * draws them, D52); screen readers get the runs as stored. It always reads right to left, whatever the language of the interface
  * (right-to-left.md › Text alignment: a paragraph aligns according to its own language), and
  * screen readers read it in Arabic.
  *
@@ -57,7 +59,7 @@ export function QuranText({
       >
         {runs.map((run, index) => (
           <Text key={index} style={run.isVerseMark ? { color: colors.ornament } : undefined}>
-            {index === 0 ? run.text : ` ${run.text}`}
+            {(index === 0 ? '' : ' ') + (run.isVerseMark ? run.text : quranDisplayText(run.text))}
           </Text>
         ))}
       </Text>
