@@ -53,7 +53,7 @@ module.exports = defineConfig([
   { ignores: ['dist/*', 'node_modules/*', '.expo/*', 'assets/data/*'] },
   {
     // The tests of the config plugins run in Node, under Jest.
-    files: ['modules/**/__tests__/**/*.js'],
+    files: ['modules/**/__tests__/**/*.js', 'tools/**/__tests__/**/*.js'],
     languageOptions: { globals: JEST_AND_NODE_GLOBALS },
   },
   {

@@ -30,6 +30,12 @@ Supabase `onjjwtegzeuajkcnzyvj`, adresse de retour `quranapp://`.
 5. Rien d'autre pour Apple : pas de clé, pas de « Services ID », pas de secret. La connexion se fait
    dans l'appli, sans page web.
 
+> Côté code (27 novembre 2026) : `app.json` déclare `ios.usesAppleSignIn` ; le module
+> `expo-apple-authentication` ajoute à l'appli le droit « Sign in with Apple ». **Tant que la case
+> n'est pas cochée (étape 3) et le profil de signature régénéré, l'envoi TestFlight ne peut pas
+> signer ce droit** : Xcode refusera l'export, et le script signera « à la main » sans ce droit
+> (l'appli partira, mais Apple ne marchera pas dedans). À faire avant d'essayer la connexion Apple.
+
 ## 2. Google — console.cloud.google.com (gratuit)
 
 1. Crée un projet (ou prends-en un) puis ouvre **APIs & Services › OAuth consent screen**. Choisis
@@ -43,6 +49,12 @@ Supabase `onjjwtegzeuajkcnzyvj`, adresse de retour `quranapp://`.
    - **Android** : le nom du paquet est `com.omazi.quran`, plus l'**empreinte SHA-1** du certificat de
      signature (une pour les essais, une pour la version publiée).
 3. Garde sous la main les trois ID clients (pas le secret) : tu en as besoin à l'étape 4.
+4. Pour l'appli iPhone, l'ID du client **iOS** et celui du client **Web** se donnent à la
+   compilation, pas dans le dépôt : variables `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` et
+   `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (des « variables » de GitHub, pas des secrets : ces ID ne
+   sont pas secrets, ils finissent dans l'appli). `app.config.js` en tire l'adresse de retour
+   iOS de Google. Sans elles, l'appli se compile quand même, sans Google. Le passage de ces
+   variables aux scripts de compilation reste à écrire (travail de code).
 
 ## 3. Supabase — supabase.com/dashboard (projet `onjjwtegzeuajkcnzyvj`)
 
@@ -169,11 +181,10 @@ Le drapeau `friendsAnonymous` (dans `app.json`) reste à `false` tant que tout c
    enabled » (lint 0012) est attendu, toutes les règles ont été relues pour les comptes anonymes.
 2. Facultatif, conseillé : activer `pg_cron` (**Database › Extensions**) et planifier le nettoyage
    quotidien (la commande est à la fin de la migration).
-3. Installer le trousseau du téléphone : `npx expo install expo-secure-store` (licence MIT), puis
-   remplir `deviceSessionStorage` dans `src/data/auth/index.ts` (clé `supabase-anonymous-session`,
-   `keychainAccessible: AFTER_FIRST_UNLOCK`, pour que la synchronisation marche aussi téléphone
-   verrouillé). Sans lui, l'appli ne crée aucun compte, même drapeau allumé : le jeton n'est jamais
-   écrit en clair (`docs/SECURITY.md`).
+3. ~~Installer le trousseau du téléphone~~ : fait le 27 novembre 2026. `expo-secure-store` (MIT)
+   garde le compte (`src/data/auth/secure-session-storage.ts`, clé `supabase-anonymous-session`,
+   `keychainAccessible: AFTER_FIRST_UNLOCK`). Sur le web, pas de trousseau, donc pas de compte.
+   Pas encore essayé sur un téléphone.
 4. **Question pour toi** : le nom que tes proches verront. Il n'y a pas encore d'écran pour choisir
    son prénom ; en attendant, chaque compte s'appelle « Proche ». Il faut une maquette (un champ
    « Ton prénom » au premier ajout d'un proche ?) avant d'allumer le drapeau.

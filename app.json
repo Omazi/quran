@@ -11,6 +11,7 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.omazi.quran",
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "infoPlist": {
         "RCTAsyncStorageExcludeFromBackup": false,
         "ITSAppUsesNonExemptEncryption": false,
@@ -81,12 +82,17 @@
           "motionPermission": false
         }
       ],
+      "expo-apple-authentication",
       "./modules/voice-capture/app.plugin.js"
     ],
     "extra": {
       "supabase": {
         "url": "https://onjjwtegzeuajkcnzyvj.supabase.co",
         "publishableKey": "sb_publishable_87Wj0K4pkFvMj9sF_l7dTw_YQqlQYfP"
+      },
+      "googleSignIn": {
+        "iosClientId": "",
+        "webClientId": ""
       },
       "features": {
         "accountInvitation": true,

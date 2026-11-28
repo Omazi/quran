@@ -14,6 +14,7 @@ import {
   deviceSessionStorage,
 } from '@/data/auth';
 import { createDemoSocial, createSupabaseSocial } from '@/data/social';
+import { readBuildEnvironment, readSupabaseConfig } from '@/data/sync';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { deviceLocalDate } from '@/features/home';
 
@@ -145,9 +146,13 @@ describe('which client and which sync account', () => {
     expect(chooseSyncSession({ isAnonymousEnabled: true, auth: null })).toBeNull();
   });
 
-  it('this build has no keychain module yet: the phone makes no account, tokens are never in clear', () => {
-    expect(deviceSessionStorage).toBeNull();
-    expect(deviceAnonymousAuth()).toBeNull();
+  it('this build keeps the account in the keychain of the phone, never in clear', () => {
+    // The keychain itself is tested in src/data/auth/__tests__/secure-session-storage.test.ts.
+    expect(deviceSessionStorage).not.toBeNull();
+    // An account as soon as the build names a Supabase project.
+    expect(deviceAnonymousAuth() === null).toBe(
+      readSupabaseConfig(readBuildEnvironment()) === null,
+    );
   });
 });
 
