@@ -8,7 +8,12 @@
  *   scaled from its foot, its trunk thin at first; its branches grow from where they meet the
  *   trunk, its leaves swell cluster by cluster from their centres, its flowers or fruit last;
  * - a plant (flowers, bushes): each clump comes up from the ground, one after another;
- * - a built element (channels, walls, a pavilion): piece by piece, each from its foot.
+ * - a built element (channels, walls, a pavilion): piece by piece, each from its foot;
+ * - the ground cover that comes with a lawn or with the full bloom (tufts, wild flowers): each
+ *   from its own foot, the nearest to the garden's centre first, all those of one model drawn as
+ *   one instanced mesh, so that a lawn of a hundred tufts costs a few draws, not a hundred;
+ * - what lies on the ground under the element (the shade at its foot, the light of a lamp): it
+ *   spreads from its own middle as the element grows, where it lies.
  *
  * The per-vertex growth (branches, leaves) is a few lines in the vertex shader (`GROW_VERTEX`),
  * driven by two uniforms: nothing is rebuilt as the growth changes, so it animates in the render
@@ -29,6 +34,8 @@ import {
 } from '../growth-pose';
 import {
   growingPieces,
+  isCoverMaterial,
+  isGroundMark,
   plantFormOf,
   type GardenModel,
   type GrowingPiece,
@@ -311,7 +318,18 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
           source.positionScale,
         );
 
-  const units = unitsOf(model, pieces);
+  // The ground cover is drawn apart (below): it is many, and all alike.
+  const isCover = (piece: GrowingPiece): boolean =>
+    piece.instance !== null && isCoverMaterial(model.meshes[piece.mesh]?.material.name ?? '');
+  const cover = pieces.filter(isCover);
+  // What lies on the ground under the element spreads where it lies (below).
+  const isMark = (piece: GrowingPiece): boolean =>
+    piece.range !== null && isGroundMark(model.meshes[piece.mesh]?.material.name ?? '');
+  const marks = pieces.filter(isMark);
+  const units = unitsOf(
+    model,
+    pieces.filter((piece) => !isCover(piece) && !isMark(piece)),
+  );
   const scratch = new THREE.Matrix4();
 
   if (form === 'structure') {
@@ -413,8 +431,88 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
     });
   }
 
+  for (const piece of marks) {
+    const source = model.meshes[piece.mesh];
+    if (source === undefined) continue;
+    const { mesh } = pieceMesh(source, piece, 'built');
+    mesh.name = 'ground-mark';
+    const base = baseMatrixOf(source, piece);
+    const foot = footOf(source, piece);
+    shown.push({
+      object: mesh,
+      update: (growth) => {
+        const s = growthPose(growth, form).scale;
+        mesh.visible = s > 0.001;
+        mesh.matrix
+          .makeTranslation(foot.x, foot.y, foot.z)
+          .multiply(scratch.makeScale(s, 1, s))
+          .multiply(scratch.makeTranslation(-foot.x, -foot.y, -foot.z))
+          .multiply(base);
+      },
+    });
+  }
+
+  if (cover.length > 0) {
+    // One delay per tuft, by its distance to the garden's centre, over the whole cover.
+    const reach = cover.map((piece) => {
+      const source = model.meshes[piece.mesh];
+      const foot = source === undefined ? new THREE.Vector3() : footOf(source, piece);
+      return Math.hypot(foot.x, foot.z);
+    });
+    const order = reach.map((_, k) => k).sort((a, b) => reach[a]! - reach[b]! || a - b);
+    const delayOf = new Map<GrowingPiece, number>();
+    order.forEach((k, rank) => {
+      const piece = cover[k];
+      if (piece !== undefined) {
+        delayOf.set(piece, cover.length > 1 ? (BUILT.stagger * rank) / (cover.length - 1) : 0);
+      }
+    });
+    const byModel = new Map<number, GrowingPiece[]>();
+    for (const piece of cover) {
+      const list = byModel.get(piece.mesh);
+      if (list === undefined) byModel.set(piece.mesh, [piece]);
+      else list.push(piece);
+    }
+    const grown = new THREE.Matrix4();
+    for (const [index, list] of byModel) {
+      const source = model.meshes[index];
+      if (source === undefined) continue;
+      const mesh = new THREE.InstancedMesh(
+        resources.geometryOf(source),
+        resources.materialOf(source.material),
+        list.length,
+      );
+      mesh.name = source.name;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.castShadow = source.castShadow;
+      mesh.receiveShadow = source.receiveShadow;
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      group.add(mesh);
+      disposables.push({ dispose: () => mesh.dispose() });
+      const bases = list.map((piece) => instanceMatrix(source, piece.instance ?? 0));
+      const delays = list.map((piece) => delayOf.get(piece) ?? 0);
+      shown.push({
+        object: mesh,
+        update: (growth) => {
+          const progress = growthPose(growth, form).scale;
+          bases.forEach((base, k) => {
+            const s = popScale(staggered(progress, delays[k] ?? 0, BUILT.window));
+            mesh.setMatrixAt(k, grown.copy(base).multiply(scratch.makeScale(s, s, s)));
+          });
+          mesh.instanceMatrix.needsUpdate = true;
+          mesh.visible = progress > 0.001;
+        },
+      });
+    }
+  }
+
   scene.add(group);
-  const focus = focusOf(model, units, form);
+  const focus = focusOf(
+    model,
+    units.length > 0 ? units : [...cover, ...marks].map((piece) => [piece]),
+    form,
+  );
   return {
     focus,
     update(growth) {

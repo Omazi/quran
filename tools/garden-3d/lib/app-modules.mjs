@@ -24,6 +24,8 @@ const ENTRIES = [
   'config',
   'garden-renderer',
   'dead-three',
+  // The sky of an hour, for a picture of the living garden (render-scene.js `living`).
+  '../sky/sky-state',
 ];
 const STAND_INS = {
   [join(GARDEN3D, 'growth-three.ts')]: `export function buildGrowthView() { return null; }

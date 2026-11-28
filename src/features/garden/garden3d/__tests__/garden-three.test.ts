@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { GardenStage } from '../../garden-picture';
 import { DEFAULT_ORBIT } from '../camera-rig';
 import { GARDEN_3D } from '../config';
-import { readGardenModel } from '../garden-model';
+import { DAYLIGHT_LOOK } from '../garden-look';
+import { growingPieces, isCoverMaterial, readGardenModel, visibleInstances } from '../garden-model';
 import { buildGardenThree } from '../garden-three';
 import { parseGlb } from '../glb';
 import { shippedGardenBytes } from '../test-support/shipped-model';
@@ -63,7 +64,16 @@ describe('buildGardenThree', () => {
     expect(meshes(garden.scene)).toHaveLength(MODEL.meshes.length);
     const sun = garden.scene.children.find((c) => c instanceof THREE.DirectionalLight);
     expect(sun?.castShadow).toBe(true);
-    expect((sun as THREE.DirectionalLight).intensity).toBe(GARDEN_3D.light.sun.intensity);
+    // The light of the pictures, shaped by the garden's look (garden-look.ts).
+    expect((sun as THREE.DirectionalLight).intensity).toBeCloseTo(
+      GARDEN_3D.light.sun.intensity * DAYLIGHT_LOOK.key,
+      6,
+    );
+    const sky = garden.scene.children.find((c) => c instanceof THREE.HemisphereLight);
+    expect((sky as THREE.HemisphereLight).intensity).toBeCloseTo(
+      GARDEN_3D.light.sky.intensity * DAYLIGHT_LOOK.fill,
+      6,
+    );
     garden.dispose();
   });
 
@@ -145,9 +155,130 @@ describe('the element growing with the hizb in progress', () => {
     expect(young.length).toBeGreaterThan(0);
     three.showGrowth({ hizb: 5, growth: 1 });
     const grown = visibleMeshes(growingGroup(three));
-    // Two pieces, trunk and leaves, each at the very place the stage draws them.
-    expect(grown.length).toBe(2);
+    // Trunk and leaves, each at the very place the stage draws them, and the shade at their foot.
+    expect(grown.filter((mesh) => mesh.name !== 'ground-mark').length).toBe(2);
+    expect(grown.filter((mesh) => mesh.name === 'ground-mark').length).toBe(1);
     for (const mesh of grown) expect(mesh.matrix.determinant()).toBeGreaterThan(0);
+    three.dispose();
+  });
+
+  it('the shade at the foot of a tree grows where the tree stands: it does not slide there', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(4, 2, 0));
+    const middleOf = (mesh: THREE.Mesh): THREE.Vector3 => {
+      const range = mesh.geometry.drawRange;
+      const position = mesh.geometry.getAttribute('position');
+      const index = mesh.geometry.getIndex();
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      for (let i = range.start; i < range.start + range.count; i += 1) {
+        box.expandByPoint(
+          v.fromBufferAttribute(position, index?.getX(i) ?? i).applyMatrix4(mesh.matrix),
+        );
+      }
+      return box.getCenter(new THREE.Vector3());
+    };
+    const markAt = (growth: number) => {
+      three.showGrowth({ hizb: 5, growth });
+      const mark = (growingGroup(three)?.children ?? []).find(
+        (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.name === 'ground-mark',
+      );
+      if (mark === undefined) throw new Error('no shade at the foot of the growing tree');
+      // It spreads on the ground: its width grows, not its height.
+      return {
+        middle: middleOf(mark),
+        size: new THREE.Vector3().setFromMatrixScale(mark.matrix).x,
+      };
+    };
+    const young = markAt(0.5);
+    const grown = markAt(1);
+    expect(young.middle.x).toBeCloseTo(grown.middle.x, 3);
+    expect(young.middle.z).toBeCloseTo(grown.middle.z, 3);
+    expect(young.size).toBeLessThan(grown.size);
+    // The return glide still goes to the tree's foot, which is where its shade is.
+    const focus = three.growthFocus();
+    expect(focus?.[0]).toBeCloseTo(grown.middle.x, 1);
+    expect(focus?.[2]).toBeCloseTo(grown.middle.z, 1);
+    three.dispose();
+  });
+
+  it('a lawn grows with its grass in a handful of draws: the cover of one model is one mesh', () => {
+    // Element 3 is the first bed: its soil, its lawn, and the tufts and wild flowers on it.
+    const pieces = growingPieces(MODEL, stage(2, 2, 0));
+    const cover = pieces.filter((piece) =>
+      isCoverMaterial(MODEL.meshes[piece.mesh]?.material.name ?? ''),
+    );
+    const coverModels = new Set(cover.map((piece) => piece.mesh)).size;
+    expect(cover.length).toBeGreaterThan(20);
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(2, 2, 0));
+    three.showGrowth({ hizb: 3, growth: 0.6 });
+    const group = growingGroup(three);
+    const drawn = group?.children ?? [];
+    expect(drawn.length).toBe(pieces.length - cover.length + coverModels);
+    const instanced = drawn.filter(
+      (child): child is THREE.InstancedMesh => child instanceof THREE.InstancedMesh,
+    );
+    expect(instanced.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(cover.length);
+    // Half grown: some tufts are out, the farthest are not yet.
+    const sizeOf = (mesh: THREE.InstancedMesh, k: number) => {
+      const matrix = new THREE.Matrix4();
+      mesh.getMatrixAt(k, matrix);
+      return matrix.getMaxScaleOnAxis();
+    };
+    const sizes = instanced.flatMap((mesh) =>
+      Array.from({ length: mesh.count }, (_, k) => sizeOf(mesh, k)),
+    );
+    expect(sizes.some((size) => size > 0.01)).toBe(true);
+    three.showGrowth({ hizb: 3, growth: 0.02 });
+    const early = instanced.flatMap((mesh) =>
+      Array.from({ length: mesh.count }, (_, k) => sizeOf(mesh, k)),
+    );
+    expect(early.filter((size) => size < 0.001).length).toBeGreaterThan(cover.length / 2);
+    three.dispose();
+  });
+
+  it('at the end every tuft is exactly where the next stage draws it', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(2, 2, 0));
+    three.showGrowth({ hizb: 3, growth: 1 });
+    const instanced = (growingGroup(three)?.children ?? []).filter(
+      (child): child is THREE.InstancedMesh => child instanceof THREE.InstancedMesh,
+    );
+    // Where each is drawn, and how large: x, z, its largest scale.
+    const drawn = instanced.flatMap((mesh) =>
+      Array.from({ length: mesh.count }, (_, k) => {
+        const matrix = new THREE.Matrix4();
+        mesh.getMatrixAt(k, matrix);
+        const at = new THREE.Vector3().setFromMatrixPosition(matrix);
+        return [at.x, at.z, matrix.getMaxScaleOnAxis()];
+      }),
+    );
+    const expected = MODEL.meshes.flatMap((mesh) => {
+      const instances = mesh.instances;
+      if (instances === null || !isCoverMaterial(mesh.material.name)) return [];
+      const before = new Set(visibleInstances(instances.items, stage(2, 2, 0)));
+      return visibleInstances(instances.items, stage(3, 2, 0))
+        .filter((k) => !before.has(k))
+        .map((k) => [
+          instances.translation[k * 3] ?? NaN,
+          instances.translation[k * 3 + 2] ?? NaN,
+          Math.max(
+            instances.scale[k * 3] ?? 0,
+            instances.scale[k * 3 + 1] ?? 0,
+            instances.scale[k * 3 + 2] ?? 0,
+          ),
+        ]);
+    });
+    const sorted = (rows: number[][]) =>
+      [...rows].sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0));
+    expect(expected.length).toBeGreaterThan(20);
+    expect(drawn).toHaveLength(expected.length);
+    sorted(drawn).forEach((row, k) => {
+      row.forEach((value, axis) =>
+        expect(value).toBeCloseTo(sorted(expected)[k]?.[axis] ?? NaN, 4),
+      );
+    });
     three.dispose();
   });
 
@@ -195,6 +326,29 @@ describe('the living garden (maquette-wow, validated 27 November 2026)', () => {
     expect((hemisphere as THREE.HemisphereLight).intensity).toBeCloseTo(night.hemiIntensity);
     expect(garden.setSky(night)).toBe(false);
     expect(garden.setSky(skyStateAt(9))).toBe(true);
+  });
+
+  it('by day, shapes the light of the hour with the look; by night, leaves it as it is drawn', () => {
+    const garden = buildGardenThree(MODEL);
+    const lights = () => ({
+      sky: garden.scene.children.find(
+        (c) => c instanceof THREE.HemisphereLight,
+      ) as THREE.HemisphereLight,
+      sun: garden.scene.children.find(
+        (c) => c instanceof THREE.DirectionalLight,
+      ) as THREE.DirectionalLight,
+    });
+    const noon = skyStateAt(13);
+    garden.setSky(noon);
+    expect(noon.night).toBe(0);
+    expect(lights().sky.intensity).toBeCloseTo(noon.hemiIntensity * DAYLIGHT_LOOK.fill, 6);
+    expect(lights().sun.intensity).toBeCloseTo(noon.sunIntensity * DAYLIGHT_LOOK.key, 6);
+    expect(lights().sun.shadow.intensity).toBeGreaterThanOrEqual(DAYLIGHT_LOOK.shadow);
+    const night = skyStateAt(23);
+    garden.setSky(night);
+    expect(night.night).toBe(1);
+    expect(lights().sun.intensity).toBeCloseTo(night.sunIntensity, 6);
+    expect(lights().sun.shadow.intensity).toBeCloseTo(night.shadow, 6);
   });
 
   it('moves the sun a little with the tilt, and says how far from where the shadows were drawn', () => {
