@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import HomeRoute from '@/app/(tabs)/index';
@@ -72,7 +72,9 @@ describe('the "Jardin" tab', () => {
     });
     await renderRoute(store);
     await fireEvent.press(screen.getByRole('button', { name: /^Lire et arroser/ }));
-    expect(router.push).toHaveBeenCalledTimes(1);
+    // Under Jest the button is not on a screen to be measured: the reader opens the plain way
+    // (the passage drawn by the home screen is checked in passage tests).
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
     expect(router.push).toHaveBeenCalledWith(`/reader/${resumePage}`);
     // Nothing was added to the journal: the pages of the day are what they were.
     expect(store.getState().journal).toBe(journal);
@@ -94,7 +96,7 @@ describe('the "Jardin" tab', () => {
     );
     expect(screen.queryByTestId('home-next-page')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /^Lire et arroser/ }));
-    expect(router.push).toHaveBeenCalledWith('/reader/293');
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/reader/293'));
   });
 
   it('names the first unread page too while the reader was never opened', async () => {

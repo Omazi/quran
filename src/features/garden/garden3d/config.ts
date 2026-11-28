@@ -110,9 +110,21 @@ export const GARDEN_3D = {
   /**
    * The home garden, full screen under the sky (maquette-wow, `app.js` VIEWS.home): the picture's
    * box is 1.32 times as wide as the screen, its centre at 44 % of the screen's height. The garden
-   * runs past both edges of the screen, as in the validated shots 01 to 04.
+   * runs past both edges of the screen, as in the validated shots 01 to 04. Those are the values
+   * of the mockup's phone; on another screen the frame is measured (`stageFrameFor`).
    */
-  stage: { widthShare: 1.32, centerYShare: 0.44 },
+  stage: {
+    widthShare: 1.32,
+    centerYShare: 0.44,
+    /**
+     * Per screen (`stageFrameFor`): the slab's front corner rests this many points above the
+     * glass panel, as in shot 01; the garden is never narrower than the screen.
+     */
+    gapAbovePanel: 4,
+    minWidthShare: 1,
+    /** The 16 px the pictures were cut with around the garden, as a share of the box's height. */
+    margin: 16 / (PICTURE.cropBox.bottom - PICTURE.cropBox.top),
+  },
   /**
    * The return glide (maquette-wow, `growOnReturn`, owner's decision of 27 November 2026): the
    * camera goes to the plant that grew (zoom, the plant at the middle of the screen), the plant
@@ -135,3 +147,10 @@ export const GARDEN_3D = {
     easeOut: { x1: 0.23, y1: 1, x2: 0.32, y2: 1 },
   },
 } as const;
+
+/**
+ * The passage to a friend's garden (maquette-wow toFriend, validated on 27 November 2026): the
+ * garden turns a quarter in 2000 ms (ease-in-out) while a wave of light leaves the basin. The
+ * same value is written in docs/design/maquette-wow/MOTION.md.
+ */
+export const HOME_PASSAGE = { turnMs: 2000 } as const;

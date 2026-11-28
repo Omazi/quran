@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
@@ -6,6 +7,7 @@ import { RosetteMark } from '@/features/listening/rosette/rosette-mark';
 import {
   ActionButton,
   AppText,
+  type ActionButtonView,
   GlassSurface,
   Icon,
   ProgressRing,
@@ -30,8 +32,10 @@ export interface GardenPanelProps {
   appearance: 'light' | 'dark';
   /** Opacity of the glass's tint where the app draws it (`useSkyChrome`). */
   veil: number;
-  onRead: () => void;
-  onRecognize: () => void;
+  /** "Lire et arroser": given the button, which the page rises from. */
+  onRead: (button: ActionButtonView | null) => void;
+  /** "Reconnaître": given the button, which the rosette grows out of. */
+  onRecognize: (button: ActionButtonView | null) => void;
   /** "Un grenadier pousse": the camera goes to the plant, a second tap comes back. */
   onLookAtGrowth: () => void;
 }
@@ -62,6 +66,8 @@ export function GardenPanel({
   const { t: tGarden } = useGenderedTranslation('garden');
   const colors = useColors();
   const { fontScale } = useWindowDimensions();
+  const readButton = useRef<ActionButtonView>(null);
+  const recognizeButton = useRef<ActionButtonView>(null);
   const isSideBySide = fontScale <= layout.sideBySideMaxFontScale;
   const { today, hizb, garden, layout: homeLayout } = model;
   const isThirsty = homeLayout === 'thirsty';
@@ -90,18 +96,18 @@ export function GardenPanel({
           >
             <ProgressRing
               progress={next.growth}
-              size="large"
+              size="panel"
               tone="growth"
               accessibilityLabel={tGarden(`growing.${next.element.kind}`)}
               accessibilityValue={t('growing.value', { percent: Math.round(next.growth * 100) })}
             >
-              <Icon symbol={HOME_SYMBOLS.leaf} textStyle="title3" color="actionTint" />
+              <Icon symbol={HOME_SYMBOLS.leafOutline} textStyle="callout" color="actionTint" />
             </ProgressRing>
             <View style={styles.text}>
               <AppText variant="headline">
                 {sentenceCase(tGarden(`growing.${next.element.kind}`), i18n.language)}
               </AppText>
-              <AppText variant="subhead" color="muted">
+              <AppText variant="footnote" color="muted">
                 {growingDetail()}
               </AppText>
             </View>
@@ -134,7 +140,7 @@ export function GardenPanel({
             <Icon symbol={HOME_SYMBOLS.drop} textStyle="title2" color="waterFill" />
           </View>
           <View style={styles.text}>
-            <AppText variant="subheadEmphasized" color="water">
+            <AppText variant="footnoteEmphasized" color="water">
               {t('today.title')}
             </AppText>
             <SegmentProgress
@@ -156,8 +162,9 @@ export function GardenPanel({
             label={t(isThirsty ? 'actions.waterNow' : 'actions.read')}
             symbol={HOME_SYMBOLS.drop}
             accessibilityHint={`${place.name}, ${where}`}
-            onPress={onRead}
+            onPress={() => onRead(readButton.current)}
             grows={isSideBySide}
+            measureRef={readButton}
             testID="home-read"
           />
           <ActionButton
@@ -165,8 +172,9 @@ export function GardenPanel({
             label={t('actions.recognize')}
             accessibilityLabel={t('actions.recognizeLabel')}
             leading={<RosetteMark size={pieceSizes.markInButton} tone="tonal" />}
-            onPress={onRecognize}
+            onPress={() => onRecognize(recognizeButton.current)}
             grows={isSideBySide}
+            measureRef={recognizeButton}
             testID="home-recognize"
           />
         </View>
@@ -222,17 +230,21 @@ function ThirstRow({ model }: { model: HomeReadyModel }) {
 }
 
 const styles = StyleSheet.create({
-  inside: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md },
+  inside: {
+    paddingHorizontal: spacing.md,
+    paddingTop: layout.panelTopPadding,
+    paddingBottom: spacing.md,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: layout.controlGap,
     minHeight: layout.touchTarget,
-    paddingVertical: spacing.sm,
+    paddingVertical: layout.panelRowPadding,
   },
   pressed: { opacity: stateOpacity.pressed },
   text: { flex: 1, rowGap: spacing.xs },
-  dropSlot: { width: pieceSizes.ringLarge, alignItems: 'center' },
+  dropSlot: { width: pieceSizes.ringPanel, alignItems: 'center' },
   count: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.xs },
   divider: { height: layout.outlineWidth },
   actions: { marginTop: spacing.sm, gap: layout.controlGap },

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '../native';
@@ -14,6 +14,9 @@ import {
 } from '../tokens';
 import { useColors } from '../use-colors';
 import { AppText } from './app-text';
+
+/** The button's own view, as a ref gives it. */
+export type ActionButtonView = ComponentRef<typeof View>;
 
 /**
  * `filled`: the main action, forest green (one per screen, two at most). `tonal`: a quieter action
@@ -57,6 +60,8 @@ export interface ActionButtonProps {
   fullWidth?: boolean;
   /** Shares a row with other buttons at the same width (flex 1). */
   grows?: boolean;
+  /** The button's own view, for a transition that starts from where it is (`measureInWindow`). */
+  measureRef?: RefObject<ActionButtonView | null>;
   /**
    * A smaller capsule, inside a card that is itself the call to action (3A): the 44-point
    * minimum and the size of a subhead. Defaults to false.
@@ -110,6 +115,7 @@ export function ActionButton({
   isCompact = false,
   disabled = false,
   isDone = false,
+  measureRef,
   testID,
 }: ActionButtonProps) {
   if (label === undefined && accessibilityLabel === undefined) {
@@ -121,7 +127,11 @@ export function ActionButton({
   const look = LOOK[variant];
   const isWords = look.background === undefined;
   return (
-    <View style={[fullWidth ? styles.fullWidth : styles.hugging, grows ? styles.grows : null]}>
+    <View
+      ref={measureRef}
+      collapsable={false}
+      style={[fullWidth ? styles.fullWidth : styles.hugging, grows ? styles.grows : null]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}

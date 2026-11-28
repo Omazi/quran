@@ -820,6 +820,11 @@ export const textStyles = {
   subheadEmphasized: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   /** Notes and captions. */
   footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  /**
+   * A short label over a value in the home panel ("Arrosage du jour", maquette-wow `.lbl`: 13
+   * points, semibold): Footnote, emphasized.
+   */
+  footnoteEmphasized: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
 } as const satisfies Record<string, TextStyleToken>;
 
 export type TextStyleName = keyof typeof textStyles;
@@ -845,6 +850,7 @@ export const appleTextStyles = {
   subhead: 'subheadline',
   subheadEmphasized: 'subheadline',
   footnote: 'footnote',
+  footnoteEmphasized: 'footnote',
 } as const satisfies Record<TextStyleName, AppleTextStyle>;
 
 export interface QuranTextStyleToken {
@@ -934,6 +940,9 @@ export const pieceSizes = {
   /** The ring of the day's watering. */
   ringLarge: 60,
   ringLargeStroke: 6,
+  /** The ring of what grows, in the home panel (maquette-wow `.ring`: 52 across, 4.5 wide). */
+  ringPanel: 52,
+  ringPanelStroke: 4.5,
   /** The small ring of growth on the line under the garden (maquettes 2026-11-26, 1A: 40, 3.6). */
   ringSmall: 40,
   ringSmallStroke: 3.5,
@@ -1008,6 +1017,12 @@ export const layout = {
   tabTitle: { inset: spacing.md + spacing.xs, top: 12 },
   /** Space between two controls that have a bezel (accessibility.md › Mobility). */
   controlGap: 12,
+  /**
+   * The home panel's rows (maquette-wow `.hm-panel` and `.hm-row`): 6 points above the first
+   * row, 10 above and below each row.
+   */
+  panelTopPadding: 6,
+  panelRowPadding: 10,
   /** Smallest width and height of anything that can be touched. */
   touchTarget: Platform.select(touchTargets),
   /** Outline of a default (non-iOS) control. */

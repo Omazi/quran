@@ -114,6 +114,7 @@ export {
 export {
   ActionButton,
   type ActionButtonProps,
+  type ActionButtonView,
   type ActionButtonVariant,
 } from './components/action-button';
 export { ArabicDisplayText, type ArabicDisplayTextProps } from './components/arabic-display-text';

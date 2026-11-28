@@ -13,7 +13,7 @@ import type { GardenLife } from '../living/life-rules';
 import { nextTilt, RESTING_TILT, type Tilt, type TiltState } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
 import type { FrameAnchor, Orbit } from './camera-rig';
-import { GARDEN_3D } from './config';
+import { GARDEN_3D, HOME_PASSAGE } from './config';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
@@ -150,6 +150,8 @@ export class GardenSurface {
   private lastTiltShadow = 0;
   /** Where the camera was before it went to look at the growing plant, while it looks. */
   private lookingFrom: Orbit | null = null;
+  /** Where the camera was before the passage to a friend's garden turned it. */
+  private passingFrom: Orbit | null = null;
   private onGrow: (() => void) | undefined;
   private onGlideChange: ((isGliding: boolean) => void) | undefined;
   /**
@@ -163,8 +165,11 @@ export class GardenSurface {
   private lastWaitNote = Number.NEGATIVE_INFINITY;
   private readonly onWait = (ms: number) => this.noteWait(ms);
   private hasNotedEmptyBuffer = false;
+  /** Where the picture's frame rests: given at first, measured again for the home garden. */
+  private frameAnchor: FrameAnchor;
 
   constructor(private readonly options: GardenSurfaceOptions) {
+    this.frameAnchor = options.anchor ?? 'bottom';
     this.frames = options.frames ?? screenFrames;
     this.onGrow = options.onGrow;
     this.onGlideChange = options.onGlideChange;
@@ -179,10 +184,11 @@ export class GardenSurface {
       onChange: () => this.draw(),
       onUse: () => this.onUse(),
       isMotionReduced: () => this.motionReduced,
-      anchor: () => options.anchor ?? 'bottom',
+      anchor: () => this.frameAnchor,
       onFingerDown: () => {
         this.interruptGlide();
         this.stopLooking();
+        this.cancelPassage();
       },
       frames: options.frames,
     });
@@ -390,7 +396,16 @@ export class GardenSurface {
   }
 
   private get anchor(): FrameAnchor {
-    return this.options.anchor ?? 'bottom';
+    return this.frameAnchor;
+  }
+
+  /**
+   * The home garden's frame for this screen (`stageFrameFor`): measured once the glass around it
+   * has its size. Drawn again at once; a glide in progress keeps going from where it is.
+   */
+  setAnchor(anchor: FrameAnchor): void {
+    this.frameAnchor = anchor;
+    this.draw();
   }
 
   /** Arrived at the plant: it grows one step, with a ripple of light, then the camera goes back. */
@@ -471,6 +486,50 @@ export class GardenSurface {
     const target = focusOrbit(this.controller.orbit, focus, aspect, this.anchor, look.zoom);
     this.controller.glideTo(target, look.toMs, easeInOut);
     this.engine?.three.rippleAtGrowth(this.lifeTime);
+  }
+
+  /**
+   * The passage to a friend's garden (maquette-wow toFriend): the garden turns a quarter while a
+   * wave of light leaves the basin, then `onDone` opens his garden. With Reduce Motion, at once.
+   * Any touch on the garden stops it where it is (the passage then does not happen).
+   */
+  passToFriend(onDone: () => void): void {
+    if (this.glide !== null || this.passingFrom !== null) return;
+    if (this.motionReduced || !this.hasSize || !this.isActive) {
+      onDone();
+      return;
+    }
+    this.stopLooking();
+    const from = this.controller.orbit;
+    this.passingFrom = from;
+    this.onGlideChange?.(true);
+    this.engine?.three.rippleAtCentre(this.lifeTime);
+    const { turnMs } = HOME_PASSAGE;
+    this.controller.glideTo(
+      { ...from, azimuth: from.azimuth + Math.PI / 2 },
+      turnMs,
+      GARDEN_3D.glide.easeInOut,
+      () => {
+        // Only if no touch took the garden in hand on the way.
+        if (this.passingFrom === from) onDone();
+      },
+    );
+  }
+
+  /** A touch during the passage: the garden stays the person's, nothing opens. */
+  cancelPassage(): void {
+    if (this.passingFrom === null) return;
+    this.passingFrom = null;
+    this.onGlideChange?.(false);
+  }
+
+  /** Back from the friend's garden: the home garden as it was, at once (his garden was in front). */
+  comeBackFromFriend(): void {
+    const from = this.passingFrom;
+    if (from === null) return;
+    this.passingFrom = null;
+    this.controller.jumpTo(from);
+    this.onGlideChange?.(false);
   }
 
   /** Whether the camera is at the growing plant after a tap on its line. */
@@ -622,7 +681,7 @@ export class GardenSurface {
       engine.three.setOrbit(
         this.controller.orbit,
         this.size.width / this.size.height,
-        this.options.anchor,
+        this.frameAnchor,
       );
       const isDrawn = engine.drawFrame(
         engine.renderer,

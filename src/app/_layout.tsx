@@ -18,6 +18,7 @@ import {
 import { useFeedbackSetup } from '@/features/feedback';
 import { appSyncSession } from '@/features/friends';
 import { CELEBRATION_PATH, useKhatmaCelebration } from '@/features/gardens';
+import { passageScreenOptions } from '@/features/home';
 import { useForegroundTimeRecording } from '@/features/profile';
 import { useNotificationTaps, useReminderSync } from '@/features/reminders';
 import {
@@ -179,13 +180,20 @@ function RootStack() {
             it), with the system's back button, a chevron alone (toolbars.md › Navigation). */}
         <Stack.Screen
           name="reader/[page]"
-          options={{
+          options={({ route }) => ({
             headerShown: true,
             headerTransparent: true,
             headerTintColor: colors.actionTint,
             headerBackButtonDisplayMode: 'minimal',
             statusBarStyle: readerBar,
-          }}
+            // Opened by "Lire et arroser", the page has already risen from the button.
+            ...passageScreenOptions(route.params),
+          })}
+        />
+        {/* Opened by "Reconnaître" on the home screen, the rosette has already grown there. */}
+        <Stack.Screen
+          name="listening"
+          options={({ route }) => passageScreenOptions(route.params)}
         />
         {/* Its header, with the system's back button, is only shown when the introduction is
             opened again from the settings (see onboarding/index.tsx). */}

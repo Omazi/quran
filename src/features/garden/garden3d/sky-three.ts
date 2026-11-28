@@ -1,9 +1,9 @@
 /**
- * The lights of the sky, drawn in the garden's own render loop behind the garden (maquette-wow,
- * `js/sky.js` and `.sky-*`, validated on 27 November 2026): the sun and its halo, the moon's
- * crescent, the stars that twinkle, now and then a shooting star, three slow clouds and the soft
- * glow of the low sun. The sky's gradient itself is a view under the transparent GL view: it
- * changes once a minute, these move every frame.
+ * The lights of the sky that move every frame, drawn in the garden's own render loop behind the
+ * garden (maquette-wow, `js/sky.js` and `.sky-*`, validated on 27 November 2026): the stars that
+ * twinkle, now and then a shooting star, three slow clouds and the soft glow of the low sun. The
+ * sky's gradient, the sun and the moon change once a minute: they are views under the transparent
+ * GL view (`SkyGradient`, `SkyLights`), there even while the still picture stands in.
  *
  * Everything is placed in points on the screen (the mockup's 393 × 852 phone), as shares of the
  * view, by the vertex shaders: nothing depends on the garden's camera.
@@ -86,47 +86,6 @@ export function buildSkyView(): SkyView {
     scene.add(mesh);
     return { mesh, center: shared.uCenter.value, size: shared.uSize.value };
   }
-
-  // The sun: a white core and a warm halo (`.sky-sun`: 360 points, a circle of 254 points).
-  const sunUniforms = {
-    uOpacity: { value: 0 },
-    uCore: { value: vec3Of(skyLights.sunCore) },
-    uTint: { value: vec3Of(skyLights.sunWarm) },
-  };
-  const sun = body(
-    `varying vec2 vPoint; uniform float uOpacity; uniform vec3 uCore; uniform vec3 uTint;
-void main() { float r = length(vPoint) / 254.6; vec4 c;
-  if (r < 0.055) c = vec4(uCore, 1.0);
-  else if (r < 0.085) c = mix(vec4(uCore, 1.0), vec4(uTint, 0.7), (r - 0.055) / 0.03);
-  else if (r < 0.26) c = mix(vec4(uTint, 0.7), vec4(uTint, 0.26), (r - 0.085) / 0.175);
-  else c = mix(vec4(uTint, 0.26), vec4(uTint, 0.0), clamp((r - 0.26) / 0.36, 0.0, 1.0));
-  gl_FragColor = vec4(c.rgb, c.a * uOpacity); }`,
-    sunUniforms,
-    1,
-  );
-  sun.size.set(360, 360);
-
-  // The moon: its face, a pale halo, and the shadow that makes it a crescent (`.sky-moon`).
-  const moonUniforms = {
-    uOpacity: { value: 0 },
-    uFace: { value: vec3Of(skyLights.moonFace) },
-    uHalo: { value: vec3Of(skyLights.moonHalo) },
-    uTop: { value: new THREE.Color() },
-  };
-  const moon = body(
-    `varying vec2 vPoint; uniform float uOpacity; uniform vec3 uFace; uniform vec3 uHalo; uniform vec3 uTop;
-void main() { float r = length(vPoint) / 141.4; vec4 c;
-  if (r < 0.13) c = vec4(uFace, 1.0);
-  else if (r < 0.15) c = mix(vec4(uFace, 1.0), vec4(uHalo, 0.35), (r - 0.13) / 0.02);
-  else if (r < 0.32) c = mix(vec4(uHalo, 0.35), vec4(uHalo, 0.10), (r - 0.15) / 0.17);
-  else c = mix(vec4(uHalo, 0.10), vec4(uHalo, 0.0), clamp((r - 0.32) / 0.28, 0.0, 1.0));
-  float shade = (1.0 - smoothstep(14.0, 15.0, length(vPoint - vec2(6.0, 4.0)))) * 0.92;
-  c = mix(c, vec4(uTop, 1.0), shade * step(0.01, c.a));
-  gl_FragColor = vec4(c.rgb, c.a * uOpacity); }`,
-    moonUniforms,
-    2,
-  );
-  moon.size.set(200, 200);
 
   // The stars: points that twinkle, fading towards the horizon.
   const starPositions = new Float32Array(STAR_COUNT * 3);
@@ -236,8 +195,6 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
   let current: SkyState | null = null;
 
   function place(sky: SkyState) {
-    sun.center.set(sky.sun.x, sky.sun.y);
-    moon.center.set(sky.moon.x, sky.moon.y);
     glow.center.set(sky.sun.x, Math.min(0.95, sky.sun.y + 0.2));
     glow.size.set(width * 2.4, height);
   }
@@ -247,16 +204,10 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
     camera,
     setSky(sky) {
       current = sky;
-      sunUniforms.uOpacity.value = sky.sun.on * (1 - sky.night * 0.8);
-      sunUniforms.uTint.value.set(sky.sunTint);
-      moonUniforms.uOpacity.value = sky.moon.on * sky.night;
-      moonUniforms.uTop.value.set(sky.top);
       starUniforms.uStars.value = sky.stars;
       stars.visible = sky.stars >= 0.02;
       cloudOpacity.value = sky.cloud;
       glowUniforms.uColor.value.set(sky.low).lerp(new THREE.Color(1, 1, 1), 0.15);
-      sun.mesh.visible = sunUniforms.uOpacity.value > 0.003;
-      moon.mesh.visible = moonUniforms.uOpacity.value > 0.003;
       place(sky);
     },
     setView(w, h, pixelRatio) {

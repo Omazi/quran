@@ -1,4 +1,11 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 
 import { quranStructure } from '@/data/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
@@ -162,7 +169,8 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
     if (model.layout === 'complete') {
       expect(props.actions.startNewKhatma).toHaveBeenCalledWith(1);
     } else {
-      expect(props.actions.readAndWater).toHaveBeenCalledTimes(1);
+      // Not measurable under Jest: the reader opens the plain way, without the passage.
+      await waitFor(() => expect(props.actions.readAndWater).toHaveBeenCalledTimes(1));
     }
   });
 
@@ -276,7 +284,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     while (row !== null && !row.queryAll(() => true).includes(recognize)) row = row.parent;
     expect(row).toHaveStyle({ flexDirection: 'row' });
     await fireEvent.press(recognize);
-    expect(props.actions.recognize).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(props.actions.recognize).toHaveBeenCalledTimes(1));
     expect(props.actions.readAndWater).not.toHaveBeenCalled();
   });
 
@@ -562,10 +570,11 @@ describe('the sound of a screen that opens', () => {
     const actions = actionsSpy();
     await render(<HomeScreen {...propsOf(MODELS.thriving, { actions })} />);
     await fireEvent.press(screen.getByRole('button', { name: /Lire et arroser/ }));
+    // Not measurable under Jest: the reader opens the plain way, after the passage's wait.
+    await waitFor(() => expect(actions.readAndWater).toHaveBeenCalledTimes(1));
     expect(playFeedback).toHaveBeenLastCalledWith('open');
-    expect(actions.readAndWater).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Reconnaître un passage' }));
+    await waitFor(() => expect(actions.recognize).toHaveBeenCalledTimes(1));
     expect(jest.mocked(playFeedback).mock.calls.filter(([e]) => e === 'open')).toHaveLength(2);
-    expect(actions.recognize).toHaveBeenCalledTimes(1);
   });
 });

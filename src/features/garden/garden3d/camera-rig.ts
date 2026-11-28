@@ -30,10 +30,31 @@ export const DEFAULT_ORBIT: Orbit = {
 };
 
 /**
- * Where the picture's frame rests in a view taller than itself: on its bottom edge, in its middle,
- * or `stage`, the home garden full screen (`GARDEN_3D.stage`), wider than the view.
+ * The home garden full screen, wider than the view: the picture's box spans `widthShare` of the
+ * view's width, its centre at `centerYShare` of its height (`stageFrameFor` measures it).
  */
-export type FrameAnchor = 'bottom' | 'center' | 'stage';
+export interface StageFrame {
+  readonly kind: 'stage';
+  readonly widthShare: number;
+  readonly centerYShare: number;
+}
+
+/**
+ * Where the picture's frame rests in a view taller than itself: on its bottom edge, in its middle,
+ * `stage`, the home garden of the mockup's phone (`GARDEN_3D.stage`), or a measured stage.
+ */
+export type FrameAnchor = 'bottom' | 'center' | 'stage' | StageFrame;
+
+/** The mockup's own stage, the frame of `'stage'`. */
+export const MOCKUP_STAGE: StageFrame = {
+  kind: 'stage',
+  widthShare: GARDEN_3D.stage.widthShare,
+  centerYShare: GARDEN_3D.stage.centerYShare,
+};
+
+export function isStageAnchor(anchor: FrameAnchor): anchor is 'stage' | StageFrame {
+  return anchor === 'stage' || typeof anchor === 'object';
+}
 
 export interface Frustum {
   readonly left: number;
@@ -77,9 +98,9 @@ export function baseFrame(
   height: number;
 } {
   const { width, height, centerX, centerY } = GARDEN_3D.frame;
-  if (anchor === 'stage') {
+  if (isStageAnchor(anchor)) {
     // The box spans `widthShare` of the view's width; its centre sits at `centerYShare` from the top.
-    const { widthShare, centerYShare } = GARDEN_3D.stage;
+    const { widthShare, centerYShare } = anchor === 'stage' ? MOCKUP_STAGE : anchor;
     const stageWidth = width / widthShare;
     const stageHeight = stageWidth / aspect;
     return {

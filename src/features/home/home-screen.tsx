@@ -90,13 +90,15 @@ function useOpeningActions(actions: HomeActions): HomeActions {
   return useMemo(
     () => ({
       ...actions,
-      readAndWater: () => {
+      // The passage from the home garden (`shared`) is passed on: without it the reader would
+      // open with the system's animation over the page that has already risen.
+      readAndWater: (passage) => {
         playFeedback('open');
-        actions.readAndWater();
+        actions.readAndWater(passage);
       },
-      recognize: () => {
+      recognize: (passage) => {
         playFeedback('open');
-        actions.recognize();
+        actions.recognize(passage);
       },
       openFriend: (userId: string) => {
         playFeedback('open');

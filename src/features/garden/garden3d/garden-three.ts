@@ -14,6 +14,7 @@ import {
   cameraDirection,
   edgeFadeWidth,
   frustumOf,
+  isStageAnchor,
   type FrameAnchor,
   type Orbit,
 } from './camera-rig';
@@ -88,6 +89,8 @@ export interface GardenThree {
   growthFocus(): readonly [number, number, number] | null;
   /** A ripple of light at the growing element, from `time` seconds. */
   rippleAtGrowth(time: number): void;
+  /** A wave of light from the basin, at the garden's centre (the passage to a friend's garden). */
+  rippleAtCentre(time: number): void;
   /** Whether something of the living garden still plays (a ripple). */
   readonly isRippling: () => boolean;
   dispose(): void;
@@ -486,6 +489,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       const focus = growth?.view?.focus;
       return focus === undefined ? null : [focus.x, focus.y, focus.z];
     },
+    rippleAtCentre(time) {
+      life.ripple(new THREE.Vector3(0, 0, 0), time);
+    },
     rippleAtGrowth(time) {
       const focus = growth?.view?.focus;
       if (focus !== undefined) life.ripple(focus, time);
@@ -493,7 +499,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     isRippling: () => life.isRippling(),
     setOrbit(orbit, aspect, anchor = 'bottom') {
       // Full screen, the garden runs past the screen's edges at rest: nothing to dissolve.
-      fade.setWidth(anchor === 'stage' ? 0 : edgeFadeWidth(orbit.zoom), aspect);
+      fade.setWidth(isStageAnchor(anchor) ? 0 : edgeFadeWidth(orbit.zoom), aspect);
       const frame = frustumOf(orbit, aspect, anchor);
       camera.left = frame.left;
       camera.right = frame.right;

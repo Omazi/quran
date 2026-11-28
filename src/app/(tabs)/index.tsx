@@ -2,7 +2,13 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { useGardenArt, useProgression } from '@/features/gardens';
-import { AccountInvitation, HomeScreen, useHomeScreen, type HomeActions } from '@/features/home';
+import {
+  AccountInvitation,
+  HomeScreen,
+  PASSAGE_VIA,
+  useHomeScreen,
+  type HomeActions,
+} from '@/features/home';
 import { useOpenRecognition } from '@/features/listening';
 import { useResumePage } from '@/features/reader';
 
@@ -20,6 +26,11 @@ function openFriendsSignIn() {
   router.push('/friends');
 }
 
+/** The listening, opened under the rosette the home screen has grown (no system animation). */
+function openListeningAfterPassage() {
+  router.push({ pathname: '/listening', params: { via: PASSAGE_VIA } });
+}
+
 export default function HomeRoute() {
   const { model, today, neighbours, avatarInitial, arrival, retry, dismissArrival, share } =
     useHomeScreen();
@@ -31,12 +42,19 @@ export default function HomeRoute() {
   const gardenArt = useGardenArt(progression?.styleId ?? null);
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const recognize = useOpenRecognition();
+  const recognizeAfterPassage = useOpenRecognition(openListeningAfterPassage);
   // No voice model loaded ahead of time here (D52): the living 3D garden is the heaviest screen of
   // the app, and Whisper base adds about 290 MB. The Quran tab still loads it ahead of time; a
   // listening opened from here loads it then ("preparing").
   const actions = useMemo<HomeActions>(
     () => ({
-      readAndWater: () => router.push(`/reader/${resumePage}`),
+      readAndWater: (passage) =>
+        passage === 'shared'
+          ? router.push({
+              pathname: '/reader/[page]',
+              params: { page: resumePage, via: PASSAGE_VIA },
+            })
+          : router.push(`/reader/${resumePage}`),
       retry,
       openProfile: () => router.push('/profile'),
       openFriends: () => router.push('/friends'),
@@ -44,9 +62,9 @@ export default function HomeRoute() {
       startNewKhatma: (page) => router.push(`/reader/${page}`),
       share,
       dismissArrival,
-      recognize,
+      recognize: (passage) => (passage === 'shared' ? recognizeAfterPassage() : recognize()),
     }),
-    [resumePage, retry, share, dismissArrival, recognize],
+    [resumePage, retry, share, dismissArrival, recognize, recognizeAfterPassage],
   );
   return (
     <>

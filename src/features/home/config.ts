@@ -13,6 +13,8 @@ export const HOME_SYMBOLS = {
   flameOff: { ios: 'flame', android: 'local_fire_department' },
   /** The hizb count, and the dry earth's reassurance (mort.png). */
   leaf: { ios: 'leaf.fill', android: 'eco' },
+  /** The leaf in the ring of what grows: an outline, as in the mockup's `.ring .leaf`. */
+  leafOutline: { ios: 'leaf', android: 'eco' },
   /** Water: the main button, the ring of the day, "Arrosé depuis". */
   drop: { ios: 'drop.fill', android: 'water_drop' },
   /** The person, before an account gives an initial. */
