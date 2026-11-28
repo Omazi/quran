@@ -58,3 +58,16 @@ export async function shareText(text: string): Promise<void> {
 export function noteGestureStart(name: string): void {
   active?.breadcrumbs.add('gesture', name);
 }
+
+/**
+ * A native call is about to be made or was just made (a model loaded, a GL context, a sensor): a
+ * line in the trail, written to the session journal at once, so that a native crash still tells
+ * what ran (D51). Never throws; does nothing before the diagnostics have started.
+ */
+export function noteNative(label: string): void {
+  try {
+    active?.noteNative(label);
+  } catch {
+    // The journal is a help, never a cause.
+  }
+}

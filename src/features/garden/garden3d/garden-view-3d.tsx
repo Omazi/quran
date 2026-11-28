@@ -12,6 +12,7 @@ import {
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { GardenState } from '@/domain/garden';
+import { noteNative } from '@/features/diagnostics';
 import { useGenderedTranslation } from '@/features/gender';
 import { publishHandle } from '@/features/screen-check/handles';
 import { Pill, spacing, useReducedMotion, type IconSymbol } from '@/ui';
@@ -169,6 +170,7 @@ export function GardenView3D({
           console.warn('The 3D garden stopped; the picture stays.', error);
           setFailed(true);
         },
+        note: noteNative,
       }),
   );
 
@@ -196,6 +198,7 @@ export function GardenView3D({
   const followsTilt = isLiving && isShown && !isMotionReduced;
   useEffect(() => {
     if (!followsTilt) return undefined;
+    noteNative('motion sensor: on');
     const stop = deviceGravity.watch(
       (gravity) => surface.setTiltSample(gravityTilt(gravity)),
       TILT.sampleMs,
@@ -203,6 +206,7 @@ export function GardenView3D({
     return () => {
       stop();
       surface.setTiltSample(null);
+      noteNative('motion sensor: off');
     };
   }, [followsTilt, surface]);
   const sky = living?.sky;

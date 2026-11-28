@@ -24,12 +24,15 @@ export interface StartOptions {
   console?: Console;
 }
 
+/** How often the journal notes that the app is still alive, while it is in front (D51). */
+export const JOURNAL_BEAT_MS = 10_000;
+
 let started: Diagnostics | null = null;
 let undo: (() => void)[] = [];
 
 /**
  * Starts the diagnostics, once, as the app's first module loads: reads the record of the last
- * launch, then puts the recorder in front of the global error handler and keeps the console's
+ * launch (and its journal: an app that ended in front without a record ended natively), then puts the recorder in front of the global error handler and keeps the console's
  * errors. Whatever fails here is left behind: the diagnostics must never be why the app does not
  * start.
  */
@@ -37,6 +40,7 @@ export function startDiagnostics(options: StartOptions = {}): Diagnostics {
   if (started !== null) return started;
   const diagnostics = createDiagnostics({
     file: createDeviceRecordFile(),
+    journal: createDeviceRecordFile('last-session.json'),
     now: Date.now,
     app: safely(readAppInfo) ?? { version: '?', build: '?', os: '?', device: '?' },
   });
@@ -58,9 +62,11 @@ export function startDiagnostics(options: StartOptions = {}): Diagnostics {
   safely(() => {
     diagnostics.breadcrumbs.add('app', 'start');
     const subscription = AppState.addEventListener('change', (state) =>
-      diagnostics.breadcrumbs.add('app', `app ${state}`),
+      diagnostics.setAppState(state),
     );
     undo.push(() => subscription.remove());
+    const beat = setInterval(() => diagnostics.beat(), JOURNAL_BEAT_MS);
+    undo.push(() => clearInterval(beat));
   });
   setActiveDiagnostics(diagnostics);
   started = diagnostics;
