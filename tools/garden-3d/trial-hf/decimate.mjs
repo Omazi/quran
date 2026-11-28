@@ -4,7 +4,8 @@
 import fs from 'node:fs';
 import { MeshoptSimplifier as S } from '/home/claude/quran/node_modules/meshoptimizer/index.js';
 
-const [input, output, maxTris, imagePath] = process.argv.slice(2);
+const [input, output, maxTris, imagePath, errorArg] = process.argv.slice(2);
+const maxError = errorArg ? Number(errorArg) : 0.02;
 const buf = fs.readFileSync(input);
 const jsonLen = buf.readUInt32LE(12);
 const json = JSON.parse(buf.subarray(20, 20 + jsonLen).toString('utf8'));
@@ -27,10 +28,28 @@ let indices = Uint32Array.from(read(prim.indices, IndexType, 1));
 const pos = read(prim.attributes.POSITION, Float32Array, 3);
 const nor = read(prim.attributes.NORMAL, Float32Array, 3);
 const uv = read(prim.attributes.TEXCOORD_0, Float32Array, 2);
+// Weld: vertices with the same position and UV (to 1e-5) become one; their normals are averaged.
+{
+  const key = new Map();
+  const remapW = new Uint32Array(pos.length / 3);
+  const sumN = [];
+  let m = 0;
+  for (let v = 0; v < remapW.length; v += 1) {
+    const k = [pos[v*3], pos[v*3+1], pos[v*3+2], uv[v*2], uv[v*2+1]].map((x) => Math.round(x * 1e5)).join(',');
+    let r = key.get(k);
+    if (r === undefined) { r = m++; key.set(k, r); pos.copyWithin(r*3, v*3, v*3+3); uv.copyWithin(r*2, v*2, v*2+2); sumN[r] = [0, 0, 0]; }
+    sumN[r][0] += nor[v*3]; sumN[r][1] += nor[v*3+1]; sumN[r][2] += nor[v*3+2];
+    remapW[v] = r;
+  }
+  for (let r = 0; r < m; r += 1) { const [x, y, z] = sumN[r]; const l = Math.hypot(x, y, z) || 1; nor[r*3] = x/l; nor[r*3+1] = y/l; nor[r*3+2] = z/l; }
+  for (let i = 0; i < indices.length; i += 1) indices[i] = remapW[indices[i]];
+  console.log(`welded ${remapW.length} -> ${m} vertices`);
+  globalThis.__welded = m;
+}
 const before = indices.length / 3;
 await S.ready;
 if (before > Number(maxTris)) {
-  const [out, err] = S.simplify(indices, pos, 3, Number(maxTris) * 3, 0.02, []);
+  const [out, err] = S.simplify(indices, pos.subarray(0, globalThis.__welded * 3), 3, Number(maxTris) * 3, maxError, []);
   indices = out;
   console.log(`simplified ${before} -> ${indices.length / 3} triangles (error ${err.toFixed(4)})`);
 } else console.log(`kept ${before} triangles`);

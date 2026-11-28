@@ -112,7 +112,7 @@ with Higgsfield's image_to_3d (Meshy).
 Higgsfield objects for the seven gardens (27 November 2026, not shipped yet)
 ---------------------------------------------------------------------------
 The owner chose on 27 November 2026 to use Higgsfield for objects only (fountains, pavilions, gates,
-lanterns, bridges, tents, the mill, shelters), never for trees. 25 models were made: for each, a
+lanterns, bridges, tents, the mill, shelters), never for trees. 25 models were made at first: for each, a
 concept image (Higgsfield, gpt_image_2_6, with the level-1 fountain and pavilion as style references)
 turned into a textured mesh (Higgsfield image_to_3d, Meshy), then reduced by the project's tools
 (meshoptimizer, MIT; textures 512 px JPEG in the source GLB, baked at 256 px). Their list, and the
@@ -125,3 +125,6 @@ the kits in the source folder (packs/hf-objects/level-N/), outside the repositor
   Outputs to train its models and in its marketing; no uniqueness; rights clearance is the user's,
   section 13.2). The kit models they replace stay CC0 and stay listed above until a garden is
   baked again with these objects.
+  Levels 5 and 6 redone on 27 November 2026 (v2), without Moorish patterns, with a log spring for
+  level 6 (26 objects in all); same tools, same licence. Geometry lightened: lanterns 3,500
+  triangles, fountains, bridges and gates 5,000, others 10,000 at most, vertices welded.

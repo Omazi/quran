@@ -11,6 +11,6 @@ pavillons, portes, lanternes, ponts, tente, moulin, abris), jamais pour les arbr
 - `make_packs.py <dossier>` écrit un pack par niveau (copie du pack du niveau, objets remplacés) ;
   la cuisson se fait ensuite avec `bake.py --level N --pack <dossier>/level-N.json`.
 
-Les GLB (25 fichiers, 19 Mo) sont rangés avec les kits dans le dossier source, hors du dépôt :
-`packs/hf-objects/level-N/<nom>.glb`, réduits à 10 000 triangles au plus, texture JPEG 512 px
+Les GLB (26 fichiers, 9,6 Mo) sont rangés avec les kits dans le dossier source, hors du dépôt :
+`packs/hf-objects/level-N/<nom>.glb`, réduits (lanternes 3 500 triangles ; fontaines, ponts et portes 5 000 ; le reste 10 000 au plus ; sommets soudés), texture JPEG 512 px
 (cuite à 256 px). Licence : `assets/models/garden/NOTICE.txt`.

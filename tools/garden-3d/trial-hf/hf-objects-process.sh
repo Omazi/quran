@@ -1,14 +1,13 @@
 #!/bin/bash
-# usage: process.sh idx url  -> downloads the GLB, 512 px texture, <=10k triangles, into the source packs
+# usage: process2.sh idx url : download, 512 px texture, welded, <= budget triangles, into the source packs
 set -e
-cd /home/claude/gen/hf-objects
+cd /home/claude/gen/hf-v2; mkdir -p raw
 idx=$1; url=$2
-read lvl name < <(python3 -c "import json;i=json.load(open('items.json'))['items'][$idx];print(i[0],i[1])")
-out=/home/claude/gen/garden3d/packs/hf-objects/level-${lvl#l}/$name.glb
-[ -f "$out" ] && { echo "have $out"; exit 0; }
-mkdir -p $(dirname $out)
+read _ lvl name _ < <(awk -v i=$idx '$1==i' jobs.txt)
+case $name in lantern|lamp) t=3500;; fountain|bridge|gate|arbor) t=5000;; *) t=10000;; esac
+out=/home/claude/gen/garden3d/packs/hf-objects/level-$lvl/$name.glb
 curl -sS -o raw/$idx.glb "$url"
 python3 -I /home/claude/gen/hf-trial/scripts/texture.py raw/$idx.glb raw/$idx.jpg 512 >/dev/null
-case $name in lantern|lamp) t=4000;; *) t=10000;; esac
-node /home/claude/gen/hf-trial/scripts/decimate.mjs raw/$idx.glb $out $t raw/$idx.jpg | tail -1
+r=$(node /home/claude/gen/hf-trial/scripts/decimate.mjs raw/$idx.glb $out $t raw/$idx.jpg 0.1 | tail -1)
+echo "L$lvl $name: ${r#written $out: }"
 rm -f raw/$idx.glb raw/$idx.jpg
