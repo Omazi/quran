@@ -323,15 +323,15 @@ describe('first launch', () => {
 describe('returning person', () => {
   beforeEach(() => store({ onboardingCompleted: true }));
 
-  it('opens on the tabs: Jardin, Coran, Proches, Profil, one word and one filled symbol each', async () => {
+  it('opens on the tabs: Jardin, Coran, Proches, Profil, one word and one outline symbol each (maquette-wow, deviation 169)', async () => {
     const app = await openApp();
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
 
     expect(tabs().map(({ props }) => [props.title, props.icon])).toEqual([
-      ['Jardin', { sf: 'leaf.fill' }],
-      ['Coran', { sf: 'book.fill' }],
-      ['Proches', { sf: 'person.2.fill' }],
-      ['Profil', { sf: 'person.crop.circle.fill' }],
+      ['Jardin', { sf: 'leaf' }],
+      ['Coran', { sf: 'book' }],
+      ['Proches', { sf: 'person.2' }],
+      ['Profil', { sf: 'person' }],
     ]);
     // The selected tab takes the action green (owner's decision of 25 November 2026), and the bar
     // the direction React Native runs in.
