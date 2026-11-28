@@ -28,7 +28,7 @@ export interface ListeningScreenProps {
   /** False when a link opened the screen: the microphone waits for the button. */
   readonly autoStart: boolean;
   readonly loadVerseIndex: () => Promise<VerseIndex>;
-  readonly structure: Pick<QuranStructure, 'pageOfVerse' | 'surah'>;
+  readonly structure: Pick<QuranStructure, 'pageOfVerse' | 'surah' | 'juzOfPage'>;
   /** Reads a verse's text, shown exactly as stored: the verses found, the opening words of a place. */
   readonly loadVerseText: LoadVerseText;
   /** Leaves the screen. */
@@ -113,6 +113,7 @@ export function ListeningScreen({
           onOpenPage={onOpenPage}
           onListenAgain={listenAgain}
           onClose={onClose}
+          reducedMotion={reducedMotion}
         />
       );
     case 'ambiguous':

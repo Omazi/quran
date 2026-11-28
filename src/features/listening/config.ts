@@ -295,3 +295,33 @@ export const ROSETTE_HEARTBEAT = {
   ],
   goldRippleMs: 1100,
 } as const;
+
+/**
+ * A found passage, v3 (award review, approved by the owner on 28 November 2026; maquette
+ * `js/v3.js`, `found`): no card. The rosette rises and becomes the passage's seal at 30 % of its
+ * size in 640 ms (ease-in-out), its lines keeping their weight (the large and the small drawing
+ * cross-fade on the way); 300 ms in, the verse writes itself word after word from the right, the
+ * pace of a pen: 60 ms between two words, each 460 ms, by its opacity and a rise of 7 points. Then
+ * the title (420 ms, rising 8) and the buttons (520 ms after 120, rising 18, the drawer curve).
+ * A long passage keeps the whole writing under 1.6 s (the stagger shrinks). With Reduce Motion:
+ * the seal is in place at once and everything fades in 200 ms, without moving.
+ */
+export const FOUND_MOTION = {
+  sealScale: 0.3,
+  sealMs: 640,
+  wordsStartMs: 300,
+  wordStaggerMs: 60,
+  wordsMaxStaggerMs: 1600,
+  wordMs: 460,
+  wordRise: 7,
+  metaAfterMs: 240,
+  metaMs: 420,
+  metaRise: 8,
+  actionsDelayMs: 120,
+  actionsMs: 520,
+  actionsRise: 18,
+  reducedMs: 200,
+  easeInOut: [0.77, 0, 0.175, 1] as const,
+  easeOut: [0.23, 1, 0.32, 1] as const,
+  drawer: [0.32, 0.72, 0, 1] as const,
+} as const;

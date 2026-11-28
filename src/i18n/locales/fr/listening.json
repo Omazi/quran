@@ -17,7 +17,10 @@
     "announcement": "Passage reconnu : {{surah}}, {{verses}}",
     "open": "Ouvrir à la page {{page}}",
     "where": "{{verses}} · Page {{page}}",
-    "continues": "La suite s’ouvre dans le lecteur."
+    "continues": "La suite s’ouvre dans le lecteur.",
+    "heading": "{{name}}, {{verses}}",
+    "place": "Page {{page}} du mushaf, juz {{juz}}",
+    "screenTitle": "Reconnaître un passage"
   },
   "several": {
     "title": "Plusieurs passages",
@@ -92,5 +95,7 @@
     "announcement": "Relis ce mot",
     "hearing": "Je t’entends",
     "heard": "Mots entendus : {{words}}"
-  }
+  },
+  "verseInline": "verset {{verse}}",
+  "versesInline": "versets {{first}} à {{last}}"
 }

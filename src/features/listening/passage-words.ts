@@ -10,6 +10,13 @@ import { RESULT_TEXT } from './config';
 export interface PassageWords {
   /** "Sourate Al-Baqarah", "سورة البقرة": the name of the interface's language. */
   readonly surah: string;
+  /**
+   * The title of a found passage, v3: "Al-Kahf, verset 10", the bare name and the verses inside
+   * a sentence (both ends of a passage over two surahs, as `verses`).
+   */
+  readonly heading: string;
+  /** The juz of the page the reader opens. */
+  readonly juz: number;
   /** The surah's Arabic name, as the data layer gives it, for the title in the Quran's script. */
   readonly surahArabic: string;
   /** "Verset 255", "Versets 255 à 257", or both ends of a passage over two surahs. */
@@ -38,7 +45,7 @@ const TYPOGRAPHIC_APOSTROPHE = '’';
  */
 export function describePassage(
   passage: PassageCandidate,
-  structure: Pick<QuranStructure, 'pageOfVerse' | 'surah'>,
+  structure: Pick<QuranStructure, 'pageOfVerse' | 'surah' | 'juzOfPage'>,
   t: TFunction<'listening'>,
   language: string,
 ): PassageWords {
@@ -49,15 +56,19 @@ export function describePassage(
       ? info.nameArabic
       : info.nameTransliterated.replace(STRAIGHT_APOSTROPHE, TYPOGRAPHIC_APOSTROPHE);
   let verses: string;
+  let versesInline: string;
   if (firstVerse.surah !== lastVerse.surah) {
     verses = t('acrossSurahs', {
       first: `${firstVerse.surah}:${firstVerse.verse}`,
       last: `${lastVerse.surah}:${lastVerse.verse}`,
     });
+    versesInline = verses;
   } else if (firstVerse.verse === lastVerse.verse) {
     verses = t('verse', { verse: firstVerse.verse });
+    versesInline = t('verseInline', { verse: firstVerse.verse });
   } else {
     verses = t('verses', { first: firstVerse.verse, last: lastVerse.verse });
+    versesInline = t('versesInline', { first: firstVerse.verse, last: lastVerse.verse });
   }
   const lastInSurah = firstVerse.surah === lastVerse.surah ? lastVerse.verse : info.verseCount;
   const shownCount = Math.min(RESULT_TEXT.maxVerses, lastInSurah - firstVerse.verse + 1);
@@ -69,6 +80,8 @@ export function describePassage(
     firstVerse.surah !== lastVerse.surah || lastInSurah > firstVerse.verse + shownCount - 1;
   return {
     surah: t('surah', { name }),
+    heading: t('found.heading', { name, verses: versesInline }),
+    juz: structure.juzOfPage(page),
     surahArabic: info.nameArabic,
     verses,
     firstVerse,

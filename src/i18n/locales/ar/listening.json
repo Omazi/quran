@@ -18,7 +18,10 @@
     "open": "افتح الصفحة {{page}}",
     "open_female": "افتحي الصفحة {{page}}",
     "where": "{{verses}} · الصفحة {{page}}",
-    "continues": "تتمة المقطع في القارئ."
+    "continues": "تتمة المقطع في القارئ.",
+    "heading": "{{name}}، {{verses}}",
+    "place": "الصفحة {{page}} من المصحف، الجزء {{juz}}",
+    "screenTitle": "التعرّف على مقطع"
   },
   "several": {
     "title": "عدة مقاطع",
@@ -120,5 +123,7 @@
     "announcement_female": "أعيدي قراءة هذه الكلمة",
     "hearing": "أسمعك",
     "heard": "الكلمات المسموعة: {{words}}"
-  }
+  },
+  "verseInline": "الآية {{verse}}",
+  "versesInline": "الآيات {{first}} إلى {{last}}"
 }

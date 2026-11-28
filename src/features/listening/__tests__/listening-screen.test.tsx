@@ -209,68 +209,75 @@ function isProminent(name: string, conditions: ScreenConditions): boolean {
 describe.each(MATRIX)(
   'passage found ($language, $scheme, reduced motion: $reducedMotion)',
   (conditions) => {
-    it(`${label(conditions)}: the surah, the verse, the page, and the reader one press away`, async () => {
+    it(`${label(conditions)}: the verse, its name, where it is, and the reader one press away (v3)`, async () => {
       await showScenario('found', conditions);
       const isArabic = conditions.language === 'ar';
-      // The surah's name is the title, in the language of the interface.
-      expect(screen.getByRole('header', { name: printedName(2, isArabic) })).toBeOnTheScreen();
       const page = quranStructure.pageOfVerse({ surah: 2, verse: 255 });
+      const juz = quranStructure.juzOfPage(page);
+      // No card: the passage's name is the screen's heading, in the interface's language.
+      const name = quranStructure.surah(2);
       expect(
-        screen.getByText(isArabic ? `الآية 255 · الصفحة ${page}` : `Verset 255 · Page ${page}`),
+        screen.getByRole('header', {
+          name: isArabic ? `${name.nameArabic}، الآية 255` : 'Al-Baqarah, verset 255',
+        }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          isArabic
+            ? `الصفحة ${page} من المصحف، الجزء ${juz}`
+            : `Page ${page} du mushaf, juz ${juz}`,
+        ),
       ).toBeOnTheScreen();
       const open = isArabic ? `افتح الصفحة ${page}` : `Ouvrir à la page ${page}`;
       await fireEvent.press(screen.getByRole('button', { name: open }));
       expect(actions.onOpenPage).toHaveBeenCalledWith(page);
-      // The listening rosette has stopped; the still one stays, on the same paper.
+      // The listening rosette has stopped; it is now the passage's seal, on the same paper.
       expect(screen.queryByTestId('rosette', HIDDEN)).toBeNull();
       expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
       const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
       expect(styleOf(screen.getByTestId('listening-found')).backgroundColor).toBe(
         appColors.paper[appearance],
       );
-      // One prominent button: opening the page. Listening again and closing are plain.
+      // One prominent button: opening the page. Listening again and closing are round, quieter
+      // buttons with a symbol, named for VoiceOver.
       const text = TEXT[language(conditions)];
       expect(isProminent(open, conditions)).toBe(true);
-      expect(isProminent(text.again, conditions)).toBe(false);
-      expect(isProminent(text.close, conditions)).toBe(false);
-      // The content fades into the band of buttons instead of being sliced by it, and the fade
-      // never takes a touch nor a screen reader's attention.
-      const fade = screen.getByTestId('scroll-edge-fade', HIDDEN);
-      expect(fade.props.pointerEvents).toBe('none');
+      expect(screen.getByRole('button', { name: text.again })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: text.close })).toBeOnTheScreen();
+      expect(screen.queryByText(text.again)).toBeNull();
+      for (const id of ['listening-again', 'listening-close', 'listening-open-page']) {
+        expect(touchTargetHeight(screen.getByTestId(id))).toBeGreaterThanOrEqual(44);
+      }
     });
   },
 );
 
 describe('passage found, the verse', () => {
-  it('is shown as the data layer gives it, as the Quran font is given it, with its verse mark', async () => {
+  it('is written word by word, each word as the data layer gives it, then its verse mark', async () => {
     await showScenario('found', { language: 'fr' });
     const verse = await loadQuranVerseText({ surah: 2, verse: 255 });
     const block = screen.getByTestId('listening-verses');
-    const quran = withDescendants(block).find(
-      (element) => element.type === 'Text' && styleOf(element).fontFamily === 'AmiriQuran',
-    );
-    expect(quran).toBeDefined();
-    const runs = withDescendants(quran as RenderedElement)
-      .filter((element) => element.type === 'Text' && typeof element.props.children === 'string')
+    const words = withDescendants(block)
+      .filter(
+        (element) =>
+          element.type === 'Text' &&
+          styleOf(element).fontFamily === 'AmiriQuran' &&
+          typeof element.props.children === 'string',
+      )
       .map((element) => element.props.children as string);
     // The publisher's signs as Amiri Quran draws them, and its ornate end of ayah (D53).
-    expect(runs).toEqual([quranDisplayText(verse), ' \u06DD٢٥٥']);
-    expect(quran?.props.accessibilityLabel).toBe(`${verse} \u06DD٢٥٥`);
-    expect(quran?.props.accessibilityLanguage).toBe('ar');
+    expect(words.slice(0, -1).join(' ')).toBe(quranDisplayText(verse));
+    expect(words.at(-1)).toBe('\u06DD٢٥٥');
+    // Said once, whole, in Arabic: never word by word.
+    expect(block.props.accessibilityLabel).toBe(`${verse} \u06DD٢٥٥`);
+    expect(block.props.accessibilityLanguage).toBe('ar');
   });
 
-  it('in Arabic, the surah is named once, in the Quran’s script, as a heading', async () => {
+  it('names the passage once, as the heading, in Arabic too', async () => {
     await showScenario('found', { language: 'ar', rightToLeft: true });
-    const heading = screen.getByRole('header', { name: printedName(2, true) });
-    expect(styleOf(heading).fontFamily).toBe('Amiri_700Bold');
-    expect(screen.getAllByText(printedName(2, true))).toHaveLength(1);
-  });
-
-  it('in French, the Arabic name stands above the display title', async () => {
-    await showScenario('found', { language: 'fr' });
-    expect(styleOf(screen.getByTestId('listening-surah-arabic')).fontFamily).toBe('Amiri_700Bold');
-    const title = screen.getByRole('header', { name: printedName(2, false) });
-    expect(styleOf(title)).toMatchObject({ fontSize: 36, fontWeight: '400' });
+    const name = quranStructure.surah(2).nameArabic;
+    expect(screen.getAllByRole('header')).toHaveLength(1);
+    expect(screen.getByRole('header', { name: `${name}، الآية 255` })).toBeOnTheScreen();
   });
 });
 

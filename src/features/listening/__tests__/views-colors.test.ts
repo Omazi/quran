@@ -27,7 +27,9 @@ describe('the listening views sit on paper', () => {
 describe('the buttons of every result', () => {
   // One arrangement everywhere: the prominent button alone on its line, the plain ones in a row
   // under it, drawn by the same component.
-  it.each(['found-view.tsx', 'passages-view.tsx', 'outcome-view.tsx'])(
+  // A found passage, v3 (approved on 28 November 2026), has its own row: "Ouvrir à la page N" and
+  // the round button that listens again (deviation logged in docs/design/SKILLS.md).
+  it.each(['passages-view.tsx', 'outcome-view.tsx'])(
     '%s lays its buttons out with ResultActions',
     (name) => {
       const source = readFileSync(resolve(VIEWS, name), 'utf8');
