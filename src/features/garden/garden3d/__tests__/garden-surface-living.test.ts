@@ -54,14 +54,37 @@ describe('the living garden has one render loop, paused when it is not seen', ()
     drawn.length = 0;
   });
 
-  it('draws every frame while the home screen is in front', () => {
+  it('draws the life at 30 frames a second at most while nothing moves the camera (D51)', () => {
     const { view, frames } = homeSurface();
     expect(view.isLooping).toBe(true);
+    frames.advance(500);
     const before = drawn.length;
     frames.advance(1000);
-    // About 60 frames in a second, one drawing each.
-    expect(drawn.length - before).toBeGreaterThanOrEqual(55);
-    expect(drawn.length - before).toBeLessThanOrEqual(65);
+    // The wind, the water and the fireflies are slow: half the frames of the screen.
+    expect(drawn.length - before).toBeGreaterThanOrEqual(28);
+    expect(drawn.length - before).toBeLessThanOrEqual(32);
+  });
+
+  it('draws every frame while the finger moves the camera: it follows 1:1', () => {
+    const { view, frames } = homeSurface();
+    frames.advance(500);
+    const before = drawn.length;
+    view.controller.dragStart();
+    for (let frame = 0; frame < 60; frame += 1) {
+      view.controller.dragMove(2, 0);
+      frames.advance(16);
+    }
+    expect(drawn.length - before).toBeGreaterThanOrEqual(58);
+    expect(drawn.length - before).toBeLessThanOrEqual(62);
+  });
+
+  it('keeps the time of the life whatever frames it skips', () => {
+    const { view, frames } = homeSurface();
+    const watched = view as unknown as { lifeTime: number };
+    const start = watched.lifeTime;
+    frames.advance(1000);
+    expect(watched.lifeTime - start).toBeGreaterThan(0.95);
+    expect(watched.lifeTime - start).toBeLessThan(1.05);
   });
 
   it('stops when the screen is not in front (the reader, the background), and starts again', () => {
@@ -223,5 +246,25 @@ describe('the light follows the phone (owner, 27 November 2026)', () => {
     view.setTiltSample({ x: 0.5, y: 0 });
     frames.advance(500);
     expect(view.shownTilt).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('the home garden lets its GL go while the home is left (D51)', () => {
+  it('detaches: no loop, no frame; attached again, it draws and is ready again', () => {
+    const onReady = jest.fn();
+    const { view, frames } = homeSurface({ onReady });
+    expect(onReady).toHaveBeenCalledTimes(1);
+    view.setActive(false);
+    view.detach();
+    expect(view.isLooping).toBe(false);
+    const before = drawn.length;
+    view.draw();
+    frames.advance(500);
+    expect(drawn.length).toBe(before);
+
+    view.setActive(true);
+    view.attach(GL, MODEL);
+    expect(onReady).toHaveBeenCalledTimes(2);
+    expect(view.isLooping).toBe(true);
   });
 });

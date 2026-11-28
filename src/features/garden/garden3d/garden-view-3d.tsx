@@ -3,11 +3,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   Animated,
   AppState,
+  PixelRatio,
   Platform,
   StyleSheet,
   View,
   type AccessibilityActionEvent,
   type LayoutChangeEvent,
+  type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -107,6 +109,32 @@ function useAppIsActive(isWatched: boolean): boolean {
   return isActive;
 }
 
+/** A share as a percentage for a style, three decimals (`66.667%`). */
+function percent(share: number): `${number}%` {
+  return `${Math.round(share * 100_000) / 1000}%`;
+}
+
+/**
+ * Where the GL view sits (D51): the whole garden view, or, on a screen of more than
+ * `GARDEN_3D.maxPixelRatio` pixels per point, a smaller view at its centre scaled up to fill it.
+ * expo-gl sizes its buffers from the GL view's own frame, which the scale of its parent does not
+ * change: the buffers are those of the smaller view. Centred, so that a right-to-left layout
+ * (which swaps left and right) places it the same.
+ */
+export function glFrameStyle(pixelRatio: number): ViewStyle {
+  const share = Math.min(1, GARDEN_3D.maxPixelRatio / pixelRatio);
+  if (share >= 1) return StyleSheet.absoluteFill;
+  const margin = percent((1 - share) / 2);
+  return {
+    position: 'absolute',
+    top: margin,
+    left: margin,
+    width: percent(share),
+    height: percent(share),
+    transform: [{ scale: 1 / share }],
+  };
+}
+
 /** The circular arrow of the mockup's hint (visite.png). Both exist on iOS 16. */
 const TURN_SYMBOL: IconSymbol = { ios: 'arrow.clockwise', android: 'rotate_right' };
 
@@ -171,6 +199,7 @@ export function GardenView3D({
           setFailed(true);
         },
         note: noteNative,
+        pixelRatio: () => Math.min(PixelRatio.get(), GARDEN_3D.maxPixelRatio),
       }),
   );
 
@@ -193,6 +222,20 @@ export function GardenView3D({
   });
   useEffect(() => surface.setMotionReduced(isMotionReduced), [isMotionReduced, surface]);
   useEffect(() => surface.setActive(isShown), [isShown, surface]);
+  // The home garden lets its GL go while the home is left (D51): its buffers, its shadow map and
+  // its programs are the largest part of the app's memory, and what opens over the home (a
+  // listening loads the voice model) needs it more. Back in front, the picture shows until the
+  // first frame of a new context. A friend's garden is left with its screen.
+  const keepsGl = !isLiving || isActive;
+  useLayoutEffect(() => {
+    if (!keepsGl) return undefined;
+    // In the commit that removes the GL view, as the surface's own dispose.
+    return () => {
+      surface.detach();
+      setReady(false);
+      reveal.setValue(0);
+    };
+  }, [keepsGl, surface, reveal]);
   // The light follows the phone (owner, 27 November 2026): the sensor runs only while the living
   // garden is seen and motion is not reduced, at most 30 samples a second, outside React.
   const followsTilt = isLiving && isShown && !isMotionReduced;
@@ -293,7 +336,7 @@ export function GardenView3D({
     [surface],
   );
 
-  const shows3D = model !== null && !hasFailed && hasSize;
+  const shows3D = model !== null && !hasFailed && hasSize && keepsGl;
   const isInteractive = shows3D && isReady;
   const showsHint = hint.isShown && isInteractive && hintPlacement !== 'none';
   const hintPill = (
@@ -357,11 +400,17 @@ export function GardenView3D({
           <GestureHandlerRootView style={StyleSheet.absoluteFill}>
             <GestureDetector gesture={gesture}>
               <Animated.View style={[StyleSheet.absoluteFill, { opacity: reveal }]}>
-                <GLView
-                  style={StyleSheet.absoluteFill}
-                  onContextCreate={onContextCreate}
-                  testID={`${testID}-gl`}
-                />
+                <View
+                  style={glFrameStyle(PixelRatio.get())}
+                  collapsable={false}
+                  testID={`${testID}-gl-frame`}
+                >
+                  <GLView
+                    style={StyleSheet.absoluteFill}
+                    onContextCreate={onContextCreate}
+                    testID={`${testID}-gl`}
+                  />
+                </View>
               </Animated.View>
             </GestureDetector>
           </GestureHandlerRootView>

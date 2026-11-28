@@ -71,6 +71,23 @@ describe('drawFrame keeps at most one frame queued for the GL thread', () => {
     expect(waits).toEqual([]);
   });
 
+  it('expo-gl froze a 0×0 size at preparation: draws at the size it is given instead (D51)', () => {
+    const log: string[] = [];
+    const renderer = fakeRenderer(log);
+    const gl = {
+      ...(fakeGl(log) as object),
+      drawingBufferWidth: 0,
+      drawingBufferHeight: 0,
+    } as never;
+    expect(
+      drawFrame(renderer, gl, scene, camera, undefined, undefined, {
+        fallbackSize: { width: 780, height: 1688 },
+      }),
+    ).toBe(true);
+    expect(renderer.getSize(new THREE.Vector2()).toArray()).toEqual([780, 1688]);
+    expect(log).toEqual(['wait', 'render', 'end']);
+  });
+
   it('neither waits nor draws into an empty buffer', () => {
     const log: string[] = [];
     const gl = { ...(fakeGl(log) as object), drawingBufferWidth: 0 } as never;

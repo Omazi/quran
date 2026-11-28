@@ -1204,7 +1204,7 @@ _Changerait si_ un « faux » apparaissait sur de nouveaux enregistrements (reve
 D49 : `maxCostPerPassageLetter: 0`, `uniqueMinLetters: 0`) ; ou si un modèle plus juste change
 les coûts (refaire la grille du banc).
 
-## D51 — Fermeture sur l'accueil : pas de modèle vocal chargé à l'avance depuis l'accueil, une image à la fois pour le jardin 3D, un journal des fermetures natives
+## D51 — Fermeture sur l'accueil : pas de modèle vocal chargé depuis l'accueil, un jardin 3D plus sobre, un journal des fermetures natives
 
 Décidé le 27 novembre 2026 (développeur, branche `work/crash-home`), après le signalement du
 propriétaire : sur la version TestFlight de `e35a007`, sur l'accueil (le jardin 3D vivant : il
@@ -1251,9 +1251,29 @@ par-dessus), la file grossit sans fin, en mémoire, jusqu'à ce qu'iOS ferme l'a
    « fermeture native » : la feuille « L'app s'est fermée la dernière fois » vient, avec ce que
    l'appli faisait, l'heure où elle était encore en vie et où trouver le rapport d'iOS.
 
+5. **La vie du jardin à 30 images par seconde au plus** quand rien ne bouge la caméra (vent, eau,
+   lucioles, lumière de l'inclinaison) ; toutes les images de l'écran tant que le doigt, un
+   glissement de caméra ou une croissance la font bouger (le jardin suit le doigt 1:1).
+6. **Deux pixels par point au plus pour le GL** (`GARDEN_3D.maxPixelRatio`) : sur un écran 3x, une
+   vue GL des deux tiers, agrandie de 1,5 depuis son centre (2,25 fois moins de pixels à remplir et
+   à garder). L'image est un peu plus douce qu'en 3x : **à montrer au propriétaire** ; une ligne à
+   changer pour revenir en arrière.
+7. **Le GL de l'accueil est rendu quand on quitte l'accueil** (lecteur, écoute, autre onglet :
+   l'onglet reste monté) : la vue GL est retirée, le contexte et tout ce qu'il tient libérés ; au
+   retour, l'image fixe se montre jusqu'à la première image du nouveau contexte, puis la croissance
+   joue. Le jardin d'un proche n'est pas concerné (il part avec son écran).
+8. **Un tampon que expo-gl dit 0×0 est dessiné à la taille de la vue.** Trouvé dans le code
+   d'expo-gl 58 (`EXGLNativeContext::prepareOpenGLESContext`) : `drawingBufferWidth` est fixé une
+   fois, d'après le viewport GL au moment où le contexte est préparé, et jamais mis à jour. Un
+   contexte préparé avant que ses tampons aient leur taille ne dessinait jamais : l'image fixe
+   restait pour toujours. **C'est une cause possible, pas prouvée**, de l'accueil vivant jamais vu
+   sur les photos du simulateur (le jardin d'un proche, lui, se dessine : son indice « Glisse pour
+   tourner » n'apparaît qu'après la première image). Le journal le note (« reports a 0×0 buffer »).
+
 **Pas changé** (faute de preuve) : le rythme des ombres de l'inclinaison (15 par seconde au plus),
-la taille de la carte d'ombres, la résolution du GL, le capteur (son écoute est bien retirée quand
-l'accueil n'est plus vu).
+la taille de la carte d'ombres, le capteur (son écoute est bien retirée quand l'accueil n'est plus
+vu), le mode économie d'énergie (`living-home.tsx` passe toujours `isLowPower: false` : aucun module
+installé ne le lit).
 
 _Changerait si_ le rapport d'iOS ou le journal montre une autre cause ; si le journal note souvent
 « GPU behind » (alors réduire le travail par image : ombres moins souvent, carte 1024², ou moins de

@@ -100,6 +100,11 @@ export const GARDEN_3D = {
    * turned from green to straw.
    */
   wiltByFoliage: [0, 0.5, 0.8, 1] as const,
+  /**
+   * The GL view draws at this many pixels per point at most (D51): on a 3x screen, 2.25 times
+   * fewer pixels to fill and to keep in memory, for a picture scaled up by 1.5.
+   */
+  maxPixelRatio: 2,
   /** How long the 3D garden takes to replace the picture once its first frame is drawn. */
   revealMs: 200,
   /**

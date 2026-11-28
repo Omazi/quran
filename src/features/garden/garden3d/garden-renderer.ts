@@ -59,11 +59,28 @@ export interface Overlay {
   readonly isVisible: () => boolean;
 }
 
-/** How a frame waits for the one before it: the clock, and who is told how long it waited. */
-export interface FrameTiming {
+/** How a frame is drawn: how it waits for the one before it, and the size to fall back on. */
+export interface FrameOptions {
   /** Milliseconds; `Date.now` if not given. */
   readonly now?: () => number;
+  /** Told how long the frame waited for the previous one. */
   readonly onWait?: (ms: number) => void;
+  /**
+   * The drawing buffer's size in pixels, from the view, for a context whose
+   * `drawingBufferWidth` says 0: expo-gl sets it once, from the GL viewport when the context is
+   * prepared, and never again (expo-gl 58, `EXGLNativeContext::prepareOpenGLESContext`). A
+   * context prepared before its view's buffers had their size would otherwise never draw (D51).
+   */
+  readonly fallbackSize?: { readonly width: number; readonly height: number };
+}
+
+/** The size to draw at: expo-gl's, or the view's when expo-gl says 0. */
+function bufferSize(gl: ExpoWebGLRenderingContext, options: FrameOptions | undefined) {
+  if (gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0) {
+    return { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
+  }
+  const fallback = options?.fallbackSize;
+  return fallback !== undefined && fallback.width > 0 && fallback.height > 0 ? fallback : null;
 }
 
 /**
@@ -74,7 +91,7 @@ export interface FrameTiming {
  * up, the previous frame is long done and the wait is a round trip; when it falls behind, the loop
  * slows to the GPU's pace instead of piling frames up. Absent in a browser (real WebGL).
  */
-function waitForPreviousFrame(gl: ExpoWebGLRenderingContext, timing: FrameTiming | undefined) {
+function waitForPreviousFrame(gl: ExpoWebGLRenderingContext, timing: FrameOptions | undefined) {
   const flush = (gl as { flushEXP?: () => void }).flushEXP;
   if (typeof flush !== 'function') return;
   const now = timing?.now ?? Date.now;
@@ -97,13 +114,14 @@ export function drawFrame(
   camera: THREE.Camera,
   fade?: Overlay,
   backdrop?: Overlay,
-  timing?: FrameTiming,
+  options?: FrameOptions,
 ): boolean {
-  if (gl.drawingBufferWidth === 0 || gl.drawingBufferHeight === 0) return false;
-  waitForPreviousFrame(gl, timing);
+  const buffer = bufferSize(gl, options);
+  if (buffer === null) return false;
+  waitForPreviousFrame(gl, options);
   const size = renderer.getSize(new THREE.Vector2());
-  if (size.x !== gl.drawingBufferWidth || size.y !== gl.drawingBufferHeight) {
-    renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
+  if (size.x !== buffer.width || size.y !== buffer.height) {
+    renderer.setSize(buffer.width, buffer.height, false);
   }
   if (backdrop?.isVisible()) {
     // The sky's lights first, then the garden over them, without clearing them.
