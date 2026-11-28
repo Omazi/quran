@@ -16,8 +16,9 @@
  * - words already revealed said again (a run at the verse), and the isti'adha or basmala said
  *   before the first word, are never wrong.
  *
- * The owner's decision (27 November 2026): on a mistake, the right word appears in red so that
- * the reader can say it again, with a light haptic (the `mistake` cue).
+ * The owner's decisions (27 November 2026): on a mistake, the right word appears in red, with a
+ * light haptic (the `mistake` cue), and the recital goes on; the red clears when the word is said
+ * again. A recital changes nothing in the khatma or the garden (D8).
  */
 import {
   isClearlyOtherWord,
@@ -115,6 +116,16 @@ function turnRed(draft: Draft, index: number): void {
   draft.cue = 'mistake';
 }
 
+/**
+ * The owner's decision (27 November 2026): a red word stays red behind the reader and the recital
+ * goes on with the word after it; the red clears when the word is said again.
+ */
+function passRedWord(draft: Draft, total: number): void {
+  const cue = draft.cue;
+  awaitNext(draft, draft.next + 1, total);
+  draft.cue = cue;
+}
+
 function awaitNext(draft: Draft, next: number, total: number): void {
   draft.next = next;
   draft.hint = 0;
@@ -182,6 +193,7 @@ function hearOne(words: readonly string[], draft: Draft, heard: string): void {
   draft.suspects += 1;
   if (draft.suspects >= MEMORIZE_CONFIG.wrongWordsForMistake && draft.marks[next] !== 'red') {
     turnRed(draft, next);
+    passRedWord(draft, words.length);
   }
 }
 
@@ -223,6 +235,7 @@ export function noteSilence(state: RecitalState, silentMs: number): RecitalState
   if (next < state.words.length && state.marks[next] !== 'red') {
     if (state.suspects > 0 && silentMs >= MEMORIZE_CONFIG.mistakeAfterSilenceMs) {
       turnRed(draft, next);
+      passRedWord(draft, state.words.length);
     } else if (silentMs >= MEMORIZE_CONFIG.wholeWordAfterMs && state.hint < 2) {
       draft.hint = 2;
       draft.cue = 'hint';
@@ -256,14 +269,6 @@ export function summarizeRecital(state: RecitalState): RecitalSummary {
     toReview,
     held: reachedEnd && toReview.length === 0 && score >= MEMORIZE_CONFIG.heldMinScore,
   };
-}
-
-/**
- * A recital waters the garden once it reaches the last word, whatever its score: the effort
- * counts, not the result. (Whether it counts as a watered day despite D8 is the owner's call.)
- */
-export function recitalWaters(summary: RecitalSummary): boolean {
-  return summary.reachedEnd;
 }
 
 /**

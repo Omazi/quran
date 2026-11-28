@@ -15,6 +15,21 @@ La récitation de la maquette est une suite de mots entendus et de silences pass
 règles** : chaque mot qui apparaît, l'indice, le mot rouge, la fin et le score sont la réponse des
 règles, image par image (`tools/build-data.ts` → `js/data.js`).
 
+## Décisions du propriétaire (27 novembre 2026, maquette approuvée)
+
+- **Construit dans l'appli**, derrière le drapeau `memorize` (app.json). Il est **activé** pendant
+  que le propriétaire teste (« ne cache rien du tout ») : la section « Mémoriser » est dans
+  l'onglet Coran.
+- **Une récitation de mémoire n'arrose pas le jardin.** Rien dans ce mode ne change la khatma ni
+  le jardin (D8 inchangé). La ligne « Ton jardin est arrosé » et la goutte sont retirées.
+- **Un mot faux reste rouge et la récitation continue** ; le rouge s'efface quand le mot est redit.
+- La suite ne demande que les **2 à 4 mots suivants** ; chaque étape s'ouvre à **80 %** de la
+  précédente ; le score s'affiche « 27 mots sur 29 » avec l'anneau du pourcentage ; titre arabe
+  « الحفظ », en attente de relecture.
+- Les étiquettes violettes « vibration / son » sont propres à la maquette (désactivées par défaut).
+
+Les sections plus bas qui parlent d'arroser le jardin décrivent la première version de la maquette.
+
 ## L'idée en une phrase
 
 Une sourate, un chemin de cinq étapes de plus en plus dures, jusqu'à la page blanche qui **s'écrit

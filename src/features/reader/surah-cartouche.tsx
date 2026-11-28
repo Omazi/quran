@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
-import { fontFamily, layout, readerShapes, useColors } from '@/ui';
+import { fontFamily, layout, opticalShift, readerShapes, useColors } from '@/ui';
 
 import { arabicIndicDigits } from './arabic-digits';
 import { READER_CONFIG } from './config';
@@ -64,7 +64,13 @@ export function SurahCartouche({ surah, textSize, lineHeight }: SurahCartouchePr
         numberOfLines={1}
         style={[
           styles.name,
-          { fontSize: textSize * nameScale, lineHeight, color: colors.ornament },
+          {
+            fontSize: textSize * nameScale,
+            lineHeight,
+            color: colors.ornament,
+            // Centred on its ink, not its line box (src/ui/optical.ts, measured).
+            transform: [{ translateY: opticalShift('quranTitle', textSize * nameScale) }],
+          },
         ]}
       >
         {title}

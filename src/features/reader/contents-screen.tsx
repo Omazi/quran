@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -42,6 +43,8 @@ export interface ContentsScreenProps {
    * top of the tab. Without it, there is no card.
    */
   onRecognize?: () => void;
+  /** The "Mémoriser" section (feature flag `memorize`), under the recognition card. */
+  memorizeSection?: ReactNode;
 }
 
 /**
@@ -61,7 +64,12 @@ export interface ContentsScreenProps {
  * - the surahs or the juz, switched by the mockup's two-part control (segmented-controls.md ›
  *   Mobile), in white cards. While something is typed, the results replace both.
  */
-export function ContentsScreen({ model, actions, onRecognize }: ContentsScreenProps) {
+export function ContentsScreen({
+  model,
+  actions,
+  onRecognize,
+  memorizeSection,
+}: ContentsScreenProps) {
   const { t } = useTranslation('reader');
   const viewOptions: readonly ReaderChoiceOption<ContentsView>[] = [
     { value: 'surahs', label: t('contents.view.surahs') },
@@ -76,6 +84,7 @@ export function ContentsScreen({ model, actions, onRecognize }: ContentsScreenPr
           {t('contents.title')}
         </AppText>
         {onRecognize === undefined ? null : <RecognizeCard onRecognize={onRecognize} />}
+        {memorizeSection ?? null}
         <TodayCard
           today={model.today}
           resume={model.resume}

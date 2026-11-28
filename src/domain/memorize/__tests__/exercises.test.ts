@@ -58,13 +58,36 @@ describe('a gap to fill', () => {
 });
 
 describe('the continuation of a verse', () => {
-  it('shows the beginning of the verse and asks for the rest, word for word', () => {
+  it('shows the beginning of the verse and asks for the next words, as written', () => {
     const exercise = buildContinuationExercise(FATIHA, 7, createSeededRandom(1));
     expect(exercise).not.toBeNull();
     if (exercise === null) return;
-    expect([...exercise.shown, ...exercise.rest]).toEqual(verseWords(1, 7));
-    expect(exercise.shown.length).toBeGreaterThanOrEqual(1);
-    expect(exercise.rest.length).toBeGreaterThanOrEqual(1);
+    const words = verseWords(1, 7);
+    expect(exercise.shown).toEqual(words.slice(0, exercise.shown.length));
+    expect(exercise.rest).toEqual(
+      words.slice(exercise.shown.length, exercise.shown.length + exercise.rest.length),
+    );
+  });
+
+  it('asks for 2 to 4 words, fewer only when the verse has fewer left', () => {
+    for (let verse = 1; verse <= RAHMAN.verses.length; verse += 1) {
+      const exercise = buildContinuationExercise(RAHMAN, verse, createSeededRandom(verse));
+      if (exercise === null) continue;
+      const left = verseWords(55, verse).length - exercise.shown.length;
+      expect(exercise.rest.length).toBeLessThanOrEqual(MEMORIZE_CONFIG.continuationMaxWords);
+      expect(exercise.rest.length).toBe(Math.min(left, MEMORIZE_CONFIG.continuationMaxWords));
+    }
+    const long = buildContinuationExercise(FATIHA, 7, createSeededRandom(1));
+    expect(long?.rest.length).toBeGreaterThanOrEqual(MEMORIZE_CONFIG.continuationMinWords);
+    expect(long?.rest.length).toBeLessThanOrEqual(MEMORIZE_CONFIG.continuationMaxWords);
+  });
+
+  it('offers other choices of a length close to the answer, so its length does not give it away', () => {
+    const exercise = buildContinuationExercise(surahText(2), 255, createSeededRandom(4));
+    if (exercise === null) throw new Error('2:255 has many words');
+    for (const choice of exercise.choices) {
+      expect(Math.abs(choice.length - exercise.rest.length)).toBeLessThanOrEqual(1);
+    }
   });
 
   it('offers the right rest once, the others being endings of other verses', () => {

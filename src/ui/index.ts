@@ -28,6 +28,7 @@ export { useSafeInsets } from './safe-insets';
 export { listeningOpacity, listeningShape, useUpcomingInk } from './listening-tokens';
 export { getWritingDirection, type WritingDirection } from './direction';
 export { appFonts, simpleScriptFont } from './fonts';
+export { ARABIC_INK_OFFSET_EM, opticalShift, type OpticalFont } from './optical';
 // The text styles and field behaviours the Proches tab's own text field is built from.
 export { textStyles } from './tokens';
 export { TEXT_FIELD_BEHAVIOURS } from './native/text-field-kinds';

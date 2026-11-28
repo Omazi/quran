@@ -26,9 +26,16 @@ export {
   firstLetterShare,
   hearRecital,
   noteSilence,
-  recitalWaters,
   startRecital,
   summarizeRecital,
 } from './recital';
 export type { RecitalCue, RecitalHint, RecitalMark, RecitalState, RecitalSummary } from './recital';
 export type { RandomSource, SurahText } from './types';
+export {
+  EMPTY_PROGRESS,
+  parseProgress,
+  recordStepScore,
+  serializeProgress,
+  stepScoresOf,
+} from './progress';
+export type { MemorizeProgress } from './progress';

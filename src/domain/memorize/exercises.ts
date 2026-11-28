@@ -113,9 +113,15 @@ function shownCount(wordCount: number): number {
   return Math.max(1, Math.floor(wordCount / 2));
 }
 
-/** The ending of a verse as a continuation would show it: its rest, or the whole of a one-word verse. */
+/** The words asked after the beginning shown: up to `continuationMaxWords` of them. */
+function nextWordsOf(words: readonly string[]): readonly string[] {
+  const from = shownCount(words.length);
+  return words.slice(from, from + MEMORIZE_CONFIG.continuationMaxWords);
+}
+
+/** What a continuation of another verse would ask: its next words, or the whole of a one-word verse. */
 function endingOf(words: readonly string[]): readonly string[] {
-  return words.length < 2 ? words : words.slice(shownCount(words.length));
+  return words.length < 2 ? words : nextWordsOf(words);
 }
 
 /**
@@ -149,7 +155,7 @@ function pickClosest<T>(
 }
 
 /**
- * The beginning of a verse, and its rest to give: the other choices are the endings of the other
+ * The beginning of a verse, and its next words to give (2 to 4): the other choices are the endings of the other
  * verses of the surah, never the same text as the rest. Null for a verse of one word.
  */
 export function buildContinuationExercise(
@@ -160,7 +166,7 @@ export function buildContinuationExercise(
   const words = wordsOfVerse(surah, verse);
   if (words.length < 2) return null;
   const shown = words.slice(0, shownCount(words.length));
-  const rest = words.slice(shown.length);
+  const rest = nextWordsOf(words);
   const restKey = textKey(rest);
   const endings = surah.verses
     .map((_, index) => endingOf(wordsOfVerse(surah, index + 1)))

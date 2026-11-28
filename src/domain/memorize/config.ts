@@ -20,6 +20,13 @@ export const MEMORIZE_CONFIG = Object.freeze({
    */
   minGapLetters: 3,
 
+  /**
+   * The continuation asks for the next words of the verse, not its whole rest (owner, 27 November
+   * 2026): 2 to 4 words, so that a long verse does not give its answer away by its length.
+   */
+  continuationMinWords: 2,
+  continuationMaxWords: 4,
+
   // ---- Recital by heart -----------------------------------------------------------------------
 
   /**

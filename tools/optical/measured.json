@@ -1,0 +1,16 @@
+{
+  "quranTitle": {
+    "texts": 114,
+    "meanEm": 0.0851,
+    "minEm": -0.0187,
+    "maxEm": 0.2062,
+    "skipped": 0
+  },
+  "quran": {
+    "texts": 1464,
+    "meanEm": -0.0003,
+    "minEm": -0.3312,
+    "maxEm": 0.3937,
+    "skipped": 0
+  }
+}

@@ -4,7 +4,6 @@ import {
   firstLetterShare,
   hearRecital,
   noteSilence,
-  recitalWaters,
   startRecital,
   summarizeRecital,
   type RecitalState,
@@ -84,11 +83,17 @@ describe('a wrong word: red only when sure', () => {
     expect(summarizeRecital(state).toReview).toEqual([]);
   });
 
-  it('two clearly wrong words in a row: the right word appears in red, the place holds', () => {
+  it('two clearly wrong words in a row: the right word appears in red, and the recital goes on', () => {
     const state = hearRecital(afterThree, WRONG.slice(0, 2));
     expect(state.marks[3]).toBe('red');
-    expect(state.next).toBe(3);
+    expect(state.next).toBe(4);
     expect(state.cue).toBe('mistake');
+  });
+
+  it('after a red word, the next words appear as they are recited', () => {
+    const state = recite(hearRecital(afterThree, WRONG.slice(0, 2)), 4, 5);
+    expect(state.marks.slice(3, 6)).toEqual(['red', 'recited', 'recited']);
+    expect(state.next).toBe(6);
   });
 
   it('a wrong word, then the reader stops: the right word appears in red', () => {
@@ -96,10 +101,11 @@ describe('a wrong word: red only when sure', () => {
     expect(noteSilence(wrong, mistakeAfterSilenceMs - 1).marks[3]).toBe('hidden');
     const state = noteSilence(wrong, mistakeAfterSilenceMs);
     expect(state.marks[3]).toBe('red');
+    expect(state.next).toBe(4);
     expect(state.cue).toBe('mistake');
   });
 
-  it('the red word recited clears to ink, counted as corrected and kept for review', () => {
+  it('the red word said again clears to ink, counted as corrected and kept for review', () => {
     const red = hearRecital(afterThree, WRONG.slice(0, 2));
     const state = recite(red, 3);
     expect(state.marks[3]).toBe('corrected');
@@ -189,9 +195,11 @@ describe('hesitation hints', () => {
     expect(state.marks[2]).toBe('recited');
   });
 
-  it('a red word waiting gets no hint: it is already shown', () => {
+  it('after a red word, the hints are for the word that follows it', () => {
     const red = hearRecital(waiting, WRONG.slice(0, 2));
-    expect(noteSilence(red, wholeWordAfterMs).hint).toBe(0);
+    const state = noteSilence(red, firstLetterAfterMs);
+    expect(state.next).toBe(3);
+    expect(state.hint).toBe(1);
   });
 });
 
@@ -206,20 +214,17 @@ describe('the end of a recital', () => {
     expect(summary.held).toBe(false);
   });
 
-  it('a recital left before the end is not finished and does not water', () => {
+  it('a recital left before the end is not finished', () => {
     const summary = summarizeRecital(recite(startRecital(WORDS), 0, 1, 2));
     expect(summary.reachedEnd).toBe(false);
-    expect(recitalWaters(summary)).toBe(false);
   });
 
-  it('a recital that reaches the end waters the garden, whatever the score', () => {
-    let state = startRecital(WORDS);
-    for (let index = 0; index < WORDS.length; index += 1) {
-      state = recite(noteSilence(state, wholeWordAfterMs), index);
-    }
+  it('a red word left red at the end still counts as reached, not as recited', () => {
+    let state = hearRecital(recite(startRecital(WORDS), 0, 1, 2), WRONG.slice(0, 2));
+    state = recite(state, ...WORDS.map((_, index) => index).slice(4));
     const summary = summarizeRecital(state);
-    expect(summary.score).toBe(0);
-    expect(recitalWaters(summary)).toBe(true);
+    expect(summary).toMatchObject({ reachedEnd: true, red: 1, recited: 28 });
+    expect(summary.toReview).toEqual([3]);
   });
 });
 

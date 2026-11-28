@@ -12,7 +12,7 @@
   const phone = document.getElementById('phone');
   const host = document.getElementById('screens');
   const annots = document.getElementById('annots');
-  const S = { theme: 'day', lang: 'fr', gender: 'none', reduced: false, labels: true };
+  const S = { theme: 'day', lang: 'fr', gender: 'none', reduced: false, labels: false };
   const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   const num = (n) => (S.lang === 'ar' ? String(n).replace(/\d/g, (d) => AR_DIGITS[d]) : String(n));
   const arNum = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[d]);
@@ -557,7 +557,10 @@
     bar.classList.remove('off2');
     wave(bar, true);
     await wait(600);
-    const heardRest = D.heardWords[6].slice(CONT.shown.length);
+    const heardRest = D.heardWords[6].slice(
+      CONT.shown.length,
+      CONT.shown.length + CONT.rest.length,
+    );
     const said = kind === 'right' ? heardRest : [heardRest[0], 'قال'];
     const shown = [];
     rest.innerHTML = '';
@@ -741,7 +744,6 @@
         <div class="e-head"><div class="e-ring"><svg viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="38"/><circle class="pr" cx="42" cy="42" r="38" id="eRing"/></svg><span class="pct"><span class="oc pctin" data-oc-text="${num(pct)}"><span>${num(pct)}</span><small>${S.lang === 'ar' ? '٪' : '%'}</small></span></span></div>
           <div><div class="e-ttl">${t('endTitle', { name: surahName(1) })}</div><div class="e-sub">${t('endSub', { n: num(s.recited), total: num(s.total) })}</div></div></div>
         <div class="e-sec">${t('toReview')}</div>${review}
-        <div class="water" id="water"><span class="wd">${I.drop}<i class="ring2"></i></span><span>${t('watered')}</span></div>
         <div class="e-btns"><button class="btn primary">${t('reviewThese', { n: num(s.toReview.length) })}</button><button class="btn glassy">${t('again')}</button></div>
       </div>`,
       '',
@@ -901,26 +903,12 @@
     const y = page.offsetTop + target.offsetTop;
     const room = 852 - 118 - 210;
     el.querySelector('#recMove').style.transform = `translateY(${-Math.max(0, y - room)}px)`;
-    // The end: the drop leaves the last medallion, the card rises, the garden is watered.
+    // The end: the last medallion seals the surah, the card rises.
     const card = el.querySelector('#endCard');
     card.classList.toggle('on', now >= CARD_AT);
     el.querySelector('#eRing').style.strokeDashoffset =
       now >= CARD_AT ? String(238.8 * (1 - R.summary.score)) : '238.8';
-    const drop = el.querySelector('#drop');
-    if (now >= DROP_AT && now < DROP_AT + DROP_MS && !S.reduced) {
-      const a = rectIn(pageCache.marks[pageCache.marks.length - 1]),
-        b = rectIn(el.querySelector('#water .wd'));
-      const k = clamp01((now - DROP_AT) / DROP_MS),
-        g = k * k; // gravity
-      drop.style.opacity = '1';
-      drop.style.left = `${a.cx + (b.cx - a.cx) * k}px`;
-      drop.style.top = `${a.cy + (b.cy - a.cy) * g}px`;
-      drop.style.transform = `scale(${0.6 + 0.4 * Math.min(1, k * 3)}, ${1 + 0.35 * g})`;
-    } else drop.style.opacity = '0';
-    el.querySelector('#water').classList.toggle(
-      'hit',
-      now >= DROP_AT + DROP_MS && now < DROP_AT + DROP_MS + 900,
-    );
+    // Owner, 27 November 2026: a recital changes nothing in the garden (D8): no drop, no watering.
     // Labels, once per crossing.
     for (const fr of R.frames)
       if (fr.cue === 'mistake')
@@ -929,10 +917,6 @@
           const r = rectIn(pageCache.words[k]);
           annotate(t('annHaptic'), r.cx, r.y - 42);
         });
-    crossOnce('drop', DROP_AT + DROP_MS, now, () => {
-      const r = rectIn(el.querySelector('#water'));
-      annotate(t('annDrop'), r.cx, r.y - 40);
-    });
     crossOnce('end', CARD_AT, now, () => {
       const r = rectIn(card);
       annotate(t('annSuccess'), r.cx, r.y - 40);

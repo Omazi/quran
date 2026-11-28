@@ -40,7 +40,6 @@ SHOTS = [
     ('25-memoire-mot-en-rouge', {}, f"await PROF.go('recite'); PROF.seek({RED - 40}); await new Promise(r=>setTimeout(r,300)); PROF.play({RED - 40}); await new Promise(r=>setTimeout(r,420)); PROF.pause()", 300),
     ('26-memoire-rouge-lave', {}, f"await PROF.go('recite'); PROF.seek({FIX + 230})", 500),
     ('27-memoire-rouge-repris', {}, f"await PROF.go('recite'); PROF.seek({FIX + 1600})", 700),
-    ('28-fin-la-goutte', {}, "await PROF.go('recite'); const s=PROF.state; PROF.seek(s.CARD_AT + 650 + 380)", 700),
     ('29-fin', {}, "await PROF.go('end')", 1600),
     ('30-nuit-memoire-rouge', {'theme': 'night'}, f"await PROF.go('recite'); PROF.seek({RED + 400})", 600),
     ('31-nuit-fin', {'theme': 'night'}, "await PROF.go('end')", 1600),
