@@ -41,6 +41,12 @@ export const SPEECH_ENGINE_CONFIG = Object.freeze({
    */
   maxPhraseMs: 24000,
   /**
+   * The audio check (D49) reads again the phrases of the listening, the latest ones that fit in
+   * this much audio (one reading of Whisper, with the same margin as `maxPhraseMs`): a reciter who
+   * goes on gives it more to hear (D54), not only the latest phrase.
+   */
+  maxCheckMs: 24000,
+  /**
    * The same word repeated more often than this in a row is Whisper looping, not a recitation
    * (the Quran repeats a word at most twice in a row, as in 89:21 « دكا دكا »).
    */

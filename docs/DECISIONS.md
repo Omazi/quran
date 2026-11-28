@@ -1406,3 +1406,79 @@ système les dessine dans sa propre police (voir `docs/DATA_SOURCES.md`).
 
 _Changerait si_ le Complexe accordait par écrit le droit de livrer sa police dans l'appli, ou si une
 relecture compétente refusait un des dessins ci-dessus.
+
+## D54 — Vers 95 % : lister les versets dits à l'identique, relire toute l'écoute, l'attention « flash » ; pas de plus gros modèle pour l'instant
+
+Décidé le 28 novembre 2026 (développeur, branche `work/voice-95`), à la demande du propriétaire :
+monter la reconnaissance vers 95 % sans jamais annoncer un autre passage. Complète D49 et D50.
+
+**Ce qui change dans l'appli**
+
+1. **Les mêmes mots à plusieurs endroits** (`audio-check.ts`, `held-check.ts`, `use-listening.ts`) :
+   quand la relecture la moins chère est assez peu chère (même règle que D50), que ses lettres
+   (au moins 10, pas une partie d'une formule d'ouverture comme « الرحمن الرحيم ») sont dites à
+   **2 à 6 endroits** du Coran, et que toute relecture presque aussi peu chère (moins de 15 de plus)
+   était tenue à l'un d'eux, le contrôle donne la liste de **tous** ces endroits (cherchés dans le
+   Coran entier, pas seulement parmi les candidats). L'écran existant « Plusieurs passages — Ces
+   mots se trouvent à N endroits. Choisis celui que tu récitais. » les montre à la fin de l'écoute.
+   L'écoute continue en attendant (des mots de plus peuvent départager), et des mots qui ne placent
+   rien ne cachent pas cette liste.
+2. **Le contrôle relit toute l'écoute** (`whisper-speech-engine.ts`, `maxCheckMs`) : les phrases de
+   l'écoute qui tiennent en 24 s (la limite de Whisper avec la marge de `maxPhraseMs`), mises bout
+   à bout avec leurs textes, au lieu de la seule dernière phrase. C'est ce que mesure le banc (il
+   relit chaque extrait entier) ; avant, une écoute coupée par une pause n'était contrôlée que sur
+   sa dernière phrase (environ un extrait de 10 s sur quatre a deux phrases ou plus dans la
+   simulation d'écoute du banc).
+3. **L'attention « flash »** au chargement de Whisper (`useFlashAttn: true`) : c'est le réglage par
+   défaut de whisper.cpp, celui avec lequel le banc a toujours lu (les chiffres de D49 et D50 sont
+   donc ceux de l'appli avec ce réglage). Mesuré avec le whisper.cpp de l'appli, sur processeur :
+   `base` q5_1 réserve **227,8 Mo au lieu de 290,6 Mo** (tampons de calcul 140,4 Mo au lieu de
+   203,2 Mo). Pas mesuré avec Metal.
+
+**Mesuré** (banc `tools/voice-bench`, les 208 extraits de D49 et D50, modèle `base` ; « faux » : un
+autre passage annoncé ; « listé » : rien d'annoncé, et le bon passage parmi les endroits listés) :
+
+| 208 extraits             | D50 : juste | D50 : juste ou listé (mots) | **D54 : juste ou listé (mots ou son)** | **écoute continuée jusqu'à 15 s : juste** |
+| ------------------------ | ----------- | --------------------------- | -------------------------------------- | ----------------------------------------- |
+| tous                     | 84,1 %      | 88,0 %                      | **88,9 %**                             | **92,3 %**                                |
+| 10 s propres             | 88,5 %      | 90,4 %                      | 90,4 %                                 | 92,3 %                                    |
+| 6 s propres              | 73,1 %      | 80,8 %                      | 82,7 %                                 | 94,2 %                                    |
+| 10 s bruit 10 dB         | 86,5 %      | 90,4 %                      | 92,3 %                                 | 92,3 %                                    |
+| 10 s bande téléphonique  | 88,5 %      | 90,4 %                      | 90,4 %                                 | 90,4 %                                    |
+| lecteurs ordinaires      | 76,6 %      | 76,6 %                      | 76,6 %                                 | 79,7 %                                    |
+| récitants professionnels | 87,5 %      | 93,1 %                      | 94,4 %                                 | 97,9 %                                    |
+| faux / listé sans le bon | 0 / 0       | 0 / 0                       | **0 / 0** (et 0 le bon passage ôté)    | **0 / 0**                                 |
+
+« Écoute continuée » : chaque extrait suivi des extraits plus longs du même enregistrement (même
+début, même condition : 10, 15, 20 s), comme si la personne récitait encore ; la première réponse
+donnée compte (phase `session-score`). Jusqu'à 20 s : les mêmes chiffres qu'à 15 s. Les lecteurs
+ordinaires ne récitent que 83:1–3 (11 à 22 s d'enregistrement) : peu de suite à entendre. Le
+contrôle y relit l'extrait entier (comme le fait maintenant le point 2).
+
+**Plus gros modèles, mesurés** (huggingface.co est refusé par le proxy ; fichiers trouvés sur
+GitHub, vérifiés par leur SHA-256) :
+
+| modèle (GGML)                                      | licence    | fichier | réservé (flash / sans) | une lecture libre ici | résultat                                                    |
+| -------------------------------------------------- | ---------- | ------- | ---------------------- | --------------------- | ----------------------------------------------------------- |
+| `tarteel-ai/whisper-base-ar-quran` q5_1 (l'appli)  | Apache-2.0 | 59,7 Mo | 227,8 / 290,6 Mo       | 2,2 s (2 fils)        | mots seuls 76,9 % ; avec le contrôle (1re passe) 83,2 %     |
+| `basharalrfooh/whisper-small-quran` q5_1           | MIT        | 190 Mo  | 429,5 / 523,6 Mo       | 8,9 s (×3,9)          | mots seuls 75,5 % ; avec le contrôle (1re passe) **78,4 %** |
+| `naazimsnh02/whisper-large-v3-turbo-ar-quran` q5_0 | Apache-2.0 | 574 Mo  | 823,1 / 980,1 Mo       | 38 s (×17)            | voir ci-dessous                                             |
+
+`small` est moins bon que `base` avec le contrôle (les lecteurs ordinaires gagnent aux mots seuls,
+70,3 % contre 65,6 %, les professionnels perdent), 4 fois plus lent et presque deux fois plus gros
+en mémoire : écarté. `turbo` n'a été lu que sur les 33 extraits que `base` manque (trop lent ici pour
+les 208) : ses mots seuls en trouvent **15**, sans faux ; ses pertes sur les 175 autres ne sont pas
+mesurées. Son contrôle par le son, avec les seuils réglés pour `base`, en trouve 1 de plus mais
+**annonce un faux** (97:1 « إنا أنزلناه في ليلة » donné pour 44:3) : un autre modèle demande sa
+propre grille de seuils. 574 Mo de fichier et plus de 800 Mo réservés : pas pour l'appli telle qu'elle est.
+Écarté aussi, sans mesure : `FaisaI/tadabur-whisper-small` (CC BY-NC, non commercial), et
+`deepdml/whisper-small-ar-quran-mix-norm` (Apache-2.0, pas trouvé hors de huggingface.co).
+
+**Pas vérifié** : sur un iPhone (durées, mémoire avec Metal, l'attention flash sur Metal) ; le
+contrôle sur plusieurs phrases dans l'écoute réelle (le banc lit des extraits continus, l'appli des
+phrases mises bout à bout, pauses raccourcies) ; l'écran « Plusieurs passages » venant du contrôle
+(testé dans le hook, pas regardé dans le simulateur).
+
+_Changerait si_ un « faux » ou une liste sans le bon passage apparaissait (couper le point 1 :
+`tiedMaxPlaces: 0`) ; si l'attention flash pose problème sur un iPhone (une ligne à retirer) ; si
+un Whisper Coran plus juste et assez petit devient téléchargeable (refaire le banc et la grille).

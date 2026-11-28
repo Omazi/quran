@@ -58,6 +58,13 @@ export const AUDIO_CHECK = Object.freeze({
    * words are too few for the word search (which wants three). D50.
    */
   uniqueMinLetters: 10,
+  /**
+   * The same words in several places (2:255 and 3:2, 3:190 and 2:164): when the cheapest
+   * reading's letters, at least `uniqueMinLetters`, are said in 2 to this many places of the
+   * Quran, and every reading nearly as cheap was held to one of those places, the audio check
+   * lists them all, as the word search lists tied places. 0: off.
+   */
+  tiedMaxPlaces: 6,
   /** How the native side reads (quran-decoding.h, ReadOptions). A passage already `margin`
    * more expensive than the best one is not read to the end: more than `minLead`, so stopping
    * it never changes the decision. */
@@ -83,6 +90,13 @@ export type AudioCheckDecision =
       readonly candidate: AudioCheckCandidate;
       readonly lead: number;
       /** The search of the reading's own words: `found`, naming the passage. */
+      readonly result: SearchResult;
+    }
+  | {
+      /** The words heard are said, letter for letter, in each of these places (2 or more). */
+      readonly status: 'tied';
+      readonly places: readonly LetterPlace[];
+      /** An `ambiguous` search result listing every place, in mushaf order. */
       readonly result: SearchResult;
     }
   | { readonly status: 'unsure' };
@@ -228,9 +242,22 @@ export interface AudioCheckThresholds {
   readonly maxCostPerPassageLetter?: number;
   /** 0 or absent: the word search alone names the passage. */
   readonly uniqueMinLetters?: number;
+  /** 0 or absent: no list of places when the same words are said in several. */
+  readonly tiedMaxPlaces?: number;
 }
 
 const FORMULA_LETTERS = AUDIO_CHECK.formulas.map(lettersOf);
+
+/** The letters of a reading's passage words, opening formulas skipped. */
+function passageLetters(words: readonly string[]): string {
+  let passage = lettersOf(words.join(' '));
+  for (const formula of FORMULA_LETTERS) {
+    if (passage.startsWith(formula) && passage.length > formula.length) {
+      passage = passage.slice(formula.length);
+    }
+  }
+  return passage;
+}
 
 /** The one place where the letters of `words` are said (opening formulas skipped), or null. */
 function uniquePlace(
@@ -238,15 +265,59 @@ function uniquePlace(
   words: readonly string[],
   min: number,
 ): LetterPlace | null {
-  let passage = lettersOf(words.join(' '));
-  for (const formula of FORMULA_LETTERS) {
-    if (passage.startsWith(formula) && passage.length > formula.length) {
-      passage = passage.slice(formula.length);
-    }
-  }
+  const passage = passageLetters(words);
   if (passage.length < min) return null;
   const places = letters.placesOf(passage, 2);
   return places.length === 1 ? places[0]! : null;
+}
+
+function touches(place: LetterPlace, candidate: AudioCheckCandidate): boolean {
+  return order(place.first) <= order(candidate.last) && order(candidate.first) <= order(place.last);
+}
+
+/**
+ * Every place where the cheapest reading's letters are said, when they are said in 2 to `max`
+ * places (none inside an opening formula), the cheapest reading was held to one of them, and so
+ * was every reading less than `minLead` more expensive (a cheap reading of other words leaves it
+ * unsure). Else null.
+ */
+function tiedPlaces(
+  letters: QuranLetters,
+  candidates: readonly AudioCheckCandidate[],
+  readings: readonly HeldReading[],
+  best: number,
+  thresholds: AudioCheckThresholds,
+): LetterPlace[] | null {
+  const max = thresholds.tiedMaxPlaces ?? 0;
+  const min = thresholds.uniqueMinLetters ?? 0;
+  if (max < 2 || min <= 0) return null;
+  const passage = passageLetters(passageWords(readings[best]!));
+  // Words of an opening formula ("الرحمن الرحيم") are said before any passage: they place none.
+  if (passage.length < min || FORMULA_LETTERS.some((formula) => formula.includes(passage))) {
+    return null;
+  }
+  const places = letters.placesOf(passage, max + 1);
+  if (places.length < 2 || places.length > max) return null;
+  const cost = readings[best]!.cost;
+  for (const [i, reading] of readings.entries()) {
+    const close = i === best || (!reading.abandoned && reading.cost - cost < thresholds.minLead);
+    if (close && !places.some((place) => touches(place, candidates[i]!))) return null;
+  }
+  return places;
+}
+
+/** An `ambiguous` search result listing `places`, as the word search lists tied places. */
+function tiedAt(places: readonly LetterPlace[]): SearchResult {
+  return {
+    status: 'ambiguous',
+    candidates: places.map((place) => ({
+      start: { ...place.first, word: 1 },
+      end: { ...place.last, word: 1 },
+      score: 1,
+      confidence: 1 / places.length,
+    })),
+    tiedCount: places.length,
+  };
 }
 
 /** A search result naming `place` alone, as the word search names a passage. */
@@ -293,19 +364,29 @@ export function decideByAudio(
     if (i === best || reading.abandoned) return;
     lead = Math.min(lead, reading.cost - cost);
   });
-  if (lead < thresholds.minLead) return { status: 'unsure' };
-  const candidate = candidates[best]!;
-  const within = (from: VerseRef, to: VerseRef) =>
-    order(to) >= order(candidate.first) && order(from) <= order(candidate.last);
-  const named = searchHeardWords(index, words);
-  if (named.status === 'found') {
-    const place = named.candidates[0]!;
-    if (!within(place.start, place.end)) return { status: 'unsure' };
-    return { status: 'found', candidate, lead, result: named };
+  const found = lead >= thresholds.minLead ? foundBy(best) : null;
+  if (found !== null) return found;
+  // Not one passage: maybe the same words said in several places, all listed.
+  const places =
+    letters === undefined ? null : tiedPlaces(letters, candidates, readings, best, thresholds);
+  return places === null
+    ? { status: 'unsure' }
+    : { status: 'tied', places, result: tiedAt(places) };
+
+  function foundBy(chosen: number): AudioCheckDecision | null {
+    const candidate = candidates[chosen]!;
+    const within = (from: VerseRef, to: VerseRef) =>
+      order(to) >= order(candidate.first) && order(from) <= order(candidate.last);
+    const named = searchHeardWords(index, words);
+    if (named.status === 'found') {
+      const place = named.candidates[0]!;
+      if (!within(place.start, place.end)) return null;
+      return { status: 'found', candidate, lead, result: named };
+    }
+    const minLetters = thresholds.uniqueMinLetters ?? 0;
+    if (letters === undefined || minLetters <= 0) return null;
+    const place = uniquePlace(letters, words, minLetters);
+    if (place === null || !within(place.first, place.last)) return null;
+    return { status: 'found', candidate, lead, result: foundAt(place) };
   }
-  const minLetters = thresholds.uniqueMinLetters ?? 0;
-  if (letters === undefined || minLetters <= 0) return { status: 'unsure' };
-  const place = uniquePlace(letters, words, minLetters);
-  if (place === null || !within(place.first, place.last)) return { status: 'unsure' };
-  return { status: 'found', candidate, lead, result: foundAt(place) };
 }

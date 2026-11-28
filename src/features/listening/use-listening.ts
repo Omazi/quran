@@ -11,7 +11,7 @@ import {
   type ListeningState,
   type SpeechEngine,
 } from '@/domain/listening';
-import type { VerseIndex } from '@/domain/recognition';
+import type { SearchResult, VerseIndex } from '@/domain/recognition';
 import { playFeedback } from '@/features/feedback';
 
 import { checkHeardWords, type HeldTexts } from './held-check';
@@ -116,6 +116,11 @@ export function useListening({
     // The audio check (D49): one at a time, beside the words (the engine keeps listening), and
     // again only once more words came. Whatever it finds is announced as words found are.
     let found = false;
+    /**
+     * The places the audio cannot tell apart (the same words in several places), from the latest
+     * check that listed them: shown, as tied places, while the words alone find nothing.
+     */
+    let audioTied: SearchResult | null = null;
     let checkedAt = 0;
     let checking: Promise<void> | null = null;
     const canCheck = engine.checkHeard !== undefined && loadHeldTexts !== undefined;
@@ -127,7 +132,8 @@ export function useListening({
             secondChance: last,
           });
           if (result !== null && isCurrent() && !found) {
-            found = true;
+            if (result.status === 'found') found = true;
+            else audioTied = result;
             // More words may have come during the check: the answer stands for all of them.
             const all = [...heardWords];
             dispatch({ type: 'words-heard', heardWordCount: all.length, result, words: all });
@@ -158,9 +164,11 @@ export function useListening({
       heardWords.push(...words);
       const snapshot = [...heardWords];
       enqueue(async () => {
-        const result = searchHeardWords(await index, snapshot);
-        if (result.status === 'found') found = true;
+        const searched = searchHeardWords(await index, snapshot);
+        if (searched.status === 'found') found = true;
         else maybeCheck(snapshot);
+        // Words that place nothing do not hide the places the audio listed.
+        const result = searched.status === 'not-found' && audioTied !== null ? audioTied : searched;
         if (isCurrent()) {
           dispatch({
             type: 'words-heard',

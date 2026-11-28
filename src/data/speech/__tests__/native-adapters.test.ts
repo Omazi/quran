@@ -160,6 +160,15 @@ describe('Whisper', () => {
     );
   });
 
+  it('loads it with flash attention, as the voice benchmark reads (smaller buffers)', async () => {
+    const { binding } = fakeWhisper();
+    const transcriber = createWhisperTranscriber(() => binding as unknown as WhisperBinding);
+    await transcriber.prepare();
+    expect(binding.initWhisper).toHaveBeenCalledWith(
+      expect.objectContaining({ useFlashAttn: true }),
+    );
+  });
+
   it('tries again after a model that could not be loaded', async () => {
     const { binding } = fakeWhisper();
     binding.initWhisper.mockRejectedValueOnce(new Error('missing'));
