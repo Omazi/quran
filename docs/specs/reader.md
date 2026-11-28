@@ -67,8 +67,11 @@ pas de cadre doré).
 
 Aucun mot affiché ne diffère de ce que fournit `QuranRepository`, dans l'écriture choisie. Le
 texte n'est ni retouché, ni recomposé, ni coupé : chaque verset est donné tel quel, suivi de sa
-marque de fin. Il s'affiche avec la police de son écriture (`KFGQPC HAFS Uthmanic Script` pour
-l'uthmani, Amiri Regular pour l'écriture simple), jamais avec une police de repli : tant que la
+marque de fin. Seule exception, à l'affichage et pour la police (D53) : en uthmani, le texte passe
+par `quranDisplayText`, qui donne à quatre signes du Complexe le point de code avec lequel Amiri
+Quran dessine le même signe et omet le trait des mots de prosternation ; la donnée, la recherche et le suivi de la voix gardent le texte
+stocké. Il s'affiche avec la police de son écriture (Amiri Quran pour l'uthmani, D53,
+Amiri Regular pour l'écriture simple), jamais avec une police de repli : tant que la
 police n'est pas chargée, le texte ne s'affiche pas. Une page dont les données sont incohérentes
 donne un état d'erreur clair, jamais un texte partiel.
 
@@ -89,7 +92,8 @@ donne un état d'erreur clair, jamais un texte partiel.
 
 - **Un seul défilement vertical** du texte, de la page 1 à la page 604. Les versets se suivent
   en paragraphes justifiés, de droite à gauche, chacun suivi de sa marque de fin : en uthmani,
-  le numéro en chiffres arabes que la police du Complexe dessine en rosace (comme l'imprimé) ;
+  le signe de fin d'âya (U+06DD) et le numéro en chiffres arabes, qu'Amiri Quran dessine en
+  rosace (comme l'imprimé) ;
   en écriture simple, le numéro entre les deux parenthèses ornées d'Unicode (﴿ ﴾). Entre le
   verset et sa marque, l'espace insécable de l'éditeur : une marque ne commence jamais une ligne.
 - **Une section par page du mushaf** : dans l'édition de l'appli, une page commence toujours par
@@ -112,7 +116,7 @@ donne un état d'erreur clair, jamais un texte partiel.
   pincement de l'ancienne page n'existe plus (écart 34 retiré). Au-delà du facteur 1,2, les
   versets sont alignés à droite au lieu d'être justifiés : avec quatre ou cinq mots par ligne,
   l'arabe justifié sans kashida ouvre de grands blancs.
-- **Écriture** : uthmani (texte et police du Complexe, D19, D21) ou simple (texte imlâ'î du
+- **Écriture** : uthmani (texte du Complexe, D21, en Amiri Quran, D53) ou simple (texte imlâ'î du
   Complexe, sans voyelles, D41). Le choix est mémorisé (`settings.readerScript`, document
   version 6).
 - **Reprise** : la page en lecture est la page de reprise (`lastOpenedPage`) ; le lecteur rouvre
@@ -260,7 +264,7 @@ regardé, et comment :
 | Texte              | Lignes du mushaf ; sur mobile, les mots passent « en ligne » et le texte coule, centré                                        | Arabe puis traduction, un bloc par verset | Paragraphe justifié par sourate, qui coule ; aligné à droite aux grandes tailles |
 | Fin de page        | Numéro de page petit et estompé, centré, puis un filet entre deux pages                                                       | —                                         | Numéro de page entre deux filets dorés                                           |
 | En-tête de sourate | Nom translittéré et traduit, puis la basmala ; boutons « écouter » et mode au-dessus                                          | Idem                                      | Cartouche de la maquette (nom arabe, versets, lieu), puis la basmala             |
-| Marque de verset   | Glyphe de la police du mushaf                                                                                                 | Numéro du verset dans la cellule          | Rosace de la police du Complexe ; ﴿ ﴾ en écriture simple                         |
+| Marque de verset   | Glyphe de la police du mushaf                                                                                                 | Numéro du verset dans la cellule          | Rosace d'Amiri Quran (U+06DD) ; ﴿ ﴾ en écriture simple                           |
 | Barre en défilant  | Barre de contexte : sourate, Juz, Hizb, Page, barre de progression                                                            | Idem                                      | Barre de la maquette : sourate, « Juz, Hizb · Page », marque-page                |
 | Position suivie    | IntersectionObserver sur les versets dans une bande sous la barre (jusqu'à 70 % de l'écran) ; enregistre le dernier verset lu | Idem                                      | Section sous la ligne de lecture (tiers de l'écran) ; reprise à la page          |
 | Changer de mode    | Choix « Lecture / Traduction » en haut de la sourate                                                                          | Idem                                      | Choix « Uthmani / Simple » dans la barre du bas, comme la maquette               |

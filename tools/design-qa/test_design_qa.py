@@ -16,6 +16,7 @@ import font_band  # noqa: E402
 import ink  # noqa: E402
 
 AMIRI_BOLD = ROOT / "node_modules" / "@expo-google-fonts" / "amiri" / "700Bold" / "Amiri_700Bold.ttf"
+AMIRI_QURAN = ROOT / "assets" / "fonts" / "AmiriQuran-Regular.ttf"
 
 
 def picture(box, mark, background=(30, 28, 24), colour=(217, 164, 65)):
@@ -151,6 +152,32 @@ class TheNumbersTheAppKeeps(unittest.TestCase):
         self.assertAlmostEqual(kept["bandBottom"], bottom, delta=0.006)
         self.assertAlmostEqual(kept["inkTop"], max(band[0] for band in bands), delta=0.006)
         self.assertAlmostEqual(kept["inkBottom"], max(band[1] for band in bands), delta=0.006)
+
+
+@unittest.skipUnless(features.check("raqm") and AMIRI_QURAN.exists(), "needs Pillow with libraqm and the font")
+class TheNumbersOfTheQuranFont(unittest.TestCase):
+    """`src/ui/ink-centre.ts` keeps Amiri Quran's measures (D53); the ink is measured by `--uthmani`."""
+
+    def kept(self):
+        source = (ROOT / "src" / "ui" / "ink-centre.ts").read_text()
+        block = re.search(r"\n  quran: \{(.*?)\}", source, re.S).group(1)
+        return {name: float(value) for name, value in re.findall(r"(\w+): ([\d.]+)", block)}
+
+    def test_the_line_and_the_band_of_letters(self):
+        ascent, descent = font_band.line_metrics(str(AMIRI_QURAN))
+        top, bottom = font_band.ink_band(str(AMIRI_QURAN))
+        kept = self.kept()
+        self.assertAlmostEqual(kept["ascent"], ascent, places=3)
+        self.assertAlmostEqual(kept["descent"], descent, places=3)
+        self.assertAlmostEqual(kept["bandTop"], top, delta=0.006)
+        self.assertAlmostEqual(kept["bandBottom"], bottom, delta=0.006)
+
+    def test_the_tool_draws_the_text_as_the_app_does(self):
+        source = (ROOT / "src" / "ui" / "quran-display.ts").read_text()
+        block = re.search(r"AMIRI_QURAN_SUBSTITUTIONS[^{]*\{(.*?)\}", source, re.S).group(1)
+        pairs = {chr(int(a, 16)): chr(int(b, 16)) for a, b in re.findall(r"'\\u(\w{4})': '\\u(\w{4})'", block)}
+        self.assertEqual(pairs, font_band.SUBSTITUTIONS)
+        self.assertEqual(font_band.display_text("يَسۡجُدُۤ"), "يَسۡجُدُ")
 
 
 if __name__ == "__main__":

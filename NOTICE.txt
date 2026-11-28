@@ -8,7 +8,8 @@ D36). Each licence was read in the package's own LICENSE file in node_modules af
 installation, on 25 November 2026, not taken from the registry. Only permissive licences are
 accepted (MIT, BSD, Apache-2.0).
 
-Packages installed earlier are not listed here yet: to be completed (see the end of this file).
+Packages installed earlier are not described here: the app's page of notices lists them all,
+with their licences (see the end of this file).
 
 
 expo-haptics 58.0.8 (dependency; version chosen by `npx expo install` for SDK 58)
@@ -132,25 +133,25 @@ File:     node_modules/buffer/LICENSE
   of notices with the others (see below).
 
 
-The Whisper model of the app (not an npm package; downloaded by the build, D42)
+The Whisper model of the app (not an npm package; downloaded by the build, D42, D49)
 -------------------------------------------
-File:     ggml-quran-tiny-q8_0.bin, 43,537,433 bytes, SHA-256
-          ef01ab441b004f9e6f1ea98d397b43452b3a45efab7c3928ab37af655dde8b52
-          (modules/voice-capture/voice-model.json). Copied into the app; not in the repository.
-Model:    tarteel-ai/whisper-tiny-ar-quran, by Tarteel AI: OpenAI Whisper tiny fine-tuned on
-          Quran recitation. Revision c3d7e624af5c81bef25a10a2af3a5a84cb4dd0f0.
-Licence:  Apache License 2.0 (text: modules/voice-capture/MODEL-LICENSE.txt).
-          Read in the LICENSE file of the repository that publishes the converted file
-          (github.com/mano270699/watazawwadu-models) and, for the base model, in the NOTICE of
-          a second, independent conversion (github.com/be2clack/sirat-models). The model card
-          on huggingface.co could not be opened from the assistant's session (host refused):
-          to be checked once by a person (D42).
-Changes:  converted to GGML with whisper.cpp's models/convert-h5-to-ggml.py and quantized to
-          q8_0 with whisper-quantize, by the publisher of the file; weights otherwise unchanged
-          (its README). Apache-2.0 section 4 asks that the licence go with the model and that
-          changed files say so: this entry and MODEL-LICENSE.txt do it in the repository; the app
-          must show them too once it has a page of notices (see below).
-Base:     openai/whisper-tiny, OpenAI: MIT (github.com/openai/whisper, LICENSE).
+File:     ggml-quran-base-q5_1.bin, 59,707,625 bytes, SHA-256
+          acc1f03c8b1468b674b4fab50e0b2312cff982ba0001cd16fe36ca23862b6536
+          (modules/voice-capture/voice-model.json). Copied into the app at build time; kept on
+          the owner's branch `voice-model`, not on main. Replaces, since D49, the `tiny` model
+          (43.5 MB, modules/voice-capture/voice-model.tiny.json, no longer shipped).
+Model:    tarteel-ai/whisper-base-ar-quran, by Tarteel AI: OpenAI Whisper base fine-tuned on
+          Quran recitation. Revision: not recorded by the mirror the file comes from
+          (github.com/mano270699/watazawwadu-models); the file is the one measured by
+          tools/voice-bench (D49), identified by its SHA-256.
+Licence:  Apache License 2.0 (text: modules/voice-capture/MODEL-LICENSE.txt). The model card
+          on huggingface.co declares `license: apache-2.0` (checked by the audit of
+          27 November 2026). It does not name its training data.
+Changes:  converted to GGML for whisper.cpp and quantized to q5_1 by the publisher of the file;
+          weights otherwise unchanged. Apache-2.0 section 4 asks that the licence go with the
+          model and that changed files say so: this entry and MODEL-LICENSE.txt do it in the
+          repository, and the app shows them on its "Mentions et licences" page (Réglages).
+Base:     openai/whisper-base, OpenAI: MIT (github.com/openai/whisper, LICENSE).
 
   Credit: the native microphone module (modules/voice-capture) follows the lessons written in
   expo-pcm-recorder (MIT, "Copyright (c) 2025-2026 Muhammed Durakovic",
@@ -257,9 +258,13 @@ assets/models/garden/NOTICE.txt. It also covers the gardens of levels 2 to 7, do
 app (same packs, same licence; each downloaded pack carries a copy of that notice).
 
 The MIT licence asks that its copyright and permission notice be included in all copies or
-substantial portions of the software. The app does not show third-party notices yet (an
-"Acknowledgements" page in the profile, or the system Settings bundle): to be decided by the
-architect before the App Store, together with the packages installed before this file.
+substantial portions of the software. The app shows the entries of this file, the sources of
+its data and the licence texts on its "Mentions et licences" page (Réglages, at the bottom;
+src/features/settings/licences-screen.tsx), built from this file and the other notices by
+tools/licences/build.mjs (`npm run licences:build`; a test fails when the page is out of date).
+The packages installed before this file (Expo, React Native, Reanimated, i18next, Zustand and
+the others of package.json) are not described here one by one: the page lists every package of
+package.json with the licence it declares and the copyright line of its licence file.
 
 The text of the MIT licence, as it appears in these packages:
 

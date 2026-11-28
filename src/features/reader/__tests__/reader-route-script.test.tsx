@@ -17,7 +17,7 @@ import { fontFamily } from '@/ui/tokens';
 import ReaderRoute from '@/app/reader/[page]';
 
 /** The fonts registered so far, as on a phone: the Uthmani one at launch, Amiri only once asked. */
-const mockLoadedFonts = new Set<string>(['KFGQPCHafsUthmanic']);
+const mockLoadedFonts = new Set<string>(['AmiriQuran']);
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   isLoaded: (name: string) => mockLoadedFonts.has(name),

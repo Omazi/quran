@@ -22,7 +22,13 @@ const mockMotion: MockMotion = {
     return { remove: mockMotion.remove };
   }),
 };
-jest.mock('expo-sensors', () => ({ DeviceMotion: mockMotion }), { virtual: true });
+// Not `{ virtual: true }`: expo-sensors is installed. Jest keeps one resolver per worker, and its
+// cache of module ids is shared by the test files of that worker; once another file had loaded
+// the real expo-sensors (any test that starts the living garden can), a virtual mock got a
+// different id, the real module answered, and both tests failed. That is why they failed on
+// GitHub (several files per worker) and passed alone here. Reproduced with a file that watches
+// first, in the same worker.
+jest.mock('expo-sensors', () => ({ DeviceMotion: mockMotion }));
 
 describe('gravity from the mockMotion sensors', () => {
   it('asks at most the rate it is given, passes gravity on, and stops', async () => {

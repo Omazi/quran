@@ -14,9 +14,10 @@ import Animated, {
 import { AppText, useColorValues, voiceStoryLayout as L } from '@/ui';
 
 import type { OnboardingPage } from './pages';
-import type { StageLayout } from './stage-layout';
+import { indicatorTop, type StageLayout } from './stage-layout';
 import { STORY_MOTION } from './config';
-import { dotShape, isNameOnNight, nightLook, storyMarks } from './story-math';
+import { indicatorDotWidth } from './paging';
+import { isNameOnNight, nightLook, storyMarks } from './story-math';
 
 export interface StoryOverlayProps {
   readonly pages: readonly OnboardingPage[];
@@ -29,10 +30,11 @@ export interface StoryOverlayProps {
 
 /**
  * What stays in place over the pages: the app's name at the top (`.brand`), dark on the warm sky
- * and light on the dusk, and the page dots on the end edge (`.dots`): the current one a long
- * capsule, its neighbours small, the far ones smaller, then gone, changing with the finger. The
- * dots do not take touches (a swipe that starts on them still turns the page); for VoiceOver they
- * are one adjustable element that turns the pages (gestures.md › Best practices: more than one way).
+ * and light on the dusk, and the horizontal page indicator at the bottom (maquette-wow
+ * MOTION-SPEC.md §4, `.o-dots`): 6 pt dots, the current page's 20 pt long, changing with the
+ * finger, in the reading direction (mirrored in right to left). The dots do not take touches (a
+ * swipe that starts on them still turns the page); for VoiceOver they are one adjustable element
+ * that turns the pages (gestures.md › Best practices: more than one way).
  */
 export function StoryOverlay({
   pages,
@@ -61,12 +63,21 @@ export function StoryOverlay({
       if (isNight !== was) dotsNight.set(withTiming(isNight ? 1 : 0, timing));
     },
   );
+  // On the last page "Créer mon jardin" takes the indicator's room: it fades as that page comes.
+  const last = pages.length - 1;
+  const indicator = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, last - position.get())),
+  }));
   const dark = useAnimatedStyle(() => ({ opacity: 1 - nameNight.get() }));
   const light = useAnimatedStyle(() => ({ opacity: nameNight.get() }));
   return (
     <>
       {isReplay ? null : (
-        <View style={[styles.brand, { top: layout.brandTop }]} pointerEvents="none">
+        <View
+          style={[styles.brand, { top: layout.brandTop }]}
+          pointerEvents="none"
+          testID="onboarding-brand"
+        >
           <Animated.View style={dark}>
             <AppText variant="title2" color="heading" align="center" accessibilityRole="text">
               {t('common:appName')}
@@ -83,8 +94,8 @@ export function StoryOverlay({
           </Animated.View>
         </View>
       )}
-      <View
-        style={[styles.dots, { top: layout.dotsTop }]}
+      <Animated.View
+        style={[styles.dots, { top: indicatorTop(layout) }, indicator]}
         pointerEvents="none"
         accessible
         accessibilityRole="adjustable"
@@ -101,63 +112,35 @@ export function StoryOverlay({
         testID="onboarding-pager-indicator"
       >
         {pages.map((page, index) => (
-          <Dot
-            key={page.id}
-            index={index}
-            count={pages.length}
-            position={position}
-            night={dotsNight}
-          />
+          <Dot key={page.id} index={index} position={position} night={dotsNight} />
         ))}
-      </View>
+      </Animated.View>
     </>
   );
 }
 
-const DOT_SIZES = {
-  dot: L.dot,
-  small: L.dotSmall,
-  smaller: L.dotSmaller,
-  current: L.dotCurrent,
-  gap: L.dotGap,
-};
-
 /**
- * One dot: its shape and place from the position (transforms only), the current dot's colour as
- * a layer over the plain one (opacity, not a colour per frame), both tinted for the night.
+ * One dot: its length from the position (the current page's 20 pt, the others 6 pt), the current
+ * dot's colour as a layer over the plain one (opacity, not a colour per frame), both tinted for
+ * the night.
  */
 function Dot({
   index,
-  count,
   position,
   night,
 }: {
   index: number;
-  count: number;
   position: SharedValue<number>;
   night: SharedValue<number>;
 }) {
   const day = useColorValues();
   const dark = useColorValues('dark');
-  const shape = useAnimatedStyle(() => {
-    const pos = position.get();
-    let offset = 0;
-    for (let k = 0; k < index && k < count; k += 1) offset += dotShape(k, pos, DOT_SIZES).room;
-    const dot = dotShape(index, pos, DOT_SIZES);
-    return {
-      opacity: dot.width > 0 ? 1 : 0,
-      transform: [
-        { translateY: offset },
-        { scaleX: dot.width / L.dot },
-        { scaleY: dot.length / L.dotCurrent },
-      ],
-    };
-  });
+  const shape = useAnimatedStyle(() => ({ width: indicatorDotWidth(index, position.get()) }));
   const plain = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(night.get(), [0, 1], [day.pageDot, dark.pageDot]),
   }));
   const current = useAnimatedStyle(() => ({
-    opacity: dotShape(index, position.get(), DOT_SIZES).current,
+    opacity: Math.max(0, 1 - Math.abs(index - position.get())),
     backgroundColor: interpolateColor(night.get(), [0, 1], [day.pageDotCurrent, dark.nightPageInk]),
   }));
   return (
@@ -170,19 +153,17 @@ function Dot({
 
 const styles = StyleSheet.create({
   brand: { position: 'absolute', start: 0, end: 0 },
+  // A row in the reading direction: the first page's dot at the start edge.
   dots: {
     position: 'absolute',
-    end: L.dotsEnd - (L.dotsTouchWidth - L.dot) / 2,
-    width: L.dotsTouchWidth,
-    height: L.dotCurrent * 2 + L.dot * 8,
+    start: 0,
+    end: 0,
+    height: L.indicatorHeight,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    gap: L.indicatorGap,
   },
-  dot: {
-    position: 'absolute',
-    top: 0,
-    width: L.dot,
-    height: L.dotCurrent,
-    transformOrigin: 'top',
-  },
-  dotFill: { borderRadius: L.dot / 2 },
+  dot: { height: L.indicatorDot },
+  dotFill: { borderRadius: L.indicatorDot / 2 },
 });

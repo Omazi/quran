@@ -40,6 +40,7 @@ export {
   type StartupDependencies,
 } from './startup';
 export { readDeviceLanguageCodes } from './device-languages';
+export { LicencesScreen, TANZIL_URL, type LicencesScreenProps } from './licences-screen';
 export {
   DEVICE_LANGUAGE,
   LANGUAGE_CHOICES,

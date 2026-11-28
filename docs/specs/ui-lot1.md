@@ -91,8 +91,13 @@ userSeed, pauses, reminders }` et journal de lecture (type du domaine). `reminde
    transformations et opacité seulement, rien en couleur, taille, flou ni découpe animés.
    - _Rôle_ : faire comprendre en quelques gestes que lire arrose le jardin, montrer la voix et
      l'écoute, puis prendre l'objectif et les rappels.
-   - _Signature_ : tout est lié au doigt. **Un glissement vertical = une page** (`SwipePager`,
-     `axis="vertical"`, `pageMotion="still"`, `release="projected"`) : le doigt suivi 1:1, élastique
+   - _Signature_ : tout est lié au doigt. **Un glissement horizontal = une page** (décision du
+     propriétaire du 27 novembre 2026, maquette-wow `MOTION-SPEC.md` §4 ; `SwipePager`,
+     `axis="horizontal"`, `pageMotion="slide"`, `release="projected"`) : le doigt va de droite à
+     gauche (de gauche à droite en arabe), les mots et la démonstration de chaque page glissent de
+     toute la largeur et s'effacent en `1 − 1,1 × distance` ; le monde (ciel, jardin, fil de la
+     voix) ne glisse pas. Indicateur horizontal en bas (points de 6 pt, la page courante 20 pt),
+     « Glisse pour tourner la page » au-dessus, avec une flèche qui pointe où va la page. Le doigt suivi 1:1, élastique
      aux deux bouts (`x·d·c / (d + c·|x|)`, c = 0,55) ; au relâcher, la page la plus proche du point
      où le geste s'arrêterait (décélération 0,998), une page au plus, puis un ressort critique
      (masse 1, raideur 195, amortissement 27,9) lancé à la vitesse du doigt, plafonnée pour ne
@@ -106,23 +111,34 @@ userSeed, pauses, reminders }` et journal de lecture (type du domaine). `reminde
    - **La scène** : le jardin en images (les images livrées, pas de GL dans le pageur) ; à chaque
      hizb, ce que l'étape ajoute monte du sol (`rise/new-hNN-f0.webp`, produites par
      `tools/garden-pictures/rise-layers.py`) avant que l'image entière se pose ; la caméra tourne
-     de quelques degrés par page. Sécheresse : feuilles qui tombent, voix qui se tait et grisonne,
-     terre qui se craquelle. Reprise : l'eau revient de la fontaine en anneaux, le vert la suit.
+     de quelques degrés par page. Sécheresse : le vrai jardin 3D qui sèche, dans une lumière qui
+     baisse et se désature page après page, puis mort (terre en mottes, deux arbres morts, souches,
+     tiges sèches, feuilles tombées : `garden3d/dead-three.ts`, images
+     `assets/images/onboarding/drought-NN.webp` faites par `tools/garden-3d/render.py onboarding`) ;
+     feuilles qui tombent, voix qui se tait et grisonne. Plus de fissures dessinées. Reprise : l'eau revient de la fontaine en anneaux, le vert la suit.
    - **Le fil de la voix** : 36 barres sous le verset, qui bougent avec la vitesse du doigt et la
      voix simulée ; il entre dans la barre « J'écoute » de la page du mushaf, y voyage avec elle,
      puis les mêmes barres s'enroulent autour de la rosace de l'écoute et s'y fondent.
    - **La nuit** des deux pages de la voix est un rideau (1,5 écran) qui descend puis remonte comme
      l'aube, par translation ; le nom et les points changent de couleur en 400 ms à un instant.
    - **Al-Fâtiha 1:1–7** s'allume mot à mot sous le jardin pendant les cinq pages de croissance :
-     texte uthmani de la page 1 de la couche de données, police KFGQPC Hafs.
-   - **La voix** : la page 1 du mushaf, de nuit ; les mots s'allument, « نَسۡتَعِينُ » passe en rouge
+     texte uthmani de la page 1 de la couche de données, police Amiri Quran (D53).
+   - **La voix** : la page 1 du mushaf, de nuit, puis la barre « J'écoute » **sur sa propre
+     ligne** dessous, puis les mots de la page : rien ne se recouvre (`voicePageLayout`, vérifié en
+     375 × 667, 390 × 844 et 430 × 932). La surbrillance prend la boîte mesurée de chaque mot (un
+     `Text` par mot, `onLayout`), 1,45 em de haut, et glisse d'un mot à l'autre en 180 ms ; à un
+     retour à la ligne elle passe sur le nouveau mot sans traverser le texte. Les mots s'allument, « نَسۡتَعِينُ » passe en rouge
      avec « Relis ce mot : », puis est relu. **Pas de bouton de lecture** : l'appli n'a pas encore
      de récitation sous licence, et le propriétaire interdit de livrer une fonction inachevée.
      **TODO** : quand une récitation audio sous licence permissive existe, ajouter le bouton
      « Écouter la récitation » du prototype (`.follow .play`) sur la barre, lecture au toucher
      seulement, et faire suivre les mots par l'audio.
-   - **L'écoute** : la rosace validée (`features/listening/rosette`, valeurs de nuit), puis la
-     carte « Passage reconnu », Al-Kahf 18:10 (texte de la couche de données).
+   - **L'écoute**, racontée (maquette-wow `MOTION-SPEC.md` §3, `recognition-story.ts`) : à 0 le
+     bouton « Écouter » avec un anneau qui pulse et un doigt qui approche ; à 700 ms le doigt
+     appuie (haptique légère) ; à 950 la rosace validée écoute en battant comme un cœur (deux
+     battements, un repos, 1100 ms ; `rosette/heartbeat.ts`) ; à 4300 elle éclot en or, « Trouvé »
+     (succès) ; à 5050 la carte « Passage reconnu », Al-Kahf 18:10, monte à la place du bouton. Une
+     fois par visite. Le même battement sert à l'écran d'écoute de l'appli.
    - **Les proches** : trois jardins, un cœur qui va du jardin de Taghread à celui, assoiffé, de
      Sarah, qui devient « Encouragée » ; une khatma en famille.
    - **L'objectif** : 1 mois, 3 mois, 1 an, À mon rythme ; pages par jour et date de fin calculées
@@ -140,7 +156,7 @@ userSeed, pauses, reminders }` et journal de lecture (type du domaine). `reminde
    - **Accessibilité** : chaque page décrit sa scène en mots (élément image), puis son titre
      (en-tête) et sa phrase ; les points sont un élément réglable qui tourne les pages.
    - **Contrôle des écrans** : `?page=N` (ou `-screenCheckPage N`) ouvre toujours la page N ; le
-     balayage automatique pilote le pageur vertical par ses propres `begin / move / end`.
+     balayage automatique pilote le pageur horizontal par ses propres `begin / move / end`.
 
 4. **Onglets natifs** : Jardin, Coran, Réglages — un mot et un SF Symbol plein chacun,
    jamais masqués (`tab-bars.md › Best practices`). « Coran » : écran d'attente du système

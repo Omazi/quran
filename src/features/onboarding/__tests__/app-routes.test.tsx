@@ -231,6 +231,31 @@ describe('first launch', () => {
     expect((await storedSettings()).onboardingCompleted).toBe(false);
   });
 
+  it('opens on the introduction after a fresh install (nothing stored), its pages turned sideways', async () => {
+    // A phone where the app was deleted and installed again: nothing at all is stored.
+    expect(await AsyncStorage.getAllKeys()).toEqual([]);
+    const app = await openApp();
+    await layOutIntroduction();
+    expect(app.getPathname()).toBe('/onboarding');
+    expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
+    // Sideways: the next page waits one width to the right, the hint says to swipe it in.
+    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
+    expect(screen.getByText('Glisse pour tourner la page')).toBeOnTheScreen();
+    expect(screen.queryByText('Glisse vers le haut')).toBeNull();
+    // No way to skip it (owner: no "Passer" button).
+    expect(screen.queryByRole('button', { name: /passer/i })).toBeNull();
+  });
+
+  it('opens on the introduction again after a reinstall, even if it was finished before', async () => {
+    await store({ onboardingCompleted: true });
+    // Deleting the app deletes what it stored: the next install starts empty.
+    await AsyncStorage.clear();
+    const app = await openApp();
+    await layOutIntroduction();
+    expect(app.getPathname()).toBe('/onboarding');
+  });
+
   it('describes the garden of each page as the person turns them: it grows, dries, revives', async () => {
     await openApp();
     await layOutIntroduction();
@@ -323,15 +348,15 @@ describe('first launch', () => {
 describe('returning person', () => {
   beforeEach(() => store({ onboardingCompleted: true }));
 
-  it('opens on the tabs: Jardin, Coran, Proches, Profil, one word and one filled symbol each', async () => {
+  it('opens on the tabs: Jardin, Coran, Proches, Profil, one word and one outline symbol each (maquette-wow, deviation 175)', async () => {
     const app = await openApp();
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
 
     expect(tabs().map(({ props }) => [props.title, props.icon])).toEqual([
-      ['Jardin', { sf: 'leaf.fill' }],
-      ['Coran', { sf: 'book.fill' }],
-      ['Proches', { sf: 'person.2.fill' }],
-      ['Profil', { sf: 'person.crop.circle.fill' }],
+      ['Jardin', { sf: 'leaf' }],
+      ['Coran', { sf: 'book' }],
+      ['Proches', { sf: 'person.2' }],
+      ['Profil', { sf: 'person' }],
     ]);
     // The selected tab takes the action green (owner's decision of 25 November 2026), and the bar
     // the direction React Native runs in.
@@ -439,7 +464,7 @@ describe('returning person', () => {
 
   it('scans a friend, then shows their page under the tab bar, and goes back to the list', async () => {
     const { demo } = freshAppDemoForTest();
-    const invite = await demo.repositoryAs(DEMO_USERS.yacine).createInvite();
+    const invite = await demo.repositoryAs(DEMO_USERS.taghread).createInvite();
     setCamera('undetermined', 'granted');
     const app = await openApp('/friends');
     // From the sheet: it closes, then the scanner opens as a page of the tab.
@@ -449,12 +474,12 @@ describe('returning person', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/friends/scan'));
     expect(tabs()).toHaveLength(4);
 
-    // Yacine's invitation, as his phone shows it.
+    // Taghread's invitation, as her phone shows it.
     await fireEvent(await screen.findByTestId('camera-view'), 'barcodeScanned', {
       data: `quranapp://invite/${invite.code}`,
       type: 'qr',
     });
-    await waitFor(() => expect(app.getPathname()).toBe(`/friends/${DEMO_USERS.yacine}`));
+    await waitFor(() => expect(app.getPathname()).toBe(`/friends/${DEMO_USERS.taghread}`));
     expect(tabs()).toHaveLength(4);
     // The scanner and "Ajouter un proche" are gone: back leads to the list.
     await act(async () => router.back());

@@ -11,7 +11,7 @@ function fakeHaptics(): jest.Mocked<ExpoHapticsModule> {
     selectionAsync: jest.fn(() => Promise.resolve()),
     impactAsync: jest.fn((_style: unknown) => Promise.resolve()),
     notificationAsync: jest.fn((_type: unknown) => Promise.resolve()),
-    ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
+    ImpactFeedbackStyle: { Light: 'light', Soft: 'soft', Medium: 'medium' },
     NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
   };
 }
@@ -23,11 +23,13 @@ describe('the haptics of the phone', () => {
     port.play('selection');
     port.play('light');
     port.play('medium');
+    port.play('soft');
     port.play('success');
     port.play('warning');
     expect(haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(haptics.impactAsync).toHaveBeenNthCalledWith(1, 'light');
     expect(haptics.impactAsync).toHaveBeenNthCalledWith(2, 'medium');
+    expect(haptics.impactAsync).toHaveBeenNthCalledWith(3, 'soft');
     expect(haptics.notificationAsync).toHaveBeenNthCalledWith(1, 'success');
     expect(haptics.notificationAsync).toHaveBeenNthCalledWith(2, 'warning');
   });

@@ -34,6 +34,8 @@ import { VersionSection } from './voice-diagnostics-section';
 export interface SettingsScreenProps {
   model: SettingsModel;
   actions: SettingsActions;
+  /** Opens "Mentions et licences" (the route gives it; the profile's sections have no row). */
+  onOpenLicences?: () => void;
 }
 
 const NOTICE_SYMBOL: IconSymbol = { ios: 'info.circle', android: 'info' };
@@ -50,7 +52,8 @@ const NOTICE_SYMBOL: IconSymbol = { ios: 'info.circle', android: 'info' };
  * takes the garden appearance, the warm canvas of the validated mockups with its groups on white
  * cards, so the page belongs to the same app as the profile that opens it.
  */
-export function SettingsScreen({ model, actions }: SettingsScreenProps) {
+export function SettingsScreen({ model, actions, onOpenLicences }: SettingsScreenProps) {
+  const { t } = useTranslation('settings');
   return (
     <Screen background="canvas" hasScrollingList testID="settings">
       <GroupedList appearance="garden" testID="settings-list">
@@ -62,6 +65,16 @@ export function SettingsScreen({ model, actions }: SettingsScreenProps) {
         <SyncStatusSection />
         {/* The last closure the app noted, when there is one (src/features/diagnostics). */}
         <DiagnosticsSection />
+        {/* Who made what the app shows, and the licences (audit of 27 November 2026, L4). */}
+        {onOpenLicences === undefined ? null : (
+          <ListSection>
+            <ListRow
+              label={t('licences.row')}
+              onPress={onOpenLicences}
+              testID="settings-licences"
+            />
+          </ListSection>
+        )}
         {/* The version; a long press on it shows the voice diagnostics (hidden). */}
         <VersionSection />
       </GroupedList>

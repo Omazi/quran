@@ -4,15 +4,19 @@ import { useTranslation } from 'react-i18next';
 
 import { DiagnosticBoundary } from '@/features/diagnostics';
 import { useAppStore } from '@/store';
-import { getWritingDirection, useColors } from '@/ui';
+import { getWritingDirection, tabBarColorSchemeOf, useColors, useStatusBarStyleOf } from '@/ui';
 
 // The error screen of expo-router for an error of this layout itself (src/features/diagnostics).
 export { ErrorBoundary } from '@/features/diagnostics';
 
 /**
- * The sections of the app in the system tab bar: one word and one filled symbol each,
- * always visible (tab-bars.md › Best practices). The selected tab takes the forest green of the
- * validated mockups, the app's action colour (owner's decision, 25 November 2026).
+ * The sections of the app in the system tab bar: one word and one symbol each, always visible
+ * (tab-bars.md › Best practices). On iOS 26 the system draws the bar itself, on Liquid Glass
+ * floating over the content, with the selected tab in its own pill (tab-bars.md › Phone (iOS)):
+ * the validated mockup's capsule (maquette-wow, `.tabbar`). Its symbols are the outline ones of
+ * that mockup, owner's decision of 27 November 2026, where the guideline prefers filled ones
+ * (deviation 175). The selected tab takes the forest green of the validated mockups, the app's
+ * action colour (owner's decision, 25 November 2026).
  */
 export default function TabsLayout() {
   const { t } = useTranslation('common');
@@ -21,6 +25,9 @@ export default function TabsLayout() {
   // Stored data that could not be read back is explained in the profile: the badge leads there
   // (tab-bars.md › Best practices: a badge for critical information).
   const hasNoticeInProfile = useAppStore((state) => state.dataResetNotice !== null);
+  // Over the home sky the tab bar follows the sky like the status bar: dark at night even with the
+  // phone in light mode (audit of 27 November 2026, I3). The phone's own on the other tabs.
+  const colorScheme = tabBarColorSchemeOf(useStatusBarStyleOf('tabs'));
 
   // A link that opens the app on a tab must not skip the introduction.
   if (!hasFinishedIntroduction) return <Redirect href="/onboarding" />;
@@ -29,26 +36,27 @@ export default function TabsLayout() {
       <NativeTabs
         tintColor={colors.actionTint}
         // The native tab bar follows the direction of the system, not the one React Native was
-        // started with: it has to be told (react-native-screens, `TabsHost` › `direction`).
-        unstable_nativeProps={{ direction: getWritingDirection() }}
+        // started with: it has to be told (react-native-screens, `TabsHost` › `direction`). Its
+        // `colorScheme` sets the interface style of the tab controller at once.
+        unstable_nativeProps={{ direction: getWritingDirection(), colorScheme }}
       >
         <NativeTabs.Trigger name="index">
-          <NativeTabs.Trigger.Icon sf="leaf.fill" md="eco" />
+          <NativeTabs.Trigger.Icon sf="leaf" md="eco" />
           <NativeTabs.Trigger.Label>{t('tabs.garden')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="quran">
-          <NativeTabs.Trigger.Icon sf="book.fill" md="menu_book" />
+          <NativeTabs.Trigger.Icon sf="book" md="menu_book" />
           <NativeTabs.Trigger.Label>{t('tabs.quran')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         {/* Friends, between the Quran and the last tab, as in the validated home screen
             (docs/design/accueil.png). */}
         <NativeTabs.Trigger name="friends">
-          <NativeTabs.Trigger.Icon sf="person.2.fill" md="group" />
+          <NativeTabs.Trigger.Icon sf="person.2" md="group" />
           <NativeTabs.Trigger.Label>{t('tabs.friends')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         {/* The profile: the reading statistics, then the settings. */}
         <NativeTabs.Trigger name="profile">
-          <NativeTabs.Trigger.Icon sf="person.crop.circle.fill" md="account_circle" />
+          <NativeTabs.Trigger.Icon sf="person" md="account_circle" />
           <NativeTabs.Trigger.Label>{t('tabs.profile')}</NativeTabs.Trigger.Label>
           {/* Left out rather than `hidden`: a badge that has a text is shown whatever `hidden` says
               (expo-router, NativeTabTrigger › appendBadgeOptions). */}

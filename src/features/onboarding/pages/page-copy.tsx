@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,18 +9,24 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { AppText, Icon, voiceStoryLayout as L } from '@/ui';
+import { AppText, Icon, getWritingDirection, voiceStoryLayout as L } from '@/ui';
 
 import { STORY_MOTION } from '../config';
 import type { OnboardingPage } from '../pages';
-import { copyBlockLook, introArrival, smooth } from '../story-math';
+import { pageSlide, swipeHintNudge } from '../paging';
+import { indicatorTop } from '../stage-layout';
+import { introArrival, smooth } from '../story-math';
 import type { PageProps } from './page-props';
 
 /**
- * The words of a story or feature page (`.copy`): the title and its sentence, pinned low on the
- * screen; the title leads and the sentence follows it in, then they leave as one (motion spec §3), light
- * on the dusk of the two voice pages. First comes the scene, described in words for screen
- * readers: the pictures themselves are decoration.
+ * The words of a story or feature page (`.copy`): the title and its sentence, low on the screen,
+ * light on the dusk of the two voice pages. The page slides sideways with the finger (the pager
+ * moves it) and fades as `1 − 1.1 × distance` (MOTION-SPEC.md §4); on the first page the title
+ * and the sentence arrive at 320 and 420 ms, rising 16 and 20 points (motion spec §2). First
+ * comes the scene, described in words for screen readers: the pictures are decoration.
+ *
+ * `copyTop` places the words where the page's own layout wants them (the voice and recognition
+ * pages stack their pieces from the words up), and `onCopyHeight` gives their measured height.
  */
 export function PageCopy({
   page,
@@ -30,34 +36,39 @@ export function PageCopy({
   reducedMotion,
   introMs,
   sceneLabel,
-}: PageProps) {
+  copyTop,
+  onCopyHeight,
+}: PageProps & { copyTop?: number; onCopyHeight?: (index: number, height: number) => void }) {
   const { t } = useTranslation('onboarding');
   const isDusk = page.sky.dusk > 0.5;
-  // The title leads, the sentence follows (motion spec §3); on the first page they arrive at
-  // 320 and 420 ms, rising 16 and 20 points (§2).
-  const travel = { title: L.copyTravel, text: L.copyTextTravel };
   const title = useAnimatedStyle(() => {
-    const look = copyBlockLook(position.get(), index, 'title', travel, reducedMotion);
+    const look = pageSlide(position.get(), index, 0, false, true);
     const arrival =
       index === 0 ? introArrival(introMs.get(), STORY_MOTION.introCopyDelayMs, reducedMotion) : 1;
     return {
       opacity: look.opacity * arrival,
-      transform: [{ translateY: look.translateY + (1 - arrival) * L.introTitleRise }],
+      transform: [{ translateY: (1 - arrival) * L.introTitleRise }],
     };
   });
   const text = useAnimatedStyle(() => {
-    const look = copyBlockLook(position.get(), index, 'text', travel, reducedMotion);
+    const look = pageSlide(position.get(), index, 0, false, true);
     const arrival =
       index === 0 ? introArrival(introMs.get(), STORY_MOTION.introTextDelayMs, reducedMotion) : 1;
     return {
       opacity: look.opacity * arrival,
-      transform: [{ translateY: look.translateY + (1 - arrival) * L.introTextRise }],
+      transform: [{ translateY: (1 - arrival) * L.introTextRise }],
     };
   });
+  const onLayout = (event: LayoutChangeEvent) =>
+    onCopyHeight?.(index, event.nativeEvent.layout.height);
   return (
     <>
       <SceneDescription layout={layout} label={sceneLabel} />
-      <View style={[styles.copy, { top: layout.copyTop }]}>
+      <View
+        style={[styles.copy, { top: copyTop ?? layout.copyTop }]}
+        onLayout={onLayout}
+        testID={`onboarding-copy-${page.id}`}
+      >
         <Animated.View style={title}>
           <AppText
             variant="title1"
@@ -103,7 +114,11 @@ export function SceneDescription({
   );
 }
 
-/** "Glisse vers le haut" with its chevron that rises and fades, over and over (`.hint`). */
+/**
+ * "Glisse pour tourner la page" with its arrow that swings towards where the page goes, over and
+ * over (the mockup's `.o-hint`, MOTION-SPEC.md §4): to the left, to the right in right to left.
+ * Above the page indicator; it fades as soon as the first page moves.
+ */
 function SwipeHint({
   position,
   layout,
@@ -111,15 +126,13 @@ function SwipeHint({
   reducedMotion,
 }: Pick<PageProps, 'position' | 'layout' | 'introMs' | 'reducedMotion'>) {
   const { t } = useTranslation('onboarding');
+  const isRightToLeft = getWritingDirection() === 'rtl';
   const nudge = useSharedValue(0);
   useEffect(() => {
     if (reducedMotion) return;
     nudge.set(
       withRepeat(
-        withTiming(1, {
-          duration: STORY_MOTION.hintLoopMs,
-          easing: Easing.bezier(...STORY_MOTION.easeOutCurve),
-        }),
+        withTiming(1, { duration: STORY_MOTION.swipeHintLoopMs, easing: Easing.linear }),
         -1,
         false,
       ),
@@ -130,28 +143,27 @@ function SwipeHint({
       smooth(1 - position.get() * STORY_MOTION.hintRate) *
       (reducedMotion ? 1 : introArrival(introMs.get(), STORY_MOTION.introHintDelayMs, false)),
   }));
-  const chevron = useAnimatedStyle(() => {
-    if (reducedMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
-    const t = nudge.get();
-    const peak = STORY_MOTION.hintPeak;
-    const opacity = t < peak ? t / peak : 1 - (t - peak) / (1 - peak);
-    return {
-      opacity,
-      transform: [{ translateY: L.hintTravelFrom + (L.hintTravelTo - L.hintTravelFrom) * t }],
-    };
-  });
+  const arrow = useAnimatedStyle(() => ({
+    transform: [{ translateX: reducedMotion ? 0 : swipeHintNudge(nudge.get(), isRightToLeft) }],
+  }));
+  const top = indicatorTop(layout) - L.hintAboveIndicator - L.hintHeight;
   return (
-    <Animated.View style={[styles.hint, { top: layout.hintTop }, whole]} pointerEvents="none">
-      <Animated.View style={chevron}>
+    <Animated.View
+      style={[styles.hint, { top, height: L.hintHeight }, whole]}
+      pointerEvents="none"
+      testID="onboarding-swipe-hint"
+    >
+      <AppText variant="subheadEmphasized" color="actionTint" align="center">
+        {t('hint')}
+      </AppText>
+      <Animated.View style={arrow}>
+        {/* `arrow.backward` points left, and right in right to left: where the finger goes. */}
         <Icon
-          symbol={{ ios: 'chevron.up', android: 'keyboard_arrow_up' }}
+          symbol={{ ios: 'arrow.backward', android: 'arrow_back' }}
           color="actionTint"
           textStyle="headline"
         />
       </Animated.View>
-      <AppText variant="subheadEmphasized" color="actionTint" align="center">
-        {t('hint')}
-      </AppText>
     </Animated.View>
   );
 }
@@ -192,5 +204,14 @@ const styles = StyleSheet.create({
   copy: { position: 'absolute', start: L.margin, end: L.margin },
   text: { marginTop: L.copyGap },
   scene: { position: 'absolute', start: L.margin, end: L.margin },
-  hint: { position: 'absolute', start: 0, end: 0, alignItems: 'center', gap: L.hintGap },
+  // A row in the reading direction: the words, then the arrow pointing where the page goes.
+  hint: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: L.hintGap * 2,
+  },
 });

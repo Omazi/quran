@@ -2,14 +2,15 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '../../components/app-text';
+import { quranDisplayText } from '../../quran-display';
 import {
   appleTextStyles,
   fontFamily,
   layout,
+  quranTextStyles,
   radius,
   spacing,
   stateOpacity,
-  textStyles,
 } from '../../tokens';
 import { useColors, useElevation } from '../../use-colors';
 import {
@@ -128,7 +129,7 @@ export function ListSection({
               dynamicTypeRamp={appleTextStyles.title2}
               style={[styles.quranTitle, { color: colors.ink }]}
             >
-              {titleQuran}
+              {quranDisplayText(titleQuran)}
             </Text>
           )}
         </View>
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
     columnGap: spacing.md,
   },
   headerTitle: { flexShrink: 1 },
-  quranTitle: { fontFamily: fontFamily.quran, fontSize: textStyles.title2.fontSize },
+  quranTitle: { fontFamily: fontFamily.quran, fontSize: quranTextStyles.openingWords.fontSize },
   row: {
     minHeight: layout.touchTarget,
     paddingHorizontal: layout.screenMargin,

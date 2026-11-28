@@ -18,6 +18,8 @@ import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { deviceLocalDate } from '@/features/home';
 import { AppStoreProvider, READER_TEXT_SIZE_RANGE, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
+import { quranDisplayText } from '@/ui/quran-display';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { appColors, backdropGradients, palette, readerShapes } from '@/ui/tokens';
 import {
   changeReducedMotion,
@@ -55,15 +57,6 @@ jest.mock('expo-haptics', () => ({
 }));
 
 jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
-
-// The system status bar batches its updates on timers that fake ones would hold: a stand-in that
-// shows the style asked.
-jest.mock('expo-status-bar', () => {
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return {
-    StatusBar: ({ style }: { style: string }) => <View testID={`status-bar-${style}`} />,
-  };
-});
 
 const WIDTH = 390;
 /** The height of the scroll on screen, in points. */
@@ -290,23 +283,28 @@ describe('a continuous vertical scroll, not a book (owner, 25 November 2026)', (
 });
 
 describe('the text is exactly the source text (exigence absolue)', () => {
-  it.each([1, 293, 604])('Uthmani, page %i: every verse is the repository text', async (page) => {
-    await openReader(createTestAppStore(), page);
-    const first = quranStructure.firstVerseOfPage(page);
-    const last = quranStructure.lastVerseOfPage(page);
-    for (let surah = first.surah; surah <= last.surah; surah += 1) {
-      const verses = await quranRepository.getSurahVerses(surah);
-      for (const verse of verses) {
-        if (quranStructure.pageOfVerse(verse) !== page) continue;
-        expect(screen.getByTestId(`verse-${verse.key}`).props.children).toBe(verse.text);
+  it.each([1, 293, 604])(
+    'Uthmani, page %i: every verse is the repository text, as the Quran font is given it (D53)',
+    async (page) => {
+      await openReader(createTestAppStore(), page);
+      const first = quranStructure.firstVerseOfPage(page);
+      const last = quranStructure.lastVerseOfPage(page);
+      for (let surah = first.surah; surah <= last.surah; surah += 1) {
+        const verses = await quranRepository.getSurahVerses(surah);
+        for (const verse of verses) {
+          if (quranStructure.pageOfVerse(verse) !== page) continue;
+          expect(screen.getByTestId(`verse-${verse.key}`).props.children).toBe(
+            quranDisplayText(verse.text),
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
-  it('in the King Fahd font, with each verse mark in the ornament colour', async () => {
+  it('in Amiri Quran, with each verse mark in the ornament colour', async () => {
     await openReader(createTestAppStore(), 1);
     const paragraph = screen.getByTestId('verses-1-1');
-    expect(styleOf(paragraph)).toMatchObject({ fontFamily: 'KFGQPCHafsUthmanic' });
+    expect(styleOf(paragraph)).toMatchObject({ fontFamily: 'AmiriQuran' });
     expect(paragraph.props.accessibilityLanguage).toBe('ar');
     expect(paragraph.props.dynamicTypeRamp).toBe('title1');
   });
@@ -947,7 +945,8 @@ describe('the paper by day, the night page at night (owner, 27 November 2026)', 
     await openAt(10);
     expect(pageColor()).toBe(backdropGradients.readerPage.light[1]?.[1]);
     expect(ink()).toBe(appColors.ink.light);
-    expect(screen.getByTestId('status-bar-dark')).toBeTruthy();
+    // The stack's own option, the only one iOS follows (audit of 27 November 2026, I3).
+    expect(currentStatusBarStyle('reader')).toBe('dark');
   });
 
   it('is the warm night page in the evening, even with the phone light', async () => {
@@ -956,7 +955,7 @@ describe('the paper by day, the night page at night (owner, 27 November 2026)', 
     expect(pageColor()).toBe(backdropGradients.readerPage.dark[1]?.[1]);
     expect(ink()).toBe(appColors.ink.dark);
     // Light status bar text on the night page.
-    expect(screen.getByTestId('status-bar-light')).toBeTruthy();
+    expect(currentStatusBarStyle('reader')).toBe('light');
   });
 
   it('is the night page whenever the phone is dark', async () => {

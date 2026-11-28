@@ -6,14 +6,16 @@
  * - the header of a surah, where its verse 1 begins;
  * - the basmala above verse 1, except for Al-Fatiha (whose verse 1 is the basmala) and At-Tawba
  *   (which has none): it is the text of verse 1:1, in the same script;
- * - the end-of-verse mark after each verse. In the Uthmani script it is the verse number in
- *   Arabic-Indic digits, which the King Fahd font draws as the ornate mark with its number inside
- *   (docs/DATA_SOURCES.md, section 1: the publisher prints it so). The simple script has no such
- *   font: the number goes between the two ornate brackets of Unicode, as imla'i editions print it.
+ * - the end-of-verse mark after each verse. In the Uthmani script it is the end-of-ayah sign and
+ *   the verse number in Arabic-Indic digits, which Amiri Quran draws as the ornate mark with its
+ *   number inside (`quranVerseMark`, D53; the publisher prints it so). The simple script's font
+ *   has no such mark: the number goes between the two ornate brackets of Unicode, as imla'i
+ *   editions print it.
  */
 
 import type { VerseRef } from '@/domain/quran';
 import type { ReaderScript } from '@/store';
+import { quranVerseMark } from '@/ui';
 
 import { arabicIndicDigits } from './arabic-digits';
 import { READER_CONFIG } from './config';
@@ -38,10 +40,9 @@ const SURAHS_WITHOUT_BASMALA_LINE: readonly number[] = [1, 9];
 /** The mark that ends a verse, in the given script. */
 export function verseMark(verse: number, script: ReaderScript): string {
   if (!Number.isInteger(verse) || verse < 1) throw new RangeError(`Invalid verse number: ${verse}`);
-  const digits = arabicIndicDigits(verse);
-  if (script === 'uthmani') return digits;
+  if (script === 'uthmani') return quranVerseMark(verse);
   const { open, close } = READER_CONFIG.simpleVerseMark;
-  return `${open}${digits}${close}`;
+  return `${open}${arabicIndicDigits(verse)}${close}`;
 }
 
 function textOrError(textOf: (ref: VerseRef) => string, ref: VerseRef, page: number): string {

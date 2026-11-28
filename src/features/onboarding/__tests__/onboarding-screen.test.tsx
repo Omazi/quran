@@ -7,6 +7,7 @@ import { computeGoalPlan } from '@/domain/goal-plan';
 import type { MushafPage } from '@/domain/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { OnboardingScreen } from '../onboarding-screen';
@@ -73,10 +74,12 @@ async function stepTo(page: number) {
 }
 
 describe('the first launch, "voix" direction', () => {
-  it('opens on the bare earth, with its words and the hint to swipe up, and the scene described', async () => {
+  it('opens on the bare earth, with its words and the hint to swipe sideways, and the scene described', async () => {
     await open();
     expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
-    expect(screen.getByText('Glisse vers le haut')).toBeOnTheScreen();
+    // The pages turn sideways (owner, 27 November 2026): no more "Glisse vers le haut".
+    expect(screen.getByText('Glisse pour tourner la page')).toBeOnTheScreen();
+    expect(screen.queryByText('Glisse vers le haut')).toBeNull();
     expect(screen.getByRole('image', { name: 'Jardin : terre nue' })).toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
       text: 'Page 1 sur 16',
@@ -91,6 +94,17 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.getByRole('header', { name: 'Lis, et l’eau coule.' })).toBeOnTheScreen();
     expect(screen.getByRole('image', { name: 'Jardin au hizb 8' })).toBeOnTheScreen();
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  // Audit of 27 November 2026, I3: the StatusBar component had no effect on iOS.
+  it('asks for light status bar text over the dusk of the voice pages', async () => {
+    await open({ page: 11 });
+    expect(currentStatusBarStyle('onboarding')).toBe('light');
+  });
+
+  it('leaves the status bar to the phone over the warm sky (dusk everywhere in Dark Mode)', async () => {
+    await open({ page: 0 });
+    expect(currentStatusBarStyle('onboarding')).toBe('auto');
   });
 
   it('describes each feature page in words for screen readers', async () => {
@@ -174,6 +188,21 @@ describe('the first launch, "voix" direction', () => {
     });
     expect(notifications.getStatus).not.toHaveBeenCalled();
     expect(onFinished).toHaveBeenCalledWith({ isReplay: true });
+  });
+
+  it('slides the next page in from the right, by the whole width (MOTION-SPEC.md §4)', async () => {
+    await open({ page: 0 });
+    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
+    const shown = screen.getByTestId('onboarding-copy-bareEarth');
+    expect(shown.parent).toHaveStyle({ transform: [{ translateX: 0 }] });
+  });
+
+  it('mirrors the pages in right to left: the next page waits on the left', async () => {
+    setDeviceConditions({ rightToLeft: true });
+    await open({ page: 0 });
+    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    expect(next.parent).toHaveStyle({ transform: [{ translateX: -WINDOW.width }] });
   });
 
   it('with "reduce motion", moves nothing: the words only fade, the garden does not turn', async () => {

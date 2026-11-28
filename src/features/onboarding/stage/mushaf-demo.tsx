@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -13,7 +13,10 @@ import type { MushafPage } from '@/domain/quran';
 import { verseMarkText } from '@/features/listening/passage-words';
 import { starPath } from '@/features/listening/rosette/rosette-geometry';
 import {
+  bandCentredLine,
   fontFamily,
+  inkMetrics,
+  quranDisplayText,
   textStyles,
   useColorValues,
   voiceStoryLayout as L,
@@ -26,6 +29,7 @@ import {
   RECITED_SURAH,
   currentWord,
   fixedAmount,
+  highlightBox,
   pageLines,
   readPillLook,
   rereadAmount,
@@ -36,13 +40,19 @@ import {
   type WordBox,
 } from '../recitation';
 import { followBarOffset, presence } from '../story-math';
+import type { VoicePageLayout } from '../stage-layout';
 import type { StageProps } from './stage-props';
 
 /**
  * The voice page (page 11 of the prototype, `.mushaf` and `.follow`): Al-Fatiha on its mushaf
  * page, at night, as page 1 of the data lays it out; its words light one by one as a voice
  * recites them, one word read wrong turns red while the bar says "Relis ce mot", then it is read
- * again. The bar under the page is where the thread of the voice comes to rest. No play button:
+ * again. The bar sits on its own line under the page, never over the page or the words (owner,
+ * 27 November 2026; `voicePageLayout`); the thread of the voice comes to rest in it.
+ *
+ * The highlight fits each word exactly: every word is its own Text, laid out by the system on its
+ * line (a line break included), measured with `onLayout`; the highlight takes that box and glides
+ * to the next word in 180 ms (MOTION-SPEC.md §4). No play button:
  * the app has no licensed recitation audio yet, and the owner forbids shipping an unfinished
  * feature (TODO in docs/specs/ui-lot1.md, A.3): the words light up silently.
  *
@@ -53,18 +63,19 @@ export function MushafDemo({
   fatiha,
   recitation,
   followY,
+  voice,
   ...stage
 }: StageProps & {
   fatiha: MushafPage | null;
   recitation: Recitation | null;
   followY: SharedValue<number>;
+  voice: VoicePageLayout;
 }) {
-  const { position, engine, layout, marks, reducedMotion } = stage;
+  const { position, engine, marks, reducedMotion } = stage;
   const { t } = useTranslation(['onboarding', 'reader']);
   const colors = useColorValues();
   const id = `page-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   const lines = useMemo(() => (fatiha === null ? [] : pageLines(fatiha)), [fatiha]);
-  const [cardHeight, setCardHeight] = useState(0);
   const boxes = useSharedValue<WordBox[]>([]);
   const rows = useRef<{ x: number; y: number }[]>([]);
   const words = useRef<{ row: number; x: number; y: number; width: number; height: number }[]>([]);
@@ -91,11 +102,10 @@ export function MushafDemo({
       }),
     );
   };
-  const onCardLayout = (event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
-    setCardHeight(height);
-    followY.set(layout.pageTop + height);
-  };
+  // The thread of the voice comes to rest in the middle of the bar.
+  useEffect(() => {
+    followY.set(voice.barTop + L.followHeight / 2);
+  }, [followY, voice.barTop]);
   const still = recitation === null ? 0 : stillMoment(recitation);
   const clockOf = (ms: number) => {
     'worklet';
@@ -121,16 +131,32 @@ export function MushafDemo({
   }));
   if (recitation === null) return null;
   const surah = quranStructure.surah(RECITED_SURAH);
+  // The letters sit in the middle of each line, where the pills behind the words are centred:
+  // Amiri Quran's letters sit low in its tall box (D53, ink-centre.ts). The text's line holds that
+  // box (iOS centres only such a line); the row around it keeps the page's line.
+  const line = bandCentredLine(inkMetrics.quran, voice.pageTextSize, voice.pageLineHeight);
   const textStyle = {
     fontFamily: fontFamily.quran,
-    fontSize: layout.pageTextSize,
-    lineHeight: layout.pageLineHeight,
+    fontSize: voice.pageTextSize,
+    lineHeight: line.lineHeight,
+    transform: [{ translateY: line.translateY }],
   };
+  const markSize = voice.pageTextSize * (L.verseMarkSize / L.verseTextSize);
+  const markStyle = {
+    fontSize: markSize,
+    transform: [
+      { translateY: bandCentredLine(inkMetrics.quran, markSize, line.lineHeight).translateY },
+    ],
+  };
+  const pill = { pad: L.pagePillPad, height: voice.pillHeight };
   return (
     <>
       <Animated.View
-        style={[styles.card, { top: layout.pageTop, boxShadow: voiceStoryShadows.page }, card]}
-        onLayout={onCardLayout}
+        style={[
+          styles.card,
+          { top: voice.pageTop, height: voice.cardHeight, boxShadow: voiceStoryShadows.page },
+          card,
+        ]}
         pointerEvents="none"
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -152,7 +178,7 @@ export function MushafDemo({
         <Corner place={styles.cornerTopEnd} colors={colors} />
         <Corner place={styles.cornerBottomStart} colors={colors} />
         <Corner place={styles.cornerBottomEnd} colors={colors} />
-        <View style={styles.head}>
+        <View style={[styles.head, { marginTop: voice.headTop, height: voice.headHeight }]}>
           <Svg
             style={StyleSheet.absoluteFill}
             width="100%"
@@ -186,6 +212,7 @@ export function MushafDemo({
         <View style={styles.lines}>
           <ReadPill
             boxes={boxes}
+            pill={pill}
             recitation={recitation}
             clock={engine.recitationMs}
             toClock={clockOf}
@@ -193,6 +220,7 @@ export function MushafDemo({
           />
           <StatePill
             boxes={boxes}
+            pill={pill}
             recitation={recitation}
             clock={engine.recitationMs}
             toClock={clockOf}
@@ -202,6 +230,7 @@ export function MushafDemo({
           />
           <StatePill
             boxes={boxes}
+            pill={pill}
             recitation={recitation}
             clock={engine.recitationMs}
             toClock={clockOf}
@@ -211,7 +240,12 @@ export function MushafDemo({
           {lines.map((line, row) => (
             <View
               key={row}
-              style={[styles.row, { gap: layout.pageTextSize * L.verseWordGapEm }]}
+              style={[
+                styles.row,
+                // The row keeps the page's line; the text's taller line (the whole font) overflows
+                // it evenly, and each word's box says where it lies (D53).
+                { gap: voice.pageTextSize * L.verseWordGapEm, height: voice.pageLineHeight },
+              ]}
               onLayout={(event) => {
                 const { x, y } = event.nativeEvent.layout;
                 rows.current[row] = { x, y };
@@ -244,15 +278,7 @@ export function MushafDemo({
                       }}
                     />
                     {end === undefined ? null : (
-                      <Text
-                        style={[
-                          textStyle,
-                          {
-                            color: colors.nightPageGold,
-                            fontSize: layout.pageTextSize * (L.verseMarkSize / L.verseTextSize),
-                          },
-                        ]}
-                      >
+                      <Text style={[textStyle, markStyle, { color: colors.nightPageGold }]}>
                         {verseMarkText(end.verse)}
                       </Text>
                     )}
@@ -263,56 +289,53 @@ export function MushafDemo({
           ))}
         </View>
       </Animated.View>
-      {cardHeight > 0 ? (
-        <Animated.View
-          style={[
-            styles.follow,
-            {
-              top: layout.pageTop + cardHeight - L.followOverlap,
-              boxShadow: voiceStoryShadows.follow,
-            },
-            bar,
-          ]}
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID="onboarding-follow-bar"
-        >
-          <FollowBarSurface />
-          <View style={styles.followText}>
-            <Text
-              style={[textStyles.callout, styles.followTitle, { color: colors.onFollowBar }]}
-              numberOfLines={1}
-            >
-              {t('recitation.listening')}
-            </Text>
-            <View style={styles.followSub}>
-              {Array.from({ length: surah.verseCount }, (_, verse) => (
-                <VerseSubtitle
-                  key={verse}
-                  verse={verse + 1}
-                  text={t('recitation.verse', {
-                    surah: surah.nameTransliterated,
-                    verse: verse + 1,
-                  })}
-                  recitation={recitation}
-                  clock={engine.recitationMs}
-                  toClock={clockOf}
-                  color={colors.onFollowBarSecondary}
-                />
-              ))}
-              <RereadSubtitle
-                label={t('recitation.reread')}
-                word={lines.flatMap((line) => line.words)[recitation.reread]?.text ?? ''}
+      <Animated.View
+        style={[styles.follow, { top: voice.barTop, boxShadow: voiceStoryShadows.follow }, bar]}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        testID="onboarding-follow-bar"
+      >
+        <FollowBarSurface />
+        <PillVoice
+          level={engine.level}
+          clock={engine.clock}
+          reducedMotion={reducedMotion}
+          color={colors.onFollowBar}
+        />
+        <View style={styles.followText}>
+          <Text
+            style={[textStyles.callout, styles.followTitle, { color: colors.onFollowBar }]}
+            numberOfLines={1}
+          >
+            {t('recitation.listening')}
+          </Text>
+          <View style={styles.followSub}>
+            {Array.from({ length: surah.verseCount }, (_, verse) => (
+              <VerseSubtitle
+                key={verse}
+                verse={verse + 1}
+                text={t('recitation.verse', {
+                  surah: surah.nameTransliterated,
+                  verse: verse + 1,
+                })}
                 recitation={recitation}
                 clock={engine.recitationMs}
                 toClock={clockOf}
-                colors={colors}
+                color={colors.onFollowBarSecondary}
               />
-            </View>
+            ))}
+            <RereadSubtitle
+              label={t('recitation.reread')}
+              word={lines.flatMap((line) => line.words)[recitation.reread]?.text ?? ''}
+              recitation={recitation}
+              clock={engine.recitationMs}
+              toClock={clockOf}
+              colors={colors}
+            />
           </View>
-        </Animated.View>
-      ) : null}
+        </View>
+      </Animated.View>
     </>
   );
 }
@@ -398,61 +421,139 @@ function MushafWord({
     transform: [{ translateX: isReread ? shakeOffset(recitation, toClock(clock.get())) : 0 }],
   }));
   return (
-    <Animated.View onLayout={onLayout} style={isReread ? shake : undefined}>
+    <Animated.View
+      onLayout={onLayout}
+      style={isReread ? shake : undefined}
+      testID={`onboarding-word-${index}`}
+    >
       <Animated.Text
         style={[textStyle, { color: colors.nightPageInk }, base]}
         accessibilityLanguage="ar"
       >
-        {text}
+        {quranDisplayText(text)}
       </Animated.Text>
       {isReread ? (
         <Animated.Text style={[textStyle, styles.overlay, { color: colors.nightPageReread }, red]}>
-          {text}
+          {quranDisplayText(text)}
         </Animated.Text>
       ) : (
         <Animated.Text
           style={[textStyle, styles.overlay, { color: colors.nightPageCurrent }, gold]}
         >
-          {text}
+          {quranDisplayText(text)}
         </Animated.Text>
       )}
     </Animated.View>
   );
 }
 
-function pillTransform(box: WordBox) {
+/** How many bars the voice draws inside the pill (the mockup's `.o-pill` bars). */
+const PILL_BARS = 12;
+
+/**
+ * The voice inside the pill "J'écoute" (the mockup's bars at the start of the pill): bars that
+ * follow the voice's level, each swaying at its own pace; transforms only, still with "reduce
+ * motion". They belong to the pill and slide with its page.
+ */
+function PillVoice({
+  level,
+  clock,
+  reducedMotion,
+  color,
+}: {
+  level: SharedValue<number>;
+  clock: SharedValue<number>;
+  reducedMotion: boolean;
+  color: string;
+}) {
+  return (
+    <View style={styles.pillVoice} pointerEvents="none">
+      {Array.from({ length: PILL_BARS }, (_, index) => (
+        <PillVoiceBar
+          key={index}
+          index={index}
+          level={level}
+          clock={clock}
+          reducedMotion={reducedMotion}
+          color={color}
+        />
+      ))}
+    </View>
+  );
+}
+
+function PillVoiceBar({
+  index,
+  level,
+  clock,
+  reducedMotion,
+  color,
+}: {
+  index: number;
+  level: SharedValue<number>;
+  clock: SharedValue<number>;
+  reducedMotion: boolean;
+  color: string;
+}) {
+  const style = useAnimatedStyle(() => {
+    const envelope = Math.sin(((index + 0.5) / PILL_BARS) * Math.PI);
+    const sway = reducedMotion
+      ? 0.6
+      : 0.55 + 0.45 * Math.sin(clock.get() * (5 + (index % 5)) + index * 1.7);
+    const reach = D.pillVoiceMin + (1 - D.pillVoiceMin) * level.get() * sway * envelope;
+    return { transform: [{ scaleY: Math.max(D.pillVoiceMin, Math.min(1, reach)) }] };
+  });
+  return <Animated.View style={[styles.pillVoiceBar, { backgroundColor: color }, style]} />;
+}
+
+/** The highlight's size: its padding either side of the word, and its height (1.45 em). */
+interface PillSize {
+  readonly pad: number;
+  readonly height: number;
+}
+
+/**
+ * The highlight placed on the word's own box, by its frame (not a scale of a base width: the
+ * corners stay round and nothing depends on a transform's origin).
+ */
+function pillFrame(box: WordBox, pill: PillSize) {
   'worklet';
-  return [
-    { translateX: box.x - L.pagePillPad },
-    { translateY: box.y + (box.height - L.pagePillHeight) / 2 },
-    { scaleX: (box.width + 2 * L.pagePillPad) / L.pillBaseWidth },
-  ];
+  const frame = highlightBox(box, pill.pad, pill.height);
+  return { left: frame.x, top: frame.y, width: frame.width, height: frame.height };
 }
 
 function ReadPill({
   boxes,
+  pill,
   color,
   ...clock
-}: ClockProps & { boxes: SharedValue<WordBox[]>; color: string }) {
+}: ClockProps & { boxes: SharedValue<WordBox[]>; pill: PillSize; color: string }) {
   const { recitation, clock: ms, toClock } = clock;
   const style = useAnimatedStyle(() => {
     const look = readPillLook(recitation, boxes.get(), toClock(ms.get()));
     return {
       opacity: boxes.get().length === 0 ? 0 : look.opacity,
-      transform: pillTransform(look.box),
+      ...pillFrame(look.box, pill),
     };
   });
-  return <Animated.View style={[styles.pill, { backgroundColor: color }, style]} />;
+  return (
+    <Animated.View
+      style={[styles.pill, { backgroundColor: color }, style]}
+      testID="onboarding-word-highlight"
+    />
+  );
 }
 
 function StatePill({
   boxes,
+  pill,
   kind,
   color,
   edge,
   ...clock
 }: ClockProps & {
   boxes: SharedValue<WordBox[]>;
+  pill: PillSize;
   kind: 'reread' | 'fixed';
   color: string;
   edge?: string;
@@ -464,7 +565,7 @@ function StatePill({
     if (box === undefined) return { opacity: 0 };
     return {
       opacity: kind === 'reread' ? rereadAmount(recitation, t) : fixedAmount(recitation, t),
-      transform: pillTransform(box),
+      ...pillFrame(box, pill),
     };
   });
   return (
@@ -522,7 +623,7 @@ function RereadSubtitle({
     <Animated.View style={[styles.subtitle, styles.rereadRow, style]}>
       <Text style={[textStyles.subhead, { color: colors.onFollowBarSecondary }]}>{label} </Text>
       <Text style={[styles.rereadWord, { color: colors.onFollowBar }]} accessibilityLanguage="ar">
-        {word}
+        {quranDisplayText(word)}
       </Text>
     </Animated.View>
   );
@@ -534,7 +635,7 @@ const styles = StyleSheet.create({
     start: L.pageInset,
     end: L.pageInset,
     borderRadius: L.pageRadius,
-    paddingBottom: L.pageBottomPad,
+    paddingBottom: L.pageBottomPadOwn,
     transformOrigin: '50% 40%',
   },
   frame: {
@@ -561,11 +662,9 @@ const styles = StyleSheet.create({
   cornerBottomStart: { bottom: D.pageCornerOffset, start: D.pageCornerOffset },
   cornerBottomEnd: { bottom: D.pageCornerOffset, end: D.pageCornerOffset },
   head: {
-    marginTop: L.pageHeadTop,
     marginBottom: D.pageHeadBottom,
     alignSelf: 'center',
     width: `${L.pageHeadWidthShare * 100}%`,
-    height: L.pageHeadHeight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -579,10 +678,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
-    width: L.pillBaseWidth,
-    height: L.pagePillHeight,
     borderRadius: L.pagePillRadius,
-    transformOrigin: 'left',
   },
   follow: {
     position: 'absolute',
@@ -590,6 +686,20 @@ const styles = StyleSheet.create({
     end: L.followInset,
     height: L.followHeight,
     borderRadius: L.followHeight / 2,
+  },
+  pillVoice: {
+    position: 'absolute',
+    start: L.followWaveStart,
+    top: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: D.pillVoiceGap,
+  },
+  pillVoiceBar: {
+    width: D.pillVoiceWidth,
+    height: L.followWaveReach,
+    borderRadius: D.pillVoiceWidth / 2,
   },
   followText: {
     position: 'absolute',

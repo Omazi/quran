@@ -13,6 +13,7 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true,
         "RCTAsyncStorageExcludeFromBackup": false,
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "Jannatuk écoute ta récitation pour retrouver le passage et suivre ta lecture. Ta voix reste sur ton téléphone : rien n’est enregistré ni envoyé."

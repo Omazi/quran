@@ -1,5 +1,4 @@
-import { StatusBar } from 'expo-status-bar';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -24,6 +23,7 @@ import {
   useBackdropGradient,
   useReducedMotion,
   useSafeInsets,
+  useStatusBarStyle,
   type IconSymbol,
 } from '@/ui';
 import { splitVerseWords, type VerseRef } from '@/domain/quran';
@@ -90,6 +90,9 @@ export function ReaderScreen(props: ReaderScreenProps) {
   const pageAppearance = props.model.paper === 'night' ? 'dark' : 'light';
   // The night page while the phone is light: the reader's own appearance (SKILLS.md, deviation).
   const fixed = pageAppearance === systemScheme ? null : pageAppearance;
+  // Light status bar text on the night page, dark on the paper, through the stack's own option:
+  // the StatusBar component had no effect on iOS (audit of 27 November 2026, I3).
+  useStatusBarStyle('reader', pageAppearance === 'dark' ? 'light' : 'dark');
   return (
     <AppearanceScope appearance={fixed}>
       <ReaderPage {...props} />
@@ -200,7 +203,6 @@ function ReaderPage({
 
   return (
     <View style={styles.root} testID="reader">
-      <PageStatusBar isNight={model.paper === 'night'} />
       <PageBackground />
       <View style={styles.text} testID="reader-text">
         {texts.status === 'error' ? (
@@ -327,14 +329,6 @@ function ReaderPage({
     </View>
   );
 }
-
-/**
- * Light status bar text on the night page, dark on the paper. Drawn again only when the paper
- * changes: the system status bar is updated on every render of its component.
- */
-const PageStatusBar = memo(function PageStatusBar({ isNight }: { isNight: boolean }) {
-  return <StatusBar style={isNight ? 'light' : 'dark'} />;
-});
 
 /** The page under the text: the cream paper by day, the warm night page at night. */
 function PageBackground() {

@@ -32,6 +32,7 @@ import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
 import { GARDEN_3D } from './config';
 import { GardenSurface } from './garden-surface';
+import { stageFrameFor, stagePictureRect, type StageRoom } from './stage-frame';
 import { useGardenGestures } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
 import { useGardenModel } from './use-garden-model';
@@ -61,6 +62,11 @@ export interface LivingGarden {
    * what floats over the garden stops the glide; the line of what grows looks at the plant.
    */
   readonly onControlsReady?: (controls: GardenControls | null) => void;
+  /**
+   * The room the glass leaves the garden, in points from the top of the screen: the garden fills
+   * the width and rests just above the panel (`stageFrameFor`). Null until measured.
+   */
+  readonly room?: StageRoom | null;
 }
 
 export interface GardenView3DProps {
@@ -90,10 +96,17 @@ export interface GardenView3DProps {
 
 /** What the home screen can ask of its garden. */
 export interface GardenControls {
-  /** Stops the return glide: the plant takes its size, the camera comes back. */
+  /**
+   * Stops the return glide (the plant takes its size, the camera comes back) or the passage to a
+   * friend's garden (nothing opens).
+   */
   readonly interrupt: () => void;
   /** Goes to look at the growing plant, or comes back from it. */
   readonly lookAtGrowth: () => void;
+  /** Turns a quarter with a wave of light, then calls `onDone` (the friend's garden opens). */
+  readonly passToFriend: (onDone: () => void) => void;
+  /** Back from the friend's garden: the camera where it was. */
+  readonly comeBackFromFriend: () => void;
 }
 
 /** Whether the app is in the foreground: the living garden stops in the background. */
@@ -185,7 +198,8 @@ export function GardenView3D({
   const [isReady, setReady] = useState(false);
   const [hasFailed, setFailed] = useState(false);
   // The GL view is made once the view has a size: a context made at 0 by 0 draws nothing.
-  const [hasSize, setHasSize] = useState(false);
+  const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null);
+  const hasSize = viewSize !== null;
   const [reveal] = useState(() => new Animated.Value(0));
   const [surface] = useState(
     () =>
@@ -260,6 +274,21 @@ export function GardenView3D({
   useEffect(() => {
     if (life !== undefined) surface.setLife(life);
   }, [life, surface]);
+  // The home garden's frame for this screen; the still picture is laid in the same box, so that
+  // the 3D garden replaces it without a jump.
+  const room = living?.room ?? null;
+  const roomTop = room?.top ?? null;
+  const roomBottom = room?.bottom ?? null;
+  const stageFrame = useMemo(() => {
+    if (!isLiving || viewSize === null) return null;
+    const measured =
+      roomTop === null || roomBottom === null ? null : { top: roomTop, bottom: roomBottom };
+    const frame = stageFrameFor(viewSize, measured);
+    return { frame, picture: stagePictureRect(viewSize, frame) };
+  }, [isLiving, viewSize, roomTop, roomBottom]);
+  useEffect(() => {
+    if (stageFrame !== null) surface.setAnchor(stageFrame.frame);
+  }, [stageFrame, surface]);
   const onGrow = living?.onGrow;
   const onGlideChange = living?.onGlideChange;
   useEffect(
@@ -270,8 +299,13 @@ export function GardenView3D({
   useEffect(() => {
     if (onControlsReady === undefined) return undefined;
     onControlsReady({
-      interrupt: () => surface.interruptGlide(),
+      interrupt: () => {
+        surface.interruptGlide();
+        surface.cancelPassage();
+      },
       lookAtGrowth: () => surface.lookAtGrowth(),
+      passToFriend: (onDone) => surface.passToFriend(onDone),
+      comeBackFromFriend: () => surface.comeBackFromFriend(),
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -309,7 +343,13 @@ export function GardenView3D({
   const onLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { width, height } = event.nativeEvent.layout;
-      if (width > 0 && height > 0) setHasSize(true);
+      if (width > 0 && height > 0) {
+        setViewSize((size) =>
+          size !== null && size.width === width && size.height === height
+            ? size
+            : { width, height },
+        );
+      }
       // expo-gl resizes its drawing buffer with the view: draw at the new size next frame.
       if (resizeFrame.current !== null) cancelAnimationFrame(resizeFrame.current);
       resizeFrame.current = requestAnimationFrame(() => {
@@ -386,13 +426,30 @@ export function GardenView3D({
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
           >
-            <GardenScene
-              state={state}
-              size={fill || isLiving ? 'fill' : 'band'}
-              anchor={fill || isLiving ? 'center' : 'bottom'}
-              art={art}
-              tint={tint}
-            />
+            {stageFrame !== null ? (
+              <View
+                style={[
+                  styles.stagePicture,
+                  // Centred: the same inset on both sides, so the box is the same in Arabic.
+                  {
+                    left: stageFrame.picture.left,
+                    right: stageFrame.picture.left,
+                    top: stageFrame.picture.top,
+                    height: stageFrame.picture.height,
+                  },
+                ]}
+              >
+                <GardenScene state={state} size="fill" anchor="center" art={art} tint={tint} />
+              </View>
+            ) : (
+              <GardenScene
+                state={state}
+                size={fill || isLiving ? 'fill' : 'band'}
+                anchor={fill || isLiving ? 'center' : 'bottom'}
+                art={art}
+                tint={tint}
+              />
+            )}
           </View>
         )}
         {shows3D ? (
@@ -430,4 +487,5 @@ const styles = StyleSheet.create({
   hintOverlay: { position: 'absolute', start: 0, end: 0, bottom: spacing.sm },
   // The same air under the hint as above it: what follows must not touch it.
   hintBelow: { paddingVertical: spacing.sm },
+  stagePicture: { position: 'absolute' },
 });

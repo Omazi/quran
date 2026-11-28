@@ -8,7 +8,8 @@ import {
 } from '@expo/ui/swift-ui';
 import { accessibilityHidden, font, foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 
-import { appleTextStyles, fontFamily, spacing, textStyles } from '../../tokens';
+import { quranDisplayText } from '../../quran-display';
+import { appleTextStyles, fontFamily, quranTextStyles, spacing } from '../../tokens';
 import { useColors } from '../../use-colors';
 import { useGroupedListGuard } from '../grouped-list-scope';
 import type { DetailRowProps } from '../types';
@@ -42,7 +43,7 @@ export function DetailRow({
       ? [
           font({
             family: fontFamily.quranPostScript,
-            size: textStyles.title2.fontSize,
+            size: quranTextStyles.openingWords.fontSize,
             textStyle: appleTextStyles.title2,
           }),
           foregroundStyle(colors.ink),
@@ -61,7 +62,11 @@ export function DetailRow({
         }
       >
         <HStack spacing={spacing.sm}>
-          {value === undefined ? null : <Text modifiers={valueModifiers}>{value}</Text>}
+          {value === undefined ? null : (
+            <Text modifiers={valueModifiers}>
+              {valueStyle === 'quran' ? quranDisplayText(value) : value}
+            </Text>
+          )}
           <Image
             systemName="chevron.forward"
             modifiers={[

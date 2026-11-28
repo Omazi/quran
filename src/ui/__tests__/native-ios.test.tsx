@@ -862,13 +862,13 @@ describe('iOS ButtonPairRow', () => {
       <ButtonPairRow
         preferred={{
           label: 'Accepter',
-          accessibilityLabel: 'Accepter Yacine',
+          accessibilityLabel: 'Accepter Taghread',
           onPress: onAccept,
           testID: 'accept',
         }}
         other={{
           label: 'Refuser',
-          accessibilityLabel: 'Refuser Yacine',
+          accessibilityLabel: 'Refuser Taghread',
           onPress: onDecline,
           testID: 'decline',
         }}
@@ -898,8 +898,8 @@ describe('iOS ButtonPairRow', () => {
     expect(accept.parent).toBe(decline.parent);
     // An ordinary row: the list's background and insets, in the card of the request.
     expect(accept.parent?.parent && modifiersOf(accept.parent.parent)).toEqual([]);
-    expect(modifierOf(accept, 'accessibilityLabel')).toMatchObject({ label: 'Accepter Yacine' });
-    expect(modifierOf(decline, 'accessibilityLabel')).toMatchObject({ label: 'Refuser Yacine' });
+    expect(modifierOf(accept, 'accessibilityLabel')).toMatchObject({ label: 'Accepter Taghread' });
+    expect(modifierOf(decline, 'accessibilityLabel')).toMatchObject({ label: 'Refuser Taghread' });
     expect(hosts()).toHaveLength(1);
     expect(swiftUIViewsWithoutHost(screen.container)).toEqual([]);
   });

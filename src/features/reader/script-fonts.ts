@@ -15,8 +15,8 @@ export const SIMPLE_SCRIPT_FONT_FAMILY = fontFamily.quranSimple;
 export type ScriptTextStyle = (typeof quranTextStyles)['verse' | 'verseSimple'];
 
 /**
- * The Uthmani text takes the token of a verse read on its own (`quranTextStyles.verse`: the King
- * Fahd font, 28 points on a 56-point line, the Title 1 ramp of Dynamic Type); the simple script
+ * The Uthmani text takes the token of a verse read on its own (`quranTextStyles.verse`: Amiri
+ * Quran, 26 points on a 56-point line, the Title 1 ramp of Dynamic Type, D53); the simple script
  * its own (`quranTextStyles.verseSimple`: Amiri Regular, same line and ramp).
  */
 export function scriptTextStyle(script: ReaderScript): ScriptTextStyle {

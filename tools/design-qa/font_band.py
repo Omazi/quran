@@ -2,12 +2,16 @@
 
     python3 tools/design-qa/font_band.py <font.ttf> [text]
     python3 tools/design-qa/font_band.py <font.ttf> --surah-titles
+    python3 tools/design-qa/font_band.py assets/fonts/AmiriQuran-Regular.ttf --uthmani
 
 Prints, in ems: the ascent and descent the layout engines use for the line (table `hhea`), and the
 band of Arabic letters without marks, from the top of alif-lam down to the bowls of ra and waw
 (measured on the shaped glyphs of "سورة ال", or of `text`). With `--surah-titles` the band is the
 median over the 114 titles the reader writes ("سورة" and the name of `assets/data/structure.json`):
 one title with a deep final mim or a hamza above its alif must not move all the others.
+With `--uthmani` it also prints the furthest ink of the 6236 verses of `assets/data/verses/
+uthmani.json`, word by word, as the Quran font is given them (`display_text`, the same rule as
+`src/ui/quran-display.ts`, D53): the `inkTop` and `inkBottom` of the `quran` font. About a minute.
 `src/ui/ink-centre.ts` keeps these numbers for the fonts of framed Arabic titles;
 `test_font_band.py` checks they still match the font files.
 """
@@ -49,6 +53,34 @@ def surah_titles() -> list[str]:
     return ["سورة " + surah["nameArabic"] for surah in json.loads(structure.read_text())["surahs"]]
 
 
+# The rule of src/ui/quran-display.ts (D53); test_design_qa.py checks that the two tables agree.
+SUBSTITUTIONS = {"\u0657": "\u08F0", "\u065E": "\u08F1", "\u0656": "\u08F2", "\u06EA": "\u065C"}
+SAJDA_LINE = "\u06E4"
+
+
+def display_text(text: str) -> str:
+    """The Uthmani text as the app gives it to Amiri Quran: four signs substituted, the line over a
+    word of prostration left out."""
+    return "".join(SUBSTITUTIONS.get(c, c) for c in text).replace(SAJDA_LINE, "")
+
+
+def uthmani_ink(path: str) -> tuple[tuple[float, str], tuple[float, str]]:
+    """The furthest ink above and below the baseline over every word of the Uthmani text."""
+    verses = json.loads((Path(__file__).resolve().parents[2] / "assets" / "data" / "verses" / "uthmani.json").read_text())
+    font = ImageFont.truetype(path, SIZE // 2, layout_engine=ImageFont.Layout.RAQM)
+    top, bottom = (0.0, ""), (0.0, "")
+    for surah, texts in verses.items():
+        for number, text in enumerate(texts, 1):
+            for word in display_text(text).split(" "):
+                box = font.getbbox(word, anchor="rs", direction="rtl", language="ar")
+                above, below = -box[1] / (SIZE // 2), box[3] / (SIZE // 2)
+                if above > top[0]:
+                    top = (above, f"{surah}:{number}")
+                if below > bottom[0]:
+                    bottom = (below, f"{surah}:{number}")
+    return top, bottom
+
+
 def median_band(path: str, texts: list[str]) -> tuple[float, float]:
     bands = [ink_band(path, text) for text in texts]
     return statistics.median(band[0] for band in bands), statistics.median(band[1] for band in bands)
@@ -61,6 +93,10 @@ if __name__ == "__main__":
     ascent, descent = line_metrics(sys.argv[1])
     if "--surah-titles" in sys.argv:
         top, bottom = median_band(sys.argv[1], surah_titles())
+    elif "--uthmani" in sys.argv:
+        top, bottom = ink_band(sys.argv[1])
+        (ink_top, above), (ink_bottom, below) = uthmani_ink(sys.argv[1])
+        print(f"inkTop {ink_top:.3f} ({above})  inkBottom {ink_bottom:.3f} ({below})")
     else:
         top, bottom = ink_band(sys.argv[1], *(sys.argv[2:3]))
     print(f"ascent {ascent:.3f}  descent {descent:.3f}  bandTop {top:.3f}  bandBottom {bottom:.3f}")

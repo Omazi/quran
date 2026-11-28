@@ -1,4 +1,11 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 
 import { quranStructure } from '@/data/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
@@ -41,7 +48,12 @@ import {
 } from '../home-model';
 import { HomeScreen, type HomeScreenProps } from '../home-screen';
 import type { NeighbourGardens } from '../neighbours';
+import { playFeedback } from '../feedback-events';
 import { chromeOf } from '../use-sky-chrome';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
+
+// The feedback service is the app's; here only which moment is played matters.
+jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
 
 afterEach(resetDeviceConditions);
 
@@ -157,7 +169,8 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
     if (model.layout === 'complete') {
       expect(props.actions.startNewKhatma).toHaveBeenCalledWith(1);
     } else {
-      expect(props.actions.readAndWater).toHaveBeenCalledTimes(1);
+      // Not measurable under Jest: the reader opens the plain way, without the passage.
+      await waitFor(() => expect(props.actions.readAndWater).toHaveBeenCalledTimes(1));
     }
   });
 
@@ -271,7 +284,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     while (row !== null && !row.queryAll(() => true).includes(recognize)) row = row.parent;
     expect(row).toHaveStyle({ flexDirection: 'row' });
     await fireEvent.press(recognize);
-    expect(props.actions.recognize).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(props.actions.recognize).toHaveBeenCalledTimes(1));
     expect(props.actions.readAndWater).not.toHaveBeenCalled();
   });
 
@@ -513,5 +526,55 @@ describe('the home locale files', () => {
         expect(t(key, { count, hizb: 25 })).not.toContain(key);
       }
     }
+  });
+});
+
+// Audit of 27 November 2026, I3: the time and the battery stayed dark over the night sky with the
+// phone in light mode, and the tab bar stayed light (the StatusBar component has no effect on iOS).
+describe('the status bar and the tab bar over the home sky', () => {
+  it('asks for light text over the night sky, the phone in light mode', async () => {
+    await showLanguage('fr');
+    await render(
+      <HomeScreen {...propsOf(MODELS.thriving, { chrome: chromeOf(skyStateAt(22.5), 'light') })} />,
+    );
+    expect(currentStatusBarStyle('tabs')).toBe('light');
+  });
+
+  it('asks for dark text over the day sky', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS.thriving)} />);
+    expect(currentStatusBarStyle('tabs')).toBe('dark');
+  });
+
+  it('asks nothing once another tab is in front', async () => {
+    await showLanguage('fr');
+    await render(
+      <HomeScreen
+        {...propsOf(MODELS.thriving, {
+          chrome: chromeOf(skyStateAt(22.5), 'light'),
+          isFocused: false,
+        })}
+      />,
+    );
+    expect(currentStatusBarStyle('tabs')).toBe('auto');
+  });
+});
+
+// Audit of 27 November 2026, M2: the sound "open" was played nowhere. A screen that opens out of
+// its button (the reader, the listening, a friend's garden) is heard and felt as it opens.
+describe('the sound of a screen that opens', () => {
+  beforeEach(() => jest.mocked(playFeedback).mockClear());
+
+  it('plays as "Lire et arroser" opens the reader, and as "Reconnaître" opens the listening', async () => {
+    await showLanguage('fr');
+    const actions = actionsSpy();
+    await render(<HomeScreen {...propsOf(MODELS.thriving, { actions })} />);
+    await fireEvent.press(screen.getByRole('button', { name: /Lire et arroser/ }));
+    // Not measurable under Jest: the reader opens the plain way, after the passage's wait.
+    await waitFor(() => expect(actions.readAndWater).toHaveBeenCalledTimes(1));
+    expect(playFeedback).toHaveBeenLastCalledWith('open');
+    await fireEvent.press(screen.getByRole('button', { name: 'Reconnaître un passage' }));
+    await waitFor(() => expect(actions.recognize).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(playFeedback).mock.calls.filter(([e]) => e === 'open')).toHaveLength(2);
   });
 });

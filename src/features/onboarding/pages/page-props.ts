@@ -16,4 +16,6 @@ export interface PageProps {
   readonly sceneLabel: string;
   readonly model: OnboardingModel;
   readonly actions: OnboardingActions;
+  /** A settings panel's measured height: the page's layout keeps it on screen. */
+  readonly onPanelHeight?: (kind: 'goal' | 'reminders', height: number) => void;
 }

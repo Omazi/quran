@@ -28,18 +28,19 @@ import { addDays, type LocalDate } from '@/domain/shared/local-date';
 import { DEMO_GROUP_ID, DEMO_GROUP_NAME, DEMO_HISTORY_DAYS, DEMO_USERS } from './config';
 
 /**
- * The starting data of the demonstration: Omar, three friends in three different states, one
- * request waiting for an answer, and a group with a leaderboard. Every row is made by a
+ * The starting data of the demonstration: Omar, two friends in two different states (flourishing,
+ * thirsty), Taghread's request waiting for an answer (her garden is complete), and a group with a
+ * leaderboard. Every row is made by a
  * function of the domain, so the data obeys the rules by construction. The same `today`
  * always gives the same data: the days are counted back from it.
  */
 
-const { omar, mustapha, sarah, taghread, yacine } = DEMO_USERS;
+const { omar, mustapha, sarah, taghread } = DEMO_USERS;
 
 interface DemoPerson {
   readonly id: UserId;
   readonly name: string;
-  /** What the person says they are (the owner's choice of 26 November 2026 for the five). */
+  /** What the person says they are (the owner's choice of 26 November 2026 for the four). */
   readonly gender: Gender;
   readonly joinedDaysAgo: number;
   /** Null: this person's app has not published a garden yet. */
@@ -121,7 +122,8 @@ const PEOPLE: readonly DemoPerson[] = [
     pagesOn: (daysAgo) => (daysAgo < 6 ? 0 : pattern(3, 2)(daysAgo)),
   },
   {
-    // A complete garden: 60 hizb, the first khatma finished.
+    // A complete garden: 60 hizb, the first khatma finished. She has asked Omar and waits: her
+    // garden is seen once he accepts.
     id: taghread,
     name: 'Taghread',
     gender: 'female',
@@ -140,19 +142,9 @@ const PEOPLE: readonly DemoPerson[] = [
     badgesDaysAgo: [1],
     pagesOn: pattern(5, 3),
   },
-  {
-    // Has asked Omar and waits: only the name is known of this person, and no garden yet.
-    id: yacine,
-    name: 'Yacine',
-    gender: 'male',
-    joinedDaysAgo: 3,
-    garden: null,
-    badgesDaysAgo: [],
-    pagesOn: () => 0,
-  },
 ];
 
-const FRIENDS_OF_OMAR: readonly UserId[] = [mustapha, sarah, taghread];
+const FRIENDS_OF_OMAR: readonly UserId[] = [mustapha, sarah];
 const FRIENDSHIP_DAYS_AGO = 80;
 const REQUEST_DAYS_AGO = 1;
 const GROUP_CREATED_DAYS_AGO = 70;
@@ -201,11 +193,11 @@ function bondTables(today: LocalDate): BondTables {
       acceptFriendRequest(pending, friendId, addDays(asked, 1)),
     );
   }
-  const request = requestFriendship(NO_BOND, yacine, omar, addDays(today, -REQUEST_DAYS_AGO));
-  return replaceBond(tables, yacine, omar, request);
+  const request = requestFriendship(NO_BOND, taghread, omar, addDays(today, -REQUEST_DAYS_AGO));
+  return replaceBond(tables, taghread, omar, request);
 }
 
-/** Omar's group, with the three friends, joined in the order of their friendship. */
+/** Omar's group, with his two friends, joined in the order of their friendship. */
 function demoGroup(tables: BondTables, today: LocalDate): GroupState {
   const created = addDays(today, -GROUP_CREATED_DAYS_AGO);
   let state = createGroup(DEMO_GROUP_ID, DEMO_GROUP_NAME, omar, created);

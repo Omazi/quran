@@ -1,0 +1,155 @@
+import { voiceStoryLayout as L } from '@/ui';
+
+import {
+  indicatorTop,
+  recognitionPageLayout,
+  settingsPageLayout,
+  stageLayout,
+  voicePageLayout,
+  type StageSize,
+} from '../stage-layout';
+
+/** The three iPhones the owner asked for, with their safe areas. */
+const SCREENS: readonly StageSize[] = [
+  { width: 375, height: 667, top: 20, bottom: 0 },
+  { width: 390, height: 844, top: 47, bottom: 34 },
+  { width: 430, height: 932, top: 59, bottom: 34 },
+];
+
+/** Al-Fatiha on page 1 of the mushaf: seven lines. */
+const FATIHA_LINES = 7;
+
+/** Long copy, as French with a large text size: two title lines, four sentence lines. */
+const TALL_COPY = 190;
+
+interface Box {
+  readonly name: string;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+function expectNoOverlap(boxes: readonly Box[]) {
+  const sorted = [...boxes].sort((a, b) => a.top - b.top);
+  for (let i = 1; i < sorted.length; i += 1) {
+    const above = sorted[i - 1] as Box;
+    const below = sorted[i] as Box;
+    if (above.bottom > below.top) {
+      throw new Error(
+        `${above.name} (${above.top.toFixed(1)}–${above.bottom.toFixed(1)}) covers ${below.name} ` +
+          `(${below.top.toFixed(1)}–${below.bottom.toFixed(1)})`,
+      );
+    }
+  }
+}
+
+describe('the voice page: the listening pill has its own room (owner, 27 November 2026)', () => {
+  it.each(SCREENS)('stacks mushaf, pill, words and indicator without overlap on %o', (size) => {
+    const stage = stageLayout(size);
+    for (const copyHeight of [120, TALL_COPY]) {
+      const voice = voicePageLayout(stage, { lineCount: FATIHA_LINES, copyHeight });
+      expectNoOverlap([
+        { name: 'brand', top: stage.brandTop, bottom: stage.brandTop + L.brandHeight },
+        { name: 'mushaf', top: voice.pageTop, bottom: voice.pageTop + voice.cardHeight },
+        { name: 'pill', top: voice.barTop, bottom: voice.barTop + L.followHeight },
+        { name: 'words', top: voice.copyTop, bottom: voice.copyTop + copyHeight },
+        {
+          name: 'indicator',
+          top: indicatorTop(stage),
+          bottom: indicatorTop(stage) + L.indicatorHeight,
+        },
+      ]);
+      expect(indicatorTop(stage) + L.indicatorHeight).toBeLessThanOrEqual(
+        size.height - size.bottom,
+      );
+    }
+  });
+
+  it('keeps the Quran text legible: at least 17 pt, at most the prototype’s 24 pt', () => {
+    for (const size of SCREENS) {
+      const voice = voicePageLayout(stageLayout(size), {
+        lineCount: FATIHA_LINES,
+        copyHeight: TALL_COPY,
+      });
+      expect(voice.pageTextSize).toBeGreaterThanOrEqual(17);
+      expect(voice.pageTextSize).toBeLessThanOrEqual(L.pageTextMax);
+      // A line is tall enough for the word highlight (1.45 em, MOTION-SPEC.md §4).
+      expect(voice.pageLineHeight).toBeGreaterThanOrEqual(voice.pillHeight);
+      expect(voice.pillHeight).toBeCloseTo(voice.pageTextSize * 1.45);
+    }
+  });
+
+  it('the card’s height is its parts: head, lines, padding', () => {
+    const voice = voicePageLayout(stageLayout(SCREENS[1] as StageSize), {
+      lineCount: FATIHA_LINES,
+      copyHeight: 150,
+    });
+    expect(voice.cardHeight).toBeCloseTo(voice.cardFixedHeight + 7 * voice.pageLineHeight);
+  });
+});
+
+describe('the recognition page: the card rises where the button was (MOTION-SPEC.md §3)', () => {
+  it.each(SCREENS)('stacks rosette, state, button or card, words, indicator on %o', (size) => {
+    const stage = stageLayout(size);
+    for (const copyHeight of [120, TALL_COPY]) {
+      // The card of the mockup: its head and the verse, no buttons (about 160 pt).
+      const page = recognitionPageLayout(stage, { copyHeight, cardHeight: 160 });
+      expectNoOverlap([
+        { name: 'brand', top: stage.brandTop, bottom: stage.brandTop + L.brandHeight },
+        {
+          name: 'rosette',
+          top: page.rosetteY - page.rosetteRadius,
+          bottom: page.rosetteY + page.rosetteRadius,
+        },
+        { name: 'state', top: page.stateTop, bottom: page.stateTop + L.listenStateHeight },
+        { name: 'slot (button, then card)', top: page.slotTop, bottom: page.slotTop + 160 },
+        { name: 'words', top: page.copyTop, bottom: page.copyTop + copyHeight },
+        {
+          name: 'indicator',
+          top: indicatorTop(stage),
+          bottom: indicatorTop(stage) + L.indicatorHeight,
+        },
+      ]);
+      expect(page.rosetteRadius).toBeGreaterThan(40);
+    }
+  });
+});
+
+describe('the settings pages: the panel stays above the indicator, the button on screen', () => {
+  // The panels as measured on the web export at 375 pt wide: the goal, the reminders with the button.
+  const PANELS = { goal: 320, reminders: 494 } as const;
+
+  it.each(SCREENS)('keeps the goal panel above the indicator, under its garden, on %o', (size) => {
+    const stage = stageLayout(size);
+    const goal = settingsPageLayout(stage, { kind: 'goal', panelHeight: PANELS.goal });
+    expect(goal.top + PANELS.goal).toBeLessThanOrEqual(indicatorTop(stage) - L.copyAboveIndicator);
+    expect(goal.top).toBeGreaterThanOrEqual(
+      stage.top + L.previewTop + stage.garden.height * goal.scale,
+    );
+  });
+
+  it.each(SCREENS)(
+    'ends the reminders with the button on screen, where the indicator was, on %o',
+    (size) => {
+      const stage = stageLayout(size);
+      const reminders = settingsPageLayout(stage, {
+        kind: 'reminders',
+        panelHeight: PANELS.reminders,
+      });
+      // On the last page the indicator gives its room to "Créer mon jardin".
+      expect(reminders.top + PANELS.reminders).toBeLessThanOrEqual(
+        size.height - size.bottom - L.indicatorFromBottom,
+      );
+      expect(reminders.top).toBeGreaterThanOrEqual(
+        stage.top + L.previewTop + stage.garden.height * reminders.scale,
+      );
+      // The garden a month from now stays a garden: never under a third of its size.
+      expect(reminders.scale).toBeGreaterThanOrEqual(L.previewScaleMin);
+    },
+  );
+
+  it('changes nothing where there is room', () => {
+    const stage = stageLayout(SCREENS[2] as StageSize);
+    const goal = settingsPageLayout(stage, { kind: 'goal', panelHeight: PANELS.goal });
+    expect(goal).toEqual({ top: stage.goalTop, scale: stage.goalScale });
+  });
+});

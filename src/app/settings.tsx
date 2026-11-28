@@ -14,5 +14,11 @@ export default function SettingsRoute() {
     },
     openIntroduction: () => router.push('/onboarding'),
   });
-  return <SettingsScreen model={model} actions={actions} />;
+  return (
+    <SettingsScreen
+      model={model}
+      actions={actions}
+      onOpenLicences={() => router.push('/licences')}
+    />
+  );
 }

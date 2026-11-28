@@ -53,12 +53,13 @@ interface SettingsHarnessProps {
   getDeviceLanguageCodes?: () => readonly (string | null)[];
   openSystemSettings: () => void;
   openIntroduction: () => void;
+  openLicences?: () => void;
 }
 
 /** The settings tab as its route composes it, with dependencies the test controls. */
-function SettingsHarness(dependencies: SettingsHarnessProps) {
+function SettingsHarness({ openLicences, ...dependencies }: SettingsHarnessProps) {
   const { model, actions } = useSettings(dependencies);
-  return <SettingsScreen model={model} actions={actions} />;
+  return <SettingsScreen model={model} actions={actions} onOpenLicences={openLicences} />;
 }
 
 interface RenderSettingsOptions extends RenderWithStoreOptions {
@@ -77,6 +78,7 @@ async function renderSettings({
   const direction = createFixedDirection(rightToLeft);
   const openSystemSettings = jest.fn();
   const openIntroduction = jest.fn();
+  const openLicences = jest.fn();
   // The confirmation the system would show: kept, so that each test answers it.
   const confirm = jest.fn<void, [ConfirmActionOptions]>();
   const store = await renderWithStore(
@@ -87,12 +89,21 @@ async function renderSettings({
       getDeviceLanguageCodes={() => deviceLanguages}
       openSystemSettings={openSystemSettings}
       openIntroduction={openIntroduction}
+      openLicences={openLicences}
     />,
     { settings: { onboardingCompleted: true, ...options.settings }, ...options },
   );
   // The permission is read when the screen appears.
   await waitFor(async () => expect(await notifications.getStatus()).toBeDefined());
-  return { store, direction, openSystemSettings, openIntroduction, notifications, confirm };
+  return {
+    store,
+    direction,
+    openSystemSettings,
+    openIntroduction,
+    openLicences,
+    notifications,
+    confirm,
+  };
 }
 
 /** The last confirmation asked for. */
@@ -204,8 +215,8 @@ describe('settings screen', () => {
       (element) => JSON.stringify(styleOf(element).backgroundColor) === surface,
     );
     // Account, language, gender, daily goal, reminders, sounds and vibrations, introduction,
-    // backup status, version.
-    expect(cards).toHaveLength(9);
+    // backup status, notices and licences, version.
+    expect(cards).toHaveLength(10);
   });
 });
 
@@ -798,6 +809,15 @@ describe('notice about stored data that could not be read back', () => {
   it('asks an iPhone for system components only, with the notice shown', async () => {
     await renderSettings({ onIOS: true, dataResetNotice: 'everything' });
     expect(screen.getByTestId('settings')).toBeOnTheScreen();
+  });
+});
+
+// Audit of 27 November 2026, L4: the app had no page of notices.
+describe('notices and licences', () => {
+  it('open from the bottom of the settings', async () => {
+    const { openLicences } = await renderSettings();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mentions et licences' }));
+    expect(openLicences).toHaveBeenCalledTimes(1);
   });
 });
 

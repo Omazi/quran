@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { StyleSheet, type ColorValue } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -19,10 +19,20 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Unsubscribe } from '@/domain/listening';
 
 import { ROSETTE_GEOMETRY, ROSETTE_MOTION, ROSETTE_OPACITY } from '../config';
+import {
+  HEARTBEAT,
+  beatsBetween,
+  bloomAmount,
+  goldRippleLook,
+  heartbeatLook,
+  rippleLook,
+  type Beat,
+} from './heartbeat';
 import { heartTips, insidePath, petalPath, rosetteFrame, starPath } from './rosette-geometry';
 import {
   advance,
@@ -69,7 +79,43 @@ export interface RosetteProps {
    * shows it on its dusk sky, dark in both, so it takes its night values there (D27, D29).
    */
   readonly appearance?: Appearance;
+  /**
+   * Listening as a heartbeat (owner, 27 November 2026; maquette-wow MOTION-SPEC.md §1): two close
+   * beats then a rest, a punch of the scale and a ripple per beat. The voice still lights the
+   * lines; no petals.
+   */
+  readonly heartbeat?: boolean;
+  /** The passage is found: the beat stops and the rosette blooms in gold (MOTION-SPEC.md §2). */
+  readonly isFound?: boolean;
+  /** Each beat as it starts (0 the strong one, 1 the lighter): the screen plays its haptic. */
+  readonly onBeat?: (beat: Beat) => void;
   readonly testID?: string;
+}
+
+/** The heartbeat's own clock and its ripples, kept on the UI thread. */
+interface BeatState {
+  ms: number;
+  /** Milliseconds since the found bloom started, or −1. */
+  bloomSince: number;
+  /** A ring of ripples: when each was born on the beat clock (−∞ when empty) and how strong. */
+  ripples: { bornMs: number; amplitude: number; index: number }[];
+  next: number;
+}
+
+/** Ripples alive at once: one per beat lasts 950 ms, at most two beats in that time. */
+const RIPPLE_SLOTS = 3;
+
+function createBeatState(): BeatState {
+  return {
+    ms: 0,
+    bloomSince: -1,
+    ripples: Array.from({ length: RIPPLE_SLOTS }, () => ({
+      bornMs: Number.NEGATIVE_INFINITY,
+      amplitude: 0,
+      index: 0,
+    })),
+    next: 0,
+  };
 }
 
 /**
@@ -89,13 +135,31 @@ export function Rosette({
   isLive = true,
   frame,
   appearance,
+  heartbeat = false,
+  isFound = false,
+  onBeat,
   testID,
 }: RosetteProps) {
   const colors = useRosetteColors(appearance);
   const [initialMotion] = useState(createRosetteMotion);
   const motion = useSharedValue<RosetteMotion>(initialMotion);
   const inbox = useSharedValue<number[]>([]);
-  const allowPetals = !reducedMotion && isLive;
+  const allowPetals = !reducedMotion && isLive && !heartbeat;
+  const [initialBeat] = useState(createBeatState);
+  const beat = useSharedValue<BeatState>(initialBeat);
+  const isBeating = heartbeat && isLive;
+  const found = useSharedValue(isFound);
+  useEffect(() => {
+    found.set(isFound);
+  }, [found, isFound]);
+  // The latest callback, read when a beat starts (a ref: the frame callback is not rebuilt).
+  const beatListener = useRef(onBeat);
+  useEffect(() => {
+    beatListener.current = onBeat;
+  }, [onBeat]);
+  const emitBeat = (index: number, amplitude: number) => {
+    beatListener.current?.({ index, amplitude });
+  };
   const liveness = useSharedValue(isLive ? 1 : ROSETTE_MOTION.notLiveOpacity);
 
   useEffect(() => {
@@ -132,6 +196,32 @@ export function Rosette({
       advance(state, seconds, allowPetals);
       return state;
     });
+    if (!heartbeat) return;
+    beat.modify((state) => {
+      'worklet';
+      const step = seconds * 1000;
+      if (found.get()) {
+        state.bloomSince = state.bloomSince < 0 ? 0 : state.bloomSince + step;
+        return state;
+      }
+      state.bloomSince = -1;
+      if (!isBeating) return state;
+      const before = state.ms;
+      state.ms += step;
+      for (const started of beatsBetween(before === 0 ? -1 : before, state.ms)) {
+        if (!reducedMotion) {
+          const slot = state.ripples[state.next];
+          if (slot !== undefined) {
+            slot.bornMs = state.ms;
+            slot.amplitude = started.amplitude;
+            slot.index = started.index;
+          }
+          state.next = (state.next + 1) % state.ripples.length;
+          scheduleOnRN(emitBeat, started.index, started.amplitude);
+        }
+      }
+      return state;
+    });
   });
 
   if (width <= 0 || height <= 0) return null;
@@ -140,7 +230,13 @@ export function Rosette({
   // Centred, so the same from either edge: `start` keeps it right in both writing directions.
   const box = { start: cx - side / 2, top: cy - side / 2, width: side, height: side };
   const centre = side / 2;
-  const layer = { motion, appearance: colors.appearance, reducedMotion, box };
+  const layer = {
+    motion,
+    beat: heartbeat ? beat : null,
+    appearance: colors.appearance,
+    reducedMotion,
+    box,
+  };
   const isNight = colors.appearance === 'dark';
 
   return (
@@ -195,6 +291,49 @@ export function Rosette({
           ))}
         </Svg>
       ) : null}
+      {heartbeat && !reducedMotion ? (
+        <Svg width={width} height={height} style={StyleSheet.absoluteFill} testID="rosette-ripples">
+          {Array.from({ length: RIPPLE_SLOTS }, (_, index) => (
+            <Ripple
+              key={`beat-${index}`}
+              slot={index}
+              kind="beat"
+              beat={beat}
+              cx={cx}
+              cy={cy}
+              radius={radius}
+              colors={colors}
+            />
+          ))}
+          {HEARTBEAT.goldRipples.map((_, index) => (
+            <Ripple
+              key={`gold-${index}`}
+              slot={index}
+              kind="gold"
+              beat={beat}
+              cx={cx}
+              cy={cy}
+              radius={radius}
+              colors={colors}
+            />
+          ))}
+        </Svg>
+      ) : null}
+      {heartbeat ? (
+        // The gold light of the found moment, over the water glow, as strong as the bloom.
+        <Layer {...layer} family="bloom" testID="rosette-bloom">
+          <G fill="none" stroke={colors.gold} strokeLinejoin="round">
+            <Path
+              d={starPath(centre, centre, radius)}
+              strokeWidth={ROSETTE_GEOMETRY.outerWidth * 2}
+            />
+            <Path
+              d={starPath(centre, centre, radius * ROSETTE_GEOMETRY.inner)}
+              strokeWidth={ROSETTE_GEOMETRY.heartWidth * 1.5}
+            />
+          </G>
+        </Layer>
+      ) : null}
       <Layer {...layer} family="inside" testID="rosette-inside">
         <Path
           d={insidePath(centre, centre, radius)}
@@ -248,22 +387,49 @@ export function Rosette({
 
 interface LayerProps {
   readonly motion: SharedValue<RosetteMotion>;
+  /** The heartbeat, when the rosette beats; null when it follows the voice only. */
+  readonly beat: SharedValue<BeatState> | null;
   readonly appearance: Appearance;
   readonly reducedMotion: boolean;
-  readonly family: keyof LineOpacities;
+  /** A family of lines, or the gold light of the found bloom. */
+  readonly family: keyof LineOpacities | 'bloom';
   readonly box: { start: number; top: number; width: number; height: number };
   readonly children: ReactNode;
   readonly testID: string;
 }
 
 /** One family of lines, drawn once; the voice changes its opacity and its size only. */
-function Layer({ motion, appearance, reducedMotion, family, box, children, testID }: LayerProps) {
+function Layer({
+  motion,
+  beat,
+  appearance,
+  reducedMotion,
+  family,
+  box,
+  children,
+  testID,
+}: LayerProps) {
   const style = useAnimatedStyle(() => {
     const { level, time } = motion.get();
-    return {
-      opacity: lineOpacities(level, time, appearance, reducedMotion)[family],
-      transform: [{ scale: rosetteScale(level, reducedMotion, time) }],
-    };
+    const voiceScale = rosetteScale(level, reducedMotion, time);
+    if (beat === null) {
+      return {
+        opacity:
+          family === 'bloom' ? 0 : lineOpacities(level, time, appearance, reducedMotion)[family],
+        transform: [{ scale: voiceScale }],
+      };
+    }
+    const state = beat.get();
+    const look = heartbeatLook(state.ms, state.bloomSince, reducedMotion);
+    const lines = lineOpacities(level, time, appearance, reducedMotion);
+    let opacity = 0;
+    if (family === 'bloom') opacity = bloomAmount(state.bloomSince);
+    else if (family === 'glow') opacity = Math.min(1, look.glow);
+    else if (family === 'inside') opacity = Math.min(1, Math.max(lines.inside, look.inside));
+    else if (family === 'nodes')
+      opacity = Math.min(1, lines.nodes + look.glow - HEARTBEAT.glowRest);
+    else opacity = lines[family];
+    return { opacity, transform: [{ scale: voiceScale * look.scale }] };
   });
   return (
     <Animated.View style={[styles.layer, box, style]} testID={testID}>
@@ -307,6 +473,58 @@ function Petal({ index, motion, cx, cy, radius, colors }: PetalProps) {
       stroke={isGold ? colors.gold : colors.water}
       strokeLinejoin="round"
       testID={`rosette-petal-${index}`}
+    />
+  );
+}
+
+interface RippleProps {
+  readonly slot: number;
+  /** A beat's ripple (heart, then water colour) or one of the found moment's gold ripples. */
+  readonly kind: 'beat' | 'gold';
+  readonly beat: SharedValue<BeatState>;
+  readonly cx: number;
+  readonly cy: number;
+  readonly radius: number;
+  readonly colors: RosetteColors;
+}
+
+/** One ripple: the outer star growing and fading, redrawn at each frame from the heartbeat. */
+function Ripple({ slot, kind, beat, cx, cy, radius, colors }: RippleProps) {
+  const animatedProps = useAnimatedProps<{
+    d: string;
+    stroke: ColorValue;
+    strokeOpacity: number;
+    strokeWidth: number;
+  }>(() => {
+    const state = beat.get();
+    let look = null;
+    let stroke: ColorValue = colors.gold;
+    if (kind === 'gold') {
+      look = goldRippleLook(slot, state.bloomSince);
+    } else {
+      const ripple = state.ripples[slot];
+      if (ripple !== undefined) {
+        look = rippleLook(state.ms - ripple.bornMs, ripple.amplitude);
+        stroke = ripple.index === 0 ? colors.heart : colors.water;
+      }
+    }
+    if (look === null || look.opacity <= 0) {
+      return { d: NO_PATH, stroke, strokeOpacity: 0, strokeWidth: 0 };
+    }
+    return {
+      d: starPath(cx, cy, radius * look.scale),
+      stroke,
+      strokeOpacity: look.opacity,
+      strokeWidth: look.width,
+    };
+  });
+  return (
+    <AnimatedPath
+      animatedProps={animatedProps}
+      fill="none"
+      stroke={colors.heart}
+      strokeLinejoin="round"
+      testID={`rosette-ripple-${kind}-${slot}`}
     />
   );
 }

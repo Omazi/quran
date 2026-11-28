@@ -170,6 +170,14 @@ export function createWhisperSpeechEngine({
 
   /** Each listening has its number: what an earlier one finishes late is dropped. */
   let session = 0;
+  /**
+   * Each call to `start` or `stop` has its number. A `start` waits (the permission, the model, up
+   * to a minute; the microphone itself): if a `stop` came meanwhile, the number moved, and the
+   * `start` gives up without opening the microphone, or closes it again if it already opened
+   * (audit of 27 November 2026, I2: the screen closed during the model load, and the microphone
+   * opened after it).
+   */
+  let requests = 0;
   let listening = false;
   let busy = false;
 
@@ -431,7 +439,11 @@ export function createWhisperSpeechEngine({
     requestMicrophonePermission: () => capture.requestPermission(),
     async start() {
       if (listening) await this.stop();
+      requests += 1;
+      const request = requests;
+      const cancelled = () => request !== requests;
       const permission = await capture.getPermission();
+      if (cancelled()) return;
       record({ permission });
       if (permission !== 'granted') {
         throw new Error('Speech engine: the microphone is not granted');
@@ -457,6 +469,7 @@ export function createWhisperSpeechEngine({
         });
         throw known;
       }
+      if (cancelled()) return;
       session += 1;
       const current = session;
       reset();
@@ -476,6 +489,7 @@ export function createWhisperSpeechEngine({
           },
         });
       } catch (error) {
+        if (cancelled()) return;
         listening = false;
         session += 1;
         const failure = failureOf(error);
@@ -486,9 +500,17 @@ export function createWhisperSpeechEngine({
         record({ lastError: { failure: known.failure, message: known.message } });
         throw known;
       }
+      if (cancelled()) {
+        // Stopped while the microphone was opening: it opened anyway, so it is closed again, unless
+        // a newer listening already holds it.
+        if (!listening) await capture.stop().catch(() => undefined);
+        return;
+      }
       if (current === session) watch(current);
     },
     async stop() {
+      // Counts even before the microphone is open: a `start` still waiting gives up.
+      requests += 1;
       if (!listening) return;
       listening = false;
       session += 1;

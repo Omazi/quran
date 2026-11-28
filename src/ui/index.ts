@@ -25,11 +25,26 @@ export {
   type SkyGradientProps,
 } from './components/sky-gradient';
 export { useSafeInsets } from './safe-insets';
+export {
+  tabBarColorSchemeOf,
+  useStatusBarStyle,
+  useStatusBarStyleOf,
+  type StatusBarStyle,
+  type StatusBarSurface,
+  type TabBarColorScheme,
+} from './status-bar-style';
 export { listeningOpacity, listeningShape, useUpcomingInk } from './listening-tokens';
 export { getWritingDirection, type WritingDirection } from './direction';
 export { appFonts, simpleScriptFont } from './fonts';
-export { centredLine, inkMetrics, type CentredLine, type InkMetrics } from './ink-centre';
+export {
+  bandCentredLine,
+  centredLine,
+  inkMetrics,
+  type CentredLine,
+  type InkMetrics,
+} from './ink-centre';
 export { ARABIC_INK_OFFSET_EM, opticalShift, type OpticalFont } from './optical';
+export { quranDisplayText, quranVerseMark } from './quran-display';
 // The text styles and field behaviours the Proches tab's own text field is built from.
 export { textStyles } from './tokens';
 export { TEXT_FIELD_BEHAVIOURS } from './native/text-field-kinds';
@@ -126,6 +141,7 @@ export {
 export {
   ActionButton,
   type ActionButtonProps,
+  type ActionButtonView,
   type ActionButtonVariant,
 } from './components/action-button';
 export { ArabicDisplayText, type ArabicDisplayTextProps } from './components/arabic-display-text';

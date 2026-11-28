@@ -155,8 +155,12 @@ export interface HomeUnavailableModel {
 export type HomeModel = HomeReadyModel | HomeUnavailableModel;
 
 export interface HomeActions {
-  /** Opens the reader on the page to read. The one main action of the screen. */
-  readonly readAndWater: () => void;
+  /**
+   * Opens the reader on the page to read. The one main action of the screen. `shared`: the home
+   * screen has drawn the page rising from its button, the reader opens without the system's own
+   * animation (maquette-wow toReader).
+   */
+  readonly readAndWater: (passage?: 'shared') => void;
   /** Builds the model again. The action of the unavailable state. */
   readonly retry: () => void;
   /** The avatar of the header: opens the profile. */
@@ -173,9 +177,10 @@ export interface HomeActions {
   readonly dismissArrival: () => void;
   /**
    * "Reconnaître", beside the main button (maquettes 2026-11-26, 3C): opens the recognition of a
-   * passage, as a tap in the app (the microphone may start).
+   * passage, as a tap in the app (the microphone may start). `shared`: as for `readAndWater`, the
+   * home screen has drawn the rosette growing to its place (maquette-wow toListen).
    */
-  readonly recognize: () => void;
+  readonly recognize: (passage?: 'shared') => void;
 }
 
 interface NoticeFacts {

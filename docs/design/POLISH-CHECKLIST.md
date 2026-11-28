@@ -41,8 +41,8 @@ Options : `--scheme light|dark`, `--locale ar-SA`, `--settings '{"readerScript":
 Ce que ce rendu **ne dit pas** : la police du téléphone (San Francisco) n'existe pas sur nos
 machines, donc tout texte en police système est dessiné dans une autre police. L'outil le classe
 « à voir », pas « défaut » : sa place se mesure sur la photo iOS. La barre d'onglets du web n'est
-pas celle de l'iPhone. Les polices que l'appli embarque (Fraunces, Amiri, police du Complexe du roi
-Fahd, symboles) sont, elles, exactes.
+pas celle de l'iPhone. Les polices que l'appli embarque (Fraunces, Amiri, Amiri Quran,
+symboles) sont, elles, exactes.
 
 ### 3. Les photos iOS (branche `ci-screens`)
 
@@ -65,12 +65,12 @@ et en sombre, avant une version : c'est là que se voient les défauts que le we
 La boîte d'une ligne de texte ne dit pas où sont les lettres. Une police garde de la place
 au-dessus et au-dessous pour ses signes, et les polices arabes en gardent beaucoup :
 
-| Police                          | Au-dessus de la ligne de base | Au-dessous | Bande des lettres (haut / bas) | Décalage si on centre par la boîte   |
-| ------------------------------- | ----------------------------- | ---------- | ------------------------------ | ------------------------------------ |
-| Amiri Quran (maquette)          | 1,815                         | 0,634      | 0,766 / 0,297                  | 0,356 em trop bas (10,7 pt à 30 pt)  |
-| Amiri Bold (titres de l'appli)  | 1,124                         | 0,634      | 0,740 / 0,292                  | 0,021 em trop bas (0,7 pt à 33,6 pt) |
-| Amiri Regular (écriture simple) | 1,124                         | 0,634      | 0,750 / 0,282                  | 0,011 em trop bas                    |
-| Police du Complexe du roi Fahd  | 1,172                         | 0,586      | 0,670 / 0,265                  | 0,090 em trop bas (2,5 pt à 28 pt)   |
+| Police                            | Au-dessus de la ligne de base | Au-dessous | Bande des lettres (haut / bas) | Décalage si on centre par la boîte   |
+| --------------------------------- | ----------------------------- | ---------- | ------------------------------ | ------------------------------------ |
+| Amiri Quran (texte du Coran)      | 1,815                         | 0,634      | 0,750 / 0,282                  | 0,357 em trop bas (8,2 pt à 23 pt)   |
+| Amiri Bold (titres de l'appli)    | 1,124                         | 0,634      | 0,740 / 0,292                  | 0,021 em trop bas (0,7 pt à 33,6 pt) |
+| Amiri Regular (écriture simple)   | 1,124                         | 0,634      | 0,750 / 0,282                  | 0,011 em trop bas                    |
+| Police du Complexe (retirée, D53) | 1,172                         | 0,586      | 0,670 / 0,265                  | 0,090 em trop bas (2,5 pt à 28 pt)   |
 
 (en multiples de la taille de la police ; `python3 tools/design-qa/font_band.py <police.ttf>`)
 
@@ -79,7 +79,8 @@ l'arabe, la hauteur des capitales pour le latin. Pas l'encre totale : un mim fin
 doivent pas faire monter ou descendre le titre d'une sourate à l'autre.
 
 - **Dans l'appli** : `centredLine()` (`src/ui/ink-centre.ts`) donne la hauteur de ligne et le petit
-  décalage ; les mesures de chaque police y sont écrites et un test les compare aux fichiers de
+  décalage (`bandCentredLine()` pour des mots du Coran sur une pastille : ses signes de pause, à
+  1,77 em, peuvent dépasser la ligne) ; les mesures de chaque police y sont écrites et un test les compare aux fichiers de
   police. La ligne n'est jamais plus courte que la police : sur iOS, une ligne plus courte coupe le
   haut du texte au lieu de le centrer.
 - **Dans une maquette** : `line-height` assez grand pour les signes, puis `position: relative;

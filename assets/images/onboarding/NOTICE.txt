@@ -1,0 +1,22 @@
+First launch: the drought pictures (provenance and licences)
+==============================================================
+
+What these files are
+--------------------
+drought-03.webp, drought-06.webp, drought-10.webp and drought-14.webp are pictures of the app's
+own 3D garden (assets/models/garden/level-1/garden.glb), drawn by the app's own scene
+(src/features/garden/garden3d) in headless Chromium with:
+
+    python3 -I tools/garden-3d/render.py onboarding --level 1 --out assets/images/onboarding
+
+They show the level-1 garden drying (stages 60/1/1, 60/0/2, 60/0/3) in a light that dims and
+greys, then dead (stage 0/0/3) with the dead garden's decor of src/features/garden/garden3d/
+dead-three.ts: clods, two withered trees, stumps, dry stalks and fallen leaves.
+
+Licences
+--------
+- The garden's models are those of assets/images/garden/NOTICE.txt and
+  assets/models/garden/NOTICE.txt (Quaternius and Kenney, CC0 1.0).
+- The dead garden's decor is plain geometry written for the project (dead-three.ts, a port of the
+  validated mockup's code); its bark is the Quaternius pack's bark texture already in garden.glb.
+- three.js (MIT) draws them, as in the app (NOTICE.txt at the root).

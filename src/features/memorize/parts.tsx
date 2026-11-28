@@ -8,6 +8,7 @@ import {
   fontFamily,
   layout,
   opticalShift,
+  quranDisplayText,
   radius,
   spacing,
   stateOpacity,
@@ -130,7 +131,7 @@ export function OpticalArabic({
         transform: [{ translateY: opticalShift(font, size) }],
       }}
     >
-      {text}
+      {font === 'quran' ? quranDisplayText(text) : text}
     </Text>
   );
 }

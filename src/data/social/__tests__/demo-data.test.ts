@@ -12,7 +12,7 @@ import { levelOfCompletedKhatmas } from '@/domain/levels';
 import { createDemoSocialData, DEMO_GROUP_ID, DEMO_USERS } from '../index';
 
 const TODAY = parseLocalDate('2026-11-24');
-const { omar, mustapha, sarah, taghread, yacine } = DEMO_USERS;
+const { omar, mustapha, sarah, taghread } = DEMO_USERS;
 
 function personData(userId: string): PersonData {
   const data = createDemoSocialData(TODAY);
@@ -38,23 +38,22 @@ describe('Demonstration data (createDemoSocialData)', () => {
     );
   });
 
-  it('holds the first names of D25, Omar, Mostapha, Sarah and Taghread', () => {
+  it('holds only the first names of D25, Omar, Mostapha, Sarah and Taghread', () => {
     const names = createDemoSocialData(TODAY).profiles.map((row) => row.displayName);
 
-    expect(names).toEqual(expect.arrayContaining(['Omar', 'Mostapha', 'Sarah', 'Taghread']));
+    // Only those (audit of 27 November 2026: an invented « Yacine » was outside the list).
+    expect(names.sort()).toEqual(['Mostapha', 'Omar', 'Sarah', 'Taghread']);
   });
 
-  it('gives three friends to Omar, and a request from one more person that waits', () => {
+  it('gives two friends to Omar, and a request from Taghread that waits', () => {
     const data = createDemoSocialData(TODAY);
     const friends = data.friendships.filter((row) => row.status === 'accepted');
     const pending = data.friendships.filter((row) => row.status === 'pending');
 
-    expect(friends.map((row) => row.addresseeId).sort()).toEqual(
-      [mustapha, sarah, taghread].sort(),
-    );
+    expect(friends.map((row) => row.addresseeId).sort()).toEqual([mustapha, sarah].sort());
     expect(pending).toEqual([
       {
-        requesterId: yacine,
+        requesterId: taghread,
         addresseeId: omar,
         status: 'pending',
         createdOn: addDays(TODAY, -1),
@@ -63,7 +62,7 @@ describe('Demonstration data (createDemoSocialData)', () => {
     ]);
   });
 
-  it('has one flourishing garden, one thirsty and one complete', () => {
+  it('has one flourishing garden, one thirsty and, behind the request, one complete', () => {
     const [flourishing, thirsty, complete] = [mustapha, sarah, taghread].map(
       (id) => personData(id).garden,
     );
@@ -76,7 +75,7 @@ describe('Demonstration data (createDemoSocialData)', () => {
     expect(complete).toMatchObject({ hizbCompleted: 60, health: 1 });
   });
 
-  it('gives the three friends different levels, each with the badges of its khatmas (D46)', () => {
+  it('gives the three people different levels, each with the badges of its khatmas (D46)', () => {
     const levels = [mustapha, sarah, taghread].map((id) => {
       const { garden, badges } = personData(id);
       expect(garden?.badgeCount).toBe(badges.length);
@@ -107,33 +106,32 @@ describe('Demonstration data (createDemoSocialData)', () => {
     for (const [id, kind] of [
       [mustapha, 'friend'],
       [sarah, 'friend'],
-      [taghread, 'friend'],
-      [yacine, 'other'],
+      [taghread, 'other'],
     ] as const) {
       expect(viewOf(personData(id), omar, bondBetween(data, omar, id))?.kind).toBe(kind);
     }
   });
 
-  it('has a group of Omar and his three friends, valid for the rules of groups', () => {
+  it('has a group of Omar and his two friends, valid for the rules of groups', () => {
     const data = createDemoSocialData(TODAY);
     const group = data.groups.find((row) => row.id === DEMO_GROUP_ID);
     const members = data.groupMembers.filter((row) => row.groupId === DEMO_GROUP_ID);
 
     expect(group?.ownerId).toBe(omar);
-    expect(members.map((row) => row.userId)).toEqual([omar, mustapha, sarah, taghread]);
+    expect(members.map((row) => row.userId)).toEqual([omar, mustapha, sarah]);
     // Throws when the group breaks a rule: the function checks the state it receives.
     expect(() => removeGroupMember({ group: group!, members }, 'nobody')).not.toThrow();
   });
 
   it('the group has a weekly and a monthly leaderboard with different readers', () => {
     const data = createDemoSocialData(TODAY);
-    const members = [omar, mustapha, sarah, taghread];
+    const members = [omar, mustapha, sarah];
 
     const week = computeLeaderboard(members, data.dailyReadings, { kind: 'week', day: TODAY });
     const month = computeLeaderboard(members, data.dailyReadings, { kind: 'month', day: TODAY });
 
-    expect(week).toHaveLength(4);
-    expect(week[0]!.newPages).toBeGreaterThan(week[3]!.newPages);
+    expect(week).toHaveLength(3);
+    expect(week[0]!.newPages).toBeGreaterThan(week[2]!.newPages);
     expect(month[0]!.newPages).toBeGreaterThan(week[0]!.newPages);
   });
 
