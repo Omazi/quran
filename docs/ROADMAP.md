@@ -79,6 +79,16 @@ mode enfants.
   dit tel ou laissé de côté ; tout est relu par une personne qualifiée avant publication.
   Rien de tout cela ne s'écrit de mémoire.
 
+## À faire avant la sortie (à ne pas oublier)
+
+- **Supprimer mon compte** (exigé par Apple, règle 5.1.1(v)) : maquette validée le 28/11
+  (`docs/design/compte-suppression/` sur la branche `work/account`). Le propriétaire veut le
+  construire à la fin, avant la publication. Choix retenus : le jardin reste sur le téléphone
+  avec un interrupteur « Effacer aussi ce téléphone » ; confirmation en maintenant 2 s ;
+  reconnexion Apple pour les comptes Apple (révocation du jeton par une Edge Function, clé
+  `.p8` déposée par le propriétaire dans Supabase) ; pseudo réservé 30 jours ; après une
+  remise à zéro, retour à la présentation.
+
 ## Questions ouvertes
 
 - **Signature des écrans** : la relecture design note les écrans « sobres » (originalité
