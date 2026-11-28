@@ -6,11 +6,14 @@ const BOX_ASPECT = 1170 / 816;
 /** Share of the box's height between its edges and the garden (the 16 px the pictures were cut with). */
 const MARGIN = 16 / 816;
 
-/** The validated mockup's phone (390 × 844 shots): header ends at 180, panel starts at 529. */
-const MOCKUP = { view: { width: 390, height: 844 }, room: { top: 180, bottom: 529 } };
+/**
+ * The validated mockup's phone (390 × 844 shots): header ends at 180; the v3 dock (64 points
+ * shorter than the panel, which started at 529) starts at 593.
+ */
+const MOCKUP = { view: { width: 390, height: 844 }, room: { top: 180, bottom: 593 } };
 
 describe('stageFrameFor: the home garden fills the width and rests on the panel', () => {
-  it('reproduces the mockup’s frame on the mockup’s phone (1.32 times the width)', () => {
+  it('reproduces the mockup’s frame on the mockup’s phone (1.46 times the width, v3)', () => {
     const frame = stageFrameFor(MOCKUP.view, MOCKUP.room);
     expect(frame.kind).toBe('stage');
     expect(frame.widthShare).toBeCloseTo(GARDEN_3D.stage.widthShare, 5);
@@ -25,12 +28,12 @@ describe('stageFrameFor: the home garden fills the width and rests on the panel'
 
   it('follows a taller phone: same width, lower, still on the panel', () => {
     const view = { width: 402, height: 874 };
-    const room = { top: 195, bottom: 579 };
+    const room = { top: 195, bottom: 643 };
     const frame = stageFrameFor(view, room);
     const rect = stagePictureRect(view, frame);
-    expect(frame.widthShare).toBeCloseTo(1.32, 5);
+    expect(frame.widthShare).toBeCloseTo(GARDEN_3D.stage.widthShare, 5);
     expect(rect.top + rect.height * (1 - MARGIN)).toBeCloseTo(
-      579 - GARDEN_3D.stage.gapAbovePanel,
+      643 - GARDEN_3D.stage.gapAbovePanel,
       3,
     );
     expect(frame.centerYShare).toBeGreaterThan(0.44);
@@ -41,7 +44,7 @@ describe('stageFrameFor: the home garden fills the width and rests on the panel'
     const room = { top: 170, bottom: 430 };
     const frame = stageFrameFor(view, room);
     const rect = stagePictureRect(view, frame);
-    expect(frame.widthShare).toBeLessThan(1.32);
+    expect(frame.widthShare).toBeLessThan(GARDEN_3D.stage.widthShare);
     expect(rect.top + rect.height * MARGIN).toBeCloseTo(room.top, 3);
   });
 

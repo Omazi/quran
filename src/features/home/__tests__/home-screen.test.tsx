@@ -115,7 +115,7 @@ function propsOf(model: HomeModel, overrides: Partial<HomeScreenProps> = {}): Ho
 /** The name of the main button of each layout, in French. */
 const MAIN_ACTION: Readonly<Record<HomeReadyModel['layout'], string>> = {
   growing: 'Lire et arroser',
-  thirsty: 'Arroser maintenant',
+  thirsty: 'Lui donner de l’eau',
   dead: 'Lire une page',
   complete: 'Nouvelle khatma',
 };
@@ -206,8 +206,9 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     await render(<HomeScreen {...props} />);
     expect(screen.getByText(formatHeaderDate(TODAY, 'fr'))).toBeOnTheScreen();
     expect(formatHeaderDate(TODAY, 'fr')).toBe('Mardi 24 novembre');
+    // « 26 j » with the sign of water (v3), no flame.
     expect(screen.getByLabelText(`${model.streakDays} jours de suite`)).toHaveTextContent(
-      String(model.streakDays),
+      `${model.streakDays}j`,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Profil' }));
     expect(props.actions.openProfile).toHaveBeenCalledTimes(1);
@@ -258,16 +259,17 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(touchTargetHeight(line)).toBeGreaterThanOrEqual(layout.touchTarget);
   });
 
-  it('says the day’s watering in words and in one bar per page of the goal', async () => {
+  it('fills "Lire et arroser" with the day’s water, its count written at its end (v3)', async () => {
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
-    const row = screen.getByTestId('home-today-pages');
-    expect(row).toHaveProp('accessibilityLabel', 'Arrosage du jour, 3 pages sur 5');
-    expect(row).toHaveTextContent(/Arrosage du jour/);
-    expect(row).toHaveTextContent(/3sur 5$/);
+    const read = screen.getByRole('button', { name: 'Lire et arroser' });
+    // One gauge, not two: the row of the day's watering is gone.
+    expect(screen.queryByTestId('home-today-pages')).toBeNull();
+    expect(read).toHaveProp('accessibilityValue', { text: 'Aujourd’hui\u00a0: 3 pages sur 5' });
+    expect(read).toHaveTextContent(/Lire et arroser3\/5$/);
   });
 
-  it('offers "Reconnaître" beside "Lire et arroser", on glass, and it opens the recognition', async () => {
+  it('offers "Reconnaître" beside "Lire et arroser" as a round rosette, and it opens the recognition', async () => {
     setDeviceConditions({ fontScale: 1 });
     await showLanguage('fr');
     const props = propsOf(model);
@@ -275,11 +277,12 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const colors = colorValuesFor('light');
     const read = screen.getByRole('button', { name: 'Lire et arroser' });
     const recognize = screen.getByRole('button', { name: 'Reconnaître un passage' });
-    expect(recognize).toHaveTextContent('Reconnaître');
+    // The rosette alone: the word stays in VoiceOver's label (v3, approved on 28 November 2026).
+    expect(recognize).not.toHaveTextContent('Reconnaître');
     expect(touchTargetHeight(recognize)).toBeGreaterThanOrEqual(layout.touchTarget);
-    // Style, not size, tells the main one: green for reading, glass for recognizing.
+    // Style, not size, tells the main one: the water gauge for reading, a plain fill for recognizing.
     expect(styleOf(recognize).backgroundColor).toBe(colors.glassTonal);
-    expect(styleOf(read).backgroundColor).toBe(colors.action);
+    expect(styleOf(read).backgroundColor).toBe(colors.actionDry);
     let row = read.parent;
     while (row !== null && !row.queryAll(() => true).includes(recognize)) row = row.parent;
     expect(row).toHaveStyle({ flexDirection: 'row' });
@@ -352,29 +355,28 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
   });
 });
 
-describe('HomeScreen, a thirsty garden (soif.png, on the living garden)', () => {
-  it.each<[ReadingHistoryName, string, string]>([
-    [
-      'thirsty',
-      'Ton jardin a soif',
-      '3 jours sans lecture : l’eau s’est arrêtée et l’herbe jaunit.',
-    ],
-    ['wilting', 'Ton jardin fane', '6 jours sans lecture : les arbres perdent leurs feuilles.'],
-    [
-      'dying',
-      'Ton jardin se dessèche',
-      '10 jours sans lecture : des éléments du jardin disparaissent.',
-    ],
-  ])('%s: the panel says the days and what they did', async (history, title, text) => {
-    await showLanguage('fr');
-    await render(<HomeScreen {...propsOf(MODELS[history])} />);
-    const row = screen.getByTestId(`home-notice-${history}`);
-    // The matcher reads every kind of space, non-breaking ones included, as one space.
-    expect(row).toHaveTextContent(`${title}${text}`);
-    // Nothing grows while the garden suffers.
-    expect(screen.queryByTestId('home-growing')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Arroser maintenant' })).toBeOnTheScreen();
-  });
+describe('HomeScreen, a thirsty garden (v3: the same places, other words, never blame)', () => {
+  it.each<[ReadingHistoryName, number]>([
+    ['thirsty', 3],
+    ['wilting', 6],
+    ['dying', 10],
+  ])(
+    '%s: the line above the title says how long, the button offers water',
+    async (history, days) => {
+      await showLanguage('fr');
+      await render(<HomeScreen {...propsOf(MODELS[history])} />);
+      expect(screen.getByTestId('home-sky-line')).toHaveTextContent(
+        `Sans eau depuis ${days} jours`,
+      );
+      expect(screen.getByRole('button', { name: 'Lui donner de l’eau' })).toBeOnTheScreen();
+      const next = MODELS[history];
+      if (next.status === 'ready' && next.garden.nextElement !== null) {
+        // What grows waits for the person: « Le grenadier t’attend ».
+        expect(screen.getByTestId(`home-notice-${history}`)).toHaveTextContent(/t’attend/);
+        expect(screen.queryByTestId('home-growing')).toBeNull();
+      }
+    },
+  );
 });
 
 describe('HomeScreen, a garden watered again after a drought', () => {

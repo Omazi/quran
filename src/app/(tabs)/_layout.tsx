@@ -3,8 +3,15 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { useTranslation } from 'react-i18next';
 
 import { DiagnosticBoundary } from '@/features/diagnostics';
+import { useIsContemplating } from '@/features/home';
 import { useAppStore } from '@/store';
-import { getWritingDirection, tabBarColorSchemeOf, useColors, useStatusBarStyleOf } from '@/ui';
+import {
+  getWritingDirection,
+  tabBarColorSchemeOf,
+  useColors,
+  useReducedMotion,
+  useStatusBarStyleOf,
+} from '@/ui';
 
 // The error screen of expo-router for an error of this layout itself (src/features/diagnostics).
 export { ErrorBoundary } from '@/features/diagnostics';
@@ -28,6 +35,11 @@ export default function TabsLayout() {
   // Over the home sky the tab bar follows the sky like the status bar: dark at night even with the
   // phone in light mode (audit of 27 November 2026, I3). The phone's own on the other tabs.
   const colorScheme = tabBarColorSchemeOf(useStatusBarStyleOf('tabs'));
+  // « Contempler » (v3): while the home garden is contemplated, the bar steps aside with the rest
+  // of the interface, the system's own way (expo-router 58 `NativeTabs` › `hidden`); at once with
+  // Reduce Motion (› `disableHiddenAnimation`).
+  const isContemplating = useIsContemplating();
+  const isMotionReduced = useReducedMotion();
 
   // A link that opens the app on a tab must not skip the introduction.
   if (!hasFinishedIntroduction) return <Redirect href="/onboarding" />;
@@ -35,6 +47,8 @@ export default function TabsLayout() {
     <DiagnosticBoundary>
       <NativeTabs
         tintColor={colors.actionTint}
+        hidden={isContemplating}
+        disableHiddenAnimation={isMotionReduced}
         // The native tab bar follows the direction of the system, not the one React Native was
         // started with: it has to be told (react-native-screens, `TabsHost` › `direction`). Its
         // `colorScheme` sets the interface style of the tab controller at once.

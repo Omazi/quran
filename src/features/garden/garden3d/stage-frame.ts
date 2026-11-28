@@ -37,7 +37,7 @@ function assertView(view: ViewSize): void {
 }
 
 /**
- * The frame for this screen. The box of the pictures is as wide as the mockup's (1.32 screens),
+ * The frame for this screen. The box of the pictures is as wide as the mockup's (1.46 screens, v3),
  * placed so that the garden's front corner (the box's bottom margin) sits `gapAbovePanel` over the
  * panel; on a screen too short for that, it narrows until the garden's top (the box's top margin)
  * meets the header, but never below one screen's width: past that the header's glass floats over

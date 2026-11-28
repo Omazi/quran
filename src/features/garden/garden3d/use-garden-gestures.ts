@@ -1,4 +1,5 @@
 import {
+  useLongPressGesture,
   usePanGesture,
   usePinchGesture,
   useSimultaneousGestures,
@@ -23,12 +24,31 @@ import type { OrbitController } from './orbit-controller';
  * The callbacks run on the JavaScript thread, where three.js draws: a move draws a frame at once,
  * without a React render (gestures skill: "No React state per move event").
  */
+/**
+ * Holding the home garden (v3, « Contempler »): the finger rests, then the garden is contemplated.
+ * `onPressIn` when the finger lands (the interface starts to fade, so one learns to hold),
+ * `onHold` once held long enough without moving, `onRelease` when the finger leaves (held or not).
+ */
+export interface GardenHold {
+  readonly onPressIn: () => void;
+  readonly onHold: () => void;
+  readonly onRelease: () => void;
+}
+
+/**
+ * Hold gestures (gestures skill, "Hold gestures are asymmetric"; gestures.md › Standard gestures:
+ * touch and hold reveals more): 520 ms, as the maquette; a finger that moves more than 10 points
+ * is turning the garden, not holding it.
+ */
+export const GARDEN_HOLD = { minDurationMs: 520, maxDistance: 10 } as const;
+
 export function useGardenGestures(
   controller: OrbitController,
   isEnabled: boolean,
   testID: string,
   /** Full screen, nothing scrolls under the garden: a vertical drag tilts it at once. */
   ownsVerticalDrag = false,
+  hold?: GardenHold,
 ) {
   const pan = usePanGesture({
     testID: `${testID}-pan`,
@@ -74,5 +94,16 @@ export function useGardenGestures(
     },
   });
 
-  return useSimultaneousGestures(pan, pinch, doubleTap);
+  const longPress = useLongPressGesture({
+    testID: `${testID}-hold`,
+    runOnJS: true,
+    enabled: isEnabled && hold !== undefined,
+    minDuration: GARDEN_HOLD.minDurationMs,
+    maxDistance: GARDEN_HOLD.maxDistance,
+    onBegin: () => hold?.onPressIn(),
+    onActivate: () => hold?.onHold(),
+    onFinalize: () => hold?.onRelease(),
+  });
+
+  return useSimultaneousGestures(pan, pinch, doubleTap, longPress);
 }

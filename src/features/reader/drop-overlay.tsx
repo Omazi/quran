@@ -28,6 +28,12 @@ export interface DropOverlayProps {
   from: Point;
   to: Point;
   timings: DropTimings;
+  /**
+   * `garden`: the same drop, larger, when it comes home to the tree (v3: 30 × 40 points in the
+   * maquette; the water symbol at the size of a large title). Defaults to the reader's.
+   */
+  size?: 'reader' | 'garden';
+  testID?: string;
 }
 
 /**
@@ -38,7 +44,14 @@ export interface DropOverlayProps {
  * the charter: no drawn illustration). It moves by transforms only, on the UI thread, for the time
  * the screen gives it (`dropTimings`). Never shown with Reduce Motion: the screen does not draw it.
  */
-export function DropOverlay({ dropId, from, to, timings }: DropOverlayProps) {
+export function DropOverlay({
+  dropId,
+  from,
+  to,
+  timings,
+  size = 'reader',
+  testID = 'reader-drop',
+}: DropOverlayProps) {
   const colors = useColors();
   const elapsed = useSharedValue(0);
   const splash = useSharedValue(0);
@@ -70,9 +83,13 @@ export function DropOverlay({ dropId, from, to, timings }: DropOverlayProps) {
   });
 
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="reader-drop">
-      <Animated.View style={[styles.drop, dropStyle]}>
-        <Icon symbol={DROP_SYMBOL} textStyle="title3" tint={colors.waterFill} />
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID={testID}>
+      <Animated.View style={[size === 'garden' ? styles.gardenDrop : styles.drop, dropStyle]}>
+        <Icon
+          symbol={DROP_SYMBOL}
+          textStyle={size === 'garden' ? 'largeTitle' : 'title3'}
+          tint={colors.waterFill}
+        />
       </Animated.View>
       {Array.from({ length: READER_CONFIG.drop.splashDroplets }, (_, index) => (
         <Droplet key={index} index={index} at={to} progress={splash} color={colors.waterFill} />
@@ -112,6 +129,7 @@ function Droplet({
 
 const { dropSplash } = readerShapes;
 const DROP_SIZE = textStyles.title3.fontSize;
+const GARDEN_DROP_SIZE = textStyles.largeTitle.fontSize;
 
 const styles = StyleSheet.create({
   // Drawn around its middle, at the point the transforms give; it stretches from its tip.
@@ -119,6 +137,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: -DROP_SIZE / 2,
     top: -DROP_SIZE / 2,
+    transformOrigin: 'top',
+  },
+  gardenDrop: {
+    position: 'absolute',
+    left: -GARDEN_DROP_SIZE / 2,
+    top: -GARDEN_DROP_SIZE / 2,
     transformOrigin: 'top',
   },
   droplet: {

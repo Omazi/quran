@@ -66,7 +66,8 @@
     "onePage": "صفحة واحدة تكفي ليعود الماء",
     "resume": "المتابعة من الصفحة {{page}}",
     "start": "البدء من الصفحة {{page}}",
-    "ofGoal": "من {{goal}}"
+    "ofGoal": "من {{goal}}",
+    "value": "اليوم: {{pages}}"
   },
   "actions": {
     "read": "اقرأ واسقِ",
@@ -77,7 +78,11 @@
     "readOnePage_female": "اقرئي صفحة",
     "recognize": "تعرّف",
     "recognize_female": "تعرّفي",
-    "recognizeLabel": "التعرّف على مقطع"
+    "recognizeLabel": "التعرّف على مقطع",
+    "giveWater": "اسقِ حديقتك",
+    "giveWater_female": "اسقي حديقتك",
+    "continue": "تابع القراءة",
+    "continue_female": "تابعي القراءة"
   },
   "added": {
     "title": "أُضيف عند الحزب {{hizb}}"
@@ -238,5 +243,35 @@
   "friendsChip": {
     "label": "الأحبّة: {{names}}",
     "hint": "يفتح حديقة {{name}}"
+  },
+  "streakUnit": "ي",
+  "sky": {
+    "sunsetSoon_zero": "تغرب الشمس بعد {{count}} دقيقة",
+    "sunsetSoon_one": "تغرب الشمس بعد دقيقة",
+    "sunsetSoon_two": "تغرب الشمس بعد دقيقتين",
+    "sunsetSoon_few": "تغرب الشمس بعد {{count}} دقائق",
+    "sunsetSoon_many": "تغرب الشمس بعد {{count}} دقيقة",
+    "sunsetSoon_other": "تغرب الشمس بعد {{count}} دقيقة",
+    "sunriseSoon_zero": "تشرق الشمس بعد {{count}} دقيقة",
+    "sunriseSoon_one": "تشرق الشمس بعد دقيقة",
+    "sunriseSoon_two": "تشرق الشمس بعد دقيقتين",
+    "sunriseSoon_few": "تشرق الشمس بعد {{count}} دقائق",
+    "sunriseSoon_many": "تشرق الشمس بعد {{count}} دقيقة",
+    "sunriseSoon_other": "تشرق الشمس بعد {{count}} دقيقة",
+    "sunsetNow": "غربت الشمس للتوّ",
+    "sunriseNow": "الشمس تشرق"
+  },
+  "contemplate": {
+    "action": "تأمّل الحديقة",
+    "action_female": "تأمّلي الحديقة",
+    "hint": "المس الشاشة للعودة إلى الحديقة.",
+    "hint_female": "المسي الشاشة للعودة إلى الحديقة.",
+    "leave": "العودة إلى الحديقة",
+    "entered": "الحديقة وحدها. المس الشاشة للعودة.",
+    "entered_female": "الحديقة وحدها. المسي الشاشة للعودة.",
+    "mine": "حديقتي",
+    "named": "حديقة {{name}}",
+    "namedElided": "حديقة {{name}}",
+    "when": "الحزب {{hizb}}، {{date}} الساعة {{time}}"
   }
 }

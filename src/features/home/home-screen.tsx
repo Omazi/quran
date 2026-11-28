@@ -50,6 +50,8 @@ export interface HomeScreenProps {
   today: LocalDate;
   neighbours: NeighbourGardens;
   avatarInitial: string | null;
+  /** The person's name in the app, for the signature of a contemplated garden (v3). */
+  selfName?: string | null;
   arrival: Arrival | null;
   /** The screen is in front (not under the reader): the garden's growth plays when it is. */
   isFocused?: boolean;
@@ -122,6 +124,7 @@ function HomeScreenBody(props: BodyProps) {
           today={props.today}
           neighbours={props.neighbours}
           avatarInitial={props.avatarInitial}
+          selfName={props.selfName ?? null}
           isFocused={props.isFocused ?? true}
           chrome={props.chrome}
           gardenArt={props.gardenArt}

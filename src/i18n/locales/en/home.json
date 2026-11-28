@@ -34,14 +34,17 @@
     "onePage": "One page is enough to bring the water back",
     "resume": "Resume at page {{page}}",
     "start": "Start at page {{page}}",
-    "ofGoal": "of {{goal}}"
+    "ofGoal": "of {{goal}}",
+    "value": "Today: {{pages}}"
   },
   "actions": {
     "read": "Read and Water",
     "waterNow": "Water Now",
     "readOnePage": "Read a Page",
     "recognize": "Recognize",
-    "recognizeLabel": "Recognize a Passage"
+    "recognizeLabel": "Recognize a Passage",
+    "giveWater": "Give it water",
+    "continue": "Keep reading"
   },
   "added": {
     "title": "Added at hizb {{hizb}}"
@@ -137,5 +140,24 @@
   "friendsChip": {
     "label": "Friends: {{names}}",
     "hint": "Opens {{name}}’s garden"
+  },
+  "streakUnit": "d",
+  "sky": {
+    "sunsetSoon_one": "The sun sets in {{count}} min",
+    "sunsetSoon_other": "The sun sets in {{count}} min",
+    "sunsetNow": "The sun has just set",
+    "sunriseSoon_one": "Sunrise in {{count}} min",
+    "sunriseSoon_other": "Sunrise in {{count}} min",
+    "sunriseNow": "The day is breaking"
+  },
+  "contemplate": {
+    "action": "Contemplate the garden",
+    "hint": "Tap the screen to come back to the garden.",
+    "leave": "Back to the garden",
+    "entered": "The garden alone. Tap the screen to come back.",
+    "mine": "My garden",
+    "named": "{{name}}’s garden",
+    "namedElided": "{{name}}’s garden",
+    "when": "Hizb {{hizb}}, {{date}} at {{time}}"
   }
 }

@@ -18,6 +18,7 @@ export { Screen, type ScreenBackground, type ScreenProps } from './components/sc
 export { useHighContrast, useReducedMotion, useReducedTransparency } from './device-settings';
 export { GlassSurface, type GlassSurfaceProps } from './components/glass-surface';
 export { SegmentProgress, type SegmentProgressProps } from './components/segment-progress';
+export { WaterButton, waterLevel, type WaterButtonProps } from './components/water-button';
 export {
   ScrollEdgeVeil,
   SkyGradient,

@@ -31,9 +31,9 @@ import { gravityTilt, TILT } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
 import { GARDEN_3D } from './config';
-import { GardenSurface } from './garden-surface';
+import { GardenSurface, type GlideDropListener } from './garden-surface';
 import { stageFrameFor, stagePictureRect, type StageRoom } from './stage-frame';
-import { useGardenGestures } from './use-garden-gestures';
+import { useGardenGestures, type GardenHold } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
 import { useGardenModel } from './use-garden-model';
 import { useGrowthPlayback } from './use-growth-playback';
@@ -67,6 +67,15 @@ export interface LivingGarden {
    * the width and rests just above the panel (`stageFrameFor`). Null until measured.
    */
   readonly room?: StageRoom | null;
+  /** v3: arrived at the growing plant, the drop falls on it; the plant grows when it lands. */
+  readonly beforeGrow?: GlideDropListener;
+  /** v3: holding the garden contemplates it (`useGardenGestures`). */
+  readonly hold?: GardenHold;
+  /**
+   * v3: the same thing for VoiceOver and Switch Control, a named action on the garden
+   * (gestures.md › Give people more than one way to interact): its label and what it does.
+   */
+  readonly contemplateAction?: { readonly label: string; readonly onActivate: () => void };
 }
 
 export interface GardenView3DProps {
@@ -107,6 +116,8 @@ export interface GardenControls {
   readonly passToFriend: (onDone: () => void) => void;
   /** Back from the friend's garden: the camera where it was. */
   readonly comeBackFromFriend: () => void;
+  /** v3: contemplates the garden (bigger, turning very slowly), or comes back from it. */
+  readonly contemplate: (isOn: boolean) => void;
 }
 
 /** Whether the app is in the foreground: the living garden stops in the background. */
@@ -291,9 +302,10 @@ export function GardenView3D({
   }, [stageFrame, surface]);
   const onGrow = living?.onGrow;
   const onGlideChange = living?.onGlideChange;
+  const beforeGrow = living?.beforeGrow;
   useEffect(
-    () => surface.setGlideListeners({ onGrow, onGlideChange }),
-    [onGrow, onGlideChange, surface],
+    () => surface.setGlideListeners({ onGrow, onGlideChange, beforeGrow }),
+    [onGrow, onGlideChange, beforeGrow, surface],
   );
   const onControlsReady = living?.onControlsReady;
   useEffect(() => {
@@ -306,6 +318,7 @@ export function GardenView3D({
       lookAtGrowth: () => surface.lookAtGrowth(),
       passToFriend: (onDone) => surface.passToFriend(onDone),
       comeBackFromFriend: () => surface.comeBackFromFriend(),
+      contemplate: (isOn) => surface.contemplate(isOn),
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -318,7 +331,14 @@ export function GardenView3D({
   // any other build (the handle is only kept when the check opened it).
   useEffect(() => publishHandle('garden-controller', surface.controller), [surface]);
 
-  const gesture = useGardenGestures(surface.controller, isReady && !hasFailed, testID, isLiving);
+  const gesture = useGardenGestures(
+    surface.controller,
+    isReady && !hasFailed,
+    testID,
+    isLiving,
+    living?.hold,
+  );
+  const contemplateAction = living?.contemplateAction;
   const model = modelStatus.status === 'ready' ? modelStatus.model : null;
 
   const onContextCreate = useCallback(
@@ -372,12 +392,26 @@ export function GardenView3D({
       if (event.nativeEvent.actionName === 'turnLeft') surface.controller.turnBy(-turn);
       else if (event.nativeEvent.actionName === 'turnRight') surface.controller.turnBy(turn);
       else if (event.nativeEvent.actionName === 'reset') surface.controller.reset();
+      else if (event.nativeEvent.actionName === 'contemplate') contemplateAction?.onActivate();
     },
-    [surface],
+    [surface, contemplateAction],
   );
 
   const shows3D = model !== null && !hasFailed && hasSize && keepsGl;
   const isInteractive = shows3D && isReady;
+  const accessibilityActions = [
+    ...(isInteractive
+      ? [
+          { name: 'turnLeft', label: t('view3d.turnLeft') },
+          { name: 'turnRight', label: t('view3d.turnRight') },
+          { name: 'reset', label: t('view3d.reset') },
+        ]
+      : []),
+    // Contemplating needs no 3D: the still picture can be contemplated too.
+    ...(contemplateAction === undefined
+      ? []
+      : [{ name: 'contemplate', label: contemplateAction.label }]),
+  ];
   const showsHint = hint.isShown && isInteractive && hintPlacement !== 'none';
   const hintPill = (
     <View
@@ -406,15 +440,7 @@ export function GardenView3D({
         accessibilityRole="image"
         accessibilityLabel={gardenSceneLabel(state, t)}
         accessibilityHint={isInteractive ? t('view3d.accessibilityHint') : undefined}
-        accessibilityActions={
-          isInteractive
-            ? [
-                { name: 'turnLeft', label: t('view3d.turnLeft') },
-                { name: 'turnRight', label: t('view3d.turnRight') },
-                { name: 'reset', label: t('view3d.reset') },
-              ]
-            : undefined
-        }
+        accessibilityActions={accessibilityActions.length > 0 ? accessibilityActions : undefined}
         onAccessibilityAction={onAccessibilityAction}
         testID={testID}
       >

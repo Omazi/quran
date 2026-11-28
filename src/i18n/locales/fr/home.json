@@ -34,14 +34,17 @@
     "onePage": "Une page suffit pour que l’eau revienne",
     "resume": "Reprendre page {{page}}",
     "start": "Commencer page {{page}}",
-    "ofGoal": "sur {{goal}}"
+    "ofGoal": "sur {{goal}}",
+    "value": "Aujourd’hui : {{pages}}"
   },
   "actions": {
     "read": "Lire et arroser",
     "waterNow": "Arroser maintenant",
     "readOnePage": "Lire une page",
     "recognize": "Reconnaître",
-    "recognizeLabel": "Reconnaître un passage"
+    "recognizeLabel": "Reconnaître un passage",
+    "giveWater": "Lui donner de l’eau",
+    "continue": "Continuer la lecture"
   },
   "added": {
     "title": "Ajouté au hizb {{hizb}}"
@@ -137,5 +140,24 @@
   "friendsChip": {
     "label": "Proches : {{names}}",
     "hint": "Ouvre le jardin de {{name}}"
+  },
+  "streakUnit": "j",
+  "sky": {
+    "sunsetSoon_one": "Le soleil se couche dans {{count}} min",
+    "sunsetSoon_other": "Le soleil se couche dans {{count}} min",
+    "sunsetNow": "Le soleil vient de se coucher",
+    "sunriseSoon_one": "Le jour se lève dans {{count}} min",
+    "sunriseSoon_other": "Le jour se lève dans {{count}} min",
+    "sunriseNow": "Le jour se lève"
+  },
+  "contemplate": {
+    "action": "Contempler le jardin",
+    "hint": "Touche l’écran pour revenir au jardin.",
+    "leave": "Revenir au jardin",
+    "entered": "Le jardin seul. Touche l’écran pour revenir.",
+    "mine": "Mon jardin",
+    "named": "Le jardin de {{name}}",
+    "namedElided": "Le jardin d’{{name}}",
+    "when": "Hizb {{hizb}}, le {{date}} à {{time}}"
   }
 }

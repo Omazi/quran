@@ -4,7 +4,7 @@ import type { LocalDate } from '@/domain/shared/local-date';
 
 import { useArrival, type Arrival } from './arrival';
 import type { HomeModel } from './home-model';
-import { useNeighbourGardens, useSelfInitial, type NeighbourGardens } from './neighbours';
+import { initialOf, useNeighbourGardens, useSelfName, type NeighbourGardens } from './neighbours';
 import { useHomeModel, type HomeModelDependencies } from './use-home-model';
 
 export interface HomeScreenData {
@@ -12,6 +12,8 @@ export interface HomeScreenData {
   readonly today: LocalDate;
   readonly neighbours: NeighbourGardens;
   readonly avatarInitial: string | null;
+  /** The person's name in the app, for the signature of a contemplated garden; null: none. */
+  readonly selfName: string | null;
   readonly arrival: Arrival | null;
   readonly retry: () => void;
   readonly dismissArrival: () => void;
@@ -32,13 +34,15 @@ function shareMessage(message: string): void {
 export function useHomeScreen(dependencies: HomeModelDependencies = {}): HomeScreenData {
   const { model, today, retry } = useHomeModel(dependencies);
   const neighbours = useNeighbourGardens(today);
-  const avatarInitial = useSelfInitial();
+  const selfName = useSelfName();
+  const avatarInitial = selfName === null ? null : initialOf(selfName);
   const { arrival, dismiss } = useArrival(model.status === 'ready' ? model.garden : null);
   return {
     model,
     today,
     neighbours,
     avatarInitial,
+    selfName,
     arrival,
     retry,
     dismissArrival: dismiss,

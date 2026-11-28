@@ -255,7 +255,7 @@ describe('DottedProgress', () => {
 describe('Pill, Avatar, Card, SectionHeader, GradientBackdrop', () => {
   it('a pill is one element, named by what its number means', async () => {
     await render(
-      <Pill symbol={DROP} symbolColor="flame" label="12" accessibilityLabel="12 jours de suite" />,
+      <Pill symbol={DROP} symbolColor="water" label="12" accessibilityLabel="12 jours de suite" />,
     );
     expect(screen.getByLabelText('12 jours de suite')).toBeOnTheScreen();
   });

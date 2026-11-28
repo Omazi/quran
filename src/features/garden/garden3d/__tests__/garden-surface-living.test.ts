@@ -310,3 +310,80 @@ describe('the home garden lets its GL go while the home is left (D52)', () => {
     expect(view.isLooping).toBe(true);
   });
 });
+
+describe('the drop comes home before the plant grows (v3, approved on 28 November 2026)', () => {
+  it('waits at the plant for the drop, says where the plant is, and grows when it lands', () => {
+    const { view, frames, onGrow } = homeSurface();
+    let land: (() => void) | null = null;
+    let plant: { x: number; y: number } | null = null;
+    view.setGlideListeners({
+      onGrow,
+      beforeGrow: (where, proceed) => {
+        plant = where;
+        land = proceed;
+      },
+    });
+    view.playGrowth(SEGMENTS);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    // Arrived: the drop falls; nothing grows until it lands.
+    expect(plant).toEqual({ x: 393 / 2, y: 852 * GARDEN_3D.glide.focusY });
+    expect(onGrow).not.toHaveBeenCalled();
+    frames.advance(2000);
+    expect(view.isGliding).toBe(true);
+    land!();
+    expect(onGrow).toHaveBeenCalledTimes(1);
+    // Landing twice grows once.
+    land!();
+    expect(onGrow).toHaveBeenCalledTimes(1);
+    const { growMaxMs, holdMs, backMs } = GARDEN_3D.glide;
+    frames.advance(growMaxMs + holdMs + backMs + 200);
+    expect(view.isGliding).toBe(false);
+  });
+
+  it('a touch while the drop falls: the plant takes its size, a late landing does nothing', () => {
+    const { view, frames, onGrow } = homeSurface();
+    let land: (() => void) | null = null;
+    view.setGlideListeners({ onGrow, beforeGrow: (_where, proceed) => (land = proceed) });
+    view.playGrowth(SEGMENTS);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    view.interruptGlide();
+    expect(view.isGliding).toBe(false);
+    land!();
+    expect(onGrow).not.toHaveBeenCalled();
+  });
+});
+
+describe('contemplating the garden (v3, approved on 28 November 2026)', () => {
+  it('turns very slowly while contemplated, and comes back where it was', () => {
+    const { view, frames } = homeSurface();
+    view.contemplate(true);
+    expect(view.isContemplating).toBe(true);
+    frames.advance(GARDEN_3D.contemplate.toMs + 50);
+    const turned = view.controller.orbit.azimuth;
+    frames.advance(10_000);
+    const perSecond = (view.controller.orbit.azimuth - turned) / 10;
+    expect(perSecond).toBeGreaterThan(0);
+    // About one turn in three minutes.
+    expect((2 * Math.PI) / perSecond).toBeGreaterThan(150);
+    expect((2 * Math.PI) / perSecond).toBeLessThan(240);
+    view.contemplate(false);
+    expect(view.isContemplating).toBe(false);
+    frames.advance(GARDEN_3D.contemplate.orbitBackMs + GARDEN_3D.contemplate.backMs + 100);
+    expect(view.controller.orbit.azimuth).toBeCloseTo(DEFAULT_ORBIT.azimuth, 5);
+  });
+
+  it('stops a return glide first', () => {
+    const { view } = homeSurface();
+    view.playGrowth(SEGMENTS);
+    view.contemplate(true);
+    expect(view.isGliding).toBe(false);
+  });
+
+  it('does not turn with Reduce Motion', () => {
+    const { view, frames } = homeSurface();
+    view.setMotionReduced(true);
+    view.contemplate(true);
+    frames.advance(5000);
+    expect(view.controller.orbit.azimuth).toBeCloseTo(DEFAULT_ORBIT.azimuth, 5);
+  });
+});

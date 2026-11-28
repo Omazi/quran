@@ -181,5 +181,33 @@
     "sapling": "a young tree",
     "branches": "its branches are growing",
     "foliage": "its leaves are coming"
+  },
+  "waiting": {
+    "pomegranate": "the pomegranate tree is waiting for you",
+    "date-palm": "the date palm is waiting for you",
+    "olive": "the olive tree is waiting for you",
+    "fig": "the fig tree is waiting for you",
+    "cypress": "the cypress is waiting for you",
+    "orange": "the orange tree is waiting for you",
+    "channels": "the channels are waiting for you",
+    "paving": "the paving is waiting for you",
+    "bed": "the flower bed is waiting for you",
+    "stepping-stones": "the stone path is waiting for you",
+    "flowers": "the flowers are waiting for you",
+    "fountain": "the fountain is waiting for you",
+    "springs": "the springs are waiting for you",
+    "birds": "the birds are waiting for you",
+    "wall": "the wall is waiting for you",
+    "trellis": "the trellis is waiting for you",
+    "gate": "the gate is waiting for you",
+    "lanterns": "the lanterns are waiting for you",
+    "butterflies": "the butterflies are waiting for you",
+    "pavilion": "the pavilion is waiting for you",
+    "carpets": "the carpets are waiting for you",
+    "cushions": "the cushions are waiting for you",
+    "lectern": "the lectern is waiting for you",
+    "roses": "the roses are waiting for you",
+    "waterfall": "the waterfall is waiting for you",
+    "full-bloom": "the garden is waiting for you"
   }
 }

@@ -45,10 +45,10 @@ describe('the "Jardin" tab', () => {
     await renderRoute(createTestAppStore());
     expect(screen.getByRole('header', { name: 'Ton jardin' })).toBeOnTheScreen();
     expect(screen.getByRole('image', { name: /^Terre nue, aucun hizb terminé/ })).toBeOnTheScreen();
-    expect(screen.getByTestId('home-today-pages')).toHaveProp(
-      'accessibilityLabel',
-      'Arrosage du jour, 0 page sur 5',
-    );
+    // The day's water is the main button's value (v3).
+    expect(screen.getByTestId('home-read')).toHaveProp('accessibilityValue', {
+      text: 'Aujourd’hui\u00a0: 0 page sur 5',
+    });
     // Nothing read yet: the first page is to start, not to resume.
     expect(screen.getByTestId('home-read')).toHaveProp(
       'accessibilityHint',
@@ -78,10 +78,9 @@ describe('the "Jardin" tab', () => {
     expect(router.push).toHaveBeenCalledWith(`/reader/${resumePage}`);
     // Nothing was added to the journal: the pages of the day are what they were.
     expect(store.getState().journal).toBe(journal);
-    expect(screen.getByTestId('home-today-pages')).toHaveProp(
-      'accessibilityLabel',
-      'Arrosage du jour, 3 pages sur 5',
-    );
+    expect(screen.getByTestId('home-read')).toHaveProp('accessibilityValue', {
+      text: 'Aujourd’hui\u00a0: 3 pages sur 5',
+    });
   });
 
   it('tells VoiceOver the page its button opens, once the reader was opened elsewhere', async () => {

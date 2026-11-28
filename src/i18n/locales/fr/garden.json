@@ -181,5 +181,33 @@
     "sapling": "un jeune arbre",
     "branches": "ses branches poussent",
     "foliage": "ses feuilles arrivent"
+  },
+  "waiting": {
+    "pomegranate": "le grenadier t’attend",
+    "date-palm": "le palmier-dattier t’attend",
+    "olive": "l’olivier t’attend",
+    "fig": "le figuier t’attend",
+    "cypress": "le cyprès t’attend",
+    "orange": "l’oranger t’attend",
+    "channels": "les canaux t’attendent",
+    "paving": "le dallage t’attend",
+    "bed": "le parterre t’attend",
+    "stepping-stones": "le chemin de pierres t’attend",
+    "flowers": "les fleurs t’attendent",
+    "fountain": "la fontaine t’attend",
+    "springs": "les sources t’attendent",
+    "birds": "les oiseaux t’attendent",
+    "wall": "le mur t’attend",
+    "trellis": "la treille t’attend",
+    "gate": "la porte t’attend",
+    "lanterns": "les lanternes t’attendent",
+    "butterflies": "les papillons t’attendent",
+    "pavilion": "le pavillon t’attend",
+    "carpets": "les tapis t’attendent",
+    "cushions": "les coussins t’attendent",
+    "lectern": "le pupitre t’attend",
+    "roses": "les roses t’attendent",
+    "waterfall": "la cascade t’attend",
+    "full-bloom": "le jardin t’attend"
   }
 }
