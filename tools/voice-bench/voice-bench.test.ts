@@ -1072,15 +1072,109 @@ describeBench('voice benchmark', () => {
     expect(records.length).toBeGreaterThan(0);
   });
 
-  (phase.includes('held-score') ? it : it.skip)('scores the held readings', () => {
-    const records = readJsonl<HeldRecord>(
-      env.VOICE_BENCH_HELD_SECOND === '1' ? held2File : heldFile,
+  /**
+   * A listening that goes on (VOICE_BENCH_PLAN with longer clips, e.g. `clean:6,10,15,20`): each
+   * clip of `VOICE_BENCH_SESSION_FROM` seconds (6,10) is followed by the longer clips of the same
+   * recording, start and condition, as if the person kept reciting; the answer is the first one
+   * given (words, then the audio check; the second chance only at the last length), up to 10, 15
+   * or 20 s. Needs `offline-score`, `held` and `held2` of the longer clips.
+   */
+  (phase.includes('session-score') ? it : it.skip)('scores listenings that go on', () => {
+    const appAnswers = new Map(
+      readJsonl<{ clip: string; answer: string }>(
+        `${work}/clips-offline-${configName}${tag}.jsonl`,
+      ).map((r) => [r.clip, r.answer]),
     );
+    const firstHeld = new Map(readJsonl<HeldRecord>(heldFile).map((r) => [r.clip, r]));
+    const secondHeld = new Map(readJsonl<HeldRecord>(held2File).map((r) => [r.clip, r]));
+    const byClip = new Map(clips.map((clip) => [clip.id, clip]));
+    type Outcome = 'right' | 'wrong' | 'listed' | 'listed-wrong' | 'none';
+    const outcomeAt = (clip: Clip, last: boolean): Outcome => {
+      const app = appAnswers.get(clip.id) ?? 'none';
+      if (app === 'right' || app === 'wrong') return app;
+      const record = (last ? secondHeld : firstHeld).get(clip.id) ?? firstHeld.get(clip.id);
+      if (record === undefined) return 'none';
+      const decision = decide(record.candidates, record.readings, record.free);
+      if (decision.status === 'found')
+        return isRight(decision.candidate.passage, clip.truth) ? 'right' : 'wrong';
+      const words = searchHeardWords(index, whisperWords(record.free));
+      const listed =
+        decision.status === 'tied' ? decision.result : words.status === 'ambiguous' ? words : null;
+      if (listed === null) return 'none';
+      return listed.candidates.some((c) => isRight(c, clip.truth)) ? 'listed' : 'listed-wrong';
+    };
+    const from = (env.VOICE_BENCH_SESSION_FROM ?? '6,10').split(',').map(Number);
+    const upTo = [10, 15, 20];
+    const lines = [
+      'group | clips | up to | right | wrong | right or listed | listed wrong | missing',
+    ];
+    const groups = new Map<string, Map<number, Outcome[]>>();
+    let missing = 0;
+    for (const clip of clips) {
+      if (!from.includes(clip.wanted)) continue;
+      const same = clips
+        .filter(
+          (c) =>
+            c.stream.id === clip.stream.id &&
+            c.condition === clip.condition &&
+            c.start === clip.start &&
+            c.wanted >= clip.wanted,
+        )
+        .sort((a, b) => a.wanted - b.wanted);
+      for (const limit of upTo) {
+        if (limit < clip.wanted) continue;
+        const session = same.filter((c) => c.wanted <= limit);
+        let outcome: Outcome = 'none';
+        for (const [i, c] of session.entries()) {
+          if (!appAnswers.has(c.id)) missing += 1;
+          const last = i === session.length - 1;
+          const o = outcomeAt(byClip.get(c.id)!, last);
+          if (o === 'right' || o === 'wrong') {
+            outcome = o;
+            break;
+          }
+          if (last) outcome = o;
+        }
+        for (const key of [
+          `${clip.condition} ${clip.wanted}s`,
+          `${clip.stream.professional ? 'pro' : 'ordinary'} all`,
+          'all',
+        ]) {
+          const byLimit = groups.get(key) ?? new Map<number, Outcome[]>();
+          byLimit.set(limit, [...(byLimit.get(limit) ?? []), outcome]);
+          groups.set(key, byLimit);
+        }
+      }
+    }
+    for (const [key, byLimit] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+      for (const [limit, outcomes] of [...byLimit].sort(([a], [b]) => a - b)) {
+        const n = outcomes.length;
+        const count = (o: Outcome) => outcomes.filter((x) => x === o).length;
+        lines.push(
+          `${key} | ${n} | ${limit} s | ${percent(count('right'), n)} | ${count('wrong')} | ` +
+            `${percent(count('right') + count('listed'), n)} | ${count('listed-wrong')} | ${missing}`,
+        );
+      }
+    }
+    fs.writeFileSync(`${work}/score-session-${configName}${tag}${heldTag}.txt`, lines.join('\n'));
+    expect(groups.size).toBeGreaterThan(0);
+  });
+
+  (phase.includes('held-score') ? it : it.skip)('scores the held readings', () => {
     /** What the app's search said of the free reading alone (offline-score's per-clip dump). */
     const appAnswers = new Map(
       readJsonl<{ clip: string; answer: string }>(
         `${work}/clips-offline-${configName}${tag}.jsonl`,
       ).map((r) => [r.clip, r.answer]),
+    );
+    const read = readJsonl<HeldRecord>(env.VOICE_BENCH_HELD_SECOND === '1' ? held2File : heldFile);
+    // Held readings may have been made only for the clips the words left unanswered
+    // (VOICE_BENCH_CLIPS): every clip with a free reading is counted, the others with no check.
+    const heldOf = new Map(read.map((r) => [r.clip, r]));
+    const freeOf = new Map(readJsonl<OfflineReading>(offlineFile).map((r) => [r.clip, r.text]));
+    const records: HeldRecord[] = [...freeOf].map(
+      ([clip, free]) =>
+        heldOf.get(clip) ?? { clip, free, candidates: [], readings: [], ms: 0, audioMs: 0 },
     );
     const groups = new Map<
       string,
