@@ -48,7 +48,7 @@ export interface StageSky {
 
 /** What a page holds besides its words: the story, a feature's demonstration, or a setting. */
 export type OnboardingPageKind =
-  'story' | 'voice' | 'recognition' | 'friends' | 'goal' | 'reminders';
+  'story' | 'voice' | 'recognition' | 'friends' | 'goal' | 'reminders' | 'setup';
 
 export interface OnboardingPage {
   /** Unique name of the page, also the key of its words. */
@@ -67,6 +67,11 @@ export interface OnboardingPage {
   readonly voice: number;
   /** How far the camera has walked around the garden, in degrees (`TURN`). */
   readonly turn: number;
+  /**
+   * Where the page stands in the story of the stage (`STORY_PAGES`), in its pages: the stage is
+   * drawn at that place while the page rests (story-track.ts).
+   */
+  readonly storyAt: number;
 }
 
 const WARM: StageSky = { grey: 0, dusk: 0, plain: 0 };
@@ -76,7 +81,9 @@ const PLAIN: StageSky = { grey: 0, dusk: 0, plain: 1 };
 function page(
   id: string,
   kind: OnboardingPageKind,
-  look: Omit<OnboardingPage, 'id' | 'kind' | 'title' | 'text' | 'isDry'> & { isDry?: boolean },
+  look: Omit<OnboardingPage, 'id' | 'kind' | 'title' | 'text' | 'isDry' | 'storyAt'> & {
+    isDry?: boolean;
+  },
 ): OnboardingPage {
   return {
     id,
@@ -84,6 +91,7 @@ function page(
     title: `pages.${id}.title`,
     text: `pages.${id}.text`,
     isDry: look.isDry ?? false,
+    storyAt: 0,
     ...look,
   };
 }
@@ -116,8 +124,12 @@ function dry(
   });
 }
 
-/** The sixteen pages, in order. */
-export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
+/**
+ * The sixteen pages of the story, in order (the validated "voix" flow). Since the award review
+ * (v3, approved by the owner on 28 November 2026) they are no longer the pages one turns: they are
+ * the stage's story, which the ten pages of `ONBOARDING_PAGES` walk through.
+ */
+const SIXTEEN: readonly OnboardingPage[] = [
   grow('bareEarth', 'g0', 0, -5),
   grow('hizb8', 'g8', 8, -3),
   grow('hizb20', 'g20', 20, -1),
@@ -156,11 +168,66 @@ export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
   }),
 ];
 
+/** The story of the stage: the sixteen pages, each at its own place (`storyAt`). */
+export const STORY_PAGES: readonly OnboardingPage[] = SIXTEEN.map((story, index) => ({
+  ...story,
+  storyAt: index,
+}));
+
+/** A page of the story turned into a page of the flow, with its own words when it merges two. */
+function stop(
+  storyId: string,
+  words: { id?: string; title?: string; text?: string; kind?: OnboardingPageKind } = {},
+): OnboardingPage {
+  const story = STORY_PAGES.find((candidate) => candidate.id === storyId);
+  if (story === undefined) throw new RangeError(`The story has no page ${storyId}.`);
+  return {
+    ...story,
+    id: words.id ?? story.id,
+    kind: words.kind ?? story.kind,
+    title: words.title ?? story.title,
+    text: words.text ?? story.text,
+  };
+}
+
+/**
+ * The ten pages one turns (award review v3, approved by the owner on 28 November 2026;
+ * presentation-16-vs-10.md): the same story in the same order with the validated words. The pages
+ * that said again what their neighbour said are no longer stops: while the finger turns the page,
+ * the stage walks through them (hizb 30 and 40 on the way to 60; 3 and 10 days without reading on
+ * the way to 6 and 14), and the caption counts with the finger. The goal and the reminder end on
+ * one page, with « Créer mon jardin »; the two other reminders keep their defaults (on) and are in
+ * Réglages (onboarding.md › Additional requests: "Postpone nonessential setup flows"). Still no
+ * "Passer" (owner).
+ */
+export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
+  stop('bareEarth'),
+  // "Lis, et l'eau coule." over hizb 8, resting at hizb 20; its words join pages 2 and 3.
+  stop('hizb20', { id: 'growing', title: 'pages.hizb8.title', text: 'pages.growing.text' }),
+  // The walls (30) and the gates (40) rise on the way to the complete garden.
+  stop('hizb60'),
+  // Three days without reading on the way to six; its words join pages 7 and 8.
+  stop('wilting', { id: 'drying', title: 'pages.thirsty.title', text: 'pages.drying.text' }),
+  // The trees lose their leaves (10 days) on the way to the dead earth (14).
+  stop('dead'),
+  stop('revival'),
+  stop('voice'),
+  stop('recognition'),
+  stop('friends'),
+  // The goal and the reminder, and the button, on one page.
+  stop('goal', {
+    id: 'setup',
+    kind: 'setup',
+    title: 'pages.setup.title',
+    text: 'pages.setup.text',
+  }),
+];
+
 /** The same list, under the name the settings' language test reads. */
 export const ONBOARDING_PAGES_FULL = ONBOARDING_PAGES;
 
 /** The index of the page of a kind, for the pieces of the stage that belong to one page. */
-export function pageIndexOf(kind: OnboardingPageKind, pages = ONBOARDING_PAGES): number {
+export function pageIndexOf(kind: OnboardingPageKind, pages = STORY_PAGES): number {
   const index = pages.findIndex((candidate) => candidate.kind === kind);
   if (index < 0) throw new RangeError(`The first launch has no page of kind ${kind}.`);
   return index;

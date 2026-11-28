@@ -182,6 +182,7 @@ export function sceneLabelKey(page: OnboardingPage): {
       return { key: 'scenes.friends' };
     case 'goal':
     case 'reminders':
+    case 'setup':
       return { key: 'scenes.preview' };
     case 'story':
       break;

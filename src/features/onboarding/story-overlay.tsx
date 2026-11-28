@@ -13,16 +13,19 @@ import Animated, {
 
 import { AppText, useColorValues, voiceStoryLayout as L } from '@/ui';
 
-import type { OnboardingPage } from './pages';
+import { STORY_PAGES, type OnboardingPage } from './pages';
 import { indicatorTop, type StageLayout } from './stage-layout';
 import { STORY_MOTION } from './config';
 import { indicatorDotWidth } from './paging';
 import { isNameOnNight, nightLook, storyMarks } from './story-math';
+import { storyPositionAt } from './story-track';
 
 export interface StoryOverlayProps {
   readonly pages: readonly OnboardingPage[];
   readonly pageIndex: number;
   readonly position: SharedValue<number>;
+  /** Where each page stands in the story of the stage: the name follows the stage's night. */
+  readonly stops: readonly number[];
   readonly layout: StageLayout;
   readonly isReplay: boolean;
   readonly showPage: (page: number) => void;
@@ -40,25 +43,27 @@ export function StoryOverlay({
   pages,
   pageIndex,
   position,
+  stops,
   layout,
   isReplay,
   showPage,
 }: StoryOverlayProps) {
   const { t } = useTranslation(['onboarding', 'common']);
-  const marks = useMemo(() => storyMarks(pages), [pages]);
+  // The night belongs to the stage's story: read on its place there, not on the page's.
+  const marks = useMemo(() => storyMarks(STORY_PAGES), []);
   // The name and the dots change colour at a moment, in 400 ms (motion spec §4), not with every
   // frame of the finger: the name when the night reaches the top, the dots past half the night.
   const nameNight = useSharedValue(0);
   const dotsNight = useSharedValue(0);
   const timing = { duration: STORY_MOTION.nameColorMs, easing: Easing.inOut(Easing.ease) };
   useAnimatedReaction(
-    () => isNameOnNight(position.get()),
+    () => isNameOnNight(storyPositionAt(position.get(), stops)),
     (isNight, was) => {
       if (isNight !== was) nameNight.set(withTiming(isNight ? 1 : 0, timing));
     },
   );
   useAnimatedReaction(
-    () => nightLook(position.get(), marks).night > 0.5,
+    () => nightLook(storyPositionAt(position.get(), stops), marks).night > 0.5,
     (isNight, was) => {
       if (isNight !== was) dotsNight.set(withTiming(isNight ? 1 : 0, timing));
     },

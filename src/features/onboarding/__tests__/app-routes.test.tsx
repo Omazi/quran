@@ -66,7 +66,9 @@ jest.mock('expo-splash-screen', () => ({
 }));
 
 const WINDOW = { x: 0, y: 0, width: 390, height: 700 };
-const LAST_PAGE = 15;
+const LAST_PAGE = 9;
+/** The one line of the Proches tab that opens « Ajouter un proche » (v3). */
+const INVITE = 'Inviter un proche, Par QR code, ou avec ton code';
 
 /** The first launch loads every route of the app: it needs more than Jest's five seconds. */
 jest.setTimeout(30_000);
@@ -239,7 +241,7 @@ describe('first launch', () => {
     expect(app.getPathname()).toBe('/onboarding');
     expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
     // Sideways: the next page waits one width to the right, the hint says to swipe it in.
-    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    const next = screen.getByTestId('onboarding-copy-growing', { includeHiddenElements: true });
     expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
     expect(screen.getByText('Glisse pour tourner la page')).toBeOnTheScreen();
     expect(screen.queryByText('Glisse vers le haut')).toBeNull();
@@ -260,33 +262,30 @@ describe('first launch', () => {
     await openApp();
     await layOutIntroduction();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 1 sur 16',
+      text: 'Page 1 sur 10',
     });
     // Only the page shown is described to screen readers: its scene, then its words.
     const labels: string[] = [];
-    for (let page = 0; page <= 13; page += 1) {
+    for (let page = 0; page <= 8; page += 1) {
       const scenes = screen.getAllByRole('image');
       expect(scenes).toHaveLength(1);
       labels.push(String(scenes[0]?.props.accessibilityLabel));
       await swipeToPage(1);
     }
-    expect(labels.slice(0, 11)).toEqual([
+    // Ten pages (v3): the pages rest on the maquette's stops; the states between them are crossed
+    // while the finger turns the page.
+    expect(labels.slice(0, 6)).toEqual([
       'Jardin : terre nue',
-      'Jardin au hizb 8',
       'Jardin au hizb 20',
-      'Jardin au hizb 30',
-      'Jardin au hizb 40',
       'Jardin au hizb 60',
-      'Jardin après 3 jours sans lecture',
       'Jardin après 6 jours sans lecture',
-      'Jardin après 10 jours sans lecture',
       'Jardin après 14 jours sans lecture',
       'Jardin qui revit après une page',
     ]);
     // The voice page comes before the recognition, then friends (the owner's chosen order).
-    expect(labels[11]).toMatch(/^Lecture à voix haute/);
-    expect(labels[12]).toMatch(/^Passage reconnu/);
-    expect(labels[13]).toMatch(/^Jardins de tes proches/);
+    expect(labels[6]).toMatch(/^Lecture à voix haute/);
+    expect(labels[7]).toMatch(/^Passage reconnu/);
+    expect(labels[8]).toMatch(/^Jardins de tes proches/);
   });
 
   it('gives no way out of the introduction but its last page: no header, no back swipe', async () => {
@@ -304,7 +303,7 @@ describe('first launch', () => {
     const app = await openApp();
     await layOutIntroduction();
     await swipeToPage(LAST_PAGE);
-    expect(await screen.findByRole('header', { name: 'Tes rappels.' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Ton objectif du jour.' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
@@ -447,7 +446,7 @@ describe('returning person', () => {
     expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Proches' })).toBeOnTheScreen();
     expect(screen.queryByTestId('friends-sign-in')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Mon QR code' }));
+    await fireEvent.press(screen.getByRole('button', { name: INVITE }));
     await waitFor(() => expect(app.getPathname()).toBe('/friends/add'));
     expect(await screen.findByLabelText('Code d’invitation')).toBeOnTheScreen();
     // "Ajouter un proche" is a sheet of the tab (maquettes 2026-11-26, 5b; `presentation:
@@ -468,7 +467,7 @@ describe('returning person', () => {
     setCamera('undetermined', 'granted');
     const app = await openApp('/friends');
     // From the sheet: it closes, then the scanner opens as a page of the tab.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Mon QR code' }));
+    await fireEvent.press(await screen.findByRole('button', { name: INVITE }));
     await waitFor(() => expect(app.getPathname()).toBe('/friends/add'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Scanner un QR code' }));
     await waitFor(() => expect(app.getPathname()).toBe('/friends/scan'));
@@ -677,7 +676,7 @@ describe('isolation between tests', () => {
 
   it('ends on a page pushed inside a tab', async () => {
     const app = await openApp('/friends');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Mon QR code' }));
+    await fireEvent.press(await screen.findByRole('button', { name: INVITE }));
     await waitFor(() => expect(app.getPathname()).toBe('/friends/add'));
   });
 

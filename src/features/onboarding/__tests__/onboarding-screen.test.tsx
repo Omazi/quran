@@ -82,7 +82,7 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.queryByText('Glisse vers le haut')).toBeNull();
     expect(screen.getByRole('image', { name: 'Jardin : terre nue' })).toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 1 sur 16',
+      text: 'Page 1 sur 10',
     });
     // No skip and no next button (owner's decision).
     expect(screen.queryByRole('button')).toBeNull();
@@ -92,13 +92,14 @@ describe('the first launch, "voix" direction', () => {
     await open();
     await stepTo(1);
     expect(screen.getByRole('header', { name: 'Lis, et l’eau coule.' })).toBeOnTheScreen();
-    expect(screen.getByRole('image', { name: 'Jardin au hizb 8' })).toBeOnTheScreen();
+    // Ten pages (v3): the second one rests on hizb 20, hizb 8 is crossed on the way.
+    expect(screen.getByRole('image', { name: 'Jardin au hizb 20' })).toBeOnTheScreen();
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   // Audit of 27 November 2026, I3: the StatusBar component had no effect on iOS.
   it('asks for light status bar text over the dusk of the voice pages', async () => {
-    await open({ page: 11 });
+    await open({ page: 6 });
     expect(currentStatusBarStyle('onboarding')).toBe('light');
   });
 
@@ -108,7 +109,7 @@ describe('the first launch, "voix" direction', () => {
   });
 
   it('describes each feature page in words for screen readers', async () => {
-    await open({ page: 11 });
+    await open({ page: 6 });
     expect(
       screen.getByRole('header', { name: 'Lis à voix haute, l’appli te suit.' }),
     ).toBeOnTheScreen();
@@ -124,7 +125,7 @@ describe('the first launch, "voix" direction', () => {
   });
 
   it('shows what the goal means, live, from the goal-plan domain', async () => {
-    await open({ page: 14 });
+    await open({ page: LAST });
     const threeMonths = computeGoalPlan({ kind: '3-months' }, TODAY);
     expect(screen.getByRole('button', { name: '3 mois', selected: true })).toBeOnTheScreen();
     // The figure and its unit are two texts a gap apart. A space typed after the figure sat on
@@ -146,12 +147,13 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.getByText('Quand tu veux')).toBeOnTheScreen();
   });
 
-  it('saves the goal, the moment and the reminders on "Créer mon jardin", then asks to notify', async () => {
-    const { store, onFinished, notifications } = await open({ page: 14 });
+  it('saves the goal and the moment on "Créer mon jardin", the other reminders on, then asks to notify', async () => {
+    const { store, onFinished, notifications } = await open({ page: LAST });
+    // One page holds the goal, its reminder and the button (v3); the switches are in Réglages.
     await fireEvent.press(screen.getByRole('button', { name: '1 an' }));
-    await stepTo(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Après Fajr' }));
-    await fireEvent(screen.getByTestId('onboarding-friday'), 'valueChange', false);
+    expect(screen.queryByTestId('onboarding-friday')).toBeNull();
+    expect(screen.queryByTestId('onboarding-thirsty')).toBeNull();
     expect(store.getState().settings.onboardingCompleted).toBe(false);
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
@@ -162,7 +164,7 @@ describe('the first launch, "voix" direction', () => {
     expect(settings.reminders).toMatchObject({
       dailyEnabled: true,
       dailyTime: { hour: 6, minute: 30 },
-      fridayKahfEnabled: false,
+      fridayKahfEnabled: true,
       thirstyGardenEnabled: true,
     });
     expect(settings.onboardingCompleted).toBe(true);
@@ -192,7 +194,7 @@ describe('the first launch, "voix" direction', () => {
 
   it('slides the next page in from the right, by the whole width (MOTION-SPEC.md §4)', async () => {
     await open({ page: 0 });
-    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    const next = screen.getByTestId('onboarding-copy-growing', { includeHiddenElements: true });
     expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
     const shown = screen.getByTestId('onboarding-copy-bareEarth');
     expect(shown.parent).toHaveStyle({ transform: [{ translateX: 0 }] });
@@ -201,7 +203,7 @@ describe('the first launch, "voix" direction', () => {
   it('mirrors the pages in right to left: the next page waits on the left', async () => {
     setDeviceConditions({ rightToLeft: true });
     await open({ page: 0 });
-    const next = screen.getByTestId('onboarding-copy-hizb8', { includeHiddenElements: true });
+    const next = screen.getByTestId('onboarding-copy-growing', { includeHiddenElements: true });
     expect(next.parent).toHaveStyle({ transform: [{ translateX: -WINDOW.width }] });
   });
 
@@ -245,7 +247,8 @@ describe('the first launch, "voix" direction', () => {
   // the CI screen check of 6f46ea0 showed the stage's views (garden, name, caption, verse, dots)
   // losing the side the garden turns away from on every turned page, whole on the straight ones.
   // Any view turned in 3D must be alone in a flat native view; none may sit among the others.
-  it.each([0, 3, 6])('turns nothing in 3D among other views (page %i)', async (page) => {
+  // Pages 1, 3 and 4 of ten rest on the story's -5°, +5° and +3° (v3).
+  it.each([0, 2, 3])('turns nothing in 3D among other views (page %i)', async (page) => {
     await open({ page });
     const turned = hostNodes(screen.getByTestId('onboarding')).filter(isTurnedIn3D);
     expect(turned.map((node) => node.props.testID)).toContain('onboarding-garden');

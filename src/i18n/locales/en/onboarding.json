@@ -84,6 +84,16 @@
     "reminders": {
       "title": "Your reminders.",
       "text": "So your garden never runs out of water."
+    },
+    "growing": {
+      "text": "Every new page you read waters your garden. A tree, flowers, a fountain: every hizb you finish adds something."
+    },
+    "drying": {
+      "text": "The water stops flowing. The grass yellows, the trees take on their autumn colours."
+    },
+    "setup": {
+      "title": "Your daily goal.",
+      "text": "It’s up to you. You can change everything whenever you like."
     }
   },
   "hint": "Swipe to turn the page",
@@ -164,5 +174,8 @@
     "bodyOwnPace": "One page {{moment}} is enough to water it.",
     "fridayKahf": "On Fridays, Surah Al-Kahf",
     "thirsty": "When my garden is thirsty"
+  },
+  "setup": {
+    "remindLabel": "Remind me"
   }
 }

@@ -59,23 +59,8 @@ function usePanelStyle({ position, index }: Pick<PageProps, 'position' | 'index'
  */
 export function GoalPage(props: PageProps) {
   const { page, layout, model, actions, reducedMotion, sceneLabel } = props;
-  const { t, i18n } = useTranslation('onboarding');
+  const { t } = useTranslation('onboarding');
   const style = usePanelStyle(props);
-  const colors = useColors();
-  const { plan } = model;
-  // Which way the figures roll: up when the pages grow (adjusting state as the plan changes).
-  const [rolled, setRolled] = useState<{ pages: number; direction: 1 | -1 }>({
-    pages: plan.pagesPerDay,
-    direction: 1,
-  });
-  if (rolled.pages !== plan.pagesPerDay) {
-    setRolled({ pages: plan.pagesPerDay, direction: plan.pagesPerDay >= rolled.pages ? 1 : -1 });
-  }
-  const { direction } = rolled;
-  const isOwnPace = plan.kind === 'own-pace';
-  const end = isOwnPace
-    ? t('goal.whenever')
-    : formatKhatmaDate(plan.endDate, model.today, i18n.language);
   return (
     <>
       <SceneDescription layout={layout} label={sceneLabel} />
@@ -103,41 +88,146 @@ export function GoalPage(props: PageProps) {
             ))}
           </ChoiceGrid>
         </View>
-        <View
-          style={styles.block}
-          accessible
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={`${t('goal.perDay')} ${plan.pagesPerDay} ${t('goal.pagesUnit', { count: plan.pagesPerDay })}, ${t('goal.end')} ${end}`}
-        >
-          <SettingsCard isRow>
-            <View style={styles.result}>
-              <AppText variant="footnote" color="muted">
-                {t('goal.perDay')}
-              </AppText>
-              <RollingText
-                text={String(plan.pagesPerDay)}
-                direction={direction}
-                reducedMotion={reducedMotion}
-              >
-                <AppText variant="title3" color="heading">
-                  {plan.pagesPerDay}
-                </AppText>
-                <AppText variant="subheadEmphasized" color="muted">
-                  {t('goal.pagesUnit', { count: plan.pagesPerDay })}
-                </AppText>
-              </RollingText>
-            </View>
-            <View style={[styles.result, styles.resultEnd, { borderStartColor: colors.separator }]}>
-              <AppText variant="footnote" color="muted">
-                {t('goal.end')}
-              </AppText>
-              <RollingText text={end} direction={direction} reducedMotion={reducedMotion}>
-                <AppText variant="title3" color="heading" numberOfLines={1}>
-                  {end}
-                </AppText>
-              </RollingText>
-            </View>
-          </SettingsCard>
+        <View style={styles.block}>
+          <PlanResult model={model} reducedMotion={reducedMotion} />
+        </View>
+      </Animated.View>
+    </>
+  );
+}
+
+/** What the goal means from today, in two figures that roll as the choice changes (`.res`). */
+function PlanResult({ model, reducedMotion }: Pick<PageProps, 'model' | 'reducedMotion'>) {
+  const { t, i18n } = useTranslation('onboarding');
+  const colors = useColors();
+  const { plan } = model;
+  // Which way the figures roll: up when the pages grow (adjusting state as the plan changes).
+  const [rolled, setRolled] = useState<{ pages: number; direction: 1 | -1 }>({
+    pages: plan.pagesPerDay,
+    direction: 1,
+  });
+  if (rolled.pages !== plan.pagesPerDay) {
+    setRolled({ pages: plan.pagesPerDay, direction: plan.pagesPerDay >= rolled.pages ? 1 : -1 });
+  }
+  const { direction } = rolled;
+  const isOwnPace = plan.kind === 'own-pace';
+  const end = isOwnPace
+    ? t('goal.whenever')
+    : formatKhatmaDate(plan.endDate, model.today, i18n.language);
+  return (
+    <View
+      accessible
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={`${t('goal.perDay')} ${plan.pagesPerDay} ${t('goal.pagesUnit', { count: plan.pagesPerDay })}, ${t('goal.end')} ${end}`}
+      testID="onboarding-plan"
+    >
+      <SettingsCard isRow>
+        <View style={styles.result}>
+          <AppText variant="footnote" color="muted">
+            {t('goal.perDay')}
+          </AppText>
+          <RollingText
+            text={String(plan.pagesPerDay)}
+            direction={direction}
+            reducedMotion={reducedMotion}
+          >
+            <AppText variant="title3" color="heading">
+              {plan.pagesPerDay}
+            </AppText>
+            <AppText variant="subheadEmphasized" color="muted">
+              {t('goal.pagesUnit', { count: plan.pagesPerDay })}
+            </AppText>
+          </RollingText>
+        </View>
+        <View style={[styles.result, styles.resultEnd, { borderStartColor: colors.separator }]}>
+          <AppText variant="footnote" color="muted">
+            {t('goal.end')}
+          </AppText>
+          <RollingText text={end} direction={direction} reducedMotion={reducedMotion}>
+            <AppText variant="title3" color="heading" numberOfLines={1}>
+              {end}
+            </AppText>
+          </RollingText>
+        </View>
+      </SettingsCard>
+    </View>
+  );
+}
+
+/**
+ * The last page of the ten (award review v3, approved by the owner on 28 November 2026;
+ * maquette `.o-setup`): « Finir le Coran en » and its four choices, the two figures they give,
+ * « Me le rappeler » and its four moments, then « Créer mon jardin ». The decision and the button
+ * on one page: one chooses, sees what it gives, and creates the garden. The Friday and thirsty
+ * garden reminders keep their defaults (on) and are set in Réglages (onboarding.md › Additional
+ * requests: "Postpone nonessential setup flows... Provide reasonable default settings"). Each
+ * group of choices is a radio group for VoiceOver; the choices stay two by two so that no word is
+ * cut at any text size (typography.md › Supporting Dynamic Type).
+ */
+export function SetupPage(props: PageProps) {
+  const { page, layout, model, actions, reducedMotion, sceneLabel } = props;
+  const { t } = useTranslation('onboarding');
+  const style = usePanelStyle(props);
+  return (
+    <>
+      <SceneDescription layout={layout} label={sceneLabel} />
+      <Animated.View
+        style={[styles.panel, { top: layout.goalTop }, style]}
+        onLayout={(event) => props.onPanelHeight?.('goal', event.nativeEvent.layout.height)}
+        testID="onboarding-setup"
+      >
+        <AppText variant="title1" color="heading" accessibilityRole="header">
+          {t(page.title)}
+        </AppText>
+        <AppText variant="body" color="muted" style={styles.lead}>
+          {t(page.text)}
+        </AppText>
+        <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+          {t('goal.label')}
+        </AppText>
+        <View style={styles.captioned}>
+          <ChoiceGrid label={t('goal.label')}>
+            {GOAL_KINDS.map((goal) => (
+              <ChoiceButton
+                key={goal}
+                label={t(`goal.options.${goal}`)}
+                isSelected={model.goal === goal}
+                onPress={() => actions.chooseGoal(goal)}
+                isSmall
+                testID={`onboarding-goal-${goal}`}
+              />
+            ))}
+          </ChoiceGrid>
+        </View>
+        <View style={styles.block}>
+          <PlanResult model={model} reducedMotion={reducedMotion} />
+        </View>
+        <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+          {t('setup.remindLabel')}
+        </AppText>
+        <View style={styles.captioned}>
+          <ChoiceGrid label={t('setup.remindLabel')}>
+            {READING_MOMENTS.map((item) => (
+              <ChoiceButton
+                key={item}
+                label={t(`reminders.moments.${item}`)}
+                symbol={MOMENT_SYMBOLS[item]}
+                isSelected={model.moment === item}
+                onPress={() => actions.chooseMoment(item)}
+                isSmall
+                testID={`onboarding-moment-${item}`}
+              />
+            ))}
+          </ChoiceGrid>
+        </View>
+        <View style={styles.finish}>
+          <ActionButton
+            label={t(model.isReplay ? 'finish.done' : 'finish.start')}
+            accessibilityHint={model.isReplay ? undefined : t('permissionHint')}
+            onPress={actions.finish}
+            disabled={model.isFinishing}
+            testID="onboarding-finish"
+          />
         </View>
       </Animated.View>
     </>
@@ -289,4 +379,6 @@ const styles = StyleSheet.create({
   notificationTop: { flexDirection: 'row', alignItems: 'baseline', gap: L.choiceIconGap },
   flex: { flex: 1 },
   finish: { marginTop: L.finishGap },
+  caption: { marginTop: L.panelGap },
+  captioned: { marginTop: L.leadGap },
 });

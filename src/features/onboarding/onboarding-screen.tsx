@@ -19,9 +19,10 @@ import {
 } from '@/ui';
 
 import { STORY_MOTION } from './config';
-import { GoalPage, RemindersPage } from './pages/settings-pages';
+import { GoalPage, RemindersPage, SetupPage } from './pages/settings-pages';
 import { PageCopy, sceneLabelKey } from './pages/page-copy';
 import type { PageProps } from './pages/page-props';
+import { STORY_PAGES } from './pages';
 import { pageSlide, pinnedPosition } from './paging';
 import { previewStageOf } from './preview-stage';
 import { buildRecitation, pageLines, type Recitation } from './recitation';
@@ -44,6 +45,7 @@ import {
 } from './stage-layout';
 import { StoryOverlay } from './story-overlay';
 import { storyMarks } from './story-math';
+import { storyPositionAt, storyStops } from './story-track';
 import { useRunStageEngine, useStageEngine, type StageEngine } from './use-stage-engine';
 import type { OnboardingActions, OnboardingModel } from './use-onboarding';
 
@@ -65,6 +67,10 @@ const CARD_ESTIMATE = 160;
 const FATIHA_LINES = 7;
 
 /**
+ * The first launch in ten pages (award review v3, approved by the owner on 28 November 2026): the
+ * story of the "voix" direction's sixteen pages is the stage, and the ten pages one turns walk
+ * through it (story-track.ts), so a turn of the page grows the walls then opens the gates.
+ *
  * The first launch in the "voix" direction the owner chose (docs/design/premier-lancement-voix/
  * index.html), its pages turned sideways (owner, 27 November 2026; maquette-wow MOTION-SPEC.md
  * §4): the finger moves from right to left (left to right in Arabic), the page follows it 1:1, the
@@ -92,7 +98,10 @@ export function OnboardingScreen({
   const engine = useStageEngine(reducedMotion);
   const followY = useSharedValue(0);
   const { pages, pageIndex } = model;
-  const marks = useMemo(() => storyMarks(pages), [pages]);
+  // The stage plays the story of sixteen pages; the ten pages one turns walk through it (v3).
+  const marks = useMemo(() => storyMarks(STORY_PAGES), []);
+  const stops = useMemo(() => storyStops(pages), [pages]);
+  const storyIndex = Math.round(stops[pageIndex] ?? 0);
   const recitation = useMemo(() => (fatiha === null ? null : buildRecitation(fatiha)), [fatiha]);
   const base = useMemo(
     () => (size === null ? null : stageLayout({ ...size, top: insets.top, bottom: insets.bottom })),
@@ -193,12 +202,13 @@ export function OnboardingScreen({
           renderDriver={renderDriver}
           renderBackground={(position) => (
             <Stage
-              position={position}
+              pagerPosition={position}
+              stops={stops}
               engine={engine}
               layout={layout}
-              pages={pages}
+              pages={STORY_PAGES}
               marks={marks}
-              pageIndex={pageIndex}
+              pageIndex={storyIndex}
               reducedMotion={reducedMotion}
               fatiha={fatiha}
               recitation={recitation}
@@ -230,6 +240,7 @@ export function OnboardingScreen({
               pages={pages}
               pageIndex={pageIndex}
               position={position}
+              stops={stops}
               layout={layout}
               isReplay={model.isReplay}
               showPage={actions.showPage}
@@ -241,8 +252,35 @@ export function OnboardingScreen({
   );
 }
 
-/** Everything behind the pages, which stays in place and changes with the position. */
+/**
+ * Everything behind the pages, which stays in place and changes with the position: the place in
+ * the story of sixteen pages that the pager's position walks to (`storyPositionAt`).
+ */
 function Stage({
+  pagerPosition,
+  stops,
+  ...props
+}: Omit<StageProps, 'position'> &
+  Omit<StoryStageProps, 'position'> & {
+    pagerPosition: SharedValue<number>;
+    stops: readonly number[];
+  }) {
+  const position = useDerivedValue(() => storyPositionAt(pagerPosition.get(), stops));
+  return <StoryStage {...props} position={position} />;
+}
+
+type StoryStageProps = StageProps & {
+  fatiha: MushafPage | null;
+  recitation: Recitation | null;
+  followY: SharedValue<number>;
+  model: OnboardingModel;
+  voice: VoicePageLayout;
+  recognition: RecognitionPageLayout;
+  onCardHeight: (height: number) => void;
+};
+
+/** The stage at its place in the story. */
+function StoryStage({
   fatiha,
   recitation,
   followY,
@@ -358,6 +396,8 @@ function Page({
   if (page === undefined) return null;
   const pageProps: PageProps = { ...props, index, page, introMs: engine.introMs };
   switch (page.kind) {
+    case 'setup':
+      return <SetupPage {...pageProps} />;
     case 'goal':
       return <GoalPage {...pageProps} />;
     case 'reminders':
