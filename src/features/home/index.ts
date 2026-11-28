@@ -24,6 +24,12 @@ export {
 } from './home-model';
 export { HomeScreen, type HomeScreenProps } from './home-screen';
 export {
+  PASSAGE_VIA,
+  PassageEntrance,
+  passageScreenOptions,
+  type PassageEntranceProps,
+} from './transitions/passage-entrance';
+export {
   buildHomeModelOrUnavailable,
   useHomeModel,
   type HomeModelDependencies,

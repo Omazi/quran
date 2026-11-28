@@ -56,7 +56,11 @@ export function stageFrameFor(view: ViewSize, room: StageRoom | null): StageFram
   );
   const boxHeight = (share * view.width) / BOX_ASPECT;
   const boxBottom = corner + margin * boxHeight;
-  return { kind: 'stage', widthShare: share, centerYShare: (boxBottom - boxHeight / 2) / view.height };
+  return {
+    kind: 'stage',
+    widthShare: share,
+    centerYShare: (boxBottom - boxHeight / 2) / view.height,
+  };
 }
 
 /** The box of the pictures on screen for this frame: where the still picture is laid. */

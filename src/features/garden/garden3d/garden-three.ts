@@ -89,6 +89,8 @@ export interface GardenThree {
   growthFocus(): readonly [number, number, number] | null;
   /** A ripple of light at the growing element, from `time` seconds. */
   rippleAtGrowth(time: number): void;
+  /** A wave of light from the basin, at the garden's centre (the passage to a friend's garden). */
+  rippleAtCentre(time: number): void;
   /** Whether something of the living garden still plays (a ripple). */
   readonly isRippling: () => boolean;
   dispose(): void;
@@ -486,6 +488,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     growthFocus() {
       const focus = growth?.view?.focus;
       return focus === undefined ? null : [focus.x, focus.y, focus.z];
+    },
+    rippleAtCentre(time) {
+      life.ripple(new THREE.Vector3(0, 0, 0), time);
     },
     rippleAtGrowth(time) {
       const focus = growth?.view?.focus;

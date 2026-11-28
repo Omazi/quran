@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
@@ -6,6 +7,7 @@ import { RosetteMark } from '@/features/listening/rosette/rosette-mark';
 import {
   ActionButton,
   AppText,
+  type ActionButtonView,
   GlassSurface,
   Icon,
   ProgressRing,
@@ -30,8 +32,10 @@ export interface GardenPanelProps {
   appearance: 'light' | 'dark';
   /** Opacity of the glass's tint where the app draws it (`useSkyChrome`). */
   veil: number;
-  onRead: () => void;
-  onRecognize: () => void;
+  /** "Lire et arroser": given the button, which the page rises from. */
+  onRead: (button: ActionButtonView | null) => void;
+  /** "Reconnaître": given the button, which the rosette grows out of. */
+  onRecognize: (button: ActionButtonView | null) => void;
   /** "Un grenadier pousse": the camera goes to the plant, a second tap comes back. */
   onLookAtGrowth: () => void;
 }
@@ -62,6 +66,8 @@ export function GardenPanel({
   const { t: tGarden } = useGenderedTranslation('garden');
   const colors = useColors();
   const { fontScale } = useWindowDimensions();
+  const readButton = useRef<ActionButtonView>(null);
+  const recognizeButton = useRef<ActionButtonView>(null);
   const isSideBySide = fontScale <= layout.sideBySideMaxFontScale;
   const { today, hizb, garden, layout: homeLayout } = model;
   const isThirsty = homeLayout === 'thirsty';
@@ -156,8 +162,9 @@ export function GardenPanel({
             label={t(isThirsty ? 'actions.waterNow' : 'actions.read')}
             symbol={HOME_SYMBOLS.drop}
             accessibilityHint={`${place.name}, ${where}`}
-            onPress={onRead}
+            onPress={() => onRead(readButton.current)}
             grows={isSideBySide}
+            measureRef={readButton}
             testID="home-read"
           />
           <ActionButton
@@ -165,8 +172,9 @@ export function GardenPanel({
             label={t('actions.recognize')}
             accessibilityLabel={t('actions.recognizeLabel')}
             leading={<RosetteMark size={pieceSizes.markInButton} tone="tonal" />}
-            onPress={onRecognize}
+            onPress={() => onRecognize(recognizeButton.current)}
             grows={isSideBySide}
+            measureRef={recognizeButton}
             testID="home-recognize"
           />
         </View>

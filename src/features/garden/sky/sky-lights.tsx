@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, RadialGradient, Stop } from 'react-native-svg';
 
 import { skyLights, skyLightShapes } from '@/ui/sky-tokens';
 
@@ -23,6 +23,8 @@ export interface SkyLightsProps {
 export const SkyLights = memo(function SkyLights({ sky, testID = 'sky-lights' }: SkyLightsProps) {
   const view = useWindowDimensions();
   const { sun, moon } = skyBodiesOf(sky, view);
+  // One drawing over the whole screen: the sky's positions are physical (the sun rises on the
+  // left of the mockup), they do not follow the writing direction.
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -31,87 +33,83 @@ export const SkyLights = memo(function SkyLights({ sky, testID = 'sky-lights' }:
       importantForAccessibility="no-hide-descendants"
       testID={testID}
     >
-      {sun !== null ? <Sun body={sun} testID={`${testID}-sun`} /> : null}
-      {moon !== null ? <Moon body={moon} testID={`${testID}-moon`} /> : null}
+      <Svg width={view.width} height={view.height}>
+        <Defs>
+          {sun !== null ? <SunLight body={sun} /> : null}
+          {moon !== null ? <MoonLight body={moon} /> : null}
+        </Defs>
+        {sun !== null ? (
+          <Circle
+            cx={sun.center.x}
+            cy={sun.center.y}
+            r={sun.size / 2}
+            fill="url(#sky-sun)"
+            opacity={sun.opacity}
+            testID={`${testID}-sun`}
+          />
+        ) : null}
+        {moon !== null ? <Moon body={moon} testID={`${testID}-moon`} /> : null}
+      </Svg>
     </View>
   );
 });
 
-function square(body: SunBody | MoonBody) {
-  return {
-    position: 'absolute' as const,
-    left: body.center.x - body.size / 2,
-    top: body.center.y - body.size / 2,
-    width: body.size,
-    height: body.size,
-    opacity: body.opacity,
-  };
-}
-
-function Sun({ body, testID }: { body: SunBody; testID: string }) {
-  const half = body.size / 2;
+function SunLight({ body }: { body: SunBody }) {
   const colors = { core: skyLights.sunCore, tint: body.tint } as const;
   return (
-    <View style={square(body)} testID={testID}>
-      <Svg width={body.size} height={body.size}>
-        <Defs>
-          <RadialGradient
-            id="sky-sun"
-            cx={half}
-            cy={half}
-            r={half * Math.SQRT2}
-            gradientUnits="userSpaceOnUse"
-          >
-            {skyLightShapes.sun.map((stop) => (
-              <Stop
-                key={stop.at}
-                offset={stop.at}
-                stopColor={colors[stop.color]}
-                stopOpacity={stop.alpha}
-              />
-            ))}
-          </RadialGradient>
-        </Defs>
-        <Circle cx={half} cy={half} r={half} fill="url(#sky-sun)" />
-      </Svg>
-    </View>
+    <RadialGradient
+      id="sky-sun"
+      cx={body.center.x}
+      cy={body.center.y}
+      r={(body.size / 2) * Math.SQRT2}
+      gradientUnits="userSpaceOnUse"
+    >
+      {skyLightShapes.sun.map((stop) => (
+        <Stop
+          key={stop.at}
+          offset={stop.at}
+          stopColor={colors[stop.color]}
+          stopOpacity={stop.alpha}
+        />
+      ))}
+    </RadialGradient>
+  );
+}
+
+function MoonLight({ body }: { body: MoonBody }) {
+  const colors = { face: skyLights.moonFace, halo: skyLights.moonHalo } as const;
+  return (
+    <RadialGradient
+      id="sky-moon"
+      cx={body.center.x}
+      cy={body.center.y}
+      r={(body.size / 2) * Math.SQRT2}
+      gradientUnits="userSpaceOnUse"
+    >
+      {skyLightShapes.moon.map((stop) => (
+        <Stop
+          key={stop.at}
+          offset={stop.at}
+          stopColor={colors[stop.color]}
+          stopOpacity={stop.alpha}
+        />
+      ))}
+    </RadialGradient>
   );
 }
 
 function Moon({ body, testID }: { body: MoonBody; testID: string }) {
-  const half = body.size / 2;
-  const colors = { face: skyLights.moonFace, halo: skyLights.moonHalo } as const;
   const shadow = skyLightShapes.moonShadow;
   return (
-    <View style={square(body)} testID={testID}>
-      <Svg width={body.size} height={body.size}>
-        <Defs>
-          <RadialGradient
-            id="sky-moon"
-            cx={half}
-            cy={half}
-            r={half * Math.SQRT2}
-            gradientUnits="userSpaceOnUse"
-          >
-            {skyLightShapes.moon.map((stop) => (
-              <Stop
-                key={stop.at}
-                offset={stop.at}
-                stopColor={colors[stop.color]}
-                stopOpacity={stop.alpha}
-              />
-            ))}
-          </RadialGradient>
-        </Defs>
-        <Circle cx={half} cy={half} r={half} fill="url(#sky-moon)" />
-        <Circle
-          cx={half + shadow.dx}
-          cy={half + shadow.dy}
-          r={shadow.radius}
-          fill={body.shadow}
-          fillOpacity={shadow.opacity}
-        />
-      </Svg>
-    </View>
+    <G opacity={body.opacity} testID={testID}>
+      <Circle cx={body.center.x} cy={body.center.y} r={body.size / 2} fill="url(#sky-moon)" />
+      <Circle
+        cx={body.center.x + shadow.dx}
+        cy={body.center.y + shadow.dy}
+        r={shadow.radius}
+        fill={body.shadow}
+        fillOpacity={shadow.opacity}
+      />
+    </G>
   );
 }

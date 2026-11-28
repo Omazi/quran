@@ -29,7 +29,10 @@ describe('stageFrameFor: the home garden fills the width and rests on the panel'
     const frame = stageFrameFor(view, room);
     const rect = stagePictureRect(view, frame);
     expect(frame.widthShare).toBeCloseTo(1.32, 5);
-    expect(rect.top + rect.height * (1 - MARGIN)).toBeCloseTo(579 - GARDEN_3D.stage.gapAbovePanel, 3);
+    expect(rect.top + rect.height * (1 - MARGIN)).toBeCloseTo(
+      579 - GARDEN_3D.stage.gapAbovePanel,
+      3,
+    );
     expect(frame.centerYShare).toBeGreaterThan(0.44);
   });
 
@@ -60,11 +63,14 @@ describe('stageFrameFor: the home garden fills the width and rests on the panel'
 
 describe('stagePictureRect: the still picture sits where the 3D garden will be', () => {
   it('spans the frame’s share of the width, centred, at the frame’s height', () => {
-    const rect = stagePictureRect({ width: 390, height: 844 }, {
-      kind: 'stage',
-      widthShare: 1.32,
-      centerYShare: 0.44,
-    });
+    const rect = stagePictureRect(
+      { width: 390, height: 844 },
+      {
+        kind: 'stage',
+        widthShare: 1.32,
+        centerYShare: 0.44,
+      },
+    );
     expect(rect.width).toBeCloseTo(390 * 1.32, 5);
     expect(rect.height).toBeCloseTo((390 * 1.32) / BOX_ASPECT, 5);
     expect(rect.left + rect.width / 2).toBeCloseTo(195, 5);

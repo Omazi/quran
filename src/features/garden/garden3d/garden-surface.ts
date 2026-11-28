@@ -13,7 +13,7 @@ import type { GardenLife } from '../living/life-rules';
 import { nextTilt, RESTING_TILT, type Tilt, type TiltState } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
 import type { FrameAnchor, Orbit } from './camera-rig';
-import { GARDEN_3D } from './config';
+import { GARDEN_3D, HOME_PASSAGE } from './config';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
@@ -123,6 +123,8 @@ export class GardenSurface {
   private lastTiltShadow = 0;
   /** Where the camera was before it went to look at the growing plant, while it looks. */
   private lookingFrom: Orbit | null = null;
+  /** Where the camera was before the passage to a friend's garden turned it. */
+  private passingFrom: Orbit | null = null;
   private onGrow: (() => void) | undefined;
   private onGlideChange: ((isGliding: boolean) => void) | undefined;
   /**
@@ -154,6 +156,7 @@ export class GardenSurface {
       onFingerDown: () => {
         this.interruptGlide();
         this.stopLooking();
+        this.cancelPassage();
       },
       frames: options.frames,
     });
@@ -428,6 +431,50 @@ export class GardenSurface {
     const target = focusOrbit(this.controller.orbit, focus, aspect, this.anchor, look.zoom);
     this.controller.glideTo(target, look.toMs, easeInOut);
     this.engine?.three.rippleAtGrowth(this.lifeTime);
+  }
+
+  /**
+   * The passage to a friend's garden (maquette-wow toFriend): the garden turns a quarter while a
+   * wave of light leaves the basin, then `onDone` opens his garden. With Reduce Motion, at once.
+   * Any touch on the garden stops it where it is (the passage then does not happen).
+   */
+  passToFriend(onDone: () => void): void {
+    if (this.glide !== null || this.passingFrom !== null) return;
+    if (this.motionReduced || !this.hasSize || !this.isActive) {
+      onDone();
+      return;
+    }
+    this.stopLooking();
+    const from = this.controller.orbit;
+    this.passingFrom = from;
+    this.onGlideChange?.(true);
+    this.engine?.three.rippleAtCentre(this.lifeTime);
+    const { turnMs } = HOME_PASSAGE;
+    this.controller.glideTo(
+      { ...from, azimuth: from.azimuth + Math.PI / 2 },
+      turnMs,
+      GARDEN_3D.glide.easeInOut,
+      () => {
+        // Only if no touch took the garden in hand on the way.
+        if (this.passingFrom === from) onDone();
+      },
+    );
+  }
+
+  /** A touch during the passage: the garden stays the person's, nothing opens. */
+  cancelPassage(): void {
+    if (this.passingFrom === null) return;
+    this.passingFrom = null;
+    this.onGlideChange?.(false);
+  }
+
+  /** Back from the friend's garden: the home garden as it was, at once (his garden was in front). */
+  comeBackFromFriend(): void {
+    const from = this.passingFrom;
+    if (from === null) return;
+    this.passingFrom = null;
+    this.controller.jumpTo(from);
+    this.onGlideChange?.(false);
   }
 
   /** Whether the camera is at the growing plant after a tap on its line. */

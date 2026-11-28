@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import { plantKey } from '../../growth-motion';
 import { skyStateAt } from '../../sky/sky-state';
 import { DEFAULT_ORBIT } from '../camera-rig';
-import { GARDEN_3D } from '../config';
+import { GARDEN_3D, HOME_PASSAGE } from '../config';
 import { readGardenModel } from '../garden-model';
 import { GardenSurface, type GardenSurfaceOptions } from '../garden-surface';
 import { parseGlb } from '../glb';
@@ -194,6 +194,48 @@ describe('a tap on the line of what grows looks at the plant (maquette-wow, #gro
     view.controller.fingerDown();
     expect(view.isLookingAtGrowth).toBe(false);
     expect(onGlideChange).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('the passage to a friend’s garden (maquette-wow toFriend)', () => {
+  it('turns the garden a quarter, then opens his garden', () => {
+    const { view, frames, onGlideChange } = homeSurface();
+    const open = jest.fn();
+    view.passToFriend(open);
+    expect(onGlideChange).toHaveBeenLastCalledWith(true);
+    frames.advance(HOME_PASSAGE.turnMs / 2);
+    expect(open).not.toHaveBeenCalled();
+    frames.advance(HOME_PASSAGE.turnMs / 2 + 50);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(view.controller.orbit.azimuth).toBeCloseTo(Math.PI / 2, 3);
+  });
+
+  it('comes back as it was when the person returns to the home screen', () => {
+    const { view, frames, onGlideChange } = homeSurface();
+    view.passToFriend(() => undefined);
+    frames.advance(HOME_PASSAGE.turnMs + 50);
+    view.comeBackFromFriend();
+    expect(view.controller.orbit).toEqual(DEFAULT_ORBIT);
+    expect(onGlideChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('opens nothing when a touch takes the garden in hand on the way', () => {
+    const { view, frames } = homeSurface();
+    const open = jest.fn();
+    view.passToFriend(open);
+    frames.advance(300);
+    view.controller.fingerDown();
+    frames.advance(HOME_PASSAGE.turnMs);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('opens his garden at once with Reduce Motion', () => {
+    const { view } = homeSurface();
+    view.setMotionReduced(true);
+    const open = jest.fn();
+    view.passToFriend(open);
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(view.controller.orbit).toEqual(DEFAULT_ORBIT);
   });
 });
 

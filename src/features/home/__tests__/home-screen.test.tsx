@@ -1,4 +1,11 @@
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 
 import { quranStructure } from '@/data/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
@@ -157,7 +164,8 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
     if (model.layout === 'complete') {
       expect(props.actions.startNewKhatma).toHaveBeenCalledWith(1);
     } else {
-      expect(props.actions.readAndWater).toHaveBeenCalledTimes(1);
+      // Not measurable under Jest: the reader opens the plain way, without the passage.
+      await waitFor(() => expect(props.actions.readAndWater).toHaveBeenCalledTimes(1));
     }
   });
 
@@ -271,7 +279,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     while (row !== null && !row.queryAll(() => true).includes(recognize)) row = row.parent;
     expect(row).toHaveStyle({ flexDirection: 'row' });
     await fireEvent.press(recognize);
-    expect(props.actions.recognize).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(props.actions.recognize).toHaveBeenCalledTimes(1));
     expect(props.actions.readAndWater).not.toHaveBeenCalled();
   });
 

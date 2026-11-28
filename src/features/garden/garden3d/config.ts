@@ -142,3 +142,10 @@ export const GARDEN_3D = {
     easeOut: { x1: 0.23, y1: 1, x2: 0.32, y2: 1 },
   },
 } as const;
+
+/**
+ * The passage to a friend's garden (maquette-wow toFriend, validated on 27 November 2026): the
+ * garden turns a quarter in 2000 ms (ease-in-out) while a wave of light leaves the basin. The
+ * same value is written in docs/design/maquette-wow/MOTION.md.
+ */
+export const HOME_PASSAGE = { turnMs: 2000 } as const;

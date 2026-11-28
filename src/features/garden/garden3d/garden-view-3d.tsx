@@ -93,10 +93,17 @@ export interface GardenView3DProps {
 
 /** What the home screen can ask of its garden. */
 export interface GardenControls {
-  /** Stops the return glide: the plant takes its size, the camera comes back. */
+  /**
+   * Stops the return glide (the plant takes its size, the camera comes back) or the passage to a
+   * friend's garden (nothing opens).
+   */
   readonly interrupt: () => void;
   /** Goes to look at the growing plant, or comes back from it. */
   readonly lookAtGrowth: () => void;
+  /** Turns a quarter with a wave of light, then calls `onDone` (the friend's garden opens). */
+  readonly passToFriend: (onDone: () => void) => void;
+  /** Back from the friend's garden: the camera where it was. */
+  readonly comeBackFromFriend: () => void;
 }
 
 /** Whether the app is in the foreground: the living garden stops in the background. */
@@ -227,7 +234,8 @@ export function GardenView3D({
   const roomBottom = room?.bottom ?? null;
   const stageFrame = useMemo(() => {
     if (!isLiving || viewSize === null) return null;
-    const measured = roomTop === null || roomBottom === null ? null : { top: roomTop, bottom: roomBottom };
+    const measured =
+      roomTop === null || roomBottom === null ? null : { top: roomTop, bottom: roomBottom };
     const frame = stageFrameFor(viewSize, measured);
     return { frame, picture: stagePictureRect(viewSize, frame) };
   }, [isLiving, viewSize, roomTop, roomBottom]);
@@ -244,8 +252,13 @@ export function GardenView3D({
   useEffect(() => {
     if (onControlsReady === undefined) return undefined;
     onControlsReady({
-      interrupt: () => surface.interruptGlide(),
+      interrupt: () => {
+        surface.interruptGlide();
+        surface.cancelPassage();
+      },
       lookAtGrowth: () => surface.lookAtGrowth(),
+      passToFriend: (onDone) => surface.passToFriend(onDone),
+      comeBackFromFriend: () => surface.comeBackFromFriend(),
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -285,7 +298,9 @@ export function GardenView3D({
       const { width, height } = event.nativeEvent.layout;
       if (width > 0 && height > 0) {
         setViewSize((size) =>
-          size !== null && size.width === width && size.height === height ? size : { width, height },
+          size !== null && size.width === width && size.height === height
+            ? size
+            : { width, height },
         );
       }
       // expo-gl resizes its drawing buffer with the view: draw at the new size next frame.
@@ -368,10 +383,11 @@ export function GardenView3D({
               <View
                 style={[
                   styles.stagePicture,
+                  // Centred: the same inset on both sides, so the box is the same in Arabic.
                   {
                     left: stageFrame.picture.left,
+                    right: stageFrame.picture.left,
                     top: stageFrame.picture.top,
-                    width: stageFrame.picture.width,
                     height: stageFrame.picture.height,
                   },
                 ]}

@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { quranStructure } from '@/data/quran';
 import { parseVerseKey, type VerseRef } from '@/domain/quran';
+import { PASSAGE_VIA, PassageEntrance } from '@/features/home';
 import { createFollowEngine, wasOpenedInApp } from '@/features/listening';
 import {
   ReaderNotFound,
@@ -16,6 +17,7 @@ import {
   type ReaderNavigation,
 } from '@/features/reader';
 import { useAppStore } from '@/store';
+import { useBackdropGradient } from '@/ui';
 
 /** The reader draws its own bar, the one of the validated mockup (deviation 82). */
 const READER_SCREEN_OPTIONS = { headerShown: false } as const;
@@ -28,11 +30,12 @@ const READER_SCREEN_OPTIONS = { headerShown: false } as const;
  * model, load the texts and follow the voice; the screen shows it.
  */
 export default function ReaderRoute() {
-  const { page, follow, from, scenario } = useLocalSearchParams<{
+  const { page, follow, from, scenario, via } = useLocalSearchParams<{
     page: string;
     follow?: string;
     from?: string;
     scenario?: string;
+    via?: string;
   }>();
   const navigation = useReaderNavigation();
   const hasFinishedIntroduction = useAppStore((state) => state.settings.onboardingCompleted);
@@ -50,6 +53,7 @@ export default function ReaderRoute() {
         follow === '1' ? (verseOf(from) ?? quranStructure.firstVerseOfPage(initialPage)) : null
       }
       scenario={scenario}
+      isAfterPassage={via === PASSAGE_VIA}
     />
   );
 }
@@ -69,8 +73,11 @@ function OpenReader({
   navigation,
   followFrom,
   scenario,
+  isAfterPassage,
 }: {
   initialPage: number;
+  /** Opened by "Lire et arroser": the page has risen from the button, the text rises now. */
+  isAfterPassage: boolean;
   navigation: ReaderNavigation;
   /** Opened in follow mode: the recitation starts from this verse. */
   followFrom: VerseRef | null;
@@ -78,6 +85,8 @@ function OpenReader({
   scenario: string | undefined;
 }) {
   const { model, actions } = useReader(initialPage);
+  const pageStops = useBackdropGradient('readerPage');
+  const paper = pageStops[pageStops.length - 1]?.[1] ?? 'transparent';
   const fontStatus = useScriptFont(model.script);
   const texts = useScriptTexts(model.script);
   const uthmani = useScriptTexts('uthmani');
@@ -97,15 +106,17 @@ function OpenReader({
   return (
     <>
       <Stack.Screen options={READER_SCREEN_OPTIONS} />
-      <ReaderScreen
-        model={model}
-        actions={actions}
-        fontStatus={fontStatus}
-        texts={texts}
-        openContents={navigation.openContents}
-        close={navigation.close}
-        follow={follow}
-      />
+      <PassageEntrance isActive={isAfterPassage} background={paper}>
+        <ReaderScreen
+          model={model}
+          actions={actions}
+          fontStatus={fontStatus}
+          texts={texts}
+          openContents={navigation.openContents}
+          close={navigation.close}
+          follow={follow}
+        />
+      </PassageEntrance>
     </>
   );
 }

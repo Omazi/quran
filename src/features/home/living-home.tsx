@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,6 +32,8 @@ import { GardenPanel } from './garden-panel';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
 import type { NeighbourGardens } from './neighbours';
+import { PassageOverlay } from './transitions/passage-overlay';
+import { useHomePassage } from './transitions/use-home-passage';
 import { useSkyChrome, type SkyChrome } from './use-sky-chrome';
 
 /** The scroll view's padding above the panel (`panelContent`). */
@@ -130,6 +132,25 @@ export function LivingHome({
     () => ({ sky, life, onGrow, onGlideChange, onControlsReady, room }),
     [sky, life, onGrow, onGlideChange, onControlsReady, room],
   );
+  // The passages to the reader and to the listening (maquette-wow toReader, toListen).
+  const passage = useHomePassage(isFocused);
+  const { readAndWater, recognize } = actions;
+  const openReader = useCallback(() => readAndWater('shared'), [readAndWater]);
+  const openListening = useCallback(() => recognize('shared'), [recognize]);
+  // A friend's garden: the home garden turns a quarter in a wave of light first (maquette-wow
+  // toFriend); back on the home screen, it is as it was.
+  const { openFriend: showFriend } = actions;
+  const openFriend = useCallback(
+    (userId: string) => {
+      const garden = controls.current;
+      if (garden === null) showFriend(userId);
+      else garden.passToFriend(() => showFriend(userId));
+    },
+    [showFriend],
+  );
+  useEffect(() => {
+    if (isFocused) controls.current?.comeBackFromFriend();
+  }, [isFocused]);
   const topStyle = useAnimatedStyle(() => ({
     opacity: 1 - away.get(),
     transform: [{ translateY: -HOME_MOTION.topShift * away.get() }],
@@ -184,7 +205,7 @@ export function LivingHome({
                 neighbours={neighbours}
                 appearance={appearance}
                 veil={chrome.chipVeil}
-                onOpenFriend={actions.openFriend}
+                onOpenFriend={openFriend}
               />
             </View>
           </Animated.View>
@@ -201,12 +222,27 @@ export function LivingHome({
               model={model}
               appearance={appearance}
               veil={chrome.panelVeil}
-              onRead={actions.readAndWater}
-              onRecognize={actions.recognize}
+              onRead={(button) =>
+                passage.start('read', button, { afterPassage: openReader, plain: readAndWater })
+              }
+              onRecognize={(button) =>
+                passage.start('recognize', button, {
+                  afterPassage: openListening,
+                  plain: recognize,
+                })
+              }
               onLookAtGrowth={() => controls.current?.lookAtGrowth()}
             />
           </ScrollView>
         </SafeAreaView>
+        {passage.passage !== null ? (
+          <PassageOverlay
+            passage={passage.passage}
+            progress={passage.progress}
+            appearance={appearance}
+            onInterrupt={passage.interrupt}
+          />
+        ) : null}
       </AppearanceScope>
     </View>
   );
