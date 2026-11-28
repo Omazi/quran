@@ -199,5 +199,19 @@
     "unknown": "That didn’t work. Try again in a moment.",
     "coming-soon": "Coming soon. Meanwhile, continue without an account."
   },
-  "notConnected": "Not connected to the server yet: these friends are a demo."
+  "notConnected": "Not connected to the server yet: these friends are a demo.",
+  "row": {
+    "details": "Hizb {{hizb}} of 60, {{water}}",
+    "today": "watered today",
+    "yesterday": "watered yesterday",
+    "dry_one": "no water for {{count}} day",
+    "dry_other": "no water for {{count}} days",
+    "never": "not watered yet",
+    "sendWater": "Send water to {{name}}",
+    "sentWater": "Water sent to {{name}}"
+  },
+  "invite": {
+    "title": "Invite someone close",
+    "text": "By QR code, or with your code"
+  }
 }

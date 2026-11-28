@@ -95,6 +95,8 @@ describe.each(['fr', 'ar'] as const)('on iOS (%s)', (language) => {
           decline: noop,
           scan: noop,
           shareInvite: noop,
+          sendWater: noop,
+          hasSentWater: () => false,
         }}
         invite={await repository.createInvite()}
       />,

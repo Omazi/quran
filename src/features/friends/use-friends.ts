@@ -117,6 +117,13 @@ export interface FriendsListActions {
   /** "Scanner": asks for the camera at this tap, then opens the scanner. */
   scan(): void;
   shareInvite(message: (link: string, code: string) => string): void;
+  /**
+   * « Envoyer de l'eau » (v3): the encouragement that already exists (`sendNudge`), sent from the
+   * list to a garden that waits for water; once a day, as on the friend's page.
+   */
+  sendWater(userId: UserId): void;
+  /** Whether water (the encouragement) was sent to this friend today. */
+  hasSentWater(userId: UserId): boolean;
 }
 
 export interface FriendsListNavigation {
@@ -186,6 +193,22 @@ export function useFriendsList(
       decline: (userId) => run(() => repository.declineFriendRequest(userId)),
       scan,
       shareInvite: (message) => shareInviteWith(invite, share, message),
+      sendWater: (userId) =>
+        run(
+          () => repository.sendNudge(userId, 'encourage'),
+          () => {
+            store.encouraged.set(userId, today);
+            playFeedback('encourage');
+          },
+          (error) => {
+            // Sent from another screen or another phone today: the button says so, nothing more.
+            if (isRefusal(error, 'already-nudged-today')) {
+              store.encouraged.set(userId, today);
+              store.changed();
+            }
+          },
+        ),
+      hasSentWater: (userId) => encouragedOn(store, userId, today),
     },
   };
 }

@@ -286,9 +286,13 @@ const styles = StyleSheet.create({
   },
   cards: { paddingHorizontal: layout.screenMargin, rowGap: gardenCard.gap },
   cardRow: { rowGap: spacing.sm, alignItems: 'flex-start' },
+  // At least the maquette's height; taller when the words grow (Dynamic Type), never cut.
   card: {
     alignSelf: 'stretch',
-    height: gardenCard.height,
+    minHeight: gardenCard.height,
+    paddingTop: gardenCard.top,
+    paddingStart: gardenCard.inset,
+    paddingBottom: gardenCard.inset * 2 + gardenCard.barHeight,
     borderRadius: radius.gardenCard,
     borderWidth: layout.outlineWidth,
     overflow: 'hidden',
@@ -307,12 +311,7 @@ const styles = StyleSheet.create({
     bottom: gardenCard.currentBelow,
     width: gardenCard.current,
   },
-  words: {
-    position: 'absolute',
-    start: gardenCard.inset,
-    top: gardenCard.top,
-    rowGap: spacing.xs / 2,
-  },
+  words: { rowGap: spacing.xs / 2 },
   quiet: { opacity: CARD_INK.quiet },
   soft: { opacity: CARD_INK.soft },
   bar: {

@@ -47,8 +47,10 @@ describe('the tab with the flag off', () => {
     expect(screen.queryByTestId('friends-sign-in')).toBeNull();
     expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(/^Démonstration/);
     // The ways to add someone come first, without an account (maquettes 2026-11-26, "friends").
-    expect(screen.getByRole('button', { name: 'Mon QR code' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Scanner un QR code' })).toBeOnTheScreen();
+    // One line to invite (v3): the QR code, my code and scanning are in its sheet.
+    expect(
+      screen.getByRole('button', { name: 'Inviter un proche, Par QR code, ou avec ton code' }),
+    ).toBeOnTheScreen();
   });
 
   it('opens a page reached by a link straight away too', async () => {
