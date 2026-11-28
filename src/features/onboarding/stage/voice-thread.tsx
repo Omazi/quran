@@ -170,11 +170,17 @@ export function VoiceThread({
   // The whole thread also fades as a view: its opacity reaches every platform, the paths' own
   // props only where the platform redraws them on the UI thread.
   // The thread arrives 250 ms after the first frame (motion spec §2), as a view's opacity.
-  const whole = useAnimatedStyle(() => ({
-    opacity:
-      threadLook(position.get(), marks, reducedMotion).opacity *
-      introArrival(engine.introMs.get(), STORY_MOTION.introWaveDelayMs, reducedMotion),
-  }));
+  // Once in the pill "J'écoute" the thread is the pill's own voice (mushaf-demo.tsx): the thread
+  // itself is gone, as a view (its paths' props do not reach every platform at every frame).
+  const whole = useAnimatedStyle(() => {
+    const thread = threadLook(position.get(), marks, reducedMotion);
+    return {
+      opacity:
+        thread.opacity *
+        (1 - thread.inBar) *
+        introArrival(engine.introMs.get(), STORY_MOTION.introWaveDelayMs, reducedMotion),
+    };
+  });
   // The first frame, before the UI thread runs: the thread at rest on the page shown.
   const initial = build(
     stage.pageIndex,
