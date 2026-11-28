@@ -13,7 +13,7 @@ import {
   type ComparableWord,
 } from '../comparable-word';
 import { RECOGNITION_CONFIG } from '../config';
-import { isSameWordHeard } from '../index';
+import { isClearlyOtherWord, isOpeningFormulaWord, isSameWordHeard } from '../index';
 
 function comparable(text: string): ComparableWord {
   const [word] = toComparableWords([text], 'text');
@@ -181,5 +181,39 @@ describe('isSameWordHeard (public)', () => {
     expect(isSameWordHeard('قال', 'أَوَى')).toBe(false);
     expect(isSameWordHeard('من', 'عَن')).toBe(false);
     expect(isSameWordHeard('', 'عَن')).toBe(false);
+  });
+});
+
+describe('isClearlyOtherWord (public)', () => {
+  it('is true for a word that shares less than half of its letters with the expected one', () => {
+    expect(isClearlyOtherWord('قال', 'أَوَى')).toBe(true);
+    expect(isClearlyOtherWord('نستعين', 'نَعۡبُدُ')).toBe(true);
+  });
+
+  it('gives the benefit of the doubt to a close word, the word itself, and a part of it', () => {
+    expect(isClearlyOtherWord('الحكيم', 'ٱلۡحَكِيمِ')).toBe(false);
+    expect(isClearlyOtherWord('المستقيم', 'ٱلۡمُسۡتَقِيمَ')).toBe(false);
+    // Only the beginning of the word: not heard in full, which is not a misreading.
+    expect(isClearlyOtherWord('المس', 'ٱلۡمُسۡتَقِيمَ')).toBe(false);
+  });
+
+  it('is false for anything that is not exactly one word on either side', () => {
+    expect(isClearlyOtherWord('', 'عَن')).toBe(false);
+    expect(isClearlyOtherWord('قال لهم', 'عَن')).toBe(false);
+    expect(isClearlyOtherWord('قال', '')).toBe(false);
+  });
+});
+
+describe('isOpeningFormulaWord (public)', () => {
+  it('knows the words of the isti’adha and of the basmala, as an engine writes them', () => {
+    for (const word of ['أعوذ', 'بالله', 'الشيطان', 'الرجيم', 'بسم', 'الرحمن', 'الرحيم']) {
+      expect(isOpeningFormulaWord(word)).toBe(true);
+    }
+  });
+
+  it('does not take other words for them', () => {
+    expect(isOpeningFormulaWord('الحمد')).toBe(false);
+    expect(isOpeningFormulaWord('قل')).toBe(false);
+    expect(isOpeningFormulaWord('')).toBe(false);
   });
 });

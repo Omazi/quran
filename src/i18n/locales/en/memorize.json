@@ -1,0 +1,86 @@
+{
+  "section": {
+    "title": "Memorize",
+    "text": "Learn a surah by heart, step by step, until you can recite it from memory.",
+    "action": "Choose a surah",
+    "resume": "Resume {{name}}"
+  },
+  "pick": {
+    "title": "Learn by heart",
+    "lead": "Choose a surah. You go step by step, until you can recite it from memory.",
+    "resume": "Resume",
+    "step": "Step {{n}} of 5: {{step}}",
+    "startHere": "To begin",
+    "verses_one": "{{count}} verse",
+    "verses_other": "{{count}} verses",
+    "continue": "Continue"
+  },
+  "steps": {
+    "read": "Read",
+    "readText": "The verses, before your eyes.",
+    "gaps": "Fill in",
+    "gapsText": "Find the missing word.",
+    "continue": "What comes next",
+    "continueText": "Say how the verse goes on, or choose it.",
+    "whichVerse": "Which verse",
+    "whichVerseText": "Choose the verse that comes next.",
+    "byHeart": "By heart",
+    "byHeartText": "A blank page: recite, and it writes itself.",
+    "done": "Done",
+    "locked": "Opens at 80% of the step before",
+    "redo": "Do again"
+  },
+  "read": { "prompt": "Read the surah at your own pace.", "done": "I’ve read it" },
+  "gaps": { "prompt": "Which word is missing?" },
+  "continue": {
+    "prompt": "How does this verse go on?",
+    "speak": "Say what comes next",
+    "choose": "Choose from the answers",
+    "unsure": "I didn’t hear that clearly. Choose what comes next:",
+    "noVoice": "Voice isn’t available here. Choose what comes next:"
+  },
+  "which": {
+    "prompt": "Which verse comes next?",
+    "first": "Which verse opens the surah?"
+  },
+  "round": {
+    "of": "{{n}} of {{total}}",
+    "right": "Right",
+    "wrong": "Not this one",
+    "score": "{{right}} of {{total}}",
+    "passed": "The next step is open.",
+    "notYet": "Almost: the next step opens at 80%.",
+    "again": "Start again",
+    "toPath": "Back to the path"
+  },
+  "recite": {
+    "pill": "By heart",
+    "invite": "Your turn.",
+    "inviteText": "Recite from memory: the verses write themselves as you go.",
+    "begin": "Begin",
+    "listening": "Listening",
+    "takeTime": "Take your time.",
+    "sayAgain": "Say this word again:",
+    "stop": "Stop listening",
+    "counter": "{{n}} words of {{total}}",
+    "denied": "The microphone isn’t allowed. Allow it in Settings to recite from memory.",
+    "failed": "Listening couldn’t start. Try again in a moment.",
+    "unavailable": "Speech recognition isn’t available on this device. The other steps stay open.",
+    "retry": "Try again"
+  },
+  "end": {
+    "title": "{{name}}, by heart",
+    "words": "{{n}} words of {{total}}",
+    "percent": "{{percent}}% unaided",
+    "review": "To review",
+    "corrected": "Retaken",
+    "helped": "Prompted",
+    "red": "To retake",
+    "nothing": "Nothing to review. You know it by heart.",
+    "reviewThese_one": "Review this word",
+    "reviewThese_other": "Review these {{count}} words",
+    "again": "Recite again"
+  },
+  "close": "Close",
+  "back": "Back"
+}

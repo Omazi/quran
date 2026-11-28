@@ -238,3 +238,21 @@ describe('the living garden (maquette-wow, validated 27 November 2026)', () => {
     garden.dispose();
   });
 });
+
+describe('letting the scene go frees its GPU memory', () => {
+  it('frees the shadow map of the sun, which the renderer made (2048², color and depth: 32 MB)', () => {
+    const garden = buildGardenThree(MODEL);
+    let sun: THREE.DirectionalLight | null = null;
+    garden.scene.traverse((object) => {
+      if (object instanceof THREE.DirectionalLight) sun = object;
+    });
+    expect(sun).not.toBeNull();
+    // What WebGLShadowMap makes at the first frame with shadows.
+    const map = new THREE.WebGLRenderTarget(4, 4);
+    const disposed = jest.fn();
+    map.addEventListener('dispose', disposed);
+    (sun as unknown as THREE.DirectionalLight).shadow.map = map;
+    garden.dispose();
+    expect(disposed).toHaveBeenCalledTimes(1);
+  });
+});

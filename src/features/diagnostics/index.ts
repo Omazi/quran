@@ -5,7 +5,7 @@
  * See diagnostics.ts, and docs/BUILD.md ("Diagnostic d'une fermeture").
  */
 
-export { noteGestureStart } from './active';
+export { noteGestureStart, noteNative } from './active';
 export { ClosureSheet } from './closure-sheet';
 export { DiagnosticBoundary } from './diagnostic-boundary';
 export { DiagnosticsSection } from './diagnostics-section';

@@ -66,7 +66,7 @@ appelle ; un test de l'appli le vérifie). Cette version comprend des arguments 
 connectés) ; avec `gardens`, l'historique est une khatma terminée et la suivante en cours, pour le
 niveau, les badges, « Mes jardins » (`-screenCheckGo gardens`) et la célébration
 (`-screenCheckGo khatma`) (D46). `-screenCheckHour 10` (ou `22:30`) fixe l'heure du ciel de l'accueil et du papier
-du lecteur (`src/features/screen-check/pinned-clock.ts`) : sans lui les photos suivraient l'horloge de la machine
+du lecteur (`src/features/screen-check/pinned-clock.ts`), lue contre le soleil calculé (D51 ; la machine de CI est en UTC, lieu de repli 30° N 0°, où 10 h est le jour et 22 h la nuit toute l'année) : sans lui les photos suivraient l'horloge de la machine
 de CI, donc la nuit ; `tools/ci/screens.py` photographie à 10 h, plus deux vues de nuit (22 h, mode clair). Le mode
 sombre donne toujours le ciel et la page de nuit. L'adresse `/onboarding?page=N` (de 1 à 16) n'est lue que dans cette version. Sans la
 variable, rien de cela n'existe dans le paquet (`src/features/screen-check/door.ts`) : les
@@ -95,6 +95,18 @@ Trois outils, dans `src/features/diagnostics` :
   une seule fois ; la ligne « Dernière fermeture inattendue » des réglages (section Diagnostic) la
   garde jusqu'à « Effacer ». **Si l'appli s'est fermée sans qu'aucune feuille ne vienne, la cause
   n'est pas du JavaScript : c'est un plantage natif.** Rien n'est envoyé sans la personne.
+- **Un journal de la session, pour les fermetures natives** (D52) : `Documents/last-session.json`,
+  réécrit tout de suite à chaque écran, à chaque appel natif qui compte (contexte GL du jardin,
+  capteur de mouvement, chargement du modèle vocal, GPU en retard), au passage en arrière-plan et
+  toutes les 10 s. Au lancement suivant, s'il dit encore « au premier plan » et qu'aucune erreur
+  JavaScript n'a été notée, la feuille vient quand même, avec la mention « App closed without a
+  JavaScript error », l'heure où l'appli était encore en vie et la piste. Rien ne vient si l'appli
+  a été fermée en arrière-plan (iOS le fait sans prévenir). **Le rapport d'iOS lui-même** est sur
+  le téléphone : Réglages › Confidentialité et sécurité › Analyses et améliorations › Données
+  d'analyse, un fichier `Jannatuk-…` (plantage) ou `JetsamEvent-…` (mémoire) à l'heure de la
+  fermeture ; il se partage depuis cet écran. Si iOS a proposé de partager des informations avec
+  le développeur (TestFlight), le rapport est aussi dans App Store Connect (API « beta feedback
+  crash submissions »).
 - **La chasse au plantage dans le simulateur** (dernière étape de « First screen » dans
   `ios-check.yml`) : sur une installation neuve, la version de contrôle, lancée avec
   `-screenCheckGo onboarding -screenCheckAutoSwipe 1`, feuillette toute l'introduction seule

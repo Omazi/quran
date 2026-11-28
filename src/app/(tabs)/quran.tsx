@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useOpenRecognition, usePreloadVoiceModel } from '@/features/listening';
+import { MemorizeSection, isMemorizeEnabled } from '@/features/memorize';
 import { ContentsScreen, useContentsModel } from '@/features/reader';
 
 /** The Quran tab: the table of contents. It only composes. */
@@ -11,5 +12,19 @@ export default function QuranRoute() {
   const { model, actions } = useContentsModel(openPage);
   const openRecognition = useOpenRecognition();
   usePreloadVoiceModel();
-  return <ContentsScreen model={model} actions={actions} onRecognize={openRecognition} />;
+  return (
+    <ContentsScreen
+      model={model}
+      actions={actions}
+      onRecognize={openRecognition}
+      memorizeSection={
+        isMemorizeEnabled() ? (
+          <MemorizeSection
+            onOpen={() => router.push('/memorize')}
+            onResume={(surah) => router.push(`/memorize/${surah}`)}
+          />
+        ) : undefined
+      }
+    />
+  );
 }

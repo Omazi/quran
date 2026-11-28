@@ -515,6 +515,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       life.dispose();
       skyView.dispose();
       for (const item of disposables) item.dispose();
+      // The shadow map the renderer made for the sun (2048², color and depth: 32 MB of GPU memory):
+      // neither the materials above nor `renderer.dispose()` free it (D52).
+      sun.shadow.dispose();
     },
   };
 }

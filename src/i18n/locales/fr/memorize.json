@@ -1,0 +1,88 @@
+{
+  "section": {
+    "title": "Mémoriser",
+    "text": "Apprends une sourate par cœur, pas à pas, jusqu’à la réciter de mémoire.",
+    "action": "Choisir une sourate",
+    "resume": "Reprendre {{name}}"
+  },
+  "pick": {
+    "title": "Apprendre par cœur",
+    "lead": "Choisis une sourate. On avance pas à pas, jusqu’à la réciter de mémoire.",
+    "resume": "Reprendre",
+    "step": "Étape {{n}} sur 5 : {{step}}",
+    "startHere": "Pour commencer",
+    "verses_one": "{{count}} verset",
+    "verses_other": "{{count}} versets",
+    "continue": "Continuer"
+  },
+  "steps": {
+    "read": "Lire",
+    "readText": "Les versets, sous tes yeux.",
+    "gaps": "Compléter",
+    "gapsText": "Retrouve le mot qui manque.",
+    "continue": "La suite",
+    "continueText": "Dis la suite du verset, ou choisis-la.",
+    "whichVerse": "Quel verset",
+    "whichVerseText": "Choisis le verset qui vient ensuite.",
+    "byHeart": "De mémoire",
+    "byHeartText": "Une page blanche : récite, elle s’écrit.",
+    "done": "Fait",
+    "locked": "S’ouvre à 80 % de l’étape d’avant",
+    "redo": "Refaire"
+  },
+  "read": { "prompt": "Lis la sourate à ton rythme.", "done": "C’est lu" },
+  "gaps": { "prompt": "Quel mot manque ?" },
+  "continue": {
+    "prompt": "Comment continue ce verset ?",
+    "speak": "Dire la suite",
+    "choose": "Choisir parmi les réponses",
+    "unsure": "Je n’ai pas bien entendu. Choisis la suite :",
+    "noVoice": "La voix n’est pas disponible ici. Choisis la suite :"
+  },
+  "which": {
+    "prompt": "Quel verset vient ensuite ?",
+    "first": "Quel verset ouvre la sourate ?"
+  },
+  "round": {
+    "of": "{{n}} sur {{total}}",
+    "right": "Juste",
+    "wrong": "Pas celui-ci",
+    "score": "{{right}} sur {{total}}",
+    "passed": "L’étape suivante est ouverte.",
+    "notYet": "Encore un peu : l’étape suivante s’ouvre à 80 %.",
+    "again": "Recommencer",
+    "toPath": "Retour au chemin"
+  },
+  "recite": {
+    "pill": "De mémoire",
+    "invite": "C’est à toi.",
+    "invite_male": "Prêt ?",
+    "invite_female": "Prête ?",
+    "inviteText": "Récite de mémoire : les versets s’écrivent à mesure.",
+    "begin": "Commencer",
+    "listening": "J’écoute",
+    "takeTime": "Prends ton temps.",
+    "sayAgain": "Redis ce mot :",
+    "stop": "Arrêter l’écoute",
+    "counter": "{{n}} mots sur {{total}}",
+    "denied": "Le micro n’est pas autorisé. Autorise-le dans les Réglages pour réciter de mémoire.",
+    "failed": "L’écoute n’a pas pu démarrer. Réessaie dans un instant.",
+    "unavailable": "La reconnaissance vocale n’est pas disponible sur cet appareil. Les autres étapes restent ouvertes.",
+    "retry": "Réessayer"
+  },
+  "end": {
+    "title": "{{name}}, de mémoire",
+    "words": "{{n}} mots sur {{total}}",
+    "percent": "{{percent}} % sans aide",
+    "review": "À revoir",
+    "corrected": "Repris",
+    "helped": "Soufflé",
+    "red": "À reprendre",
+    "nothing": "Rien à revoir. Tu la connais par cœur.",
+    "reviewThese_one": "Revoir ce mot",
+    "reviewThese_other": "Revoir ces {{count}} mots",
+    "again": "Réciter encore"
+  },
+  "close": "Fermer",
+  "back": "Retour"
+}

@@ -5,7 +5,11 @@
  * into the record of a fatal error (crash-record.ts) and nowhere else.
  */
 
-export type BreadcrumbKind = 'nav' | 'gesture' | 'app' | 'error';
+/**
+ * `native`: a native call about to be made or just made (a model loaded, a GL context, a sensor):
+ * written to the session journal at once, so that a native crash still tells what ran (D52).
+ */
+export type BreadcrumbKind = 'nav' | 'gesture' | 'app' | 'error' | 'native';
 
 export interface Breadcrumb {
   /** Milliseconds since 1970, from the clock given to the trail. */

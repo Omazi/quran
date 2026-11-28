@@ -78,3 +78,16 @@ export function isRightAfterBasmala(
   const basmalaStart = position - BASMALA.length;
   return basmalaStart >= 0 && saysFormula(corpusWords, basmalaStart, BASMALA);
 }
+
+const FORMULA_WORDS: readonly ComparableWord[] = [...ISTIADHA, ...BASMALA];
+
+/**
+ * True when one heard word is a word of the isti'adha or of the basmala, transcription noise
+ * allowed: what a reader says before reciting, which is never a misreading of the first word.
+ */
+export function isOpeningFormulaWord(heard: string): boolean {
+  const words = toComparableWords([heard], 'heard');
+  const [word] = words;
+  if (word === undefined || words.length !== 1) return false;
+  return FORMULA_WORDS.some((formulaWord) => isCloseEnough(wordSimilarity(word, formulaWord)));
+}

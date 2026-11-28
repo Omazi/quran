@@ -59,11 +59,53 @@ export interface Overlay {
   readonly isVisible: () => boolean;
 }
 
+/** How a frame is drawn: how it waits for the one before it, and the size to fall back on. */
+export interface FrameOptions {
+  /** Milliseconds; `Date.now` if not given. */
+  readonly now?: () => number;
+  /** Told how long the frame waited for the previous one. */
+  readonly onWait?: (ms: number) => void;
+  /**
+   * The drawing buffer's size in pixels, from the view, for a context whose
+   * `drawingBufferWidth` says 0: expo-gl sets it once, from the GL viewport when the context is
+   * prepared, and never again (expo-gl 58, `EXGLNativeContext::prepareOpenGLESContext`). A
+   * context prepared before its view's buffers had their size would otherwise never draw (D52).
+   */
+  readonly fallbackSize?: { readonly width: number; readonly height: number };
+}
+
+/** The size to draw at: expo-gl's, or the view's when expo-gl says 0. */
+function bufferSize(gl: ExpoWebGLRenderingContext, options: FrameOptions | undefined) {
+  if (gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0) {
+    return { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
+  }
+  const fallback = options?.fallbackSize;
+  return fallback !== undefined && fallback.width > 0 && fallback.height > 0 ? fallback : null;
+}
+
+/**
+ * Waits until expo-gl's GL thread has run every command queued so far (D52). `endFrameEXP` only
+ * queues a frame and returns; a render loop that queues frames faster than the GPU draws them
+ * makes expo-gl's queue grow without limit, in memory, until iOS ends the app. `flushEXP` is
+ * expo-gl's blocking no-op: it returns once the GL thread has reached it. When the GL thread keeps
+ * up, the previous frame is long done and the wait is a round trip; when it falls behind, the loop
+ * slows to the GPU's pace instead of piling frames up. Absent in a browser (real WebGL).
+ */
+function waitForPreviousFrame(gl: ExpoWebGLRenderingContext, timing: FrameOptions | undefined) {
+  const flush = (gl as { flushEXP?: () => void }).flushEXP;
+  if (typeof flush !== 'function') return;
+  const now = timing?.now ?? Date.now;
+  const start = now();
+  flush.call(gl);
+  timing?.onWait?.(now() - start);
+}
+
 /**
  * Draws one frame at the size of the drawing buffer, which expo-gl keeps at the view's size in
  * pixels, then hands it to the screen. Returns false, having drawn nothing, while the buffer is
  * empty (a context made before its view had a size): such a frame shows nothing, and must not
- * count as the first one.
+ * count as the first one. Never more than one frame waits for the GL thread
+ * (`waitForPreviousFrame`).
  */
 export function drawFrame(
   renderer: THREE.WebGLRenderer,
@@ -72,11 +114,14 @@ export function drawFrame(
   camera: THREE.Camera,
   fade?: Overlay,
   backdrop?: Overlay,
+  options?: FrameOptions,
 ): boolean {
-  if (gl.drawingBufferWidth === 0 || gl.drawingBufferHeight === 0) return false;
+  const buffer = bufferSize(gl, options);
+  if (buffer === null) return false;
+  waitForPreviousFrame(gl, options);
   const size = renderer.getSize(new THREE.Vector2());
-  if (size.x !== gl.drawingBufferWidth || size.y !== gl.drawingBufferHeight) {
-    renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
+  if (size.x !== buffer.width || size.y !== buffer.height) {
+    renderer.setSize(buffer.width, buffer.height, false);
   }
   if (backdrop?.isVisible()) {
     // The sky's lights first, then the garden over them, without clearing them.

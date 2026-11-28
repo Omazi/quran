@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { useGardenArt, useProgression } from '@/features/gardens';
 import { AccountInvitation, HomeScreen, useHomeScreen, type HomeActions } from '@/features/home';
-import { useOpenRecognition, usePreloadVoiceModel } from '@/features/listening';
+import { useOpenRecognition } from '@/features/listening';
 import { useResumePage } from '@/features/reader';
 
 /**
@@ -31,7 +31,9 @@ export default function HomeRoute() {
   const gardenArt = useGardenArt(progression?.styleId ?? null);
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const recognize = useOpenRecognition();
-  usePreloadVoiceModel();
+  // No voice model loaded ahead of time here (D52): the living 3D garden is the heaviest screen of
+  // the app, and Whisper base adds about 290 MB. The Quran tab still loads it ahead of time; a
+  // listening opened from here loads it then ("preparing").
   const actions = useMemo<HomeActions>(
     () => ({
       readAndWater: () => router.push(`/reader/${resumePage}`),

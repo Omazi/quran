@@ -52,3 +52,19 @@ export function createFollowEngine(scenario: string | undefined): SpeechEngine |
   if (device !== null || simulation === null) return device;
   return simulation.createScenarioEngine('follow');
 }
+
+/**
+ * A new engine for reciting a surah by heart (`/memorize/<surah>/by-heart`): with a scenario
+ * (`recital`, or `recital-slip` for one red word) where the simulation is there, the simulated
+ * recitation of `heardWords`; otherwise the phone's own engine, in its "follow" mode; null where
+ * there is none (the web without the simulation), and the screen says so.
+ */
+export function createRecitalEngine(
+  scenario: string | undefined,
+  heardWords: readonly string[],
+): SpeechEngine | null {
+  if (simulation !== null && (scenario === 'recital' || scenario === 'recital-slip')) {
+    return simulation.createRecitalScenarioEngine(heardWords, scenario === 'recital-slip');
+  }
+  return createDeviceSpeechEngine('follow');
+}

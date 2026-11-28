@@ -97,7 +97,8 @@
       "features": {
         "accountInvitation": true,
         "friendsSignIn": true,
-        "friendsAnonymous": true
+        "friendsAnonymous": true,
+        "memorize": true
       }
     },
     "experiments": {

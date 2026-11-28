@@ -6,8 +6,12 @@
 
 import type { Breadcrumb, BreadcrumbKind } from './breadcrumbs';
 
-/** `fatal`: the global handler saw it (the app closes after it). `boundary`: an error screen showed it. */
-export type CrashSource = 'fatal' | 'boundary';
+/**
+ * `fatal`: the global handler saw it (the app closes after it). `boundary`: an error screen showed
+ * it. `native`: the app ended while in front without any JavaScript error, as the session journal
+ * of the next launch found (a native crash, or iOS ending it for memory or a hang; D52).
+ */
+export type CrashSource = 'fatal' | 'boundary' | 'native';
 
 export interface AppInfo {
   readonly version: string;
@@ -38,7 +42,7 @@ export const MAX_STACK_LENGTH = 6000;
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_RECENT_ERRORS = 5;
 const MAX_RECENT_ERROR_LENGTH = 1500;
-const CRUMB_KINDS: readonly BreadcrumbKind[] = ['nav', 'gesture', 'app', 'error'];
+const CRUMB_KINDS: readonly BreadcrumbKind[] = ['nav', 'gesture', 'app', 'error', 'native'];
 const UNKNOWN_APP: AppInfo = { version: '?', build: '?', os: '?', device: '?' };
 
 export function describeError(error: unknown): { message: string; stack: string } {
@@ -77,6 +81,17 @@ function breadcrumbOf(value: unknown): Breadcrumb | null {
 }
 
 /** The record a text holds, or null. A record of another version is read as far as it goes. */
+function sourceOf(value: unknown): CrashSource {
+  return value === 'boundary' || value === 'native' ? value : 'fatal';
+}
+
+/** The trail a JSON value holds, without what is not a breadcrumb. */
+export function breadcrumbsOf(value: unknown): Breadcrumb[] {
+  return Array.isArray(value)
+    ? value.map(breadcrumbOf).filter((crumb): crumb is Breadcrumb => crumb !== null)
+    : [];
+}
+
 export function decodeCrashRecord(raw: string | null): CrashRecord | null {
   if (raw === null || raw === '') return null;
   let value: unknown;
@@ -93,7 +108,7 @@ export function decodeCrashRecord(raw: string | null): CrashRecord | null {
       ? (data.app as Record<string, unknown>)
       : ({} as Record<string, unknown>);
   return {
-    source: data.source === 'boundary' ? 'boundary' : 'fatal',
+    source: sourceOf(data.source),
     message: data.message,
     stack: text(data.stack, ''),
     componentStack: typeof data.componentStack === 'string' ? data.componentStack : null,
@@ -108,9 +123,7 @@ export function decodeCrashRecord(raw: string | null): CrashRecord | null {
       os: text(app.os, UNKNOWN_APP.os),
       device: text(app.device, UNKNOWN_APP.device),
     },
-    breadcrumbs: Array.isArray(data.breadcrumbs)
-      ? data.breadcrumbs.map(breadcrumbOf).filter((crumb): crumb is Breadcrumb => crumb !== null)
-      : [],
+    breadcrumbs: breadcrumbsOf(data.breadcrumbs),
     isShown: data.isShown === true,
   };
 }
@@ -120,11 +133,17 @@ export function firstLines(stack: string, count: number): string {
   return stack.split('\n').slice(0, count).join('\n');
 }
 
+const HEADINGS: Record<CrashSource, string> = {
+  fatal: 'App closed',
+  boundary: 'Error screen',
+  native: 'App closed without a JavaScript error (native crash, or ended by iOS), last seen alive',
+};
+
 /** The record as one text, for a message to the developer (the owner copies or sends it). */
 export function formatCrashRecord(record: CrashRecord): string {
   const { app } = record;
   const lines = [
-    `${record.source === 'fatal' ? 'App closed' : 'Error screen'} on ${record.time}`,
+    `${HEADINGS[record.source]} on ${record.time}`,
     `App ${app.version} (${app.build}), ${app.os}, ${app.device}`,
     `Screen: ${record.route ?? '(none opened)'}`,
     '',

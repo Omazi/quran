@@ -53,16 +53,41 @@ export interface GardenSurfaceOptions {
   /** A glide starts (true) or ends (false): what floats over the garden can step aside. */
   readonly onGlideChange?: (isGliding: boolean) => void;
   readonly frames?: FrameScheduler;
+  /**
+   * Told of the native steps (a GL context taken, the GPU falling behind, the context let go),
+   * for the journal of the session (diagnostics, D52). Nothing if not given.
+   */
+  readonly note?: (label: string) => void;
+  /**
+   * Pixels per point of the GL view's buffers (the screen's, capped by `GARDEN_3D.maxPixelRatio`):
+   * the size to draw at when expo-gl reports a 0×0 buffer (garden-renderer.ts). None: such a
+   * buffer is not drawn into.
+   */
+  readonly pixelRatio?: () => number;
 }
 
 /** The longest frame the living garden moves by: back from the background, it does not jump. */
 const MAX_LIFE_STEP_S = 0.064;
 const MS_PER_SECOND = 1000;
 /**
+ * The life alone (wind, water, fireflies, light following the tilt) is drawn at 30 frames a
+ * second at most (D52): it is slow, and a full-screen frame is the costly part. A frame asked by
+ * the camera (the finger, a glide, a settle) or by a growth is drawn at the next screen frame, so
+ * that the garden follows the finger 1:1. A little tolerance keeps a 60 Hz screen at every other
+ * frame.
+ */
+export const LIFE_FRAME_MS = 1000 / 30 - 4;
+/**
  * The shadows follow the tilted sun, but are drawn again only when it moved enough to show
  * (metres) and at most this often (ms): a shadow map is the costly part of a frame.
  */
 const TILT_SHADOW = { minMove: 0.25, minIntervalMs: 66 } as const;
+/**
+ * A frame that waited this long for the GL thread to finish the previous one (garden-renderer.ts,
+ * `waitForPreviousFrame`) means the GPU no longer keeps up: worth a line in the journal of the
+ * session (D52), at most once per `noteEveryMs`, with the longest wait since the last line.
+ */
+export const GPU_BEHIND = { waitMs: 50, noteEveryMs: 5000 } as const;
 
 interface Glide {
   /** Where the camera was: it comes back there. */
@@ -112,6 +137,8 @@ export class GardenSurface {
   /** The render loop of the living garden, while it runs. */
   private loopFrame: number | null = null;
   private lastLoopTime = 0;
+  /** Something other than the life changed (the camera, a growth): draw at the next frame. */
+  private wantsFrame = false;
   /** Seconds of life: the wind, the water, the fireflies. */
   private lifeTime = 0;
   private sky: SkyState | null = null;
@@ -131,6 +158,11 @@ export class GardenSurface {
    * context goes with its view, and a call into a context that is gone ends the app.
    */
   private isDisposed = false;
+  /** The longest wait for the GL thread not yet noted, and when the last one was. */
+  private longestWait = 0;
+  private lastWaitNote = Number.NEGATIVE_INFINITY;
+  private readonly onWait = (ms: number) => this.noteWait(ms);
+  private hasNotedEmptyBuffer = false;
 
   constructor(private readonly options: GardenSurfaceOptions) {
     this.frames = options.frames ?? screenFrames;
@@ -236,8 +268,28 @@ export class GardenSurface {
     const engine = this.engine;
     if (engine === null || this.size.width === 0) return;
     const ratio =
-      engine.gl.drawingBufferWidth > 0 ? engine.gl.drawingBufferWidth / this.size.width : 1;
+      engine.gl.drawingBufferWidth > 0
+        ? engine.gl.drawingBufferWidth / this.size.width
+        : (this.options.pixelRatio?.() ?? 1);
     engine.three.setView(this.size.width, this.size.height, ratio);
+  }
+
+  /**
+   * The buffer's size from the view, only for a context whose buffer expo-gl reports as 0×0
+   * (noted once in the journal: it would explain a garden that never replaces its picture).
+   */
+  private fallbackSize(engine: Engine): { width: number; height: number } | undefined {
+    if (engine.gl.drawingBufferWidth > 0 && engine.gl.drawingBufferHeight > 0) return undefined;
+    const ratio = this.options.pixelRatio?.();
+    if (ratio === undefined || ratio <= 0) return undefined;
+    if (!this.hasNotedEmptyBuffer) {
+      this.hasNotedEmptyBuffer = true;
+      this.options.note?.('3D garden: expo-gl reports a 0×0 buffer; drawing at the view size');
+    }
+    return {
+      width: Math.round(this.size.width * ratio),
+      height: Math.round(this.size.height * ratio),
+    };
   }
 
   /** The GL context is there: builds the scene of `model` and draws its first frame. */
@@ -245,6 +297,9 @@ export class GardenSurface {
     if (this.failed || this.isDisposed) return;
     // A second context for the same view (its surface was made again): the first one is let go.
     this.releaseEngine();
+    this.options.note?.(
+      `3D garden: GL context (${this.options.living === true ? 'living' : 'still'})`,
+    );
     try {
       const modules = engineModules();
       const renderer = modules.renderer.createGardenRenderer(gl);
@@ -467,6 +522,12 @@ export class GardenSurface {
       this.loopFrame = null;
       return;
     }
+    if (!this.wantsFrame && time - this.lastLoopTime < LIFE_FRAME_MS) {
+      // Nothing but the life to draw, and its last frame is recent: skip this screen frame.
+      this.loopFrame = this.frames.request(this.loop);
+      return;
+    }
+    this.wantsFrame = false;
     const dt = Math.min(MAX_LIFE_STEP_S, Math.max(0, (time - this.lastLoopTime) / MS_PER_SECOND));
     this.lastLoopTime = time;
     this.lifeTime += dt;
@@ -542,9 +603,15 @@ export class GardenSurface {
     }
   }
 
-  /** Draws now, or in the next frame of the render loop when it runs (one frame drawn per frame). */
+  /**
+   * Draws now, or in the next frame of the render loop when it runs (one frame drawn per frame,
+   * at once rather than at the life's 30 frames a second).
+   */
   draw(): void {
-    if (this.loopFrame !== null) return;
+    if (this.loopFrame !== null) {
+      this.wantsFrame = true;
+      return;
+    }
     this.drawNow();
   }
 
@@ -564,6 +631,7 @@ export class GardenSurface {
         engine.three.camera,
         engine.three.fade,
         engine.three.backdrop,
+        { onWait: this.onWait, fallbackSize: this.fallbackSize(engine) },
       );
       if (isDrawn && !this.hasDrawnFrame) {
         this.hasDrawnFrame = true;
@@ -574,7 +642,34 @@ export class GardenSurface {
     }
   }
 
+  /**
+   * The GL view goes while the screen is away (the home left for the reader, a listening, another
+   * tab; D52): the loop stops and the context is let go with everything it holds (buffers, shadow
+   * map, programs). The scene state stays (stage, growth, sky, camera); `attach` with a new
+   * context builds it again and tells `onReady` once its first frame is drawn.
+   */
+  detach(): void {
+    if (this.isDisposed) return;
+    if (this.loopFrame !== null) this.frames.cancel(this.loopFrame);
+    this.loopFrame = null;
+    if (this.engine !== null) this.options.note?.('3D garden: GL released (screen left)');
+    this.releaseEngine();
+    this.hasDrawnFrame = false;
+  }
+
+  /** One frame waited `ms` for the GL thread: noted when the GPU falls behind (`GPU_BEHIND`). */
+  private noteWait(ms: number): void {
+    if (ms < GPU_BEHIND.waitMs) return;
+    this.longestWait = Math.max(this.longestWait, ms);
+    const time = this.frames.now();
+    if (time - this.lastWaitNote < GPU_BEHIND.noteEveryMs) return;
+    this.lastWaitNote = time;
+    this.options.note?.(`3D garden: GPU behind, a frame waited ${Math.round(this.longestWait)} ms`);
+    this.longestWait = 0;
+  }
+
   dispose(): void {
+    if (!this.isDisposed && this.engine !== null) this.options.note?.('3D garden: GL released');
     this.isDisposed = true;
     if (this.loopFrame !== null) this.frames.cancel(this.loopFrame);
     this.loopFrame = null;
