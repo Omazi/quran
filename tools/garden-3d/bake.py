@@ -85,11 +85,12 @@ def main():
     parser.add_argument("--source", default="/home/claude/gen/garden3d")
     parser.add_argument("--level", type=int, default=1)
     parser.add_argument("--output")
+    parser.add_argument("--pack", help="another pack.json (a trial of other models; the layout stays the level's)")
     args = parser.parse_args()
     output = args.output or output_of(args.level)
     with open(os.path.join(source_of(args.level), "layout.json"), encoding="utf-8") as f:
         layout = json.load(f)
-    with open(os.path.join(source_of(args.level), "pack.json"), encoding="utf-8") as f:
+    with open(args.pack or os.path.join(source_of(args.level), "pack.json"), encoding="utf-8") as f:
         pack = json.load(f)
     from playwright.sync_api import sync_playwright
 
