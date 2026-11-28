@@ -1482,3 +1482,43 @@ phrases mises bout à bout, pauses raccourcies) ; l'écran « Plusieurs passages
 _Changerait si_ un « faux » ou une liste sans le bon passage apparaissait (couper le point 1 :
 `tiedMaxPlaces: 0`) ; si l'attention flash pose problème sur un iPhone (une ligne à retirer) ; si
 un Whisper Coran plus juste et assez petit devient téléchargeable (refaire le banc et la grille).
+
+## D55 — « Continue à réciter… » : quand la reconnaissance hésite, l'écoute continue jusqu'à 15 s de récitation
+
+Décidé le 28 novembre 2026 par le propriétaire (branche `work/keep-reciting`) : quand la
+reconnaissance hésite, l'appli ne conclut pas tôt ; elle dit doucement « Continue à réciter… » et
+continue d'écouter. Raison : le banc de D54 (« écoute continuée ») passe de 88,9 % à **92,3 %**
+quand l'écoute va jusqu'à 15 s (les mêmes chiffres à 20 s), sans aucun faux.
+
+**Hésiter** (`hesitates`, `domain/listening/listening-machine.ts`) : des mots ont été entendus,
+assez pour juger, et aucun passage ne se détache : plusieurs endroits les expliquent autant
+(`ambiguous`, par les mots ou par le contrôle par le son de D54), ou aucun ne les explique encore
+assez bien (`no-match`). Trop peu de mots (`too-few-words`) n'est pas hésiter : c'est trop tôt.
+
+**Ce que fait l'écoute** (`use-listening.ts`) :
+
+1. Un passage sûr : conclu aussitôt, comme avant (la ligne n'apparaît pas).
+2. Elle hésite : la ligne s'affiche sous le titre et y reste jusqu'à la fin de l'écoute (pas de
+   clignement) ; VoiceOver l'entend une fois. L'écoute continue.
+3. **15 s de récitation** sans passage trouvé (`KEEP_RECITING.maxRecitationMs`) : la voix comptée
+   pendant que le moteur entend une voix, pas les pauses entre les versets. L'écoute se termine
+   alors comme à la limite du moteur : le moteur lit ce qu'il tient encore (`SpeechEngine.finish`,
+   nouveau, optionnel), puis le dernier contrôle par le son et les issues existantes (trouvé,
+   plusieurs passages, rien trouvé). Un moteur sans `finish` est arrêté et l'issue vient des mots
+   déjà entendus.
+4. **Un vrai silence** : celui du moteur, inchangé (4 s après une voix, `endAfterSilenceMs`), et la
+   limite de 30 s (`maxListenMs`) reste au-dessus de tout.
+5. La règle « jamais un autre passage annoncé » ne change pas : rien de nouveau n'est annoncé, on
+   écoute seulement plus longtemps.
+
+**La ligne** : style Body à l'encre secondaire, sous le titre, au-dessus des mots entendus ; elle
+apparaît en fondu comme eux (200 ms), sans fondu avec « réduire les animations ». Textes : « Continue
+à réciter… », “Keep reciting…”, « واصل التلاوة… » (au féminin « واصلي التلاوة… »). Écart 202 du
+registre (Body plutôt que Subhead).
+
+**Pas vérifié** : sur un iPhone (le décompte de la voix sur le vrai micro, `finish` avec Whisper,
+l'annonce de VoiceOver pendant que le micro est ouvert : elle pourrait entrer dans l'écoute) ;
+le gain de 92,3 % est celui du banc, pas mesuré dans l'appli.
+
+_Changerait si_ un iPhone montre que les gens s'arrêtent malgré la ligne (la montrer plus tôt), ou
+que 15 s de voix coupent des lecteurs lents (20 s donnent les mêmes chiffres au banc).

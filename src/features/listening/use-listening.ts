@@ -4,16 +4,20 @@ import {
   AUDIO_CHECK,
   INITIAL_LISTENING_STATE,
   failureOf,
+  hesitates,
   searchHeardWords,
   searchWithPartialWords,
   transition,
   type ListeningEvent,
   type ListeningState,
+  type SpeechEndReason,
   type SpeechEngine,
+  type SpeechFailure,
 } from '@/domain/listening';
 import type { SearchResult, VerseIndex } from '@/domain/recognition';
 import { playFeedback } from '@/features/feedback';
 
+import { KEEP_RECITING } from './config';
 import { checkHeardWords, type HeldTexts } from './held-check';
 
 export interface ListeningDependencies {
@@ -40,6 +44,11 @@ export interface Listening {
    * engine wrote them: shown faintly while it listens, so the person sees the voice arrive.
    */
   readonly heardWords: readonly string[];
+  /**
+   * The recognition hesitates and the screen keeps listening (D55): it asks the person to keep
+   * reciting. Once true it stays so until this listening ends, so the line never flickers.
+   */
+  readonly keepReciting: boolean;
   /** Listens again from nothing: after a result, a refusal or a failure. */
   readonly listenAgain: () => void;
   /** The person pressed "Stop". */
@@ -52,12 +61,18 @@ const EMPTY_WORDS: readonly string[] = [];
 interface ScreenState {
   readonly listening: ListeningState;
   readonly words: readonly string[];
+  /** The recognition has hesitated in this listening (`hesitates`), which still goes on. */
+  readonly keepReciting: boolean;
 }
 
 /** A domain event; words heard carry the words themselves, for the screen. */
 type ScreenEvent = ListeningEvent & { readonly words?: readonly string[] };
 
-const INITIAL_SCREEN: ScreenState = { listening: INITIAL_LISTENING_STATE, words: EMPTY_WORDS };
+const INITIAL_SCREEN: ScreenState = {
+  listening: INITIAL_LISTENING_STATE,
+  words: EMPTY_WORDS,
+  keepReciting: false,
+};
 
 /** The domain's rule (`transition`), and the words kept alongside: emptied by a new listening. */
 function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
@@ -67,7 +82,14 @@ function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
   if (event.type === 'words-heard' && state.listening.status === 'listening') {
     words = event.words ?? words;
   }
-  return listening === state.listening && words === state.words ? state : { listening, words };
+  // Shown from the first hesitation to the end of the listening.
+  const keepReciting =
+    listening.status === 'listening' && (state.keepReciting || hesitates(listening));
+  return listening === state.listening &&
+    words === state.words &&
+    keepReciting === state.keepReciting
+    ? state
+    : { listening, words, keepReciting };
 }
 
 /** The states in which the engine may be listening. */
@@ -179,7 +201,42 @@ export function useListening({
         }
       });
     });
-    const unsubscribeEnd = engine.onEnd((reason, failure) => {
+    // Keep reciting (D55): the voice heard in this listening, counted while the engine says a
+    // voice is heard. Once the person has recited `maxRecitationMs` without a passage found, the
+    // listening ends with what it has, as the engine's own limit would end it.
+    let recitedMs = 0;
+    let voiceSince: number | null = null;
+    let limit: ReturnType<typeof setTimeout> | null = null;
+    let ended = false;
+    const clearLimit = () => {
+      if (limit !== null) clearTimeout(limit);
+      limit = null;
+    };
+    const recitedEnough = () => {
+      limit = null;
+      if (!isCurrent() || found || ended) return;
+      if (engine.finish !== undefined) {
+        engine.finish();
+        return;
+      }
+      ended = true;
+      engine.stop().catch(() => undefined);
+      conclude('finished');
+    };
+    const countRecitation = (voice: boolean) => {
+      const now = Date.now();
+      if (voice && voiceSince === null) {
+        voiceSince = now;
+        limit = setTimeout(recitedEnough, Math.max(0, KEEP_RECITING.maxRecitationMs - recitedMs));
+      } else if (!voice && voiceSince !== null) {
+        recitedMs += now - voiceSince;
+        voiceSince = null;
+        clearLimit();
+      }
+    };
+
+    /** The listening is over: the answer, after a last check when nothing was found. */
+    function conclude(reason: SpeechEndReason, failure?: SpeechFailure) {
       enqueue(async () => {
         // Before "nothing found": the check under way, then one with every word heard.
         if (canCheck && !found && reason === 'finished') {
@@ -194,6 +251,11 @@ export function useListening({
         }
         if (isCurrent()) dispatch({ type: 'engine-ended', reason, failure });
       });
+    }
+    const unsubscribeEnd = engine.onEnd((reason, failure) => {
+      ended = true;
+      clearLimit();
+      conclude(reason, failure);
     });
     // What the engine does, at once: it is what tells the person the phone hears them. The
     // words of the latest reading that are not final yet are searched too, after the final ones
@@ -201,6 +263,7 @@ export function useListening({
     const unsubscribeActivity =
       engine.onActivity?.((activity) => {
         if (!isCurrent()) return;
+        countRecitation(activity.voice);
         dispatch({ type: 'activity', activity });
         if (activity.partial.length === 0) return;
         const final = [...heardWords];
@@ -238,6 +301,7 @@ export function useListening({
     })();
 
     return () => {
+      clearLimit();
       unsubscribeWords();
       unsubscribeEnd();
       unsubscribeActivity();
@@ -286,5 +350,5 @@ export function useListening({
 
   const partial = state.status === 'listening' ? state.partial : EMPTY_WORDS;
   const heardWords = partial.length === 0 ? screen.words : [...screen.words, ...partial];
-  return { state, heardWords, listenAgain, stop };
+  return { state, heardWords, keepReciting: screen.keepReciting, listenAgain, stop };
 }

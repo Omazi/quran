@@ -78,7 +78,7 @@ export function ListeningScreen({
   onOpenSettings,
 }: ListeningScreenProps) {
   const { t, i18n } = useGenderedTranslation('listening');
-  const { state, heardWords, listenAgain, stop } = useListening({
+  const { state, heardWords, keepReciting, listenAgain, stop } = useListening({
     engine,
     loadVerseIndex,
     autoStart,
@@ -91,7 +91,8 @@ export function ListeningScreen({
 
   // VoiceOver hears the state, never the drawing (voiceover.md › Navigation: say when the
   // content changes).
-  const announcement = announcementOf(state, t, describe);
+  // Asked to keep reciting, it hears that once (the line stays until the listening ends, D55).
+  const announcement = announcementOf(state, t, describe, keepReciting);
   useEffect(() => {
     if (announcement !== null) AccessibilityInfo.announceForAccessibility(announcement);
   }, [announcement]);
@@ -180,6 +181,7 @@ export function ListeningScreen({
           subscribeToLevel={engine.onLevel}
           phase="preparing"
           heardWords={heardWords}
+          keepReciting={false}
           onStop={stop}
           reducedMotion={reducedMotion}
         />
@@ -191,6 +193,7 @@ export function ListeningScreen({
           subscribeToLevel={engine.onLevel}
           phase={viewPhaseOf(state)}
           heardWords={heardWords}
+          keepReciting={keepReciting}
           onStop={stop}
           reducedMotion={reducedMotion}
         />
@@ -211,10 +214,11 @@ function announcementOf(
     surah: string;
     verses: string;
   },
+  keepReciting: boolean,
 ): string | null {
   switch (state.status) {
     case 'listening':
-      return t('listening.announcement');
+      return t(keepReciting ? 'listening.keepReciting' : 'listening.announcement');
     case 'found': {
       const { surah, verses } = describe(state.passage);
       return t('found.announcement', { surah, verses });

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ListeningPhase, Unsubscribe } from '@/domain/listening';
 import { playHaptic } from '@/features/feedback';
+import { useGenderedTranslation } from '@/features/gender';
 import { AppText, Button, layout, Screen, spacing } from '@/ui';
 
 import { HEARD_WORDS, LISTENING_LAYOUT } from '../config';
@@ -23,6 +23,8 @@ export interface ListeningViewProps {
   readonly phase: ListeningViewPhase;
   /** The words heard so far, final and not final yet, shown faintly under the title. */
   readonly heardWords: readonly string[];
+  /** The recognition hesitates and keeps listening: a calm line asks to keep reciting (D55). */
+  readonly keepReciting: boolean;
   readonly onStop: () => void;
   readonly reducedMotion: boolean;
 }
@@ -46,15 +48,20 @@ const TITLE_KEY: Readonly<Record<ListeningViewPhase, string>> = {
  *
  * While it listens the rosette beats like a heart, "boum-boum… ta" (owner, 27 November 2026;
  * maquette-wow MOTION-SPEC.md §1): two close beats, a rest, a punch and a ripple per beat.
+ *
+ * When the recognition hesitates (D55), one calm line under the title asks to keep reciting, in
+ * the secondary ink of the words heard, and fades in as they do (none with Reduce Motion).
  */
 export function ListeningView({
   subscribeToLevel,
   phase,
   heardWords,
+  keepReciting,
   onStop,
   reducedMotion,
 }: ListeningViewProps) {
-  const { t } = useTranslation('listening');
+  // Gendered where a language needs it: « واصل » / « واصلي » (D55).
+  const { t } = useGenderedTranslation('listening');
   // The screen fills the window: its size is known before the first layout, so the first frame
   // is already drawn. The layout then gives the exact size.
   const window = useWindowDimensions();
@@ -83,6 +90,20 @@ export function ListeningView({
           <AppText variant="displayTitle" color="ink" align="center" testID="listening-title">
             {t(TITLE_KEY[phase])}
           </AppText>
+          {keepReciting ? (
+            <Animated.View
+              entering={reducedMotion ? undefined : FadeIn.duration(HEARD_WORDS.fadeInMs)}
+            >
+              <AppText
+                variant="body"
+                color="inkSecondary"
+                align="center"
+                testID="listening-keep-reciting"
+              >
+                {t('listening.keepReciting')}
+              </AppText>
+            </Animated.View>
+          ) : null}
           {shownWords === '' ? null : (
             // A new line of words fades in; the previous one is replaced, not moved.
             <Animated.View key={shownWords} entering={FadeIn.duration(HEARD_WORDS.fadeInMs)}>

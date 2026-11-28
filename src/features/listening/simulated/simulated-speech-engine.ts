@@ -113,6 +113,11 @@ export function createSimulatedSpeechEngine(script: SimulatedScript): SpeechEngi
       clear();
       return Promise.resolve();
     },
+    // Told to finish, the simulation has nothing left to read: it ends at once.
+    finish: () => {
+      if (timers.length === 0) return;
+      play({ at: 0, end: 'finished' });
+    },
     onLevel: (listener) => listen(levelListeners, listener),
     onWords: (listener) => listen(wordListeners, listener),
     onEnd: (listener) => listen(endListeners, listener),

@@ -5,7 +5,9 @@
     "stop": "إيقاف",
     "preparing": "لحظة…",
     "hearing": "أسمعك",
-    "searching": "أبحث عن المقطع…"
+    "searching": "أبحث عن المقطع…",
+    "keepReciting": "واصل التلاوة…",
+    "keepReciting_female": "واصلي التلاوة…"
   },
   "surah": "سورة {{name}}",
   "surahArabic": "سورة {{name}}",

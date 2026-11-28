@@ -327,3 +327,14 @@ export const FOUND_MOTION = {
   easeOut: [0.23, 1, 0.32, 1] as const,
   drawer: [0.32, 0.72, 0, 1] as const,
 } as const;
+
+/**
+ * Keep reciting (owner, 28 November 2026; D55): while the recognition hesitates, the screen asks
+ * the person to go on, and listens until they have recited this long in all (the voice heard,
+ * not the pauses between verses), unless a passage is found sooner, a real silence ends it, or
+ * the engine's own limit comes first (`SPEECH_ENGINE_CONFIG.search.maxListenMs`, 30 s). The bench
+ * (D54, "écoute continuée"): answering at 15 s gives 92.3 %, the same as at 20 s.
+ */
+export const KEEP_RECITING = {
+  maxRecitationMs: 15000,
+} as const;

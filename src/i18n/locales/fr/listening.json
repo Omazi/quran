@@ -5,7 +5,8 @@
     "stop": "Arrêter",
     "preparing": "Un instant…",
     "hearing": "Je t’entends",
-    "searching": "Je cherche le passage…"
+    "searching": "Je cherche le passage…",
+    "keepReciting": "Continue à réciter…"
   },
   "surah": "Sourate {{name}}",
   "surahArabic": "سورة {{name}}",

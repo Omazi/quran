@@ -1,6 +1,7 @@
 import type { PassageCandidate, SearchResult } from '../../recognition';
 import {
   INITIAL_LISTENING_STATE,
+  hesitates,
   listeningPhase,
   transition,
   type ListeningEvent,
@@ -365,5 +366,25 @@ describe('failures say what went wrong', () => {
   it('listening → failed with the reason of the breakdown', () => {
     const noSound: ListeningEvent = { type: 'engine-ended', reason: 'failed', failure: 'no-audio' };
     expect(after(...LISTENING, noSound)).toEqual({ status: 'failed', failure: 'no-audio' });
+  });
+});
+
+describe('hesitating (D55)', () => {
+  function hesitatesAfter(...events: ListeningEvent[]): boolean {
+    const state = after(...LISTENING, ...events);
+    return state.status === 'listening' && hesitates(state);
+  }
+
+  it('several places explain the words: it hesitates', () => {
+    expect(hesitatesAfter(heard(4, AMBIGUOUS))).toBe(true);
+  });
+
+  it('no passage explains the words well enough yet: it hesitates', () => {
+    expect(hesitatesAfter(heard(5, NO_MATCH))).toBe(true);
+  });
+
+  it('no word yet, or too few to judge: too early, not hesitating', () => {
+    expect(hesitatesAfter()).toBe(false);
+    expect(hesitatesAfter(heard(2, TOO_FEW))).toBe(false);
   });
 });

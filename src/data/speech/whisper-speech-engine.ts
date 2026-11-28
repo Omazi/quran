@@ -549,6 +549,12 @@ export function createWhisperSpeechEngine({
       shown = NO_ACTIVITY;
       await capture.stop();
     },
+    finish() {
+      // The same way out as the time limit: the open phrase is read, then the end (D55).
+      if (!listening) return;
+      deadlinePassed = true;
+      void pump();
+    },
     onLevel: (listener) => listen(levelListeners, listener),
     onWords: (listener) => listen(wordListeners, listener),
     onEnd: (listener) => listen(endListeners, listener),

@@ -4,12 +4,15 @@ import { AccessibilityInfo, processColor } from 'react-native';
 import { quranStructure } from '@/data/quran';
 import type { SpeechEngine } from '@/domain/listening';
 import type { VerseIndex } from '@/domain/recognition';
+import type { Gender } from '@/domain/shared/gender';
 import {
   reactNativeViewsInsideSwiftUI,
   SCREEN_CONDITIONS,
   showLanguage,
   type ScreenConditions,
 } from '@/features/garden/test-support/screen-conditions';
+import { AppStoreProvider } from '@/store';
+import { createTestAppStore } from '@/store/test-support/test-store';
 import { quranDisplayText } from '@/ui/quran-display';
 import { appColors, palette } from '@/ui/tokens';
 import {
@@ -414,4 +417,68 @@ describe('on an iPhone', () => {
       expect(reactNativeViewsInsideSwiftUI()).toEqual([]);
     },
   );
+});
+
+describe('keep reciting, when the recognition hesitates (D55)', () => {
+  const HINT = { fr: 'Continue à réciter…', ar: 'واصل التلاوة…' } as const;
+  /** After "الحمد لله رب": the search lists six places and the voice goes on. */
+  const HESITATING_MS = 6000;
+
+  describe.each(MATRIX)('$language, $scheme, reduced motion: $reducedMotion', (conditions) => {
+    it(`${label(conditions)}: a calm line under the title, in the secondary ink, while it listens`, async () => {
+      await showScenario('keep-reciting', conditions, HESITATING_MS);
+      const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
+      const hint = screen.getByTestId('listening-keep-reciting');
+      expect(hint).toHaveTextContent(HINT[language(conditions)]);
+      expect(styleOf(hint)).toMatchObject({
+        fontSize: 17,
+        fontWeight: '400',
+        color: appColors.inkSecondary[appearance],
+      });
+      expect(hint.props.dynamicTypeRamp).toBe('body');
+      // Still the listening screen: its title and its one button.
+      expect(screen.getByRole('header')).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: TEXT[language(conditions)].stop }),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  it('is not there before the recognition hesitates', async () => {
+    await showScenario('keep-reciting', { language: 'fr' }, 1000);
+    expect(screen.queryByTestId('listening-keep-reciting')).toBeNull();
+    await showScenario('listening', { language: 'fr' }, 3000);
+    expect(screen.queryByTestId('listening-keep-reciting')).toBeNull();
+  });
+
+  it('is announced once, however long it stays', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    // The spy may already exist, with the calls of the screens shown before.
+    announce.mockClear();
+    await showScenario('keep-reciting', { language: 'fr' }, HESITATING_MS + 10000);
+    const hints = announce.mock.calls.filter(([spoken]) => spoken === HINT.fr);
+    expect(hints).toHaveLength(1);
+  });
+
+  it.each([
+    ['female', 'واصلي التلاوة…'],
+    ['male', 'واصل التلاوة…'],
+    [null, 'واصل التلاوة…'],
+  ] as const)('in Arabic, speaks to the person (%s): "%s"', async (gender: Gender | null, text) => {
+    await showLanguage('ar');
+    jest.useFakeTimers();
+    const store = createTestAppStore({ settings: { gender, genderAsked: true } });
+    await render(
+      <AppStoreProvider store={store}>
+        {screenFor(createScenarioEngine('keep-reciting'))}
+      </AppStoreProvider>,
+    );
+    await wait(HESITATING_MS);
+    expect(screen.getByTestId('listening-keep-reciting')).toHaveTextContent(text);
+  });
+
+  it('in English: "Keep reciting…"', async () => {
+    await showScenario('keep-reciting', { language: 'en' }, HESITATING_MS);
+    expect(screen.getByTestId('listening-keep-reciting')).toHaveTextContent('Keep reciting…');
+  });
 });

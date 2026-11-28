@@ -19,6 +19,7 @@ export const SCENARIOS = [
   'denied',
   'failed',
   'listening',
+  'keep-reciting',
   'follow',
 ] as const;
 
@@ -82,6 +83,16 @@ function scriptOf(name: ScenarioName): SimulatedScript {
         permission: 'undetermined',
         steps: [...words, ...voice, { at: last + FOLLOW_VOICE_MS, end: 'finished' }],
       };
+    }
+    case 'keep-reciting': {
+      // The shared beginning of six places, then the voice goes on without a word the search can
+      // use: the recognition hesitates and the screen asks to keep reciting (D55).
+      const words = recitationSteps(PRAISE, { startAt: LEAD_IN_MS, seed: 8 });
+      const last = words[words.length - 1]?.at ?? LEAD_IN_MS;
+      const voice = recitationSteps(VOICE_ONLY, { startAt: last + 600, seed: 9 }).filter(
+        (step) => 'level' in step,
+      );
+      return { permission: 'undetermined', steps: [...words, ...voice] };
     }
     case 'listening': {
       // The voice of a recitation without its words: the screen keeps listening.
