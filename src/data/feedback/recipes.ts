@@ -40,9 +40,10 @@ export type SoundName = (typeof SOUND_NAMES)[number];
 
 /**
  * The haptics used (Apple's playing-haptics guidance): a selection tick, a light impact for a
- * small physical event, a success or a warning notification for an outcome.
+ * small physical event (a soft one for a lighter echo: the heartbeat's second beat), a success or
+ * a warning notification for an outcome.
  */
-export type HapticKind = 'selection' | 'light' | 'medium' | 'success' | 'warning';
+export type HapticKind = 'selection' | 'light' | 'soft' | 'medium' | 'success' | 'warning';
 
 export interface FeedbackRecipe {
   /** The sound played, or null for an event felt only through the hand. */

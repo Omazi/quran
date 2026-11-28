@@ -129,8 +129,10 @@ describe.each(MATRIX)(
       expect(screen.getByTestId('rosette-heart', HIDDEN)).toBeOnTheScreen();
       expect(screen.getByTestId('rosette-outer', HIDDEN)).toBeOnTheScreen();
       expect(screen.getByTestId('rosette-inside', HIDDEN)).toBeOnTheScreen();
-      // Reduced motion: no petal leaves (D29).
-      expect(screen.queryByTestId('rosette-petals', HIDDEN) === null).toBe(
+      // It listens as a heartbeat (owner, 27 November 2026; MOTION-SPEC.md §1): a ripple per
+      // beat instead of petals, and none with reduced motion (D29).
+      expect(screen.queryByTestId('rosette-petals', HIDDEN)).toBeNull();
+      expect(screen.queryByTestId('rosette-ripples', HIDDEN) === null).toBe(
         conditions.reducedMotion,
       );
       // The light on the lines and the points at the tips belong to the night only.

@@ -13,7 +13,11 @@ export interface ExpoHapticsModule {
   selectionAsync(): Promise<void>;
   impactAsync(style: unknown): Promise<void>;
   notificationAsync(type: unknown): Promise<void>;
-  readonly ImpactFeedbackStyle: { readonly Light: unknown; readonly Medium: unknown };
+  readonly ImpactFeedbackStyle: {
+    readonly Light: unknown;
+    readonly Soft: unknown;
+    readonly Medium: unknown;
+  };
   readonly NotificationFeedbackType: { readonly Success: unknown; readonly Warning: unknown };
 }
 
@@ -34,6 +38,9 @@ export function createExpoHaptics(haptics: ExpoHapticsModule): HapticsPort {
           return;
         case 'light':
           swallow(haptics.impactAsync(haptics.ImpactFeedbackStyle.Light));
+          return;
+        case 'soft':
+          swallow(haptics.impactAsync(haptics.ImpactFeedbackStyle.Soft));
           return;
         case 'medium':
           swallow(haptics.impactAsync(haptics.ImpactFeedbackStyle.Medium));
