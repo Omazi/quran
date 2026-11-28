@@ -24,7 +24,7 @@ export function ReadStep({
   const { t } = useGenderedTranslation('memorize');
   const runs = texts.uthmani.verses.flatMap((verse, index) => [
     { text: verse },
-    { text: `۝${arabicNumber(index + 1)}`, isVerseMark: true },
+    { text: arabicNumber(index + 1), isVerseMark: true },
   ]);
   return (
     <Screen background="paper" scroll testID="memorize-read">

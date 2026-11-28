@@ -2,7 +2,10 @@
 (../rendu-web/, 393 x 852 points at 2x, like ../shots/).
 
 Build first, from the repository root, a test build (the simulated voice plays the recital):
-  EXPO_PUBLIC_STATE_PREVIEW=1 npx expo export --platform web --output-dir /tmp/web-prof
+  EXPO_ROUTER_APP_ROOT=$PWD/src/app EXPO_PUBLIC_STATE_PREVIEW=1 \
+    npx expo export --platform web --output-dir /tmp/web-prof
+(EXPO_ROUTER_APP_ROOT matters in a git worktree whose node_modules is a link to the main checkout:
+without it, expo-router finds the routes of the main checkout, not of the worktree.)
 then:  python3 docs/design/le-prof/tools/shoot-app.py [/tmp/web-prof]
 
 It serves the export (every address falls back to index.html), sets the stored progress of
@@ -27,7 +30,6 @@ FRESH = {'version': 1, 'surahs': {'1': {'read': 1, 'gaps': 0.86, 'continue': 0.8
 
 # name, address, stored progress, language, wait ms, action (JS, run before waiting)
 SHOTS = [
-    ('01-coran-section', '/quran', FRESH, 'fr', 3500, "window.scrollTo(0, 0)"),
     ('02-choisir', '/memorize', FRESH, 'fr', 3000, None),
     ('03-chemin', '/memorize/1', FRESH, 'fr', 3000, None),
     ('04-lire', '/memorize/1/read', FRESH, 'fr', 3000, None),

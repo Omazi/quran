@@ -26,7 +26,7 @@ import type { SurahTexts } from './use-surah-texts';
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const verseMark = (n: number) =>
-  `۝${String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d)}`;
+  `${String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d)}`;
 
 /** The haptic of a mistake (owner: impact light), and the end. Nothing else: a touch per word would tire. */
 function feel(cue: RecitalCue): void {

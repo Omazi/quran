@@ -23,7 +23,7 @@ type ChoiceState = 'idle' | 'wrong' | 'spent' | 'right';
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const verseMark = (n: number) =>
-  `۝${String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d)}`;
+  `${String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d)}`;
 
 function choiceTexts(exercise: RoundExercise, texts: SurahTexts): string[] {
   if (exercise.kind === 'gap') return [...exercise.choices];

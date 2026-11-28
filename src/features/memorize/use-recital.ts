@@ -59,9 +59,12 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
   const unsubscribe = useRef<Unsubscribe[]>([]);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastHeardAt = useRef(0);
-  const latest = useRef({ onCue, state });
+  // The state of the rules lives here, written only by the transitions below: words can arrive
+  // between a render and its effects, and syncing it from the rendered state would undo them.
+  const current = useRef<RecitalState>(state);
+  const latestOnCue = useRef(onCue);
   useEffect(() => {
-    latest.current = { onCue, state };
+    latestOnCue.current = onCue;
   });
 
   const close = useCallback((next: RecitalStatus) => {
@@ -78,12 +81,12 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
 
   const apply = useCallback(
     (change: (current: RecitalState) => RecitalState) => {
-      const before = latest.current.state;
+      const before = current.current;
       const after = change(before);
       if (after === before) return;
-      latest.current.state = after;
+      current.current = after;
       setState(after);
-      if (after.cue !== 'none') latest.current.onCue(after.cue);
+      if (after.cue !== 'none') latestOnCue.current(after.cue);
       if (after.next >= after.words.length) close('done');
     },
     [close],
@@ -106,7 +109,7 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
       }),
       created.onEnd((reason) => {
         if (engine.current !== created) return;
-        const reached = latest.current.state.marks.some((mark) => mark !== 'hidden');
+        const reached = current.current.marks.some((mark) => mark !== 'hidden');
         close(reason === 'failed' ? 'failed' : reached ? 'done' : 'idle');
       }),
     ];
@@ -136,14 +139,14 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
   }, [apply, close, createEngine]);
 
   const stop = useCallback(() => {
-    const reached = latest.current.state.marks.some((mark) => mark !== 'hidden');
+    const reached = current.current.marks.some((mark) => mark !== 'hidden');
     close(reached ? 'done' : 'idle');
   }, [close]);
 
   const reset = useCallback(() => {
     close('idle');
     const blank = startRecital(words);
-    latest.current.state = blank;
+    current.current = blank;
     setState(blank);
     setHeardWords([]);
   }, [close, words]);
