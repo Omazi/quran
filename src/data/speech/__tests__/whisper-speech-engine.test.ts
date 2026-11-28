@@ -687,7 +687,7 @@ describe('nothing hangs without saying what broke', () => {
 });
 
 describe('the audio check (D49)', () => {
-  it('reads the audio of the latest reading again, held to each text', async () => {
+  it('reads the audio of the latest reading again, held to each text, for a single phrase', async () => {
     const capture = fakeCapture();
     const transcriber = fakeTranscriber();
     const readHeld = jest.fn(async (_samples: Int16Array, texts: readonly string[]) =>
@@ -707,6 +707,58 @@ describe('the audio check (D49)', () => {
     const lastSamples = (transcriber.transcribe as jest.Mock).mock.calls.at(-1)![0] as Int16Array;
     expect(readHeld.mock.calls[0]![0]).toBe(lastSamples);
     expect(check?.freeText.trim()).toBe(SURAH_112.slice(0, 5).join(' '));
+  });
+
+  function heldEngine() {
+    const capture = fakeCapture();
+    const transcriber = fakeTranscriber();
+    const readHeld = jest.fn(async (_samples: Int16Array, texts: readonly string[]) =>
+      texts.map(() => ({ text: '', cost: 1, letters: 0, freeLetters: 0, abandoned: false })),
+    );
+    const engine = createWhisperSpeechEngine({
+      capture,
+      transcriber: { ...transcriber, readHeld },
+    });
+    /** Recites one phrase, then pauses: gives the audio of the phrase's last reading. */
+    const phrase = async (voiceMs: number): Promise<Int16Array> => {
+      await capture.feed('voice', voiceMs);
+      await capture.feed('silence', phraseEndSilenceMs + chunkMs);
+      const calls = (transcriber.transcribe as jest.Mock).mock.calls as [Int16Array][];
+      return calls.at(-1)![0];
+    };
+    return { readHeld, engine, phrase };
+  }
+
+  it('reads the audio of every phrase of the listening, in order, with their texts', async () => {
+    const { readHeld, engine, phrase } = heldEngine();
+    await engine.start();
+    // Two phrases, a pause between them (the reciter breathes between two verses).
+    const first = await phrase(1800);
+    const second = await phrase(1200);
+    const check = await engine.checkHeard!(['a']);
+    const held = readHeld.mock.calls[0]![0];
+    expect(held.length).toBe(first.length + second.length);
+    expect(held.subarray(0, first.length)).toEqual(first);
+    expect(held.subarray(first.length)).toEqual(second);
+    expect(check?.audio).toBe(held);
+    // Each phrase's reading (one word per 400 ms of audio), one after the other.
+    const words = (audio: Int16Array) => Math.min(6, Math.floor(audio.length / 6400));
+    expect(check?.freeText.split(' ')).toHaveLength(words(first) + words(second));
+  });
+
+  it('keeps to the latest phrases that fit in one reading of Whisper', async () => {
+    const { readHeld, engine, phrase } = heldEngine();
+    await engine.start();
+    const phrases: Int16Array[] = [];
+    for (let i = 0; i < 5; i += 1) phrases.push(await phrase(5000));
+    const maxSamples = (SPEECH_ENGINE_CONFIG.maxCheckMs * sampleRate) / 1000;
+    expect(phrases.reduce((sum, audio) => sum + audio.length, 0)).toBeGreaterThan(maxSamples);
+    await engine.checkHeard!(['a']);
+    const held = readHeld.mock.calls[0]![0];
+    const last = phrases.at(-1)!;
+    expect(held.length).toBeLessThanOrEqual(maxSamples);
+    expect(held.length).toBeGreaterThan(last.length);
+    expect(held.subarray(held.length - last.length)).toEqual(last);
   });
 
   it('gives null with a transcriber that cannot read held', async () => {

@@ -215,6 +215,8 @@ export function createWhisperSpeechEngine({
     shown = NO_ACTIVITY;
     preRoll = [];
     clearPhrase();
+    closedReads = [];
+    openRead = null;
   }
 
   function clearPhrase(): void {
@@ -353,8 +355,35 @@ export function createWhisperSpeechEngine({
     return concat(phrase, Math.min(phraseSamples, samplesUpToLastVoice + tail));
   }
 
-  /** The audio of the latest reading and what Whisper read in it, for the audio check (D49). */
-  let lastRead: { audio: Int16Array; text: string } | null = null;
+  /**
+   * For the audio check (D49, D54): the audio of each phrase closed in this listening and what
+   * Whisper read in it, and the latest reading of the phrase still open.
+   */
+  let closedReads: { audio: Int16Array; text: string }[] = [];
+  let openRead: { audio: Int16Array; text: string } | null = null;
+
+  /** The latest phrases that fit in `maxCheckMs`, as one audio and one text, or null. */
+  function readsToCheck(): { audio: Int16Array; text: string } | null {
+    const reads = openRead === null ? closedReads : [...closedReads, openRead];
+    const maxSamples = (config.maxCheckMs * config.sampleRate) / 1000;
+    const kept: { audio: Int16Array; text: string }[] = [];
+    let samples = 0;
+    for (let i = reads.length - 1; i >= 0; i -= 1) {
+      const read = reads[i]!;
+      if (kept.length > 0 && samples + read.audio.length > maxSamples) break;
+      kept.unshift(read);
+      samples += read.audio.length;
+    }
+    if (kept.length === 0) return null;
+    if (kept.length === 1) return kept[0]!;
+    return {
+      audio: concat(
+        kept.map((read) => read.audio),
+        samples,
+      ),
+      text: kept.map((read) => read.text.trim()).join(' '),
+    };
+  }
 
   async function transcribeWords(audio: Int16Array): Promise<string[]> {
     show({ transcribing: true });
@@ -366,7 +395,7 @@ export function createWhisperSpeechEngine({
       timers,
     );
     record({ lastTranscript: text });
-    lastRead = { audio, text };
+    openRead = { audio, text };
     return whisperWords(text);
   }
 
@@ -385,6 +414,8 @@ export function createWhisperSpeechEngine({
     clearPhrase();
     const words = hasVoice ? await transcribeWords(audio) : [];
     if (current !== session) return;
+    if (hasVoice && openRead !== null) closedReads.push(openRead);
+    openRead = null;
     giveWords(stabilizer.close(words));
     show({ transcribing: false, partial: [] });
   }
@@ -526,7 +557,7 @@ export function createWhisperSpeechEngine({
       const read =
         sameAudioAs?.audio instanceof Int16Array
           ? { audio: sameAudioAs.audio, text: sameAudioAs.freeText }
-          : lastRead;
+          : readsToCheck();
       if (read === null || transcriber.readHeld === undefined || texts.length === 0) return null;
       const readings = await withinTime(
         transcriber.readHeld(read.audio, texts, minLettersFor(read.text)),
