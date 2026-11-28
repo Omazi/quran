@@ -110,8 +110,11 @@ export default function RootLayout() {
               {ScreenCheckAutoRun === null ? null : <ScreenCheckAutoRun />}
               {/* The iOS check's voice proof: recordings played to the real engine (same rule). */}
               {ScreenCheckVoiceProof === null ? null : <ScreenCheckVoiceProof />}
-              {/* "L'app s'est fermée la dernière fois", once, when the app saw why. */}
-              {launch.isShown ? null : <ClosureSheet />}
+              {/* "L'app s'est fermée la dernière fois", once, when the app saw why. Never in the iOS
+                  check's launches: the check ends the app in front between two screens, which the
+                  session journal (D52) rightly reads as a native closure, and the sheet then
+                  covered every picture (iOS check of 28 November 2026). */}
+              {launch.isShown || screenCheckLaunch !== null ? null : <ClosureSheet />}
               {/* The account flow over the garden (docs/design/compte), and the links of its
                   e-mails; never over the launch animation. */}
               <AccountFlow isEnabled={!launch.isShown} />
