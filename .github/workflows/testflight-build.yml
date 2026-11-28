@@ -72,7 +72,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "$BUILD"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
           test -s "$APP/main.jsbundle"
-          find "$APP" -name "KFGQPC-HAFS-Uthmanic-Script-v0.18.ttf" | grep -q .
+          find "$APP" -name "AmiriQuran-Regular.ttf" | grep -q .
           # The voice model, byte for byte: without it recognition fails on the phone.
           bash tools/ci/check-voice-model.sh "$APP"
           tar -czf build/archive.tar.gz -C build App.xcarchive
