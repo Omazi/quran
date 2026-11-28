@@ -211,6 +211,11 @@ configuration, et aucun jeton n'est demandé.
   ferme dès que le passage est trouvé, au bouton « Arrêter », quand l'écran se ferme, quand
   l'appli passe en arrière-plan, et quand le système reprend le micro (appel, Siri). Pas de mode
   audio en arrière-plan. Micro refusé : l'écran renvoie vers les réglages du système.
+  Un arrêt compte même pendant la préparation (chargement du modèle, ouverture du micro) : le
+  micro ne s'ouvre alors pas, ou se referme aussitôt (`whisper-speech-engine.ts`, numéro de
+  demande ; audit du 27 novembre 2026, I2). Le suivi dans le lecteur s'arrête aussi de lui-même
+  après 20 s sans un mot, et au plus tard après 10 minutes d'écoute continue
+  (`SPEECH_ENGINE_CONFIG.follow.maxListenMs`).
 - **Le modèle est vérifié à la compilation.** Il est téléchargé par le plugin du module pendant
   `npx expo prebuild`, et refusé si son SHA-256 n'est pas celui de `voice-model.json`. Le téléchargement est limité : https
   seulement (redirections comprises), jamais plus d'octets que `bytes` (le fichier est effacé avant
