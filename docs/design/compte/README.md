@@ -1,6 +1,22 @@
-# Compte : inscription, connexion, prénom (maquette à valider, 27 novembre 2026)
+# Compte : inscription, connexion, prénom (maquette validée, construite le 28 novembre 2026)
 
-**Rien n'est construit dans l'appli** : règle du propriétaire, la maquette d'abord. Cette page
+**Décisions du propriétaire (28 novembre 2026)** : « Plus tard » gardé ; mot de passe de 8
+caractères au moins ; pseudo en lettres latines seulement (a à z, 0 à 9, « . », « _ », d'abord une
+lettre, 3 à 20), aussi en arabe ; pseudo modifiable à tout moment (Réglages) ; genre demandé après
+l'inscription seulement s'il est inconnu, avec la ligne d'exemple. Pour le reste, les
+recommandations de cette page.
+
+**Construit** : `src/features/account` (le parcours), `src/data/auth` (Supabase Auth),
+`src/data/social/account-profile.ts` (le pseudo), `src/domain/account` (les règles),
+`supabase/migrations/20261128120000_profile_pseudo.sql` (pas appliquée). Les photos de l'appli
+rendue pour le web, à côté de celles de la maquette : `rendu-web/` (`tools/shoot-app.py`). Sur le
+web, l'arabe n'est pas en miroir (react-native-web n'a pas de mise en page de droite à gauche) et le
+jardin derrière est l'image d'un jardin neuf, pas le jardin 3D de l'accueil. Rien n'a tourné sur
+un iPhone.
+
+_Ce qui suit est la maquette telle qu'elle a été présentée._
+
+**Rien n'était construit dans l'appli** : règle du propriétaire, la maquette d'abord. Cette page
 prolonge la maquette « wow » validée (`/home/claude/mockups-wow`, écrans 73 et 74) : même monde,
 même verre, mêmes couleurs, mêmes polices.
 

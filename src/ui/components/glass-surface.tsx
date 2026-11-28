@@ -8,8 +8,11 @@ import { GlassBackdrop } from './glass-backdrop';
 export interface GlassSurfaceProps extends Pick<ViewProps, 'accessible' | 'accessibilityLabel'> {
   /** The appearance of the glass and of what is on it: the night values over a night sky. */
   appearance: 'light' | 'dark';
-  /** `capsule`: a chip over the sky; `panel`: the panel at the bottom of the home garden. */
-  shape: 'capsule' | 'panel';
+  /**
+   * `capsule`: a chip over the sky; `panel`: the panel at the bottom of the home garden; `sheet`:
+   * the panel of the account flow (docs/design/compte, corners of 38).
+   */
+  shape: 'capsule' | 'panel' | 'sheet';
   /**
    * The opacity of the tint where the app draws the glass itself, chosen for the contrast of the
    * words on it over the sky of the hour (`glassVeilMinimum`).
@@ -36,7 +39,8 @@ export function GlassSurface({
   ...accessibility
 }: GlassSurfaceProps) {
   const shadow = useElevation('glass');
-  const cornerRadius = shape === 'panel' ? radii.glassPanel : radii.full;
+  const cornerRadius =
+    shape === 'panel' ? radii.glassPanel : shape === 'sheet' ? radii.accountPanel : radii.full;
   return (
     <View
       style={[styles.surface, { borderRadius: cornerRadius, boxShadow: shadow }, style]}

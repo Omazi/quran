@@ -20,7 +20,6 @@ import { deviceLocalDate } from '@/features/home';
 
 import { chooseSocialClient, chooseSyncSession } from '../anonymous-account';
 import { readFriendsAnonymousFlag } from '../anonymous-flag';
-import { AccountInvitationSheet } from '@/features/home/account-invitation-sheet';
 
 import { AddFriendPage, FriendsHome } from '../friends-pages';
 import { SIGN_IN_PROVIDERS_READY } from '../sign-in-flag';
@@ -122,10 +121,30 @@ describe('the friendsAnonymous feature flag', () => {
 describe('which client and which sync account', () => {
   const auth = createAnonymousAuth({ config: CONFIG, storage: createMemorySessionStorage() });
 
-  it('flag off: the demonstration, and no account for the sync', () => {
+  it('flag off: the demonstration, and the sync only with a real account (never an anonymous one made silently)', async () => {
     const client = chooseSocialClient({ isAnonymousEnabled: false, auth, config: CONFIG, today });
     expect(client.isDemonstration).toBe(true);
-    expect(chooseSyncSession({ isAnonymousEnabled: false, auth })).toBeNull();
+    const sync = chooseSyncSession({ isAnonymousEnabled: false, auth });
+    expect(await sync?.getAccount()).toBeNull();
+    expect(await sync?.getAccessToken()).toBeNull();
+    // After the account flow (docs/design/compte), the real session goes to the sync.
+    const own = createAnonymousAuth({ config: CONFIG, storage: createMemorySessionStorage() });
+    await own.adopt({
+      accessToken: 'real-access',
+      refreshToken: 'real-refresh',
+      expiresIn: 3600,
+      user: {
+        id: ME,
+        email: 'omar@exemple.com',
+        isAnonymous: false,
+        provider: 'email',
+        isEmailConfirmed: true,
+        pendingEmail: null,
+      },
+    });
+    const real = chooseSyncSession({ isAnonymousEnabled: false, auth: own });
+    expect(await real?.getAccount()).toBe(ME);
+    expect(await real?.getAccessToken()).toBe('real-access');
   });
 
   it('flag on: the real tables, and the same account for the sync', () => {
@@ -247,8 +266,8 @@ describe('when the anonymous account cannot be made: the demonstration, one calm
 });
 
 describe('Apple, Google and the e-mail before they are set up: "Bientôt disponible"', () => {
-  it('are not ready in this build', () => {
-    expect(SIGN_IN_PROVIDERS_READY).toBe(false);
+  it('lead to the account flow in this build (docs/design/compte); "Bientôt disponible" stays for a build without it', () => {
+    expect(SIGN_IN_PROVIDERS_READY).toBe(true);
   });
 
   it('the sign-in screen shows them, says they come soon, and lets the person in without an account', async () => {
@@ -271,23 +290,5 @@ describe('Apple, Google and the e-mail before they are set up: "Bientôt disponi
     expect(await store.client.auth.getSession()).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuer sans compte' }));
     expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
-  });
-
-  it('the invitation over the new garden says it too, and the e-mail does not lead away', async () => {
-    await showLanguage('fr');
-    const store = createSocialStore(createDemoSocial({ today }), { providersReady: false });
-    const onOpenEmail = jest.fn();
-    const onDismiss = jest.fn();
-    await render(
-      withStore(store, <AccountInvitationSheet onDismiss={onDismiss} onOpenEmail={onOpenEmail} />),
-    );
-    await fireEvent.press(screen.getByTestId('sign-in-google'));
-    expect(
-      await screen.findByText('Bientôt disponible. En attendant, continue sans compte.'),
-    ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('sign-in-email'));
-    expect(onOpenEmail).not.toHaveBeenCalled();
-    expect(onDismiss).not.toHaveBeenCalled();
-    expect(await store.client.auth.getSession()).toBeNull();
   });
 });

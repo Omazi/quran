@@ -95,7 +95,16 @@ describe('the anonymous account of the phone', () => {
     expect(await auth.getAccessToken()).toBe('access-1');
     // Only the account and the refresh token are kept, never the access token.
     const kept = JSON.parse((await storage.read()) ?? '{}');
-    expect(kept).toEqual({ version: 1, userId: USER, refreshToken: 'refresh-1' });
+    // Version 2 (the account flow) also says whether the account is still the anonymous one.
+    expect(kept).toEqual({
+      version: 2,
+      userId: USER,
+      refreshToken: 'refresh-1',
+      isAnonymous: true,
+      provider: 'anonymous',
+      email: null,
+    });
+    expect(JSON.stringify(kept)).not.toContain('access-1');
   });
 
   it('creates one account only when several screens ask at once', async () => {

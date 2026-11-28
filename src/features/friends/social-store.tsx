@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 
+import { deviceAnonymousAuth } from '@/data/auth';
 import { createDemoSocial } from '@/data/social';
 import type { LocalDate } from '@/domain/shared/local-date';
 import type { AuthGateway, Invite, SocialRepository, UserId } from '@/domain/social';
@@ -141,10 +142,14 @@ function appSocialStore(): SocialStore {
   if (appStore === null) {
     const today = () => deviceLocalDate(new Date());
     const { client, notice } = appSocialClient(today);
-    appStore = createSocialStore(client, {
+    const store = createSocialStore(client, {
       notice,
       fallback: () => createDemoSocial({ today }),
     });
+    // A sign-in, a sign-up or a sign-out in the account flow changes the session of the phone:
+    // every page of the tab reads it again (docs/design/compte).
+    if (!client.isDemonstration) deviceAnonymousAuth()?.subscribe(() => store.changed());
+    appStore = store;
   }
   return appStore;
 }

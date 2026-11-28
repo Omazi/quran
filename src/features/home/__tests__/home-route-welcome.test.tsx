@@ -1,12 +1,15 @@
 /**
  * The home opened from "Créer mon jardin" (`?welcome=1`): the invitation to create an account
- * rises over the new garden, but only in a build whose `accountInvitation` flag is on.
+ * rises over the new garden, but only in a build whose `accountInvitation` flag is on. Since the
+ * account flow exists (docs/design/compte), the invitation is its first state, drawn by the host
+ * the root layout mounts (rendered here beside the route).
  */
 import asyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import HomeRoute from '@/app/(tabs)/index';
+import { AccountFlowHost, closeAccountFlow } from '@/features/account';
 import { demoForTest, withStore } from '@/features/friends/test-support/demo';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { AppStoreProvider } from '@/store';
@@ -44,6 +47,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  closeAccountFlow();
   jest.useRealTimers();
   await resetDeviceConditions();
 });
@@ -56,6 +60,12 @@ async function renderWelcomeHome() {
       social,
       <AppStoreProvider store={createTestAppStore()}>
         <HomeRoute />
+        <AccountFlowHost
+          appearance="light"
+          veil={0.86}
+          isEnabled
+          wiring={{ service: null, profiles: null }}
+        />
       </AppStoreProvider>,
     ),
   );
@@ -87,14 +97,14 @@ describe('the home opened with ?welcome=1', () => {
     expect(await asyncStorage.getItem(ACCOUNT_INVITATION_SEEN_KEY)).toBe('1');
   });
 
-  it('leads the e-mail way to the sign-in of the friends tab', async () => {
+  it('leads the e-mail way to the sign-up form of the account flow, over the same garden', async () => {
     mockParams = { welcome: '1' };
     mockFlag = true;
     await renderWelcomeHome();
     await letTheGardenSettle();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuer avec un e-mail' }));
-    expect(router.push).toHaveBeenCalledWith('/friends');
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Crée ton compte' })).toBeOnTheScreen();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('shows nothing while the flag is off, as in the TestFlight build', async () => {

@@ -2,7 +2,7 @@
  * The account invitation over a new garden (docs/specs/account-invitation.md): when it opens, that
  * it opens once, and that it stays shut while the sign-in providers are not set up.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { createMemoryStorage } from '@/data/storage';
 import { demoForTest, withStore } from '@/features/friends/test-support/demo';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
@@ -58,7 +58,7 @@ async function settle() {
 async function renderInvitation(props: Partial<AccountInvitationProps> = {}) {
   const { demo, store } = demoForTest();
   const storage: KeyValueStorage = props.storage ?? createMemoryStorage();
-  const onOpenEmail = jest.fn();
+  const onOpen = props.onOpen ?? jest.fn();
   await showLanguage('fr');
   await render(
     withStore(
@@ -67,14 +67,14 @@ async function renderInvitation(props: Partial<AccountInvitationProps> = {}) {
         enabled
         requested
         gardenShown
-        onOpenEmail={onOpenEmail}
         storage={storage}
         {...props}
+        onOpen={onOpen}
       />,
     ),
   );
   await settle();
-  return { demo, store, storage, onOpenEmail };
+  return { demo, store, storage, onOpen };
 }
 
 async function waitForTheGarden() {
@@ -89,41 +89,44 @@ describe('when the invitation opens', () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }),
   );
 
-  it('rises 0.8 seconds after the garden is shown, not before', async () => {
-    await renderInvitation();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+  // Since the account flow exists (docs/design/compte), the invitation opens its choice
+  // (state 01, "Ton jardin est prêt.") instead of a sheet of its own.
+  it('opens the account flow 0.8 seconds after the garden is shown, not before', async () => {
+    const { onOpen } = await renderInvitation();
+    expect(onOpen).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(ACCOUNT_INVITATION_DELAY_MS - 1);
     });
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(1);
     });
-    expect(screen.getByTestId('account-invitation')).toBeOnTheScreen();
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(ACCOUNT_INVITATION_DELAY_MS).toBe(800);
   });
 
   it('never opens while the flag is off, and remembers nothing', async () => {
-    const { storage } = await renderInvitation({ enabled: false });
+    const { storage, onOpen } = await renderInvitation({ enabled: false });
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
     expect(await storage.getItem(ACCOUNT_INVITATION_SEEN_KEY)).toBeNull();
   });
 
   it('never opens when the home was not opened from "Créer mon jardin"', async () => {
-    await renderInvitation({ requested: false });
+    const { onOpen } = await renderInvitation({ requested: false });
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('waits for the garden: nothing rises over a screen that is not ready', async () => {
-    await renderInvitation({ gardenShown: false });
+    const { onOpen } = await renderInvitation({ gardenShown: false });
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('does not open for someone who is already signed in', async () => {
     const { demo, store } = demoForTest();
+    const onOpen = jest.fn();
     await demo.auth.signInWithApple();
     await showLanguage('fr');
     await render(
@@ -133,28 +136,28 @@ describe('when the invitation opens', () => {
           enabled
           requested
           gardenShown
-          onOpenEmail={jest.fn()}
+          onOpen={onOpen}
           storage={createMemoryStorage()}
         />,
       ),
     );
     await settle();
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('opens once: it is remembered as seen as soon as it is shown', async () => {
-    const { storage } = await renderInvitation();
+    const { storage, onOpen } = await renderInvitation();
     await waitForTheGarden();
-    expect(screen.getByTestId('account-invitation')).toBeOnTheScreen();
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(await storage.getItem(ACCOUNT_INVITATION_SEEN_KEY)).toBe('1');
   });
 
   it('does not open again at a later launch', async () => {
     const storage = createMemoryStorage({ [ACCOUNT_INVITATION_SEEN_KEY]: '1' });
-    await renderInvitation({ storage });
+    const { onOpen } = await renderInvitation({ storage });
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('does not open when the storage cannot be read: no invitation rather than one every time', async () => {
@@ -163,23 +166,15 @@ describe('when the invitation opens', () => {
       setItem: () => Promise.resolve(),
       removeItem: () => Promise.resolve(),
     };
-    await renderInvitation({ storage });
+    const { onOpen } = await renderInvitation({ storage });
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('does not come back after "Plus tard", even if the home asks again', async () => {
-    await renderInvitation();
-    await waitForTheGarden();
-    await fireEvent.press(screen.getByRole('button', { name: 'Plus tard' }));
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
-    await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
-  });
-
-  it('does not come back when the garden leaves the screen and returns (the reader opens over it)', async () => {
+  it('does not open again when the garden leaves the screen and returns (the reader opens over it)', async () => {
     const { store } = demoForTest();
     const storage = createMemoryStorage();
+    const onOpen = jest.fn();
     await showLanguage('fr');
     const tree = (gardenShown: boolean) =>
       withStore(
@@ -188,17 +183,16 @@ describe('when the invitation opens', () => {
           enabled
           requested
           gardenShown={gardenShown}
-          onOpenEmail={jest.fn()}
+          onOpen={onOpen}
           storage={storage}
         />,
       );
     const view = await render(tree(true));
     await settle();
     await waitForTheGarden();
-    await fireEvent.press(screen.getByRole('button', { name: 'Plus tard' }));
     await view.rerender(tree(false));
     await view.rerender(tree(true));
     await waitForTheGarden();
-    expect(screen.queryByTestId('account-invitation')).toBeNull();
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });

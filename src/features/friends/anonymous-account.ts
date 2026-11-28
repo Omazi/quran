@@ -48,15 +48,30 @@ export function chooseSocialClient({
   return createDemoSocial({ today });
 }
 
-/** The account the sync uses: the anonymous one when the flag is on, otherwise none. */
+/**
+ * The account the sync uses: the session of the phone (docs/specs/sync.md § 7). With the flag
+ * on, the anonymous account is made on the first sync, and once a person signs in or up (the
+ * account flow, docs/design/compte) the same session carries the real account: the sync then
+ * uses it, the account id unchanged after a link, the other account's after a sign-in. With the
+ * flag off, only a real account syncs: no anonymous account is ever made silently.
+ */
 export function chooseSyncSession({
   isAnonymousEnabled,
   auth,
 }: Pick<AppAccountChoice, 'isAnonymousEnabled' | 'auth'>): SyncSession | null {
-  return isAnonymousEnabled && auth !== null ? auth.syncSession() : null;
+  if (auth === null) return null;
+  if (isAnonymousEnabled) return auth.syncSession();
+  const realAccount = async () => {
+    const session = await auth.current();
+    return session !== null && !session.isAnonymous ? session : null;
+  };
+  return {
+    getAccount: async () => (await realAccount())?.userId ?? null,
+    getAccessToken: async () => (await realAccount())?.accessToken ?? null,
+  };
 }
 
-/** The account of this phone for this build: null while the flag is off. */
+/** The account of this phone for this build's Proches tab: null while the flag is off. */
 function appAnonymousAuth(): AnonymousAuth | null {
   return isFriendsAnonymousEnabled() ? deviceAnonymousAuth() : null;
 }
@@ -80,13 +95,13 @@ export function appSocialClient(today: () => LocalDate): {
 }
 
 /**
- * The account the sync of this build uses (`session` of src/app/_layout.tsx): the anonymous
- * account, made on the first sync, when the flag is on; none otherwise (the progress stays on
- * the phone, as before).
+ * The account the sync of this build uses (`session` of src/app/_layout.tsx): the session of the
+ * phone, anonymous (flag on) or real (after the account flow); none on a phone without keychain.
  */
 export function appSyncSession(): SyncSession | null {
   return chooseSyncSession({
     isAnonymousEnabled: isFriendsAnonymousEnabled(),
-    auth: appAnonymousAuth(),
+    // The phone's session whatever the flag: a real account syncs even without anonymous ones.
+    auth: deviceAnonymousAuth(),
   });
 }

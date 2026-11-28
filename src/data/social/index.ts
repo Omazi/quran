@@ -11,3 +11,10 @@ export type { DemoSocial, DemoSocialOptions } from './demo-social';
 export { createSupabaseSocial } from './supabase-social';
 export type { SupabaseSocial, SupabaseSocialOptions } from './supabase-social';
 export { SupabaseRequestError } from './supabase-rest';
+export {
+  AccountProfileError,
+  createAccountProfileGateway,
+  type AccountProfile,
+  type AccountProfileGateway,
+} from './account-profile';
+export { createSupabaseRest, type SupabaseRest } from './supabase-rest';

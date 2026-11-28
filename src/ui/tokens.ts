@@ -322,6 +322,30 @@ export const palette = {
   crack: { light: 'rgba(88, 58, 32, 0.5)', dark: 'rgba(88, 58, 32, 0.5)' },
   revivalRing: { light: '#DFFBFF', dark: '#DFFBFF' },
   revivalRingSoft: { light: '#8FE0EA', dark: '#8FE0EA' },
+
+  // --- The account (docs/design/compte, validated with the owner's decisions of 28 Nov 2026) ---
+  /**
+   * The one new colour of the account mockup: an error said in words under its field (`--error`).
+   * 6.27:1 on the cream glass by day, 8.6:1 on the dark glass at night. Always with a symbol
+   * and words (accessibility.md › Vision).
+   */
+  accountError: { light: '#A8322A', dark: '#FF9C8F' },
+  /** Behind the "no network" box (`--error-fill`): the error at 7 to 9 %. */
+  accountErrorFill: { light: 'rgba(168, 50, 42, 0.07)', dark: 'rgba(255, 156, 143, 0.09)' },
+  /** A field, the back button and the tonal button on the glass (`--fill`, `--fill-edge`). */
+  glassField: { light: 'rgba(29, 42, 35, 0.06)', dark: 'rgba(241, 234, 219, 0.07)' },
+  glassFieldEdge: { light: 'rgba(29, 42, 35, 0.11)', dark: 'rgba(241, 234, 219, 0.13)' },
+  /** The password gauge (`.meter`): its empty bars, then weak (`accountError`), fair, strong. */
+  meterOff: { light: 'rgba(29, 42, 35, 0.12)', dark: 'rgba(241, 234, 219, 0.14)' },
+  meterFair: { light: '#B7791F', dark: '#E8B65C' },
+  meterStrong: { light: '#2F7D55', dark: '#7FCCA6' },
+  /**
+   * "Continuer avec Google" as Google's branding asks: white with a grey border by day, its dark
+   * theme at night (#131314, border #8E918F, label #E3E3E3).
+   */
+  googleButton: { light: '#FFFFFF', dark: '#131314' },
+  onGoogleButton: { light: '#1F1F1F', dark: '#E3E3E3' },
+  googleOutline: { light: '#D5D8D4', dark: '#8E918F' },
 } as const satisfies Record<string, ColorPair>;
 
 /**
@@ -545,6 +569,8 @@ export const glassVeilMinimum = {
   chip: { light: 0.46, dark: 0.34 },
   panel: { light: 0.62, dark: 0.5 },
   header: { light: 0, dark: 0 },
+  /** The one panel of the account flow (docs/design/compte `--panel`: .86 by day, .84 at night). */
+  accountPanel: { light: 0.86, dark: 0.84 },
 } as const;
 
 /** Width of the launch mark in points: the `imageWidth` the native launch screen used (app.json). */
@@ -673,6 +699,12 @@ export type IconColorRole = Exclude<
   | 'notificationEdge'
   | 'glassTrack'
   | 'glassThumb'
+  | 'accountErrorFill'
+  | 'glassField'
+  | 'glassFieldEdge'
+  | 'meterOff'
+  | 'googleButton'
+  | 'googleOutline'
   | 'threadTrack'
   | 'waterHighlight'
   | 'waterGlow'
@@ -911,6 +943,8 @@ export const radius = {
   xl: 24,
   /** The glass panel over the home garden (maquette-wow `.hm-panel`: 30 points). */
   glassPanel: 30,
+  /** The one glass panel of the account flow (docs/design/compte `.panel`: 38 points). */
+  accountPanel: 38,
   /** Half of any height: a capsule, a circle. */
   full: 999,
 } as const;
@@ -965,6 +999,28 @@ export const pieceSizes = {
   /** The grabber at the top of a sheet. */
   grabberWidth: 36,
   grabberHeight: 5,
+  /**
+   * The account flow (docs/design/compte): the panel's distance to the screen's edges, a field
+   * (52 high, as the main button), the password gauge's bars, the star at the top of the first
+   * state and the seal of the envelope, the symbol in a field (the eye, the tick).
+   */
+  accountPanelMargin: 8,
+  accountFieldHeight: 52,
+  meterBarHeight: 4,
+  meterBarMaxWidth: 56,
+  accountStar: 44,
+  accountEnvelope: 96,
+  /** The new garden in the preview of the profile step (`.preview .mini`). */
+  accountPreviewGardenWidth: 56,
+  accountPreviewGardenHeight: 36,
+  /** The envelope symbol (Large Title size) enlarged to fill that square (`.mail-art`). */
+  accountEnvelopeScale: 2.2,
+  accountSeal: 28,
+  /** The ring of a field being typed in or wrong (2), and its resting edge (1). */
+  accountFieldRing: 2,
+  accountFieldEdge: 1,
+  /** The label of a row of the profile group ("Prénom", "Pseudo"), so that both values align. */
+  accountRowLabel: 88,
 } as const;
 
 /** Comfortable touch target of each platform (accessibility.md › Mobility; 48 dp on Material). */

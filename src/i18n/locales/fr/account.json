@@ -1,0 +1,149 @@
+{
+  "back": "Retour",
+  "close": "Fermer",
+  "choice": {
+    "title": "Ton jardin est prêt.",
+    "lead": "Crée un compte pour le retrouver sur tous tes appareils.",
+    "apple": "Continuer avec Apple",
+    "google": "Continuer avec Google",
+    "email": "Continuer avec un e-mail",
+    "have": "Déjà un compte ?",
+    "signIn": "Se connecter",
+    "later": "Plus tard",
+    "loading": "Connexion…"
+  },
+  "segments": {
+    "label": "Créer un compte ou se connecter",
+    "up": "S’inscrire",
+    "in": "Se connecter"
+  },
+  "up": {
+    "title": "Crée ton compte",
+    "lead": "Avec ton e-mail et un mot de passe.",
+    "cta": "Créer mon compte",
+    "loading": "Création du compte…"
+  },
+  "in": {
+    "title": "Te revoilà.",
+    "lead": "Connecte-toi pour retrouver ton jardin et tes proches.",
+    "cta": "Se connecter",
+    "loading": "Connexion…",
+    "forgot": "Mot de passe oublié ?"
+  },
+  "fields": {
+    "email": "Adresse e-mail",
+    "emailPlaceholder": "nom@exemple.com",
+    "password": "Mot de passe",
+    "passwordPlaceholder": "8 caractères au moins",
+    "passwordHint": "8 caractères au moins, avec un chiffre ou un symbole.",
+    "newPassword": "Nouveau mot de passe",
+    "show": "Afficher le mot de passe",
+    "hide": "Masquer le mot de passe"
+  },
+  "meter": {
+    "label": "Solidité du mot de passe",
+    "weak": "Trop faible",
+    "fair": "Correct",
+    "strong": "Solide"
+  },
+  "errors": {
+    "wrongCredentials": "L’e-mail ou le mot de passe ne correspond pas.",
+    "emailUsed": "Cette adresse a déjà un compte.",
+    "emailUsedAction": "Se connecter avec cette adresse",
+    "weakPassword": "Trop court : 8 caractères au moins, avec un chiffre ou un symbole.",
+    "samePassword": "C’est ton mot de passe actuel. Choisis-en un autre.",
+    "emailInvalid": "Cette adresse ne semble pas complète. Vérifie-la.",
+    "offlineTitle": "Pas de connexion à Internet",
+    "offlineText": "Ce que tu as tapé est gardé. Réessaie quand le réseau revient.",
+    "retry": "Réessayer",
+    "rateLimited": "Trop d’essais d’un coup. Réessaie dans une minute.",
+    "notConfigured": "La connexion avec {{method}} n’est pas encore prête. En attendant, continue avec un e-mail.",
+    "unknown": "Ça n’a pas marché. Réessaie dans un instant."
+  },
+  "methods": {
+    "apple": "Apple",
+    "google": "Google",
+    "email": "un e-mail"
+  },
+  "forgot": {
+    "title": "Mot de passe oublié",
+    "lead": "Indique ton e-mail : on t’envoie un lien pour choisir un nouveau mot de passe.",
+    "cta": "Envoyer le lien",
+    "loading": "Envoi du lien…"
+  },
+  "inbox": {
+    "title": "Vérifie ta boîte",
+    "resetBefore": "Un lien part vers ",
+    "resetAfter": ". Ouvre-le sur ce téléphone : Jannatuk s’ouvrira pour choisir ton nouveau mot de passe.",
+    "confirmBefore": "Un lien part vers ",
+    "confirmAfter": ". Ouvre-le sur ce téléphone pour confirmer ton adresse : ton jardin sera alors sauvegardé.",
+    "open": "Ouvrir Mail",
+    "resendIn": "Renvoyer le lien dans {{time}}",
+    "resend": "Renvoyer le lien",
+    "small": "Rien reçu ? Regarde dans les indésirables."
+  },
+  "newPassword": {
+    "title": "Nouveau mot de passe",
+    "leadBefore": "Pour ",
+    "leadAfter": ".",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…"
+  },
+  "expired": {
+    "title": "Ce lien a expiré",
+    "lead": "Un lien reste valable une heure et ne sert qu’une fois. Demande-en un nouveau.",
+    "cta": "Recevoir un nouveau lien",
+    "back": "Retour à la connexion"
+  },
+  "profile": {
+    "title": "Ce que verront tes proches",
+    "changeTitle": "Ton pseudo",
+    "nameLabel": "Prénom",
+    "pseudoLabel": "Pseudo",
+    "rules": "Tes proches te trouvent avec lui. 3 à 20 caractères : a à z, 0 à 9, « . » ou « _ », et d’abord une lettre.",
+    "checking": "Vérification…",
+    "free": "@{{pseudo}} est libre.",
+    "taken": "@{{pseudo}} est déjà pris. Ceux-ci sont libres :",
+    "takenAlone": "@{{pseudo}} est déjà pris. Essaie une autre fin.",
+    "forbidden": "« {{character}} » n’est pas permis. Seulement a à z, 0 à 9, « . » ou « _ ».",
+    "forbiddenDash": "Le tiret « - » n’est pas permis. Seulement a à z, 0 à 9, « . » ou « _ ».",
+    "forbiddenSpace": "L’espace n’est pas permise. Seulement a à z, 0 à 9, « . » ou « _ ».",
+    "startWithLetter": "Commence par une lettre, de a à z.",
+    "short_one": "Encore un caractère : 3 au moins.",
+    "short_other": "Encore {{count}} caractères : 3 au moins.",
+    "tooLong": "20 caractères au plus.",
+    "checkFailed": "Vérification impossible pour l’instant. Tu peux continuer : on vérifiera en enregistrant.",
+    "next": "Continuer",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "suggestionWord": "jardin",
+    "choose": "Prendre @{{pseudo}}",
+    "preview": "Aperçu : {{name}}, @{{pseudo}}",
+    "statusFree": "Libre",
+    "statusProblem": "À corriger"
+  },
+  "gender": {
+    "title": "Pour s’adresser à toi correctement",
+    "lead": "Tu es un homme ou une femme ? C’est facultatif, et tu pourras le changer dans les réglages. Tes proches le voient aussi.",
+    "example": "Par exemple : « Tu t’es arrêté » ou « Tu t’es arrêtée ».",
+    "male": "Un homme",
+    "female": "Une femme",
+    "unspecified": "Préférer ne pas dire"
+  },
+  "done": {
+    "saved": "Ton jardin est sauvegardé"
+  },
+  "settings": {
+    "title": "Compte",
+    "create": "Créer un compte ou se connecter",
+    "createFooter": "Un compte garde ton jardin et tes proches sur tous tes appareils.",
+    "signedInWith": "Connecté avec {{method}}",
+    "signedInWith_female": "Connectée avec {{method}}",
+    "pseudo": "Pseudo",
+    "noPseudo": "À choisir",
+    "signOut": "Se déconnecter",
+    "signOutTitle": "Se déconnecter ?",
+    "signOutMessage": "Ta progression reste sur ce téléphone. Pour retrouver tes proches, reconnecte-toi avec le même compte.",
+    "cancel": "Annuler"
+  }
+}

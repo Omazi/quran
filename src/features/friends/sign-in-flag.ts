@@ -20,9 +20,9 @@ export function isFriendsSignInEnabled(): boolean {
 }
 
 /**
- * Whether Apple, Google and the e-mail can really sign in: false until the owner has set them up
- * (docs/AUTH-SETUP.md, sections 1 to 3) and the real sign-in is written. Until then their buttons
- * are shown (the owner wants to see everything while he tests) and answer "Bientôt disponible",
- * never a broken sign-in.
+ * Whether Apple, Google and the e-mail lead somewhere. True since the account flow exists
+ * (docs/design/compte, 28 November 2026): on a real client they open it, and where a provider is
+ * not set up yet in the dashboards (docs/AUTH-SETUP.md) the flow itself says so calmly, without
+ * entering the app. False keeps the old "Bientôt disponible" (tests of that answer).
  */
-export const SIGN_IN_PROVIDERS_READY = false;
+export const SIGN_IN_PROVIDERS_READY = true;
