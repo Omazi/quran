@@ -59,11 +59,36 @@ export interface Overlay {
   readonly isVisible: () => boolean;
 }
 
+/** How a frame waits for the one before it: the clock, and who is told how long it waited. */
+export interface FrameTiming {
+  /** Milliseconds; `Date.now` if not given. */
+  readonly now?: () => number;
+  readonly onWait?: (ms: number) => void;
+}
+
+/**
+ * Waits until expo-gl's GL thread has run every command queued so far (D51). `endFrameEXP` only
+ * queues a frame and returns; a render loop that queues frames faster than the GPU draws them
+ * makes expo-gl's queue grow without limit, in memory, until iOS ends the app. `flushEXP` is
+ * expo-gl's blocking no-op: it returns once the GL thread has reached it. When the GL thread keeps
+ * up, the previous frame is long done and the wait is a round trip; when it falls behind, the loop
+ * slows to the GPU's pace instead of piling frames up. Absent in a browser (real WebGL).
+ */
+function waitForPreviousFrame(gl: ExpoWebGLRenderingContext, timing: FrameTiming | undefined) {
+  const flush = (gl as { flushEXP?: () => void }).flushEXP;
+  if (typeof flush !== 'function') return;
+  const now = timing?.now ?? Date.now;
+  const start = now();
+  flush.call(gl);
+  timing?.onWait?.(now() - start);
+}
+
 /**
  * Draws one frame at the size of the drawing buffer, which expo-gl keeps at the view's size in
  * pixels, then hands it to the screen. Returns false, having drawn nothing, while the buffer is
  * empty (a context made before its view had a size): such a frame shows nothing, and must not
- * count as the first one.
+ * count as the first one. Never more than one frame waits for the GL thread
+ * (`waitForPreviousFrame`).
  */
 export function drawFrame(
   renderer: THREE.WebGLRenderer,
@@ -72,8 +97,10 @@ export function drawFrame(
   camera: THREE.Camera,
   fade?: Overlay,
   backdrop?: Overlay,
+  timing?: FrameTiming,
 ): boolean {
   if (gl.drawingBufferWidth === 0 || gl.drawingBufferHeight === 0) return false;
+  waitForPreviousFrame(gl, timing);
   const size = renderer.getSize(new THREE.Vector2());
   if (size.x !== gl.drawingBufferWidth || size.y !== gl.drawingBufferHeight) {
     renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
