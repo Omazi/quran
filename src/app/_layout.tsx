@@ -164,6 +164,11 @@ function RootStack() {
         {/* "Mes jardins", opened from the profile: the system bar and back button, the large
             title in the page (path.png). */}
         <Stack.Screen name="my-gardens" options={{ ...pushedPage, title: '' }} />
+        {/* "Mentions et licences", opened from the bottom of the settings, as they are. */}
+        <Stack.Screen
+          name="licences"
+          options={{ ...pushedPage, title: tSettings('licences.title') }}
+        />
         {/* The celebration of a completed khatma covers everything; its close button and its
             one action lead out (khatm.png). */}
         <Stack.Screen
