@@ -103,3 +103,26 @@ export function parseScenario(value: string | undefined): ScenarioName {
 export function createScenarioEngine(name: ScenarioName): SpeechEngine {
   return createSimulatedSpeechEngine(scriptOf(name));
 }
+
+/**
+ * A recitation by heart of the surah being memorized, for the tests and the screenshots of
+ * `/memorize/<surah>/by-heart?scenario=recital`: its words as an engine writes them (the imla'i
+ * text). With `withSlip`, at three quarters of the surah the reader says the two words after the
+ * expected one in its place (it turns red), then says it again (the red clears) and goes on.
+ */
+export function createRecitalScenarioEngine(
+  heardWords: readonly string[],
+  withSlip: boolean,
+): SpeechEngine {
+  const at = Math.floor(heardWords.length * 0.75);
+  const canSlip = withSlip && at + 3 < heardWords.length;
+  const said = canSlip
+    ? [
+        ...heardWords.slice(0, at),
+        heardWords[at + 2] ?? '',
+        heardWords[at + 3] ?? '',
+        ...heardWords.slice(at),
+      ]
+    : heardWords;
+  return createSimulatedSpeechEngine(recitation(said, 7));
+}
