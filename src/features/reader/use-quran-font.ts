@@ -18,7 +18,7 @@ export function useQuranFont(): QuranFontStatus {
   useEffect(() => {
     if (status !== 'loading') return;
     let isCurrent = true;
-    Font.loadAsync({ [fontFamily.quran]: appFonts.KFGQPCHafsUthmanic }).then(
+    Font.loadAsync({ [fontFamily.quran]: appFonts.AmiriQuran }).then(
       () => {
         if (isCurrent) setStatus(Font.isLoaded(fontFamily.quran) ? 'ready' : 'failed');
       },

@@ -18,6 +18,7 @@ import {
 } from '@/features/listening/simulated/simulated-speech-engine';
 import { AppStoreProvider, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
+import { quranDisplayText } from '@/ui/quran-display';
 import { palette } from '@/ui/tokens';
 import {
   changeReducedMotion,
@@ -185,7 +186,7 @@ describe('the microphone follows the recitation (voix.png)', () => {
     expect(screen.getByTestId('follow-reread-word')).toHaveTextContent(simple[1]!);
   });
 
-  it('keeps the text exactly the data’s while it lights its words', async () => {
+  it('keeps the text the data’s, as the Quran font is given it, while it lights its words', async () => {
     jest.useFakeTimers();
     script = { permission: 'granted', steps: [{ at: 100, words: ['إذ'] }] };
     await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
@@ -194,7 +195,9 @@ describe('the microphone follows the recitation (voix.png)', () => {
     const verse = (await quranRepository.getVerse('18:10')).text;
     const words = splitVerseWords(verse);
     words.forEach((word, index) =>
-      expect(screen.getByTestId(`verse-18:10-word-${index}`)).toHaveTextContent(word),
+      expect(screen.getByTestId(`verse-18:10-word-${index}`)).toHaveTextContent(
+        quranDisplayText(word),
+      ),
     );
   });
 

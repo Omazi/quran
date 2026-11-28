@@ -4,19 +4,21 @@ Ce document dit, pour chaque fichier source, d'où il vient et sous quelle licen
 limite de ce qui a pu être établi**. Ce qui n'a pas pu l'être est écrit comme tel : voir
 « Risques ouverts ». Rien ici n'est supposé.
 
-Dernière vérification : 24 novembre 2026 ; écriture simple ajoutée le 25 novembre 2026 (D41). Outil : `tools/quran-data`. Spécification :
-[specs/quran.md](specs/quran.md). Décision sur le texte et la police : D19.
+Dernière vérification : 24 novembre 2026 ; écriture simple ajoutée le 25 novembre 2026 (D41) ;
+police Amiri Quran le 27 novembre 2026 (D53). Outil : `tools/quran-data`. Spécification :
+[specs/quran.md](specs/quran.md). Décisions sur le texte et la police : D21, D53 (police Amiri Quran
+depuis le 27 novembre 2026 ; D19 remplacée).
 
 ## Résumé
 
-| Fichier source                            | Sert à                                           | Origine établie                                                                             | Licence annoncée par l'origine                                                                               |
-| ----------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `hafsData_v18.json`                       | Texte uthmani ; texte simple (colonne imlâ'î)    | Données Hafs du complexe du roi Fahd, version 0.18, copie du miroir GitHub `ibnhazm/kfgqpc` | Aucun texte de licence trouvé pour ce fichier                                                                |
-| Police `KFGQPC HAFS Uthmanic Script` 0.18 | Affichage du texte uthmani                       | Même miroir, même version                                                                   | Licence portée par la police : gratuite, usage, copie et diffusion permis ; vente et modification interdites |
-| `tanzil_simple.json`                      | Second texte, noms des sourates, contrôle croisé | Paquet npm `@muslims-community/quran@1.1.0`, qui reprend un texte de Tanzil                 | Texte : CC BY 3.0 et conditions de Tanzil, d'après le paquet                                                 |
-| `qpages/001.json`…`604.json`              | Mise en page : pages, lignes, place des mots     | Paquet npm `quran-qcf4@1.1.0`                                                               | MIT pour les données, d'après le paquet                                                                      |
-| paquet npm `quran-meta`                   | Début des 60 hizb, contrôles croisés             | Registre npm, version 7.0.0, `devDependency`                                                | MIT                                                                                                          |
-| `ara-quransimple.json`                    | Jeux d'essai de la reconnaissance, rien d'autre  | **Non identifiée**                                                                          | Inconnue                                                                                                     |
+| Fichier source               | Sert à                                           | Origine établie                                                                             | Licence annoncée par l'origine                               |
+| ---------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `hafsData_v18.json`          | Texte uthmani ; texte simple (colonne imlâ'î)    | Données Hafs du complexe du roi Fahd, version 0.18, copie du miroir GitHub `ibnhazm/kfgqpc` | Aucun texte de licence trouvé pour ce fichier                |
+| Police Amiri Quran 1.003     | Affichage du texte uthmani (D53)                 | Paquet npm `@expo-google-fonts/amiri-quran` 0.4.1                                           | SIL Open Font License 1.1 (permissive)                       |
+| `tanzil_simple.json`         | Second texte, noms des sourates, contrôle croisé | Paquet npm `@muslims-community/quran@1.1.0`, qui reprend un texte de Tanzil                 | Texte : CC BY 3.0 et conditions de Tanzil, d'après le paquet |
+| `qpages/001.json`…`604.json` | Mise en page : pages, lignes, place des mots     | Paquet npm `quran-qcf4@1.1.0`                                                               | MIT pour les données, d'après le paquet                      |
+| paquet npm `quran-meta`      | Début des 60 hizb, contrôles croisés             | Registre npm, version 7.0.0, `devDependency`                                                | MIT                                                          |
+| `ara-quransimple.json`       | Jeux d'essai de la reconnaissance, rien d'autre  | **Non identifiée**                                                                          | Inconnue                                                     |
 
 « Origine établie » veut dire : le fichier est identique, octet pour octet, à un fichier
 publié (paquet npm ou dépôt GitHub à un commit donné), téléchargé et comparé. Cela ne dit
@@ -28,8 +30,10 @@ L'empreinte SHA-256 de chaque fichier d'origine est dans
 `tools/quran-data/sources/SHA256SUMS` ; la génération refuse un fichier dont l'empreinte
 diffère.
 
-**Le texte uthmani et sa police vont ensemble.** Ils viennent du même éditeur et de la même
-version (0.18). Ne jamais changer l'un sans l'autre : voir « Texte et police ».
+**Le texte uthmani n'est plus affiché dans la police de son éditeur** (D53). Il garde l'encodage
+de la version 0.18 de cette police ; l'appli le dessine en Amiri Quran en donnant à quelques
+signes le point de code que cette police connaît, à l'affichage seulement : voir « Texte et
+police ».
 
 **Le fichier `tanzil_simple.json` n'est pas de l'écriture simple.** C'est le texte « Uthmani
 Minimal » de Tanzil. Il est livré sous son vrai nom, `uthmani-minimal`. L'écriture simple
@@ -80,23 +84,29 @@ Minimal » de Tanzil. Il est livré sous son vrai nom, `uthmani-minimal`. L'écr
   sourate servent de contrôle. `jozz` n'est pas lue : elle place 3:92 et 9:93 dans le
   mauvais juz, alors que le signe ۞ du texte lui-même est en 3:93 et 9:93.
 
-### 2. Police `KFGQPC HAFS Uthmanic Script`, version 0.18
+### 2. Police Amiri Quran, version 1.003 (D53)
 
-- **Fichier** : `assets/fonts/KFGQPC-HAFS-Uthmanic-Script-v0.18.ttf`, 242 368 octets,
-  SHA-256 `a0636e68e375af9552470d67773936f54d536e6586ce2608311b2fe7f9cbec3a`. Seul le nom du
-  fichier a changé ; le contenu est celui de `hafs/font/hafs.18.ttf` du même dépôt, même
-  commit. Un test contrôle cette empreinte.
-- **Licence portée par le fichier lui-même** (table des noms, recopiée en entier dans
-  `assets/fonts/NOTICE.txt`) : copyright 2010 du complexe du roi Fahd ; « Permission is hereby
-  granted, Free of Cost, to any person obtaining a copy of this Font accompanying this
-  license, the rights to Use, Copy, Distribute », à condition de ne pas la vendre, la
-  modifier, l'altérer ni en faire l'ingénierie inverse. Le champ d'intégration `fsType` vaut 0
-  (aucune restriction déclarée).
-- **Non établi** : si le Complexe considère l'intégration dans une appli comme une
-  « diffusion » permise. Le fichier ne le dit pas ; la décision D19 assume ce point. La
-  mention du Complexe est à faire figurer dans les crédits.
-- **Interdits qui en découlent** : ne pas convertir la police (woff, sous-ensemble), ne pas
-  la retoucher, ne pas la vendre.
+- **Fichier** : `assets/fonts/AmiriQuran-Regular.ttf`, 136 256 octets, SHA-256
+  `6814dda5c41a412ce873da0551b11fa924d01f79592e6294b702911e49b9d3a6`. Copie conforme de
+  `400Regular/AmiriQuran_400Regular.ttf` du paquet npm `@expo-google-fonts/amiri-quran` 0.4.1
+  (téléchargé avec `npm pack` le 27 novembre 2026 ; SHA-1 de l'archive
+  `3b2ee7e0b0c895235203680bbaef726cfff00694`) ; seul le nom a changé. Ce n'est pas une dépendance.
+  Table des noms : « Amiri Quran », « Version 1.003 », « Copyright 2010-2022 The Amiri Project
+  Authors ». Un test contrôle l'empreinte.
+- **Licence** : SIL Open Font License 1.1, texte complet livré à côté (`AmiriQuran-OFL.txt`, le
+  `LICENSE_FONT` du paquet) ; le code du paquet est sous MIT. Aucun nom de police réservé.
+  `fsType` vaut 0. Permissive : usage, copie, intégration et diffusion permis, y compris dans une
+  appli payante ; la police ne peut pas être vendue seule.
+- **Non vérifié** : que cette copie (celle de Google Fonts) est identique à la version 1.003 publiée
+  par `aliftype/amiri` ; le dépôt n'est pas joignable depuis l'environnement de travail.
+- **Mesures** : 1,815 em au-dessus de la ligne de base et 0,634 en dessous (`hhea`, `OS/2` avec
+  `USE_TYPO_METRICS`) ; 1 000 unités par em.
+- **Police retirée** : « KFGQPC HAFS Uthmanic Script » 0.18 du Complexe (fichier
+  `hafs/font/hafs.18.ttf` du miroir `ibnhazm/kfgqpc`, SHA-256
+  `a0636e68e375af9552470d67773936f54d536e6586ce2608311b2fe7f9cbec3a`), livrée du 24 au 27
+  novembre 2026. Sa licence (copyright 2010 du Complexe) permettait « Use, Copy, Distribute »
+  gratuitement mais interdisait toute modification, et ne disait rien de l'intégration dans une
+  appli : c'est la raison de D53.
 
 ### 3. `tanzil_simple.json` : texte « Uthmani Minimal » de Tanzil
 
@@ -214,35 +224,32 @@ en 11:41, dont le dessin change selon la version. 974 versets ont changé avec l
 source ; aucune lettre ne change (contrôle des consonnes mot à mot contre le texte de
 Tanzil, avant et après).
 
-## Texte et police : ne jamais mélanger les versions
+## Texte et police
 
-Le Complexe a changé le sens de certains points de code d'une version à l'autre de sa
-police. Constat fait en comparant les dessins des glyphes de six versions (0.09, 0.13, 0.18,
-2.0, 2.1, 2.2) :
+Le texte uthmani est celui de la version 0.18 des données du Complexe, encodé pour la police 0.18
+du Complexe. Le Complexe a changé le sens de certains points de code d'une version à l'autre de
+sa police (constat fait en comparant six versions : 0.09, 0.13, 0.18, 2.0, 2.1, 2.2) : le dessin
+que la version 0.13 donne à U+065C (le point de l'imâla de 11:41) est celui que les versions 0.18
+et suivantes donnent à U+06EA. **Règle, toujours vraie : on ne remplace pas le texte par une autre
+version sans revoir le tableau de substitution de `src/ui/quran-display.ts`.**
 
-- le dessin que la version 0.13 donne à U+065C (le point de l'imâla de 11:41) est celui que
-  les versions 0.18 et suivantes donnent à U+06EA ; à partir de 0.18, U+065C dessine un
-  autre signe. Le texte 0.13 écrit 11:41 avec U+065C, le texte 0.18 avec U+06EA ;
-- le mot de 2:72 est écrit autrement à partir de 0.18 (notes de version de l'éditeur) ;
-- les trois formes de tanwin (U+0656, U+0657, U+065E), U+06EC et U+06E4 ont le même dessin
-  de 0.13 à 2.2.
-
-Un texte d'une version affiché avec la police d'une autre montre donc un signe faux en
-11:41. **Règle : le texte et la police se remplacent ensemble, par le texte et la police
-d'une même version, jamais séparément.** Le test
+Depuis D53, la police livrée est **Amiri Quran**, qui suit Unicode. Le texte n'est pas modifié :
+`quranDisplayText` donne à quatre signes du Complexe le point de code avec lequel Amiri Quran
+dessine le même signe et omet le trait des mots de prosternation (tableau de D53 et section
+suivante). Le test
 `tools/quran-data/__tests__/font-coverage.test.js` échoue si la police n'est pas le fichier
-vérifié, ou si un point de code du texte n'a pas de glyphe dans la police.
+vérifié, ou si un caractère du texte tel qu'affiché (versets, marque de fin, espace insécable) n'a
+pas de glyphe dans la police.
 
-Rendus de contrôle faits avec Chromium (hors dépôt) : ils montrent les signes attendus avec
-la police 0.18 et des signes différents avec Amiri Quran. **Une personne qui lit le Coran
-doit confirmer les dessins, sur un appareil** : le moteur de texte du téléphone n'est pas
-celui du navigateur.
+Rendus de contrôle faits avec Chromium (hors dépôt), les deux polices côte à côte. **Une personne
+qui lit le Coran doit confirmer les dessins, sur un appareil** : le moteur de texte du téléphone
+n'est pas celui du navigateur.
 
 ## Caractères du texte uthmani
 
 Le texte emploie des points de code avec le sens que leur donne la police du Complexe, qui
 n'est pas toujours leur sens Unicode. Comptes vérifiés sur
-`assets/data/verses/uthmani.json` (72 points de code distincts, tous présents dans la
+`assets/data/verses/uthmani.json` (72 points de code distincts ; tous sauf U+065E sont dans la
 police livrée) :
 
 | Point de code | Nom Unicode                                 | Occurrences | Emploi constaté dans ce texte                                                                    |
@@ -261,9 +268,19 @@ Les trois premiers font 6 643 signes de tanwin ; le texte porte aussi les tanwin
 verset qui le porte. Le texte contient 568 tatweel (U+0640), aucune espace autre que
 l'espace ordinaire, et aucun U+065C.
 
-**Avec une autre police, ces signes sont faux** : Amiri Quran dessine une damma inversée
-pour U+0657, un alif souscrit pour U+0656 et n'a pas de glyphe pour U+065E. C'est la raison
-de la décision D19. **Le texte stocké n'est jamais modifié** pour une police.
+**Avec une police qui suit Unicode, ces signes sont faux** : Amiri Quran dessine une damma
+inversée pour U+0657, un alif souscrit pour U+0656, n'a pas de glyphe pour U+065E (le seul des
+72 caractères qui lui manque), un losange vide pour U+06EA (le Complexe dessine un point plein) et
+un petit madda pour U+06E4 (le Complexe dessine un trait au-dessus du mot). L'appli affiche donc,
+à la place (D53, `quranDisplayText`) : U+08F0, U+08F1, U+08F2 (les tanwin ouverts d'Unicode),
+U+065C (point dessous) ; U+06E4 est omis (le trait de remplacement d'Amiri Quran, U+0305, tombe sur
+la ligne du dessus : voir D53). U+06EC (12:11, 41:44) est gardé : Amiri Quran le dessine en point plein,
+au-dessus de la lettre. **Le texte stocké n'est jamais modifié** pour une police.
+
+**Notifications.** Quatre titres de notification en arabe (`src/i18n/locales/ar/notifications.json`)
+recopient des versets avec U+065E et U+0657. Le système les dessine dans sa propre police, où ces
+signes sont faux ou absents ; Amiri Quran ne peut pas s'y appliquer. Ce défaut existait avant D53.
+À décider : y écrire les tanwin habituels (U+064B à U+064D), que toutes les polices dessinent.
 
 **Le texte n'est pas en forme NFC et ne doit jamais être normalisé.** 5 722 des 6 236 versets
 du texte uthmani et 5 019 de ceux du texte de Tanzil changeraient sous
@@ -401,13 +418,11 @@ comparer l'empreinte SHA-256 des fichiers avec `SHA256SUMS`.
 
 ## Risques ouverts
 
-1. **Licence du texte et de la police du Complexe.** La police porte une licence qui permet
-   l'usage, la copie et la diffusion gratuits, et interdit la vente et la modification. Aucun
-   texte de licence n'a été trouvé pour le fichier de données, et la page officielle n'a pas
-   pu être relue. L'intégration dans une appli n'est pas traitée explicitement : la décision
-   D19 l'assume, dans une appli gratuite, avec la mention du Complexe. Note pour le
-   propriétaire, avec ses choix et un modèle de demande d'accord écrit :
-   [licence-complexe-roi-fahd.md](licence-complexe-roi-fahd.md).
+1. **Licence du texte du Complexe.** Aucun texte de licence n'a été trouvé pour le fichier de
+   données, et la page officielle n'a pas pu être relue. La police du Complexe, dont la licence ne
+   traitait pas l'intégration dans une appli, n'est plus livrée (D53) ; le texte reste, avec la
+   mention du Complexe. Note pour le propriétaire, avec ses choix et un modèle de demande d'accord
+   écrit : [licence-complexe-roi-fahd.md](licence-complexe-roi-fahd.md).
 2. **Copie prise sur un miroir.** Texte et police viennent d'un dépôt GitHub tiers. Leur
    identité avec les fichiers du Complexe n'a pas pu être contrôlée à la source. À faire
    avant publication : télécharger sur le site du Complexe et comparer les empreintes.
@@ -452,8 +467,10 @@ Aucun son n'est dans le dépôt ni dans l'appli. Pour mesurer la reconnaissance 
 
 À afficher dans un écran de crédits, sous réserve des points ci-dessus :
 
-- texte uthmani, texte simple et police : complexe du roi Fahd pour l'impression du Noble Coran
+- texte uthmani et texte simple : complexe du roi Fahd pour l'impression du Noble Coran
   (King Fahd Glorious Quran Printing Complex), Médine ;
+- police du texte uthmani : Amiri Quran, The Amiri Quran Project Authors (SIL Open Font License
+  1.1) ;
 - police de l'écriture simple : Amiri, The Amiri Project Authors (SIL Open Font License 1.1) ;
 - second texte : Tanzil Project, avec un lien vers tanzil.net et son avis de copyright ;
 - mise en page : paquet `quran-qcf4` de Mohamad Hajj Rabee (MIT), d'après le mushaf de

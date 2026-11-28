@@ -5,11 +5,12 @@ which uses the font's ascender and descender as iOS does), photographed with and
 glyphs; the rows that differ are the ink. The offset of the ink's centre from the box's centre, in
 em (positive: the ink sits low), is averaged over the texts each font shows in the app:
   - Amiri Bold (`fontFamily.quranTitle`): "سورة <name>" for the 114 surahs (the cartouches);
-  - KFGQPC Hafs (`fontFamily.quran`): every word of Al-Fatiha and of the last 37 surahs (the
-    words of the memorization exercises).
+  - Amiri Quran (`fontFamily.quran`, D53): every word of Al-Fatiha and of the last 37 surahs (the
+    words of the memorization exercises), as `quranDisplayText` gives them to the font.
 
 Usage, from the repository root:  python3 tools/optical/measure-fonts.py
 """
+import base64
 import io
 import json
 import statistics
@@ -23,26 +24,33 @@ ROOT = Path(__file__).resolve().parents[2]
 SIZE = 40
 FONTS = {
     'quranTitle': ROOT / 'node_modules/@expo-google-fonts/amiri/700Bold/Amiri_700Bold.ttf',
-    'quran': ROOT / 'assets/fonts/KFGQPC-HAFS-Uthmanic-Script-v0.18.ttf',
+    'quran': ROOT / 'assets/fonts/AmiriQuran-Regular.ttf',
 }
+# The rule of src/ui/quran-display.ts (D53): the publisher's signs as Amiri Quran draws them.
+DISPLAY = str.maketrans({'\u0657': '\u08F0', '\u065E': '\u08F1', '\u0656': '\u08F2', '\u06EA': '\u065C', '\u06E4': None})
 
 
 def texts():
     structure = json.loads((ROOT / 'assets/data/structure.json').read_text())
     uthmani = json.loads((ROOT / 'assets/data/verses/uthmani.json').read_text())
     titles = [f"سورة {s['nameArabic']}" for s in structure['surahs']]
-    words = sorted({w for n in [1, *range(78, 115)] for v in uthmani[str(n)] for w in v.split(' ')})
+    words = sorted({w.translate(DISPLAY) for n in [1, *range(78, 115)] for v in uthmani[str(n)] for w in v.split(' ')})
     return {'quranTitle': titles, 'quran': words}
 
 
 def measure(page, font, items):
-    faces = f"@font-face {{ font-family: M; src: url('{FONTS[font].as_uri()}'); }}"
+    # As data: Chromium refuses a file:// font in a page set from about:blank, and silently draws
+    # the text in a fallback font (the first measures, of 27 November 2026, were of that fallback).
+    data = base64.b64encode(FONTS[font].read_bytes()).decode('ascii')
+    faces = f"@font-face {{ font-family: M; src: url('data:font/ttf;base64,{data}'); }}"
     cells = ''.join(f'<span class="c" id="c{i}">{t}</span>' for i, t in enumerate(items))
     page.set_content(f"""<style>{faces} body {{ margin: 0; background: #fff; }}
       .c {{ display: inline-block; font: {SIZE}px/normal M; color: #000; direction: rtl; margin: 30px 40px; white-space: nowrap; }}
       .h .c {{ color: transparent; }}</style><div id="w">{cells}</div>""")
     page.evaluate('document.fonts.ready')
     page.wait_for_timeout(500)
+    if page.evaluate("[...document.fonts].some(f => f.status !== 'loaded')"):
+        raise RuntimeError(f'{FONTS[font].name} did not load in Chromium')
     boxes = page.evaluate("[...document.querySelectorAll('.c')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height]; })")
     height = page.evaluate('document.body.scrollHeight')
     page.set_viewport_size({'width': 1400, 'height': int(height) + 10})

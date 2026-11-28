@@ -1,16 +1,16 @@
 {
   "quranTitle": {
     "texts": 114,
-    "meanEm": 0.0851,
-    "minEm": -0.0187,
-    "maxEm": 0.2062,
+    "meanEm": 0.0446,
+    "minEm": -0.1062,
+    "maxEm": 0.2188,
     "skipped": 0
   },
   "quran": {
     "texts": 1464,
-    "meanEm": -0.0003,
-    "minEm": -0.3312,
-    "maxEm": 0.3937,
+    "meanEm": 0.2392,
+    "minEm": -0.2812,
+    "maxEm": 0.6562,
     "skipped": 0
   }
 }

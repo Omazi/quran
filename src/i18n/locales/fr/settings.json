@@ -104,7 +104,7 @@
     "title": "Mentions et licences",
     "intro": "Jannatuk est gratuite. Elle repose sur le travail d’autres personnes, nommées ici avec les licences qui permettent de s’en servir.",
     "quranTitle": "Le texte du Coran",
-    "quranComplex": "Texte uthmani, écriture simple et police : Complexe du roi Fahd pour l’impression du Noble Coran (Médine), données Hafs et police « KFGQPC HAFS Uthmanic Script », version 0.18, sans modification.",
+    "quranComplex": "Texte uthmani et écriture simple : Complexe du roi Fahd pour l’impression du Noble Coran (Médine), données Hafs, version 0.18, sans modification. Police du texte uthmani : Amiri Quran 1.003 (The Amiri Quran Project Authors), sous licence SIL Open Font License 1.1.",
     "quranTanzil": "Noms des sourates et index de recherche : Tanzil Project, texte « Uthmani Minimal » 1.1, sous licence Creative Commons Attribution 3.0, utilisé sans modification.",
     "quranLayout": "Mise en page du mushaf de Médine : paquet quran-qcf4 (MIT). Début des hizb et des juz : paquet quran-meta (MIT).",
     "noticesTitle": "Avis des licences",

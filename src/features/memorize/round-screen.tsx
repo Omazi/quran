@@ -9,7 +9,17 @@ import {
 } from '@/domain/memorize';
 import { useGenderedTranslation } from '@/features/gender';
 import { playHaptic } from '@/features/feedback';
-import { ActionButton, AppText, Screen, fontFamily, layout, spacing, useColors } from '@/ui';
+import {
+  ActionButton,
+  AppText,
+  Screen,
+  fontFamily,
+  layout,
+  quranDisplayText,
+  quranVerseMark,
+  spacing,
+  useColors,
+} from '@/ui';
 
 import { MEMORIZE_SCREEN_CONFIG } from './config';
 import { ChoiceButton, RoundDots, TopBar } from './parts';
@@ -21,9 +31,8 @@ import type { SpeechEngine } from '@/domain/listening';
 
 type ChoiceState = 'idle' | 'wrong' | 'spent' | 'right';
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const verseMark = (n: number) =>
-  `${String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d)}`;
+/** The end of a verse as Amiri Quran draws it: the ornament around the number (D53). */
+const verseMark = quranVerseMark;
 
 function choiceTexts(exercise: RoundExercise, texts: SurahTexts): string[] {
   if (exercise.kind === 'gap') return [...exercise.choices];
@@ -207,7 +216,7 @@ export function RoundScreen({
                       key={index}
                       style={[quran(size), styles.filled, { borderColor: colors.ornamentLine }]}
                     >
-                      {word}
+                      {quranDisplayText(word)}
                     </Text>
                   ) : (
                     <View
@@ -221,7 +230,7 @@ export function RoundScreen({
                   )
                 ) : (
                   <Text key={index} style={quran(size)}>
-                    {word}
+                    {quranDisplayText(word)}
                   </Text>
                 ),
               )}
@@ -232,7 +241,7 @@ export function RoundScreen({
             <View style={styles.verse} testID="memorize-continuation-verse">
               {[...exercise.shown, ...(solved ? exercise.rest : [])].map((word, index) => (
                 <Text key={index} style={quran(size)}>
-                  {word}
+                  {quranDisplayText(word)}
                 </Text>
               ))}
               {solved ? null : <View style={[styles.tail, { borderColor: colors.ornamentLine }]} />}
@@ -242,12 +251,12 @@ export function RoundScreen({
             <View style={styles.which}>
               {exercise.after === null ? null : (
                 <Text style={[quran(24), styles.centred]}>
-                  {`${texts.uthmani.verses[exercise.after - 1] ?? ''} ${verseMark(exercise.after)}`}
+                  {`${quranDisplayText(texts.uthmani.verses[exercise.after - 1] ?? '')} ${verseMark(exercise.after)}`}
                 </Text>
               )}
               {solved ? (
                 <Text style={[quran(24), styles.centred]}>
-                  {`${texts.uthmani.verses[exercise.verse - 1] ?? ''} ${verseMark(exercise.verse)}`}
+                  {`${quranDisplayText(texts.uthmani.verses[exercise.verse - 1] ?? '')} ${verseMark(exercise.verse)}`}
                 </Text>
               ) : null}
             </View>

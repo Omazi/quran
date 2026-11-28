@@ -11,14 +11,18 @@
  * on the device.
  */
 export const ARABIC_INK_OFFSET_EM = Object.freeze({
-  /** Amiri Bold, "سورة <name>" for the 114 surahs: mean 0.0851 em (from −0.019 to 0.206). */
-  quranTitle: 0.0851,
+  /** Amiri Bold, "سورة <name>" for the 114 surahs: mean 0.0446 em (from −0.106 to 0.219). */
+  quranTitle: 0.0446,
   /**
-   * KFGQPC Hafs, the 1,464 distinct words of Al-Fatiha and of the last 37 surahs: mean −0.0003 em,
-   * centred on average, but from −0.331 to 0.394 em word by word (the marks above or below). A
-   * per-font offset cannot centre each word; a frame around a single word must leave room for both.
+   * Amiri Quran (D53), the 1,464 distinct words of Al-Fatiha and of the last 37 surahs as
+   * `quranDisplayText` gives them: mean 0.2392 em (from −0.281 to 0.656 word by word, the marks
+   * above or below): its tall box keeps room for waqf signs that float high, so the ink sits low.
+   * A per-font offset cannot centre each word; a frame around a single word must leave room.
+   *
+   * Measured again on 28 November 2026: the first measures (0.0851 and −0.0003, the second with
+   * the King Fahd font) were of Chromium's fallback font, the files having failed to load.
    */
-  quran: -0.0003,
+  quran: 0.2392,
 });
 
 export type OpticalFont = keyof typeof ARABIC_INK_OFFSET_EM;

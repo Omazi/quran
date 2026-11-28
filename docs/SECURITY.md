@@ -63,8 +63,9 @@ Le dépôt est public (D24). Tout ce qui y est poussé, historique compris, est 
     lui, pourrait écrire ailleurs : seule l'écriture du script l'en empêche. Une règle de
     protection de `main` (réglage du propriétaire, plus bas) fermerait cette porte ;
   - ce jeton n'existe que le temps de cette tâche.
-- Les fichiers venus de tiers (texte et police du Coran) sont republiés tels quels, avec leur
-  mention : voir `docs/DATA_SOURCES.md`. Leurs conditions de rediffusion restent à éclaircir.
+- Les fichiers venus de tiers (texte du Coran, polices) sont republiés tels quels, avec leur
+  mention : voir `docs/DATA_SOURCES.md`. Les polices sont sous SIL Open Font License (D53) ; les
+  conditions de rediffusion du texte du Complexe restent à éclaircir.
 
 ## Signature et envoi sur TestFlight
 

@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import { firstLetterShare, type RecitalHint, type RecitalMark } from '@/domain/memorize';
-import { ARABIC_INK_OFFSET_EM, fontFamily, useColors, useReducedMotion } from '@/ui';
+import {
+  ARABIC_INK_OFFSET_EM,
+  fontFamily,
+  quranDisplayText,
+  useColors,
+  useReducedMotion,
+} from '@/ui';
 
 import { MEMORIZE_SCREEN_CONFIG } from './config';
 
@@ -47,6 +53,8 @@ export function RecitalWord({
     }).start();
   }, [isShown, isReduced, reveal]);
 
+  // The word as Amiri Quran draws the publisher's signs (D53); the stored word for its share.
+  const shown = quranDisplayText(word);
   const lineHeight = size * 2;
   const color =
     mark === 'red'
@@ -91,7 +99,7 @@ export function RecitalWord({
           },
         ]}
       >
-        {word}
+        {shown}
       </Animated.Text>
       {mark === 'helped' ? (
         <View style={[styles.dots, { borderColor: colors.ornamentLine, bottom: size * 0.35 }]} />
@@ -101,12 +109,12 @@ export function RecitalWord({
           testID={`${testID}-first-letter`}
           style={[styles.clip, { width: width * firstLetterShare(word) }]}
         >
-          <Text style={[text, styles.full, { width, color: colors.ornament }]}>{word}</Text>
+          <Text style={[text, styles.full, { width, color: colors.ornament }]}>{shown}</Text>
         </View>
       ) : null}
       {!isShown && hint === 2 ? (
         <Text testID={`${testID}-whole`} style={[text, styles.overlay, { opacity: 0.3 }]}>
-          {word}
+          {shown}
         </Text>
       ) : null}
     </View>

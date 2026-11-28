@@ -36,8 +36,15 @@ export {
 export { listeningOpacity, listeningShape, useUpcomingInk } from './listening-tokens';
 export { getWritingDirection, type WritingDirection } from './direction';
 export { appFonts, simpleScriptFont } from './fonts';
-export { centredLine, inkMetrics, type CentredLine, type InkMetrics } from './ink-centre';
+export {
+  bandCentredLine,
+  centredLine,
+  inkMetrics,
+  type CentredLine,
+  type InkMetrics,
+} from './ink-centre';
 export { ARABIC_INK_OFFSET_EM, opticalShift, type OpticalFont } from './optical';
+export { quranDisplayText, quranVerseMark } from './quran-display';
 // The text styles and field behaviours the Proches tab's own text field is built from.
 export { textStyles } from './tokens';
 export { TEXT_FIELD_BEHAVIOURS } from './native/text-field-kinds';

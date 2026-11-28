@@ -18,6 +18,7 @@ import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { deviceLocalDate } from '@/features/home';
 import { AppStoreProvider, READER_TEXT_SIZE_RANGE, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
+import { quranDisplayText } from '@/ui/quran-display';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { appColors, backdropGradients, palette, readerShapes } from '@/ui/tokens';
 import {
@@ -282,23 +283,28 @@ describe('a continuous vertical scroll, not a book (owner, 25 November 2026)', (
 });
 
 describe('the text is exactly the source text (exigence absolue)', () => {
-  it.each([1, 293, 604])('Uthmani, page %i: every verse is the repository text', async (page) => {
-    await openReader(createTestAppStore(), page);
-    const first = quranStructure.firstVerseOfPage(page);
-    const last = quranStructure.lastVerseOfPage(page);
-    for (let surah = first.surah; surah <= last.surah; surah += 1) {
-      const verses = await quranRepository.getSurahVerses(surah);
-      for (const verse of verses) {
-        if (quranStructure.pageOfVerse(verse) !== page) continue;
-        expect(screen.getByTestId(`verse-${verse.key}`).props.children).toBe(verse.text);
+  it.each([1, 293, 604])(
+    'Uthmani, page %i: every verse is the repository text, as the Quran font is given it (D53)',
+    async (page) => {
+      await openReader(createTestAppStore(), page);
+      const first = quranStructure.firstVerseOfPage(page);
+      const last = quranStructure.lastVerseOfPage(page);
+      for (let surah = first.surah; surah <= last.surah; surah += 1) {
+        const verses = await quranRepository.getSurahVerses(surah);
+        for (const verse of verses) {
+          if (quranStructure.pageOfVerse(verse) !== page) continue;
+          expect(screen.getByTestId(`verse-${verse.key}`).props.children).toBe(
+            quranDisplayText(verse.text),
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
-  it('in the King Fahd font, with each verse mark in the ornament colour', async () => {
+  it('in Amiri Quran, with each verse mark in the ornament colour', async () => {
     await openReader(createTestAppStore(), 1);
     const paragraph = screen.getByTestId('verses-1-1');
-    expect(styleOf(paragraph)).toMatchObject({ fontFamily: 'KFGQPCHafsUthmanic' });
+    expect(styleOf(paragraph)).toMatchObject({ fontFamily: 'AmiriQuran' });
     expect(paragraph.props.accessibilityLanguage).toBe('ar');
     expect(paragraph.props.dynamicTypeRamp).toBe('title1');
   });

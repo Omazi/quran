@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '../../components/app-text';
+import { quranDisplayText } from '../../quran-display';
 import {
   appleTextStyles,
   fontFamily,
   layout,
+  quranTextStyles,
   spacing,
   stateOpacity,
-  textStyles,
 } from '../../tokens';
 import { useColors } from '../../use-colors';
 import { useGroupedListGuard } from '../grouped-list-scope';
@@ -50,7 +51,7 @@ export function DetailRow({
           dynamicTypeRamp={appleTextStyles.title2}
           style={[styles.quranValue, { color: colors.ink }]}
         >
-          {value}
+          {quranDisplayText(value)}
         </Text>
       ) : (
         <AppText color="secondaryLabel">{value}</AppText>
@@ -71,6 +72,6 @@ const styles = StyleSheet.create({
     rowGap: spacing.xs,
   },
   words: { flexGrow: 1, flexShrink: 1, gap: spacing.xs },
-  quranValue: { fontFamily: fontFamily.quran, fontSize: textStyles.title2.fontSize },
+  quranValue: { fontFamily: fontFamily.quran, fontSize: quranTextStyles.openingWords.fontSize },
   pressed: { opacity: stateOpacity.pressed },
 });

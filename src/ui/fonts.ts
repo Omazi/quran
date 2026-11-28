@@ -3,14 +3,12 @@ import { Amiri_400Regular } from '@expo-google-fonts/amiri/400Regular';
 import { Amiri_700Bold } from '@expo-google-fonts/amiri/700Bold';
 
 /**
- * The Quran font: "KFGQPC HAFS Uthmanic Script" version 0.18 of the King Fahd Complex,
- * shipped unmodified (docs/DECISIONS.md, D19; licence in assets/fonts/NOTICE.txt).
- *
- * The Uthmani text of the app was published for this exact version: some of its signs only
- * have the right shape in it. Never swap the file for another version on its own (see
- * docs/DATA_SOURCES.md). `require` is how Metro and Jest turn a font file into an asset.
+ * The Quran font: Amiri Quran 1.003 (The Amiri Quran Project Authors), SIL Open Font License 1.1,
+ * shipped unmodified (docs/DECISIONS.md, D53; licence in assets/fonts/NOTICE.txt). It draws the
+ * Uthmani text through `quranDisplayText`, which gives the publisher's signs the code points the
+ * font draws them with. `require` is how Metro and Jest turn a font file into an asset.
  */
-const KFGQPCHafsUthmanic: number = require('../../assets/fonts/KFGQPC-HAFS-Uthmanic-Script-v0.18.ttf');
+const AmiriQuran: number = require('../../assets/fonts/AmiriQuran-Regular.ttf');
 
 /**
  * Fraunces SemiBold, the serif of the titles in the validated mockups (owner's decision of
@@ -25,7 +23,7 @@ const FrauncesSemiBold: number = require('../../assets/fonts/Fraunces-SemiBold.t
  * map to `useFonts` once, in the root layout, which waits for them before the first screen.
  */
 export const appFonts = {
-  KFGQPCHafsUthmanic,
+  AmiriQuran,
   Amiri_700Bold,
   FrauncesSemiBold,
 } as const;

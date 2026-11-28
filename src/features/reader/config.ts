@@ -120,7 +120,7 @@ export const READER_CONFIG = Object.freeze({
   /**
    * The end-of-verse mark of the simple script: the verse number in Arabic-Indic digits between
    * the ornate parentheses of Unicode (U+FD3F, U+FD3E), first the one that opens on the right.
-   * The simple font has no verse-mark glyph of its own, unlike the King Fahd font.
+   * The simple font has no verse-mark glyph of its own, unlike Amiri Quran (`quranVerseMark`).
    */
   simpleVerseMark: { open: '﴿', close: '﴾' },
 

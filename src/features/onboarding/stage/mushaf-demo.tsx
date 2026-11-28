@@ -13,7 +13,10 @@ import type { MushafPage } from '@/domain/quran';
 import { verseMarkText } from '@/features/listening/passage-words';
 import { starPath } from '@/features/listening/rosette/rosette-geometry';
 import {
+  bandCentredLine,
   fontFamily,
+  inkMetrics,
+  quranDisplayText,
   textStyles,
   useColorValues,
   voiceStoryLayout as L,
@@ -128,10 +131,22 @@ export function MushafDemo({
   }));
   if (recitation === null) return null;
   const surah = quranStructure.surah(RECITED_SURAH);
+  // The letters sit in the middle of each line, where the pills behind the words are centred:
+  // Amiri Quran's letters sit low in its tall box (D53, ink-centre.ts). The text's line holds that
+  // box (iOS centres only such a line); the row around it keeps the page's line.
+  const line = bandCentredLine(inkMetrics.quran, voice.pageTextSize, voice.pageLineHeight);
   const textStyle = {
     fontFamily: fontFamily.quran,
     fontSize: voice.pageTextSize,
-    lineHeight: voice.pageLineHeight,
+    lineHeight: line.lineHeight,
+    transform: [{ translateY: line.translateY }],
+  };
+  const markSize = voice.pageTextSize * (L.verseMarkSize / L.verseTextSize);
+  const markStyle = {
+    fontSize: markSize,
+    transform: [
+      { translateY: bandCentredLine(inkMetrics.quran, markSize, line.lineHeight).translateY },
+    ],
   };
   const pill = { pad: L.pagePillPad, height: voice.pillHeight };
   return (
@@ -225,7 +240,12 @@ export function MushafDemo({
           {lines.map((line, row) => (
             <View
               key={row}
-              style={[styles.row, { gap: voice.pageTextSize * L.verseWordGapEm }]}
+              style={[
+                styles.row,
+                // The row keeps the page's line; the text's taller line (the whole font) overflows
+                // it evenly, and each word's box says where it lies (D53).
+                { gap: voice.pageTextSize * L.verseWordGapEm, height: voice.pageLineHeight },
+              ]}
               onLayout={(event) => {
                 const { x, y } = event.nativeEvent.layout;
                 rows.current[row] = { x, y };
@@ -258,15 +278,7 @@ export function MushafDemo({
                       }}
                     />
                     {end === undefined ? null : (
-                      <Text
-                        style={[
-                          textStyle,
-                          {
-                            color: colors.nightPageGold,
-                            fontSize: voice.pageTextSize * (L.verseMarkSize / L.verseTextSize),
-                          },
-                        ]}
-                      >
+                      <Text style={[textStyle, markStyle, { color: colors.nightPageGold }]}>
                         {verseMarkText(end.verse)}
                       </Text>
                     )}
@@ -418,17 +430,17 @@ function MushafWord({
         style={[textStyle, { color: colors.nightPageInk }, base]}
         accessibilityLanguage="ar"
       >
-        {text}
+        {quranDisplayText(text)}
       </Animated.Text>
       {isReread ? (
         <Animated.Text style={[textStyle, styles.overlay, { color: colors.nightPageReread }, red]}>
-          {text}
+          {quranDisplayText(text)}
         </Animated.Text>
       ) : (
         <Animated.Text
           style={[textStyle, styles.overlay, { color: colors.nightPageCurrent }, gold]}
         >
-          {text}
+          {quranDisplayText(text)}
         </Animated.Text>
       )}
     </Animated.View>
@@ -611,7 +623,7 @@ function RereadSubtitle({
     <Animated.View style={[styles.subtitle, styles.rereadRow, style]}>
       <Text style={[textStyles.subhead, { color: colors.onFollowBarSecondary }]}>{label} </Text>
       <Text style={[styles.rereadWord, { color: colors.onFollowBar }]} accessibilityLanguage="ar">
-        {word}
+        {quranDisplayText(word)}
       </Text>
     </Animated.View>
   );

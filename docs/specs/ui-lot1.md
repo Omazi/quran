@@ -122,7 +122,7 @@ userSeed, pauses, reminders }` et journal de lecture (type du domaine). `reminde
    - **La nuit** des deux pages de la voix est un rideau (1,5 écran) qui descend puis remonte comme
      l'aube, par translation ; le nom et les points changent de couleur en 400 ms à un instant.
    - **Al-Fâtiha 1:1–7** s'allume mot à mot sous le jardin pendant les cinq pages de croissance :
-     texte uthmani de la page 1 de la couche de données, police KFGQPC Hafs.
+     texte uthmani de la page 1 de la couche de données, police Amiri Quran (D53).
    - **La voix** : la page 1 du mushaf, de nuit, puis la barre « J'écoute » **sur sa propre
      ligne** dessous, puis les mots de la page : rien ne se recouvre (`voicePageLayout`, vérifié en
      375 × 667, 390 × 844 et 430 × 932). La surbrillance prend la boîte mesurée de chaque mot (un

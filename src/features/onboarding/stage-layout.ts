@@ -135,7 +135,8 @@ export interface VoicePageLayout {
  * The voice page stacked without overlap (owner, 27 November 2026: the pill "J'écoute" drawn over
  * the title): the mushaf page under the app's name, the pill on its own line under it, the words
  * under the pill and above the indicator. The words are measured (`copyHeight`); the Quran text
- * takes the room that is left, between 17 and 24 pt, its lines as printed (`lineCount`).
+ * takes the room that is left, between 17 and 22 pt (Amiri Quran, D53), its lines as printed
+ * (`lineCount`).
  */
 export function voicePageLayout(
   stage: StageLayout,

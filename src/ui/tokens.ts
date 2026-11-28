@@ -750,20 +750,24 @@ export const fontFamily = {
    * no glyph in it: the system draws Arabic titles in its own font.
    */
   display: 'FrauncesSemiBold',
-  /** Quran text: the Hafs font of the King Fahd Complex, the one the text was published for (D19). */
-  quran: 'KFGQPCHafsUthmanic',
+  /**
+   * Quran text: Amiri Quran (D53), always through `quranDisplayText` (quran-display.ts), which
+   * draws the publisher's signs with the code points this font knows.
+   */
+  quran: 'AmiriQuran',
   /** Arabic titles (surah names). */
   quranTitle: 'Amiri_700Bold',
   /**
    * The reader's simple (imla'i) script (D41): Amiri Regular (`simpleScriptFont`). The Uthmani
-   * text never uses it: its signs only have their shape in `quran`.
+   * text never uses it: its Quranic signs (open tanwin, waqf signs, the ornate verse mark) are
+   * only drawn by `quran`.
    */
   quranSimple: 'Amiri_400Regular',
   /**
    * The Quran font by its PostScript name, for SwiftUI (`Font.custom`), which does not know the
    * name given to it in `appFonts`. expo-font registers the file for the whole process.
    */
-  quranPostScript: 'KFGQPCHAFSUthmanicScript-Regula',
+  quranPostScript: 'AmiriQuran-Regular',
 } as const;
 
 /**
@@ -868,20 +872,22 @@ export interface QuranTextStyleToken {
  * spec 2); here the text is read on its own, so it follows the person's text size
  * (typography.md › Supporting Dynamic Type). The fonts are the bundled ones (fonts.ts).
  *
- * Line heights: the Hafs font's own line height is 1.76 em (ascent 2,400, descent 1,200 for
- * 2,048 units); 2 em keeps the marks of two lines apart, the reader's own margin
- * (`minimumLineHeightInEm` 1.9) rounded up to the 8-point grid. Sizes: one step above the
- * interface text around them (Title 1 for a verse, Title 2 for a row), because the vowel marks of
- * the Uthmani script are small at body size. Amiri, for a surah's name above its name in the
- * interface's language, at the size of a verse, so that the display title stays the one title.
+ * The Uthmani text is set in Amiri Quran (D53). Its letters are drawn about a tenth larger than
+ * those of the King Fahd font it replaces, at the same size: a verse takes 26 points where it took
+ * 28 (Title 1), the size of the simple script, also an Amiri, so the two scripts read alike. Line
+ * heights: 2.15 em, the line of the validated mockup, which already set the reader in Amiri Quran
+ * (maquette-wow, `.pg`: 25 px on 2.15); 26 points on 56 keep the reader's rhythm and the simple
+ * script's. The font's own box is 2.45 em because its waqf signs float high above the words: the
+ * lines are not that tall, the marks of two lines stay apart (hig/typography.md › loose leading
+ * for long passages). Amiri, for a surah's name above its name in the interface's language, at
+ * the size of a verse, so that the display title stays the one title.
  */
 export const quranTextStyles = {
   /** A verse read on its own. */
-  verse: { fontFamily: fontFamily.quran, fontSize: 28, lineHeight: 56, ramp: 'title1' },
+  verse: { fontFamily: fontFamily.quran, fontSize: 26, lineHeight: 56, ramp: 'title1' },
   /**
-   * The simple script of the reader's scroll (D41). Amiri draws its letters larger than the King
-   * Fahd font at the same size: 26 points read like the Uthmani text's 28 (compared on the web
-   * screenshots of Al-Kahf); the same line height keeps the two scripts on one rhythm.
+   * The simple script of the reader's scroll (D41): Amiri Regular, the same size and line as the
+   * Uthmani text in Amiri Quran, so that switching scripts keeps the letters and the rhythm.
    */
   verseSimple: {
     fontFamily: fontFamily.quranSimple,
@@ -889,8 +895,8 @@ export const quranTextStyles = {
     lineHeight: 56,
     ramp: 'title1',
   },
-  /** The opening words of a verse, in a row that names its place. */
-  openingWords: { fontFamily: fontFamily.quran, fontSize: 22, lineHeight: 44, ramp: 'title2' },
+  /** The opening words of a verse, in a row that names its place (22 points of the old font). */
+  openingWords: { fontFamily: fontFamily.quran, fontSize: 20, lineHeight: 44, ramp: 'title2' },
   /** A surah's Arabic name, as the reader's surah header writes it. */
   surahName: { fontFamily: fontFamily.quranTitle, fontSize: 28, lineHeight: 48, ramp: 'title1' },
 } as const satisfies Record<string, QuranTextStyleToken>;
@@ -1165,8 +1171,9 @@ export const voiceStoryLayout = {
   verseGapMin: 14,
   verseGapShare: 0.026,
   verseLineHeight: 46,
-  verseTextSize: 25,
-  verseMarkSize: 23,
+  /** Amiri Quran (D53): 23 and 21 points read like the 25 and 23 of the prototype's font. */
+  verseTextSize: 23,
+  verseMarkSize: 21,
   verseWordGapEm: 0.3,
   /** The pill behind the word being recited: its height, corners, and the air on each side. */
   versePillHeight: 32,
@@ -1228,8 +1235,9 @@ export const voiceStoryLayout = {
   /**
    * The voice page, stacked so that nothing covers anything (owner, 27 November 2026): the mushaf
    * page, 12 pt, the listening pill on its own line, 20 pt, the words, 16 pt, the indicator. The
-   * page keeps 8 pt under the name; its text is 17 pt at least, its lines 1.6 to 1.9 em; on a short
-   * screen its head is compact. The word highlight is 1.45 em high (MOTION-SPEC.md §4).
+   * page keeps 8 pt under the name; its text is 17 pt at least, its lines 1.6 to 2.15 em (Amiri
+   * Quran, D53); on a short screen its head is compact. The word highlight is 1.45 em high
+   * (MOTION-SPEC.md §4).
    */
   /** The garden a month from now shrinks to make room for a settings panel, to a third at most. */
   previewScaleMin: 0.33,
@@ -1314,10 +1322,12 @@ export const voiceStoryLayout = {
   pageHeadHeight: 46,
   pageHeadWidthShare: 0.78,
   pageHeadTextSize: 21,
-  pageTextMax: 24,
+  /** Amiri Quran (D53): 22 points read like the prototype's 24; its widest line of Al-Fatiha. */
+  pageTextMax: 22,
   /** The text size is the page's width less 72 points, over this many em. */
-  pageTextEms: 12.2,
-  pageLineEm: 1.9,
+  pageTextEms: 12.5,
+  /** The line of the validated reader mockup in Amiri Quran (maquette-wow, `.pg`). */
+  pageLineEm: 2.15,
   pagePadding: 18,
   pageBottomPad: 44,
   pagePillHeight: 36,
@@ -1354,8 +1364,9 @@ export const voiceStoryLayout = {
   foundPadding: 16,
   foundAboveCopy: 30,
   foundRise: 46,
-  foundVerseSize: 19,
-  foundVerseLineEm: 2,
+  /** Amiri Quran (D53): 18 points on the reader's 2.15 em read like 19 on 2 of the old font. */
+  foundVerseSize: 18,
+  foundVerseLineEm: 2.15,
   foundButtonHeight: 46,
   /** The friends' page (`.friends`). */
   friendsInset: 20,
@@ -1442,7 +1453,8 @@ export const voiceStoryDetails = {
   pageRereadEdge: 2,
   followTextTop: 11,
   followLineHeight: 20,
-  followWordSize: 17,
+  /** The word to read again, in Amiri Quran: 16 points read like the old font's 17 (D53). */
+  followWordSize: 16,
 } as const;
 
 /** The soft shadows of the first launch's floating pieces on the dusk (`.mushaf`, `.follow`, `.found`). */

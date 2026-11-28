@@ -13,6 +13,8 @@ import {
   Screen,
   fontFamily,
   layout,
+  quranDisplayText,
+  quranVerseMark,
   radius,
   spacing,
   useColors,
@@ -24,9 +26,8 @@ import { RecitalWord } from './recital-word';
 import { useRecital } from './use-recital';
 import type { SurahTexts } from './use-surah-texts';
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const verseMark = (n: number) =>
-  `${String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d)}`;
+/** The end of a verse as Amiri Quran draws it: the ornament around the number (D53). */
+const verseMark = quranVerseMark;
 
 /** The haptic of a mistake (owner: impact light), and the end. Nothing else: a touch per word would tire. */
 function feel(cue: RecitalCue): void {
@@ -186,7 +187,7 @@ export function RecitalScreen({
                   style={[styles.barWord, { color: colors.onFollowBar }]}
                   testID="memorize-say-again"
                 >
-                  {words[redIndex]}
+                  {quranDisplayText(words[redIndex] ?? '')}
                 </Text>
               </View>
             ) : state.hint > 0 ? (
@@ -328,14 +329,14 @@ function EndCard({
                       { color: isHelped ? colors.ornament : colors.followRereadInk },
                     ]}
                   >
-                    {words[at]}
+                    {quranDisplayText(words[at] ?? '')}
                   </Text>
                 </View>
                 <Text
                   numberOfLines={1}
                   style={[styles.reviewVerse, { color: colors.inkSecondary }]}
                 >
-                  {(verses[verse] ?? []).join(' ')}
+                  {quranDisplayText((verses[verse] ?? []).join(' '))}
                 </Text>
                 <AppText variant="footnote" color="inkSecondary">
                   {reason}

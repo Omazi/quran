@@ -58,10 +58,11 @@ describe('the "Mentions et licences" page', () => {
     expect(openLink).toHaveBeenCalledWith('https://tanzil.net');
   });
 
-  it('names the King Fahd Complex for the Uthmani text and its font', async () => {
+  it('names the King Fahd Complex for the Uthmani text, and Amiri Quran for its font (D53)', async () => {
     await showLanguage('fr');
     await render(<LicencesScreen openLink={jest.fn()} />);
     expect(screen.getAllByText(/Complexe du roi Fahd/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Police du texte uthmani : Amiri Quran 1\.003/)).toBeOnTheScreen();
   });
 
   it('shows every notice under its own heading', async () => {

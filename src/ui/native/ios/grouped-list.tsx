@@ -21,7 +21,8 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { StyleSheet, View } from 'react-native';
 
-import { appleTextStyles, fontFamily, spacing, textStyles } from '../../tokens';
+import { quranDisplayText } from '../../quran-display';
+import { appleTextStyles, fontFamily, quranTextStyles, spacing } from '../../tokens';
 import { useColors } from '../../use-colors';
 import {
   GroupedListScope,
@@ -97,13 +98,13 @@ export function ListSection({ title, titleQuran, footer, children }: ListSection
           modifiers={[
             font({
               family: fontFamily.quranPostScript,
-              size: textStyles.title2.fontSize,
+              size: quranTextStyles.openingWords.fontSize,
               textStyle: appleTextStyles.title2,
             }),
             foregroundStyle(colors.ink),
           ]}
         >
-          {titleQuran}
+          {quranDisplayText(titleQuran)}
         </Text>
       </HStack>
     ) : undefined;

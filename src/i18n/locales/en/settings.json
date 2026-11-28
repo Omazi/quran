@@ -104,7 +104,7 @@
     "title": "Notices and licences",
     "intro": "Jannatuk is free. It rests on the work of other people, named here with the licences that allow its use.",
     "quranTitle": "The text of the Quran",
-    "quranComplex": "Uthmani text, simple script and font: King Fahd Glorious Quran Printing Complex (Madinah), Hafs data and the font “KFGQPC HAFS Uthmanic Script”, version 0.18, unmodified.",
+    "quranComplex": "Uthmani text and simple script: King Fahd Glorious Quran Printing Complex (Madinah), Hafs data, version 0.18, unmodified. Font of the Uthmani text: Amiri Quran 1.003 (The Amiri Quran Project Authors), under the SIL Open Font License 1.1.",
     "quranTanzil": "Surah names and search index: Tanzil Project, “Uthmani Minimal” text 1.1, licensed under Creative Commons Attribution 3.0, used unmodified.",
     "quranLayout": "Layout of the Medina mushaf: the quran-qcf4 package (MIT). Start of each hizb and juz: the quran-meta package (MIT).",
     "noticesTitle": "Licence notices",
