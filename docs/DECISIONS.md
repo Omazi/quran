@@ -1953,6 +1953,89 @@ _Changerait si_ le propriétaire trouve la bulle trop transparente sur le jardin
 du panneau, `panelVeil`) ou veut la plante, pas la fontaine, comme ancre en sécheresse (il faudrait
 alors connaître la place de la plante sans la dessiner).
 
+## D63 — Les lectures « deux fois plus lentes » de la preuve vocale : du bruit de la CI, pas une régression ; un contrôle n'est plus relu à l'identique, un étalon dans la preuve
+
+Décidé le 29 novembre 2026 (développeur, branche `work/voice-speed`), après la preuve vocale de la
+CI : médianes de 2,9–3,7 s par lecture à `16b908f`, 4,2–8,1 s à `31c4f54` (après D54, D55, D57),
+pour la même reconnaissance (2 sur 5, 0 faux). Complète D54 et D64 ; ne change pas l'attention
+flash (éteinte sur iOS par D64).
+
+**Trouvé (mesures)**
+
+1. **La CI ne mesure pas une régression.** Neuf preuves de la CI (même image `macos-26-arm64`,
+   même modèle `base`) : avec le **code vocal de `16b908f`** (sans flash, contrôle de la dernière
+   phrase), sept exécutions donnent des médianes de **3,1–3,6 s** (`6f46ea0`), 3,3–6,6 s, 3,7–6,3 s,
+   3,6–7,3 s, 4,1–6,5 s, **4,5–8,6 s** (`423da7a`, sans aucun contrôle sur deux extraits) et
+   2,9–3,7 s (`16b908f`) ; avec flash et D54 : 3,5–6,2 s (`0d58c67`) et 4,2–8,1 s (`31c4f54`).
+   `16b908f` était l'une des deux exécutions rapides. Entre `423da7a` et `16b908f`, aucun fichier de
+   la voix n'a changé. Dans le simulateur, whisper.rn utilise sa tranche précompilée « générique »
+   (`WSP_GGML_CPU_GENERIC`, sans le code ARM des produits quantifiés) et pas de Metal : compilée
+   ainsi ici, une lecture prend **15 à 18 s au lieu de 2 à 6 s**. Le temps d'un Mac partagé de
+   GitHub pèse donc plus que le code.
+2. **Rejoué sur l'ordinateur** (`tools/voice-bench/proof-replay.test.ts` : les cinq extraits de la
+   CI en temps réel, le vrai moteur, la vraie recherche, le vrai contrôle, le whisper.cpp de
+   l'appli, deux fils) :
+
+   | variante (même machine, à la suite)           | lecture, médianes par extrait | contrôle, max |
+   | --------------------------------------------- | ----------------------------- | ------------- |
+   | sans flash, contrôle de la dernière phrase    | 6,0–6,7 s                     | 7,0–10,9 s    |
+   | sans flash, contrôle de toute l'écoute (D54)  | 6,0–6,5 s                     | 6,8–11,2 s    |
+   | flash, contrôle de la dernière phrase         | 2,1–2,5 s                     | 4,4–8,6 s     |
+   | flash, contrôle de toute l'écoute (`31c4f54`) | 2,2–3,1 s                     | 5,1–8,8 s     |
+
+   Lu directement (pilote, mêmes extraits) : 3, 6 et 10 s d'audio coûtent 6,2 / 6,2 / 6,4 s sans
+   flash, 2,3 / 2,6 / 2,7 s avec ; compilé « générique » : 17,9 s sans, 15,2 s avec. **L'attention
+   flash accélère** sur processeur ; **relire toute l'écoute ne coûte rien** (l'encodeur lit 30 s
+   quelle que soit la longueur ; un contrôle de deux passages sur 8, 16 et 24 s : 2,0 / 1,9 / 2,0 s ;
+   chaque extrait de la CI n'a d'ailleurs qu'une phrase).
+
+3. **D57** ne peut pas compter un chargement dans une lecture : le modèle n'est jamais libéré micro
+   ouvert, et il se charge dans `start`, avant la première lecture. **D55** n'est pas dans la preuve
+   (elle n'utilise pas l'écran d'écoute).
+4. **Ce qui coûte vraiment** : une lecture demandée pendant un contrôle l'attend (le maximum d'une
+   écoute ≈ un contrôle + une lecture), et **le dernier contrôle relisait à l'identique** le
+   contrôle d'avant (même son, mêmes passages) : 3 relectures sur 13 dans l'écoute rejouée
+   (17,6 s sur 74 s de contrôles, avec flash). L'écran d'écoute ne fait ce dernier contrôle que si
+   des mots sont venus depuis ; la preuve le fait toujours, avec la deuxième chance (que l'écran
+   n'utilise pas : `use-listening.ts` n'appelle jamais `check(…, true)`).
+5. **Sans flash (D64), les lectures changent** : 28 des 208 lectures libres du banc diffèrent
+   (19 des 64 des lecteurs ordinaires). Le résultat, lui, tient (banc de D54, 208 extraits, toutes
+   les lectures libres et tenues refaites sans flash ; contrôles faits sur les extraits que les mots
+   laissent sans réponse, comme l'appli — la même méthode redonne 88,9 % avec flash) :
+
+   | 208 extraits             | D54, flash | **sans flash (D64)** |
+   | ------------------------ | ---------- | -------------------- |
+   | mots seuls               | 76,9 %     | 76,9 %               |
+   | mots puis contrôle       | 84,1 %     | **84,6 %**           |
+   | juste ou listé           | 88,9 %     | **89,4 %**           |
+   | lecteurs ordinaires      | 76,6 %     | 76,6 %               |
+   | récitants professionnels | 94,4 %     | 95,1 %               |
+   | faux / listé sans le bon | 0 / 0      | **0 / 0**            |
+
+   L'écoute continuée jusqu'à 15 s (92,3 % de D54) n'a pas été refaite sans flash.
+
+**Décisions**
+
+1. **Un contrôle n'est pas relu à l'identique** (`whisper-speech-engine.ts`, `checkHeard`) : dans
+   une même écoute, le même son tenu aux mêmes textes (et au même nombre de lettres) redonne les
+   lectures de la fois d'avant, sans nouvel appel natif. Une autre écoute, un autre son ou d'autres
+   textes relisent. Aucune décision ne change (mêmes lectures).
+2. **Un étalon dans la preuve** (`timeVoiceReading`, `voice-proof-run.ts`) : avant les extraits,
+   deux lectures de 5 s de silence, la seconde chronométrée : « voice-proof: yardstick, … took N ms
+   on this Mac ». Deux exécutions se comparent par leurs lectures divisées par l'étalon.
+3. **Outils** : la preuve rejouée sur un ordinateur (`proof-replay.test.ts`, `VOICE_PROOF_*`) ; le
+   pilote du banc prend `WHISPER_DRIVER_FLASH_ATTN=0`.
+4. L'attention flash reste éteinte (D64). Si elle revient sur Metal, ces mesures disent seulement
+   qu'elle accélère le processeur ; sur le simulateur, l'éteindre ralentit la preuve.
+
+**Pas vérifié** : rien sur un iPhone ni dans le simulateur (Metal, tranche ARM générique) ; les
+temps de l'ordinateur viennent d'une machine partagée (deux cœurs) : les rapports entre variantes
+tiennent, pas les secondes ; la preuve rejouée sans flash avec ce changement n'a pas pu être
+chronométrée proprement (machine chargée, lectures de 8 à 23 s, délais dépassés).
+
+_Changerait si_ l'étalon montre des lectures lentes à vitesse de Mac égale (chercher alors dans le
+code) ; si l'écran d'écoute doit faire la deuxième chance (la preuve et l'écran divergent, point 4).
+
 ## D64 — Fermeture à l'ouverture de l'écoute : pas d'attention « flash » sur l'iPhone, un seul maître de la session audio, chaque pas de la voix dans le journal
 
 Décidé le 29 novembre 2026 (développeur, branche `work/listen-crash`), après une fermeture de la
