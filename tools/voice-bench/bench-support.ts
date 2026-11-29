@@ -293,9 +293,23 @@ export interface SimulatedListening {
     readonly words: readonly string[];
   }[];
   readonly passes: readonly SimulatedPass[];
+  /**
+   * Everything the engine told, in order (the follow bench replays it as the screens get it):
+   * final words, and each change of the activity (a voice heard, the words not final yet).
+   */
+  readonly events?: readonly SimulatedEvent[];
   readonly endedAt: number;
   readonly endReason: string;
 }
+
+export type SimulatedEvent =
+  | { readonly at: number; readonly kind: 'words'; readonly words: readonly string[] }
+  | {
+      readonly at: number;
+      readonly kind: 'activity';
+      readonly voice: boolean;
+      readonly partial: readonly string[];
+    };
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -335,6 +349,7 @@ export async function simulateListening(options: {
   const passes: SimulatedPass[] = [];
   const batches: { at: number; words: readonly string[] }[] = [];
   const partials: { at: number; afterFinal: number; words: readonly string[] }[] = [];
+  const events: SimulatedEvent[] = [];
   let finalCount = 0;
   let lastPartial: readonly string[] = [];
 
@@ -364,10 +379,12 @@ export async function simulateListening(options: {
   const engine = options.createEngine(capture, transcriber, clock);
   engine.onWords((words) => {
     batches.push({ at: clock.now(), words: [...words] });
+    events.push({ at: clock.now(), kind: 'words', words: [...words] });
     finalCount += words.length;
   });
   engine.onActivity?.((activity) => {
     const words = activity.partial;
+    events.push({ at: clock.now(), kind: 'activity', voice: activity.voice, partial: [...words] });
     if (words.length === lastPartial.length && words.every((w, i) => w === lastPartial[i])) return;
     lastPartial = [...words];
     partials.push({ at: clock.now(), afterFinal: finalCount, words: lastPartial });
@@ -413,6 +430,7 @@ export async function simulateListening(options: {
     batches,
     partials,
     passes,
+    events,
     endedAt: finished?.at ?? clock.now(),
     endReason: finished?.reason ?? 'time limit',
   };
