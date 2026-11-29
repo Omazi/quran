@@ -12,7 +12,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { GARDEN_PICTURE_PIXELS, baseAsset, riseAsset, waterAsset } from '@/features/garden';
+import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
 import {
   AppText,
   getWritingDirection,
@@ -26,6 +26,7 @@ import {
 import { FOUNTAIN, REVIVAL_ELLIPSE, STORY_MOTION } from '../config';
 import { DROUGHT_PICTURES } from '../drought-pictures';
 import { earthAt, turnAt } from '../first-drop';
+import { introBase, introRise, introWater } from '../intro-pictures';
 import type { PreviewStage } from '../preview-stage';
 import { GROWS_FROM, type StageCaption, type StageGarden } from '../pages';
 import { gardenScene, parallaxShift } from '../story-clock';
@@ -39,11 +40,13 @@ import {
   waterFlow,
 } from '../story-math';
 import type { FirstDrop } from '../use-first-drop';
+import { IntroPicture } from './intro-picture';
 import type { StageProps } from './stage-props';
 
 /**
  * The pictures of each garden of the story (the prototype's `GS`): dry, still water, flowing. A
  * base is the name of a level picture, or the asset of a drought picture (drought-pictures.ts).
+ * All at the introduction's size (intro-pictures.ts, D66).
  */
 interface StagePictures {
   readonly base: string | number;
@@ -68,7 +71,7 @@ const STORY_PICTURES: Readonly<Record<Exclude<StageGarden, 'preview'>, StagePict
 /** The asset of a picture's base: a level picture by name, or a drought picture's asset. */
 function assetOfBase(base: string | number): number | undefined {
   // A name is a string; an asset is what `require` gave (a number, an object on the web).
-  return typeof base === 'string' ? baseAsset(base) : base;
+  return typeof base === 'string' ? introBase(base) : base;
 }
 
 /** What a stage garden adds alone (tools/garden-pictures/rise-layers.py): its hizb. */
@@ -164,21 +167,21 @@ function layerAssets(key: LayerKey): number[] {
   if (key === 'revival') return layerAssets('g60');
   if (key.startsWith('rise:')) {
     const hizb = RISE_HIZB[key.slice('rise:'.length) as StageGarden];
-    const asset = hizb === undefined ? undefined : riseAsset(hizb);
+    const asset = hizb === undefined ? undefined : introRise(hizb);
     return asset === undefined ? [] : [asset];
   }
   const pictures = STORY_PICTURES[key as Exclude<StageGarden, 'preview'>];
   return [
     assetOfBase(pictures.base),
-    pictures.still === undefined ? undefined : waterAsset(pictures.still),
-    pictures.flowing === undefined ? undefined : waterAsset(pictures.flowing),
+    pictures.still === undefined ? undefined : introWater(pictures.still),
+    pictures.flowing === undefined ? undefined : introWater(pictures.flowing),
   ].filter((asset): asset is number => asset !== undefined);
 }
 
 /**
  * The distinct picture files the garden holds mounted while the scene rests on the story page
  * `from`, or walks from it to the page `to` (story-clock.ts, `sceneSpan`): what its decoded memory
- * is made of (each 1170 × 816, about 3.8 MB decoded).
+ * is made of (each 828 × 577, about 1.9 MB decoded: intro-pictures.ts).
  */
 export function mountedGardenPictures(
   gardens: readonly (StageGarden | null)[],
@@ -198,8 +201,9 @@ export function mountedGardenPictures(
 /**
  * Whether the pictures about to mount are decoded ahead with `Image.loadAsync`. Not on iOS (D57):
  * expo-image 58 decodes there for the shared reference only, through the disk cache
- * (`ImageLoader.swift`: "This loader uses only the disk cache"), while the views read the bundled
- * file through `UIImage(named:)` (`ImageView.swift` › `localAssetImage`). The copy decoded ahead
+ * (`ImageLoader.swift`: "This loader uses only the disk cache"), while the views keep their own
+ * decoded copy (`ImageView.swift`: through SDWebImage's memory cache for a bundled file of a
+ * release build, whose path `UIImage(named:)` does not find: D66). The copy decoded ahead
  * was never the one shown: a second 3.8 MB per picture, up to 21 at once (about 80 MB) on the way
  * through the growing garden, kept until Hermes collected their references. On iOS the layers
  * mounted at opacity 0 a page of the story around the one shown (`sceneSpan`) are what is ready
@@ -422,8 +426,8 @@ function GardenLayer({
     );
   } else if (isRise) {
     const hizb = RISE_HIZB[layer.slice('rise:'.length) as StageGarden];
-    const asset = hizb === undefined ? undefined : riseAsset(hizb);
-    content = asset === undefined ? null : <Picture asset={asset} />;
+    const asset = hizb === undefined ? undefined : introRise(hizb);
+    content = asset === undefined ? null : <IntroPicture asset={asset} />;
   } else {
     // The keys left once the preview, the revival and the rise layers are handled: story gardens.
     content = (
@@ -440,19 +444,6 @@ function GardenLayer({
   );
 }
 
-function Picture({ asset }: { asset: number }) {
-  return (
-    <Image
-      source={asset}
-      style={StyleSheet.absoluteFill}
-      contentFit="fill"
-      accessible={false}
-      cachePolicy="memory"
-      transition={null}
-    />
-  );
-}
-
 /** A garden picture with its water: still water always, flowing water as loud as the voice. */
 function Pictures({
   pictures,
@@ -466,15 +457,15 @@ function Pictures({
 }) {
   const flow = useAnimatedStyle(() => ({ opacity: isAlwaysFlowing ? 1 : waterFlow(level.get()) }));
   const base = assetOfBase(pictures.base);
-  const still = pictures.still === undefined ? undefined : waterAsset(pictures.still);
-  const flowing = pictures.flowing === undefined ? undefined : waterAsset(pictures.flowing);
+  const still = pictures.still === undefined ? undefined : introWater(pictures.still);
+  const flowing = pictures.flowing === undefined ? undefined : introWater(pictures.flowing);
   return (
     <>
-      {base === undefined ? null : <Picture asset={base} />}
-      {still === undefined ? null : <Picture asset={still} />}
+      {base === undefined ? null : <IntroPicture asset={base} />}
+      {still === undefined ? null : <IntroPicture asset={still} />}
       {flowing === undefined ? null : (
         <Animated.View style={[StyleSheet.absoluteFill, flow]}>
-          <Picture asset={flowing} />
+          <IntroPicture asset={flowing} />
         </Animated.View>
       )}
     </>

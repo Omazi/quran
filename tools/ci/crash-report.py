@@ -24,6 +24,8 @@ phys_footprint, the figure iOS's memory limit reads, when the runner has the too
 sample, `<UTC time> <rss KB> [<footprint MB>]`. The app itself has no native hook that reads its
 own footprint (D57). In the simulator the GPU's memory is the Mac's: GL and Metal buffers count
 less, or not at all, than on a phone; the curve shows what grows, not the phone's figure.
+When the run flicked the introduction back and forth (its lines `pager: flicks start` and
+`pager: flicks done`, D66), the report says the peak during the flicks and how much it grew.
 
 The report is plain text, made of printable characters and capped in size: it is the one file of
 the hunt that `publish-screens.py` may put on the branch `ci-screens` (docs/SECURITY.md).
@@ -203,6 +205,7 @@ def memory_lines(text: str | None, progress_lines: list[str]) -> list[str]:
         "else resident):",
         f"  peak {mb(peak):.0f} MB at {peak[0]}",
     ]
+    lines += flick_lines(samples, steps, mb)
     last_step = None
     for sample in samples[-MEMORY_LINES:]:
         reached = [what for time, what in steps if time <= sample[0]]
@@ -211,6 +214,29 @@ def memory_lines(text: str | None, progress_lines: list[str]) -> list[str]:
         last_step = step
         lines.append(f"  {sample[0]} {mb(sample):7.0f} MB{mark}")
     return lines
+
+
+def flick_lines(samples, steps, mb) -> list[str]:
+    """The memory during the fast flicks of the introduction (D66): its peak, from where it was."""
+    starts = [time for time, what in steps if what.startswith("pager: flicks start")]
+    if not starts:
+        return []
+    start = starts[-1]
+    ends = [time for time, what in steps if what.startswith("pager: flicks done") and time >= start]
+    end = ends[0] if ends else None
+    during = [s for s in samples if s[0] >= start and (end is None or s[0] <= end)]
+    if not during:
+        return ["  fast flicks: no sample during them"]
+    before = [s for s in samples if s[0] < start]
+    first = before[-1] if before else during[0]
+    top = max(during, key=mb)
+    line = (
+        f"  fast flicks: peak {mb(top):.0f} MB at {top[0]}, from {mb(first):.0f} MB at their start "
+        f"({mb(top) - mb(first):+.0f} MB)"
+    )
+    if end is None:
+        return [line + "; they never ended"]
+    return [line + f", {mb(during[-1]):.0f} MB at their end"]
 
 
 def build_report(progress, closure, ips, log, alive, voice=None, memory=None) -> tuple[str, str]:

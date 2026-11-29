@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 import { SwipePager } from '@/ui';
 
 import { pagerDriver } from '../auto-run';
+import { flickPlan } from '../auto-run-script';
 
 jest.mock('expo-file-system', () => {
   class File {
@@ -81,7 +82,8 @@ describe('the automatic swipe, driving a real pager', () => {
         jest.advanceTimersByTime(500);
       });
     }
-    expect(seen).toEqual([1, 2]);
+    // Then the fast flicks back and forth (D66) begin.
+    expect(seen.slice(0, 2)).toEqual([1, 2]);
   });
 
   it('turns all 16 pages of the first launch even when the simulator draws a frame every 0.3 s', async () => {
@@ -99,9 +101,33 @@ describe('the automatic swipe, driving a real pager', () => {
           jest.advanceTimersByTime(250);
         });
       }
-      expect(seen).toEqual(Array.from({ length: 15 }, (_, index) => index + 1));
+      expect(seen.slice(0, 15)).toEqual(Array.from({ length: 15 }, (_, index) => index + 1));
     } finally {
       frame.mockRestore();
     }
+  });
+
+  it('then flicks the eleven pages back and forth, 30 times, 0.45 s apart, as the owner did (D66)', async () => {
+    const seen: number[] = [];
+    await render(<Harness pageCount={11} onPage={(page) => seen.push(page)} />);
+    await fireEvent(screen.getByTestId('pager-pages'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
+    });
+    for (let tick = 0; tick < 140; tick += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+    }
+    // The calm walk to the last page, then each flick's page: two back, one forwards, from the
+    // last page down to the first (a flick back on the first page turns nothing).
+    const expected = Array.from({ length: 10 }, (_, index) => index + 1);
+    let page = 10;
+    for (const flick of flickPlan()) {
+      const next = Math.max(0, Math.min(10, page + flick.direction));
+      if (next !== page) expected.push(next);
+      page = next;
+    }
+    expect(flickPlan()).toHaveLength(30);
+    expect(seen).toEqual(expected);
   });
 });

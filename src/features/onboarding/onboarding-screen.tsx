@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Image } from 'expo-image';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
@@ -123,6 +124,7 @@ export function OnboardingScreen({
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const engine = useStageEngine(reducedMotion);
   const followY = useSharedValue(0);
+  useLetPicturesGo();
   const { pages, pageIndex } = model;
   // The stage plays the story of sixteen pages; the ten pages one turns walk through it (v3).
   const marks = useMemo(() => storyMarks(STORY_PAGES), []);
@@ -552,6 +554,21 @@ function Page({
     default:
       return <PageCopy {...pageProps} />;
   }
+}
+
+/**
+ * When the introduction goes, the pictures it decoded go with it (D66): expo-image keeps every
+ * picture it decoded in its memory cache, with no limit of its own, until it is emptied. The
+ * introduction shows some thirty (about 60 MB); the home screen then needs its own memory for its
+ * 3D garden. Its own pictures, emptied too, are decoded again as they are shown.
+ */
+function useLetPicturesGo() {
+  useEffect(
+    () => () => {
+      Image.clearMemoryCache().catch(() => undefined);
+    },
+    [],
+  );
 }
 
 const styles = StyleSheet.create({

@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -12,7 +11,6 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { baseAsset, waterAsset } from '@/features/garden';
 import {
   AppText,
   Avatar,
@@ -26,11 +24,13 @@ import {
 } from '@/ui';
 
 import { STORY_MOTION } from '../config';
+import { introBase, introWater } from '../intro-pictures';
 import { clamp, heartPoint, heartProgress, presence, smooth } from '../story-math';
+import { IntroPicture } from './intro-picture';
 import { isNear, type StageProps } from './stage-props';
 
 /** The three friends of the prototype (D25), their garden's pictures and what they are doing. */
-const FRIENDS = [
+export const FRIENDS = [
   { name: 'first', avatar: 0, base: 'h38-f0', water: 'h38-f0-w2', hizb: 38, isDry: false },
   { name: 'second', avatar: 2, base: 'h52-f0', water: 'h52-f0-w2', hizb: 52, isDry: false },
   { name: 'third', avatar: 1, base: 'h14-f1', water: 'h14-f1-w1', hizb: 14, isDry: true },
@@ -212,28 +212,13 @@ export function FriendsDemo({
 }
 
 function FriendGarden({ base, water }: { base: string; water: string }) {
-  const dry = baseAsset(base);
-  const wet = waterAsset(water);
+  // At the introduction's size (D66): a full-size picture decoded for a thumbnail was 3.8 MB.
+  const dry = introBase(base);
+  const wet = introWater(water);
   return (
     <View style={styles.thumbPicture}>
-      {dry === undefined ? null : (
-        <Image
-          source={dry}
-          style={StyleSheet.absoluteFill}
-          contentFit="contain"
-          cachePolicy="memory"
-          accessible={false}
-        />
-      )}
-      {wet === undefined ? null : (
-        <Image
-          source={wet}
-          style={StyleSheet.absoluteFill}
-          contentFit="contain"
-          cachePolicy="memory"
-          accessible={false}
-        />
-      )}
+      {dry === undefined ? null : <IntroPicture asset={dry} contentFit="contain" />}
+      {wet === undefined ? null : <IntroPicture asset={wet} contentFit="contain" />}
     </View>
   );
 }

@@ -6,16 +6,19 @@
  * that they lie exactly over the garden they follow.
  */
 
-/** What `require` gives for an image: an asset number. */
-type PictureAsset = number;
+import { introDrought } from './intro-pictures';
 
+/**
+ * At the introduction's size (D66): `tools/garden-pictures/intro-pictures.py` makes them from the
+ * full-size renders kept in assets/images/onboarding (the sources, not shipped).
+ */
 export const DROUGHT_PICTURES = {
   /** Three days: the water low, the first leaves turning (stage 60, water 1, foliage 1). */
-  d3: require('../../../assets/images/onboarding/drought-03.webp') as PictureAsset,
+  d3: introDrought('d3'),
   /** Six days: the canals dry, autumn colours (60, 0, 2). */
-  d6: require('../../../assets/images/onboarding/drought-06.webp') as PictureAsset,
+  d6: introDrought('d6'),
   /** Ten days: bare branches, straw lawn (60, 0, 3). */
-  d10: require('../../../assets/images/onboarding/drought-10.webp') as PictureAsset,
+  d10: introDrought('d10'),
   /** Fourteen days: dead earth, two withered trees, stumps, dry stalks, fallen leaves. */
-  d14: require('../../../assets/images/onboarding/drought-14.webp') as PictureAsset,
+  d14: introDrought('d14'),
 } as const;

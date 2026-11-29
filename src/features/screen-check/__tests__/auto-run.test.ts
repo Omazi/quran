@@ -1,5 +1,10 @@
 import { createProgressLog } from '../progress-log';
-import { runFriendScript, swipePlan, type FriendScriptDependencies } from '../auto-run-script';
+import {
+  flickPlan,
+  runFriendScript,
+  swipePlan,
+  type FriendScriptDependencies,
+} from '../auto-run-script';
 
 describe('the plan of the automatic swipe through the introduction', () => {
   it('turns every page once, first at a calm pace, then fast enough to catch a page still sliding', () => {
@@ -13,6 +18,18 @@ describe('the plan of the automatic swipe through the introduction', () => {
 
   it('has nothing to swipe in a flow of one page', () => {
     expect(swipePlan(1)).toEqual([]);
+  });
+});
+
+describe('the fast flicks after the walk (D66)', () => {
+  it('flicks 30 times back and forth, 0.45 s apart: two pages back, one forwards', () => {
+    const plan = flickPlan();
+    expect(plan).toHaveLength(30);
+    expect(plan.slice(0, 6).map((flick) => flick.direction)).toEqual([-1, -1, 1, -1, -1, 1]);
+    // Faster than the release spring settles (520 ms), as the owner's 0.4 to 0.6 s.
+    expect(plan.every((flick) => flick.pauseMs >= 400 && flick.pauseMs < 520)).toBe(true);
+    // Net: ten pages back, the whole flow walked from its last page to its first.
+    expect(plan.reduce((sum, flick) => sum + flick.direction, 0)).toBe(-10);
   });
 });
 

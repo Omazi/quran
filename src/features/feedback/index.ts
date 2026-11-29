@@ -26,3 +26,11 @@ export function playFeedback(event: FeedbackEvent): void {
 export function playHaptic(kind: HapticKind): void {
   deviceFeedback.haptic(kind);
 }
+
+/**
+ * How many sound players exist now (the palette's, made once for the whole app): for the session
+ * journal of the introduction (D66).
+ */
+export function soundPlayersAlive(): number {
+  return deviceFeedback.soundPlayersAlive();
+}
