@@ -94,6 +94,10 @@
     "setup": {
       "title": "Ton objectif du jour.",
       "text": "C’est toi qui décides. Tu pourras tout changer quand tu veux."
+    },
+    "readsArabic": {
+      "title": "Tu lis l’arabe ?",
+      "text": "La phonétique écrit les sons du Coran en lettres latines, pour t’aider à les prononcer."
     }
   },
   "hint": "Glisse pour tourner la page",
@@ -177,5 +181,26 @@
   },
   "setup": {
     "remindLabel": "Me le rappeler"
+  },
+  "readsArabic": {
+    "preview": "Aperçu",
+    "previewVerse": "Al-Fâtiḥa · 1",
+    "tapHint": "Touche un mot pour voir comment il se prononce",
+    "answers": {
+      "yes": {
+        "title": "Oui",
+        "detail": "Le texte arabe, seul"
+      },
+      "a-little": {
+        "title": "Un peu",
+        "detail": "L’arabe ; touche un mot pour sa phonétique"
+      },
+      "not-yet": {
+        "title": "Pas encore",
+        "detail": "La phonétique sous chaque verset"
+      }
+    },
+    "foot": "Tu pourras changer à tout moment : menu Tт du lecteur, ou Réglages.",
+    "scene": "Aperçu : la basmala en arabe, et sa phonétique dessous"
   }
 }

@@ -215,6 +215,13 @@ export const palette = {
   followUpcomingInk: { light: '#B4B1AA', dark: '#5F5B53' },
   /** The word just recited. */
   followCurrentBack: { light: '#EAD8B2', dark: '#4D3F22' },
+  /**
+   * The phonetics under a verse (D58, maquette phonétique `--ph-ink`): quieter than the Arabic,
+   * darker than the secondary ink so a line of small Latin text still reads at a glance.
+   */
+  phoneticInk: { light: '#45504A', dark: '#C9C2B2' },
+  /** The sounds French and English lack (ḥ ṣ ḍ ṭ ẓ ‘), in colour (`--ph-hard`): a gold. */
+  phoneticHard: { light: '#96651A', dark: '#DCAE55' },
   /** The listening bar at the bottom: a green from its start to its end, and what it carries. */
   followBarStart: { light: '#19715D', dark: '#155E4E' },
   followBarEnd: { light: '#0B4A3D', dark: '#08362D' },
@@ -487,6 +494,23 @@ export const backdropGradients = {
       [0, '#17644F'],
       [0.42, '#174636'],
       [1, '#0A231B'],
+    ],
+  },
+  /**
+   * « Tu lis l'arabe ? » of the first launch (D58, maquette phonétique `.ob-bg`): the peach of the
+   * morning fading to the paper of friends. At night, the friends' night.
+   */
+  readsArabic: {
+    light: [
+      [0, '#F8E9D8'],
+      [0.34, '#F6EFE3'],
+      [0.74, '#EEF0E8'],
+      [1, '#E9EEE7'],
+    ],
+    dark: [
+      [0, '#26231E'],
+      [0.55, '#1D1C19'],
+      [1, '#181817'],
     ],
   },
   /** The prototype's page of friends (`.bg.plain`): the peach paled to paper. */

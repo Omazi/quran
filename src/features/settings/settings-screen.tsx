@@ -27,6 +27,7 @@ import { SyncStatusSection } from '@/features/sync';
 
 import { DailyGoalSection } from './daily-goal-section';
 import { FeedbackSection } from './feedback-section';
+import { PhoneticsSection } from './phonetics-section';
 import { RemindersSection } from './reminders-section';
 import type { SettingsActions, SettingsModel } from './use-settings';
 import { VersionSection } from './voice-diagnostics-section';
@@ -196,6 +197,8 @@ export function SettingsSections({ model, actions, title }: SettingsSectionsProp
         onOpenSystemSettings={actions.openSystemSettings}
         onRequestPermission={actions.requestNotificationPermission}
       />
+      {/* The phonetics of the reader (D58): the answer to « Tu lis l'arabe ? », changeable here. */}
+      <PhoneticsSection />
       <FeedbackSection
         title={t('feedback.title')}
         model={model.feedback}

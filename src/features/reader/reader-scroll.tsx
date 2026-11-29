@@ -28,6 +28,7 @@ import type { ReaderScript } from '@/store';
 import { READER_CONFIG } from './config';
 import { followScrollOffset, type TrackWord, type VerseLook } from './follow-model';
 import { PageSectionView } from './page-section-view';
+import type { PagePhonetics } from './phonetic-blocks';
 import { scriptTextStyle } from './script-fonts';
 import { buildSectionBlocks } from './section-content';
 import type { SegmentExtent, Viewport } from './reading-place';
@@ -94,6 +95,8 @@ export interface ReaderScrollProps {
   lookOfVerse?: ((ref: VerseRef, wordCount: number) => VerseLook | null) | null;
   /** The word to keep at the reading line while a recitation is followed. */
   followTarget?: TrackWord | null;
+  /** The phonetics of the pages (see `PageSectionView`); null for the Arabic alone, as before. */
+  phonetics?: PagePhonetics | null;
   /** With Reduce Motion, the scroll jumps a line at a time instead of gliding. */
   isMotionReduced?: boolean;
   /**
@@ -132,6 +135,7 @@ export function ReaderScroll({
   accessibilityLabel,
   lookOfVerse = null,
   followTarget = null,
+  phonetics = null,
   isMotionReduced = false,
   landingVerse = null,
   onLanded,
@@ -330,11 +334,12 @@ export function ReaderScroll({
     [noteFollowLayout, report],
   );
 
-  // A new script or text size draws every page again: what was measured no longer holds.
+  // A new script, text size or display draws every page again: what was measured no longer holds.
+  const display = phonetics?.display ?? 'arabic';
   useEffect(() => {
     segments.current.clear();
     paragraphs.current.clear();
-  }, [script, textScale]);
+  }, [script, textScale, display]);
 
   const renderItem = useCallback(
     ({ item }: { item: PageSection }) => (
@@ -347,9 +352,16 @@ export function ReaderScroll({
         onSegmentLayout={onSegmentLayout}
         onParagraphLayout={onParagraphLayout}
         lookOfVerse={lookOfVerse}
+        phonetics={phonetics}
       />
     ),
-    [lookOfVerse, onParagraphLayout, onSegmentLayout, onTap, script, textOf, textScale],
+    [lookOfVerse, onParagraphLayout, onSegmentLayout, onTap, phonetics, script, textOf, textScale],
+  );
+
+  // The list draws its cells again when one of these changes, and only then.
+  const extraData = useMemo(
+    () => ({ lookOfVerse, phonetics, script, textScale }),
+    [lookOfVerse, phonetics, script, textScale],
   );
 
   return (
@@ -362,7 +374,7 @@ export function ReaderScroll({
         keyExtractor={keyOf}
         renderItem={renderItem}
         CellRendererComponent={PageCell}
-        extraData={lookOfVerse ?? `${script}:${textScale}`}
+        extraData={extraData}
         initialNumToRender={READER_CONFIG.list.initialSections}
         windowSize={READER_CONFIG.list.windowSize}
         maintainVisibleContentPosition={MAINTAIN_POSITION}

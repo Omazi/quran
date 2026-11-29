@@ -180,6 +180,8 @@ export function sceneLabelKey(page: OnboardingPage): {
       return { key: 'scenes.recognition' };
     case 'friends':
       return { key: 'scenes.friends' };
+    case 'phonetics':
+      return { key: 'readsArabic.scene' };
     case 'goal':
     case 'reminders':
     case 'setup':
