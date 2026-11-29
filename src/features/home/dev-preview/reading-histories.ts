@@ -24,6 +24,8 @@ import type { HomeSource } from '../home-model';
 export const READING_HISTORIES = [
   /** The first day: nothing read yet. */
   'bare-earth',
+  /** The first day, two pages read today: the first hizb begins (the channels are dug). */
+  'first-pages',
   /** Hizb 24, read every day, three pages already read today. */
   'thriving',
   /** The same garden after 3 days without reading. */
@@ -54,6 +56,8 @@ export const READING_HISTORY_CONFIG = {
   gardenPagesPerDay: 10,
   /** Pages already read today in the thriving history. */
   pagesReadToday: 3,
+  /** Pages read today in the first-pages history (the owner's TestFlight: « 2 pages sur 11 »). */
+  firstPagesToday: 2,
   /** Pages read on each day of the made-up complete khatma. */
   khatmaPagesPerDay: 20,
 } as const;
@@ -126,6 +130,12 @@ function buildJournal(
   switch (name) {
     case 'bare-earth':
       return EMPTY_JOURNAL;
+    case 'first-pages': {
+      const firstPage = hizbPageRanges[0]?.firstPage;
+      if (firstPage === undefined) throw new RangeError('The hizb page ranges are empty.');
+      const count = READING_HISTORY_CONFIG.firstPagesToday;
+      return readPages(EMPTY_JOURNAL, firstPage, firstPage + count - 1, count, today);
+    }
     case 'thriving': {
       const untilYesterday = gardenJournal(0, today, hizbPageRanges);
       const nextPage = lastPageOfHizb(READING_HISTORY_CONFIG.gardenHizb, hizbPageRanges) + 1;

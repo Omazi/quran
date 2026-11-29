@@ -1,7 +1,7 @@
 {
   "title": "Ton jardin",
-  "streak_one": "{{count}} jour de suite",
-  "streak_other": "{{count}} jours de suite",
+  "streak_one": "{{count}} jour d’arrosage de suite",
+  "streak_other": "{{count}} jours d’arrosage de suite",
   "profile": "Profil",
   "growing": {
     "value": "{{percent}} % du hizb lu",
@@ -10,7 +10,9 @@
     "line": "Hizb {{hizb}} sur {{total}} · {{pages}}",
     "lineAlone": "Hizb {{hizb}} sur {{total}}",
     "ofHizb": "{{pages}} du hizb {{hizb}}",
-    "lookHint": "Montre l’endroit dans le jardin"
+    "lookHint": "Montre l’endroit dans le jardin",
+    "hizbPages": "Hizb {{hizb}} : {{pages}}",
+    "effect": "Chaque page lue fait grandir ton jardin"
   },
   "progress": {
     "days_one": "{{count}} j",
@@ -35,7 +37,8 @@
     "resume": "Reprendre page {{page}}",
     "start": "Commencer page {{page}}",
     "ofGoal": "sur {{goal}}",
-    "value": "Aujourd’hui : {{pages}}"
+    "value": "Aujourd’hui : {{pages}}",
+    "label": "Aujourd’hui"
   },
   "actions": {
     "read": "Lire et arroser",
@@ -119,8 +122,8 @@
   "neighbours": {
     "title": "Jardins voisins",
     "seeAll": "Tout voir",
-    "watered_one": "{{hizb}} hizb, arrosé depuis {{count}} j",
-    "watered_other": "{{hizb}} hizb, arrosé depuis {{count}} j",
+    "watered_one": "{{hizb}} hizb, {{count}} j d’arrosage",
+    "watered_other": "{{hizb}} hizb, {{count}} j d’arrosage",
     "rested_one": "{{hizb}} hizb, arrosé il y a {{count}} j",
     "rested_other": "{{hizb}} hizb, arrosé il y a {{count}} j",
     "thirsty_one": "{{hizb}} hizb, a soif depuis {{count}} j",
@@ -139,7 +142,8 @@
   },
   "friendsChip": {
     "label": "Proches : {{names}}",
-    "hint": "Ouvre le jardin de {{name}}"
+    "hint": "Ouvre le jardin de {{name}}",
+    "owner": "Chez {{name}}"
   },
   "streakUnit": "j",
   "sky": {
@@ -159,5 +163,6 @@
     "named": "Le jardin de {{name}}",
     "namedElided": "Le jardin d’{{name}}",
     "when": "Hizb {{hizb}}, le {{date}} à {{time}}"
-  }
+  },
+  "streakCaption": "d’arrosage"
 }

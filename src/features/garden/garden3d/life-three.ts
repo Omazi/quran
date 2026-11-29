@@ -26,6 +26,14 @@ function seeded(seed: number): () => number {
   };
 }
 
+/**
+ * The golden ring at the foot of the growing plant (v3), made quieter on 29 November 2026 (owner's
+ * brief on the home's clarity: the glowing circle drew more of the eye than what was being built;
+ * the callout's dot now says where it grows). Before: ring 0.55, core 0.35, a swing of 0.12 at
+ * 1.6 radians a second. Opacities of the additive light; the pulse slower and smaller.
+ */
+export const GROWTH_RING = { ring: 0.3, core: 0.12, pulseSwing: 0.05, pulseRate: 0.9 } as const;
+
 function color(hex: string): THREE.Color {
   return new THREE.Color(hex);
 }
@@ -280,15 +288,18 @@ void main() { vec2 p = vec2(vUv.x * 2.0 - 1.0, vUv.y * 2.0 - 1.0);
   });
 
   // --- The golden ring at the foot of the growing plant: "this is what grows", without a word --
+  // Quieter since the callout's dot names the place (owner's brief, 29 November 2026: a decoration
+  // must not draw the eye more than what is being built): `GROWTH_RING`.
   const ringUniforms = { uTime: { value: 0 }, uColor: { value: color(skyLights.growRing) } };
   const ringMaterial = new THREE.ShaderMaterial({
     uniforms: ringUniforms,
     vertexShader: BASIC_VERTEX,
     fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uColor;
-void main() { float r = length(vUv - 0.5) * 2.0; float pulse = 0.5 + 0.5 * sin(uTime * 1.6);
-  float ring = smoothstep(0.62 + pulse * 0.12, 0.78 + pulse * 0.12, r) * (1.0 - smoothstep(0.82 + pulse * 0.12, 1.0, r));
-  float core = (1.0 - smoothstep(0.0, 0.7, r)) * 0.35;
-  gl_FragColor = vec4(uColor, ring * 0.55 + core); }`,
+void main() { float r = length(vUv - 0.5) * 2.0; float pulse = 0.5 + 0.5 * sin(uTime * ${GROWTH_RING.pulseRate.toFixed(2)});
+  float swing = pulse * ${GROWTH_RING.pulseSwing.toFixed(3)};
+  float ring = smoothstep(0.62 + swing, 0.78 + swing, r) * (1.0 - smoothstep(0.82 + swing, 1.0, r));
+  float core = (1.0 - smoothstep(0.0, 0.7, r)) * ${GROWTH_RING.core.toFixed(3)};
+  gl_FragColor = vec4(uColor, ring * ${GROWTH_RING.ring.toFixed(3)} + core); }`,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,

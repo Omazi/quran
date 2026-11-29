@@ -1918,8 +1918,12 @@ un point sur la plante, un fil, la bulle. Branche `work/home-b`. Complète D40, 
    (`right-to-left.md › Controls`) ; ses mots s'alignent sur la langue.
 3. **Son ancre** : la plante qui pousse quand elle est dessinée ; sinon (terre nue avant la première
    page, sécheresse qui cache la plante, jardin affiché complet) **le pied de la fontaine**, au
-   centre (`GARDEN_3D.centreAnchor`). Si le jardin reste une image (pas de GL, pas de modèle), la
-   bulle se pose au-dessus des boutons, sans fil : les mots ne sont jamais perdus.
+   centre (`GARDEN_3D.centreAnchor`). Tant que le jardin 3D n'a pas dessiné sa première image
+   (ou pour de bon, sans GL ni modèle), c'est l'image fixe qui se voit, même caméra : la bulle est
+   épinglée à sa fontaine dès que l'écran a sa taille, sans attendre le GL. Correction du
+   29 novembre 2026 : sur les photos du simulateur d'iPhone (commit 515be4e), aucune bulle ne se
+   voyait, parce qu'elle attendait une première image GL qui n'arrive pas dans le simulateur
+   (l'image fixe y reste : pas de pousse ni d'anneau de croissance sur ces photos).
 4. **La projection** (`garden3d/project-point.ts`) : la caméra du jardin est orthographique ; la
    position à l'écran se calcule avec les fonctions de `camera-rig.ts` et `glide.ts`, testée contre
    la projection de three.js elle-même. `GardenSurface.setAnchorListener` la calcule **après chaque
@@ -2183,3 +2187,78 @@ _Changerait si_ le rapport d'iOS montre une autre cause ; si le propriétaire tr
 l'introduction trop doux (revenir à 1170, ou 3x d'un jardin plus petit) ; si le journal montre
 encore la mémoire grimper (alors borner le cache, `Image.configureCache({ maxMemoryCost })`, ou ne
 monter qu'une fenêtre glissante de la marche).
+
+## D67 — Accueil « Ton jardin » plus clair : chaque nombre nommé, la journée à part, un chantier lisible
+
+Numéro : D67, le prochain libre de `main` après la fusion du 29 novembre 2026 (D63 manque, sans
+doute pris par une autre branche). Consigne du propriétaire du
+29 novembre 2026, écrite d'après une capture du TestFlight précédent (version à carte, jardin
+neuf). Branche `work/home-b-fix`, par-dessus le design B (D61), qui reste.
+
+**Ce que disaient les éléments de la capture** (vérifié dans le code et les données) :
+
+- « ≋ 1 j » : la série de jours de lecture d'affilée (`getStreak` ; « arroser » = lire). Le libellé
+  VoiceOver le disait (« 1 jour de suite ») ; l'écran, non.
+- Le cercle vert « 0 » : la lettre **O**, l'initiale du compte (« Omar », le compte de
+  démonstration du module social, D25), sur l'avatar qui ouvre le profil. Pas un compteur.
+- « 2/7 » dans le bouton : les pages lues aujourd'hui sur l'objectif du jour choisi
+  (`getTodayProgress`). « 2 pages sur 11 du hizb 1 » : les pages lues du hizb en cours, qui font
+  pousser l'élément de ce hizb (`currentHizbPagesRead / currentHizbPageCount`). Deux progressions
+  différentes, qui coïncidaient ce jour-là (le premier jour, tout ce qui est lu l'est aujourd'hui).
+- « Mostapha · 42 hizb, arrosé depuis 21 j » : le premier proche, ici un proche de démonstration
+  (`src/data/social/demo-data.ts`) ; 21 j est **sa série** de jours de lecture d'affilée
+  (`streakDays`), pas une date de dernier arrosage (qui donne « arrosé il y a n j »).
+- La rosace : « Reconnaître un passage » (l'écoute d'une récitation, D27).
+- Le cercle lumineux : l'anneau doré au pied de ce qui pousse (`life-three.ts`), décoratif, qui ne
+  réagit pas au toucher.
+- La caméra : glisser fait tourner, pincer zoome (×1 à ×2), toucher deux fois zoome, tenir
+  contemple ; VoiceOver a « tourner », « revenir », « contempler ». Aucune sélection d'élément.
+
+**Ce qui change**
+
+1. **Série nommée** : « 1 j » dans la pastille, « d’arrosage » juste dessous (hors de la pastille,
+   pour qu'elle garde sa largeur et le titre sa ligne sur un iPhone de 375 points) ; VoiceOver :
+   « 1 jour d’arrosage de suite ».
+2. **Deux progressions distinctes** : la bulle de ce qui pousse dit « Hizb 1 : 2 pages sur 11 » ;
+   la journée a sa rangée de verre au-dessus des boutons, « Aujourd’hui : 2 pages sur 7 » et une
+   barre par page de l'objectif (`SegmentProgress`, la jauge de maquette-wow), lue par VoiceOver
+   comme une barre de progression nommée « Aujourd’hui » (écart 243).
+3. **« Lire et arroser »** devient un bouton plein simple, avec sa goutte : plus d'eau dedans, plus
+   de trait turquoise qui ressemblait à une poignée. Ses mots ne changent pas (« Lui donner de
+   l’eau », « Continuer la lecture »).
+4. **« Reconnaître »** a son nom sous la rosace ronde, comme un onglet (la rosace était seule
+   depuis v3) ; à grande taille de texte, en une colonne, le nom est dans sa capsule.
+5. **La pastille du proche** dit à qui sont les chiffres et ce qu'ils comptent, une taille plus
+   petite que la progression : « Chez Mostapha · 42 hizb, 21 j d’arrosage », écrit comme la série
+   de la personne dans l'en-tête (« 26 j d’arrosage ») ; « arrosé il y a n j » reste pour un proche
+   sans série.
+6. **Le premier hizb** relie la lecture à son effet dans la bulle : « Chaque page lue fait grandir
+   ton jardin ». Plus tard, la bulle garde ses deux lignes.
+7. **Cadrage** : un jardin neuf est cadré 1,4 fois plus près, autour de la fontaine (là où le
+   premier hizb creuse les canaux), puis la vue s'élargit hizb après hizb jusqu'au cadre habituel
+   au 10ᵉ (`GARDEN_3D.stage.early`, `earlyFrameZoom`). L'image fixe et la 3D gardent le même
+   cadre ; les gestes ne changent pas (le zoom ×1 à ×2 part de ce cadre).
+8. **Les canaux reconnaissables** : un élément bâti bas (les canaux, les dallages) trace tout son
+   plan en terre creusée dès la première page ; chaque morceau remplace son tracé quand il est
+   bâti. Ce qui est bâti est ce qui a été lu (`BUILT_PLAN`).
+9. **L'anneau doré** est plus discret (moins lumineux, battement plus lent et plus petit,
+   `GROWTH_RING`) : le point de la bulle dit déjà où ça pousse.
+10. **Titre lisible sur le soleil** : le voile derrière la date et le titre tient compte du halo du
+    soleil quand il passe derrière eux (`sunHaloBehindTitle`). Le test montre qu'avec un téléphone
+    en mode sombre, le titre clair passait sous 4,5:1 sur le halo, à certaines heures ; il passe
+    maintenant à toute heure.
+
+**Pas fait, et pourquoi** : la barre d'onglets est celle du système (onglets natifs) ; elle n'est pas
+redessinée. Le bas est plus léger de lui-même : le dock sombre est parti avec le design B.
+
+**À confirmer par le propriétaire** : le zoom de départ (1,4) et le hizb où il s'arrête (10) ; la
+phrase « Chaque page lue fait grandir ton jardin » (et le fait qu'elle n'apparaisse qu'au premier
+hizb) ; le libellé « d’arrosage » pour la série ; le nom « Reconnaître » à côté de la rosace (v3
+l'avait retiré) ; l'avatar à l'initiale, qui peut se lire « 0 » quand le pseudo commence par O
+(un symbole de personne lèverait le doute, mais l'initiale vient de la maquette validée).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (D24). Les photos viennent de l'export web
+(Chromium, SwiftShader) ; la grande taille de texte y est une approximation (le web garde l'échelle
+du texte à 1 : les textes sont agrandis de 1,3 par script) ; la vraie se vérifie par les tests
+(`LARGEST_FONT_SCALE`). Le tracé des canaux et le cadrage rapproché ne se voient sur le simulateur
+que si le GL y dessine (voir la correction de la bulle dans D61).

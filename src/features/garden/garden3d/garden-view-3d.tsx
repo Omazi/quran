@@ -30,8 +30,10 @@ import type { GardenLife } from '../living/life-rules';
 import { gravityTilt, TILT } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
+import { DEFAULT_ORBIT } from './camera-rig';
 import { GARDEN_3D } from './config';
 import { GardenSurface, type GardenAnchorListener, type GlideDropListener } from './garden-surface';
+import { projectGardenPoint } from './project-point';
 import { stageFrameFor, stagePictureRect, type StageRoom } from './stage-frame';
 import { useGardenGestures, type GardenHold } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
@@ -81,6 +83,8 @@ export interface LivingGarden {
    * camera, the frame or the plant moves them, so that the callout of what grows stays pinned.
    */
   readonly onAnchors?: GardenAnchorListener;
+  /** How much closer the garden is framed (`earlyFrameZoom`): a new garden around its fountain. */
+  readonly frameZoom?: number;
 }
 
 export interface GardenView3DProps {
@@ -297,15 +301,16 @@ export function GardenView3D({
   // The home garden's frame for this screen; the still picture is laid in the same box, so that
   // the 3D garden replaces it without a jump.
   const room = living?.room ?? null;
+  const frameZoom = living?.frameZoom ?? 1;
   const roomTop = room?.top ?? null;
   const roomBottom = room?.bottom ?? null;
   const stageFrame = useMemo(() => {
     if (!isLiving || viewSize === null) return null;
     const measured =
       roomTop === null || roomBottom === null ? null : { top: roomTop, bottom: roomBottom };
-    const frame = stageFrameFor(viewSize, measured);
+    const frame = stageFrameFor(viewSize, measured, frameZoom);
     return { frame, picture: stagePictureRect(viewSize, frame) };
-  }, [isLiving, viewSize, roomTop, roomBottom]);
+  }, [isLiving, viewSize, roomTop, roomBottom, frameZoom]);
   useEffect(() => {
     if (stageFrame !== null) surface.setAnchor(stageFrame.frame);
   }, [stageFrame, surface]);
@@ -336,11 +341,6 @@ export function GardenView3D({
     surface.setAnchorListener(onAnchors);
     return () => surface.setAnchorListener(undefined);
   }, [onAnchors, surface]);
-  // The picture stays for good: there is no camera to pin anything to.
-  const staysPicture = hasFailed || modelStatus.status === 'failed';
-  useEffect(() => {
-    if (staysPicture) onAnchors?.(null);
-  }, [staysPicture, onAnchors]);
   useEffect(() => surface.setOnUse(hint.retire), [hint.retire, surface]);
   // In the commit that removes the GL view, not after it (a passive effect runs later): from
   // then on no frame, gesture event or layout can draw into the context that leaves with it.
@@ -431,6 +431,23 @@ export function GardenView3D({
       ? []
       : [{ name: 'contemplate', label: contemplateAction.label }]),
   ];
+  // Until the 3D garden draws its first frame (or for good, if it cannot), the still picture is
+  // what shows: the same camera at rest, in the same frame (D40). The home callout is pinned to its
+  // fountain, where nothing grows on screen, so that it shows at once and not only after a GL
+  // frame (the iOS simulator's photographs of 29 November 2026 showed no callout at all). From the
+  // first frame on, the surface tells where the plant and the fountain really are.
+  const pictureFrame = stageFrame?.frame ?? null;
+  useEffect(() => {
+    if (onAnchors === undefined || isInteractive || pictureFrame === null || viewSize === null) {
+      return;
+    }
+    onAnchors({
+      growth: null,
+      centre: projectGardenPoint(DEFAULT_ORBIT, pictureFrame, viewSize, GARDEN_3D.centreAnchor),
+    });
+    // A frame already drawn whose news this would cover tells it again.
+    surface.retellAnchors();
+  }, [onAnchors, isInteractive, pictureFrame, viewSize, surface]);
   const showsHint = hint.isShown && isInteractive && hintPlacement !== 'none';
   const hintPill = (
     <View

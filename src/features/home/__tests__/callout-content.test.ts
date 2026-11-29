@@ -42,16 +42,19 @@ function palmModel(): HomeReadyModel {
 }
 
 describe('calloutContentOf: what the callout says, the words of the card it replaces', () => {
-  it('a growing plant: « Un palmier-dattier pousse », « 3 pages sur 10 du hizb 25 », pinned to it', async () => {
+  it('a growing plant: « Un palmier-dattier pousse », « Hizb 25 : 3 pages sur 10 », pinned to it', async () => {
     const content = calloutContentOf(palmModel(), await translators());
     expect(content).toMatchObject({
       title: 'Un palmier-dattier pousse',
-      detail: '3 pages sur 10 du hizb 25',
+      detail: 'Hizb 25\u00a0: 3 pages sur 10',
+      note: null,
       anchor: 'growth',
       opensGrowth: true,
       testID: 'home-growing',
     });
-    expect(content.accessibilityLabel).toBe('Un palmier-dattier pousse, 3 pages sur 10 du hizb 25');
+    expect(content.accessibilityLabel).toBe(
+      'Un palmier-dattier pousse, Hizb 25\u00a0: 3 pages sur 10',
+    );
   });
 
   it.each<ReadingHistoryName>(['thirsty', 'wilting', 'dying'])(
@@ -127,5 +130,14 @@ describe('calloutContentOf: what the callout says, the words of the card it repl
     const content = calloutContentOf(palmModel(), await translators('ar'));
     expect(content.title).toBe('نخلة تنمو');
     expect(content.detail).toContain('الحزب 25');
+  });
+
+  it('the first hizb ties reading to the garden: « Chaque page lue fait grandir ton jardin »', async () => {
+    const content = calloutContentOf(modelOf('first-pages'), await translators());
+    expect(content.detail).toBe('Hizb 1\u00a0: 2 pages sur 11');
+    expect(content.note).toBe('Chaque page lue fait grandir ton jardin');
+    expect(content.accessibilityLabel).toContain('Chaque page lue fait grandir ton jardin');
+    // Past the first hizb, the callout keeps its two lines.
+    expect(calloutContentOf(modelOf('thriving'), await translators()).note).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { baseFrame, frustumOf, DEFAULT_ORBIT, isStageAnchor } from '../camera-rig';
 import { GARDEN_3D } from '../config';
-import { stageFrameFor, stagePictureRect } from '../stage-frame';
+import { projectGardenPoint } from '../project-point';
+import { earlyFrameZoom, stageFrameFor, stagePictureRect } from '../stage-frame';
 
 const BOX_ASPECT = 1170 / 816;
 /** Share of the box's height between its edges and the garden (the 16 px the pictures were cut with). */
@@ -109,5 +110,32 @@ describe('the stage anchors', () => {
         centerYShare: GARDEN_3D.stage.centerYShare,
       }),
     );
+  });
+});
+
+describe('a new garden is framed closer, around its fountain (brief of 29 November 2026)', () => {
+  const view = { width: 393, height: 852 };
+  const room = { top: 190, bottom: 690 };
+
+  it('zooms the most with no hizb, less and less, and not at all from the tenth', () => {
+    expect(earlyFrameZoom(0)).toBeCloseTo(GARDEN_3D.stage.early.zoom, 6);
+    expect(earlyFrameZoom(5)).toBeCloseTo(1 + (GARDEN_3D.stage.early.zoom - 1) / 2, 6);
+    expect(earlyFrameZoom(10)).toBe(1);
+    expect(earlyFrameZoom(42)).toBe(1);
+    expect(() => earlyFrameZoom(-1)).toThrow(RangeError);
+  });
+
+  it('keeps the fountain where it was on the screen, the garden grown around it', () => {
+    const base = stageFrameFor(view, room);
+    const close = stageFrameFor(view, room, 1.4);
+    expect(close.widthShare).toBeCloseTo(base.widthShare * 1.4, 6);
+    const fountain = (frame: typeof base) =>
+      projectGardenPoint(DEFAULT_ORBIT, frame, view, GARDEN_3D.centreAnchor);
+    expect(fountain(close).y).toBeCloseTo(fountain(base).y, 3);
+  });
+
+  it('is the plain frame at zoom 1, and refuses a zoom below 1', () => {
+    expect(stageFrameFor(view, room, 1)).toEqual(stageFrameFor(view, room));
+    expect(() => stageFrameFor(view, room, 0.8)).toThrow(RangeError);
   });
 });

@@ -18,7 +18,9 @@ export interface FriendsChipProps {
 
 /**
  * The shortcut to a friend's garden under the title (maquette-wow `.friends`): their faces and
- * the first one's news, on glass. Shown only once there are friends to show; signed out or alone,
+ * the first one's news, on glass, owned in words (« Chez Mostapha · 42 hizb, 21 j d’arrosage »:
+ * the friend's streak of days read in a row, `streakDays`, written as the person's own streak in
+ * the header, « 26 j d’arrosage »; not a last watering, which reads « arrosé il y a n j »). Shown only once there are friends to show; signed out or alone,
  * the Proches tab says how to add one. The faces only decorate the names VoiceOver reads.
  */
 export function FriendsChip({ neighbours, appearance, veil, onOpenFriend }: FriendsChipProps) {
@@ -35,7 +37,7 @@ export function FriendsChip({ neighbours, appearance, veil, onOpenFriend }: Frie
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t('friendsChip.label', { names })}. ${first.name}, ${news}`}
+      accessibilityLabel={`${t('friendsChip.label', { names })}. ${t('friendsChip.owner', { name: first.name })}, ${news}`}
       accessibilityHint={t('friendsChip.hint', { name: first.name })}
       onPress={() => onOpenFriend(first.userId)}
       style={({ pressed }) => [styles.press, pressed && styles.pressed]}
@@ -53,9 +55,12 @@ export function FriendsChip({ neighbours, appearance, veil, onOpenFriend }: Frie
             </View>
           ))}
         </View>
-        <AppText variant="subheadEmphasized" style={styles.text}>
-          {first.name}
-          <AppText variant="subhead"> · {news}</AppText>
+        {/* Whose numbers these are, said first (« Chez Mostapha »), a size below the person's own
+            progress: the chip is a friend's news, not the garden shown (owner's brief, 29 November
+            2026; voiceover.md › Navigation: say the relationship in words). */}
+        <AppText variant="footnoteEmphasized" style={styles.text} testID="home-friends-chip-text">
+          {t('friendsChip.owner', { name: first.name })}
+          <AppText variant="footnote"> · {news}</AppText>
         </AppText>
       </GlassSurface>
     </Pressable>

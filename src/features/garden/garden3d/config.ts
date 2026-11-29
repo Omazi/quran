@@ -133,6 +133,13 @@ export const GARDEN_3D = {
     widthShare: 1.46,
     centerYShare: 0.444,
     /**
+     * A new garden is framed closer, around the fountain where the first hizb build (the channels,
+     * the paving), then the view widens hizb after hizb to the frame above (owner's brief on the
+     * home's clarity, 29 November 2026: a large plot of earth with a tiny building site). `zoom` at
+     * no hizb finished, back to 1 at `untilHizb`.
+     */
+    early: { zoom: 1.4, untilHizb: 10 },
+    /**
      * Per screen (`stageFrameFor`): the slab's front corner rests this many points above the
      * glass panel, as in shot 01; the garden is never narrower than the screen.
      */

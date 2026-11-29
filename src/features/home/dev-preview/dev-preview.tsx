@@ -29,6 +29,7 @@ export type DevPreviewChoice = 'store' | ReadingHistoryName;
 const OPTIONS: readonly { value: DevPreviewChoice; label: string }[] = [
   { value: 'store', label: 'Mes vraies données' },
   { value: 'bare-earth', label: 'Terre nue' },
+  { value: 'first-pages', label: 'Premières pages (hizb 1)' },
   { value: 'thriving', label: 'Florissant (hizb 24)' },
   { value: 'thirsty', label: 'Assoiffé (3 jours)' },
   { value: 'wilting', label: 'Fané (6 jours)' },

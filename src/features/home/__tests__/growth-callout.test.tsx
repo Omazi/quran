@@ -68,6 +68,15 @@ describe('useCalloutPlacement: the callout stays on its plant while the garden t
     expect(result.current.geometry.lineX.get()).toBe(centre.x);
   });
 
+  it('a drought hides the plant: the callout of « … t’attend » pins to the fountain', async () => {
+    const { result } = await measuredPlacement('growth');
+    await act(() => result.current.onBoxLayout(LAYOUT));
+    await act(() => result.current.onAnchors({ growth: null, centre }));
+    expect(result.current.geometry.lineX.get()).toBe(centre.x);
+    expect(result.current.geometry.pinned.get()).toBe(1);
+    expect(result.current.isShown).toBe(true);
+  });
+
   it('rests above the actions, with no leader, when the garden stays a picture', async () => {
     const { result } = await measuredPlacement();
     await act(() => result.current.onBoxLayout(LAYOUT));
@@ -80,8 +89,9 @@ describe('useCalloutPlacement: the callout stays on its plant while the garden t
 
 const GROWING: CalloutContent = {
   title: 'Un palmier-dattier pousse',
-  detail: '3 pages sur 10 du hizb 25',
-  accessibilityLabel: 'Un palmier-dattier pousse, 3 pages sur 10 du hizb 25',
+  detail: 'Hizb 25 : 3 pages sur 10',
+  note: null,
+  accessibilityLabel: 'Un palmier-dattier pousse, Hizb 25 : 3 pages sur 10',
   anchor: 'growth',
   opensGrowth: true,
   testID: 'home-growing',

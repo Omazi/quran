@@ -7,10 +7,12 @@ import { RosetteMark } from '@/features/listening/rosette/rosette-mark';
 import {
   ActionButton,
   type ActionButtonView,
+  AppText,
   GlassSurface,
-  WaterButton,
+  SegmentProgress,
   layout,
   pieceSizes,
+  spacing,
 } from '@/ui';
 
 import { HOME_SYMBOLS } from './config';
@@ -27,8 +29,6 @@ export interface GardenPanelProps {
   onRead: (button: ActionButtonView | null) => void;
   /** "Reconnaître": given the button, which the rosette grows out of. */
   onRecognize: (button: ActionButtonView | null) => void;
-  /** A new number when the drop of a page has just landed on the tree: the water in the button moves. */
-  sloshKey?: number;
 }
 
 /** What "Lire et arroser" says: the day's goal reached, a thirsty garden, or the usual words. */
@@ -42,25 +42,25 @@ export function readLabelKey(
 }
 
 /**
- * The foot of the home garden, home design B (approved by the owner on 29 November 2026): the two
- * actions float over the garden on their own, where the v3 dock had them, and the dock's glass and
- * its row about what grows are gone. What grows is now a callout pinned to the plant
- * (`GrowthCallout`), which costs no glass more than the dock did (liquid-glass.md › Review
- * checklist, 2). One button that is also the day's gauge ("Lire et arroser 3/5", `WaterButton`)
- * and the round rosette of "Reconnaître", a plain fill (its look of v3, unchanged). A thirsty
- * garden keeps the same places and changes its words, never its tone: "Lui donner de l'eau"
- * (ux-writing › empathy; review 3.8). The two buttons stack at large text sizes rather than cut a
- * word (typography.md › Supporting Dynamic Type). A garden watered again after a drought says so
- * once, on a glass row above the buttons, the dock's first row in v3 (feedback.md › Best practices).
+ * The foot of the home garden, home design B (approved by the owner on 29 November 2026), made
+ * plainer by his brief on the home's clarity (29 November 2026): what grows is the callout pinned
+ * to the plant (`GrowthCallout`, « Hizb 1 : 2 pages sur 11 »); here, the day's reading on its own
+ * glass row, named (« Aujourd’hui : 2 pages sur 7 » and one bar per page of the goal,
+ * `SegmentProgress`, maquette-wow `.segs`), then the actions.
+ *
+ * - **« Lire et arroser »** is a plain filled button with its drop (`ActionButton`): the water that
+ *   filled it and the line at its edge looked like a handle to drag; the day's count has its own
+ *   place above (buttons.md › Best practices: a button says what it does; progress-indicators.md:
+ *   a labelled indicator). It keeps its words: « Lui donner de l’eau » in a drought, « Continuer la
+ *   lecture » once the goal is met (ux-writing › empathy).
+ * - **« Reconnaître »** says its name under the round rosette, as a tab's label, secondary to the
+ *   filled one (buttons.md › Style: one prominent action; the brief: a short label); in one
+ *   column, at large text sizes, the name is inside its full-width capsule.
+ * - The two buttons stack at large text sizes rather than cut a word (typography.md › Supporting
+ *   Dynamic Type). A garden watered again after a drought says so once, on a glass row above
+ *   (feedback.md › Best practices).
  */
-export function GardenPanel({
-  model,
-  appearance,
-  veil,
-  onRead,
-  onRecognize,
-  sloshKey,
-}: GardenPanelProps) {
+export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: GardenPanelProps) {
   const { t, i18n } = useGenderedTranslation('home');
   const { fontScale } = useWindowDimensions();
   const readButton = useRef<ActionButtonView>(null);
@@ -82,29 +82,65 @@ export function GardenPanel({
           </View>
         </GlassSurface>
       ) : null}
+      {today.goalPages > 0 ? (
+        <GlassSurface appearance={appearance} shape="dock" veil={veil} style={styles.notice}>
+          <View style={styles.todayInside} testID="home-today">
+            {/* Read once, by the bar below (its label and its value). */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <AppText variant="footnoteEmphasized" color="heading" testID="home-today-text">
+                {t('today.value', { pages: pagesToday })}
+              </AppText>
+            </View>
+            <SegmentProgress
+              total={today.goalPages}
+              reached={today.pagesRead}
+              accessibilityLabel={t('today.label')}
+              accessibilityValue={pagesToday}
+              testID="home-today-bar"
+            />
+          </View>
+        </GlassSurface>
+      ) : null}
       <View style={[styles.actions, isSideBySide ? styles.actionRow : styles.actionColumn]}>
-        <WaterButton
+        <ActionButton
           label={t(readLabelKey(homeLayout, today.pagesRead, today.goalPages))}
           symbol={HOME_SYMBOLS.drop}
-          read={today.pagesRead}
-          goal={today.goalPages}
-          accessibilityValue={t('today.value', { pages: pagesToday })}
           accessibilityHint={`${place.name}, ${where}`}
           onPress={() => onRead(readButton.current)}
-          sloshKey={sloshKey}
           grows={isSideBySide}
+          fullWidth={!isSideBySide}
           measureRef={readButton}
           testID="home-read"
         />
-        <ActionButton
-          variant="glass"
-          accessibilityLabel={t('actions.recognizeLabel')}
-          leading={<RosetteMark size={pieceSizes.markInRound} tone="tonal" />}
-          onPress={() => onRecognize(recognizeButton.current)}
-          fullWidth={!isSideBySide}
-          measureRef={recognizeButton}
-          testID="home-recognize"
-        />
+        {isSideBySide ? (
+          // Its short name under the round rosette, as a tab's: the main button keeps its line.
+          <View style={styles.recognize}>
+            <ActionButton
+              variant="glass"
+              accessibilityLabel={t('actions.recognizeLabel')}
+              leading={<RosetteMark size={pieceSizes.markInRound} tone="tonal" />}
+              onPress={() => onRecognize(recognizeButton.current)}
+              measureRef={recognizeButton}
+              testID="home-recognize"
+            />
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <AppText variant="caption" color="heading" testID="home-recognize-caption">
+                {t('actions.recognize')}
+              </AppText>
+            </View>
+          </View>
+        ) : (
+          <ActionButton
+            variant="glass"
+            label={t('actions.recognize')}
+            accessibilityLabel={t('actions.recognizeLabel')}
+            leading={<RosetteMark size={pieceSizes.markInRound} tone="tonal" />}
+            onPress={() => onRecognize(recognizeButton.current)}
+            fullWidth
+            measureRef={recognizeButton}
+            testID="home-recognize"
+          />
+        )}
       </View>
     </View>
   );
@@ -117,8 +153,14 @@ const styles = StyleSheet.create({
     paddingBottom: layout.dock.bottom,
   },
   notice: { marginBottom: layout.controlGap },
+  todayInside: {
+    rowGap: spacing.sm,
+    paddingHorizontal: layout.dock.sides + spacing.xs,
+    paddingVertical: layout.controlGap,
+  },
   noticeInside: { paddingHorizontal: layout.dock.sides, paddingVertical: layout.dock.top },
   actions: { gap: layout.controlGap },
-  actionRow: { flexDirection: 'row', alignItems: 'center' },
+  actionRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  recognize: { alignItems: 'center', rowGap: spacing.xs },
   actionColumn: { flexDirection: 'column', alignItems: 'stretch' },
 });

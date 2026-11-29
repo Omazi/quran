@@ -106,8 +106,8 @@ export interface GardenAnchors {
 }
 
 /**
- * Told where the plant and the fountain stand; told `null` by `GardenView3D` when the garden stays
- * a still picture for good (no GL, no model): the callout then rests without pointing.
+ * Told where the plant and the fountain stand: by the surface after each frame that moved them,
+ * and by `GardenView3D` from the still picture before the first frame. `null`: no anchor known.
  */
 export type GardenAnchorListener = (anchors: GardenAnchors | null) => void;
 
@@ -324,6 +324,15 @@ export class GardenSurface {
     this.anchorListener = listener;
     this.toldAnchors = null;
     if (listener !== undefined) this.draw();
+  }
+
+  /**
+   * Someone else told the listener where to pin (the still picture, before the first frame): the
+   * next frame drawn tells again, even if nothing moved since the last one.
+   */
+  retellAnchors(): void {
+    this.toldAnchors = null;
+    if (this.anchorListener !== undefined) this.draw();
   }
 
   private tellAnchors(engine: Engine): void {

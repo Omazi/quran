@@ -14,6 +14,7 @@ import type { SunNotice } from '@/domain/sun';
 import {
   GardenView3D,
   SkyLights,
+  earlyFrameZoom,
   gardenLifeOf,
   mixHex,
   type GardenArt,
@@ -195,6 +196,9 @@ export function LivingHome({
     window.width - insets.left - insets.right - 2 * layout.screenMargin,
   );
   const beforeGrow = dropHome.beforeGrow;
+  // A new garden framed closer around its fountain, the view widening as it grows (brief of 29
+  // November 2026; `GARDEN_3D.stage.early`).
+  const frameZoom = earlyFrameZoom(model.garden.hizbCompleted);
   const living = useMemo<LivingGarden>(
     () => ({
       sky,
@@ -207,6 +211,7 @@ export function LivingHome({
       hold,
       contemplateAction,
       onAnchors,
+      frameZoom,
     }),
     [
       sky,
@@ -219,6 +224,7 @@ export function LivingHome({
       hold,
       contemplateAction,
       onAnchors,
+      frameZoom,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -361,7 +367,6 @@ export function LivingHome({
                   plain: recognize,
                 })
               }
-              sloshKey={dropHome.sloshKey}
             />
           </AnimatedScrollView>
         </SafeAreaView>

@@ -73,6 +73,16 @@ const PLANT_STAGGER = 0.5;
 const BUILT = { stagger: 0.75, window: 0.25 } as const;
 
 /**
+ * The plan of a low built element made of many pieces (the channels, the paving: at least
+ * `minUnits` pieces, each lower than `maxHeight` metres; not a lawn's bed), traced on the ground in dug earth while it is built: every piece not built yet shows as
+ * its own footprint, flattened to `flatten` of its height. The channels of the first hizb are
+ * then recognisable from their first page, and the part built is the part read (owner's brief on
+ * the home's clarity, 29 November 2026: « les petits segments ne permettent pas de reconnaître des
+ * canaux »).
+ */
+export const BUILT_PLAN = { color: 0x7d5c3e, maxHeight: 0.9, flatten: 0.05, minUnits: 4 } as const;
+
+/**
  * Scales each vertex about its pivot by the pop of its own progress (`popScale` of
  * `staggered(uGrow, delay, window)`, the same spring as growth-pose.ts).
  */
@@ -157,6 +167,22 @@ function footOf(mesh: ModelMesh, piece: GrowingPiece): THREE.Vector3 {
   }
   const centre = box.getCenter(new THREE.Vector3());
   return new THREE.Vector3(centre.x, box.min.y, centre.z).multiplyScalar(mesh.positionScale);
+}
+
+/** How tall a piece stands, in the garden's metres (the height of its box). */
+function heightOf(mesh: ModelMesh, piece: GrowingPiece): number {
+  const positions = positionsOf(mesh);
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const range =
+    piece.instance === null && piece.range !== null
+      ? piece.range
+      : { start: 0, count: mesh.index.length };
+  for (let i = range.start; i < range.start + range.count; i += 1) {
+    const vertex = mesh.index[i] as number;
+    box.expandByPoint(v.fromArray(positions, vertex * 3));
+  }
+  return (box.max.y - box.min.y) * mesh.positionScale;
 }
 
 /** A tree's foot, or the middle of the feet of every unit, on the ground. */
@@ -334,6 +360,15 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
 
   if (form === 'structure') {
     const delays = unitDelays(model, units, BUILT.stagger);
+    // One material for every footprint of the plan: dug earth, lit like the ground, no shadow.
+    let planMaterial: THREE.MeshLambertMaterial | null = null;
+    const planOf = (): THREE.MeshLambertMaterial => {
+      if (planMaterial === null) {
+        planMaterial = new THREE.MeshLambertMaterial({ color: BUILT_PLAN.color });
+        disposables.push(planMaterial);
+      }
+      return planMaterial;
+    };
     units.forEach((unit, k) => {
       for (const piece of unit) {
         const source = model.meshes[piece.mesh];
@@ -342,11 +377,29 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
         const base = baseMatrixOf(source, piece);
         const foot = footOf(source, piece);
         const delay = delays[k] ?? 0;
+        const isLow =
+          units.length >= BUILT_PLAN.minUnits && heightOf(source, piece) <= BUILT_PLAN.maxHeight;
+        const plan = isLow ? new THREE.Mesh(mesh.geometry, planOf()) : null;
+        if (plan !== null) {
+          plan.matrixAutoUpdate = false;
+          plan.castShadow = false;
+          plan.receiveShadow = true;
+          plan.frustumCulled = false;
+          plan.visible = false;
+          plan.matrix
+            .makeTranslation(foot.x, foot.y, foot.z)
+            .multiply(scratch.makeScale(1, BUILT_PLAN.flatten, 1))
+            .multiply(scratch.makeTranslation(-foot.x, -foot.y, -foot.z))
+            .multiply(base);
+          group.add(plan);
+        }
         shown.push({
           object: mesh,
           update: (growth) => {
             const s = popScale(staggered(growthPose(growth, form).scale, delay, BUILT.window));
             mesh.visible = s > 0.001;
+            // The footprint shows from the first page until its own piece stands whole.
+            if (plan !== null) plan.visible = growth > 0 && s < 0.999;
             mesh.matrix
               .makeTranslation(foot.x, foot.y, foot.z)
               .multiply(scratch.makeScale(s, s, s))

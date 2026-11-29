@@ -1,7 +1,7 @@
 {
   "title": "Your Garden",
-  "streak_one": "{{count}} day in a row",
-  "streak_other": "{{count}} days in a row",
+  "streak_one": "{{count}}-day watering streak",
+  "streak_other": "{{count}}-day watering streak",
   "profile": "Profile",
   "growing": {
     "value": "{{percent}}% of the hizb read",
@@ -10,7 +10,9 @@
     "line": "Hizb {{hizb}} of {{total}} · {{pages}}",
     "lineAlone": "Hizb {{hizb}} of {{total}}",
     "ofHizb": "{{pages}} of hizb {{hizb}}",
-    "lookHint": "Shows the place in the garden"
+    "lookHint": "Shows the place in the garden",
+    "hizbPages": "Hizb {{hizb}}: {{pages}}",
+    "effect": "Every page you read grows your garden"
   },
   "progress": {
     "days_one": "{{count}} d",
@@ -35,7 +37,8 @@
     "resume": "Resume at page {{page}}",
     "start": "Start at page {{page}}",
     "ofGoal": "of {{goal}}",
-    "value": "Today: {{pages}}"
+    "value": "Today: {{pages}}",
+    "label": "Today"
   },
   "actions": {
     "read": "Read and Water",
@@ -119,8 +122,8 @@
   "neighbours": {
     "title": "Neighbouring Gardens",
     "seeAll": "See All",
-    "watered_one": "{{hizb}} hizb, watered for {{count}} d",
-    "watered_other": "{{hizb}} hizb, watered for {{count}} d",
+    "watered_one": "{{hizb}} hizb, {{count}}-day watering streak",
+    "watered_other": "{{hizb}} hizb, {{count}}-day watering streak",
     "rested_one": "{{hizb}} hizb, watered {{count}} d ago",
     "rested_other": "{{hizb}} hizb, watered {{count}} d ago",
     "thirsty_one": "{{hizb}} hizb, thirsty for {{count}} d",
@@ -139,7 +142,8 @@
   },
   "friendsChip": {
     "label": "Friends: {{names}}",
-    "hint": "Opens {{name}}’s garden"
+    "hint": "Opens {{name}}’s garden",
+    "owner": "At {{name}}’s"
   },
   "streakUnit": "d",
   "sky": {
@@ -159,5 +163,6 @@
     "named": "{{name}}’s garden",
     "namedElided": "{{name}}’s garden",
     "when": "Hizb {{hizb}}, {{date}} at {{time}}"
-  }
+  },
+  "streakCaption": "watering"
 }

@@ -1,6 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { gardenLifeOf } from '../../living/life-rules';
+import { skyStateAt } from '../../sky/sky-state';
 import { previewGardenState } from '../../garden-preview';
+import { DEFAULT_ORBIT } from '../camera-rig';
+import { GARDEN_3D } from '../config';
+import { projectGardenPoint } from '../project-point';
+import { stageFrameFor } from '../stage-frame';
 import { showLanguage } from '../../test-support/screen-conditions';
 import { GardenView3D } from '../garden-view-3d';
 import { forgetGardenModel } from '../use-garden-model';
@@ -80,5 +86,48 @@ describe('GardenView3D before its first frame (no GL context under Jest)', () =>
     await screen.findByTestId('garden-3d-gl');
     expect(screen.queryByTestId('garden-3d-hint', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByRole('image').props.accessibilityActions).toBeUndefined();
+  });
+});
+
+describe('GardenView3D tells the home callout where to pin before any GL frame (home design B)', () => {
+  const sky = skyStateAt(13);
+  const livingWith = (onAnchors: jest.Mock) => ({
+    sky,
+    life: gardenLifeOf([], { isLowPower: false, isMotionReduced: false }),
+    onAnchors,
+  });
+  const layOutScreen = () =>
+    fireEvent(screen.getByTestId('garden-3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+    });
+
+  it('pins to the fountain of the still picture, at rest, while the 3D garden has not drawn', async () => {
+    // The iOS simulator's photographs: the picture shows, no GL frame has come (yet).
+    loadGardenModelBytes.mockReturnValue(new Promise(() => undefined));
+    const onAnchors = jest.fn();
+    await render(<GardenView3D state={garden} living={livingWith(onAnchors)} />);
+    await layOutScreen();
+    await waitFor(() => expect(onAnchors).toHaveBeenCalled());
+    const anchors = onAnchors.mock.lastCall?.[0];
+    expect(anchors.growth).toBeNull();
+    expect(anchors.centre).toEqual(
+      projectGardenPoint(
+        DEFAULT_ORBIT,
+        stageFrameFor({ width: 393, height: 852 }, null),
+        { width: 393, height: 852 },
+        GARDEN_3D.centreAnchor,
+      ),
+    );
+  });
+
+  it('pins to the fountain of the picture too when the model cannot be read', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    loadGardenModelBytes.mockRejectedValue(new Error('no file'));
+    const onAnchors = jest.fn();
+    await render(<GardenView3D state={garden} living={livingWith(onAnchors)} />);
+    await layOutScreen();
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    await waitFor(() => expect(onAnchors.mock.lastCall?.[0]?.centre).toBeDefined());
+    warn.mockRestore();
   });
 });
