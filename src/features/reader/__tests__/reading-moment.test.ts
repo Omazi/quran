@@ -309,6 +309,33 @@ describe('the drop and the glass pill: one moment per page that counts (shots 21
     expect(dropTimings(0, 5000).fallMs).toBe(fallBaseMs + fallExtraMaxMs);
   });
 
+  it('falls slower than the mockup, as the owner asked: about 1.1 s in the reader, 1.4 s on Accueil', () => {
+    // A thread ending a little above the pill's lowest start (minimum fall 96 points) in the
+    // reader; on Accueil, from under the status bar to the young tree of an iPhone 13 (≈ 570 points).
+    const reader = dropTimings(500, 643).fallMs;
+    const home = dropTimings(100, 670).fallMs;
+    expect(reader).toBeGreaterThanOrEqual(1050);
+    expect(reader).toBeLessThanOrEqual(1150);
+    expect(home).toBeGreaterThanOrEqual(1350);
+    expect(home).toBeLessThanOrEqual(1650);
+    // Never faster than a second, however short the fall.
+    expect(dropTimings(600, 600).fallMs).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('still stretches with its speed at the slower fall: visibly at the end, never past the cap', () => {
+    const { maxStretch } = READER_CONFIG.drop;
+    const landing = (fromY: number, toY: number) => {
+      const timings = dropTimings(fromY, toY);
+      return dropFrame(timings.totalMs, timings, { x: 0, y: fromY }, { x: 0, y: toY });
+    };
+    // The shortest reader fall still lands visibly stretched (more than 10 %)...
+    expect(landing(500, 596).scaleY).toBeGreaterThan(1.1);
+    // ...a longer one more so, and the long fall on Accueil reaches the cap without passing it.
+    expect(landing(500, 800).scaleY).toBeGreaterThan(landing(500, 596).scaleY);
+    expect(landing(100, 670).scaleY).toBeLessThanOrEqual(1 + maxStretch);
+    expect(landing(100, 670).scaleY).toBeGreaterThan(1 + maxStretch * 0.9);
+  });
+
   it('forms at the end of the thread, swelling, then falls with gravity into the ring', () => {
     const from = { x: 30, y: 400 };
     const to = { x: 180, y: 700 };

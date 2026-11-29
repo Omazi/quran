@@ -41,6 +41,8 @@ export default function FriendsLayout() {
       <Stack screenOptions={page}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="[id]" options={{ title: '' }} />
+        {/* The garden of a badge of theirs, pushed from their page. */}
+        <Stack.Screen name="garden" options={{ title: '' }} />
         {/* A sheet: a focused task over the list, closed by its own button (sheets.md). */}
         <Stack.Screen name="add" options={{ title: t('add.title'), presentation: 'modal' }} />
         <Stack.Screen name="scan" options={{ title: t('scan.title') }} />

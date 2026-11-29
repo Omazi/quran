@@ -1,4 +1,4 @@
-import { DEFAULT_ORBIT, isOrbitDefault } from '../camera-rig';
+import { clampOrbit, DEFAULT_ORBIT, isOrbitDefault } from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import { OrbitController, type FrameScheduler } from '../orbit-controller';
 
@@ -227,5 +227,117 @@ describe('OrbitController: after the view is gone, and with readings that are no
     for (const value of Object.values(orbit.orbit)) expect(Number.isFinite(value)).toBe(true);
     frames.advance(5000);
     expect(frames.isIdle()).toBe(true);
+  });
+});
+
+/**
+ * Device report (iPhone 13, 28 November 2026): « J'ai zoomé max dans le jardin, ensuite je
+ * pouvais pas me déplacer, ça bougeait plus ». The gestures at the maximum zoom: each move answers
+ * the finger (rubber band, never a wall), pinch and drag compose, and every release springs back
+ * inside the limits.
+ */
+describe('OrbitController: at the maximum zoom', () => {
+  const CENTRE = { x: 195, y: 136 };
+
+  /** Pinches all the way in, lets go, and lets the garden settle at the maximum zoom. */
+  function zoomedMax() {
+    const made = controller();
+    made.orbit.pinchStart(CENTRE);
+    made.orbit.pinchMove(4, CENTRE);
+    made.orbit.pinchEnd();
+    made.frames.advance(2000);
+    expect(made.orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.max, 5);
+    return made;
+  }
+
+  it('moves the frame with two fingers past its limit, with resistance, and answers on the way back', () => {
+    const { orbit } = zoomedMax();
+    orbit.pinchStart(CENTRE);
+    orbit.pinchMove(1, { x: CENTRE.x - 600, y: CENTRE.y });
+    const far = orbit.orbit.panX;
+    // Past the limit the frame still follows, less and less: the finger is never ignored...
+    orbit.pinchMove(1, { x: CENTRE.x - 900, y: CENTRE.y });
+    expect(orbit.orbit.panX).toBeGreaterThan(far);
+    // ...and it comes back as soon as the finger does, without a dead zone to cross first.
+    const farthest = orbit.orbit.panX;
+    orbit.pinchMove(1, { x: CENTRE.x - 850, y: CENTRE.y });
+    expect(orbit.orbit.panX).toBeLessThan(farthest);
+  });
+
+  it('springs the frame back inside its limits when the fingers lift, then rests', () => {
+    const { orbit, frames } = zoomedMax();
+    orbit.pinchStart(CENTRE);
+    orbit.pinchMove(1, { x: CENTRE.x - 900, y: CENTRE.y });
+    const stretched = orbit.orbit.panX;
+    orbit.pinchEnd();
+    frames.advance(2000);
+    expect(orbit.orbit.panX).toBeLessThan(stretched);
+    expect(clampOrbit(orbit.orbit)).toEqual(orbit.orbit);
+    expect(frames.isIdle()).toBe(true);
+  });
+
+  it('always zooms out, even when caught during its spring back from past the maximum', () => {
+    const { orbit, frames } = controller();
+    orbit.pinchStart(CENTRE);
+    orbit.pinchMove(4, CENTRE);
+    orbit.pinchEnd();
+    frames.advance(16);
+    const caught = orbit.orbit.zoom;
+    expect(caught).toBeGreaterThan(GARDEN_3D.zoom.max);
+    // Two fingers land on the garden still springing back: it stops where it is (no jump)...
+    orbit.fingerDown();
+    orbit.pinchStart(CENTRE);
+    orbit.pinchMove(1, CENTRE);
+    expect(orbit.orbit.zoom).toBeCloseTo(caught, 5);
+    // ...and opening the fingers zooms out at once.
+    orbit.pinchMove(0.7, CENTRE);
+    expect(orbit.orbit.zoom).toBeLessThan(GARDEN_3D.zoom.max);
+  });
+
+  it('still turns with one finger after the maximum zoom, and settles inside the limits', () => {
+    const { orbit, frames } = zoomedMax();
+    orbit.fingerDown();
+    orbit.dragStart();
+    orbit.dragMove(120, 40);
+    expect(orbit.orbit.azimuth).not.toBeCloseTo(0, 3);
+    orbit.dragEnd(0, false);
+    frames.advance(3000);
+    expect(orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.max, 5);
+    expect(frames.isIdle()).toBe(true);
+  });
+
+  it('composes a drag and a pinch at once: each moves its own part of the view', () => {
+    const { orbit } = zoomedMax();
+    orbit.pinchStart(CENTRE);
+    orbit.pinchMove(0.8, CENTRE);
+    const zoomed = orbit.orbit.zoom;
+    orbit.dragStart();
+    orbit.dragMove(100, 0);
+    // The drag turns, and leaves the pinch's zoom where the fingers put it.
+    expect(orbit.orbit.azimuth).not.toBeCloseTo(0, 3);
+    expect(orbit.orbit.zoom).toBeCloseTo(zoomed, 5);
+    const turned = orbit.orbit.azimuth;
+    // The pinch goes on zooming, and leaves the drag's turn where the finger put it.
+    orbit.pinchMove(0.6, CENTRE);
+    expect(orbit.orbit.zoom).toBeLessThan(zoomed);
+    expect(orbit.orbit.azimuth).toBeCloseTo(turned, 5);
+  });
+
+  it('does not pull against a pinch when the drag is cancelled by the second finger', () => {
+    const { orbit, frames } = zoomedMax();
+    orbit.fingerDown();
+    orbit.dragStart();
+    orbit.dragMove(60, 0);
+    // The second finger lands: the pinch starts, and the one-finger drag is cancelled.
+    orbit.pinchStart(CENTRE);
+    orbit.dragEnd(0, true);
+    orbit.pinchMove(0.6, CENTRE);
+    const pinched = orbit.orbit.zoom;
+    frames.advance(200);
+    // No glide runs while the fingers are down: the zoom stays where the fingers put it.
+    expect(orbit.orbit.zoom).toBeCloseTo(pinched, 5);
+    orbit.pinchEnd();
+    frames.advance(2000);
+    expect(clampOrbit(orbit.orbit)).toEqual(orbit.orbit);
   });
 });

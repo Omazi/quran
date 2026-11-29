@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
 import { FriendPage, type FriendOptionsMenu } from '@/features/friends';
+import { badgeParam } from '@/features/gardens';
 import { useResumePage } from '@/features/reader';
 
 /**
@@ -30,7 +31,8 @@ function renderOptions(menu: FriendOptionsMenu) {
 
 /**
  * A friend's page. The title, "Le jardin de …", goes to the native bar once known; "Lire et
- * arroser" opens the reader where the person resumes, as on the home screen.
+ * arroser" opens the reader where the person resumes, as on the home screen; a badge opens its
+ * garden.
  */
 export default function FriendRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,6 +49,9 @@ export default function FriendRoute() {
       onTitle={onTitle}
       openReader={() => router.push(`/reader/${resumePage}`)}
       renderOptions={Platform.OS === 'web' ? undefined : renderOptions}
+      openBadgeGarden={(badge) =>
+        router.push({ pathname: '/friends/garden', params: { id, badge: badgeParam(badge) } })
+      }
     />
   );
 }

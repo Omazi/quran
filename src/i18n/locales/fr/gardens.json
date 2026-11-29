@@ -30,7 +30,8 @@
     "inProgressLabel": "{{garden}}, en cours, {{progress}}",
     "lockedLabel": "Niveau {{level}}, à venir",
     "count_one": "{{count}} khatma",
-    "count_other": "{{count}} khatmas"
+    "count_other": "{{count}} khatmas",
+    "openHint": "Ouvrir le jardin"
   },
   "showLevel": {
     "title": "Montrer mon niveau",
@@ -102,5 +103,9 @@
     "4": "quatrième",
     "5": "cinquième",
     "6": "sixième"
+  },
+  "viewer": {
+    "finished": "Jardin terminé",
+    "unavailable": "Ce jardin ne peut pas s’afficher."
   }
 }

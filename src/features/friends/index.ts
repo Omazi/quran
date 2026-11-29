@@ -6,6 +6,7 @@
 
 export {
   AddFriendPage,
+  FriendGardenPage,
   FriendPage,
   FriendsHome,
   GroupPage,

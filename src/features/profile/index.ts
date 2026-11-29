@@ -38,3 +38,4 @@ export {
   type ForegroundTimeClocks,
 } from './use-foreground-time-recording';
 export { useReaderPresence } from './use-reader-presence';
+export { useOwnGardenView } from './use-own-garden-view';

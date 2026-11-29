@@ -32,15 +32,20 @@ export const READER_CONFIG = Object.freeze({
    * The drop that falls from the end of a page's thread into the glass pill when the page counts,
    * as the validated mockup times it (`js/fx.js`, `drop()`): it forms at the end of the thread with
    * an overshoot (380 ms, the curve (0.34, 1.56, 0.64, 1)), waits a moment, then falls with gravity
-   * for 620 ms plus 0.45 ms per point of height, at most 400 ms more. It stretches with its speed,
-   * up to 55 % longer. Then a few droplets splash where it lands.
+   * (distance grows with the square of time: a slow start that speeds up), then a few droplets
+   * splash where it lands, fast then slowing. It stretches with its speed, up to 55 % longer. The
+   * fall was 620 ms plus 0.45 ms per point (at most 400 more) in the mockup; the owner found it too
+   * fast on his iPhone (28 November 2026), so it now takes 1 000 ms plus 0.7 ms per point, at most
+   * 600 more: about 1.1 s in the reader, 1.4 s on Accueil. Shared by both drops. The stretch keeps
+   * its rate per point of speed: a slower drop is a little less stretched (about 12 % at the
+   * shortest reader fall instead of 19 %), as a slower drop should be.
    */
   drop: {
     formMs: 380,
     holdMs: 90,
-    fallBaseMs: 620,
-    fallMsPerPoint: 0.45,
-    fallExtraMaxMs: 400,
+    fallBaseMs: 1000,
+    fallMsPerPoint: 0.7,
+    fallExtraMaxMs: 600,
     maxStretch: 0.55,
     stretchPerPointPerFrame: 0.04,
     /** The drop starts at least this far above the pill, as in the mockup (`H - 240`). */

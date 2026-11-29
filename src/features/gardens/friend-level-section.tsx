@@ -6,7 +6,7 @@ import type { SharedLevel } from '@/domain/social';
 import { AppText, spacing } from '@/ui';
 
 import { BadgeShelf } from './badge-shelf';
-import { friendShelf } from './gardens-model';
+import { friendShelf, type GardenViewBadge } from './gardens-model';
 import { LevelChip } from './level-chip';
 
 export interface FriendLevelSectionProps {
@@ -14,6 +14,8 @@ export interface FriendLevelSectionProps {
   level: SharedLevel | null;
   /** Their hizb in the garden in progress, or null when they hide their garden. */
   hizbCompleted: number | null;
+  /** Opens the garden of a badge: their completed khatma whole, their garden as it is now. */
+  onOpen?: (badge: GardenViewBadge) => void;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface FriendLevelSectionProps {
  * then their badges with their dates and the garden they grow now. The level is the one their
  * completed khatmas give, by the same rule as for the person. Hidden whole when they hide it.
  */
-export function FriendLevelSection({ level, hizbCompleted }: FriendLevelSectionProps) {
+export function FriendLevelSection({ level, hizbCompleted, onOpen }: FriendLevelSectionProps) {
   const { t } = useTranslation('gardens');
   const shelf = useMemo(
     () => (level === null ? null : friendShelf(level.badges, hizbCompleted)),
@@ -39,7 +41,7 @@ export function FriendLevelSection({ level, hizbCompleted }: FriendLevelSectionP
           {t('badges.count', { count: shelf.items.length - 1 })}
         </AppText>
       </View>
-      <BadgeShelf items={shelf.items} testID="friend-badge-shelf" />
+      <BadgeShelf items={shelf.items} onOpen={onOpen} testID="friend-badge-shelf" />
     </View>
   );
 }

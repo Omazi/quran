@@ -5,7 +5,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import type { GardenState } from '@/domain/garden';
 import type { Progression } from '@/domain/levels';
 import { HIZB_COUNT } from '@/domain/quran';
-import { previewGardenState } from '@/features/garden';
 import {
   AppText,
   Card,
@@ -19,9 +18,9 @@ import {
 } from '@/ui';
 
 import { GardenThumb } from './garden-thumb';
+import { currentGardenOf } from './gardens-model';
 
 const DISCLOSURE: IconSymbol = { ios: 'chevron.forward', android: 'chevron_right' };
-const BARE_EARTH = previewGardenState({ hizbCompleted: 0 });
 
 export interface CurrentGardenCardProps {
   progression: Progression;
@@ -48,11 +47,7 @@ export function CurrentGardenCard({
   const { t } = useTranslation('gardens');
   const colors = useColors();
   const name = t(`styles.${progression.styleId}`);
-  const showsLiveGarden = progression.hasStarted || progression.currentKhatm === 1;
-  const state = useMemo(
-    () => (showsLiveGarden && garden !== null ? garden : BARE_EARTH),
-    [showsLiveGarden, garden],
-  );
+  const state = useMemo(() => currentGardenOf(progression, garden), [progression, garden]);
   const progress = progression.hasStarted
     ? t('current.progress', { count: progression.hizbCompleted })
     : t('current.notStarted');

@@ -11,6 +11,7 @@ import {
   ownShelf,
   ShowLevelCard,
   useBadgeShare,
+  type GardenViewBadge,
 } from '@/features/gardens';
 import { DataResetNoticeCard, type SettingsActions, type SettingsModel } from '@/features/settings';
 import {
@@ -42,6 +43,8 @@ export interface ProfileActions {
   readonly openGardens: () => void;
   /** Shows or hides the level and badges to friends ("Montrer mon niveau", D46). */
   readonly setShowLevel: (showLevel: boolean) => void;
+  /** Opens the garden of a badge: a completed khatma's whole, the one in progress as it is now. */
+  readonly openBadgeGarden?: (badge: GardenViewBadge) => void;
 }
 
 export interface ProfileScreenProps {
@@ -168,6 +171,7 @@ export function ProfileScreen({
                   });
                 }}
                 isShareDisabled={sharing.isBusy}
+                onOpen={actions.openBadgeGarden}
                 testID="profile-badges"
               />
               <ShowLevelCard

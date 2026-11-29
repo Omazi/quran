@@ -25,11 +25,18 @@ import { MEMORIZE_SCREEN_CONFIG } from './config';
 import { ChoiceButton, RoundDots, TopBar } from './parts';
 import { buildRound, roundScore, type RoundExercise } from './rounds';
 import { STEP_COPY } from './steps';
-import { useSpokenAnswer } from './use-spoken-answer';
+import { useSpokenAnswer, type SpokenOutcome } from './use-spoken-answer';
 import type { SurahTexts } from './use-surah-texts';
 import type { SpeechEngine } from '@/domain/listening';
 
 type ChoiceState = 'idle' | 'wrong' | 'spent' | 'right';
+
+/** Why nothing could be heard, said calmly above the choices. */
+const NOT_HEARD_NOTE: Record<Exclude<SpokenOutcome, 'heard'>, string> = {
+  unavailable: 'continue.noVoice',
+  denied: 'continue.denied',
+  failed: 'continue.failed',
+};
 
 /** The end of a verse as Amiri Quran draws it: the ornament around the number (D53). */
 const verseMark = quranVerseMark;
@@ -91,7 +98,7 @@ export function RoundScreen({
     (status, heard) => {
       if (exercise?.kind !== 'continuation') return;
       if (status !== 'heard') {
-        setNote(t('continue.noVoice'));
+        setNote(t(NOT_HEARD_NOTE[status]));
         setShowChoices(true);
         return;
       }
@@ -279,16 +286,42 @@ export function RoundScreen({
         ) : null}
         {!solved && !showChoices ? (
           <View style={styles.speak}>
-            <ActionButton
-              label={t('continue.speak')}
-              symbol={{ ios: 'mic.fill', android: 'mic' }}
-              onPress={voice.listen}
-              testID="memorize-speak"
-            />
+            {voice.status === 'listening' ? (
+              <AppText
+                variant="headline"
+                color="actionTint"
+                align="center"
+                accessibilityLiveRegion="polite"
+                testID="memorize-listening"
+              >
+                {t('continue.listening')}
+              </AppText>
+            ) : null}
+            {voice.status === 'listening' ? (
+              <ActionButton
+                variant="tonal"
+                label={t('continue.finish')}
+                symbol={{ ios: 'stop.fill', android: 'stop' }}
+                accessibilityHint={t('continue.finishHint')}
+                onPress={voice.finish}
+                testID="memorize-speak-finish"
+              />
+            ) : (
+              <ActionButton
+                label={voice.status === 'starting' ? t('continue.starting') : t('continue.speak')}
+                symbol={{ ios: 'mic.fill', android: 'mic' }}
+                isLoading={voice.status === 'starting'}
+                onPress={voice.listen}
+                testID="memorize-speak"
+              />
+            )}
             <ActionButton
               variant="plain"
               label={t('continue.choose')}
-              onPress={() => setShowChoices(true)}
+              onPress={() => {
+                voice.reset();
+                setShowChoices(true);
+              }}
               testID="memorize-choose"
             />
           </View>

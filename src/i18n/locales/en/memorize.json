@@ -37,7 +37,13 @@
     "speak": "Say what comes next",
     "choose": "Choose from the answers",
     "unsure": "I didn’t hear that clearly. Choose what comes next:",
-    "noVoice": "Voice isn’t available here. Choose what comes next:"
+    "noVoice": "Voice isn’t available here. Choose what comes next:",
+    "starting": "Opening the microphone…",
+    "listening": "Listening… say the rest of the verse.",
+    "finish": "Finish",
+    "finishHint": "Stops listening and checks what you said",
+    "denied": "The microphone isn’t allowed: you can allow it in Settings. Choose what comes next:",
+    "failed": "Listening couldn’t start. Choose what comes next:"
   },
   "which": {
     "prompt": "Which verse comes next?",

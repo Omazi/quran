@@ -8,7 +8,7 @@ import { genderContext } from '@/i18n';
 import { HIZB_COUNT } from '@/domain/quran';
 import { publishHandle } from '@/features/screen-check/handles';
 import { GARDEN_PICTURE_ASPECT_RATIO, GardenView3D } from '@/features/garden';
-import { FriendLevelSection, useGardenArt } from '@/features/gardens';
+import { FriendLevelSection, useGardenArt, type GardenViewBadge } from '@/features/gardens';
 import {
   ActionButton,
   AppText,
@@ -66,6 +66,8 @@ export interface FriendScreenProps {
    * garden lets its GL context go until it is in front again (D57). Defaults to true.
    */
   isFocused?: boolean;
+  /** Opens the garden of a badge of the shelf (the garden viewer). */
+  openBadgeGarden?: (badge: GardenViewBadge) => void;
 }
 
 /** Numbers in the language of the interface, with the digits the rest of the app uses. */
@@ -95,6 +97,7 @@ export function FriendScreen({
   openReader,
   renderOptions,
   isFocused = true,
+  openBadgeGarden,
 }: FriendScreenProps) {
   const { t, i18n } = useGenderedTranslation('friends');
   const sky = useSkyStyle('visit');
@@ -268,7 +271,11 @@ export function FriendScreen({
         {/* Their level and badges (D46, friendProfile.png); nothing when they hide them. */}
         {level === null ? null : (
           <View style={styles.more}>
-            <FriendLevelSection level={level} hizbCompleted={card.hizbCompleted} />
+            <FriendLevelSection
+              level={level}
+              hizbCompleted={card.hizbCompleted}
+              onOpen={openBadgeGarden}
+            />
           </View>
         )}
 

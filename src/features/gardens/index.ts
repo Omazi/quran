@@ -10,13 +10,21 @@ export { FriendLevelSection, type FriendLevelSectionProps } from './friend-level
 export { GARDEN_STYLE_ART, packLevelOf } from './garden-style-art';
 export { useGardenArt, type StyleArt } from './use-garden-art';
 export {
+  badgeParam,
   celebrationOf,
+  currentGardenOf,
+  friendGardenView,
   friendShelf,
+  ownGardenView,
   ownShelf,
+  parseBadgeParam,
   type BadgeView,
   type Celebration,
   type FriendShelf,
+  type GardenView,
+  type GardenViewBadge,
 } from './gardens-model';
+export { GardenViewerScreen, type GardenViewerScreenProps } from './garden-viewer-screen';
 export { KhatmaBadge, type KhatmaBadgeProps } from './khatma-badge';
 export {
   KhatmaCelebrationScreen,
