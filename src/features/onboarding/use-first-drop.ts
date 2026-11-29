@@ -10,6 +10,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { playFeedback } from '@/features/feedback';
 import { isLaunchCovering, onLaunchUncovered } from '@/features/launch';
+import { noteWorkletError } from '@/ui';
 
 import { BASMALA_INK } from './basmala-ink';
 import { STORY_MOTION } from './config';
@@ -116,12 +117,12 @@ export function useFirstDrop({
 
   const end = useCallback(() => send('ended'), []);
   const isRunning = (phase === 'playing' || phase === 'resolving') && fall !== null;
-  const clock = useFrameCallback((frame) => {
+  const step = (timeSincePreviousFrame: number | null) => {
     'worklet';
     if (!isRunning) return;
     const before = t.get();
     // A frame that comes late (the app was busy) does not skip a part of the moment.
-    const now = before + Math.min(50, frame.timeSincePreviousFrame ?? 16);
+    const now = before + Math.min(50, timeSincePreviousFrame ?? 16);
     t.set(now);
     const resolved = skip.get();
     // The phone answers on the frame the drop lands (apple-design skill › Multimodal feedback:
@@ -132,6 +133,15 @@ export function useFirstDrop({
       if (before < wave && now >= wave) scheduleOnRN(playWave);
     }
     if (now >= plan.endAt || resolved >= 1) scheduleOnRN(end);
+  };
+  const clock = useFrameCallback((frame) => {
+    'worklet';
+    // An error skips a frame of the moment, it never closes the app (D71).
+    try {
+      step(frame.timeSincePreviousFrame);
+    } catch (error) {
+      noteWorkletError('first drop', error);
+    }
   }, false);
   // Nothing is computed per frame before the moment starts, nor once it is over.
   useEffect(() => {

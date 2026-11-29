@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import { AppState, Platform } from 'react-native';
 
 import { setVoiceModelJournal } from '@/data/speech';
+import { installFrameGuard } from '@/ui';
 
 import { setActiveDiagnostics, noteNative } from './active';
 import type { AppInfo } from './crash-record';
@@ -25,6 +26,12 @@ export interface StartOptions {
   /** Defaults to the global console. */
   console?: Console;
 }
+
+/**
+ * How the journal names an error the UI thread caught (D71); the crash hunt's report looks for it
+ * (tools/ci/crash-report.py, `UI_THREAD_ERROR`).
+ */
+export const UI_THREAD_ERROR = 'ui-thread error caught';
 
 /** How often the journal notes that the app is still alive, while it is in front (D52). */
 export const JOURNAL_BEAT_MS = 10_000;
@@ -72,6 +79,12 @@ export function startDiagnostics(options: StartOptions = {}): Diagnostics {
     const beat = setInterval(() => diagnostics.beat(), JOURNAL_BEAT_MS);
     undo.push(() => clearInterval(beat));
   });
+  // An error on the UI thread no longer closes the app: it goes in the journal (D71).
+  safely(() =>
+    installFrameGuard((where, message, count) =>
+      noteNative(`${UI_THREAD_ERROR} (${where}, ${count}x): ${message}`),
+    ),
+  );
   // The voice model let go (D57) goes in the journal, as its loading does.
   safely(() => setVoiceModelJournal(noteNative));
   setActiveDiagnostics(diagnostics);

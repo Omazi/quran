@@ -169,6 +169,7 @@ export {
   stageLayerOpacity,
   swapOpacity,
 } from './components/swipe-paging';
+export { installFrameGuard, noteWorkletError, type WorkletErrorSink } from './worklet-guard';
 export {
   ActionButton,
   type ActionButtonProps,

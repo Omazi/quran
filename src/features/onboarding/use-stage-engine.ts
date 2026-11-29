@@ -2,6 +2,7 @@ import { useFrameCallback, useSharedValue, type SharedValue } from 'react-native
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { playHaptic } from '@/features/feedback';
+import { noteWorkletError } from '@/ui';
 
 import { STORY_MOTION } from './config';
 import { RECOGNITION_STORY, storyEventsBetween } from './recognition-story';
@@ -105,7 +106,7 @@ export function useRunStageEngine(
   const lastWord = useSharedValue(-1);
   const lastHeart = useSharedValue(-1);
 
-  useFrameCallback((frame) => {
+  const step = (timeSincePreviousFrame: number | null) => {
     'worklet';
     const m = STORY_MOTION;
     // The engine's own count of the time, kept in `introMs`. Not the frame callback's
@@ -114,8 +115,8 @@ export function useRunStageEngine(
     // page's arrival was then played again, the garden fading in from nothing and the thread
     // jumping, at every page turned (seen frame by frame on 28 November 2026,
     // tools/onboarding-shots/motion.py).
-    const now = introMs.get() + (frame.timeSincePreviousFrame ?? 0);
-    const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
+    const now = introMs.get() + (timeSincePreviousFrame ?? 0);
+    const dt = Math.min(0.05, (timeSincePreviousFrame ?? 16) / 1000);
     clock.set(now / 1000);
     introMs.set(now);
     const pos = position.get();
@@ -214,5 +215,14 @@ export function useRunStageEngine(
         reducedMotion,
       ),
     );
+  };
+  useFrameCallback((frame) => {
+    'worklet';
+    // An error skips a frame of the stage, it never closes the app (D71).
+    try {
+      step(frame.timeSincePreviousFrame);
+    } catch (error) {
+      noteWorkletError('stage engine', error);
+    }
   });
 }

@@ -244,14 +244,18 @@ export const PROJECTED_PAGING = {
   catchSpeed: 0.05,
 } as const;
 
-/** The rubber band: `x·d·c / (d + c·|x|)`, which never reaches `d` (a whole page). */
-export function rubberBand(
-  distance: number,
-  dimension: number,
-  coefficient: number = PROJECTED_PAGING.rubberCoefficient,
-): number {
+/**
+ * The rubber band: `x·d·c / (d + c·|x|)`, which never reaches `d` (a whole page).
+ *
+ * The default coefficient is read in the body, not in the parameter list (D71): the Worklets
+ * plugin unpacks a worklet's captured values at the top of its body, after its parameters, so on
+ * the UI runtime a default value naming `PROJECTED_PAGING` threw a `ReferenceError` on the first
+ * drag past the first or the last page, and a release build aborted (the crash hunt's SIGABRT).
+ */
+export function rubberBand(distance: number, dimension: number, coefficient?: number): number {
   'worklet';
-  return (distance * dimension * coefficient) / (dimension + coefficient * Math.abs(distance));
+  const c = coefficient ?? PROJECTED_PAGING.rubberCoefficient;
+  return (distance * dimension * c) / (dimension + c * Math.abs(distance));
 }
 
 export interface ProjectedDragInput {

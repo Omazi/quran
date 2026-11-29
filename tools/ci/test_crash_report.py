@@ -342,6 +342,65 @@ class CurrentProcessTest(unittest.TestCase):
         self.assertIn("Simulator log of the run's process (pid 61234", written)
 
 
+class UiThreadErrorTest(unittest.TestCase):
+    """The errors the UI thread's guard caught (D71), from the app's session journal."""
+
+    def journal(self, labels):
+        crumbs = [{"at": 1, "kind": "native", "label": label} for label in labels]
+        return json.dumps({"state": "foreground", "startedAt": 0, "lastAt": 1, "breadcrumbs": crumbs})
+
+    def build(self, journal, alive=True, progress=PROGRESS + DONE):
+        return report.build_report(progress, None, [], None, alive, journal=journal)
+
+    def test_says_the_errors_caught_under_the_verdict_and_lists_them(self):
+        caught = "ui-thread error caught (frame, 1x): ReferenceError: PROJECTED_PAGING is not defined"
+        verdict, text = self.build(self.journal(["intro: settle 5 on page 3", caught]))
+        self.assertEqual(verdict, "OK")
+        head = text.splitlines()[:6]
+        self.assertIn("UI-thread errors caught (D71): 1, the app lived on; see below", head)
+        self.assertIn(f"  {caught}", text)
+        self.assertIn("  native intro: settle 5 on page 3", text)
+        _, died = self.build(self.journal([caught]), alive=False)
+        self.assertIn("UI-thread errors caught (D71): 1, the app still died; see below", died)
+
+    def test_says_when_none_was_caught_and_when_there_is_no_journal(self):
+        _, text = self.build(self.journal(["intro: settle 5 on page 3"]))
+        self.assertIn("UI-thread errors caught (D71): none", text)
+        _, text = self.build(None)
+        self.assertIn("Session journal: none", text)
+        _, text = self.build("not json")
+        self.assertIn("Session journal: present but unreadable", text)
+
+    def test_finds_them_in_the_whole_device_log_too(self):
+        line = "2026-11-29 20:43:43.300 E  Jannatuk[40368:59b5b] [com.facebook.react.log:javascript] [Jannatuk] UI thread error caught (frame, 1x): ReferenceError: PROJECTED_PAGING is not defined"
+        log = line + "\n" + "2026-11-29 20:43:43.301 Df Jannatuk[40368:59caa] [com.apple.coremedia:] noise\n" * 500
+        verdict, text = report.build_report(PROGRESS + DONE, None, [], log, True, pid=40368, journal=None)
+        self.assertIn("UI-thread errors caught (D71): 1, the app lived on; see below", text)
+        self.assertIn("ReferenceError: PROJECTED_PAGING is not defined", text.split("Session journal")[0])
+
+    def test_the_command_line_takes_the_journal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp)
+            (folder / "progress.txt").write_text(PROGRESS + DONE, encoding="utf-8")
+            (folder / "last-session.json").write_text(
+                self.journal(["ui-thread error caught (story clock, 2x): TypeError: x"]), encoding="utf-8"
+            )
+            result = subprocess.run(
+                [
+                    sys.executable, str(HERE / "crash-report.py"),
+                    "--progress", str(folder / "progress.txt"),
+                    "--journal", str(folder / "last-session.json"),
+                    "--alive", "1",
+                    "--out", str(folder / "crash-report.txt"),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            written = (folder / "crash-report.txt").read_text(encoding="utf-8")
+        self.assertIn("ui-thread error caught (story clock, 2x): TypeError: x", written)
+
+
 class PublishTest(unittest.TestCase):
     def run_publish(self, files):
         png = load("screens_tests", "test_screens.py").png  # the picture helper lives with its tests
