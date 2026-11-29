@@ -17,7 +17,12 @@ window.load = async (url, width, height) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: true,
+    premultipliedAlpha: true,
+    preserveDrawingBuffer: true,
+  });
   gl.endFrameEXP = () => undefined;
   const renderer = createGardenRenderer(gl);
   renderer.setSize(width, height, false);
