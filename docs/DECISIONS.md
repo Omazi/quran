@@ -1816,7 +1816,7 @@ Branche `work/first-drop`. Complète D52 et D57 (mémoire), D53 (police du Coran
   attend sous le voile du lancement et démarre quand il commence à partir (`launch-session.ts`).
 - La basmala s'écrit à l'encre d'or : le tracé des lettres mot par mot, de droite à gauche, puis
   les points de chaque mot, puis les voyelles en cascade, puis la rosace. Elle est dessinée à
-  partir des contours de la police du Coran elle-même (`assets/data/ink/basmala.json`, écrit par
+  partir des contours de la police du Coran elle-même (`assets/ink/basmala.json`, écrit par
   `tools/quran-data/ink-paths.py` depuis le verset 1:1 des données et Amiri Quran) : rien n'est
   tapé ni redessiné, un test compare son texte à celui de la couche de données. Sa boîte est
   calculée sur son encre (1,24 cadratin au-dessus de la ligne, 0,75 dessous) : elle ne peut pas
@@ -1952,3 +1952,84 @@ la même façon). La bulle ne sait pas si un arbre cache la plante (pas de test 
 _Changerait si_ le propriétaire trouve la bulle trop transparente sur le jardin (sa teinte est celle
 du panneau, `panelVeil`) ou veut la plante, pas la fontaine, comme ancre en sécheresse (il faudrait
 alors connaître la place de la plante sans la dessiner).
+
+## D64 — Fermeture à l'ouverture de l'écoute : pas d'attention « flash » sur l'iPhone, un seul maître de la session audio, chaque pas de la voix dans le journal
+
+Décidé le 29 novembre 2026 (développeur, branche `work/listen-crash`), après une fermeture de la
+version TestFlight de `31c4f54` sur l'iPhone 13 du propriétaire (A15, 4 Go, iOS 26.7.1), sans
+erreur JavaScript (journal D52) : « voice model: loading » à 09:08:58.130 sur l'onglet Coran, « load
+finished (ready or failed) » 0,3 s après, ouverture de `/listening` à 09:08:59.458, puis plus rien.
+Le battement du journal tombant vers :01.3, l'appli est morte **dans les ~2 s** après l'ouverture
+de l'écoute (pas « dans les 10 s ») : pendant le démarrage du micro natif, ou sa première seconde
+(la première lecture de Whisper vient au plus tôt ~1,2 s après le début d'une voix). La fermeture
+(3) de `16b908f` (D57) était au même endroit, « juste après la feuille du micro », **sans** attention
+flash. La mémoire était basse (appli juste lancée, GL des jardins rendus). **Aucun rapport d'iOS
+(.ips) n'a été lu : la cause n'est pas prouvée.** Révise le point 3 de D54 pour le téléphone.
+
+**Trouvé (code)**
+
+1. **Ce qui ne peut pas planter ainsi** : le contexte nul. whisper.rn 0.7.4 rejette en JavaScript
+   un modèle qui ne se charge pas (« Failed to load the model ») et toute lecture sur un contexte
+   absent (« Context not found ») ; l'écoute ne s'ouvre jamais sur un modèle qui n'a pas chargé
+   (`whisper-speech-engine.ts` lève l'erreur avant d'ouvrir le micro : écran d'erreur calme). Le
+   « chargé ou échoué » du journal ne le disait pas : il le dit maintenant.
+2. **Pas d'enregistreur temps réel de whisper.rn** : l'appli ne l'utilise pas (ni
+   `transcribeRealtime`, ni ses options `audioSessionOnStartIos` / `audioSessionOnStopIos`). Le
+   micro est **notre module Swift** (`modules/voice-capture`, AVAudioEngine, catégorie `.record`)
+   et Whisper ne reçoit que des tableaux (`transcribeData`), un à la fois.
+3. **Deux maîtres de la session audio** : expo-audio (les sons de l'interface, lecteurs créés avec
+   `keepAudioSessionActive`) active la session sur sa propre file, à tout moment après un son ;
+   le module du micro la passe en `.record` et la désactive à l'arrêt, sans qu'expo-audio le sache.
+4. **Le moteur audio n'était pas changé sur une seule file** : le démarrage et l'arrêt sur la file
+   des fonctions d'Expo, les arrêts du système (interruption, remise à zéro, arrière-plan) sur le
+   fil de la notification, le redémarrage après un changement de route sur `controlQueue`.
+   AVAudioEngine n'est pas fait pour être touché de deux fils à la fois (retrait du robinet pendant
+   un redémarrage).
+5. **L'attention flash sur Metal n'avait jamais tourné** : D54 l'a mesurée sur le processeur du
+   banc ; whisper.rn la laisse éteinte par défaut ; sur le GPU elle prend d'autres noyaux Metal et
+   un autre rembourrage des caches (32 au lieu de 1, `whisper_kv_cache_get_padding`). Elle n'est
+   pas le seul suspect : `16b908f` est tombé sans elle.
+
+**Décisions**
+
+1. **Pas d'attention flash** au chargement de Whisper (`WHISPER_CONTEXT_OPTIONS`, défaut de
+   whisper.rn) ; **GPU demandé** (défaut de whisper.rn) ; pas de Core ML (aucun encodeur livré).
+   Coût : ~60 Mo de tampons de plus (290,6 au lieu de 227,8 Mo, mesure de D54) ; les lectures sont
+   les mêmes (D54). Après un chargement **refusé par Whisper sur le GPU**, le chargement suivant de
+   la session se fait sur le processeur (plus lent, noté au journal).
+2. **Le chargement dit ce qu'il a donné** : « voice model: ready (gpu on|off: raison, flashAttn
+   off) » ou « voice model: failed: <échec>: <raison> » ; le préchargement note « preload
+   ready|failed ». Un échec ne laisse jamais ouvrir le micro (inchangé, désormais testé).
+3. **Un seul maître de la session audio** : dès que le micro va s'ouvrir, les sons la rendent
+   (`setIsAudioActiveAsync(false)` d'expo-audio : lecteurs arrêtés, plus aucune activation de sa
+   part), avant le démarrage natif (même file d'Expo, dans l'ordre) ; à la fermeture du micro, la
+   catégorie « ambient » est remise puis la session reprise, et un son demandé entre-temps (le
+   « trouvé ») attend cette reprise. Le micro reste en `.record`, mode par défaut.
+4. **Toutes les modifications du moteur audio sur `controlQueue`** (démarrage, arrêt, arrêts du
+   système, fin du fichier de la preuve vocale, redémarrage). Un tampon qui arrive dans un autre
+   format que celui du convertisseur reçoit un convertisseur refait pour lui.
+5. **Chaque pas de la voix au journal de la session** (D52) : « voice model: loading / ready /
+   failed / released / freed », « mic: starting (audio session .record, engine, tap) / recording
+   started / first audio / ended / stopping / stopped / start failed », « transcribe: chunk N start
+   (x s of audio) / end (N ms) / failed » (les trois premières lectures d'un modèle, puis une sur
+   dix : le journal garde 30 lignes), « held reading: start / end ». Et **le module Swift écrit
+   lui-même son dernier pas** dans `Documents/voice-capture-step.txt` (« audio session category
+   set », « audio session active (48000 Hz) », « engine built, input … », « tap installed »,
+   « engine started », « first buffer … », « stopping », « stopped ») : au lancement suivant, une
+   fermeture native l'ajoute à sa trace (« microphone module: … »).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur ici (D24) ; le Swift n'est
+pas compilé ici (la CI iOS le compile). Les tests vérifient la logique en TypeScript et lisent le
+Swift comme du texte (une seule file, le nom du fichier du pas).
+
+**Ce que le rapport d'iOS dira** (Réglages › Confidentialité et sécurité › Analyse et
+améliorations › Données d'analyse, un fichier « Jannatuk-….ips » à 09:09) : un `EXC_CRASH
+(SIGABRT)` avec `NSException` « com.apple.coreaudio.avfaudio » et « required condition is false »
+dans `-[AVAudioNode installTapOnBus…]` ou `AVAudioEngine start` désignerait le micro ; un
+`EXC_BAD_ACCESS` dans `wsp_ggml_metal_…` / `MTLCommandBuffer` sur le fil de whisper.rn désignerait
+Metal (attention flash si `flash_attn_ext`) ; un **JetsamEvent** à la même heure, la mémoire ; un
+`0x8badf00d`, un blocage du fil principal. Le prochain journal dira de lui-même le pas.
+
+_Changerait si_ le rapport d'iOS montre une autre cause ; si une version de contrôle sur l'iPhone
+montre l'attention flash sûre sur Metal (la remettre, une ligne : 60 Mo de moins) ; si la reprise
+de la session après le micro fait taire des sons (alors reprendre plus tôt).

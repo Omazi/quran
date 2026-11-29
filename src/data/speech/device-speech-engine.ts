@@ -38,13 +38,20 @@ function loadWhisperRn(): WhisperBinding {
 /** One Whisper context for the whole app: never two models in memory at once. */
 let sharedTranscriber: Transcriber | null = null;
 let lifetime: VoiceModelLifetime | null = null;
-/** The journal of the session (D52), set by the diagnostics: "voice model: released (…)". */
+/**
+ * The journal of the session (D52), set by the diagnostics: every native step of the voice goes
+ * there (D64): the model loading, ready or failed (GPU on or off, flash attention), released and
+ * freed; the microphone starting, started, first audio, ended, stopped; each reading noted.
+ */
 let journal: ((label: string) => void) | undefined;
 
-/** Tells the speech layer where to note when the model goes (the session journal, D52). */
+/** Tells the speech layer where to note its native steps (the session journal, D52, D64). */
 export function setVoiceModelJournal(note: (label: string) => void): void {
   journal = note;
 }
+
+/** One line in the journal; nothing before the diagnostics have started. */
+const noteVoice = (label: string): void => journal?.(label);
 
 const GLOBAL_TIMERS = {
   setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
@@ -58,7 +65,11 @@ const GLOBAL_TIMERS = {
  */
 function sharedWhisper(checkModel: () => Promise<void>): Transcriber {
   if (sharedTranscriber !== null) return sharedTranscriber;
-  const transcriber = createWhisperTranscriber(loadWhisperRn, { checkModel, appState: AppState });
+  const transcriber = createWhisperTranscriber(loadWhisperRn, {
+    checkModel,
+    appState: AppState,
+    note: noteVoice,
+  });
   sharedTranscriber = transcriber;
   lifetime = createVoiceModelLifetime({
     release: () => transcriber.release?.() ?? Promise.resolve(),
@@ -66,7 +77,7 @@ function sharedWhisper(checkModel: () => Promise<void>): Transcriber {
     suppression: appSuppression,
     appState: AppState as unknown as Parameters<typeof createVoiceModelLifetime>[0]['appState'],
     timers: GLOBAL_TIMERS,
-    note: (label) => journal?.(label),
+    note: noteVoice,
   });
   return transcriber;
 }
@@ -140,10 +151,10 @@ export function createDeviceSpeechEngine(
   const transcriber =
     loadWhisper === undefined
       ? sharedWhisper(checkModel)
-      : createWhisperTranscriber(loadWhisper, { checkModel });
+      : createWhisperTranscriber(loadWhisper, { checkModel, note: noteVoice });
   return silenceWhileListening(
     createWhisperSpeechEngine({
-      capture: createNativeAudioCapture(native, AppState),
+      capture: createNativeAudioCapture(native, AppState, noteVoice),
       transcriber,
       mode,
       record: voiceDiagnostics.record,
@@ -151,29 +162,41 @@ export function createDeviceSpeechEngine(
   );
 }
 
+/** How a preload ended: the model is ready, it failed (the journal says why), or no voice here. */
+export type VoicePreload = 'ready' | 'failed' | 'unavailable';
+
 /**
  * Loads the voice model ahead of time (D49): the first load reads ~45 MB and builds Whisper's
  * buffers, which a listening would otherwise wait for. Called when the person reaches a screen
- * from which they can listen; harmless when called again, and does nothing on a build without the
- * native module. A failure is forgotten (the next listening tries again and says what broke).
+ * from which they can listen; harmless when called again. Never rejects: it says how it ended
+ * (D64), and a failure is otherwise forgotten (the next listening tries again, and never opens
+ * the microphone on a model that did not load: it shows what broke).
  */
 export function preloadVoiceModel({
   findNative = findLinkedNative,
-}: Pick<DeviceSpeechEngineOptions, 'findNative'> = {}): Promise<void> {
+  loadWhisper,
+}: Pick<DeviceSpeechEngineOptions, 'findNative' | 'loadWhisper'> = {}): Promise<VoicePreload> {
   let native: NativeVoiceCapture | null = null;
   try {
     native = findNative();
   } catch {
     // Not there.
   }
-  if (native === null) return Promise.resolve();
+  if (native === null) return Promise.resolve('unavailable');
   const linked = native;
-  const transcriber = sharedWhisper(() => checkModelFile(linked));
+  const checkModel = () => checkModelFile(linked);
+  const transcriber =
+    loadWhisper === undefined
+      ? sharedWhisper(checkModel)
+      : createWhisperTranscriber(loadWhisper, { checkModel, note: noteVoice });
   // A preload that no listening follows lets the model go after a while (D57).
-  return transcriber
-    .prepare()
-    .then(() => lifetime?.touch())
-    .catch(() => undefined);
+  return transcriber.prepare().then(
+    (): VoicePreload => {
+      lifetime?.touch();
+      return 'ready';
+    },
+    (): VoicePreload => 'failed',
+  );
 }
 
 export interface FileSpeechEngineOptions extends DeviceSpeechEngineOptions {
@@ -244,7 +267,7 @@ export function createFileSpeechEngine(
   }
   return silenceWhileListening(
     createWhisperSpeechEngine({
-      capture: createNativeAudioCapture(fromFile),
+      capture: createNativeAudioCapture(fromFile, undefined, noteVoice),
       transcriber: timed,
       mode: 'search',
       record: voiceDiagnostics.record,

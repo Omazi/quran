@@ -182,6 +182,23 @@ describe('the model file in the app', () => {
 
 describe('preloadVoiceModel (D49)', () => {
   it('does nothing on a build without the native module', async () => {
-    await expect(preloadVoiceModel({ findNative: () => null })).resolves.toBeUndefined();
+    await expect(preloadVoiceModel({ findNative: () => null })).resolves.toBe('unavailable');
+  });
+
+  it('says whether the model is ready or failed, and never rejects (D64)', async () => {
+    const binding = whisper();
+    await expect(
+      preloadVoiceModel({
+        findNative: () => native,
+        loadWhisper: () => binding as unknown as WhisperBinding,
+      }),
+    ).resolves.toBe('ready');
+    binding.initWhisper.mockRejectedValueOnce(new Error('Failed to load the model'));
+    await expect(
+      preloadVoiceModel({
+        findNative: () => native,
+        loadWhisper: () => binding as unknown as WhisperBinding,
+      }),
+    ).resolves.toBe('failed');
   });
 });

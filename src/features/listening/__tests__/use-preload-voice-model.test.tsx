@@ -7,6 +7,8 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 
+import { noteNative } from '@/features/diagnostics';
+
 import { forgetVoiceModelPreload, usePreloadVoiceModel } from '../use-preload-voice-model';
 
 jest.mock('@/features/diagnostics', () => ({ noteNative: jest.fn() }));
@@ -57,6 +59,26 @@ describe('usePreloadVoiceModel', () => {
     });
     expect(preload).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['ready', 'voice model: preload ready'],
+    ['failed', 'voice model: preload failed'],
+  ] as const)(
+    'says in the journal how the preload ended (%s), not “ready or failed” (D64)',
+    async (outcome, line) => {
+      (noteNative as jest.Mock).mockClear();
+      const usePreload = loadHook();
+      const preload = jest.fn(() => Promise.resolve(outcome));
+      await renderHook(() => usePreload(true, preload));
+      await act(async () => {
+        jest.advanceTimersByTime(LONGER_THAN_THE_PRELOAD_DELAY_MS);
+      });
+      expect((noteNative as jest.Mock).mock.calls.map(([label]) => label)).toEqual([
+        'voice model: preload asked',
+        line,
+      ]);
+    },
+  );
 
   it('does not load it when the screen is left before the delay', async () => {
     const usePreload = loadHook();

@@ -62,11 +62,31 @@ function reasonOf(reason: string): SpeechEndReason {
   return reason === 'interrupted' || reason === 'finished' ? reason : 'failed';
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The microphone of the native module. `note` is told each step in words, for the journal of the
+ * session (D52, D64): the native start before it is called (the module then sets the audio
+ * session to `.record`, builds its engine and installs its tap), its opening, the first audio, the
+ * end and the stop. A native crash then leaves the step it happened in as the last line.
+ */
 export function createNativeAudioCapture(
   native: NativeVoiceCapture,
   appState?: AppStateLike,
+  note: (label: string) => void = () => undefined,
 ): AudioCapture {
   let subscriptions: Subscription[] = [];
+  /** The native start was called and the microphone not stopped since. */
+  let isOpen = false;
+  const say = (label: string) => {
+    try {
+      note(label);
+    } catch {
+      // The journal is a help, never a cause.
+    }
+  };
 
   function release(): void {
     for (const subscription of subscriptions) subscription.remove();
@@ -79,14 +99,23 @@ export function createNativeAudioCapture(
     async start(listeners: AudioListeners) {
       release();
       let ended = false;
+      let heard = false;
       const endWith = (reason: SpeechEndReason, message?: string) => {
         if (ended) return;
         ended = true;
+        isOpen = false;
         release();
+        say(`mic: ended (${reason}${message !== undefined ? `: ${message}` : ''})`);
         listeners.onEnd(reason, message);
       };
       subscriptions.push(
-        native.addListener('onAudio', ({ pcm }) => listeners.onAudio(decodePcm16Base64(pcm))),
+        native.addListener('onAudio', ({ pcm }) => {
+          if (!heard) {
+            heard = true;
+            say('mic: first audio');
+          }
+          listeners.onAudio(decodePcm16Base64(pcm));
+        }),
         native.addListener('onLevel', ({ rms }) => listeners.onLevel?.(loudnessOfRms(rms).level)),
         native.addListener('onEnd', ({ reason, message }) => endWith(reasonOf(reason), message)),
       );
@@ -100,16 +129,28 @@ export function createNativeAudioCapture(
           }),
         );
       }
+      isOpen = true;
+      say('mic: starting (audio session .record, engine, tap)');
       try {
         await native.start(SPEECH_ENGINE_CONFIG.sampleRate, SPEECH_ENGINE_CONFIG.chunkMs);
       } catch (error) {
+        isOpen = false;
         release();
+        say(`mic: start failed: ${messageOf(error)}`);
         throw error;
       }
+      say('mic: recording started');
     },
     async stop() {
       release();
+      if (!isOpen) {
+        await native.stop();
+        return;
+      }
+      isOpen = false;
+      say('mic: stopping');
       await native.stop();
+      say('mic: stopped');
     },
   };
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { preloadVoiceModel } from '@/data/speech';
+import { preloadVoiceModel, type VoicePreload } from '@/data/speech';
 import { noteNative } from '@/features/diagnostics';
 
 /** How long after the screen comes in front the model starts loading: its first frames come first. */
@@ -24,7 +24,7 @@ export function forgetVoiceModelPreload(): void {
  */
 export function usePreloadVoiceModel(
   isFocused: boolean,
-  preload: () => Promise<void> = preloadVoiceModel,
+  preload: () => Promise<VoicePreload | void> = preloadVoiceModel,
 ): void {
   useEffect(() => {
     if (asked || !isFocused) return undefined;
@@ -32,9 +32,13 @@ export function usePreloadVoiceModel(
       if (asked) return;
       asked = true;
       // In the journal of the session (D52): a native crash or a memory kill during the load
-      // shows "loading" as the last step.
-      noteNative('voice model: loading');
-      void preload().then(() => noteNative('voice model: load finished (ready or failed)'));
+      // shows the preload as the last step. The speech layer notes the load itself (gpu, flash
+      // attention, ready or failed and why, D64); this says how the preload ended.
+      noteNative('voice model: preload asked');
+      void preload().then(
+        (outcome) => noteNative(`voice model: preload ${outcome ?? 'ended'}`),
+        () => noteNative('voice model: preload failed'),
+      );
     }, PRELOAD_DELAY_MS);
     return () => clearTimeout(timer);
   }, [isFocused, preload]);

@@ -8,7 +8,7 @@
  * Units: thousandths of an em, y down, the baseline at y = 0, x from the left of the line as the
  * font lays it (the end-of-verse ornament first, the first word last: Arabic reads from the right).
  */
-import basmala from '../../../assets/data/ink/basmala.json';
+import basmala from '../../../assets/ink/basmala.json';
 
 /** Left, top, right, bottom. */
 export type InkBox = readonly [number, number, number, number];

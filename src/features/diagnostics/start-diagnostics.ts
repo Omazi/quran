@@ -43,6 +43,8 @@ export function startDiagnostics(options: StartOptions = {}): Diagnostics {
   const diagnostics = createDiagnostics({
     file: createDeviceRecordFile(),
     journal: createDeviceRecordFile('last-session.json'),
+    // Written by the microphone module's Swift code at each step of a recording (D64).
+    nativeStep: createDeviceRecordFile('voice-capture-step.txt'),
     now: Date.now,
     app: safely(readAppInfo) ?? { version: '?', build: '?', os: '?', device: '?' },
   });

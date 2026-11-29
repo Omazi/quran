@@ -80,6 +80,8 @@ export interface ExpoAudioModule {
     source: number,
     options?: { updateInterval?: number; keepAudioSessionActive?: boolean },
   ): ExpoAudioPlayer;
+  /** Pauses every player and lets the session go (`false`), or allows playing again (`true`). */
+  setIsAudioActiveAsync?(active: boolean): Promise<void>;
 }
 
 /** The asset ids of the files (what `require('x.m4a')` gives under Metro). */
@@ -103,6 +105,8 @@ export interface ExpoSoundsOptions {
 export function createExpoSounds({ loadAudio, loadFiles }: ExpoSoundsOptions): SoundsPort {
   const players = new Map<SoundName, ExpoAudioPlayer>();
   let audio: ExpoAudioModule | null | undefined;
+  /** The session was given up to the microphone (D64). */
+  let isPaused = false;
 
   function module(): ExpoAudioModule | null {
     if (audio === undefined) {
@@ -153,6 +157,29 @@ export function createExpoSounds({ loadAudio, loadFiles }: ExpoSoundsOptions): S
         } catch {
           // One file that does not load leaves a hole in the palette, not a crash.
         }
+      }
+    },
+
+    async pauseSession() {
+      // Only a module already loaded can hold the session: none is loaded for this.
+      const expoAudio = audio ?? null;
+      if (expoAudio === null || expoAudio.setIsAudioActiveAsync === undefined) return;
+      isPaused = true;
+      try {
+        await expoAudio.setIsAudioActiveAsync(false);
+      } catch {
+        // The session was busy: expo-audio still stops playing and leaves it alone.
+      }
+    },
+
+    async resumeSession() {
+      const expoAudio = audio ?? null;
+      if (!isPaused || expoAudio === null || expoAudio.setIsAudioActiveAsync === undefined) return;
+      isPaused = false;
+      try {
+        await expoAudio.setIsAudioActiveAsync(true);
+      } catch {
+        // The next sound may be silent; nothing breaks.
       }
     },
 
