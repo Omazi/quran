@@ -172,5 +172,67 @@
     "hizbCompleted": "Hizb {{hizb}} terminé",
     "newElement": "Nouveau dans ton jardin : {{element}}",
     "spoken": "{{title}}, {{detail}}"
+  },
+  "phonetics": {
+    "menuTitle": "Afficher",
+    "display": {
+      "arabic": {
+        "title": "Arabe",
+        "detail": "Le mushaf, sans aide"
+      },
+      "arabicPhonetic": {
+        "title": "Arabe + phonétique",
+        "detail": "Les sons sous chaque verset"
+      },
+      "phonetic": {
+        "title": "Phonétique seule",
+        "detail": "Sans le texte arabe"
+      }
+    },
+    "wordTap": {
+      "title": "Toucher un mot",
+      "detail": "Pour voir comment il se prononce"
+    },
+    "colours": {
+      "title": "Sons à soigner en couleur",
+      "letters": "ḥ ṣ ‘",
+      "detail": "… absents du français"
+    },
+    "note": "Une aide pour prononcer : le Coran reste l’arabe",
+    "verseSpoken": "Verset {{verse}}",
+    "sheet": {
+      "label": "Prononciation du mot",
+      "syllables": "Syllabes : {{syllables}}",
+      "sound": "Son à soigner",
+      "noSound": "Aucun son difficile : lis comme c’est écrit.",
+      "previous": "Mot d’avant",
+      "next": "Mot suivant",
+      "close": "Fermer"
+    },
+    "sounds": {
+      "H": "un h soufflé du fond de la gorge, comme pour embuer une vitre, sans racler.",
+      "S": "un s épais : la langue large contre le palais, la bouche un peu arrondie.",
+      "D": "un d épais : la langue large contre le palais.",
+      "T": "un t épais : la langue large contre le palais.",
+      "Z": "un « th » épais, comme dans l’anglais « this », la langue large.",
+      "E": "un son serré au fond de la gorge, sans équivalent en français : écoute-le.",
+      "hamza": "une petite coupure nette de la voix, comme au milieu de « oh-oh ».",
+      "kh": "un r raclé, comme la jota espagnole de « Juan ».",
+      "gh": "un r grasseyé, comme le r de « Paris ».",
+      "q": "un k pris tout au fond de la gorge.",
+      "th": "comme « th » dans l’anglais « think ».",
+      "dh": "comme « th » dans l’anglais « this »."
+    },
+    "readings": {
+      "imala": "Imâla : le â se dit vers « ê ». Lecture de Ḥafṣ propre à ce mot.",
+      "ishmam": "Ichmâm : arrondis les lèvres sur le n doublé, sans faire de son.",
+      "tashil": "Tas-hîl : le second a s’adoucit, entre une hamza et un a long.",
+      "sakt": "Sakt : un court arrêt après ce mot, sans reprendre son souffle.",
+      "sad-read-as-sin": "Ici le ṣ se lit comme un s (le petit sîn au-dessus).",
+      "sad-or-sin": "ṣ ou s : les deux se lisent ; le ṣ est le plus courant.",
+      "small-noon": "Un n que les lettres n’écrivent pas (le petit noun).",
+      "open-yeh": "Le yâ se dit, avec sa voyelle a, avant « Allâh ».",
+      "two-readings": "Ḥafṣ lit ce mot de deux façons ; le mushaf écrit la plus courante."
+    }
   }
 }

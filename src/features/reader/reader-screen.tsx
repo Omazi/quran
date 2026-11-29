@@ -27,6 +27,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 import { splitVerseWords, type VerseRef } from '@/domain/quran';
+import { quranDisplayText } from '@/ui';
 // Deep import: the listening feature's index imports the reader (its Quran font), so importing
 // that index here would make a cycle. The bar is a leaf component of the listening screens.
 import { FollowBar } from '@/features/listening/follow/follow-bar';
@@ -38,7 +39,11 @@ import { pillCopy } from './drop-pill-copy';
 import { DropOverlay } from './drop-overlay';
 import { DropPill, usePillLine, usePillSpoken } from './drop-pill';
 import { followStartVerse, verseLook } from './follow-model';
-import { ReaderBottomBar, ReaderTopBar, TextSizePanel } from './reader-chrome';
+import { DisplayPanel } from './display-panel';
+import type { PagePhonetics, WordRef } from './phonetic-blocks';
+import { PhoneticWordSheet } from './phonetic-word-sheet';
+import { latinMemory } from './phonetics';
+import { ReaderBottomBar, ReaderTopBar } from './reader-chrome';
 import { dropStartY, readerGeometry, type ReaderGeometry } from './reader-geometry';
 import { ReaderScroll } from './reader-scroll';
 import { ThreadStoreContext } from './thread-store';
@@ -46,7 +51,9 @@ import { useDropMoment } from './use-drop-moment';
 import type { CountedPageEvent, ReaderActions, ReaderModel } from './use-reader';
 import type { QuranFontStatus } from './use-quran-font';
 import type { RecitationFollow } from './use-recitation-follow';
+import { useReaderPhonetics } from './use-reader-phonetics';
 import type { ScriptTexts } from './use-script-texts';
+import { stepWord } from './word-steps';
 
 const NOT_FOUND_SYMBOL: IconSymbol = { ios: 'book.closed', android: 'book_2' };
 const FONT_SYMBOL: IconSymbol = { ios: 'textformat', android: 'text_fields' };
@@ -69,6 +76,11 @@ export interface ReaderScreenProps {
   close: () => void;
   /** The recitation followed from the microphone (spec 3b). */
   follow: RecitationFollow;
+  /**
+   * The Uthmani text, once loaded: the phonetics are read from it whatever the script shown
+   * (D58). Null while it loads: the page shows the Arabic alone until then.
+   */
+  uthmaniTextOf?: ((ref: VerseRef) => string) | null;
 }
 
 /**
@@ -108,8 +120,27 @@ function ReaderPage({
   openContents,
   close,
   follow,
+  uthmaniTextOf = null,
 }: ReaderScreenProps) {
   const { t } = useGenderedTranslation('reader');
+  const phonetics = useReaderPhonetics();
+  const [selectedWord, setSelectedWord] = useState<WordRef | null>(null);
+  const isTapOnWords = phonetics.wordTap && uthmaniTextOf !== null;
+  // The sheet closes when the tap on words is switched off, or the text it reads is not there.
+  const shownWord = isTapOnWords ? selectedWord : null;
+  const pagePhonetics = useMemo((): PagePhonetics | null => {
+    if (uthmaniTextOf === null) return null;
+    if (phonetics.display === 'arabic' && !phonetics.wordTap) return null;
+    return {
+      display: phonetics.display,
+      wordTap: phonetics.wordTap,
+      colours: phonetics.colours,
+      scheme: phonetics.scheme,
+      uthmaniTextOf,
+      selected: shownWord,
+      onWordPress: setSelectedWord,
+    };
+  }, [phonetics, shownWord, uthmaniTextOf]);
   const isMotionReduced = useReducedMotion();
   const insets = useSafeInsets();
   const { width, height } = useWindowDimensions();
@@ -179,9 +210,10 @@ function ReaderPage({
 
   const { toggleBars } = actions;
   const onTapText = useCallback(() => {
-    if (isTextSizeOpen) setTextSizeOpen(false);
+    if (shownWord !== null) setSelectedWord(null);
+    else if (isTextSizeOpen) setTextSizeOpen(false);
     else toggleBars();
-  }, [isTextSizeOpen, toggleBars]);
+  }, [isTextSizeOpen, shownWord, toggleBars]);
 
   if (fontStatus === 'failed') {
     return (
@@ -231,6 +263,7 @@ function ReaderPage({
               onTap={onTapText}
               accessibilityLabel={t('page.scroll')}
               lookOfVerse={lookOfVerse}
+              phonetics={pagePhonetics}
               followTarget={follow.target}
               isMotionReduced={isMotionReduced}
               contentInset={{ top: geometry.contentTop, bottom: geometry.contentBottom }}
@@ -253,7 +286,13 @@ function ReaderPage({
         onToggleTextSize={() => setTextSizeOpen((open) => !open)}
       />
       {isTextSizeOpen && model.barsVisible ? (
-        <TextSizePanel
+        <DisplayPanel
+          display={phonetics.display}
+          wordTap={phonetics.wordTap}
+          colours={phonetics.colours}
+          onChooseDisplay={phonetics.setDisplay}
+          onWordTapChange={phonetics.setWordTap}
+          onColoursChange={phonetics.setColours}
           step={model.textSizeStep}
           stepCount={READER_CONFIG.textSizeScales.length}
           canShrinkText={model.canShrinkText}
@@ -316,7 +355,7 @@ function ReaderPage({
         </View>
       ) : (
         <ReaderBottomBar
-          isVisible={model.barsVisible}
+          isVisible={model.barsVisible && shownWord === null}
           bottom={geometry.bottomBarOffset}
           todayPages={todayShown}
           goalPages={model.today.goalPages}
@@ -326,7 +365,70 @@ function ReaderPage({
           isMotionReduced={isMotionReduced}
         />
       )}
+      {shownWord !== null && uthmaniTextOf !== null ? (
+        <WordSheet
+          word={shownWord}
+          uthmaniTextOf={uthmaniTextOf}
+          scheme={phonetics.scheme}
+          colours={phonetics.colours}
+          bottomInset={insets.bottom}
+          isMotionReduced={isMotionReduced}
+          onSelect={setSelectedWord}
+        />
+      ) : null}
     </View>
+  );
+}
+
+/** The sheet of the word tapped, read from the Uthmani text; nothing if it cannot be read. */
+function WordSheet({
+  word,
+  uthmaniTextOf,
+  scheme,
+  colours,
+  bottomInset,
+  isMotionReduced,
+  onSelect,
+}: {
+  word: WordRef;
+  uthmaniTextOf: (ref: VerseRef) => string;
+  scheme: ReturnType<typeof useReaderPhonetics>['scheme'];
+  colours: boolean;
+  bottomInset: number;
+  isMotionReduced: boolean;
+  onSelect: (word: WordRef | null) => void;
+}) {
+  const shown = useMemo(() => {
+    try {
+      const text = uthmaniTextOf(word);
+      const latin = latinMemory.wordsOf(word, text, scheme)[word.word];
+      const arabic = splitVerseWords(text)[word.word];
+      if (latin === undefined || arabic === undefined) return null;
+      return {
+        latin,
+        arabic: quranDisplayText(arabic),
+        previous: stepWord(word, 'previous', uthmaniTextOf),
+        next: stepWord(word, 'next', uthmaniTextOf),
+      };
+    } catch (error) {
+      console.error(`No sheet for the word ${word.surah}:${word.verse}#${word.word}.`, error);
+      return null;
+    }
+  }, [scheme, uthmaniTextOf, word]);
+  if (shown === null) return null;
+  const { previous, next } = shown;
+  return (
+    <PhoneticWordSheet
+      latin={shown.latin}
+      arabic={shown.arabic}
+      scheme={scheme}
+      colours={colours}
+      bottomInset={bottomInset}
+      isMotionReduced={isMotionReduced}
+      onPrevious={previous === null ? null : () => onSelect(previous)}
+      onNext={next === null ? null : () => onSelect(next)}
+      onClose={() => onSelect(null)}
+    />
   );
 }
 

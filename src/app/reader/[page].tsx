@@ -115,6 +115,7 @@ function OpenReader({
           openContents={navigation.openContents}
           close={navigation.close}
           follow={follow}
+          uthmaniTextOf={uthmani.status === 'ready' ? uthmani.textOf : null}
         />
       </PassageEntrance>
     </>

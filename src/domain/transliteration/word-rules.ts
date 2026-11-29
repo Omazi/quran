@@ -60,9 +60,9 @@ const VOWEL_OF_SIGN: Readonly<Record<string, ShortVowel>> = {
 
 /**
  * The name of Allah (and lillāh, allāhumma): its long a is not written. Lam, an optional fatha
- * or kasra, lam with shadda and fatha, heh.
+ * or kasra, lam with shadda and fatha (in either order: both encodings exist), heh.
  */
-const NAME_OF_ALLAH = /ل[َِ]?لَّه/;
+const NAME_OF_ALLAH = /\u0644[\u0650\u064E]?\u0644(?:\u0651\u064E|\u064E\u0651)\u0647/;
 
 export interface WordContext {
   /** The written word after this one in the verse, or null for the last word. */
