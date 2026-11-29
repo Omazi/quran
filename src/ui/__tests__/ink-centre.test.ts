@@ -1,4 +1,12 @@
-import { bandCentredLine, centredLine, inkMetrics, type InkMetrics } from '../ink-centre';
+import {
+  bandCentredLine,
+  centredLine,
+  inkLine,
+  inkMetrics,
+  inkRoom,
+  inkRoomStyle,
+  type InkMetrics,
+} from '../ink-centre';
 
 // The font files are read with Node's own modules, typed here: the project has no Node types.
 interface FontBytes {
@@ -154,5 +162,106 @@ describe('bandCentredLine — a line of Quran words with its letters in the midd
       2 * bandCentredLine(quran, 23, 46).translateY,
       5,
     );
+  });
+});
+
+describe('inkLine — a word of the Quran in a row: nothing of it is cut (owner’s iPhone, 28 November 2026)', () => {
+  const quran = inkMetrics.quran;
+  const SIZES = [16, 17, 18, 20, 22, 23, 24, 26, 31, 40];
+
+  /**
+   * Where the ink of the font can go in a text that is `height` points tall, on the three
+   * platforms: the font's box sits in the middle of a line that holds it, the baseline `ascent`
+   * under the box's top. A text view draws nothing outside its own frame.
+   */
+  function inkIn(lineHeight: number, fontSize: number) {
+    const boxTop = (lineHeight - (quran.ascent + quran.descent) * fontSize) / 2;
+    const baseline = boxTop + quran.ascent * fontSize;
+    return {
+      top: baseline - quran.inkTop * fontSize,
+      bottom: baseline + quran.inkBottom * fontSize,
+    };
+  }
+
+  it.each(SIZES)('at %i points the line is at least the height of the ink', (fontSize) => {
+    const line = inkLine(quran, fontSize);
+    expect(line.lineHeight).toBeGreaterThanOrEqual((quran.inkTop + quran.inkBottom) * fontSize);
+    // It also holds the font's own box: only such a line is centred on iOS.
+    expect(line.lineHeight).toBeGreaterThanOrEqual((quran.ascent + quran.descent) * fontSize);
+  });
+
+  it.each(SIZES)(
+    'at %i points the highest and the deepest glyphs are inside the text',
+    (fontSize) => {
+      const line = inkLine(quran, fontSize);
+      const ink = inkIn(line.lineHeight, fontSize);
+      expect(ink.top).toBeGreaterThanOrEqual(1);
+      expect(ink.bottom).toBeLessThanOrEqual(line.height - 1);
+    },
+  );
+
+  it('gives the text its own height, equal to its line: a row cannot make it shorter', () => {
+    const line = inkLine(quran, 23);
+    expect(line.height).toBe(line.lineHeight);
+    // The recited line of the first launch: 23 points in a row of 46.
+    expect(line.height).toBeGreaterThan(46);
+  });
+
+  it('what was wrong: the line of the font’s box alone, clamped to a row of 46 points, cuts the tails', () => {
+    // `bandCentredLine` gave 57 points at 23; the iPhone gave the text the row's 46 points, the
+    // line starting at the text's top: 4 points of ink under the baseline, where a mim's tail
+    // needs 17.
+    const before = bandCentredLine(quran, 23, 46);
+    expect(before.lineHeight).toBe(57);
+    const baseline =
+      (before.lineHeight - (quran.ascent + quran.descent) * 23) / 2 + quran.ascent * 23;
+    expect(46 - baseline).toBeLessThan(5);
+    // And even unclamped, the font's box alone loses the deepest tails.
+    expect(inkIn(before.lineHeight, 23).bottom).toBeGreaterThan(before.lineHeight);
+  });
+
+  it('keeps the letters where `bandCentredLine` put them: in the middle of the line', () => {
+    expect(inkLine(quran, 23).translateY).toBeCloseTo(bandCentredLine(quran, 23, 46).translateY);
+  });
+
+  it('refuses a size that is not a positive number', () => {
+    expect(() => inkLine(quran, 0)).toThrow(RangeError);
+    expect(() => inkLine(quran, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('inkRoom — a verse in the flow: room for the signs over its first line and under its last', () => {
+  const quran = inkMetrics.quran;
+
+  it('a verse of 26 points on lines of 56: the signs go past the line, the room holds them', () => {
+    const room = inkRoom(quran, 26, 56);
+    // On iOS a line shorter than the font keeps the font's bottom: 16.5 points under the baseline
+    // where the deepest ink needs 27.2; on the web the box is centred: 12.7 points.
+    expect(room.bottom).toBeGreaterThanOrEqual(Math.ceil(quran.inkBottom * 26 - 12.7));
+    // The highest signs (1.815 em): over the line by 7.7 points on iOS, 3.8 on the web.
+    expect(room.top).toBeGreaterThanOrEqual(8);
+    expect(room.top).toBeLessThan(12);
+  });
+
+  it('a line that holds the ink needs no room', () => {
+    const line = inkLine(quran, 23);
+    expect(inkRoom(quran, 23, line.lineHeight)).toEqual({ top: 0, bottom: 0 });
+    expect(inkRoom(inkMetrics.quranTitle, 20, 60)).toEqual({ top: 0, bottom: 0 });
+  });
+
+  it('as a style, the room is taken back as a margin: nothing around the text moves', () => {
+    const style = inkRoomStyle(quran, 26, 56);
+    expect(style.marginTop).toBe(-style.paddingTop);
+    expect(style.marginBottom).toBe(-style.paddingBottom);
+    expect(style.paddingBottom).toBeGreaterThan(0);
+  });
+
+  it('grows with the text size of the device', () => {
+    const plain = inkRoomStyle(quran, 26, 56, 1);
+    const large = inkRoomStyle(quran, 26, 56, 2);
+    expect(large.paddingBottom).toBeGreaterThan(plain.paddingBottom * 1.8);
+    expect(large.paddingTop).toBeGreaterThan(plain.paddingTop * 1.8);
+    // A scale under 1 keeps the room of the default size (more than enough).
+    expect(inkRoomStyle(quran, 26, 56, 0.8)).toEqual(plain);
   });
 });

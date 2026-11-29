@@ -25,7 +25,7 @@ import type { PageProps } from './pages/page-props';
 import { STORY_PAGES } from './pages';
 import { pageSlide, pinnedPosition } from './paging';
 import { previewStageOf } from './preview-stage';
-import { buildRecitation, pageLines, type Recitation } from './recitation';
+import { buildRecitation, pageLines, recitedLines, type Recitation } from './recitation';
 import { FriendsDemo } from './stage/friends-demo';
 import { GardenStage, StageCaptions } from './stage/garden-stage';
 import { MushafDemo } from './stage/mushaf-demo';
@@ -44,9 +44,11 @@ import {
   type VoicePageLayout,
 } from './stage-layout';
 import { StoryOverlay } from './story-overlay';
+import type { VerseLines } from './story-clock';
 import { storyMarks } from './story-math';
-import { storyPositionAt, storyStops } from './story-track';
+import { storyStops } from './story-track';
 import { useRunStageEngine, useStageEngine, type StageEngine } from './use-stage-engine';
+import { useStoryClock, type StoryClock } from './use-story-clock';
 import type { OnboardingActions, OnboardingModel } from './use-onboarding';
 
 export interface OnboardingScreenProps {
@@ -76,10 +78,13 @@ const FATIHA_LINES = 7;
  * §4): the finger moves from right to left (left to right in Arabic), the page follows it 1:1, the
  * flick's speed picks the page, and a page can be caught while it settles. The words and each
  * page's demonstration slide with the page; the world (the sky, the garden, the voice's thread)
- * stays and changes with the position: the garden grows, dries and revives, Al-Fatiha lights word
- * by word; then the voice page, the recognition story, friends, the goal and the reminders, and
- * "Créer mon jardin". Scrubbing back plays it backwards. No skip and no next button (owner's
- * decision). With "reduce motion", crossfades only.
+ * stays. Under the finger the world only hints (its layers part, the camera turns a little, the
+ * sky changes); what the garden becomes is played on a clock once the page is chosen, at its own
+ * pace whatever the speed of the swipe (owner, 28 November 2026; story-clock.ts): the garden
+ * grows, dries and revives, Al-Fatiha lights word by word; then the voice page, the recognition
+ * story, friends, the goal and the reminders, and "Créer mon jardin". Going back plays it
+ * backwards, and a new swipe takes the scene from where it is. No skip and no next button
+ * (owner's decision). With "reduce motion", crossfades only.
  *
  * This component composes: the pages are data (pages.ts), the arithmetic is story-math.ts, the
  * choreography's values are config.ts, the sizes and colours are src/ui's.
@@ -194,15 +199,18 @@ export function OnboardingScreen({
           page={pageIndex}
           onPageChange={actions.showPage}
           axis="horizontal"
-          pageMotion="slide"
+          // With "reduce motion" the words do not slide: each page's fade out, the next one's in.
+          pageMotion={reducedMotion ? 'still' : 'slide'}
           release="projected"
           settleSpring={STORY_MOTION.pagingSettle}
           testID="onboarding-pager"
           onTouchStart={onTouchStart}
           renderDriver={renderDriver}
-          renderBackground={(position) => (
+          renderBackground={(position, target) => (
             <Stage
               pagerPosition={position}
+              pagerTarget={target}
+              pagerPage={pageIndex}
               stops={stops}
               engine={engine}
               layout={layout}
@@ -253,23 +261,54 @@ export function OnboardingScreen({
 }
 
 /**
- * Everything behind the pages, which stays in place and changes with the position: the place in
- * the story of sixteen pages that the pager's position walks to (`storyPositionAt`).
+ * Everything behind the pages, which stays in place. It keeps the two places of the stage
+ * (story-clock.ts): where the pages are under the finger, and what the scene has become, which
+ * walks on its own clock to the place of the page chosen (`storyStops`).
  */
 function Stage({
   pagerPosition,
+  pagerTarget,
+  pagerPage,
   stops,
   ...props
-}: Omit<StageProps, 'position'> &
-  Omit<StoryStageProps, 'position'> & {
-    pagerPosition: SharedValue<number>;
-    stops: readonly number[];
-  }) {
-  const position = useDerivedValue(() => storyPositionAt(pagerPosition.get(), stops));
-  return <StoryStage {...props} position={position} />;
+}: Omit<StoryStageProps, 'position' | 'linked' | 'pager' | 'veil' | 'clock'> & {
+  pagerPosition: SharedValue<number>;
+  pagerTarget: SharedValue<number>;
+  /** The page of the flow shown: the scene opens there. */
+  pagerPage: number;
+  stops: readonly number[];
+}) {
+  const lines: VerseLines = useMemo(
+    () =>
+      props.fatiha === null
+        ? []
+        : recitedLines(props.fatiha).map((line) => [line.start, line.words.length] as const),
+    [props.fatiha],
+  );
+  const clock = useStoryClock({
+    pagerPosition,
+    pagerTarget,
+    page: pagerPage,
+    stops,
+    marks: props.marks,
+    lines,
+    // The words of Al-Fatiha on its lines (the demonstration's own list also counts its reread).
+    words: lines.reduce((count, line) => count + line[1], 0),
+  });
+  return (
+    <StoryStage
+      {...props}
+      position={clock.scene}
+      linked={clock.linked}
+      pager={pagerPosition}
+      veil={clock.veil}
+      clock={clock}
+    />
+  );
 }
 
 type StoryStageProps = StageProps & {
+  clock: StoryClock;
   fatiha: MushafPage | null;
   recitation: Recitation | null;
   followY: SharedValue<number>;
@@ -281,6 +320,7 @@ type StoryStageProps = StageProps & {
 
 /** The stage at its place in the story. */
 function StoryStage({
+  clock,
   fatiha,
   recitation,
   followY,
@@ -289,18 +329,13 @@ function StoryStage({
   recognition,
   onCardHeight,
   ...stage
-}: StageProps & {
-  fatiha: MushafPage | null;
-  recitation: Recitation | null;
-  followY: SharedValue<number>;
-  model: OnboardingModel;
-  voice: VoicePageLayout;
-  recognition: RecognitionPageLayout;
-  onCardHeight: (height: number) => void;
-}) {
+}: StoryStageProps) {
   const voices = useMemo(() => stage.pages.map((page) => page.voice), [stage.pages]);
   useRunStageEngine(stage.engine, {
     position: stage.position,
+    linked: stage.linked,
+    sceneSpeed: clock.speed,
+    target: clock.target,
     voices,
     marks: stage.marks,
     recitation,
@@ -309,8 +344,13 @@ function StoryStage({
   const { marks, pageIndex } = stage;
   return (
     <>
-      <StageSky {...stage} />
-      <GardenStage {...stage} previewStage={previewStageOf(model.plan.hizbAfter30Days)} />
+      {/* The sky changes with the pages, under the finger: a light of the world, not its story. */}
+      <StageSky {...stage} position={stage.linked} />
+      <GardenStage
+        {...stage}
+        span={clock.span}
+        previewStage={previewStageOf(model.plan.hizbAfter30Days)}
+      />
       <StageCaptions {...stage} previewHizb={model.plan.hizbAfter30Days} />
       {isNear(pageIndex, marks.voice) ? (
         <PageSlide {...stage} page={marks.voice}>
@@ -327,7 +367,9 @@ function StoryStage({
         </PageSlide>
       ) : null}
       <VoiceThread {...stage} followY={followY} />
-      {pageIndex <= marks.voice ? <RecitedVerse {...stage} fatiha={fatiha} /> : null}
+      {pageIndex <= marks.voice ? (
+        <RecitedVerse {...stage} fatiha={fatiha} verse={clock.verse} />
+      ) : null}
       {isNear(pageIndex, marks.recognition) ? (
         <PageSlide {...stage} page={marks.recognition}>
           {(held) => (
@@ -342,6 +384,7 @@ function StoryStage({
       ) : null}
       {isNear(pageIndex, marks.friends) ? (
         <PageSlide {...stage} page={marks.friends}>
+          {/* The heart flies on the scene's clock, once the page is chosen: never with the finger. */}
           {(held) => <FriendsDemo {...stage} position={held} heartPosition={stage.position} />}
         </PageSlide>
       ) : null}
@@ -351,23 +394,24 @@ function StoryStage({
 
 /**
  * A page's own demonstration (the mushaf, the recognition story, the friends) slides with its
- * page, by the whole width, and fades as `1 − 1.1 × distance` (MOTION-SPEC.md §4); inside, it
- * sees its page's position while it slides (`pinnedPosition`), so it does not also move by itself.
+ * page, by the whole width, and fades as `1 − 1.1 × distance` (MOTION-SPEC.md §4), under the
+ * finger (`linked`); inside, it sees its page's position while it slides (`pinnedPosition`), so it
+ * does not also move by itself.
  */
 function PageSlide({
-  position,
+  linked,
   layout,
   reducedMotion,
   page,
   children,
-}: Pick<StageProps, 'position' | 'layout' | 'reducedMotion'> & {
+}: Pick<StageProps, 'linked' | 'layout' | 'reducedMotion'> & {
   page: number;
   children: (held: SharedValue<number>) => ReactNode;
 }) {
   const isRightToLeft = getWritingDirection() === 'rtl';
-  const held = useDerivedValue(() => pinnedPosition(position.get(), page));
+  const held = useDerivedValue(() => pinnedPosition(linked.get(), page));
   const style = useAnimatedStyle(() => {
-    const look = pageSlide(position.get(), page, layout.width, isRightToLeft, reducedMotion);
+    const look = pageSlide(linked.get(), page, layout.width, isRightToLeft, reducedMotion);
     return { opacity: look.opacity, transform: [{ translateX: look.translateX }] };
   });
   return (

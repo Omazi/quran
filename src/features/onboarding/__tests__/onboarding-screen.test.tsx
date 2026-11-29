@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
 import type { NotificationPermissions } from '@/data/notifications';
@@ -94,7 +94,8 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.getByRole('header', { name: 'Lis, et l’eau coule.' })).toBeOnTheScreen();
     // Ten pages (v3): the second one rests on hizb 20, hizb 8 is crossed on the way.
     expect(screen.getByRole('image', { name: 'Jardin au hizb 20' })).toBeOnTheScreen();
-    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    // The tick comes once the page has been the one chosen for 150 ms (config.ts).
+    await waitFor(() => expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1));
   });
 
   // Audit of 27 November 2026, I3: the StatusBar component had no effect on iOS.
@@ -223,9 +224,16 @@ describe('the first launch, "voix" direction', () => {
   it('turns the garden a few degrees per page without reduce motion', async () => {
     await open({ page: 0 });
     // At the first frame (the frame clock does not run here) the garden is at the start of its
-    // arrival: 14 points low, at 97 % (motion spec §2), and already turned -5°.
+    // arrival: 14 points low, at 97 % (motion spec §2), and already turned -5°; in place sideways
+    // (its drift as the pages pass is nothing on a page at rest).
     expect(screen.getByTestId('onboarding-garden', { includeHiddenElements: true })).toHaveStyle({
-      transform: [{ translateY: 14 }, { scale: 0.97 }, { perspective: 1400 }, { rotateY: '-5deg' }],
+      transform: [
+        { translateX: 0 },
+        { translateY: 14 },
+        { scale: 0.97 },
+        { perspective: 1400 },
+        { rotateY: '-5deg' },
+      ],
     });
   });
 

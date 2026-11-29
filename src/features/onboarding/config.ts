@@ -9,10 +9,67 @@
  */
 export const STORY_MOTION = {
   /**
-   * The paging settle, after a swipe and after a step asked by VoiceOver: the motion spec's `pager`
-   * spring (§1), critically damped with a response of 0.45 s, seeded with the finger's speed.
+   * The paging settle, after a swipe and after a step asked by VoiceOver, seeded with the finger's
+   * speed: a response of 0.4 s and a damping ratio of 0.9 (stiffness (2π / 0.4)², damping
+   * 2 × 0.9 × 2π / 0.4). The page is 95 % there 145 ms after a flick and still within 0.4 s, and
+   * it passes its place by 2 points at most before resting: it lands, it does not creep (owner,
+   * 28 November 2026; apple-design skill › Behavior over animation: bounce only when the gesture
+   * carried momentum, response 0.3 to 0.4; the motion spec's §1 spring was critically damped with
+   * a response of 0.45 s, which took 220 ms to the same 95 %). `story-clock.test.ts` checks it.
    */
-  pagingSettle: { mass: 1, stiffness: 195, damping: 27.9 },
+  pagingSettle: { mass: 1, stiffness: 246.7, damping: 28.27 },
+  /**
+   * The scene's own pace (story-clock.ts): it walks to the page chosen in 0.8 s plus 0.15 s per
+   * page of the story, 1.6 s at most, 1.3 s at least when the water comes back; it gathers and
+   * sheds its speed over 0.22 s. Never the finger's pace (owner, 28 November 2026).
+   */
+  momentBaseS: 0.8,
+  momentPerPageS: 0.15,
+  momentMaxS: 1.6,
+  momentRevivalS: 1.3,
+  momentRampS: 0.22,
+  /**
+   * Several pages flicked in a row: when the page chosen is further than its own moment (the scene
+   * is more than a page and a half of the story short of the state that page starts from: the
+   * page before was left within a third of a second or so), the scene does not run through the
+   * pages flicked past. It fades out (160 ms), is set on the state the page starts from, fades in
+   * (220 ms) and plays that page's moment only (owner, 28 November 2026; apple-design skill ›
+   * Reduced motion & accessibility: "fade big surfaces out during a large reposition and back in
+   * once settled"). A page turned while the one before still plays is not far: the scene walks on.
+   */
+  sceneFarBy: 1.5,
+  sceneFadeOutS: 0.16,
+  sceneFadeInS: 0.22,
+  /**
+   * The recited line on its clock: the line shown leaves in 160 ms, the next comes in 240 ms, its
+   * words light at 4 a second once it is 60 % there.
+   */
+  verseLineOutS: 0.16,
+  verseLineInS: 0.24,
+  verseReadFrom: 0.6,
+  verseWordsPerS: 4,
+  /**
+   * Depth as the pages pass (`parallaxShift`): the share of the finger's travel each layer of the
+   * world takes. The words slide with the page (1), the title and the sentence trailing it by 6 %
+   * and 14 % of the width a page away.
+   */
+  skyDepth: 0.05,
+  gardenDepth: 0.1,
+  lineDepth: 0.16,
+  titleTrail: 0.06,
+  textTrail: 0.14,
+  /** With "reduce motion" a page's words fade out by the middle of the way, the next ones in. */
+  reducedFadeRate: 2,
+  /**
+   * A page's sound and tick are played once it has been the page chosen for 150 ms: flicked
+   * through, a page is silent (apple-design skill › Multimodal feedback: utility).
+   */
+  settledFeedbackMs: 150,
+  /**
+   * What a stage adds rises a little past its place and comes back (`softSpring`): the "back"
+   * constant 1.04 passes the end by 4 % of the way, a point of the 26 it rises.
+   */
+  riseBack: 1.04,
   /**
    * The horizontal pages (owner, 27 November 2026; maquette-wow MOTION-SPEC.md §4): a page's
    * content fades as `1 − 1.1 × distance` while it slides; the swipe hint's arrow swings over
@@ -97,9 +154,14 @@ export const STORY_MOTION = {
    * on two lines crossfading (motion spec §6).
    */
   lineStops: [0, 5.8, 11.5, 15, 22.2, 29] as const,
-  lineFadeIn: 0.7,
-  lineDrift: 12,
-  wordFloor: 0.26,
+  /** A line comes up 8 points as it arrives (and none with "reduce motion"). */
+  lineDrift: 8,
+  /**
+   * A word not read yet: half as bright as a word read (owner's iPhone, 28 November 2026: at 26 %
+   * the line of the first page could not be read on the night sky; at 50 % it stands at 5:1 there
+   * and a word read is still twice as bright).
+   */
+  wordFloor: 0.5,
   /** The line leaves upwards after the revival, 40 points per page. */
   lineLeaveTravel: 40,
   /** The pill moves to the next word over the last 45 % of the current one. */

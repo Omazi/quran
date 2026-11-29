@@ -13,16 +13,19 @@ import { AppText, Icon, getWritingDirection, voiceStoryLayout as L } from '@/ui'
 
 import { STORY_MOTION } from '../config';
 import type { OnboardingPage } from '../pages';
-import { pageSlide, swipeHintNudge } from '../paging';
+import { pageFade, swipeHintNudge } from '../paging';
 import { indicatorTop } from '../stage-layout';
+import { copyTrail } from '../story-clock';
 import { introArrival, smooth } from '../story-math';
 import type { PageProps } from './page-props';
 
 /**
  * The words of a story or feature page (`.copy`): the title and its sentence, low on the screen,
  * light on the dusk of the two voice pages. The page slides sideways with the finger (the pager
- * moves it) and fades as `1 − 1.1 × distance` (MOTION-SPEC.md §4); on the first page the title
- * and the sentence arrive at 320 and 420 ms, rising 16 and 20 points (motion spec §2). First
+ * moves it) and fades as `1 − 1.1 × distance` (MOTION-SPEC.md §4), the title and the sentence
+ * trailing it a little; with "reduce motion" nothing slides and the words fade out, then in. On
+ * the first page the title and the sentence arrive at 320 and 420 ms, rising 16 and 20 points
+ * (motion spec §2). First
  * comes the scene, described in words for screen readers: the pictures are decoration.
  *
  * `copyTop` places the words where the page's own layout wants them (the voice and recognition
@@ -41,23 +44,41 @@ export function PageCopy({
 }: PageProps & { copyTop?: number; onCopyHeight?: (index: number, height: number) => void }) {
   const { t } = useTranslation('onboarding');
   const isDusk = page.sky.dusk > 0.5;
+  const isRightToLeft = getWritingDirection() === 'rtl';
+  // The title and the sentence trail their page a little, the sentence more: they come one after
+  // the other and settle together, held by the finger (story-clock.ts, `copyTrail`).
   const title = useAnimatedStyle(() => {
-    const look = pageSlide(position.get(), index, 0, false, true);
     const arrival =
       index === 0 ? introArrival(introMs.get(), STORY_MOTION.introCopyDelayMs, reducedMotion) : 1;
-    return {
-      opacity: look.opacity * arrival,
-      transform: [{ translateY: (1 - arrival) * L.introTitleRise }],
-    };
+    const opacity = pageFade(position.get(), index, reducedMotion) * arrival;
+    const translateY = (1 - arrival) * L.introTitleRise;
+    // Still with "reduce motion": the words only fade.
+    if (reducedMotion) return { opacity, transform: [{ translateY }] };
+    const translateX = copyTrail(
+      position.get(),
+      index,
+      STORY_MOTION.titleTrail,
+      layout.width,
+      isRightToLeft,
+      false,
+    );
+    return { opacity, transform: [{ translateX }, { translateY }] };
   });
   const text = useAnimatedStyle(() => {
-    const look = pageSlide(position.get(), index, 0, false, true);
     const arrival =
       index === 0 ? introArrival(introMs.get(), STORY_MOTION.introTextDelayMs, reducedMotion) : 1;
-    return {
-      opacity: look.opacity * arrival,
-      transform: [{ translateY: (1 - arrival) * L.introTextRise }],
-    };
+    const opacity = pageFade(position.get(), index, reducedMotion) * arrival;
+    const translateY = (1 - arrival) * L.introTextRise;
+    if (reducedMotion) return { opacity, transform: [{ translateY }] };
+    const translateX = copyTrail(
+      position.get(),
+      index,
+      STORY_MOTION.textTrail,
+      layout.width,
+      isRightToLeft,
+      false,
+    );
+    return { opacity, transform: [{ translateX }, { translateY }] };
   });
   const onLayout = (event: LayoutChangeEvent) =>
     onCopyHeight?.(index, event.nativeEvent.layout.height);

@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { quranDisplayText } from '../quran-display';
-import { quranTextStyles, type QuranTextStyleName } from '../tokens';
+import { fontFamily as fonts, quranTextStyles, type QuranTextStyleName } from '../tokens';
 import { useColors } from '../use-colors';
+import { useQuranInkRoom } from '../use-ink-room';
 
 /** One run of a Quran text: words, or a verse mark, which the mushaf draws in its ornament. */
 export interface QuranTextRun {
@@ -43,6 +44,9 @@ export function QuranText({
 }: QuranTextProps) {
   const colors = useColors();
   const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles[variant];
+  // Room for the signs over the first line and under the last (the simple script's font keeps its
+  // ink in its box: no room).
+  const room = useQuranInkRoom(fontSize, lineHeight);
   return (
     <View style={styles.rightToLeft}>
       <Text
@@ -54,6 +58,7 @@ export function QuranText({
         style={[
           styles.text,
           { fontFamily, fontSize, lineHeight, color: colors.ink },
+          fontFamily === fonts.quran ? room : null,
           align === 'center' ? styles.centre : styles.start,
         ]}
       >

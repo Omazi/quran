@@ -128,17 +128,19 @@ describe('from the finger’s position to what the stage shows', () => {
     expect(captionOpacity([14, 15], 16, 14.5)).toBe(1);
   });
 
-  it('lights Al-Fatiha word by word over the five growing pages, each page resting mid-line', () => {
+  it('rests each growing page on its words of Al-Fatiha, mid-line; one line shows at a time', () => {
     [0, 5.8, 11.5, 15, 22.2, 29].forEach((words, page) => {
       expect(litWords(page, 29)).toBeCloseTo(words);
     });
     expect(litWords(2.5, 29)).toBeCloseTo(13.25);
     expect(litWords(7, 29)).toBe(29);
-    // The first line is there from the start; a later line comes as the voice reaches it.
-    expect(verseLineLook(0, 0, 4, true, false, false).opacity).toBe(1);
-    expect(verseLineLook(2, 4, 4, false, false, false).opacity).toBe(0);
-    expect(verseLineLook(5, 4, 4, false, false, false).opacity).toBe(1);
-    expect(verseLineLook(9, 4, 4, false, false, false).opacity).toBe(0);
+    // Only the line of the verse's clock shows, as visible as the clock says, coming up 8 points
+    // (none with "reduce motion"); the clock itself is story-clock.ts (`stepVerse`).
+    expect(verseLineLook(0, 0, 1, false)).toEqual({ opacity: 1, translateY: 0 });
+    expect(verseLineLook(1, 0, 1, false).opacity).toBe(0);
+    expect(verseLineLook(3, 3, 0, false)).toEqual({ opacity: 0, translateY: 8 });
+    expect(verseLineLook(3, 3, 0.5, false)).toEqual({ opacity: 0.5, translateY: 4 });
+    expect(verseLineLook(3, 3, 0.5, true)).toEqual({ opacity: 0.5, translateY: 0 });
     const boxes = [
       [200, 40],
       [140, 50],

@@ -14,6 +14,7 @@ import { verseMarkText } from '@/features/listening/passage-words';
 import { starPath } from '@/features/listening/rosette/rosette-geometry';
 import {
   bandCentredLine,
+  inkLine,
   fontFamily,
   inkMetrics,
   quranDisplayText,
@@ -132,13 +133,18 @@ export function MushafDemo({
   if (recitation === null) return null;
   const surah = quranStructure.surah(RECITED_SURAH);
   // The letters sit in the middle of each line, where the pills behind the words are centred:
-  // Amiri Quran's letters sit low in its tall box (D53, ink-centre.ts). The text's line holds that
-  // box (iOS centres only such a line); the row around it keeps the page's line.
-  const line = bandCentredLine(inkMetrics.quran, voice.pageTextSize, voice.pageLineHeight);
+  // Amiri Quran's letters sit low in its tall box (D53, ink-centre.ts). The text's line holds every
+  // glyph of the font and is the text's own height (`inkLine`): measured inside the page's shorter
+  // row, a word was given the row's height on the iPhone and lost what hangs under its letters
+  // (the same fault as the recited line, owner's iPhone, 28 November 2026). The row around it
+  // keeps the page's line. The words are part of a picture laid out to the point: they keep their
+  // size at every text size (`allowFontScaling={false}`).
+  const line = inkLine(inkMetrics.quran, voice.pageTextSize);
   const textStyle = {
     fontFamily: fontFamily.quran,
     fontSize: voice.pageTextSize,
     lineHeight: line.lineHeight,
+    height: line.height,
     transform: [{ translateY: line.translateY }],
   };
   const markSize = voice.pageTextSize * (L.verseMarkSize / L.verseTextSize);
@@ -278,7 +284,10 @@ export function MushafDemo({
                       }}
                     />
                     {end === undefined ? null : (
-                      <Text style={[textStyle, markStyle, { color: colors.nightPageGold }]}>
+                      <Text
+                        allowFontScaling={false}
+                        style={[textStyle, markStyle, { color: colors.nightPageGold }]}
+                      >
                         {verseMarkText(end.verse)}
                       </Text>
                     )}
@@ -427,17 +436,22 @@ function MushafWord({
       testID={`onboarding-word-${index}`}
     >
       <Animated.Text
+        allowFontScaling={false}
         style={[textStyle, { color: colors.nightPageInk }, base]}
         accessibilityLanguage="ar"
       >
         {quranDisplayText(text)}
       </Animated.Text>
       {isReread ? (
-        <Animated.Text style={[textStyle, styles.overlay, { color: colors.nightPageReread }, red]}>
+        <Animated.Text
+          allowFontScaling={false}
+          style={[textStyle, styles.overlay, { color: colors.nightPageReread }, red]}
+        >
           {quranDisplayText(text)}
         </Animated.Text>
       ) : (
         <Animated.Text
+          allowFontScaling={false}
           style={[textStyle, styles.overlay, { color: colors.nightPageCurrent }, gold]}
         >
           {quranDisplayText(text)}
@@ -622,12 +636,18 @@ function RereadSubtitle({
   return (
     <Animated.View style={[styles.subtitle, styles.rereadRow, style]}>
       <Text style={[textStyles.subhead, { color: colors.onFollowBarSecondary }]}>{label} </Text>
-      <Text style={[styles.rereadWord, { color: colors.onFollowBar }]} accessibilityLanguage="ar">
+      <Text
+        allowFontScaling={false}
+        style={[styles.rereadWord, { color: colors.onFollowBar }]}
+        accessibilityLanguage="ar"
+      >
         {quranDisplayText(word)}
       </Text>
     </Animated.View>
   );
 }
+
+const REREAD_LINE = inkLine(inkMetrics.quran, D.followWordSize);
 
 const styles = StyleSheet.create({
   card: {
@@ -711,9 +731,16 @@ const styles = StyleSheet.create({
   followSub: { height: D.followLineHeight },
   subtitle: { position: 'absolute', start: 0, top: 0, lineHeight: D.followLineHeight },
   rereadRow: { flexDirection: 'row', alignItems: 'center' },
+  // The word to read again, beside its label in a row of 20 points: its line holds the font (a
+  // line of 20 points for a font box of 39 cut the top of the letters on the iPhone, which keeps
+  // the bottom of such a line), and its letters sit in the middle of the row.
   rereadWord: {
     fontFamily: fontFamily.quran,
     fontSize: D.followWordSize,
-    lineHeight: D.followLineHeight,
+    lineHeight: REREAD_LINE.lineHeight,
+    height: REREAD_LINE.height,
+    // Taller than its row: it takes the row's height in the layout, and overflows it evenly.
+    marginVertical: (D.followLineHeight - REREAD_LINE.height) / 2,
+    transform: [{ translateY: REREAD_LINE.translateY }],
   },
 });

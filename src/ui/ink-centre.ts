@@ -112,3 +112,106 @@ export function bandCentredLine(
     translateY: (bandMiddle - boxMiddle) * fontSize,
   };
 }
+
+export interface InkLine extends CentredLine {
+  /**
+   * The height to give the text itself, equal to its line. A text with its own height is never
+   * made shorter by the row that holds it.
+   */
+  readonly height: number;
+}
+
+/** A point of air on each side of the ink: antialiasing, and the rounding of a line to points. */
+const INK_AIR = 1;
+
+/**
+ * The line of a single-line text of `fontSize` points that holds every glyph its font draws, its
+ * letters in the middle: for a word or a line of the Quran set in a row or on a pill.
+ *
+ * Why a text needs it (owner's iPhone, 28 November 2026: the recited line of the first launch was
+ * cut under its letters). The Quran font's line is taller than the rows it is set in: 57 points
+ * at 23, in a row of 46. On the web the text simply overflows its row. On iOS and Android, a text
+ * measured inside a row of a fixed height is given that height at most (React Native's
+ * `TextLayoutManager` clamps the measure to its constraints), and a text view draws nothing
+ * outside its own frame: the bottom of the line, with the tails of the letters, was not drawn.
+ * And a line that only holds the font's box (`bandCentredLine`) still loses the deepest tails,
+ * which go 0.41 em under that box.
+ *
+ * So the text takes this line AND this height (a text with its own height keeps it), and overflows
+ * its row evenly; `translateY` then puts the letters in the middle of the row. The line is the
+ * font's box plus, on both sides, what the ink goes past it: the box stays in the middle of the
+ * line, on iOS, Android and the web alike. Such a text must not grow with Dynamic Type by itself
+ * (`allowFontScaling={false}`, or a `fontSize` already multiplied by the scale): its height would
+ * not follow.
+ */
+export function inkLine(metrics: InkMetrics, fontSize: number): InkLine {
+  if (!Number.isFinite(fontSize) || fontSize <= 0) {
+    throw new RangeError(`A font size is a positive number, got ${fontSize}`);
+  }
+  const fontBox = metrics.ascent + metrics.descent;
+  const past = Math.max(0, metrics.inkTop - metrics.ascent, metrics.inkBottom - metrics.descent);
+  const lineHeight = Math.ceil((fontBox + 2 * past) * fontSize) + 2 * INK_AIR;
+  return {
+    lineHeight,
+    height: lineHeight,
+    translateY: bandCentredLine(metrics, fontSize, lineHeight).translateY,
+  };
+}
+
+/**
+ * How far the ink of a text of several lines goes past its first and its last line, in points:
+ * the room to give it as padding (taken back as a negative margin, so that nothing moves), since a
+ * text view draws nothing outside its frame. `lineHeight` is the line the text is given; when it
+ * is shorter than the font's box, iOS keeps the bottom of the box and cuts its top, the web and
+ * Android keep its middle: the room covers both.
+ */
+export function inkRoom(
+  metrics: InkMetrics,
+  fontSize: number,
+  lineHeight: number,
+): { readonly top: number; readonly bottom: number } {
+  if (!Number.isFinite(fontSize) || fontSize <= 0) {
+    throw new RangeError(`A font size is a positive number, got ${fontSize}`);
+  }
+  const fontBox = (metrics.ascent + metrics.descent) * fontSize;
+  // The baseline under the top of the line: the font's box in the middle of the line (everywhere
+  // when the line holds it, on the web and Android otherwise), or its bottom on the line's (iOS).
+  const centred = (lineHeight - fontBox) / 2 + metrics.ascent * fontSize;
+  const bottomKept = lineHeight - metrics.descent * fontSize;
+  const highest = Math.min(centred, lineHeight >= fontBox ? centred : bottomKept);
+  const lowest = Math.max(centred, lineHeight >= fontBox ? centred : bottomKept);
+  return {
+    top: Math.max(0, Math.ceil(metrics.inkTop * fontSize - highest) + INK_AIR),
+    bottom: Math.max(0, Math.ceil(metrics.inkBottom * fontSize - (lineHeight - lowest)) + INK_AIR),
+  };
+}
+
+/**
+ * `inkRoom` as the style of a text of one or several lines that keeps its place: padding for the
+ * ink that goes past its first and last line, and the same taken back as a negative margin, so
+ * the text's frame grows and nothing around it moves. For Quran text set in the flow (a verse, a
+ * word of an exercise), whose line is the layout's and not the font's. `fontScale` is the
+ * device's text size factor when the text follows Dynamic Type (`useWindowDimensions().fontScale`,
+ * the largest any text style takes): the room grows with the letters.
+ */
+export function inkRoomStyle(
+  metrics: InkMetrics,
+  fontSize: number,
+  lineHeight: number,
+  fontScale = 1,
+): {
+  readonly paddingTop: number;
+  readonly paddingBottom: number;
+  readonly marginTop: number;
+  readonly marginBottom: number;
+} {
+  const scale = Math.max(1, fontScale);
+  const room = inkRoom(metrics, fontSize * scale, lineHeight * scale);
+  // `+ 0`: never −0 for a text that needs no room.
+  return {
+    paddingTop: room.top,
+    paddingBottom: room.bottom,
+    marginTop: -room.top + 0,
+    marginBottom: -room.bottom + 0,
+  };
+}

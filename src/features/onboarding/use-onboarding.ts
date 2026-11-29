@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { NotificationPermissions } from '@/data/notifications';
 import {
@@ -15,6 +15,7 @@ import { playFeedback, playHaptic } from '@/features/feedback';
 import { useToday } from '@/features/home/use-today';
 import { useAppStore } from '@/store';
 
+import { STORY_MOTION } from './config';
 import { ONBOARDING_PAGES, type OnboardingPage } from './pages';
 
 /** The prototype's choices before the person touches anything: three months, the evening. */
@@ -136,6 +137,24 @@ export function useOnboarding({
     playHaptic('selection');
   };
 
+  // A page's sound is played once the page has been the one chosen for 150 ms: flicked through on
+  // the way to another, a page is silent, and only the page the person stops on is heard (owner,
+  // 28 November 2026; apple-design skill › Multimodal feedback: utility).
+  const pageSound = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (pageSound.current !== null) clearTimeout(pageSound.current);
+    },
+    [],
+  );
+  const playWhenSettled = (sound: 'page' | 'splash') => {
+    if (pageSound.current !== null) clearTimeout(pageSound.current);
+    pageSound.current = setTimeout(() => {
+      pageSound.current = null;
+      playFeedback(sound);
+    }, STORY_MOTION.settledFeedbackMs);
+  };
+
   return {
     model: {
       pages,
@@ -157,7 +176,7 @@ export function useOnboarding({
         // revient »). Any other page: the lightest sound of the palette and a light tick as it
         // settles (playing-haptics.md › Selection). Audit of 27 November 2026, M2.
         const isRevival = pages[pageIndex]?.id === 'dead' && pages[next]?.id === 'revival';
-        playFeedback(isRevival ? 'splash' : 'page');
+        playWhenSettled(isRevival ? 'splash' : 'page');
       },
       chooseGoal: (next) => {
         if (next === goal) return;
