@@ -35,7 +35,14 @@ export {
   type TabBarColorScheme,
 } from './status-bar-style';
 export { listeningOpacity, listeningShape, useUpcomingInk } from './listening-tokens';
-export { getWritingDirection, type WritingDirection } from './direction';
+export {
+  fractionText,
+  getWritingDirection,
+  isolateLtr,
+  ltrFigure,
+  ltrFiguresRow,
+  type WritingDirection,
+} from './direction';
 export { appFonts, simpleScriptFont } from './fonts';
 export {
   bandCentredLine,
