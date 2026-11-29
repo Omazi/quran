@@ -1,7 +1,13 @@
 import { mixHex, skyForAppearance, skyStateAt } from '@/features/garden';
 import { colorValuesFor, gardenUnderGlass, glassVeilMinimum } from '@/ui';
 
-import { contrastRatio, skyBehind, veilOpacityFor, type Ink } from '../sky-contrast';
+import {
+  contrastRatio,
+  skyBehind,
+  sunHaloBehindTitle,
+  veilOpacityFor,
+  type Ink,
+} from '../sky-contrast';
 import { chromeOf } from '../use-sky-chrome';
 
 const EVERY_MINUTE = Array.from({ length: 24 * 4 }, (_, k) => k / 4);
@@ -90,5 +96,28 @@ describe('the least opacity of the tint', () => {
 
   it('refuses an opacity outside 0 to 1', () => {
     expect(() => veilOpacityFor(['#000000'], '#ffffff', [ink], 2)).toThrow(RangeError);
+  });
+});
+
+describe('the sun’s halo never washes out the date and the title (owner’s brief, 29 November 2026)', () => {
+  for (const device of ['light', 'dark'] as const) {
+    it(`reads the date and the title over the halo, every quarter of an hour (device ${device})`, () => {
+      for (const hour of EVERY_MINUTE) {
+        const hourSky = skyStateAt(hour);
+        const sky = skyForAppearance(hourSky, device);
+        const halo = sunHaloBehindTitle(sky);
+        if (halo === null) continue;
+        const chrome = chromeOf(hourSky, device);
+        const colors = colorValuesFor(chrome.appearance);
+        const surface = composite(halo, colors.glassVeil, chrome.headerVeil);
+        expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+
+  it('finds the halo over the title on some hour of the day, and none at night', () => {
+    const hours = EVERY_MINUTE.filter((hour) => sunHaloBehindTitle(skyStateAt(hour)) !== null);
+    expect(hours.length).toBeGreaterThan(0);
+    expect(sunHaloBehindTitle(skyStateAt(0))).toBeNull();
   });
 });

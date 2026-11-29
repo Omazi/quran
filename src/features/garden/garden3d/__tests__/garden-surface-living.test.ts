@@ -439,6 +439,17 @@ describe('the home callout is told where the growing plant and the fountain are 
     expect(onAnchors.mock.lastCall?.[0].growth.x).not.toBeCloseTo(before.growth.x, 1);
   });
 
+  it('tells again at the next frame when the picture told the callout meanwhile', () => {
+    const { view, frames } = homeSurface();
+    const onAnchors = jest.fn();
+    view.setAnchorListener(onAnchors);
+    frames.advance(50);
+    const told = onAnchors.mock.calls.length;
+    view.retellAnchors();
+    frames.advance(50);
+    expect(onAnchors.mock.calls.length).toBe(told + 1);
+  });
+
   it('tells no plant when nothing grows, and the fountain still', () => {
     const { view, frames } = homeSurface();
     const onAnchors = jest.fn();

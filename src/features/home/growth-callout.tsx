@@ -103,8 +103,8 @@ export function useCalloutPlacement(
   const [isPlaced, setPlaced] = useState(false);
   const wasPlaced = useRef(false);
 
-  // Undefined until the garden tells (its first 3D frame): the callout waits rather than appear in
-  // one place and jump to the plant. Null: the garden stays a picture, the callout rests.
+  // Undefined until the garden tells: as soon as it has a size (the still picture's fountain), then
+  // from its first 3D frame on (the plant). Null: no anchor known at all, the callout rests.
   const anchors = useRef<GardenAnchors | null | undefined>(undefined);
   const inputs = useRef({ anchorKind, bounds, size });
   const apply = useCallback(() => {
@@ -277,6 +277,11 @@ export function GrowthCallout({
       {content.detail === null ? null : (
         <AppText variant="caption" color="muted" numberOfLines={2}>
           {content.detail}
+        </AppText>
+      )}
+      {content.note === null ? null : (
+        <AppText variant="caption" color="muted" numberOfLines={2} testID="home-callout-note">
+          {content.note}
         </AppText>
       )}
     </View>

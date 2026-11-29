@@ -12,8 +12,8 @@
  * - **Hidden** when the plant is under the header, behind the water button, off the screen or
  *   behind the camera: a label pinned to nothing would lie (maps.md › Keep the location on your map
  *   visible when displaying a place card).
- * - **Resting** above the actions, without a leader, while no camera says where the plant is (the
- *   still picture, before the 3D garden or when it failed): the words are never lost.
+ * - **Resting** above the actions, without a leader, when no anchor at all is known (the garden
+ *   module pins the still picture's fountain otherwise): the words are never lost.
  *
  * No writing direction: the leader points at a place on the garden, which is not mirrored
  * (right-to-left.md › Controls: preserve the direction of what points to an onscreen area).

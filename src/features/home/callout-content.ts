@@ -27,6 +27,11 @@ export interface CalloutContent {
   readonly title: string;
   /** The second line, or null when the title says it all. */
   readonly detail: string | null;
+  /**
+   * A third line that ties reading to the garden, on the first hizb only, when the garden is new
+   * (« Chaque page lue fait grandir ton jardin »); null otherwise.
+   */
+  readonly note: string | null;
   /** The whole text, for VoiceOver, even when the lines are cut at large text sizes. */
   readonly accessibilityLabel: string;
   /** What the callout is pinned to: the growing plant, or the fountain at the centre. */
@@ -57,6 +62,7 @@ export function calloutContentOf(
     return {
       title: count,
       detail: null,
+      note: null,
       accessibilityLabel: count,
       anchor: 'centre',
       opensGrowth: false,
@@ -73,14 +79,18 @@ export function calloutContentOf(
   const detail =
     pages === null
       ? home('growing.lineAlone', { hizb: hizb.inProgress, total: hizb.total })
-      : home('growing.ofHizb', {
-          pages: home('growing.pages', { count: pages.read, total: pages.total }),
+      : // Named as the brief asks: « Hizb 1 : 2 pages sur 11 », apart from « Aujourd’hui ».
+        home('growing.hizbPages', {
           hizb: hizb.inProgress,
+          pages: home('growing.pages', { count: pages.read, total: pages.total }),
         });
+  // The reading's effect, said once while the garden is new: what a page does here.
+  const note = hizb.completed === 0 && !isThirsty ? home('growing.effect') : null;
   return {
     title,
     detail,
-    accessibilityLabel: `${title}, ${detail}`,
+    note,
+    accessibilityLabel: note === null ? `${title}, ${detail}` : `${title}, ${detail}. ${note}`,
     anchor: 'growth',
     opensGrowth: true,
     testID: isThirsty ? `home-notice-${garden.phase}` : 'home-growing',

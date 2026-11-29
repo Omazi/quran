@@ -5,7 +5,8 @@
  * least opacity of the tint that lets every word reach its contrast out.
  */
 
-import { mixHex, relativeLuminance, type SkyState } from '@/features/garden';
+import { mixHex, relativeLuminance, skyBodiesOf, type SkyState } from '@/features/garden';
+import { skyLights, skyLightShapes } from '@/ui/sky-tokens';
 
 /** A colour of words and the contrast it needs (4.5 for text, 3 for large text). */
 export interface Ink {
@@ -59,4 +60,56 @@ export function skyBehind(sky: SkyState): {
     // The panel, from about 60 % of the height to the tab bar.
     panel: [mixHex(sky.mid, sky.low, 0.4), sky.low, bottom],
   };
+}
+
+/**
+ * Where the date and the title sit on the mockup's phone (393 × 852 points, maquette-wow): what
+ * the sun's halo must not wash out (owner's brief of 29 November 2026: the light behind the date
+ * and « Ton jardin » made them hard to read).
+ */
+export const TITLE_REGION = {
+  view: { width: 393, height: 852 },
+  left: 20,
+  right: 240,
+  top: 70,
+  bottom: 150,
+} as const;
+
+/** The halo's opacity `distance` points from the sun's centre (the gradient of `SkyLights`). */
+function haloAlphaAt(distance: number, radius: number): { alpha: number; isCore: boolean } {
+  const stops = skyLightShapes.sun;
+  const at = distance / radius;
+  const first = stops[0];
+  if (first === undefined) return { alpha: 0, isCore: false };
+  if (at <= first.at) return { alpha: first.alpha, isCore: first.color === 'core' };
+  for (let k = 1; k < stops.length; k += 1) {
+    const before = stops[k - 1]!;
+    const after = stops[k]!;
+    if (at <= after.at) {
+      const share = (at - before.at) / (after.at - before.at);
+      return {
+        alpha: before.alpha + (after.alpha - before.alpha) * share,
+        isCore: before.color === 'core' && after.color === 'core',
+      };
+    }
+  }
+  return { alpha: 0, isCore: false };
+}
+
+/**
+ * The sky behind the title where the sun's halo lies over it, or null when the halo does not reach
+ * it: the colour of the halo at the title's nearest point, over the top of the sky.
+ */
+export function sunHaloBehindTitle(sky: SkyState): string | null {
+  const { view, left, right, top, bottom } = TITLE_REGION;
+  const { sun } = skyBodiesOf(sky, view);
+  if (sun === null) return null;
+  const nearestX = Math.min(Math.max(sun.center.x, left), right);
+  const nearestY = Math.min(Math.max(sun.center.y, top), bottom);
+  const distance = Math.hypot(sun.center.x - nearestX, sun.center.y - nearestY);
+  // The gradient's radius: half the square's side, to its corners (`SunLight`).
+  const { alpha, isCore } = haloAlphaAt(distance, (sun.size / 2) * Math.SQRT2);
+  const strength = alpha * sun.opacity;
+  if (strength <= 0) return null;
+  return mixHex(sky.top, isCore ? skyLights.sunCore : sun.tint, strength);
 }

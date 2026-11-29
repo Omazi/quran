@@ -48,8 +48,9 @@ export {
 } from './garden3d/garden-surface';
 export { type ProjectedPoint } from './garden3d/project-point';
 export { GARDEN_HOLD, type GardenHold } from './garden3d/use-garden-gestures';
-export { type StageRoom } from './garden3d/stage-frame';
+export { earlyFrameZoom, type StageRoom } from './garden3d/stage-frame';
 export { SkyLights, type SkyLightsProps } from './sky/sky-lights';
+export { skyBodiesOf, type SunBody } from './sky/sky-bodies';
 export {
   chromeAppearanceOf,
   hourOfDay,

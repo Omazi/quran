@@ -71,7 +71,7 @@ export function HomeHeader({
   );
   // "12 j": the number, and its unit smaller and quieter (v3, `.streak small`).
   const streakValue = (
-    <View style={styles.streakValue}>
+    <View style={styles.streakValue} testID="home-streak-text">
       <AppText variant="title3">{String(streakDays)}</AppText>
       <AppText variant="subheadEmphasized" color="muted">
         {t('streakUnit')}
@@ -108,18 +108,30 @@ export function HomeHeader({
             testID="home-streak"
           />
         ) : (
-          <GlassSurface
-            appearance={glass.appearance}
-            shape="capsule"
-            veil={glass.veil}
+          // What the number counts, « d’arrosage », under the pill rather than in it, so that the
+          // pill keeps its width and the title its line on a narrow phone (owner's brief on the
+          // home's clarity, 29 November 2026: a number with no name asked to be guessed;
+          // ux-writing › clarity). It is written in the date's colour, read on the sky as the date
+          // is (`headerVeil`). VoiceOver reads the whole: « 12 jours d’arrosage de suite ».
+          <View
+            style={styles.streakColumn}
             accessible
             accessibilityLabel={streakLabel}
-            style={styles.streakChip}
             testID="home-streak"
           >
-            <Icon symbol={HOME_SYMBOLS.streak} textStyle="headline" color={streakColor} />
-            {streakValue}
-          </GlassSurface>
+            <GlassSurface
+              appearance={glass.appearance}
+              shape="capsule"
+              veil={glass.veil}
+              style={styles.streakChip}
+            >
+              <Icon symbol={HOME_SYMBOLS.streak} textStyle="headline" color={streakColor} />
+              {streakValue}
+            </GlassSurface>
+            <AppText variant="caption" color="heading" testID="home-streak-caption">
+              {t('streakCaption')}
+            </AppText>
+          </View>
         )}
         <Pressable
           accessibilityRole="button"
@@ -162,11 +174,13 @@ const styles = StyleSheet.create({
     minHeight: pieceSizes.actionHeight,
     paddingHorizontal: spacing.md,
   },
+  streakColumn: { alignItems: 'center', rowGap: spacing.xs },
   streakValue: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.xs },
-  trailing: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm },
+  // The top of the pill and the avatar's middle aligned as before; the caption hangs below.
+  trailing: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.sm },
   avatarButton: {
     minWidth: layout.touchTarget,
-    minHeight: layout.touchTarget,
+    minHeight: Math.max(layout.touchTarget, pieceSizes.actionHeight),
     alignItems: 'center',
     justifyContent: 'center',
   },

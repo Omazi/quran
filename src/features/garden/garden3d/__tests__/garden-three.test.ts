@@ -6,6 +6,7 @@ import { GARDEN_3D } from '../config';
 import { DAYLIGHT_LOOK } from '../garden-look';
 import { growingPieces, isCoverMaterial, readGardenModel, visibleInstances } from '../garden-model';
 import { buildGardenThree, DRAIN_BY_WATER, wiltChunkOf } from '../garden-three';
+import { BUILT_PLAN } from '../growth-three';
 import { parseGlb } from '../glb';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 import { skyStateAt } from '../../sky/sky-state';
@@ -204,6 +205,26 @@ describe('the element growing with the hizb in progress', () => {
     });
     return found;
   };
+
+  it('the channels of hizb 1 trace their whole plan in dug earth from the first page (brief of 29 November 2026)', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(0, 0, 0));
+    const planShown = () =>
+      visibleMeshes(growingGroup(three)).filter(
+        (mesh) =>
+          mesh.material instanceof THREE.MeshLambertMaterial &&
+          mesh.material.color.getHex() === BUILT_PLAN.color,
+      ).length;
+    three.showGrowth({ hizb: 1, growth: 0.18 });
+    const early = planShown();
+    expect(early).toBeGreaterThan(0);
+    three.showGrowth({ hizb: 1, growth: 0.7 });
+    expect(planShown()).toBeLessThan(early);
+    // Built whole, no plan is left: the stage draws the channels themselves.
+    three.showGrowth({ hizb: 1, growth: 1 });
+    expect(planShown()).toBe(0);
+    three.dispose();
+  });
 
   it('one page: the seed mound and its sprout only', () => {
     const three = buildGardenThree(MODEL);

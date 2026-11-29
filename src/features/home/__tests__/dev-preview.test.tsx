@@ -53,8 +53,8 @@ describe('the developer preview of the home screen (development only)', () => {
     expect(screen.getByRole('radio', { name: 'Mes vraies données' })).toBeChecked();
     // A new person: the real data is a bare earth.
     expect(screen.getByRole('image', { name: /^Terre nue/ })).toBeOnTheScreen();
-    // Nine choices: the real data and every state of the garden.
-    expect(screen.getAllByRole('radio')).toHaveLength(9);
+    // Ten choices: the real data and every state of the garden (the first pages of hizb 1 too).
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
   });
 
   const previews: readonly (readonly [string, RegExp])[] = [

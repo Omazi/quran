@@ -1,11 +1,11 @@
 {
   "title": "حديقتك",
-  "streak_zero": "{{count}} يوم متتالٍ",
-  "streak_one": "يوم واحد متتالٍ",
-  "streak_two": "يومان متتاليان",
-  "streak_few": "{{count}} أيام متتالية",
-  "streak_many": "{{count}} يومًا متتاليًا",
-  "streak_other": "{{count}} يوم متتالٍ",
+  "streak_zero": "{{count}} يوم سقي متتالٍ",
+  "streak_one": "يوم سقي واحد",
+  "streak_two": "يوما سقي متتاليان",
+  "streak_few": "{{count}} أيام سقي متتالية",
+  "streak_many": "{{count}} يومًا من السقي المتتالي",
+  "streak_other": "{{count}} يوم سقي متتالٍ",
   "profile": "الملف الشخصي",
   "growing": {
     "value": "قُرئ {{percent}}٪ من الحزب",
@@ -18,7 +18,10 @@
     "line": "الحزب {{hizb}} من {{total}} · {{pages}}",
     "lineAlone": "الحزب {{hizb}} من {{total}}",
     "ofHizb": "{{pages}} من الحزب {{hizb}}",
-    "lookHint": "يُظهر المكان في الحديقة"
+    "lookHint": "يُظهر المكان في الحديقة",
+    "hizbPages": "الحزب {{hizb}}: {{pages}}",
+    "effect": "كل صفحة تقرؤها تُنمّي حديقتك",
+    "effect_female": "كل صفحة تقرئينها تُنمّي حديقتك"
   },
   "progress": {
     "days_zero": "{{count}} ي",
@@ -67,7 +70,8 @@
     "resume": "المتابعة من الصفحة {{page}}",
     "start": "البدء من الصفحة {{page}}",
     "ofGoal": "من {{goal}}",
-    "value": "اليوم: {{pages}}"
+    "value": "اليوم: {{pages}}",
+    "label": "اليوم"
   },
   "actions": {
     "read": "اقرأ واسقِ",
@@ -207,12 +211,12 @@
   "neighbours": {
     "title": "حدائق الجيران",
     "seeAll": "عرض الكل",
-    "watered_zero": "{{hizb}} حزبًا، مَسقيّة منذ {{count}} ي",
-    "watered_one": "{{hizb}} حزبًا، مَسقيّة منذ {{count}} ي",
-    "watered_two": "{{hizb}} حزبًا، مَسقيّة منذ {{count}} ي",
-    "watered_few": "{{hizb}} حزبًا، مَسقيّة منذ {{count}} ي",
-    "watered_many": "{{hizb}} حزبًا، مَسقيّة منذ {{count}} ي",
-    "watered_other": "{{hizb}} حزبًا، مَسقيّة منذ {{count}} ي",
+    "watered_zero": "{{hizb}} حزبًا، {{count}} ي سقي",
+    "watered_one": "{{hizb}} حزبًا، {{count}} ي سقي",
+    "watered_two": "{{hizb}} حزبًا، {{count}} ي سقي",
+    "watered_few": "{{hizb}} حزبًا، {{count}} ي سقي",
+    "watered_many": "{{hizb}} حزبًا، {{count}} ي سقي",
+    "watered_other": "{{hizb}} حزبًا، {{count}} ي سقي",
     "rested_zero": "{{hizb}} حزبًا، سُقيت قبل {{count}} ي",
     "rested_one": "{{hizb}} حزبًا، سُقيت قبل {{count}} ي",
     "rested_two": "{{hizb}} حزبًا، سُقيت قبل {{count}} ي",
@@ -242,7 +246,8 @@
   },
   "friendsChip": {
     "label": "الأحبّة: {{names}}",
-    "hint": "يفتح حديقة {{name}}"
+    "hint": "يفتح حديقة {{name}}",
+    "owner": "عند {{name}}"
   },
   "streakUnit": "ي",
   "sky": {
@@ -273,5 +278,6 @@
     "named": "حديقة {{name}}",
     "namedElided": "حديقة {{name}}",
     "when": "الحزب {{hizb}}، {{date}} الساعة {{time}}"
-  }
+  },
+  "streakCaption": "سقي"
 }

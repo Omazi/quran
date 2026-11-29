@@ -14,7 +14,13 @@ import { sunNoticeAt, type SunNotice } from '@/domain/sun';
 import { useSunMoment } from '@/features/sky-clock';
 import { colorValuesFor, gardenUnderGlass, glassVeilMinimum } from '@/ui';
 
-import { LARGE_TEXT_CONTRAST, skyBehind, TEXT_CONTRAST, veilOpacityFor } from './sky-contrast';
+import {
+  LARGE_TEXT_CONTRAST,
+  skyBehind,
+  sunHaloBehindTitle,
+  TEXT_CONTRAST,
+  veilOpacityFor,
+} from './sky-contrast';
 import type { Clock } from './use-today';
 
 // The check's photographs pin the hour (`-screenCheckHour`), read against the computed sun like
@@ -52,12 +58,16 @@ export function chromeOf(hourSky: SkyState, device: Appearance): SkyChrome {
   const appearance = chromeAppearanceOf(sky.theme, device);
   const colors = colorValuesFor(appearance);
   const behind = skyBehind(sky);
+  // The sun's halo over the date and the title (owner's brief, 29 November 2026): the veil behind
+  // them thickens until they read, at every hour.
+  const halo = sunHaloBehindTitle(sky);
+  const header = halo === null ? behind.header : [...behind.header, halo];
   const text = (color: string) => ({ color, minimum: TEXT_CONTRAST });
   return {
     sky,
     appearance,
     headerVeil: veilOpacityFor(
-      behind.header,
+      header,
       colors.glassVeil,
       [text(colors.heading), { color: colors.heading, minimum: LARGE_TEXT_CONTRAST }],
       glassVeilMinimum.header[appearance],

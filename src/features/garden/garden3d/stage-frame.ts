@@ -7,8 +7,9 @@
  */
 
 import type { StageFrame } from './camera-rig';
-import { MOCKUP_STAGE } from './camera-rig';
+import { DEFAULT_ORBIT, MOCKUP_STAGE } from './camera-rig';
 import { GARDEN_3D } from './config';
+import { projectGardenPoint } from './project-point';
 
 export interface ViewSize {
   readonly width: number;
@@ -44,8 +45,34 @@ function assertView(view: ViewSize): void {
  * one screen's width: past that the header's glass floats over the garden rather than the garden
  * shrinking to a stamp. Unmeasured: the mockup's frame.
  */
-export function stageFrameFor(view: ViewSize, room: StageRoom | null): StageFrame {
+export function stageFrameFor(view: ViewSize, room: StageRoom | null, zoom = 1): StageFrame {
   assertView(view);
+  if (!(zoom >= 1)) throw new RangeError(`A frame's zoom is 1 or more, not ${zoom}.`);
+  const base = baseStageFrame(view, room);
+  if (zoom === 1) return base;
+  // Closer around the fountain: it stays where it was on the screen, the box grows around it.
+  const fountain = projectGardenPoint(DEFAULT_ORBIT, base, view, GARDEN_3D.centreAnchor).y;
+  const centre = base.centerYShare * view.height;
+  return {
+    kind: 'stage',
+    widthShare: base.widthShare * zoom,
+    centerYShare: (fountain - (fountain - centre) * zoom) / view.height,
+  };
+}
+
+/**
+ * How much closer the home garden is framed for `hizbCompleted` (`GARDEN_3D.stage.early`): the
+ * most with no hizb, then less and less, 1 from `untilHizb` on.
+ */
+export function earlyFrameZoom(hizbCompleted: number): number {
+  if (!Number.isInteger(hizbCompleted) || hizbCompleted < 0) {
+    throw new RangeError(`A count of hizb is a whole number from 0, not ${hizbCompleted}.`);
+  }
+  const { zoom, untilHizb } = GARDEN_3D.stage.early;
+  return 1 + (zoom - 1) * Math.max(0, 1 - hizbCompleted / untilHizb);
+}
+
+function baseStageFrame(view: ViewSize, room: StageRoom | null): StageFrame {
   if (room === null) return MOCKUP_STAGE;
   const { widthShare, minWidthShare, gapAbovePanel, margin, centerYShare } = GARDEN_3D.stage;
   const corner = room.bottom - gapAbovePanel;
