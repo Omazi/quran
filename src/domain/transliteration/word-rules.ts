@@ -224,7 +224,8 @@ export function wordSounds(word: string, context: WordContext): WordSounds {
       return;
     }
 
-    // "wa-iyyāka", "fa-in", "bi-idhnihi": a hamza right after a one-letter prefix.
+    // "wa-iyyāka", "fa-in", "bi-idhnihi": a hamza right after a one-letter prefix, that opens a
+    // syllable with its vowel. A hamza with a sukun stays written: "fa’ti" (26:31), "wa’mur".
     const first = letters[0];
     const prefixVowel = first === undefined ? undefined : PREFIX_VOWEL[first.base];
     const isHamzaAfterPrefix =
@@ -232,7 +233,8 @@ export function wordSounds(word: string, context: WordContext): WordSounds {
       index === 1 &&
       prefixVowel !== undefined &&
       first?.marks === prefixVowel &&
-      isVowel(previous);
+      isVowel(previous) &&
+      hasVowelSign(marks);
     const said: Phoneme = isHamzaAfterPrefix ? '-' : consonant;
 
     // A verse that opens on a doubled letter (merged with the verse before) says it once.

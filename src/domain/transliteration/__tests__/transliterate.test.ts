@@ -230,6 +230,10 @@ describe('rule: a hamza after wa, fa or bi is set apart by a hyphen', () => {
     expect(latinWord('3:21', 3)).toBe('bi-âyâti');
   });
 
+  it('keeps a hamza with a sukun after the prefix written: "fa’ti" (26:31)', () => {
+    expect(latin('26:31')).toBe('qâla fa’ti bihî in kounta mina ṣ-ṣâdiqîn');
+  });
+
   it('leaves a root that only looks like a prefix whole: "ba’īsim" (7:165)', () => {
     expect(latinWord('7:165', 14)).toBe('ba’îsim');
   });
