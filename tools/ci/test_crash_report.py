@@ -234,6 +234,114 @@ class CommandLineTest(unittest.TestCase):
             self.assertIn("EXC_CRASH", written)
 
 
+class CurrentProcessTest(unittest.TestCase):
+    """D69: the report shows the process the run launched, its crash report and why it ended."""
+
+    PID = 61234
+
+    def ips(self, pid):
+        body = json.loads(IPS_BODY)
+        body["pid"] = pid
+        body["usedImages"] = [{"name": "Jannatuk"}, {"name": "libsystem_kernel.dylib"}] + [
+            {"name": f"lib{n}.dylib"} for n in range(500)
+        ]
+        return IPS_HEADER + "\n" + json.dumps(body)
+
+    def build(self, **overrides):
+        arguments = dict(progress=PROGRESS, closure=None, ips=[], log=None, alive=False, pid=self.PID)
+        arguments.update(overrides)
+        return report.build_report(**arguments)
+
+    def test_a_long_log_is_read_from_its_end_not_its_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp, "log.txt")
+            old = "2026-11-29 16:27:10.349 Df Jannatuk[49709:59bc1] an older process\n" * 40_000
+            new = "2026-11-29 16:40:37.001 Df Jannatuk[61234:7a] the run, just before it died\n"
+            path.write_text(old + new, encoding="utf-8")
+            self.assertGreater(path.stat().st_size, report.MAX_INPUT_BYTES)
+            text = report.read_text(path, tail=True)
+        self.assertIn("just before it died", text)
+
+    def test_keeps_the_lines_of_the_runs_process_only(self):
+        log = (
+            "2026-11-29 16:27:10.349 Df Jannatuk[49709:59bc1] an older process\n"
+            "2026-11-29 16:40:30.000 Df Jannatuk[61234:7a] pager settled\n"
+            "2026-11-29 16:40:37.001 E  Jannatuk[61234:7b] the last line\n"
+        )
+        _, text = self.build(log=log)
+        self.assertIn("Simulator log of the run's process (pid 61234, 2 lines", text)
+        self.assertIn("the last line", text)
+        self.assertNotIn("an older process", text)
+
+    def test_says_when_the_log_holds_no_line_of_the_runs_process(self):
+        log = "2026-11-29 16:27:10.349 Df Jannatuk[49709:59bc1] an older process\n"
+        _, text = self.build(log=log)
+        self.assertIn("NO line of the run's process (pid 61234); processes in the log: 49709", text)
+
+    def test_puts_the_runs_crash_report_first_and_says_whose_each_is(self):
+        _, text = self.build(ips=[self.ips(999), self.ips(self.PID)])
+        self.assertIn("Crash reports (.ips): 2 (the run's process: pid 61234)", text)
+        first = text.index(" report 1 (the run's process):")
+        self.assertLess(first, text.index(" report 2 (ANOTHER process):"))
+        self.assertIn("pid 61234", text)
+
+    def test_carries_the_crash_reports_text_with_only_the_images_its_frames_name(self):
+        _, text = self.build(ips=[self.ips(self.PID)])
+        self.assertIn("Crash report 1, its text", text)
+        self.assertIn('"faultingThread": 1', text)
+        self.assertIn("libsystem_kernel.dylib", text)
+        self.assertNotIn("lib499.dylib", text)
+        self.assertLessEqual(len(text.encode()), report.MAX_REPORT_BYTES)
+
+    def test_says_why_the_system_ended_the_process(self):
+        sim = (
+            "2026-11-29 16:40:37.500 Df runningboardd[300:9] [app<application.com.omazi.quran>:61234] termination reported by launchd (2, 9, 9)\n"
+            "2026-11-29 16:40:37.600 Df SpringBoard[200:1] something unrelated\n"
+            "2026-11-29 16:40:37.700 Df runningboardd[300:9] [app<application.com.omazi.quran>:61234] Now flagged as pending exit for reason: workspace client connection invalidated\n"
+        )
+        _, text = self.build(exits=[("exit-sim.txt", sim), ("exit-host.txt", None)])
+        self.assertIn("Exit reasons (exit-sim.txt): 2 lines", text)
+        self.assertIn("termination reported by launchd (2, 9, 9)", text)
+        self.assertNotIn("something unrelated", text)
+        self.assertIn("Exit reasons (exit-host.txt): not collected", text)
+
+    def test_says_what_the_capture_looked_through(self):
+        _, text = self.build(capture="pid 61234\nDiagnosticReports: (nothing newer than the run)\n")
+        self.assertIn("Capture (what the crash hunt looked through):", text)
+        self.assertIn("DiagnosticReports: (nothing newer than the run)", text)
+
+    def test_the_command_line_takes_the_pid_the_exit_logs_and_the_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp)
+            (folder / "progress.txt").write_text(PROGRESS, encoding="utf-8")
+            (folder / "Jannatuk-1.ips").write_text(self.ips(self.PID), encoding="utf-8")
+            (folder / "log.txt").write_text("2026-11-29 16:40:37.001 E  Jannatuk[61234:7b] last\n", encoding="utf-8")
+            (folder / "exit-sim.txt").write_text("x [app<application.com.omazi.quran>:61234] exited, signal 11\n", encoding="utf-8")
+            (folder / "capture.txt").write_text("pid 61234\n", encoding="utf-8")
+            result = subprocess.run(
+                [
+                    sys.executable, str(HERE / "crash-report.py"),
+                    "--progress", str(folder / "progress.txt"),
+                    "--ips-dir", str(folder),
+                    "--log", str(folder / "log.txt"),
+                    "--alive", "0",
+                    "--pid", str(self.PID),
+                    "--exit-log", str(folder / "exit-sim.txt"),
+                    "--exit-log", str(folder / "missing.txt"),
+                    "--capture", str(folder / "capture.txt"),
+                    "--out", str(folder / "crash-report.txt"),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            written = (folder / "crash-report.txt").read_text(encoding="utf-8")
+        self.assertIn(" report 1 (the run's process):", written)
+        self.assertIn("exited, signal 11", written)
+        self.assertIn("Exit reasons (missing.txt): not collected", written)
+        self.assertIn("Simulator log of the run's process (pid 61234", written)
+
+
 class PublishTest(unittest.TestCase):
     def run_publish(self, files):
         png = load("screens_tests", "test_screens.py").png  # the picture helper lives with its tests

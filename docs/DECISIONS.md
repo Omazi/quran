@@ -2433,3 +2433,84 @@ et `src/data/speech/__tests__/follow-recordings.test.ts`.
 - l'effet du point 1 sur la recherche de passage (`voice-bench`, D54) n'a pas été remesuré ;
 - les indices du Prof n'ont pas été remesurés sur le banc : le moment où une voix est entendue
   n'y est pas enregistré.
+
+## D69 — Fermeture en feuilletant vite (reproduite en CI) : le jardin ne monte plus ses images par paquets, et la CI garde le rapport de plantage
+
+Décidé le 29 novembre 2026 (développeur, branche `work/flick-crash`), après la première
+**reproduction** de la fermeture du propriétaire (D57, D66) : la chasse au plantage de la CI
+(exécution 46278043773, code `cf89388`) a tué l'appli dans le simulateur. **CRASH** au 25ᵉ des 30
+coups rapides (0,45 s d'écart, deux pages en arrière, une en avant), page 3, juste après la ligne
+« 19 pictures mounted (~36 MB) » (4 à 8 aux arrêts précédents). Mémoire du processus : **255 Mo**
+(+16 Mo pendant les coups) : **pas la mémoire**. Aucune erreur JavaScript : **un plantage natif**.
+
+**Ce que la CI n'a pas su dire** (corrigé, point 3) : aucun `.ips` (cherché 5 s après la mort
+seulement, dans un seul dossier) ; le « journal du simulateur » montrait un processus **plus ancien**
+(16:27, celui des photos) : le rapport lisait les **2 premiers Mo** du journal, puis en gardait la
+fin. **La cause native n'est donc pas prouvée** : aucune pile n'a été lue.
+
+**Mesuré** (Jest, le vrai écran, les 30 coups de la CI après la marche calme, chaque montage et
+démontage d'une vue `expo-image` noté avec sa trame, `flick-churn.test.tsx`) : à chaque coup, la
+scène est relancée avant d'arriver. Le jardin montait **toutes** les couches de la nouvelle marche
+d'un coup (**12 vues d'image natives dans une seule trame**), les **démontait toutes** à l'arrivée
+(**19 dans une seule trame**), et **remontait les mêmes 0,45 s plus tard** (15 fois en 30 coups ;
+55 montages et 42 démontages en 13 s). Même chose pour les jardins des proches et l'aperçu de
+l'objectif autour de leurs pages (8 vues montées, démontées, remontées à chaque coup).
+
+**Hypothèse retenue** : l'une des pièces natives qui portent ces vues casse sous ces paquets
+(expo-image 58.0.18 : chaque vue a son propre `SDWebImageManager`, et ses rappels de chargement la
+retiennent jusqu'à leur fin ; ou les styles animés de Reanimated 4.7 sur des vues détruites au
+milieu d'une trame). **Écarté par lecture** : `Image.clearMemoryCache` (appelé seulement quand
+l'introduction se démonte, jamais pendant les coups) ; `recyclingKey` (les vues Expo ne sont **pas
+recyclées** par Fabric : `ExpoFabricView.shouldBeRecycled() == false`) ; les lecteurs de sons (les
+10 de la palette, D66) ; la mémoire (255 Mo). **Confiance : moyenne-faible** sur la pièce exacte,
+**bonne** sur le déclencheur (le paquet de vues qui arrive à la mort, mesuré).
+
+**Décisions**
+
+1. **Les couches du jardin viennent et partent par petits pas** (`stage/steady-layers.ts`) :
+   - au plus **3 vues d'image montées par trame** (un jardin : sa terre, son eau calme, son eau qui
+     coule), les plus proches de la scène d'abord ; une marche dure au moins 0,8 s, la scène
+     n'atteint jamais une couche qui attend ;
+   - une couche dont la scène n'a plus besoin **reste montée** (invisible : une couche ne se montre
+     que sur ses pages, `gardenLayerLook`) jusqu'à **1 s de repos**, puis part au plus 3 vues par
+     trame, les plus loin d'abord ;
+   - **budget de D66 gardé** : au plus **21 images distinctes** (~40 Mo) quand la scène en demande
+     moins, dont la part des jardins des proches (6) et de l'aperçu (4) près de leurs pages ; au-delà,
+     les couches inutiles les plus loin partent dans le même rendu. Ce que la scène demande est
+     toujours monté.
+2. **L'horloge de l'histoire ne fait plus l'union des marches relancées** (`use-story-clock.ts`) :
+   la scène demande les jardins d'où elle est jusqu'à la page choisie ; ce qu'elle laisse derrière
+   est gardé par le point 1, dans le budget. **Les jardins des proches et l'aperçu de l'objectif**
+   restent montés 1 s (1,5 s pour l'aperçu, pour ne pas partir dans la même trame) après avoir
+   quitté leur page, si le budget le permet (`useLingering`).
+   **Rendu identique** : rien de ce qui se voit ne change (seules des couches invisibles restent
+   plus longtemps) ; le premier rendu monte tout d'un coup (une page ouverte ou photographiée est
+   complète).
+   **Mesuré après** (mêmes 30 coups) : **3 vues montées par trame au plus** (12 avant), **6
+   démontées** au plus (19), **aucune image remontée moins de 0,9 s après son départ** (15),
+   28 montages et 21 démontages (55 et 42), pic **40 Mo** (budget 42). Les 50 coups de D66 :
+   tiennent toujours leur budget.
+3. **La chasse au plantage garde enfin le rapport** (`ios-check.yml`, `tools/ci/crash-report.py`) :
+   - le **pid** que `simctl launch` donne : le rapport ne garde que les lignes de **ce processus**
+     (les 300 dernières, avant sa mort), dit s'il n'y en a aucune, et lit le journal **par sa fin** ;
+   - les `.ips` cherchés jusqu'à **2 minutes** après la mort, dans `DiagnosticReports` du Mac,
+     `Retired/`, et les dossiers `CrashReporter` / `DiagnosticReports` du simulateur ; marqués
+     « the run's process » ou « ANOTHER process » ; leur **texte** (tous les fils, les images citées)
+     est dans `crash-report.txt`, donc sur la branche `ci-screens` (limite portée à 300 ko) ;
+   - ce que les services ont dit de la fin de l'appli (`log show` du simulateur et du Mac depuis le
+     début de la course : launchd, RunningBoard, ReportCrash ; statut, signal, limite) ;
+   - « Capture » : le pid, les heures (lancé, vu vivant pour la dernière fois, trouvé mort) et tout
+     fichier plus récent que la course dans ces dossiers.
+
+**Pas changé** : expo-image, Reanimated et les autres dépendances (pas de mise à jour, pas de
+correctif natif) ; les démonstrations de la voix et de la reconnaissance (pas d'image ; leurs effets
+sonores tiennent à leur page) ; le cache d'images (D66).
+
+**Pas vérifié** : rien n'a tourné dans le simulateur ici (D24). **La preuve est la CI** : après ce
+changement, la chasse doit survivre aux 30 coups (« pager: flicks done » puis `VERDICT: OK`). Si elle
+meurt encore, le rapport donnera cette fois la pile du fil qui plante (`.ips` du processus de la
+course) et la raison de sa fin : c'est elle qui dira quelle pièce casse.
+
+_Changerait si_ le `.ips` montre une autre cause (alors corriger là, et garder les pas du jardin s'ils
+ne coûtent rien) ; si le propriétaire voit une couche manquer une trame pendant une marche (monter
+plus de vues par trame) ; si la mémoire mesurée sur le téléphone demande un budget plus petit.

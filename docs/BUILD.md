@@ -121,10 +121,13 @@ Trois outils, dans `src/features/diagnostics` :
   la page. Elle ne fait **pas** de toucher : les reconnaisseurs de gestes natifs ne sont pas
   exercés (le simulateur de GitHub n'a pas d'outil de toucher sans XCUITest ni `idb`). L'appli note
   son avancement dans `Documents/auto-run-progress.txt` ; la tâche lit ce fichier, l'enregistrement
-  de l'appli, les `.ips` de `~/Library/Logs/DiagnosticReports` et le journal du simulateur, écrit
-  `CRASH`, `OK` ou `INCOMPLETE` dans le résumé de l'étape et met le tout dans l'artefact
-  `ios-first-screen` (`build/crash/`). Le rapport texte `crash-report.txt` (`tools/ci/crash-report.py`)
-  est aussi publié sur la branche `ci-screens`, sous un nom de la liste fixe de `tools/ci/screens.py`.
+  de l'appli, les `.ips` (jusqu'à 2 minutes après la mort, dans `~/Library/Logs/DiagnosticReports`,
+  `Retired/` et les dossiers de plantage du simulateur), le journal du simulateur **du processus
+  lancé** (son pid, depuis le début de la course) et ce que launchd, RunningBoard et ReportCrash ont
+  dit de sa fin (D69), écrit `CRASH`, `OK` ou `INCOMPLETE` dans le résumé de l'étape et met le tout
+  dans l'artefact `ios-first-screen` (`build/crash/`). Le rapport texte `crash-report.txt` (`tools/ci/crash-report.py`),
+  avec le texte des `.ips` (tous les fils), est aussi publié sur la branche `ci-screens`, sous un nom
+  de la liste fixe de `tools/ci/screens.py`.
   Le code de la chasse n'existe que dans la version de contrôle (`door.ts`).
 - **La preuve de la voix** (étape « Voice proof », juste avant la chasse) : quelques vraies
   récitations, téléchargées pendant la tâche depuis leur source et vérifiées par leur empreinte

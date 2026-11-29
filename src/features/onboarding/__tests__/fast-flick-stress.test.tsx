@@ -295,7 +295,9 @@ describe('fifty fast flicks back and forth on the introduction (D66)', () => {
       await flick(-1);
       await wait(1200);
     }
-    await wait(5000);
+    // Five seconds, frame by frame: the garden lets go of what it kept a few pictures per frame
+    // once the pages rest (D69).
+    for (let t = 0; t < 5000; t += 50) await wait(50);
 
     // The pictures: never more than the budget at once, and all of them together under the other.
     expect(peakMounted).toBeLessThanOrEqual(MOUNTED_BUDGET_MB);

@@ -95,8 +95,8 @@ export function useStoryClock({
   /** The words known when the verse's state was last set: it is set again once they load. */
   const wordsKnown = useSharedValue(words);
   const linked = useDerivedValue(() => storyPositionAt(pagerPosition.get(), stops));
-  // The gardens mounted: those of the walk, from the page chosen until the scene arrives (a walk
-  // sent elsewhere on its way keeps what it already shows), then the page's own and its neighbours.
+  // The gardens the scene needs: those of the walk, from where it is to the page chosen, until it
+  // arrives; then the page's own and its neighbours'.
   const atRest = sceneSpan(start, start, marks);
   const spanFrom = useSharedValue(atRest[0]);
   const spanTo = useSharedValue(atRest[1]);
@@ -122,12 +122,14 @@ export function useStoryClock({
       // A page is chosen: the scene goes there from where it is, at the pace of the way left; or,
       // when the page is further than its own moment, it will be set on the state that moment
       // starts from (the pages flicked past are not played).
-      const wasWalking = state.value !== target.get();
       state = chooseGoal(state, goal, momentStart(stops, chosen, state.value), marks, target.get());
       if (Number.isNaN(state.jumpTo)) {
+        // The gardens from where the scene is to where it goes. What a walk sent elsewhere
+        // leaves behind is out of sight (a layer shows only on its own pages): the garden keeps
+        // it mounted until the pages rest, within its budget (steady-layers.ts, D69).
         const [first, last] = sceneSpan(state.value, goal, marks);
-        spanFrom.set(wasWalking ? Math.min(spanFrom.get(), first) : first);
-        spanTo.set(wasWalking ? Math.max(spanTo.get(), last) : last);
+        spanFrom.set(first);
+        spanTo.set(last);
       }
       target.set(goal);
     }
