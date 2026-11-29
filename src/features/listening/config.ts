@@ -320,6 +320,8 @@ export const FOUND_MOTION = {
   actionsDelayMs: 120,
   actionsMs: 520,
   actionsRise: 18,
+  /** The most of the screen the sheet of "Comprendre ce passage" takes before it scrolls (D56). */
+  sheetMaxShare: 0.62,
   reducedMs: 200,
   /** The longest the title and the buttons wait for the verse's text before they come anyway. */
   textWaitMs: 1200,

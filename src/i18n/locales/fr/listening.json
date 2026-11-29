@@ -97,5 +97,55 @@
     "heard": "Mots entendus : {{words}}"
   },
   "verseInline": "verset {{verse}}",
-  "versesInline": "versets {{first}} à {{last}}"
+  "versesInline": "versets {{first}} à {{last}}",
+  "understand": {
+    "name": "{{name}}",
+    "surahNumber": "Sourate {{number}}",
+    "facts": {
+      "place": "Sourate",
+      "meccan": "Mecquoise",
+      "medinan": "Médinoise",
+      "verses": "Versets",
+      "pages": "Pages",
+      "pageRange": "{{first}} à {{last}}",
+      "spoken": "{{label}} : {{value}}"
+    },
+    "classification": "Selon le classement usuel",
+    "sources": "Sources",
+    "sourcesHint": "Ouvre les mentions et les sources des données.",
+    "readFrom": "Lire depuis le verset {{verse}}",
+    "readSurah": "Toute la sourate, depuis le début",
+    "topics": {
+      "revelation": "Pourquoi elle est descendue",
+      "story": "L’histoire de ce passage"
+    },
+    "withSource": "Avec sa source",
+    "inReviewShort": "En cours de relecture",
+    "choiceSpoken": "{{title}}, {{status}}",
+    "kicker": "{{name}} · sourate {{number}}",
+    "titles": {
+      "revelationSurah": "Pourquoi cette sourate est descendue",
+      "revelationVerses": "Pourquoi ces versets sont descendus",
+      "story": "L’histoire de ce passage"
+    },
+    "verseAt": "Verset {{verse}} · page {{page}}",
+    "inReview": {
+      "title": "Ce résumé est en cours de relecture.",
+      "body": "Nous ne montrons que des textes tirés d’une source nommée et relus par une personne qualifiée. Celui-ci apparaîtra ici dès que sa relecture sera terminée."
+    },
+    "readSurahStart": "Lire la sourate depuis le début",
+    "backToPassage": "Revenir au passage",
+    "versesConcerned": "Versets concernés",
+    "wholeSurah": "Toute la sourate",
+    "verseRange": "versets {{first}} à {{last}}",
+    "verseOne": "verset {{verse}}",
+    "range": "{{name}}, {{verses}}",
+    "storyStarts": "Le récit commence ainsi",
+    "verseRef": "{{name}}, verset {{verse}}",
+    "sourceHeading": "Source",
+    "volume": "tome {{volume}}",
+    "pagesRef": "p. {{pages}}",
+    "reviewedBy": "Relu par {{name}}, le {{date}}",
+    "readThese": "Lire ces versets"
+  }
 }

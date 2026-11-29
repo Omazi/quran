@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import type { UnderstandingTopic } from '@/domain/understanding';
 import { useGenderedTranslation } from '@/features/gender';
 import { useQuranFont } from '@/features/reader';
 import {
@@ -30,12 +31,13 @@ import { FOUND_MOTION } from '../config';
 import { verseMarkText, type PassageWords } from '../passage-words';
 import { rosetteFrame } from '../rosette/rosette-geometry';
 import { StillRosette } from '../rosette/still-rosette';
+import { UnderstandSheet } from '../understand/understand-sheet';
+import type { UnderstandingModel } from '../understand/use-understanding';
 import { useVerseTexts, type LoadVerseText } from '../use-verse-texts';
+import { ScrollEdgeFade } from './result-layout';
 import { WrittenVerse, verseTokens, wordDelays } from './written-verse';
 
 const CLOSE: IconSymbol = { ios: 'xmark', android: 'close' };
-/** "Écouter à nouveau" opens the microphone again: the microphone, not a play symbol. */
-const LISTEN_AGAIN: IconSymbol = { ios: 'mic.fill', android: 'mic' };
 const EASE_IN_OUT = Easing.bezier(...FOUND_MOTION.easeInOut);
 const EASE_OUT = Easing.bezier(...FOUND_MOTION.easeOut);
 const DRAWER = Easing.bezier(...FOUND_MOTION.drawer);
@@ -43,7 +45,14 @@ const DRAWER = Easing.bezier(...FOUND_MOTION.drawer);
 export interface FoundViewProps {
   readonly passage: PassageWords;
   readonly loadVerseText: LoadVerseText;
-  readonly onOpenPage: (page: number) => void;
+  /** The surah's facts and what each topic may show (D56). */
+  readonly understanding: UnderstandingModel;
+  /** Opens the reader at the passage's first verse. */
+  readonly onReadFrom: () => void;
+  /** Opens the reader at the surah's first verse. */
+  readonly onReadSurah: () => void;
+  readonly onOpenTopic: (topic: UnderstandingTopic) => void;
+  readonly onOpenSources: () => void;
   readonly onListenAgain: () => void;
   readonly onClose: () => void;
   readonly reducedMotion?: boolean;
@@ -54,16 +63,20 @@ export interface FoundViewProps {
  * rosette that listened rises and becomes the seal of the passage; under it the verse writes
  * itself word after word in the Quran's script, the most characteristic thing of the screen
  * (frontend-design: open with what the subject has that nothing else has); then its name ("Al-Kahf,
- * verset 10"), where it is in the mushaf, and the one prominent button that says where it leads,
- * "Ouvrir à la page 294" (buttons.md › Style; ux-writing › precise labels), beside a round button
- * that listens again. It stays on the paper of the listening screen (D27, D29), so the rosette
- * does not jump from one world to another. VoiceOver hears "Passage reconnu : …" once (the screen
- * announces it) and the verse as one element, never word by word.
+ * verset 10") and where it is in the mushaf. Then, "Comprendre ce passage" (maquette du 28
+ * novembre 2026, D56): the sheet of the surah rises with its four ways on (`UnderstandSheet`). It
+ * stays on the paper of the listening screen (D27, D29; SKILLS.md, deviations 185 and 202), so the
+ * rosette does not jump from one world to another. VoiceOver hears "Passage reconnu : …" once (the
+ * screen announces it) and the verse as one element, never word by word.
  */
 export function FoundView({
   passage,
   loadVerseText,
-  onOpenPage,
+  understanding,
+  onReadFrom,
+  onReadSurah,
+  onOpenTopic,
+  onOpenSources,
   onListenAgain,
   onClose,
   reducedMotion = false,
@@ -98,8 +111,10 @@ export function FoundView({
   // Where the listening rosette was, and where the seal rests: under the bar, centred.
   const listening = rosetteFrame(screen.width, screen.height);
   const sealRadius = listening.radius * FOUND_MOTION.sealScale;
-  const sealY = insets.top + layout.touchTarget + spacing.lg + sealRadius;
-  const contentTop = sealY + sealRadius + spacing.lg;
+  // The mockup of "Comprendre ce passage" (D56): the seal just under the bar, the verse just under
+  // the seal, so that the sheet has its room.
+  const sealY = insets.top + layout.touchTarget + spacing.sm + sealRadius;
+  const contentTop = sealY + sealRadius + spacing.xs;
 
   // 0: the rosette where it listened; 1: the seal in its place.
   const sealed = useSharedValue(reducedMotion ? 1 : 0);
@@ -199,58 +214,59 @@ export function FoundView({
           </AppText>
           <View style={styles.barBalance} />
         </View>
-        <View style={[styles.column, { paddingTop: contentTop, paddingBottom: insets.bottom }]}>
-          <ScrollView
-            style={styles.fill}
-            contentContainerStyle={styles.content}
-            alwaysBounceVertical={false}
-          >
-            {
-              // The verses only in the Quran font, never in another one (D19).
-              tokens === null || !isFontReady ? null : (
-                <WrittenVerse
-                  tokens={tokens}
-                  startMs={FOUND_MOTION.wordsStartMs}
-                  reducedMotion={reducedMotion}
-                  accessibilityLabel={verseLabel}
-                  testID="listening-verses"
-                />
-              )
-            }
-            <Animated.View style={[styles.meta, metaStyle]}>
-              <AppText
-                variant="title1"
-                color="ink"
-                align="center"
-                accessibilityRole="header"
-                testID="listening-found-heading"
-              >
-                {passage.heading}
-              </AppText>
-              <AppText variant="subhead" color="inkSecondary" align="center">
-                {t('found.place', { page: passage.page, juz: passage.juz })}
-              </AppText>
-              {passage.continues ? (
-                <AppText variant="footnote" color="inkSecondary" align="center">
-                  {t('found.continues')}
+        <View style={[styles.column, { paddingTop: contentTop }]}>
+          <View style={styles.fill}>
+            <ScrollView
+              style={styles.fill}
+              contentContainerStyle={styles.content}
+              alwaysBounceVertical={false}
+            >
+              {
+                // The verses only in the Quran font, never in another one (D19).
+                tokens === null || !isFontReady ? null : (
+                  <WrittenVerse
+                    tokens={tokens}
+                    startMs={FOUND_MOTION.wordsStartMs}
+                    reducedMotion={reducedMotion}
+                    accessibilityLabel={verseLabel}
+                    testID="listening-verses"
+                  />
+                )
+              }
+              <Animated.View style={[styles.meta, metaStyle]}>
+                <AppText
+                  variant="title1"
+                  color="ink"
+                  align="center"
+                  accessibilityRole="header"
+                  testID="listening-found-heading"
+                >
+                  {passage.heading}
                 </AppText>
-              ) : null}
-            </Animated.View>
-          </ScrollView>
-          <Animated.View style={[styles.actions, actionsStyle]}>
-            <ActionButton
-              label={t('found.open', { page: passage.page })}
-              onPress={() => onOpenPage(passage.page)}
-              grows
-              testID="listening-open-page"
-            />
-            <ActionButton
-              variant="tonal"
-              symbol={LISTEN_AGAIN}
-              accessibilityLabel={t('actions.listenAgain')}
-              onPress={onListenAgain}
-              fullWidth={false}
-              testID="listening-again"
+                <AppText variant="subhead" color="inkSecondary" align="center">
+                  {t('found.place', { page: passage.page, juz: passage.juz })}
+                </AppText>
+                {passage.continues ? (
+                  <AppText variant="footnote" color="inkSecondary" align="center">
+                    {t('found.continues')}
+                  </AppText>
+                ) : null}
+              </Animated.View>
+            </ScrollView>
+            {/* A long passage dissolves into the sheet instead of being sliced by it. */}
+            <ScrollEdgeFade />
+          </View>
+          <Animated.View style={actionsStyle}>
+            <UnderstandSheet
+              model={understanding}
+              verse={passage.firstVerse.verse}
+              maxHeight={screen.height * FOUND_MOTION.sheetMaxShare}
+              bottomInset={insets.bottom + spacing.sm}
+              onReadFrom={onReadFrom}
+              onReadSurah={onReadSurah}
+              onListenAgain={onListenAgain}
+              onOpenTopic={onOpenTopic}
+              onOpenSources={onOpenSources}
             />
           </Animated.View>
         </View>
@@ -276,20 +292,14 @@ const styles = StyleSheet.create({
   barTitle: { flex: 1 },
   barBalance: { width: layout.touchTarget },
   column: { flex: 1 },
+  // The verse and its name rest on the sheet (the mockup's `.vblock`, `justify-content: flex-end`).
   content: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     paddingHorizontal: layout.screenMargin,
-    paddingBottom: spacing.lg,
-    gap: spacing.lg,
+    // Clear of the fade, so that the page line rests in full view.
+    paddingBottom: spacing.xl,
+    gap: spacing.sm,
   },
-  meta: { gap: spacing.xs },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: layout.controlGap,
-    paddingHorizontal: layout.screenMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-  },
+  meta: { gap: spacing.xs / 2 },
 });

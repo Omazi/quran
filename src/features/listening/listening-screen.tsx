@@ -9,12 +9,14 @@ import {
   type SpeechEngine,
   type SpeechFailure,
 } from '@/domain/listening';
-import type { QuranStructure } from '@/domain/quran';
+import type { QuranStructure, VerseRef } from '@/domain/quran';
 import type { VerseIndex } from '@/domain/recognition';
+import type { UnderstandingEntry, UnderstandingTopic } from '@/domain/understanding';
 import { useGenderedTranslation } from '@/features/gender';
 import { useReducedMotion } from '@/ui';
 
 import { describePassage } from './passage-words';
+import { understandingOf } from './understand/use-understanding';
 import { useListening } from './use-listening';
 import { loadQuranHeldTexts } from './verse-index-source';
 import type { LoadVerseText } from './use-verse-texts';
@@ -33,8 +35,16 @@ export interface ListeningScreenProps {
   readonly loadVerseText: LoadVerseText;
   /** Leaves the screen. */
   readonly onClose: () => void;
-  /** Opens the reader at a page of the mushaf. */
+  /** Opens the reader at a page of the mushaf (one of several passages). */
   readonly onOpenPage: (page: number) => void;
+  /** The reviewed summaries of "Comprendre ce passage" (D56; empty until reviewed). */
+  readonly understandingEntries: readonly UnderstandingEntry[];
+  /** Opens the reader on a verse, the verse at the reading line. */
+  readonly onReadFrom: (verse: VerseRef) => void;
+  /** Opens the page of a topic (why it came down, the story) for a verse. */
+  readonly onOpenTopic: (topic: UnderstandingTopic, verse: VerseRef) => void;
+  /** Opens the notices and the sources of the data. */
+  readonly onOpenSources: () => void;
   /** Opens the app's page in the system settings, where the microphone is allowed. */
   readonly onOpenSettings: () => void;
 }
@@ -75,6 +85,10 @@ export function ListeningScreen({
   loadVerseText,
   onClose,
   onOpenPage,
+  understandingEntries,
+  onReadFrom,
+  onOpenTopic,
+  onOpenSources,
   onOpenSettings,
 }: ListeningScreenProps) {
   const { t, i18n } = useGenderedTranslation('listening');
@@ -105,17 +119,29 @@ export function ListeningScreen({
   const again = { label: t('actions.listenAgain'), onPress: listenAgain };
 
   switch (state.status) {
-    case 'found':
+    case 'found': {
+      const passage = describe(state.passage);
+      const { firstVerse } = passage;
       return (
         <FoundView
-          passage={describe(state.passage)}
+          passage={passage}
           loadVerseText={loadVerseText}
-          onOpenPage={onOpenPage}
+          understanding={understandingOf(
+            firstVerse,
+            understandingEntries,
+            structure,
+            i18n.language,
+          )}
+          onReadFrom={() => onReadFrom(firstVerse)}
+          onReadSurah={() => onReadFrom({ surah: firstVerse.surah, verse: 1 })}
+          onOpenTopic={(topic) => onOpenTopic(topic, firstVerse)}
+          onOpenSources={onOpenSources}
           onListenAgain={listenAgain}
           onClose={onClose}
           reducedMotion={reducedMotion}
         />
       );
+    }
     case 'ambiguous':
       return (
         <PassagesView

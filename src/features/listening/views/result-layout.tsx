@@ -44,9 +44,16 @@ export function ResultLayout({ children, actions, testID }: ResultLayoutProps) {
  * system bar, so the system's scroll edge effect does not apply; this is its approximation for a
  * custom bar: the content fades where it meets the controls, no solid background is painted
  * beneath them (layout.md › Visual hierarchy; scroll-views.md › Scroll edge effects; deviation
- * 60). It lets touches through and is hidden from screen readers.
+ * 60). It lets touches through and is hidden from screen readers. `edge="top"` draws the same
+ * fade under a floating bar at the top of the screen, `height` its depth.
  */
-export function ScrollEdgeFade() {
+export function ScrollEdgeFade({
+  edge = 'bottom',
+  height = spacing.xl,
+}: {
+  edge?: 'top' | 'bottom';
+  height?: number;
+} = {}) {
   // A gradient stop takes a plain colour string, not the system's dynamic colour: paper has one
   // value per appearance and no high-contrast variant, so the string is the same colour.
   const paper = appColors.paper[useColorScheme() === 'dark' ? 'dark' : 'light'];
@@ -55,17 +62,23 @@ export function ScrollEdgeFade() {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.fade}
-      testID="scroll-edge-fade"
+      style={[styles.fade, edge === 'top' ? styles.fadeTop : styles.fadeBottom, { height }]}
+      testID={edge === 'top' ? 'scroll-edge-fade-top' : 'scroll-edge-fade'}
     >
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
-          <LinearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient
+            id={`edge-${edge}`}
+            x1="0"
+            y1={edge === 'top' ? '1' : '0'}
+            x2="0"
+            y2={edge === 'top' ? '0' : '1'}
+          >
             <Stop offset="0" stopColor={paper} stopOpacity={0} />
             <Stop offset="1" stopColor={paper} stopOpacity={1} />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#edge)" />
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#edge-${edge})`} />
       </Svg>
     </View>
   );
@@ -103,7 +116,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     gap: spacing.lg,
   },
-  fade: { position: 'absolute', start: 0, end: 0, bottom: 0, height: spacing.xl },
+  fade: { position: 'absolute', start: 0, end: 0 },
+  fadeTop: { top: 0 },
+  fadeBottom: { bottom: 0 },
   actions: { paddingHorizontal: layout.screenMargin, paddingBottom: spacing.md },
   actionStack: { alignItems: 'center', gap: layout.controlGap },
   plainRow: {
