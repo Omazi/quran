@@ -6,7 +6,7 @@ What this file is
 assets/models/garden/level-1/garden.glb is the level-1 garden in 3D, shown by the app's
 GardenView3D (decision D40). It is baked by tools/garden-3d from the same models, layout,
 materials and light as the garden pictures (assets/images/garden, decision D35): one binary
-glTF file, 4.9 MB (1.6 MB once compressed in the app package), with:
+glTF file, 6.1 MB (2.6 MB once compressed in the app package), with:
 
 - the triangles of every piece the pictures show, merged by material or instanced, each tagged
   with the stages (elements, water, foliage) where it is drawn;
@@ -27,17 +27,21 @@ Plants (trees, flowers, bushes, grass, rocks)
   Bush, Bush_Small, Bush_Large, Bush_Flowers, Bush_Small_Flowers, Grass_Large, Grass_Small,
   Plant_1, Rock_1, Rock_2, Rock_5, and their textures.
 
-Architecture and props (fountain, walls, gates, lanterns, pavilion, rug, cushions, stepping
-stones, lilies, cascade rock)
+Architecture and props (walls, gates, rug, cushions, stepping stones, lilies, cascade rock)
   Kenney (www.kenney.nl): Nature Kit, Castle Kit, Furniture Kit, Fantasy Town Kit
   Licence: CC0 1.0 ("Creative Commons Zero"), as written in the kit's LICENSE.txt.
   Files used: a third-party GitHub mirror, shorepine/kenney, commit
-  3694c6879e487c108f55677be7dd2ca75b07cc3b. Models: fountain-round-detail, lantern
-  (fantasy-town); wall-narrow, wall-narrow-gate, tower-square-arch,
-  tower-square-top-roof-rounded (castle); rugRectangle, pillow, pillowBlue (furniture);
+  3694c6879e487c108f55677be7dd2ca75b07cc3b. Models: wall-narrow, wall-narrow-gate (castle);
+  rugRectangle, pillow, pillowBlue (furniture);
   lily_large, lily_small, path_stone, path_stoneCircle, cliff_waterfallTop_stone,
   crops_dirtSingle, crops_leafsStageA (nature; the seed mound and sprout of a growing tree,
   recoloured, D44).
+
+Fountain, pavilion and lanterns
+  Generated with Higgsfield (higgsfield.ai) for the project, since garden v2 (owner,
+  28 November 2026): see "Higgsfield objects" below for how they were made and their licence.
+  They take the place of Kenney's fountain-round-detail, lantern, tower-square-arch and
+  tower-square-top-roof-rounded, which are no longer in the file.
 
 Not from a pack
 ---------------
@@ -77,17 +81,14 @@ built them on 26 November 2026: to download again from them before a store relea
   Rocks_Desert among them). The blossom of the cherry trees and the night garden's white
   blossom are the pack's greyscale leaves tinted by the tool.
 
-  Kenney (www.kenney.nl) - CC0 1.0 (as above). Castle Kit: tower-square-arch, wall-narrow.
-  Fantasy Town Kit: fountain-round, fountain-square, fountain-square-detail, hedge-large,
-  hedge-large-gate, lantern, pillar-stone, pillar-wood, roof-high-point, watermill-wide.
-  Furniture Kit: books, pillow, pillowBlue, pillowLong, rugRectangle, rugRound, rugSquare,
-  sideTable. Graveyard Kit: candle-multiple, lantern-candle, lantern-glass, stone-wall,
-  stone-wall-column. Holiday Kit: lantern, lantern-hanging. Nature Kit: bridge_wood,
-  bridge_woodNarrow, bridge_woodRound, campfire_stones, cliff_steps_stone,
-  cliff_waterfallTop_stone, fence_gate, fence_simple, lily_large, lily_small, log_large,
-  log_stack, mushroom_redGroup, mushroom_tanGroup, path_stone, path_stoneCircle, pot_large,
-  pot_small, stump_roundDetailed, tent_detailedOpen. Pirate Kit: boat-row-small, crate,
-  rocks-sand-a, rocks-sand-b, rocks-sand-c, structure, structure-fence-sides. Survival Kit: bedroll, structure-canvas, structure-roof.
+  Kenney (www.kenney.nl) - CC0 1.0 (as above). Castle Kit: wall-narrow. Fantasy Town Kit:
+  fountain-round, hedge-large, hedge-large-gate. Furniture Kit: books, pillow, pillowBlue,
+  pillowLong, rugRectangle, rugRound, rugSquare, sideTable. Graveyard Kit: candle-multiple,
+  lantern-candle, lantern-glass, stone-wall, stone-wall-column. Nature Kit: campfire_stones,
+  cliff_steps_stone, cliff_waterfallTop_stone, fence_gate, fence_simple, lily_large, lily_small,
+  log_large, log_stack, mushroom_redGroup, mushroom_tanGroup, path_stone, path_stoneCircle,
+  pot_large, pot_small, stump_roundDetailed. Pirate Kit: boat-row-small, crate, rocks-sand-a,
+  rocks-sand-b, rocks-sand-c. Survival Kit: bedroll, structure-canvas, structure-roof.
   Some are recoloured by the tool (one plain colour, or their own colours multiplied).
 
   Not from a pack: the plots, the ground, paths, terraces, water, waterfalls' water, the glow
@@ -99,41 +100,46 @@ built them on 26 November 2026: to download again from them before a store relea
   moonlight under its white trees. The joints of the paving, the courses of the terrace walls and
   the ripples of the sand are drawn by the app's shader from the place of each pixel: no texture.
 
-Trial: models generated with Higgsfield (branch work/hf-trial, not shipped)
----------------------------------------------------------------------------
-On 27 November 2026 the owner approved a trial of four garden models made with Higgsfield
-(higgsfield.ai): a pomegranate tree, a date palm, the level-1 fountain and the level-1 pavilion.
-Concept images: Higgsfield, model gpt_image_2_6 (OpenAI GPT Image 2.6). 3D conversion planned
-with Higgsfield's image_to_3d (Meshy).
+Higgsfield objects in the seven gardens (garden v2, shipped since 28 November 2026)
+----------------------------------------------------------------------------------
+The owner chose on 27 November 2026 to use Higgsfield (higgsfield.ai) for objects only (fountains,
+pavilions, gates, lanterns, bridges, tents, the mill, shelters), never for trees, and approved
+the gardens with them on 28 November 2026. 26 models: for each, a concept image (Higgsfield,
+model gpt_image_2_6, with the level-1 fountain and pavilion as style references) turned into a
+textured mesh (Higgsfield image_to_3d, Meshy), then reduced by the project's tools (meshoptimizer,
+MIT; lanterns 3,500 triangles, fountains, bridges and gates 5,000, others 10,000 at most; one
+texture each, baked at 256 pixels, 128 for the lanterns). Their list, and the kit model each
+replaces, is tools/garden-3d/source/hf-objects/mapping.json; the request of each image and the
+numbers of the Higgsfield tasks are in higgsfield-jobs.json beside it. The source GLB files sit
+with the kits in the source folder (packs/hf-objects/level-N/), outside the repository; the
+gardens hold them baked (level 1 in assets/models/garden/level-1/garden.glb, levels 2 to 7 in
+their packs), and the garden pictures show them.
+
+  Level 1: fountain, pavilion, lantern. Level 2: fountain, gate, lantern, pavilion (tent).
+  Level 3: bridge, fountain, lantern, mill. Level 4: fountain, pavilion. Level 5: bridge, arbor
+  (red gate), lantern, pavilion. Level 6: bridge, shelter, lantern posts, tent, log spring.
+  Level 7: fountain, pergola, lamps, pavilion.
+  They take the place of Kenney models. No longer in any garden: tower-square-arch,
+  tower-square-top-roof-rounded, fountain-round-detail, fountain-square, fountain-square-detail,
+  lantern (Fantasy Town and Holiday kits), lantern-hanging, pillar-stone, pillar-wood,
+  roof-high-point, watermill-wide, bridge_wood, bridge_woodNarrow, bridge_woodRound,
+  tent_detailedOpen, structure, structure-fence-sides. Still used elsewhere in a garden:
+  fountain-round, lantern-candle, structure-roof.
 
   Licence of the outputs: Higgsfield Terms of Use Agreement (higgsfield.ai/terms-of-use-agreement,
-  "Last updated: October 23, 2026"), section 4.4 "User Inputs and Outputs", read on
-  27 November 2026: "Company does not claim ownership of any of your Inputs or Outputs, nor does
-  it restrict your commercial use of Outputs." Rights in exported Outputs survive the end of the
-  subscription, and may be transferred or sublicensed. To know before shipping: the same section
-  lets Higgsfield use Inputs and Outputs to train its models and in its own marketing, and says
-  other users may receive similar Outputs (no uniqueness); section 13.2 leaves rights clearance
-  of any Output to the user.
+  "Last updated: October 23, 2026"), section 4.4 "User Inputs and Outputs", read on 27 November
+  2026 and again on 28 November 2026 (same version): "Company does not claim ownership of any of
+  your Inputs or Outputs, nor does it restrict your commercial use of Outputs." Rights in
+  exported Outputs survive the end of the subscription, and may be transferred or sublicensed.
+  They were generated with the owner's Higgsfield account. This is not a CC0 or an open-source
+  licence: it is the service's terms, which leave the outputs to the user.
+  To know: the same section lets Higgsfield use Inputs and Outputs to train its models and in its
+  own marketing, and says other users may receive similar Outputs (no uniqueness); section 5.2
+  forbids training a machine-learning model on Outputs; section 8 asks to follow the acceptable-use
+  policies of the providers of the models used (here OpenAI for the images and Meshy for the
+  meshes: garden objects, nothing those policies restrict); section 13.2 leaves rights clearance
+  of any Output to the user. The terms can change: keep a copy of this version with the proofs of
+  the two packs before a store release.
 
-  State on 27 November 2026: the four models were generated (concepts gpt_image_2_6, 3D image_to_3d),
-  previewed only (tools/garden-3d/trial-hf); the GLBs are not in the repository and nothing shipped changed.
-
-Higgsfield objects for the seven gardens (27 November 2026, not shipped yet)
----------------------------------------------------------------------------
-The owner chose on 27 November 2026 to use Higgsfield for objects only (fountains, pavilions, gates,
-lanterns, bridges, tents, the mill, shelters), never for trees. 25 models were made at first: for each, a
-concept image (Higgsfield, gpt_image_2_6, with the level-1 fountain and pavilion as style references)
-turned into a textured mesh (Higgsfield image_to_3d, Meshy), then reduced by the project's tools
-(meshoptimizer, MIT; textures 512 px JPEG in the source GLB, baked at 256 px). Their list, and the
-kit model each replaces, is tools/garden-3d/source/hf-objects/mapping.json; the GLB files sit beside
-the kits in the source folder (packs/hf-objects/level-N/), outside the repository.
-
-  Licence: same as the trial above - Higgsfield Terms of Use Agreement, section 4.4, read on
-  27 November 2026 (version "Last updated: October 23, 2026"): Higgsfield claims no ownership of
-  Outputs and does not restrict their commercial use; the same caveats apply (Higgsfield may use
-  Outputs to train its models and in its marketing; no uniqueness; rights clearance is the user's,
-  section 13.2). The kit models they replace stay CC0 and stay listed above until a garden is
-  baked again with these objects.
-  Levels 5 and 6 redone on 27 November 2026 (v2), without Moorish patterns, with a log spring for
-  level 6 (26 objects in all); same tools, same licence. Geometry lightened: lanterns 3,500
-  triangles, fountains, bridges and gates 5,000, others 10,000 at most, vertices welded.
+  First trial (27 November 2026, tools/garden-3d/trial-hf): a pomegranate tree and a date palm
+  were also generated, previewed only, and are in no garden (no Higgsfield tree is used).

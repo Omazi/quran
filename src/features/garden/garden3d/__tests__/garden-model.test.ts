@@ -2,6 +2,7 @@ import type { GardenStage } from '../../garden-picture';
 import {
   comboOf,
   growingPieces,
+  isConiferFoliage,
   isItemShown,
   plantFormOf,
   readGardenModel,
@@ -162,6 +163,31 @@ describe('the garden that ships with the app', () => {
     expect(bare.has('PalmTree_Leaves')).toBe(true);
     const needles = MODEL.meshes.find((mesh) => mesh.name === 'PineTree_Leaves');
     expect(needles?.material.wilts).toBe(true);
+  });
+
+  it('knows the needles of a conifer from every other foliage: only they turn rust', () => {
+    expect(isConiferFoliage('PineTree_Leaves')).toBe(true);
+    expect(isConiferFoliage('PalmTree_Leaves')).toBe(false);
+    expect(isConiferFoliage('NormalTree_Leaves')).toBe(false);
+    expect(isConiferFoliage('PineTree_Bark')).toBe(false);
+  });
+
+  it('drains the water painted on the fountain, and on nothing else', () => {
+    // The fountain is one piece (Higgsfield): its water is in its texture, not a piece to hide.
+    const draining = MODEL.meshes.filter((mesh) => mesh.material.drains);
+    expect(draining).toHaveLength(1);
+    expect(draining[0]?.material.texture).not.toBeNull();
+    expect(draining[0]?.material.wilts).toBe(false);
+  });
+
+  it('leaves no shade on the ground where a flower has faded whole', () => {
+    // The shade at a foot is one mesh; what it draws shrinks with what still stands.
+    const shade = MODEL.meshes.find((mesh) => mesh.name === 'shade');
+    expect(shade).toBeDefined();
+    const drawn = (s: GardenStage) =>
+      visibleRanges(shade?.items ?? [], s).reduce((n, range) => n + range.count, 0);
+    expect(drawn(stage(60, 0, 3))).toBeLessThan(drawn(stage(60, 0, 2)));
+    expect(drawn(stage(60, 0, 3))).toBeGreaterThan(0);
   });
 
   it('shows fewer leaf instances when half of the trees are bare', () => {

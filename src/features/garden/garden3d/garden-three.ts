@@ -28,6 +28,7 @@ import { injectLiving, newLivingUniforms, swayOfRole, waterKindOf } from './livi
 import { applyLook, injectLook, newLookUniforms, setLookDrought, surfaceOf } from './look-three';
 import { buildSkyView } from './sky-three';
 import {
+  isConiferFoliage,
   roleOfMaterial,
   visibleInstances,
   visibleRanges,
@@ -163,6 +164,11 @@ void main() {
   };
 }
 
+/** The rust of dead needles, in linear light, and how much of the needles' own light it keeps. */
+const CONIFER_RUST = ['0.50', '0.21', '0.07'] as const;
+const CONIFER_RUST_GAIN = '3.0';
+const CONIFER_RUST_FLOOR = '0.16';
+
 /** The picture tool's wilt (garden.js `wilted`): green turns to straw, the rest to dust. */
 const WILT_CHUNK = `#include <color_fragment>
 {
@@ -174,6 +180,43 @@ const WILT_CHUNK = `#include <color_fragment>
   c = mix(c, vec3(l) * vec3(1.0, 0.93, 0.80), 0.40 * uWilt * (1.0 - green));
   diffuseColor.rgb = c;
 }`;
+
+/**
+ * The wilt of a conifer's needles (owner, 28 November 2026: a dry pine turns brown, it does not
+ * only grey). The needles stay on the tree and go from green through a tired olive to the rust of
+ * a dead pine, keeping the lights and darks of their texture so that the tree keeps its volume.
+ */
+const CONIFER_WILT_CHUNK = `#include <color_fragment>
+{
+  vec3 c = diffuseColor.rgb;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 rust = vec3(${CONIFER_RUST.join(', ')}) * (l * ${CONIFER_RUST_GAIN} + ${CONIFER_RUST_FLOOR});
+  diffuseColor.rgb = mix(c, rust, smoothstep(0.0, 1.0, uWilt) * 0.96);
+}`;
+
+/**
+ * The water painted in a material's own texture (a fountain made in one piece) drains with the
+ * garden's water: what is blue and lies flat, and the pale jets, take the colour of a dry basin
+ * and keep the lights and darks of the paint. The blue tiles on its sides stay.
+ */
+const DRAIN_CHUNK = `#include <color_fragment>
+{
+  vec3 c = diffuseColor.rgb;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  float blue = smoothstep(0.02, 0.10, c.b - c.r) * smoothstep(0.0, 0.05, c.g - c.r);
+  vec3 up = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
+  float lies = max(smoothstep(0.45, 0.8, up.y), smoothstep(0.30, 0.55, l));
+  vec3 bed = vec3(0.50, 0.41, 0.30) * (0.62 + 1.5 * l);
+  diffuseColor.rgb = mix(c, bed, blue * lies * uDrain);
+}`;
+
+/** How far painted water has drained, by the stage's water: dry, low (paler), flowing. */
+export const DRAIN_BY_WATER = [1, 0.3, 0] as const;
+
+/** The wilt of a living material: the conifers' needles brown, everything else fades to straw. */
+export function wiltChunkOf(materialName: string): string {
+  return isConiferFoliage(materialName) ? CONIFER_WILT_CHUNK : WILT_CHUNK;
+}
 
 /**
  * A copy of the values in a fresh array: three.js then uploads them from the start of their own
@@ -238,6 +281,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   const scene = new THREE.Scene();
   const textures = model.textures.map(textureOf);
   const wilt = { value: 0 };
+  const drain = { value: 0 };
   const disposables: { dispose(): void }[] = [...textures];
 
   const materialCache = new Map<ModelMaterial, THREE.MeshLambertMaterial>();
@@ -279,17 +323,32 @@ export function buildGardenThree(model: GardenModel): GardenThree {
         shader.uniforms.uWilt = wilt;
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', '#include <common>\nuniform float uWilt;')
-          .replace('#include <color_fragment>', WILT_CHUNK);
+          .replace('#include <color_fragment>', wiltChunkOf(source.name));
+      }
+      if (source.drains) {
+        shader.uniforms.uDrain = drain;
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uDrain;')
+          .replace('#include <color_fragment>', DRAIN_CHUNK);
       }
       if (grows !== undefined) injectGrowth(shader, grows);
       injectLiving(shader, living, { sway, water });
       injectLook(shader, lookUniforms, { ...surface, isWater: water !== null });
     };
-    const key = `garden${source.wilts ? '-wilt' : ''}${grows === undefined ? '' : '-grow'}${
-      sway > 0 ? '-sway' : ''
-    }${water === null ? '' : `-water-${water}`}${surface.isGround ? '-ground' : ''}${
-      surface.pattern === null ? '' : `-${surface.pattern}`
-    }${surface.foot === null ? '' : `-foot${surface.foot.height}`}`;
+    // One program per kind of shader: a cached one must not be given to another kind.
+    const key = [
+      'garden',
+      source.wilts ? (isConiferFoliage(source.name) ? 'wilt-rust' : 'wilt') : '',
+      source.drains ? 'drain' : '',
+      grows === undefined ? '' : 'grow',
+      sway > 0 ? 'sway' : '',
+      water === null ? '' : `water-${water}`,
+      surface.isGround ? 'ground' : '',
+      surface.pattern ?? '',
+      surface.foot === null ? '' : `foot${surface.foot.height}`,
+    ]
+      .filter((part) => part !== '')
+      .join('-');
     material.customProgramCacheKey = () => key;
     if (grows !== undefined) return material;
     if (source.tint !== null) tinted.push({ material, source });
@@ -433,6 +492,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       for (const part of parts) part.update(stage);
       const amount = GARDEN_3D.wiltByFoliage[stage.foliage];
       wilt.value = amount;
+      drain.value = DRAIN_BY_WATER[stage.water];
       setLookDrought(lookUniforms, amount);
       // The lawn dries with the foliage; the earth is dry only once the garden has died.
       const isDeadEarth = stage.count === 0 && stage.foliage === 3;

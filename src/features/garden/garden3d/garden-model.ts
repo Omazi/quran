@@ -69,6 +69,11 @@ export interface ModelMaterial {
    * light up, its metal stays dark) rather than evenly.
    */
   readonly emissiveMap: boolean;
+  /**
+   * Water is painted in the material's own texture (a fountain made in one piece): it drains
+   * with the garden's water, in the shader, since no piece can be taken away.
+   */
+  readonly drains: boolean;
 }
 
 /**
@@ -246,6 +251,16 @@ export function roleOfMaterial(material: ModelMaterial): PieceRole {
   if (BLOOM.test(name)) return 'bloom';
   if (FOLIAGE.test(name)) return 'foliage';
   return 'built';
+}
+
+/**
+ * The needles of a conifer (the packs' pines, which also stand for the cypresses), named by their
+ * material. They do not fall in a drought: they turn brown on the tree (owner, 28 November 2026).
+ */
+const CONIFER_NEEDLES = /^PineTree_Leaves/i;
+
+export function isConiferFoliage(name: string): boolean {
+  return CONIFER_NEEDLES.test(name);
 }
 
 /**
@@ -439,6 +454,7 @@ function materialOf(extras: unknown, name: string): ModelMaterial {
     vertexColors: extras.vertexColors === true,
     wilts: extras.wilts === true,
     emissiveMap: extras.emissiveMap === true,
+    drains: extras.drains === true,
   };
 }
 

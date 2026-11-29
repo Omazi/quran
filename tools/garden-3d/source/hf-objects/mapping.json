@@ -1,139 +1,152 @@
 {
- "about": "Higgsfield objects (owner, 27 November 2026: objects only, never trees). For each level, the pack role whose kit model is replaced, and the Higgsfield model that replaces it (packs/hf-objects/level-N/<name>.glb in the source folder, beside the kits). make_packs.py writes the level packs from this file. Not baked into any shipped garden yet.",
- "textureSize": 256,
- "levels": {
-  "1": {
-   "fountain": {
-    "model": "fountain",
-    "kit": "kenney fountain-round-detail"
-   },
-   "pavilion": {
-    "model": "pavilion",
-    "kit": "kenney tower-square-arch + tower-square-top-roof-rounded",
-    "fit": "w"
-   },
-   "lantern": {
-    "model": "lantern",
-    "kit": "kenney fantasy-town lantern"
-   }
+  "about": "Higgsfield objects (owner, 27 November 2026: objects only, never trees). For each level, the pack role whose kit model is replaced, and the Higgsfield model that replaces it (packs/hf-objects/level-N/<name>.glb in the source folder, beside the kits). make_packs.py writes the level packs from this file. Baked into the seven gardens on 28 November 2026 (garden v2). \"water\": the fountain is one piece with its water painted on it, and the app drains it in a drought. \"textureSize\": the size its texture is baked at when not the default. \"hmax\": a height the model may not pass.",
+  "textureSize": 256,
+  "levels": {
+    "1": {
+      "fountain": {
+        "model": "fountain",
+        "kit": "kenney fountain-round-detail",
+        "water": true
+      },
+      "pavilion": {
+        "model": "pavilion",
+        "kit": "kenney tower-square-arch + tower-square-top-roof-rounded",
+        "fit": "w",
+        "hmax": 4.0
+      },
+      "lantern": {
+        "model": "lantern",
+        "kit": "kenney fantasy-town lantern",
+        "textureSize": 128
+      }
+    },
+    "2": {
+      "fountain": {
+        "model": "fountain",
+        "kit": "kenney fountain-round",
+        "water": true
+      },
+      "gate": {
+        "model": "gate",
+        "kit": "kenney tower-square-arch"
+      },
+      "lantern": {
+        "model": "lantern",
+        "kit": "kenney fantasy-town lantern",
+        "textureSize": 128
+      },
+      "pavilion": {
+        "model": "pavilion",
+        "kit": "kenney tent_detailedOpen",
+        "fit": "w"
+      }
+    },
+    "3": {
+      "bridge": {
+        "model": "bridge",
+        "kit": "kenney bridge_wood"
+      },
+      "fountain": {
+        "model": "fountain",
+        "kit": "kenney fountain-square",
+        "water": true
+      },
+      "lantern": {
+        "model": "lantern",
+        "kit": "kenney fantasy-town lantern",
+        "textureSize": 128
+      },
+      "mill": {
+        "model": "mill",
+        "kit": "kenney structure-fence-sides + watermill-wide"
+      }
+    },
+    "4": {
+      "fountain": {
+        "model": "fountain",
+        "kit": "kenney fountain-round",
+        "water": true
+      },
+      "pavilion": {
+        "model": "pavilion",
+        "kit": "kenney pirate structure",
+        "fit": "w"
+      }
+    },
+    "5": {
+      "bridge": {
+        "model": "bridge",
+        "kit": "kenney bridge_woodRound"
+      },
+      "arbor": {
+        "model": "arbor",
+        "kit": "kenney survival structure-roof"
+      },
+      "lantern": {
+        "model": "lantern",
+        "kit": "kenney graveyard lantern-candle",
+        "textureSize": 128
+      },
+      "pavilion": {
+        "model": "pavilion",
+        "kit": "kenney pillar-wood x4 + roof-high-point",
+        "fit": "w"
+      }
+    },
+    "6": {
+      "bridge": {
+        "model": "bridge",
+        "kit": "kenney bridge_woodNarrow"
+      },
+      "shelter": {
+        "model": "shelter",
+        "kit": "kenney survival structure-roof"
+      },
+      "lantern-post": {
+        "model": "lantern",
+        "kit": "kenney pillar-wood + lantern-hanging",
+        "textureSize": 128
+      },
+      "tent": {
+        "model": "tent",
+        "kit": "kenney tent_detailedOpen"
+      },
+      "fountain": {
+        "model": "fountain",
+        "kit": "kenney fountain-round",
+        "water": true
+      }
+    },
+    "7": {
+      "fountain": {
+        "model": "fountain",
+        "kit": "kenney fountain-square-detail",
+        "water": true
+      },
+      "pergola": {
+        "model": "pergola",
+        "kit": "kenney survival structure-roof"
+      },
+      "lamp": {
+        "model": "lamp",
+        "kit": "kenney holiday lantern",
+        "glow": true,
+        "textureSize": 128
+      },
+      "pavilion": {
+        "model": "pavilion",
+        "kit": "kenney pillar-stone x4 + roof-high-point",
+        "fit": "w"
+      }
+    }
   },
-  "2": {
-   "fountain": {
-    "model": "fountain",
-    "kit": "kenney fountain-round"
-   },
-   "gate": {
-    "model": "gate",
-    "kit": "kenney tower-square-arch"
-   },
-   "lantern": {
-    "model": "lantern",
-    "kit": "kenney fantasy-town lantern"
-   },
-   "pavilion": {
-    "model": "pavilion",
-    "kit": "kenney tent_detailedOpen",
-    "fit": "w"
-   }
+  "triangleBudget": {
+    "lantern, lamp": 3500,
+    "fountain, bridge, gate, arbor": 5000,
+    "others": 10000,
+    "note": "vertices welded (same position and UV), meshoptimizer"
   },
-  "3": {
-   "bridge": {
-    "model": "bridge",
-    "kit": "kenney bridge_wood"
-   },
-   "fountain": {
-    "model": "fountain",
-    "kit": "kenney fountain-square"
-   },
-   "lantern": {
-    "model": "lantern",
-    "kit": "kenney fantasy-town lantern"
-   },
-   "mill": {
-    "model": "mill",
-    "kit": "kenney structure-fence-sides + watermill-wide"
-   }
-  },
-  "4": {
-   "fountain": {
-    "model": "fountain",
-    "kit": "kenney fountain-round"
-   },
-   "pavilion": {
-    "model": "pavilion",
-    "kit": "kenney pirate structure",
-    "fit": "w"
-   }
-  },
-  "5": {
-   "bridge": {
-    "model": "bridge",
-    "kit": "kenney bridge_woodRound"
-   },
-   "arbor": {
-    "model": "arbor",
-    "kit": "kenney survival structure-roof"
-   },
-   "lantern": {
-    "model": "lantern",
-    "kit": "kenney graveyard lantern-candle"
-   },
-   "pavilion": {
-    "model": "pavilion",
-    "kit": "kenney pillar-wood x4 + roof-high-point",
-    "fit": "w"
-   }
-  },
-  "6": {
-   "bridge": {
-    "model": "bridge",
-    "kit": "kenney bridge_woodNarrow"
-   },
-   "shelter": {
-    "model": "shelter",
-    "kit": "kenney survival structure-roof"
-   },
-   "lantern-post": {
-    "model": "lantern",
-    "kit": "kenney pillar-wood + lantern-hanging"
-   },
-   "tent": {
-    "model": "tent",
-    "kit": "kenney tent_detailedOpen"
-   },
-   "fountain": {
-    "model": "fountain",
-    "kit": "kenney fountain-round"
-   }
-  },
-  "7": {
-   "fountain": {
-    "model": "fountain",
-    "kit": "kenney fountain-square-detail"
-   },
-   "pergola": {
-    "model": "pergola",
-    "kit": "kenney survival structure-roof"
-   },
-   "lamp": {
-    "model": "lamp",
-    "kit": "kenney holiday lantern",
-    "glow": true
-   },
-   "pavilion": {
-    "model": "pavilion",
-    "kit": "kenney pillar-stone x4 + roof-high-point",
-    "fit": "w"
-   }
+  "versions": {
+    "5, 6": "v2 (27 November 2026): redone without Moorish patterns or zellige (Japanese wood and lacquer for 5, rustic timber and canvas for 6), red gate again; level 6 gains its log spring"
   }
- },
- "triangleBudget": {
-  "lantern, lamp": 3500,
-  "fountain, bridge, gate, arbor": 5000,
-  "others": 10000,
-  "note": "vertices welded (same position and UV), meshoptimizer"
- },
- "versions": {
-  "5, 6": "v2 (27 November 2026): redone without Moorish patterns or zellige (Japanese wood and lacquer for 5, rustic timber and canvas for 6), red gate again; level 6 gains its log spring"
- }
 }

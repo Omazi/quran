@@ -28,6 +28,7 @@ const material = (name: string, wilts: boolean): ModelMaterial => ({
   vertexColors: true,
   wilts,
   emissiveMap: false,
+  drains: false,
 });
 
 const attribute = { array: new Int16Array(0), itemSize: 3, stride: 4, normalized: true };

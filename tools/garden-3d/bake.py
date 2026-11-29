@@ -1,10 +1,12 @@
 """Bakes a level's garden into its GLB (docs/DECISIONS.md D40, D46): level 1 into
 assets/models/garden/level-1/garden.glb, levels 2 to 7 into dist/garden-art/level-N/garden.glb.
 
-usage: python3 -I tools/garden-3d/bake.py [--level N] [--source /home/claude/gen/garden3d] [--output file]
+usage: python3 -I tools/garden-3d/bake.py [--level N] [--source /home/claude/gen/garden3d] [--output file] [--kit]
 
 Level 1 reads source/layout.json and source/pack.json; level N (2 to 7) reads
-source/level-N/layout.json and pack.json, written by levels/make_levels.py.
+source/level-N/layout.json and pack.json, written by levels/make_levels.py. The objects of
+source/hf-objects/mapping.json (Higgsfield: fountains, pavilions, lanterns, bridges...) take the
+place of their kit models, unless --kit.
 
 The source folder holds the model packs (packs/) and the prepared textures (tool/cache/) the
 garden pictures were rendered from (D35); it is not in the repository. The page runs in headless
@@ -19,6 +21,7 @@ import http.server
 import json
 import os
 import socketserver
+import sys
 import threading
 
 TOOL = os.path.dirname(os.path.abspath(__file__))
@@ -86,12 +89,19 @@ def main():
     parser.add_argument("--level", type=int, default=1)
     parser.add_argument("--output")
     parser.add_argument("--pack", help="another pack.json (a trial of other models; the layout stays the level's)")
+    parser.add_argument("--kit", action="store_true", help="the kits alone, without the Higgsfield objects (the gardens before v2)")
     args = parser.parse_args()
     output = args.output or output_of(args.level)
     with open(os.path.join(source_of(args.level), "layout.json"), encoding="utf-8") as f:
         layout = json.load(f)
     with open(args.pack or os.path.join(source_of(args.level), "pack.json"), encoding="utf-8") as f:
         pack = json.load(f)
+    if not args.pack and not args.kit:
+        # The shipped gardens: the level's kits with its Higgsfield objects (source/hf-objects).
+        sys.path.insert(0, os.path.join(TOOL, "source", "hf-objects"))
+        from make_packs import pack_of
+
+        pack = pack_of(args.level, pack, layout)
     from playwright.sync_api import sync_playwright
 
     with serve(args.source) as base, sync_playwright() as p:

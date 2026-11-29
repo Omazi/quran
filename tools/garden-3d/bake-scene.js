@@ -135,6 +135,8 @@ function matte(src, override) {
     if (override.flat) m.map = null;
     if (override.alphaTest !== undefined) m.alphaTest = override.alphaTest;
     if (override.doubleSided) m.side = THREE.DoubleSide;
+    // Water painted in the model's own texture (a fountain in one piece): the app drains it.
+    if (override.drains) m.userData.drains = true;
     if (override.opacity !== undefined) {
       m.transparent = true;
       m.opacity = override.opacity;
@@ -514,6 +516,7 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
       scale,
     );
     const mk = matrixKey(matrix);
+    let shown = 0;
     t.meshes.forEach(({ mesh, matrix: local }, meshIndex) => {
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material, slot) => {
@@ -521,6 +524,7 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
         // hides a model's own water (only on meshes with a single material, as there).
         if (leafless && sheds(material)) return;
         if (dry && !Array.isArray(mesh.material) && isWater(material)) return;
+        shown += 1;
         emit(`t|${key}|${role}|${mk}|${meshIndex}|${slot}|${living ? 1 : 0}`, () => ({
           kind: 'model',
           // What instances of one model part share: the part, its material, its life.
@@ -537,6 +541,7 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
         }));
       });
     });
+    return shown;
   };
 
   const wallT = pick('wall', 0);
@@ -686,7 +691,7 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
     if (item.role === 'lily' && opts.water === false) return;
     const leafless =
       bare.has(item) || ((opts.leafless ?? 0) >= 1 && /^(flowers|roses)/.test(item.role));
-    place(
+    const shown = place(
       key,
       t,
       item.role,
@@ -701,7 +706,8 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
         living,
       },
     );
-    if (!NO_SHADE.test(item.role) && item.dy === undefined) {
+    // Nothing stands there once a flower has faded whole: no shade without what casts it.
+    if (shown > 0 && !NO_SHADE.test(item.role) && item.dy === undefined) {
       const r = shadeRadius(item.role, Math.max(t.size.x, t.size.z) * s);
       neutral(
         `${key}-shade`,
@@ -1783,11 +1789,13 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
       scale,
     );
     const mk = matrixKey(matrix);
+    let shown = 0;
     t.meshes.forEach(({ mesh, matrix: local }, meshIndex) => {
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material, slot) => {
         if (leafless && sheds(material)) return;
         if (dry && !Array.isArray(mesh.material) && isWater(material)) return;
+        shown += 1;
         emit(`t|${key}|${role}|${mk}|${meshIndex}|${slot}|${living ? 1 : 0}`, () => ({
           kind: 'model',
           part: `${t.id}|${meshIndex}|${slot}|${living ? 1 : 0}`,
@@ -1803,6 +1811,7 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
         }));
       });
     });
+    return shown;
   };
   const trees = layout.items.filter((i) => /^tree\./.test(i.role));
   const bare = new Set(
@@ -1881,7 +1890,7 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
     const y = (item.y ?? 0) + (item.onWater ? waterDy : 0);
     const leafless =
       bare.has(item) || ((opts.leafless ?? 0) >= 1 && /^(flowers|roses)/.test(item.role));
-    place(
+    const shown = place(
       key,
       t,
       item.role,
@@ -1892,7 +1901,7 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
       new THREE.Vector3(s * stretch[0], s * stretch[1], s * stretch[2]),
       { leafless, dry: !wet, living },
     );
-    if (!NO_SHADE.test(item.role) && !item.onWater && item.shade !== false) {
+    if (shown > 0 && !NO_SHADE.test(item.role) && !item.onWater && item.shade !== false) {
       const r = shadeRadius(item.role, Math.max(t.size.x, t.size.z) * s);
       const at = [item.x, (item.y ?? 0) + 0.004, item.z];
       neutral(
@@ -2057,6 +2066,7 @@ function materialOf(spec) {
     cast: spec.cast,
     receive: spec.receive,
     ...(m.userData?.emissiveMap ? { emissiveMap: true } : {}),
+    ...(m.userData?.drains ? { drains: true } : {}),
   };
   return { ...material, key: materialKey(material) };
 }
@@ -2078,6 +2088,7 @@ function materialKey(m) {
     m.cast,
     m.receive,
     ...(m.emissiveMap ? ['emissiveMap'] : []),
+    ...(m.drains ? ['drains'] : []),
   ]);
 }
 
@@ -2524,6 +2535,7 @@ async function bake(layout, pack, sourcePrefix) {
         vertexColors: m.vertexColors,
         wilts: m.wilts,
         ...(m.emissiveMap ? { emissiveMap: true } : {}),
+        ...(m.drains ? { drains: true } : {}),
       },
     });
     json.meshes.push({

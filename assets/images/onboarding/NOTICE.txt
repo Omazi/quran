@@ -16,7 +16,9 @@ dead-three.ts: clods, two withered trees, stumps, dry stalks and fallen leaves.
 Licences
 --------
 - The garden's models are those of assets/images/garden/NOTICE.txt and
-  assets/models/garden/NOTICE.txt (Quaternius and Kenney, CC0 1.0).
+  assets/models/garden/NOTICE.txt: Quaternius and Kenney, CC0 1.0, and, since garden v2
+  (28 November 2026), the fountain, the pavilion and the lanterns generated with Higgsfield
+  (its terms leave the outputs and their commercial use to the user: see those notices).
 - The dead garden's decor is plain geometry written for the project (dead-three.ts, a port of the
   validated mockup's code); its bark is the Quaternius pack's bark texture already in garden.glb.
 - three.js (MIT) draws them, as in the app (NOTICE.txt at the root).

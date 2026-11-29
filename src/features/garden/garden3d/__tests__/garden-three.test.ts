@@ -5,7 +5,7 @@ import { DEFAULT_ORBIT } from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import { DAYLIGHT_LOOK } from '../garden-look';
 import { growingPieces, isCoverMaterial, readGardenModel, visibleInstances } from '../garden-model';
-import { buildGardenThree } from '../garden-three';
+import { buildGardenThree, DRAIN_BY_WATER, wiltChunkOf } from '../garden-three';
 import { parseGlb } from '../glb';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 import { skyStateAt } from '../../sky/sky-state';
@@ -46,6 +46,73 @@ function drawnTriangles(scene: THREE.Scene): number {
   }
   return triangles;
 }
+
+/** A material's shaders once the garden has added its own lines, without a GL context. */
+function compiled(material: THREE.Material): {
+  uniforms: Record<string, { value: unknown }>;
+  fragmentShader: string;
+} {
+  const shader = {
+    uniforms: {} as Record<string, { value: unknown }>,
+    vertexShader: THREE.ShaderLib.lambert.vertexShader,
+    fragmentShader: THREE.ShaderLib.lambert.fragmentShader,
+  };
+  material.onBeforeCompile(shader as never, undefined as never);
+  return shader;
+}
+
+describe("the drought in the garden's own shaders", () => {
+  const materialOf = (scene: THREE.Scene, name: string) => {
+    const found = meshes(scene).find((mesh) => mesh.name === name)?.material;
+    return (Array.isArray(found) ? found[0] : found) as THREE.MeshLambertMaterial;
+  };
+
+  it('turns the needles of the pines to rust, and leaves the other foliage its straw', () => {
+    // Owner, 28 November 2026: a dry pine turns brown, it does not only grey.
+    expect(wiltChunkOf('PineTree_Leaves')).toContain('rust');
+    expect(wiltChunkOf('NormalTree_Leaves')).not.toContain('rust');
+    expect(wiltChunkOf('PalmTree_Leaves')).toBe(wiltChunkOf('Bush_Leaves'));
+    const garden = buildGardenThree(MODEL);
+    const needles = materialOf(garden.scene, 'PineTree_Leaves');
+    const leaves = materialOf(garden.scene, 'NormalTree_Leaves');
+    expect(compiled(needles).fragmentShader).toContain('vec3 rust');
+    expect(compiled(leaves).fragmentShader).not.toContain('vec3 rust');
+    // Two programs: a cached one for the leaves must not be given to the needles.
+    expect(needles.customProgramCacheKey()).not.toBe(leaves.customProgramCacheKey());
+    garden.dispose();
+  });
+
+  it('browns the needles step by step with the foliage, with the wilt every plant shares', () => {
+    const garden = buildGardenThree(MODEL);
+    const wilt = compiled(materialOf(garden.scene, 'PineTree_Leaves')).uniforms.uWilt;
+    garden.showStage(stage(60, 2, 0));
+    expect(wilt?.value).toBe(0);
+    garden.showStage(stage(60, 1, 1));
+    expect(wilt?.value).toBe(GARDEN_3D.wiltByFoliage[1]);
+    garden.showStage(stage(60, 0, 3));
+    expect(wilt?.value).toBe(1);
+    garden.dispose();
+  });
+
+  it("drains the water painted on the fountain as the garden's water goes", () => {
+    const garden = buildGardenThree(MODEL);
+    const fountain = meshes(garden.scene)
+      .flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]))
+      .find((material) => compiled(material).uniforms.uDrain !== undefined);
+    expect(fountain).toBeDefined();
+    const shader = compiled(fountain as THREE.Material);
+    expect(shader.fragmentShader).toContain('uniform float uDrain;');
+    garden.showStage(stage(60, 2, 0));
+    expect(shader.uniforms.uDrain?.value).toBe(0);
+    garden.showStage(stage(60, 1, 1));
+    expect(shader.uniforms.uDrain?.value).toBeGreaterThan(0);
+    expect(shader.uniforms.uDrain?.value).toBeLessThan(1);
+    garden.showStage(stage(60, 0, 3));
+    expect(shader.uniforms.uDrain?.value).toBe(1);
+    expect(DRAIN_BY_WATER).toEqual([1, 0.3, 0]);
+    garden.dispose();
+  });
+});
 
 describe('buildGardenThree: the edges dissolve into the page', () => {
   it('draws no fade at rest, and one once zoomed, whatever the theme (the view is transparent)', () => {
