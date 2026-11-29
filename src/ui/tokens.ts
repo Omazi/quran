@@ -240,6 +240,11 @@ export const palette = {
   glassTrack: { light: 'rgba(28, 28, 30, 0.08)', dark: 'rgba(239, 232, 216, 0.08)' },
   /** The chosen segment on that track: white by day, a lighter glass at night (`.seg-thumb`). */
   glassThumb: { light: '#FFFFFF', dark: 'rgba(255, 255, 255, 0.14)' },
+  /**
+   * The leader of the home callout and the ring of its dot (home design B, approved on 29 November
+   * 2026: a white thread from the plant to the glass). A decoration beside the words, never a word.
+   */
+  calloutLeader: { light: '#FFFFFF', dark: 'rgba(255, 255, 255, 0.86)' },
   /** The water thread of a page in the margin, before it fills: ink at 7 % (`.thread`). */
   threadTrack: { light: 'rgba(28, 28, 30, 0.07)', dark: 'rgba(239, 232, 216, 0.07)' },
   /** The light that runs down a filling thread (`.thread .fill::before`, #8BE3EE). */
@@ -882,6 +887,14 @@ export const launchColors = {
  * date and the title, invisible unless the sky of the hour needs it (status-bars.md › Best
  * practices).
  */
+/**
+ * What the home callout's glass lies on (home design B, D62): the garden, blurred. Measured on the
+ * 3D garden of the web export at 13:00: the shade under the trees, the grass, the sand of the
+ * paths, the water of the channels. The callout's tint is made thick enough for its words over
+ * each (`calloutVeil` in `useSkyChrome`).
+ */
+export const gardenUnderGlass = ['#3E5A32', '#7C9A52', '#E8DCC4', '#2E6F86'] as const;
+
 export const glassVeilMinimum = {
   chip: { light: 0.46, dark: 0.34 },
   panel: { light: 0.62, dark: 0.5 },
@@ -1021,6 +1034,7 @@ export type IconColorRole = Exclude<
   | 'notificationEdge'
   | 'glassTrack'
   | 'glassThumb'
+  | 'calloutLeader'
   | 'accountErrorFill'
   | 'glassField'
   | 'glassFieldEdge'
@@ -1321,6 +1335,8 @@ export const radius = {
   gardenCard: 28,
   /** The one glass panel of the account flow (docs/design/compte `.panel`: 38 points). */
   accountPanel: 38,
+  /** The callout pinned to the growing plant, home design B (the mockup's box: about 12 points). */
+  homeCallout: 12,
   /** Half of any height: a capsule, a circle. */
   full: 999,
 } as const;
@@ -1339,6 +1355,13 @@ export const pieceSizes = {
   /** The ring of what grows, in the home panel (maquette-wow `.ring`: 52 across, 4.5 wide). */
   ringPanel: 52,
   ringPanelStroke: 4.5,
+  /**
+   * The home callout's dot on the plant (design B: a white ring around a green core, 12 across,
+   * the core 6) and its leader, 1.5 wide.
+   */
+  calloutDot: 12,
+  calloutDotCore: 6,
+  calloutLeader: 1.5,
   /** The small ring of growth on the line under the garden (maquettes 2026-11-26, 1A: 40, 3.6). */
   ringSmall: 40,
   ringSmallStroke: 3.5,
@@ -1501,6 +1524,21 @@ export const layout = {
    * `.hm-actions { margin-top: 4px }`): 64 points shorter than the panel it replaces.
    */
   dock: { top: 4, sides: 14, bottom: 14, rowSides: 2, actionsTop: 4 },
+  /**
+   * The callout pinned to the growing plant (home design B, approved on 29 November 2026; the
+   * mockup at 1 point per 1.25 pixels): 32 points of leader from the plant to the glass, 12 at the
+   * shortest when the room is tight; 12 and 8 points inside the glass, 2 between its lines; 260
+   * points wide at most; 8 points kept from the header and from the water button.
+   */
+  callout: {
+    leader: 32,
+    leaderMin: 12,
+    sides: 12,
+    vertical: 8,
+    lineGap: 2,
+    maxWidth: 260,
+    clearance: spacing.sm,
+  },
   /** Smallest width and height of anything that can be touched. */
   touchTarget: Platform.select(touchTargets),
   /** Outline of a default (non-iOS) control. */

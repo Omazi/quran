@@ -31,7 +31,7 @@ import { gravityTilt, TILT } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
 import { GARDEN_3D } from './config';
-import { GardenSurface, type GlideDropListener } from './garden-surface';
+import { GardenSurface, type GardenAnchorListener, type GlideDropListener } from './garden-surface';
 import { stageFrameFor, stagePictureRect, type StageRoom } from './stage-frame';
 import { useGardenGestures, type GardenHold } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
@@ -76,6 +76,11 @@ export interface LivingGarden {
    * (gestures.md › Give people more than one way to interact): its label and what it does.
    */
   readonly contemplateAction?: { readonly label: string; readonly onActivate: () => void };
+  /**
+   * Home design B: told where the growing plant and the fountain stand on screen whenever the
+   * camera, the frame or the plant moves them, so that the callout of what grows stays pinned.
+   */
+  readonly onAnchors?: GardenAnchorListener;
 }
 
 export interface GardenView3DProps {
@@ -326,6 +331,16 @@ export function GardenView3D({
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
+  const onAnchors = living?.onAnchors;
+  useEffect(() => {
+    surface.setAnchorListener(onAnchors);
+    return () => surface.setAnchorListener(undefined);
+  }, [onAnchors, surface]);
+  // The picture stays for good: there is no camera to pin anything to.
+  const staysPicture = hasFailed || modelStatus.status === 'failed';
+  useEffect(() => {
+    if (staysPicture) onAnchors?.(null);
+  }, [staysPicture, onAnchors]);
   useEffect(() => surface.setOnUse(hint.retire), [hint.retire, surface]);
   // In the commit that removes the GL view, not after it (a passive effect runs later): from
   // then on no frame, gesture event or layout can draw into the context that leaves with it.

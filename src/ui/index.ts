@@ -105,6 +105,7 @@ export {
   voiceStoryDetails,
   voiceStoryShadows,
   droughtLeafColors,
+  gardenUnderGlass,
   glassVeilMinimum,
   type BackdropName,
   type PaletteRole,

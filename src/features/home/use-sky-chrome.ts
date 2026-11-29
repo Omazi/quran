@@ -12,7 +12,7 @@ import {
 import { screenCheckClock } from '@/features/screen-check/pinned-clock';
 import { sunNoticeAt, type SunNotice } from '@/domain/sun';
 import { useSunMoment } from '@/features/sky-clock';
-import { colorValuesFor, glassVeilMinimum } from '@/ui';
+import { colorValuesFor, gardenUnderGlass, glassVeilMinimum } from '@/ui';
 
 import { LARGE_TEXT_CONTRAST, skyBehind, TEXT_CONTRAST, veilOpacityFor } from './sky-contrast';
 import type { Clock } from './use-today';
@@ -38,6 +38,12 @@ export interface SkyChrome {
   /** Opacity of the glass's tint where the app draws it: chips, and the panel. */
   readonly chipVeil: number;
   readonly panelVeil: number;
+  /**
+   * The callout pinned to the growing plant (home design B): it lies on the garden, not on the
+   * sky, so its tint is chosen over the garden's colours (`gardenUnderGlass`), never thinner than
+   * the panel's.
+   */
+  readonly calloutVeil: number;
 }
 
 /** Pure: the sky and the device's appearance in, the appearance and the glass out. */
@@ -66,6 +72,12 @@ export function chromeOf(hourSky: SkyState, device: Appearance): SkyChrome {
       behind.panel,
       colors.glassVeil,
       [text(colors.heading), text(colors.muted), text(colors.water), text(colors.actionTint)],
+      glassVeilMinimum.panel[appearance],
+    ),
+    calloutVeil: veilOpacityFor(
+      gardenUnderGlass,
+      colors.glassVeil,
+      [text(colors.heading), text(colors.muted)],
       glassVeilMinimum.panel[appearance],
     ),
   };

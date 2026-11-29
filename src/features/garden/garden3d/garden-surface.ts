@@ -19,6 +19,7 @@ import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
 import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
+import { projectGardenPoint, type ProjectedPoint } from './project-point';
 import {
   OrbitController,
   screenFrames,
@@ -94,6 +95,28 @@ export const GPU_BEHIND = { waitMs: 50, noteEveryMs: 5000 } as const;
  * view's top left); calls `proceed` when the drop has landed on it, and the plant grows.
  */
 export type GlideDropListener = (plant: { x: number; y: number }, proceed: () => void) => void;
+
+/**
+ * Where the growing plant (null when nothing grows) and the fountain stand on the view, in points
+ * from its top left (home design B: the callout pinned to the plant).
+ */
+export interface GardenAnchors {
+  readonly growth: ProjectedPoint | null;
+  readonly centre: ProjectedPoint;
+}
+
+/**
+ * Told where the plant and the fountain stand; told `null` by `GardenView3D` when the garden stays
+ * a still picture for good (no GL, no model): the callout then rests without pointing.
+ */
+export type GardenAnchorListener = (anchors: GardenAnchors | null) => void;
+
+/** Whether two anchors are within `GARDEN_3D.anchorStep` of each other. */
+function samePoint(a: ProjectedPoint | null, b: ProjectedPoint | null): boolean {
+  if (a === null || b === null) return a === b;
+  const step = GARDEN_3D.anchorStep;
+  return Math.abs(a.x - b.x) < step && Math.abs(a.y - b.y) < step && a.isInFront === b.isInFront;
+}
 
 /** A frame that can be moved smoothly: a stage frame, the mockup's for `'stage'`, else none. */
 function stageFrameOf(anchor: FrameAnchor): StageFrame | null {
@@ -194,6 +217,9 @@ export class GardenSurface {
   private hasNotedEmptyBuffer = false;
   /** Where the picture's frame rests: given at first, measured again for the home garden. */
   private frameAnchor: FrameAnchor;
+  /** Who is told where the plant and the fountain stand (the home callout), and what it was told. */
+  private anchorListener: GardenAnchorListener | undefined;
+  private toldAnchors: GardenAnchors | null = null;
 
   constructor(private readonly options: GardenSurfaceOptions) {
     this.frameAnchor = options.anchor ?? 'bottom';
@@ -286,6 +312,40 @@ export class GardenSurface {
   setLife(life: GardenLife): void {
     this.life = life;
     this.engine?.three.setLife(life);
+  }
+
+  /**
+   * The home callout (design B): told, after a frame is drawn, where the growing plant and the
+   * fountain stand, only when one of them moved (the camera, the frame, the view, the plant). The
+   * projection is a few multiplications on the camera of the frame just drawn: no GL, no extra
+   * frame (D52, D57).
+   */
+  setAnchorListener(listener: GardenAnchorListener | undefined): void {
+    this.anchorListener = listener;
+    this.toldAnchors = null;
+    if (listener !== undefined) this.draw();
+  }
+
+  private tellAnchors(engine: Engine): void {
+    const listener = this.anchorListener;
+    if (listener === undefined) return;
+    const view = this.size;
+    const focus = engine.three.growthFocus();
+    const orbit = this.controller.orbit;
+    const anchors: GardenAnchors = {
+      growth: focus === null ? null : projectGardenPoint(orbit, this.frameAnchor, view, focus),
+      centre: projectGardenPoint(orbit, this.frameAnchor, view, GARDEN_3D.centreAnchor),
+    };
+    const told = this.toldAnchors;
+    if (
+      told !== null &&
+      samePoint(told.growth, anchors.growth) &&
+      samePoint(told.centre, anchors.centre)
+    ) {
+      return;
+    }
+    this.toldAnchors = anchors;
+    listener(anchors);
   }
 
   setOnUse(onUse: () => void): void {
@@ -820,6 +880,7 @@ export class GardenSurface {
         this.hasDrawnFrame = true;
         this.options.onReady();
       }
+      if (isDrawn) this.tellAnchors(engine);
     } catch (error) {
       this.fail(error);
     }
@@ -838,6 +899,7 @@ export class GardenSurface {
     if (this.engine !== null) this.options.note?.('3D garden: GL released (screen left)');
     this.releaseEngine();
     this.hasDrawnFrame = false;
+    this.toldAnchors = null;
   }
 
   /** One frame waited `ms` for the GL thread: noted when the GPU falls behind (`GPU_BEHIND`). */

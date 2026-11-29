@@ -13,7 +13,8 @@ export interface GlassSurfaceProps extends Pick<ViewProps, 'accessible' | 'acces
    * the panel of the account flow (docs/design/compte, corners of 38).
    */
   /** `dock`: the shorter panel of the home garden (v3, `.hm-panel`: radius 32). */
-  shape: 'capsule' | 'panel' | 'dock' | 'sheet';
+  /** `callout`: the label pinned to the growing plant (home design B: radius 12). */
+  shape: 'capsule' | 'panel' | 'dock' | 'sheet' | 'callout';
   /**
    * The opacity of the tint where the app draws the glass itself, chosen for the contrast of the
    * words on it over the sky of the hour (`glassVeilMinimum`).
@@ -47,7 +48,9 @@ export function GlassSurface({
         ? radii.homeDock
         : shape === 'sheet'
           ? radii.accountPanel
-          : radii.full;
+          : shape === 'callout'
+            ? radii.homeCallout
+            : radii.full;
   return (
     <View
       style={[styles.surface, { borderRadius: cornerRadius, boxShadow: shadow }, style]}

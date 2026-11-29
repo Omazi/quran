@@ -1894,3 +1894,61 @@ et en sombre, et les tests.
 _Changerait si_ l'iPhone 13 se ferme ou saccade pendant le mirage (alors : un simple fondu sans
 masque) ; si de vrais sons d'eau CC0 sont fournis ; si le propriétaire tranche la place de la
 ligne du Coran.
+
+## D62 — Accueil, design B : la carte du bas devient une bulle de verre épinglée à ce qui pousse
+
+Décidé le 29 novembre 2026 par le propriétaire, qui a choisi le design B
+(`/home/claude/gen/question3-accueil-B.jpg`) : l'accueil v3 tel quel, **sans la carte blanche du
+bas** (« Un palmier-dattier pousse / 3 pages sur 10 du hizb 25 », son anneau, son chevron). Son
+contenu devient **une petite bulle de verre épinglée à l'élément qui pousse dans le jardin 3D** :
+un point sur la plante, un fil, la bulle. Branche `work/home-b`. Complète D40, D52 et D57.
+
+**Ce qui change**
+
+1. **La bulle** (`src/features/home/growth-callout.tsx`) : verre de la charte (`GlassSurface`,
+   forme `callout`, rayon 12, teinte du panneau pour ses deux lignes), titre en Footnote Emphasized,
+   ligne en Caption (écart 236), point blanc à cœur vert et fil blanc (`calloutLeader`). Les mots
+   sont ceux de la carte, sans changement (`callout-content.ts`) : « Un … pousse », « Le … t'attend »
+   en sécheresse, « n pages sur m du hizb h » ; quand rien ne pousse à l'écran, « n hizb sur 60 ».
+2. **Où elle se pose** (`callout-placement.ts`, fonction pure testée) : sous la plante, centrée,
+   à 32 points ; au-dessus quand le bouton d'eau ne laisse pas la place ; fil raccourci à 12 points
+   avant d'abandonner ; elle glisse le long des marges sans les passer ; **cachée** (fondu de 160 ms)
+   quand la plante passe sous l'en-tête, derrière le bouton d'eau, hors de l'écran ou derrière la
+   caméra. Elle ne se met pas en miroir en arabe : elle montre un endroit du jardin, qui ne l'est pas
+   (`right-to-left.md › Controls`) ; ses mots s'alignent sur la langue.
+3. **Son ancre** : la plante qui pousse quand elle est dessinée ; sinon (terre nue avant la première
+   page, sécheresse qui cache la plante, jardin affiché complet) **le pied de la fontaine**, au
+   centre (`GARDEN_3D.centreAnchor`). Si le jardin reste une image (pas de GL, pas de modèle), la
+   bulle se pose au-dessus des boutons, sans fil : les mots ne sont jamais perdus.
+4. **La projection** (`garden3d/project-point.ts`) : la caméra du jardin est orthographique ; la
+   position à l'écran se calcule avec les fonctions de `camera-rig.ts` et `glide.ts`, testée contre
+   la projection de three.js elle-même. `GardenSurface.setAnchorListener` la calcule **après chaque
+   image dessinée, seulement si un point a bougé d'un quart de point** : aucun contexte GL de plus,
+   aucune image de plus, rien quand la caméra est au repos (30 images par seconde au repos et une
+   seule image en attente restent ceux de D52 et D57). Côté écran, la position va dans des valeurs
+   partagées de Reanimated : aucun rendu React pendant qu'on tourne le jardin, un seul quand la
+   bulle se cache ou réapparaît.
+5. **Toucher la bulle** fait ce que faisait le chevron : la caméra va à la plante, un second toucher
+   revient (`lookAtGrowth`). Quand rien ne pousse, ce n'est pas un bouton.
+6. **Accessibilité** : bouton nommé par son texte, avec l'indice de la carte ; lu avant « Lire et
+   arroser » ; chaque ligne coupée après deux lignes à grande taille (écart 234), le texte entier
+   dans le libellé ; cible de 44 points ; caché de VoiceOver quand il est caché à l'écran ; verre
+   opaque avec « réduire la transparence ».
+7. **Mouvement** (`CALLOUT_MOTION`) : quand l'élément qui pousse change, la bulle naît de son point
+   (92 % → 100 %, 220 ms, ease-out fort) ; avec « réduire les animations », un fondu seul (écart 237).
+   Elle suit la caméra sans aucun lissage.
+8. **Le bas de l'écran** : « Lire et arroser 3/5 » et la rosace gardent leur place et leur style,
+   sans le verre du dock. « L'eau est revenue » (jardin ranimé) garde sa rangée de verre, au-dessus
+   des boutons, ce jour-là seulement. En-tête, pastille du proche, avatar et barre d'onglets ne
+   changent pas. La terre morte et la khatma terminée gardent leurs pages (elles n'avaient pas la
+   carte).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Les photos viennent de
+l'export web dans Chromium sans carte graphique (SwiftShader). Restent à voir sur le téléphone : le
+verre du système derrière la bulle, la bulle qui suit le doigt sans retard, l'animation d'entrée,
+VoiceOver et l'ordre de lecture, l'arabe en miroir sur iOS (le web ne met pas l'appli en miroir de
+la même façon). La bulle ne sait pas si un arbre cache la plante (pas de test d'occlusion).
+
+_Changerait si_ le propriétaire trouve la bulle trop transparente sur le jardin (sa teinte est celle
+du panneau, `panelVeil`) ou veut la plante, pas la fontaine, comme ancre en sécheresse (il faudrait
+alors connaître la place de la plante sans la dessiner).

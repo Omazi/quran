@@ -181,14 +181,31 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
     await render(<HomeScreen {...propsOf(model)} />);
     expect(fixedHeightsAroundText(screen.container)).toEqual([]);
     // The initial in an avatar is a shape, hidden from screen readers: the only text kept at its size.
+    // One exception, asked by the owner for home design B (deviation in SKILLS.md): the callout
+    // pinned to the plant cuts each of its lines after two, and VoiceOver reads it whole.
+    const callout = screen.queryByTestId('home-callout');
+    const calloutTexts = callout === null ? [] : callout.queryAll(({ type }) => type === 'Text');
     const limitedTexts = screen.container.queryAll(
       ({ type, props }) =>
         type === 'Text' &&
+        !calloutTexts.some((text) => text.props === props) &&
         (props.numberOfLines !== undefined ||
           props.allowFontScaling === false ||
           props.maxFontSizeMultiplier !== undefined),
     );
     expect(limitedTexts).toHaveLength(0);
+    for (const text of calloutTexts) {
+      expect(text.props.numberOfLines).toBe(2);
+      expect(text.props.allowFontScaling).not.toBe(false);
+    }
+    if (callout !== null && calloutTexts.length > 0) {
+      const button = callout.queryAll(
+        ({ props }) => typeof props.accessibilityLabel === 'string',
+      )[0];
+      for (const text of calloutTexts) {
+        expect(button?.props.accessibilityLabel).toContain(String(text.props.children));
+      }
+    }
   });
 
   it('renders on an iPhone: no React Native view inside a SwiftUI host', async () => {
@@ -258,6 +275,21 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(line).toHaveProp('accessibilityLabel', 'Un grenadier pousse, 3 pages sur 10 du hizb 25');
     expect(line).toHaveProp('accessibilityHint', 'Montre l’endroit dans le jardin');
     expect(touchTargetHeight(line)).toBeGreaterThanOrEqual(layout.touchTarget);
+  });
+
+  it('design B: the white card is gone, its words pinned to the plant, read before the water button', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(model)} />);
+    // No glass under the buttons: they float on the garden where the dock held them.
+    const panel = screen.getByTestId('home-panel');
+    expect(panel.queryAll(({ props }) => props.testID === 'home-growing')).toHaveLength(0);
+    const callout = screen.getByTestId('home-callout');
+    expect(within(callout).getByTestId('home-growing')).toBeOnTheScreen();
+    // Tree order is VoiceOver's order here: the callout comes before « Lire et arroser ».
+    const order = screen.container.queryAll(
+      ({ props }) => props.testID === 'home-growing' || props.testID === 'home-read',
+    );
+    expect(order.map(({ props }) => props.testID)).toEqual(['home-growing', 'home-read']);
   });
 
   it('says what the real sun does near sunset, above the title (v3)', async () => {

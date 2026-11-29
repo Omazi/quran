@@ -535,6 +535,8 @@ describe('spacing, shapes and targets', () => {
       homeDock: 32,
       gardenCard: 28,
       accountPanel: 38,
+      // homeCallout: the callout pinned to the growing plant (home design B).
+      homeCallout: 12,
       full: 999,
     });
   });
