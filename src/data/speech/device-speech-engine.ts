@@ -299,7 +299,7 @@ export async function timeVoiceReading({
   const whisper =
     loadWhisper === undefined
       ? sharedWhisper(checkModel)
-      : createWhisperTranscriber(loadWhisper, { checkModel });
+      : createWhisperTranscriber(loadWhisper, { checkModel, note: noteVoice });
   await whisper.prepare();
   const silence = new Int16Array(5 * SPEECH_ENGINE_CONFIG.sampleRate);
   let ms = 0;
