@@ -8,6 +8,8 @@ import {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { noteWorkletError } from '@/ui';
+
 import {
   chooseGoal,
   momentStart,
@@ -102,9 +104,9 @@ export function useStoryClock({
   const spanTo = useSharedValue(atRest[1]);
   const [span, setSpan] = useState(atRest[0] * SPAN_BASE + atRest[1]);
 
-  useFrameCallback((frame) => {
+  const step = (timeSincePreviousFrame: number | null) => {
     'worklet';
-    const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
+    const dt = Math.min(0.05, (timeSincePreviousFrame ?? 16) / 1000);
     const lastPage = stops.length - 1;
     const chosen = Math.max(0, Math.min(lastPage, Math.round(pagerTarget.get())));
     const goal = stops[chosen] ?? 0;
@@ -177,6 +179,15 @@ export function useStoryClock({
     lit.set(verse.lit);
     line.set(verse.line);
     shown.set(verse.shown);
+  };
+  useFrameCallback((frame) => {
+    'worklet';
+    // An error skips a frame of the story, it never closes the app (D71).
+    try {
+      step(frame.timeSincePreviousFrame);
+    } catch (error) {
+      noteWorkletError('story clock', error);
+    }
   });
 
   useAnimatedReaction(

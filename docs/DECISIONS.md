@@ -2514,3 +2514,90 @@ course) et la raison de sa fin : c'est elle qui dira quelle pièce casse.
 _Changerait si_ le `.ips` montre une autre cause (alors corriger là, et garder les pas du jardin s'ils
 ne coûtent rien) ; si le propriétaire voit une couche manquer une trame pendant une marche (monter
 plus de vues par trame) ; si la mémoire mesurée sur le téléphone demande un budget plus petit.
+
+## D71 — Fermeture en feuilletant vite : la vraie cause (un paramètre par défaut d'un worklet), et une erreur du fil d'affichage ne ferme plus l'appli
+
+Décidé le 29 novembre 2026 (développeur, branche `work/worklet-crash`), après le rapport de la
+chasse au plantage du code `e8498d8` (D69 compris) : **même mort au même pas**, « flick 25/30,
+page 3 », mémoire normale (245 Mo). Cette fois le `.ips` était là : fil principal,
+`__cxa_throw ← HermesRuntimeImpl::throwPendingError ← … ← worklets::AnimationFrameBatchinator::flush
+← CA::Display::DisplayLinkItem`. Donc **une erreur JavaScript levée dans une trame, sur le runtime
+d'affichage (UI) de Reanimated**, qu'une version publiée ne rattrape pas (react-native-worklets
+0.13 : `WorkletRuntime::invoke` ne l'attrape qu'en debug) : abandon (SIGABRT), sans un mot au
+journal. Le gestionnaire de fin `wsp_ggml_uncaught_exception` (whisper.rn) ne fait que l'afficher.
+D69 (les images par petits pas) ne pouvait pas la corriger : ce n'était ni les images ni la mémoire.
+Le numéro D71 vient du chef de projet (D70 est pris sur une autre branche ; cette branche s'arrête
+à D69).
+
+**Cause, prouvée** : `src/ui/components/swipe-paging.ts`, `rubberBand(distance, dimension,
+coefficient = PROJECTED_PAGING.rubberCoefficient)`, un worklet. Le plugin Worklets le compile en
+`function rubberBand(distance,dimension,coefficient=PROJECTED_PAGING.rubberCoefficient){const[PROJECTED_PAGING]=this.__closure;…}` :
+la valeur capturée est déballée **au début du corps**, et une valeur par défaut est calculée
+**avant** le corps. Sur le runtime UI, `PROJECTED_PAGING` n'existe pas encore : `ReferenceError`.
+L'élastique ne sert qu'au-delà de la première ou de la dernière page. La chasse : après le 25ᵉ coup
+(page 3), les coups suivants ramènent à la page 1, et le coup **en arrière depuis la première page**
+tire l'élastique dans la trame du doigt simulé (réaction du pilote, `projectedDragPosition`) :
+l'erreur, puis l'abandon. Sous Jest, Reanimated tourne en version web, où un worklet est la
+fermeture JavaScript d'origine : le même appel marchait, aucun test ne le voyait.
+
+**Comment c'est prouvé** (Jest, rien sur simulateur ici) :
+
+- `src/ui/test-support/ui-runtime.ts` (tests seulement) fait tourner les worklets **comme le runtime
+  UI** : reconstruits depuis leur code (`__initData.code`) et leurs valeurs capturées ; une valeur
+  partagée reste partagée, un objet est copié, une fonction qui n'est pas un worklet devient une
+  fonction distante qui lève l'erreur de l'appareil si on l'appelle.
+- `crash-hunt-on-ui-runtime.test.tsx` : le **vrai pilote de la CI** (`pagerDriver`) sur le vrai écran,
+  la marche calme puis les 30 coups. **Avant** : s'arrête juste après la ligne
+  « pager: flick 25/30, page 3, 19 pictures mounted (~36 MB) », la dernière que la CI a écrite,
+  avec `ReferenceError: PROJECTED_PAGING is not defined` (pages vues : …, 2, 1, 0, puis le coup en
+  arrière). **Après** : jusqu'à « flick 30/30, page 1 » et « flicks done », aucune erreur.
+- `worklets-on-ui-runtime.test.ts` : l'élastique et la position du doigt au-delà de la première
+  page, sur le runtime UI (**échouaient avant**) ; et une **lecture du code** de toute l'appli : aucun
+  worklet ne lit dans un paramètre par défaut un nom capturé (**échouait avant** :
+  `swipe-paging.ts:251`). C'était le seul.
+
+**Décisions**
+
+1. **La correction** : la valeur par défaut de l'élastique est lue dans le corps
+   (`coefficient ?? PROJECTED_PAGING.rubberCoefficient`). Même calcul, même rendu.
+2. **Règle** : un worklet ne lit pas un nom capturé dans un paramètre par défaut (test de lecture du
+   code ci-dessus). Les nouveaux worklets se testent aussi sur le runtime UI des tests.
+3. **Une erreur du fil d'affichage ne ferme plus l'appli** (`src/ui/worklet-guard.ts`, posé au
+   démarrage par `startDiagnostics`) :
+   - chaque rappel de la file des trames est appelé à part (`requestAnimationFrame` du runtime UI) :
+     celui qui lève est sauté, les autres de la trame tournent ;
+   - ce qui s'échappe encore de la trame (les styles animés, les props envoyées aux vues) est
+     rattrapé à la fin de la trame : la boucle des trames repart, et celle des styles animés aussi
+     (`__mapperRun` à chaque trame : si l'originale vit encore, le second passage n'a rien à faire) ;
+   - les trois rappels de trame de l'introduction (horloge de l'histoire, moteur de la scène, première
+     goutte) rattrapent leurs propres erreurs : une trame sautée, pas toutes les suivantes
+     (Reanimated les fait tourner dans une seule boucle) ;
+   - **rien ne change à l'écran** tant qu'il n'y a pas d'erreur ; sans boucle native (Jest, web) ou
+     une seconde fois, la garde ne change rien.
+     Limite assumée : elle s'appuie sur deux noms internes de Worklets / Reanimated 0.13 / 4.7
+     (`__nativeRequestAnimationFrame`, `__mapperRun`) ; absents, elle ne fait rien. À revoir à chaque
+     mise à jour de ces bibliothèques.
+4. **La prochaine erreur se lit** : chaque erreur rattrapée est écrite **tout de suite** au journal de
+   l'appareil (`nativeLoggingHook` du runtime UI, synchrone : le journal du simulateur la garde) et
+   dans le journal de session (`last-session.json`, « ui-thread error caught (lieu, N×) : erreur ») ;
+   les 3 premières d'un lieu, puis une sur 600. La chasse copie ce journal ; `crash-report.py
+--journal` dit sous le verdict combien d'erreurs ont été rattrapées (« the app lived on » ou « the
+   app still died »), les liste, cherche aussi les lignes de la garde dans **tout** le journal du
+   processus, et donne les 30 dernières lignes du journal de session. Une erreur rattrapée reste un
+   bogue à corriger.
+
+**Pas changé** : D69 (les images par petits pas) est gardé, il ne coûte rien ; aucune dépendance,
+aucun correctif natif.
+
+**Pas vérifié** : rien n'a tourné sur un simulateur ou un téléphone ici (D24). **La preuve est la CI** :
+la chasse doit aller au bout des 30 coups (« pager: flicks done », `VERDICT: OK`, « UI-thread errors
+caught (D71): none »). Pas vérifié non plus : que `nativeLoggingHook` écrive bien au journal système
+dans une version publiée (le journal de session, lui, est écrit dans tous les cas) ; que la garde
+rattrape une erreur sur l'appareil (testée sur une file de trames construite comme celle de Worklets).
+**Probable mais pas prouvé** : la fermeture du propriétaire en feuilletant vite (D57, D66) est la
+même erreur, un vrai doigt qui tire la première page vers le bas (le geste appelle la même
+`projectedDragPosition` sur le fil d'affichage).
+
+_Changerait si_ la CI meurt encore (alors le rapport dit cette fois quelle erreur) ; si une mise à jour
+de Worklets déballe les valeurs capturées avant les paramètres (la règle 2 resterait prudente) ou
+renomme les noms internes dont la garde a besoin.

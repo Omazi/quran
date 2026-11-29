@@ -295,6 +295,8 @@ jobs:
           xcrun simctl io "$SIM_UDID" screenshot build/crash/last-screen.png || true
           [ -n "$DATA" ] && cp "$DATA/Documents/auto-run-progress.txt" build/crash/auto-run-progress.txt 2>/dev/null || true
           [ -n "$DATA" ] && cp "$DATA/Documents/last-closure.json" build/crash/last-closure.json 2>/dev/null || true
+          # The session journal: the errors the UI thread's guard caught, which no longer abort (D71).
+          [ -n "$DATA" ] && cp "$DATA/Documents/last-session.json" build/crash/last-session.json 2>/dev/null || true
           # The crash reports (D69). A simulator app is a process of the Mac: ReportCrash writes its
           # report in the Mac's DiagnosticReports (or Retired/), some Xcodes in the simulator's own
           # folders. On a busy runner it can take tens of seconds: until D69 they were looked for
@@ -362,6 +364,7 @@ jobs:
             --alive "$ALIVE" --voice build/voice/voice-proof.txt --memory build/crash/memory.txt \
             "${PID_ARG[@]}" --exit-log build/crash/exit-reasons-simulator.txt \
             --exit-log build/crash/exit-reasons-mac.txt --capture build/crash/capture.txt \
+            --journal build/crash/last-session.json \
             --out build/crash/crash-report.txt)
           xcrun simctl terminate "$SIM_UDID" "$APPID" || true
           {

@@ -36,6 +36,11 @@ app (launchd, RunningBoard, ReportCrash: an exit status, a signal, a memory limi
 name the process. With `--capture`, what the crash hunt looked through (the folders of crash
 reports, the times), so that a report without a crash report says where none was found.
 
+With `--journal`, the app's session journal (`last-session.json`, D52): the errors the UI thread's
+guard caught (D71: an error thrown inside a frame no longer aborts the app, it is written there,
+`ui-thread error caught (<where>, <count>x): <error>`), said under the verdict, and the journal's
+last lines. A caught error is a bug to fix even though the app lived on.
+
 The crash reports are given twice: a summary (the exception, the thread that crashed) and their
 text, every thread's frames, `usedImages` cut to the images the frames name.
 
@@ -61,6 +66,12 @@ FRAMES = 40
 NO_PROGRESS = "(no progress file: the app never started the run)"
 VOICE_LINES = 20
 MEMORY_LINES = 80
+JOURNAL_LINES = 30
+# How the app's journal names an error the UI thread caught (start-diagnostics.ts, D71).
+UI_THREAD_ERROR = "ui-thread error caught"
+# How the guard writes the same error to the device's log at once (src/ui/worklet-guard.ts).
+UI_THREAD_LOG = "[Jannatuk] UI thread error caught"
+UI_THREAD_LOG_LINES = 20
 
 _CONTROL = re.compile(r"[^\n\t\x20-\x7e -\U0010ffff]")
 
@@ -278,6 +289,50 @@ def _closure_lines(closure: str | None) -> list[str]:
     return lines
 
 
+def journal_crumbs(journal: str | None) -> list[str] | None:
+    """The labels of the session journal's trail, `<kind> <label>`; None when unreadable."""
+    try:
+        data = json.loads(journal or "")
+        crumbs = data.get("breadcrumbs") if isinstance(data, dict) else None
+        if not isinstance(crumbs, list):
+            raise ValueError("no trail")
+    except ValueError:
+        return None
+    return [
+        f"{crumb.get('kind', '?')} {crumb.get('label', '?')}"[:300] for crumb in crumbs if isinstance(crumb, dict)
+    ]
+
+
+def ui_thread_errors(journal: str | None) -> list[str]:
+    """The errors the UI thread's guard caught (D71), from the journal."""
+    crumbs = journal_crumbs(journal) or []
+    return [crumb.split(" ", 1)[1] for crumb in crumbs if f" {UI_THREAD_ERROR}" in crumb]
+
+
+def ui_thread_log_lines(log: str | None) -> list[str]:
+    """The guard's own lines in the whole device log (the report keeps only its end otherwise)."""
+    found = [line.strip() for line in (log or "").splitlines() if UI_THREAD_LOG in line]
+    return [line[:400] for line in found[:UI_THREAD_LOG_LINES]]
+
+
+def journal_lines(journal: str | None, log: str | None = None) -> list[str]:
+    caught = ui_thread_errors(journal)
+    logged = ui_thread_log_lines(log)
+    lines = [f"UI-thread errors caught (D71): {len(caught) or len(logged) or 'none'}"]
+    lines += [f"  {line}" for line in caught]
+    if logged:
+        lines.append("  in the device log:")
+        lines += [f"    {line}" for line in logged]
+    if journal is None:
+        return lines + ["Session journal: none (the app wrote no journal, or the run did not copy it)."]
+    crumbs = journal_crumbs(journal)
+    if crumbs is None:
+        return lines + ["Session journal: present but unreadable."]
+    lines.append(f"Session journal, its last {JOURNAL_LINES} lines:")
+    lines += [f"  {line}" for line in crumbs[-JOURNAL_LINES:]] or ["  (empty)"]
+    return lines
+
+
 def voice_lines(text: str | None) -> list[str]:
     """The voice proof's own lines (`voice-proof: ...`), at most VOICE_LINES, each cut short."""
     if text is None:
@@ -361,7 +416,7 @@ def flick_lines(samples, steps, mb) -> list[str]:
 
 
 def build_report(
-    progress, closure, ips, log, alive, voice=None, memory=None, pid=None, exits=None, capture=None
+    progress, closure, ips, log, alive, voice=None, memory=None, pid=None, exits=None, capture=None, journal=None
 ) -> tuple[str, str]:
     steps = parse_progress(progress)
     has_javascript_record = closure is not None
@@ -379,11 +434,16 @@ def build_report(
     ]
     if pid is not None:
         lines.append(f"Run's process: pid {pid}")
+    caught = len(ui_thread_errors(journal)) or len(ui_thread_log_lines(log))
+    if caught:
+        after = "the app lived on" if alive else "the app still died"
+        lines.append(f"UI-thread errors caught (D71): {caught}, {after}; see below")
     lines += [""]
     lines += voice_lines(voice) + [""]
     if memory is not None:
         lines += memory_lines(memory, steps["lines"]) + [""]
     lines += _closure_lines(closure)
+    lines += [""] + journal_lines(journal, log)
     # The run's own process first.
     ips = sorted(ips, key=lambda text: 0 if pid is not None and ips_pid(text) == pid else 1)
     lines += ["", f"Crash reports (.ips): {len(ips)}" + (f" (the run's process: pid {pid})" if pid is not None else "")]
@@ -421,6 +481,7 @@ def main() -> int:
     parser.add_argument("--pid", type=int)
     parser.add_argument("--exit-log", type=pathlib.Path, action="append", default=[])
     parser.add_argument("--capture", type=pathlib.Path)
+    parser.add_argument("--journal", type=pathlib.Path)
     args = parser.parse_args()
     ips = []
     if args.ips_dir is not None and args.ips_dir.is_dir():
@@ -441,6 +502,7 @@ def main() -> int:
         args.pid,
         exits,
         read_text(args.capture),
+        read_text(args.journal),
     )
     args.out.write_text(text, encoding="utf-8")
     print(verdict)
