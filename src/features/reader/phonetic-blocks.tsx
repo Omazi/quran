@@ -4,7 +4,15 @@ import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { splitVerseWords, type VerseRef } from '@/domain/quran';
 import type { LatinWord, SpellingScheme } from '@/domain/transliteration';
 import type { PhoneticDisplay, ReaderScript } from '@/store';
-import { AppText, Icon, spacing, useColors, useColorValues, type IconSymbol } from '@/ui';
+import {
+  AppText,
+  Icon,
+  spacing,
+  useColors,
+  useColorValues,
+  useLatinGapBelowQuran,
+  type IconSymbol,
+} from '@/ui';
 
 import { READER_CONFIG } from './config';
 import type { VerseLook, WordLook } from './follow-model';
@@ -88,6 +96,9 @@ export function PhoneticVerses({
   onLayout,
 }: PhoneticVersesProps) {
   const isAlone = phonetics.display === 'phonetic';
+  // The Latin under the Arabic starts under its lowest ink: the Arabic's own room is taken back
+  // as a margin (`ScriptText`), so without this the Latin sat on the kasras.
+  const latinGap = useLatinGapBelowQuran(textSize, lineHeight);
   return (
     <View onLayout={onLayout} testID={`verses-${surah}-${verses[0]?.verse ?? 0}`}>
       {verses.map((verse, index) => {
@@ -155,6 +166,7 @@ export function PhoneticVerses({
                 </ScriptText>
                 {words === null ? null : (
                   <LatinLine
+                    topGap={latinGap}
                     words={words}
                     scheme={phonetics.scheme}
                     colours={phonetics.colours}
@@ -229,16 +241,26 @@ export function PhoneticNote() {
 export interface PhoneticBasmalaProps {
   phonetics: PagePhonetics;
   textScale: number;
+  /** The size and line of the Arabic basmala above (not drawn when the Latin is alone). */
+  textSize: number;
+  lineHeight: number;
 }
 
 /** The Latin of the basmala, centred under it (`.vb.bas .ph`). */
-export function PhoneticBasmala({ phonetics, textScale }: PhoneticBasmalaProps) {
+export function PhoneticBasmala({
+  phonetics,
+  textScale,
+  textSize,
+  lineHeight,
+}: PhoneticBasmalaProps) {
+  const gapBelowArabic = useLatinGapBelowQuran(textSize, lineHeight);
   const ref = { surah: 1, verse: 1 };
   const words = latinWordsOf(phonetics, ref);
   if (words === null) return null;
   const isAlone = phonetics.display === 'phonetic';
   return (
     <LatinLine
+      topGap={isAlone ? 0 : gapBelowArabic}
       words={words}
       scheme={phonetics.scheme}
       colours={phonetics.colours}

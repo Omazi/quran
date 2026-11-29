@@ -51,15 +51,18 @@ export { appFonts, simpleScriptFont } from './fonts';
 export {
   bandCentredLine,
   centredLine,
+  basmalaInkMetrics,
+  gapBelowInk,
   inkLine,
   inkMetrics,
   inkRoom,
   inkRoomStyle,
+  PHONETIC_GAP,
   type CentredLine,
   type InkLine,
   type InkMetrics,
 } from './ink-centre';
-export { useQuranInkRoom } from './use-ink-room';
+export { useLatinGapBelowQuran, useQuranInkRoom } from './use-ink-room';
 export { ARABIC_INK_OFFSET_EM, opticalShift, type OpticalFont } from './optical';
 export { quranDisplayText, quranVerseMark } from './quran-display';
 // The text styles and field behaviours the Proches tab's own text field is built from.

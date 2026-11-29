@@ -18,6 +18,7 @@ import { isSupportedLanguage } from '@/i18n';
 import {
   AppText,
   GradientBackdrop,
+  basmalaInkMetrics,
   Icon,
   fontFamily,
   layout as screenLayout,
@@ -27,6 +28,8 @@ import {
   useBackdropGradient,
   useColorValues,
   useElevation,
+  useLatinGapBelowQuran,
+  useQuranInkRoom,
   voiceStoryLayout as L,
   type IconSymbol,
 } from '@/ui';
@@ -50,6 +53,7 @@ const SIZES = {
   frameInset: 9,
   frameRadius: 22,
   basmala: 28,
+  basmalaLine: 1.9,
   latin: 15.5,
   listRadius: 24,
   row: 70,
@@ -94,6 +98,13 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
   const cardShadow = useElevation('card');
   const paper = useBackdropGradient('readerPage');
   const basmala = useBasmala();
+  // The Latin starts under the lowest ink of the basmala, with a gap; the Arabic keeps its frame.
+  const basmalaRoom = useQuranInkRoom(SIZES.basmala, SIZES.basmala * SIZES.basmalaLine);
+  const latinGap = useLatinGapBelowQuran(
+    SIZES.basmala,
+    SIZES.basmala * SIZES.basmalaLine,
+    basmalaInkMetrics,
+  );
   const [tapped, setTapped] = useState<number | null>(null);
   const scheme = spellingSchemeOf(isSupportedLanguage(i18n.language) ? i18n.language : 'en');
   const answer = model.readsArabic;
@@ -161,7 +172,12 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
           <Text
             accessibilityLanguage="ar"
             testID="onboarding-preview-arabic"
-            style={[styles.basmala, { color: values.ink }]}
+            style={[
+              styles.basmala,
+              { color: values.ink },
+              basmalaRoom,
+              { marginTop: spacing.lg + basmalaRoom.marginTop },
+            ]}
           >
             {words.map((word, wordIndex) => (
               <Text key={wordIndex}>
@@ -183,7 +199,7 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
           <Text
             accessibilityLanguage={speechLanguageOf(scheme)}
             testID="onboarding-preview-latin"
-            style={[styles.latin, { color: values.phoneticInk }]}
+            style={[styles.latin, { color: values.phoneticInk, marginTop: latinGap }]}
           >
             {showsLine ? hard(latin.map((word) => word.text).join(' ')) : null}
             {showsTap && tapped !== null ? hard(latin[tapped]?.text ?? '') : null}
@@ -310,7 +326,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     fontFamily: fontFamily.quran,
     fontSize: SIZES.basmala,
-    lineHeight: SIZES.basmala * 1.9,
+    lineHeight: SIZES.basmala * SIZES.basmalaLine,
     textAlign: 'center',
     writingDirection: 'rtl',
   },
