@@ -125,6 +125,12 @@ Variables : `FOLLOW_BENCH_DRIVER`, `FOLLOW_BENCH_MODEL`, `FOLLOW_BENCH_CACHE`, `
 (Le prof pas à pas), `FOLLOW_BENCH_SCORE_TAG`. Sur un arbre sans `previewRecital` ni
 `recitalSilence` (main avant D70), Le prof est rejoué comme l'écran d'alors.
 
+**Lectures lentes (D72)** : `FOLLOW_BENCH_SPEED=slow` fait durer chaque lecture 3 s, comme dans le
+simulateur de la CI (3,1 à 3,4 s par lecture). À la fin de chaque enregistrement (6 s après), le
+banc appuie sur « arrêter » comme le lecteur depuis D72 : `finish()`, le micro se ferme et ce qui a
+été entendu est encore lu ; `FOLLOW_BENCH_END=stop` reprend l'arrêt d'avant D72 (une lecture en
+cours est perdue).
+
 ## Ce qu'on compte
 
 - **top-1** : le premier passage annoncé (comme l'écran, au premier `found`) touche les versets

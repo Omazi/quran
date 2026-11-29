@@ -60,6 +60,43 @@ export interface RecitationFollowDependencies {
 }
 
 const SECOND_MS = 1000;
+/**
+ * After the stop button, the longest the reader waits for the engine's last reading (D72) before
+ * it stops it: a reading that hangs ends in 20 s (`transcribeTimeoutMs`), one more may follow.
+ */
+const LAST_READING_LIMIT_MS = 45 * SECOND_MS;
+
+interface Followed {
+  readonly track: readonly TrackWord[];
+  readonly state: FollowState;
+}
+
+/**
+ * The follow after `words`: the track lengthened when the recitation nears its end, and the pages
+ * followed whole that `counted` does not hold yet (added to it).
+ */
+function followWords(
+  { track, state }: Followed,
+  words: readonly string[],
+  textOf: (ref: VerseRef) => string,
+  counted: Set<number>,
+): { followed: Followed; pages: number[] } {
+  let longer = track;
+  const last = track.at(-1);
+  const after = last === undefined ? null : nextVerse(last);
+  if (after !== null && state.next >= track.length - READER_CONFIG.follow.extendWithinWords) {
+    longer = [...track, ...buildFollowTrack(after, textOf, READER_CONFIG.follow.pagesAhead)];
+  }
+  const next = followRecitation(
+    state,
+    longer.map((word) => word.text),
+    words,
+    FOLLOW_OPTIONS,
+  );
+  const pages = pagesFollowedByVoice(longer, next).filter((page) => !counted.has(page));
+  for (const page of pages) counted.add(page);
+  return { followed: { track: longer, state: next }, pages };
+}
 const NOTHING_YET: FollowState = startFollowing(0);
 /** How many of the latest words heard the bar keeps. */
 const HEARD_WORDS_KEPT = 6;
@@ -87,10 +124,11 @@ export function useRecitationFollow({
   const [partialWords, setPartialWords] = useState<readonly string[]>(NO_WORDS);
   // The engine listening, for the meter; the ref is the same engine for the callbacks.
   const [listening, setListening] = useState<SpeechEngine | null>(null);
-  const [followed, setFollowed] = useState<{
-    track: readonly TrackWord[];
-    state: FollowState;
-  }>({ track: [], state: NOTHING_YET });
+  const [followed, setFollowed] = useState<Followed>({ track: [], state: NOTHING_YET });
+  /** The follow as last computed, for the listening the stop button lets finish (D72). */
+  const followedNow = useRef<Followed>(followed);
+  /** Listenings stopped by the person whose last reading has not come yet, and their limit. */
+  const finishing = useRef(new Map<SpeechEngine, () => void>());
   const engine = useRef<SpeechEngine | null>(null);
   const unsubscribe = useRef<Unsubscribe[]>([]);
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -115,7 +153,47 @@ export function useRecitationFollow({
     setStatus(next);
   }, []);
 
-  const stop = useCallback(() => close('idle'), [close]);
+  /**
+   * The stop button (D72): the microphone closes at once, but the words said just before it are
+   * still being read. The engine finishes in the background: its last words only count the pages
+   * they complete, on the follow as it was; the screen, and any new follow, never see them.
+   */
+  const stop = useCallback(() => {
+    const open = engine.current;
+    const textOf = latest.current.uthmaniTextOf;
+    if (open === null || open.finish === undefined || textOf === null) {
+      close('idle');
+      return;
+    }
+    let kept = followedNow.current;
+    const countedThen = counted.current;
+    const done: Unsubscribe[] = [];
+    const forget = () => {
+      clearTimeout(limit);
+      done.forEach((stopListening) => stopListening());
+      finishing.current.delete(open);
+    };
+    const limit = setTimeout(() => {
+      forget();
+      void open.stop();
+    }, LAST_READING_LIMIT_MS);
+    // Detached from the screen first: `close` lets go of the engine without stopping it.
+    engine.current = null;
+    close('idle');
+    finishing.current.set(open, () => {
+      forget();
+      void open.stop();
+    });
+    done.push(
+      open.onWords((words) => {
+        const { followed: next, pages } = followWords(kept, words, textOf, countedThen);
+        kept = next;
+        if (pages.length > 0) latest.current.onPagesFollowed(pages);
+      }),
+      open.onEnd(forget),
+    );
+    open.finish();
+  }, [close]);
 
   const listenForSilence = useCallback(() => {
     if (silence.current !== null) clearTimeout(silence.current);
@@ -131,28 +209,14 @@ export function useRecitationFollow({
       if (textOf === null) return;
       listenForSilence();
       setFinalWords((kept) => [...kept, ...words].slice(-HEARD_WORDS_KEPT));
-      setFollowed(({ track, state }) => {
-        let longer = track;
-        const last = track.at(-1);
-        const after = last === undefined ? null : nextVerse(last);
-        if (after !== null && state.next >= track.length - READER_CONFIG.follow.extendWithinWords) {
-          longer = [...track, ...buildFollowTrack(after, textOf, READER_CONFIG.follow.pagesAhead)];
-        }
-        const next = followRecitation(
-          state,
-          longer.map((word) => word.text),
-          words,
-          FOLLOW_OPTIONS,
-        );
-        const pages = pagesFollowedByVoice(longer, next).filter(
-          (page) => !counted.current.has(page),
-        );
+      setFollowed((current) => {
+        const { followed: next, pages } = followWords(current, words, textOf, counted.current);
+        followedNow.current = next;
         if (pages.length > 0) {
-          for (const page of pages) counted.current.add(page);
           // After the update, outside the state's own function.
           setTimeout(() => latest.current.onPagesFollowed(pages), 0);
         }
-        return { track: longer, state: next };
+        return next;
       });
     },
     [listenForSilence],
@@ -169,10 +233,12 @@ export function useRecitationFollow({
       }
       engine.current = created;
       counted.current = new Set();
-      setFollowed({
+      const fresh: Followed = {
         track: buildFollowTrack(from, textOf, READER_CONFIG.follow.pagesAhead),
         state: NOTHING_YET,
-      });
+      };
+      followedNow.current = fresh;
+      setFollowed(fresh);
       setStatus('starting');
       setFailure(null);
       setFinalWords(NO_WORDS);
@@ -216,7 +282,11 @@ export function useRecitationFollow({
   // told by the engine itself (an interruption ends it).
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background' && engine.current !== null) close('idle');
+      if (state !== 'background') return;
+      if (engine.current !== null) close('idle');
+      // No reading starts in the background, where iOS refuses the GPU (D57): a listening still
+      // finishing after the stop button gives up its last reading.
+      [...finishing.current.values()].forEach((stopIt) => stopIt());
     });
     return () => subscription.remove();
   }, [close]);
@@ -228,8 +298,14 @@ export function useRecitationFollow({
     start(autoStartFrom);
   }, [autoStartFrom, start, uthmaniTextOf]);
 
-  // Leaving the reader closes the microphone.
-  useEffect(() => () => close('idle'), [close]);
+  // Leaving the reader closes the microphone, and stops the listenings still finishing.
+  useEffect(() => {
+    const stillFinishing = finishing.current;
+    return () => {
+      close('idle');
+      [...stillFinishing.values()].forEach((stopIt) => stopIt());
+    };
+  }, [close]);
 
   const { track, state: confirmed } = followed;
   const isActive = status === 'starting' || status === 'following';

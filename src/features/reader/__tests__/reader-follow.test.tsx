@@ -257,9 +257,10 @@ describe('the microphone follows the recitation (voix.png)', () => {
     script = { permission: 'granted', steps: [] };
     await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
     await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
-    const stop = jest.spyOn(engines[0]!, 'stop');
+    // `finish` closes the microphone at once and still reads what was heard (D72).
+    const finish = jest.spyOn(engines[0]!, 'finish');
     await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
-    expect(stop).toHaveBeenCalled();
+    expect(finish).toHaveBeenCalled();
     expect(screen.queryByTestId('follow-bar')).toBeNull();
     expect(screen.getByRole('button', { name: 'Réciter, suivi par l’appli' })).toBeOnTheScreen();
   });
@@ -382,6 +383,108 @@ describe('a page followed whole by the voice counts as read', () => {
       'accessibilityLabel',
       'Une goutte pour ton jardin, 0 page sur 11 du hizb 1',
     );
+  });
+
+  it('still counts a page whose last words were being read when the person tapped stop (D72)', async () => {
+    const first = quranStructure.firstVerseOfPage(604);
+    const words = await uthmaniWords(first, { surah: 114, verse: 6 });
+    const last = words.slice(-4);
+    let giveWords: (heard: readonly string[]) => void = () => undefined;
+    let endListening: () => void = () => undefined;
+    const finish = jest.fn(() => {
+      // The microphone is closed; the reading of the last phrase ends a moment later.
+      setTimeout(() => {
+        giveWords(last);
+        endListening();
+      }, 0);
+    });
+    makeEngine = () => {
+      const engine = createSimulatedSpeechEngine({ permission: 'granted', steps: [] });
+      return {
+        ...engine,
+        onWords: (listener) => {
+          giveWords = listener;
+          return () => undefined;
+        },
+        onEnd: (listener) => {
+          endListening = () => listener('finished');
+          return () => undefined;
+        },
+        finish,
+      };
+    };
+    const store = createTestAppStore();
+    await openReader(store, 604, first);
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    const stop = jest.spyOn(engines[0]!, 'stop');
+    await act(async () => giveWords(words.slice(0, -4)));
+    expect(store.getState().journal).toEqual([]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
+    expect(finish).toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('follow-bar')).toBeNull();
+    await waitFor(() => expect(store.getState().journal.map((entry) => entry.page)).toEqual([604]));
+  });
+
+  it('stops a listening still finishing when the app leaves for the background (D72)', async () => {
+    makeEngine = () => ({
+      ...createSimulatedSpeechEngine({ permission: 'granted', steps: [] }),
+      // Its last reading has not come yet.
+      finish: () => undefined,
+    });
+    await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    const stop = jest.spyOn(engines[0]!, 'stop');
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
+    expect(stop).not.toHaveBeenCalled();
+    const handlers = jest
+      .mocked(AppState.addEventListener)
+      .mock.calls.filter(([event]) => event === 'change')
+      .map(([, handler]) => handler as (state: string) => void);
+    await act(async () => {
+      for (const handler of handlers) handler('background');
+    });
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('never lets a stopped listening move the words of a new one', async () => {
+    const first = quranStructure.firstVerseOfPage(604);
+    const words = await uthmaniWords(first, { surah: 114, verse: 6 });
+    /** Tells the words to the listeners of each engine made, in order. */
+    const tellers: ((heard: readonly string[]) => void)[] = [];
+    makeEngine = () => {
+      const engine = createSimulatedSpeechEngine({ permission: 'granted', steps: [] });
+      const listeners = new Set<(heard: readonly string[]) => void>();
+      tellers.push((heard) => listeners.forEach((listener) => listener(heard)));
+      return {
+        ...engine,
+        onWords: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        // Never ends by itself: its last reading has not come yet.
+        finish: () => undefined,
+      };
+    };
+    await openReader(createTestAppStore(), 604, first);
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Réciter, suivi par l’appli' }));
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    expect(tellers).toHaveLength(2);
+    /** The background of the page's second word; undefined while its verse is not split. */
+    const secondWordBack = () => {
+      const word = screen.queryByTestId(`verse-${first.surah}:${first.verse}-word-1`);
+      return word === null
+        ? undefined
+        : (styleOf(word) as { backgroundColor?: string }).backgroundColor;
+    };
+    // The first listening's last reading comes late: the new follow does not light its words.
+    await act(async () => tellers[0]!(words.slice(0, 2)));
+    expect(secondWordBack()).not.toBe(palette.followCurrentBack.light);
+    // The same words heard by the new listening are lit.
+    await act(async () => tellers[1]!(words.slice(0, 2)));
+    expect(secondWordBack()).toBe(palette.followCurrentBack.light);
   });
 
   it('does not count a page the recitation started in the middle of', async () => {

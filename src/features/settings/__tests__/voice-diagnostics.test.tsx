@@ -76,6 +76,30 @@ describe('the version row', () => {
     });
   });
 
+  it('shows how fast Whisper reads on this phone, against the CI yardstick (D72)', async () => {
+    const given = source();
+    given.store.record({
+      readingSpeed: { readings: 37, medianMs: 480, p90Ms: 620, yardstickRatio: 480 / 3198 },
+    });
+    await show(given);
+    await fireEvent(screen.getByTestId('settings-version'), 'longPress');
+    await waitFor(() =>
+      expect(value('speed')).toHaveTextContent(
+        'médiane 480 ms · p90 620 ms · 0.15 × CI · 37 lectures',
+        {
+          exact: false,
+        },
+      ),
+    );
+  });
+
+  it('says no reading was timed yet', async () => {
+    const given = source();
+    await show(given);
+    await fireEvent(screen.getByTestId('settings-version'), 'longPress');
+    await waitFor(() => expect(value('speed')).toHaveTextContent('—', { exact: false }));
+  });
+
   it('says the model is absent when the phone says so', async () => {
     const given = source();
     given.refresh.mockImplementation(async () => {

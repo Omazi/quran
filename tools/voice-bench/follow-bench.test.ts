@@ -153,6 +153,23 @@ function quietOf(audio: Int16Array, chunkSamples: number): () => Int16Array {
 
 // ---- Listening --------------------------------------------------------------------------------
 
+/** One reading on the simulated iPhone (D70: an estimate, not a measure). */
+const IPHONE_LATENCY = { fixedMs: 350, perWordMs: 20 };
+/**
+ * `FOLLOW_BENCH_SPEED=slow` (D72): every reading takes 3 s, as on the iOS check's simulator
+ * (3.1 to 3.4 s per reading, 3.2 s for 5 s of silence), whatever its words.
+ */
+const SLOW_LATENCY = { fixedMs: 3000, perWordMs: 0 };
+
+/** The latency of the readings: the named speed, else FOLLOW_BENCH_FIXED_MS / _PER_WORD_MS. */
+function latencyOf(vars: NodeJS.ProcessEnv): { fixedMs: number; perWordMs: number } {
+  const base = vars.FOLLOW_BENCH_SPEED === 'slow' ? SLOW_LATENCY : IPHONE_LATENCY;
+  return {
+    fixedMs: Number(vars.FOLLOW_BENCH_FIXED_MS ?? base.fixedMs),
+    perWordMs: Number(vars.FOLLOW_BENCH_PER_WORD_MS ?? base.perWordMs),
+  };
+}
+
 async function listenAll(): Promise<void> {
   const jobs = jobsOf();
   const [shard, shards] = (env.FOLLOW_BENCH_SHARD ?? '0/1').split('/').map(Number) as [
@@ -173,10 +190,7 @@ async function listenAll(): Promise<void> {
     env.FOLLOW_BENCH_CACHE ?? `${work}/cache-follow.jsonl`,
   );
   const decoding = { ...APP_DECODING, threads: Number(env.FOLLOW_BENCH_THREADS ?? 1) };
-  const latency = {
-    fixedMs: Number(env.FOLLOW_BENCH_FIXED_MS ?? 350),
-    perWordMs: Number(env.FOLLOW_BENCH_PER_WORD_MS ?? 20),
-  };
+  const latency = latencyOf(env);
   try {
     let index = -1;
     for (const job of jobs) {
@@ -194,6 +208,8 @@ async function listenAll(): Promise<void> {
         read: (samples) => driver.transcribe(samples, decoding),
         latency,
         maxMs: (audio.length / 16000) * 1000 + 6000,
+        // The reader's stop reads what was heard (D72); FOLLOW_BENCH_END=stop: as before D72.
+        finishAtEnd: env.FOLLOW_BENCH_END !== 'stop',
       });
       fs.appendFileSync(
         target,

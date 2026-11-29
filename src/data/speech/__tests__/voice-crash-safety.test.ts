@@ -165,6 +165,35 @@ describe('the readings leave a trail', () => {
     ]);
   });
 
+  it('tells how long each reading took, on the native call alone (D72)', async () => {
+    const { load } = fakeWhisper();
+    let clock = 1000;
+    const times: number[] = [];
+    const transcriber = createWhisperTranscriber(load, {
+      now: () => {
+        clock += 250;
+        return clock;
+      },
+      onReadingTime: (ms) => times.push(ms),
+    });
+    await transcriber.transcribe(new Int16Array(16000));
+    await transcriber.transcribe(new Int16Array(16000));
+    expect(times).toEqual([250, 250]);
+  });
+
+  it('tells no time for a reading that failed, nor for a held reading', async () => {
+    const { whisper, load } = fakeWhisper();
+    whisper.transcribeData.mockReturnValueOnce({ promise: Promise.reject(new Error('busy')) });
+    const times: number[] = [];
+    const transcriber = createWhisperTranscriber(load, {
+      findReadHeld: () => jest.fn(async () => '[]'),
+      onReadingTime: (ms) => times.push(ms),
+    });
+    await expect(transcriber.transcribe(new Int16Array(8000))).rejects.toThrow('busy');
+    await transcriber.readHeld?.(new Int16Array(8000), [], 3);
+    expect(times).toEqual([]);
+  });
+
   it('notes a reading that failed', async () => {
     const { whisper, load } = fakeWhisper();
     whisper.transcribeData.mockReturnValueOnce({ promise: Promise.reject(new Error('busy')) });

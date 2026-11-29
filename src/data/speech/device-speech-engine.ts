@@ -7,6 +7,7 @@ import { SpeechEngineError, type SpeechEngine } from '@/domain/listening';
 import { SPEECH_ENGINE_CONFIG, type SpeechEngineMode } from './config';
 import { voiceDiagnostics } from './diagnostics';
 import { silenceWhileListening } from './microphone-silence';
+import { createReadingSpeedRecorder } from './reading-speed';
 import {
   createNativeAudioCapture,
   VOICE_CAPTURE_MODULE_NAME,
@@ -53,6 +54,15 @@ export function setVoiceModelJournal(note: (label: string) => void): void {
 /** One line in the journal; nothing before the diagnostics have started. */
 const noteVoice = (label: string): void => journal?.(label);
 
+/**
+ * The speed of Whisper on this phone (D72): each reading of the shared context, summed up in the
+ * diagnostics and, now and then, in the journal. Numbers only.
+ */
+const recordReadingTime = createReadingSpeedRecorder({
+  record: voiceDiagnostics.record,
+  note: noteVoice,
+});
+
 const GLOBAL_TIMERS = {
   setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
   clearTimeout: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -69,6 +79,7 @@ function sharedWhisper(checkModel: () => Promise<void>): Transcriber {
     checkModel,
     appState: AppState,
     note: noteVoice,
+    onReadingTime: recordReadingTime,
   });
   sharedTranscriber = transcriber;
   lifetime = createVoiceModelLifetime({

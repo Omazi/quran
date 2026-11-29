@@ -1,10 +1,13 @@
 /**
  * What the voice saw on this phone, for the hidden diagnostics of the settings (long press on the
  * version): whether the model file is in the app, whether Whisper loaded, the microphone
- * permission, the last level, the last raw transcription and the last error. In memory only,
+ * permission, the last level, the last raw transcription, the last error and the speed of Whisper
+ * on this phone (D72). In memory only,
  * never stored nor sent: the owner reads it on the phone and says what fails.
  */
 import type { MicrophonePermission, SpeechFailure } from '@/domain/listening';
+
+import type { ReadingSpeed } from './reading-speed';
 
 export interface VoiceDiagnostics {
   /** The model file in the app, as the native module found it; null until asked. */
@@ -21,6 +24,8 @@ export interface VoiceDiagnostics {
   readonly lastError: { readonly failure: SpeechFailure; readonly message: string } | null;
   /** What the native module says of the microphone (input format, session), when asked. */
   readonly native: Readonly<Record<string, string | number | boolean>> | null;
+  /** How fast Whisper read the voice since the app started (D72); null before a reading. */
+  readonly readingSpeed: ReadingSpeed | null;
 }
 
 /** A change: `audioChunks` is added to the count, every other field replaces the value. */
@@ -35,6 +40,7 @@ const EMPTY: VoiceDiagnostics = Object.freeze({
   lastTranscript: null,
   lastError: null,
   native: null,
+  readingSpeed: null,
 });
 
 export interface VoiceDiagnosticsStore {

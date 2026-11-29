@@ -108,8 +108,16 @@ type Translate = ReturnType<typeof useTranslation<'settings'>>['t'];
 
 function describe(diagnostics: VoiceDiagnostics, t: Translate): { key: string; value: string }[] {
   const unknown = t('voiceDiagnostics.unknown');
-  const { modelFile, whisperLoaded, permission, lastLevel, lastTranscript, lastError, native } =
-    diagnostics;
+  const {
+    modelFile,
+    whisperLoaded,
+    permission,
+    lastLevel,
+    lastTranscript,
+    lastError,
+    native,
+    readingSpeed,
+  } = diagnostics;
   const model =
     modelFile === null
       ? unknown
@@ -160,5 +168,17 @@ function describe(diagnostics: VoiceDiagnostics, t: Translate): { key: string; v
       value: lastError === null ? '—' : cut(`${lastError.failure}: ${lastError.message}`),
     },
     { key: 'native', value: cut(nativeSummary) },
+    {
+      key: 'speed',
+      value:
+        readingSpeed === null
+          ? '—'
+          : t('voiceDiagnostics.speedValue', {
+              median: readingSpeed.medianMs,
+              p90: readingSpeed.p90Ms,
+              ratio: readingSpeed.yardstickRatio.toFixed(2),
+              count: readingSpeed.readings,
+            }),
+    },
   ];
 }

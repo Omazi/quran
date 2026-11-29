@@ -73,8 +73,9 @@ export interface FollowProofDependencies {
   readonly tickMs?: number;
   readonly wordEnds?: Readonly<Record<string, readonly number[]>>;
   /**
-   * The follow listens until stopped (a minute of silence ends it): the proof stops it after this
-   * long without a word or a voice, once the recording has played.
+   * The follow listens until stopped (a minute of silence ends it): the proof finishes it, as the
+   * reader's stop button does (D72), after this long without a word or a voice, once the
+   * recording has played.
    */
   readonly quietEndMs?: number;
 }
@@ -155,9 +156,13 @@ async function followClip(
     for (let i = 0; i < shown.next; i += 1) if (!shownLitAt.has(i)) shownLitAt.set(i, at);
     if (shown.reread !== null) readerRed.add(shown.reread);
   };
+  let isFinishing = false;
   const tick = () => {
-    if (!voice && deps.now() - lastNewsAt >= (deps.quietEndMs ?? 6000)) {
-      void engine.stop().then(() => stopQuiet?.());
+    if (!isFinishing && !voice && deps.now() - lastNewsAt >= (deps.quietEndMs ?? 6000)) {
+      // As the reader's stop button (D72): the engine reads what it heard, then ends.
+      isFinishing = true;
+      if (engine.finish !== undefined) engine.finish();
+      else void engine.stop().then(() => stopQuiet?.());
     }
     const before = prof.hint;
     prof = noteSilence(prof, silence.silentMs(deps.now()));

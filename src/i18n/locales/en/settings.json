@@ -96,6 +96,8 @@
     "transcript": "Last transcription",
     "error": "Last error",
     "native": "Microphone (native)",
+    "speed": "Whisper speed",
+    "speedValue": "median {{median}} ms · p90 {{p90}} ms · {{ratio}} × CI · {{count}} readings",
     "refresh": "Refresh",
     "unknown": "unknown"
   },

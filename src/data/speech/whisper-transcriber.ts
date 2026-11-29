@@ -163,6 +163,12 @@ export interface WhisperTranscriberOptions {
   readonly note?: (label: string) => void;
   /** The clock of the notes (tests). */
   readonly now?: () => number;
+  /**
+   * Told how long each reading of the voice took, in milliseconds: the native call alone, not the
+   * wait behind another reading (D72, the speed of this phone for the diagnostics). Not told for a
+   * reading that failed, nor for a held reading (the audio check reads differently).
+   */
+  readonly onReadingTime?: (ms: number) => void;
 }
 
 /** The part of React Native's `AppState` the transcriber reads. */
@@ -197,6 +203,7 @@ export function createWhisperTranscriber(
     appState,
     note = () => undefined,
     now = Date.now,
+    onReadingTime = () => undefined,
   }: WhisperTranscriberOptions = {},
 ): Transcriber {
   let context: Promise<WhisperContextLike> | null = null;
@@ -263,18 +270,26 @@ export function createWhisperTranscriber(
   /**
    * Runs one native call with its lines in the journal: `start` before, `<end> (N ms)` after, or
    * `<what> failed: <why>` (a failure is always noted). `isNoted` false: only a failure is.
+   * `timed` is told how long a call that succeeded took.
    */
   async function noted<T>(
     what: string,
     start: string,
     isNoted: boolean,
     run: () => Promise<T>,
+    timed: (ms: number) => void = () => undefined,
   ): Promise<T> {
     if (isNoted) say(`${what} start${start}`);
     const started = now();
     try {
       const value = await run();
-      if (isNoted) say(`${what} end (${Math.max(0, Math.round(now() - started))} ms)`);
+      const ms = Math.max(0, Math.round(now() - started));
+      if (isNoted) say(`${what} end (${ms} ms)`);
+      try {
+        timed(ms);
+      } catch {
+        // The speed of the phone is a help, never a cause.
+      }
       return value;
     } catch (error) {
       say(`${what} failed: ${messageOf(error)}`);
@@ -339,6 +354,7 @@ export function createWhisperTranscriber(
           ` (${secondsOf(samples)} s of audio)`,
           isNotedReading(readings),
           () => whisper.transcribeData(data, { ...WHISPER_OPTIONS }).promise,
+          onReadingTime,
         );
         return result;
       });

@@ -11,7 +11,10 @@
  * - while the phrase grows, it is transcribed again every `passEveryMs`; a word is given once
  *   two passes agree on it, the rest when the phrase closes (`transcript.ts`);
  * - silence is never transcribed: Whisper writes words over silence.
- * Passes run one at a time; audio that arrives during a pass waits for the next.
+ * Passes run one at a time; audio that arrives during a pass waits for the next. When a reading
+ * takes longer than `passEveryMs` (3.2 s on the iOS check's simulator), the next one starts as
+ * soon as it ends, on the latest audio: readings never queue (D72). The same audio is never read
+ * twice: a phrase that closes on the audio its last pass read keeps that reading's words.
  *
  * What the person sees of it, so they always know the phone hears them: the level (from the
  * native module, about 25 times a second, or from each chunk), and the activity (a voice heard,
@@ -205,6 +208,8 @@ export function createWhisperSpeechEngine({
   let silenceMs = 0;
   /** The clock said the listening is over, whatever the audio counted. */
   let deadlinePassed = false;
+  /** Told to finish (D72): the microphone is closed, what was heard is still read. */
+  let finishing = false;
   /** The native side gives the level itself: the chunks' own level is then not given. */
   let levelFromCapture = false;
   let audioReceived = false;
@@ -226,6 +231,7 @@ export function createWhisperSpeechEngine({
     voiceHeard = false;
     silenceMs = 0;
     deadlinePassed = false;
+    finishing = false;
     levelFromCapture = false;
     audioReceived = false;
     shown = NO_ACTIVITY;
@@ -296,7 +302,7 @@ export function createWhisperSpeechEngine({
   }
 
   function onAudio(samples: Int16Array, current: number): void {
-    if (!listening || current !== session) return;
+    if (!listening || current !== session || finishing) return;
     audioReceived = true;
     const { level, db } = chunkLoudness(samples);
     if (!levelFromCapture) {
@@ -437,12 +443,24 @@ export function createWhisperSpeechEngine({
     show({ transcribing: false, partial: stabilizer.unconfirmed() });
   }
 
+  /**
+   * The words of the phrase as it closes. When its last pass read this very audio (a pass that
+   * started during the pause, once the voice and its tail of silence were all there), its reading
+   * is kept: Whisper decodes greedily, without the temperature fallback (`whisper-transcriber.ts`),
+   * so a second reading would write the same text, one reading later (D72).
+   */
+  async function closingWords(audio: Int16Array): Promise<string[]> {
+    const last = openRead;
+    if (last !== null && sameSamples(last.audio, audio)) return whisperWords(last.text);
+    return transcribeWords(audio);
+  }
+
   /** Closes the phrase: new audio starts the next one while this one is transcribed. */
   async function closePhrase(current: number): Promise<void> {
     const hasVoice = phraseVoiceMs >= config.minSpeechToTranscribeMs;
     const audio = phraseAudio();
     clearPhrase();
-    const words = hasVoice ? await transcribeWords(audio) : [];
+    const words = hasVoice ? await closingWords(audio) : [];
     if (current !== session) return;
     if (hasVoice && openRead !== null) closedReads.push(openRead);
     openRead = null;
@@ -580,9 +598,13 @@ export function createWhisperSpeechEngine({
       await capture.stop();
     },
     finish() {
-      // The same way out as the time limit: the open phrase is read, then the end (D55).
+      // The same way out as the time limit: the open phrase is read, then the end (D55). The
+      // microphone closes at once (D72): what is said after this is not heard, while what was
+      // heard before is still read, however long a reading takes.
       if (!listening) return;
       deadlinePassed = true;
+      finishing = true;
+      void capture.stop().catch(() => undefined);
       void pump();
     },
     onLevel: (listener) => listen(levelListeners, listener),

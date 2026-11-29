@@ -106,6 +106,8 @@
     "transcript": "آخر نص مكتوب",
     "error": "آخر خطأ",
     "native": "الميكروفون (أصلي)",
+    "speed": "سرعة Whisper",
+    "speedValue": "الوسيط {{median}} ms · p90 {{p90}} ms · {{ratio}} × CI · {{count}} قراءة",
     "refresh": "تحديث",
     "unknown": "غير معروف"
   },

@@ -96,6 +96,55 @@ describe('the follow proof (D70)', () => {
     expect(lines.at(-1)).toMatch(/^voice-proof: follow DONE reader followed 13\/13, false red 0/);
   });
 
+  it('after the recitation, lets the engine finish: its last reading still counts (D72)', async () => {
+    const clock = { now: 0 };
+    const words: ((w: readonly string[]) => void)[] = [];
+    const ends: ((r: SpeechEndReason) => void)[] = [];
+    const stop = jest.fn(async () => undefined);
+    const engine: SpeechEngine = {
+      getMicrophonePermission: async () => 'granted',
+      requestMicrophonePermission: async () => 'granted',
+      async start() {
+        setTimeout(() => {
+          clock.now = 2000;
+          for (const l of words) l(['وَيْلٌ', 'لِلْمُطَفِّفِينَ', 'الَّذِينَ', 'إِذَا', 'اكْتَالُوا']);
+          // The recording is over; the last phrase is still being read.
+          clock.now = 60_000;
+        }, 0);
+      },
+      stop,
+      finish() {
+        setTimeout(() => {
+          for (const l of words) {
+            l(['عَلَى', 'النَّاسِ', 'يَسْتَوْفُونَ', 'وَإِذَا', 'كَالُوهُمْ', 'أَوْ', 'وَزَنُوهُمْ', 'يُخْسِرُونَ']);
+          }
+          for (const l of ends) l('finished');
+        }, 0);
+      },
+      onLevel: () => () => undefined,
+      onWords: (l) => {
+        words.push(l);
+        return () => undefined;
+      },
+      onEnd: (l) => {
+        ends.push(l);
+        return () => undefined;
+      },
+    };
+    const [result] = await runFollowProof({
+      clips: [CLIP],
+      createEngine: () => engine,
+      uthmaniTextOf: text,
+      verseCount: (surah) => QURAN[String(surah)]!.length,
+      isQuranWord,
+      now: () => clock.now,
+      log: () => undefined,
+      tickMs: 10,
+    });
+    expect(result!.readerFollowed).toBe(13);
+    expect(result!.ending).toBe('finished');
+  });
+
   it('says so when there is no engine', async () => {
     const lines: string[] = [];
     const [result] = await runFollowProof({

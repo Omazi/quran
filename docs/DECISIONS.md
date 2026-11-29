@@ -2689,3 +2689,91 @@ même erreur, un vrai doigt qui tire la première page vers le bas (le geste app
 _Changerait si_ la CI meurt encore (alors le rapport dit cette fois quelle erreur) ; si une mise à jour
 de Worklets déballe les valeurs capturées avant les paramètres (la règle 2 resterait prudente) ou
 renomme les noms internes dont la garde a besoin.
+
+## D72 — Suivre les mots quand Whisper est lent : jamais de lectures en file, la dernière lecture lue même après « arrêter », la vitesse de l'iPhone au journal
+
+Décidé le 29 novembre 2026 (développeur, branche `work/follow-speed`), après la première preuve du
+suivi dans le simulateur de la CI (D70) : 0 faux rouge partout, mais le lecteur suivait 22 mots sur
+52, avec un retard médian de 5,7 s (p90 10,2 s). Une lecture de Whisper y prend 3,1 à 3,4 s
+(l'étalon : 5 s de silence en 3 198 ms), quatre fois le pas de relecture du suivi (0,8 s). D63 :
+la vitesse de la CI ne dit pas celle d'un iPhone. Deux extraits (faraj-15, faraj-39) ne sont pas
+compris par le modèle : c'est l'affaire du réentraînement, pas d'ici.
+
+**Trouvé**
+
+1. **Le moteur ne met jamais de lectures en file** (vérifié, puis prouvé par un test : un faux
+   Whisper qui met 3 s par lecture, `slow-readings.test.ts`) : une lecture à la fois ; quand elle
+   dure plus que `passEveryMs`, la suivante part dès qu'elle finit, sur tout le son reçu entre-temps.
+   Le rythme s'adapte donc déjà au temps de lecture mesuré ; rien à changer là.
+2. **Le retard, à 3 s par lecture, vient du temps de lecture lui-même** : un mot attend que la
+   lecture en cours finisse (1,5 s en moyenne), puis la sienne (3 s), parfois une de plus quand
+   Whisper n'écrit le dernier mot qu'à la lecture suivante. Aucun ordre des lectures ne passe sous
+   ce plancher ; seul un Whisper plus rapide le baisse.
+3. **Une perte réelle à la fin** : « arrêter » (`stop()`) jetait la lecture en cours et la phrase
+   pas encore lue. Les derniers mots dits n'étaient jamais suivis, et la page finie juste avant
+   l'arrêt n'était pas comptée. Sur le banc lent : 7 mots montrés allumés jamais confirmés chez les
+   récitants pros.
+4. **Une lecture en double** : quand une relecture part pendant la pause (le son de la phrase est
+   alors complet, avec ses 0,3 s de silence), la fermeture de la phrase relisait le même son.
+
+**Décisions**
+
+1. **Le même son n'est jamais relu** (`whisper-speech-engine.ts`, `closingWords`) : une phrase qui
+   se ferme sur le son que sa dernière relecture a lu garde les mots de cette lecture. Whisper décode
+   sans tirage au sort (glouton, sans repli de température, D45) : la seconde lecture écrirait le
+   même texte, une lecture plus tard. 3 % de lectures en moins au rythme de l'iPhone, une lecture de
+   3 s de moins en fin de phrase quand c'est le cas en lent ; résultats du suivi identiques.
+2. **`finish()` ferme le micro tout de suite** (rien de ce qui est dit après n'est entendu), puis lit
+   ce qui a été entendu, puis finit. **Le bouton « arrêter » du lecteur l'utilise**
+   (`use-recitation-follow.ts`) : l'écran revient aussitôt au repos ; les derniers mots, quand ils
+   arrivent, ne font que **compter les pages qu'ils terminent**, sur le suivi tel qu'il était (un
+   nouveau suivi, s'il a commencé entre-temps, ne les voit jamais) ; au plus 45 s d'attente, puis
+   `stop()`. Le passage en arrière-plan, la fin de l'écran et le silence de 20 s arrêtent comme avant
+   (`stop()`) ; l'arrière-plan et la fin de l'écran arrêtent aussi une écoute qui finit encore
+   (aucune lecture ne commence en arrière-plan, D57). La preuve de la CI (`follow-proof-run.ts`)
+   finit aussi par `finish()`.
+3. **Le banc du suivi a un mode lent** (`FOLLOW_BENCH_SPEED=slow` : 3 s par lecture) et, à la fin de
+   chaque enregistrement, appuie sur « arrêter » comme le lecteur (`finishAtEnd` de
+   `simulateListening` ; `FOLLOW_BENCH_END=stop` pour l'ancien arrêt).
+4. **La vitesse de Whisper sur le téléphone** (`reading-speed.ts`) : chaque lecture de la voix, le
+   seul appel natif (pas l'attente derrière une autre lecture ; pas les lectures tenues), donne la
+   médiane, le p90 et le **rapport à l'étalon de la CI** (médiane ÷ 3 198 ms ; 0,1 = dix fois plus
+   rapide que le Mac de la CI) sur les 200 dernières lectures de la session. Dans le diagnostic caché
+   des réglages (appui long sur la version, ligne « Vitesse de Whisper ») et, toutes les 20 lectures,
+   une ligne du journal de session (« voice speed: N readings, median … ms, p90 … ms, … x the CI
+   yardstick »). Des nombres seulement : pas de son, pas de mots, rien d'envoyé.
+
+**Mesuré** (banc du suivi, mêmes lectures de Whisper, toutes en cache ; « lent » : 37
+enregistrements, 19 récitants pros propres et 18 lecteurs ordinaires au téléphone, choisis par
+l'ordre du fichier des tâches ; « normal » : les 64 enregistrements dont le son est encore sur la
+machine) :
+
+| Lecteur                              | Avant D72                        | Après D72                          |
+| ------------------------------------ | -------------------------------- | ---------------------------------- |
+| Normal (0,35 s + 20 ms/mot), 64 enr. | 891/954 mots (93,4 %), 0 faux r. | 891/954 (93,4 %), 0 faux rouge     |
+| Normal, retard médian / p90          | 0,17 / 1,23 s                    | 0,17 / 1,23 s                      |
+| Normal, lectures de Whisper          | 1 510                            | 1 464                              |
+| Lent (3 s par lecture), 37 enr.      | 476/510 (93,3 %), 0 faux rouge   | **483/510 (94,7 %)**, 0 faux rouge |
+| Lent, pros / téléphone               | 97,5 % / 88,5 %                  | **100 %** / 88,5 %                 |
+| Lent, retard médian / p90            | 3,88 / 5,44 s                    | 3,88 / 5,44 s                      |
+
+Le prof : mêmes mots suivis (lent : 473 → 483 sur 510), 0 faux rouge avant et après. Reconnaissance
+(208 extraits, méthode de D63, recalculée avec cette branche) : **89,4 % juste ou listé, 0 faux**,
+identique (ces lectures ne passent pas par le moteur ; le recalcul le confirme).
+
+**Pas vérifié** :
+
+- rien n'a tourné sur un iPhone ni dans le simulateur ici (D24). La prochaine preuve de la CI doit
+  montrer des mots suivis en plus sur les extraits que le modèle comprend ; son retard restera
+  autour de 4 à 6 s tant qu'une lecture y prend 3 s ;
+- la vraie vitesse de l'iPhone : c'est ce que le TestFlight du propriétaire dira (ligne « Vitesse
+  de Whisper » du diagnostic, ou le journal) ;
+- le banc lent ne couvre ni le bruit ni les sons modifiés (les sons de ces 19 variantes ne sont
+  plus sur la machine) ; le mode lent ne rejoue que 37 des 83 enregistrements ;
+- une lecture déjà en cours quand l'appli part en arrière-plan finit sur le GPU (comme avant D72 :
+  `stop()` n'interrompt pas l'appel natif) : non observé, non testé sur l'appareil.
+
+_Piste, pas faite_ : sur un appareil lent, le seul levier du retard est une lecture plus courte
+(l'encodeur lit 30 s quel que soit le son ; `audio_ctx` de whisper.cpp le raccourcit, mais change
+les lectures : à mesurer d'abord sur la reconnaissance). _Changerait si_ l'iPhone mesure plus de
+0,8 s par lecture.

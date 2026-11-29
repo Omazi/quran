@@ -109,10 +109,12 @@ export interface SpeechEngine {
    */
   stop(): Promise<void>;
   /**
-   * Ends the listening as the engine's own time limit would: what it still holds is read, its
-   * last words are given, then `onEnd('finished')`. Harmless when it is not listening. Optional:
-   * the screen stops an engine without it (`stop`), and decides with the words it already has.
-   * Used when a hesitating listening has heard enough (D55).
+   * Ends the listening as the engine's own time limit would: the microphone closes at once
+   * (D72), what it still holds is read, its last words are given, then `onEnd('finished')`.
+   * Harmless when it is not listening. Optional: the screen stops an engine without it (`stop`),
+   * and decides with the words it already has. Used when a hesitating listening has heard enough
+   * (D55), and by the reader's stop button, so that the words said just before it still count
+   * (D72).
    */
   finish?(): void;
   /**

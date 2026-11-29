@@ -312,6 +312,8 @@ export type SimulatedEvent =
     };
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+/** How long the clock may run after `finish()` for the last readings to end. */
+const FINISH_LIMIT_MS = 60_000;
 
 /**
  * Plays `audio` to an engine as the microphone would (one chunk every `chunkMs`), then the quiet
@@ -331,6 +333,12 @@ export async function simulateListening(options: {
   readonly read: (samples: Int16Array) => Promise<Reading>;
   readonly latency: LatencyModel;
   readonly maxMs: number;
+  /**
+   * At `maxMs`, the person taps stop as the reader's stop does since D72: `finish()` (the
+   * microphone closes, what was heard is still read), and the clock runs until the engine ends.
+   * Without it, `stop()`: a reading still running is dropped.
+   */
+  readonly finishAtEnd?: boolean;
 }): Promise<SimulatedListening> {
   const { audio, chunkMs, sampleRate, latency } = options;
   const clock = createVirtualClock();
@@ -394,8 +402,8 @@ export async function simulateListening(options: {
   });
   await engine.start();
 
-  for (let time = 0; time <= options.maxMs && state.ended === null; time += chunkMs) {
-    // A reading that is over by now gives its words before this chunk arrives.
+  /** Each reading that is over by `time` gives its words, in order. */
+  async function answerReadingsDoneBy(time: number): Promise<void> {
     for (;;) {
       const current = state.pending;
       if (current === null) break;
@@ -415,6 +423,12 @@ export async function simulateListening(options: {
       current.resolve(reading.text);
       for (let i = 0; i < 5; i += 1) await settle();
     }
+  }
+
+  let time = 0;
+  for (; time <= options.maxMs && state.ended === null; time += chunkMs) {
+    // A reading that is over by now gives its words before this chunk arrives.
+    await answerReadingsDoneBy(time);
     clock.advanceTo(time);
     const offset = (time / 1000) * sampleRate;
     const chunk =
@@ -423,6 +437,18 @@ export async function simulateListening(options: {
         : options.quiet();
     state.listeners?.onAudio(chunk.slice());
     for (let i = 0; i < 5; i += 1) await settle();
+  }
+  if (options.finishAtEnd === true && state.ended === null && engine.finish !== undefined) {
+    engine.finish();
+    for (let i = 0; i < 5; i += 1) await settle();
+    // No audio any more: only the readings of what was heard, up to a limit that never binds
+    // (a reading in progress, then the reading of the open phrase).
+    const lastMs = time + FINISH_LIMIT_MS;
+    for (; time <= lastMs && state.ended === null; time += chunkMs) {
+      await answerReadingsDoneBy(time);
+      clock.advanceTo(time);
+      for (let i = 0; i < 5; i += 1) await settle();
+    }
   }
   await engine.stop();
   const finished = state.ended;
