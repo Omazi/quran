@@ -5,6 +5,7 @@ import {
   checkModelFile,
   createDeviceSpeechEngine,
   createFileSpeechEngine,
+  timeVoiceReading,
 } from '../device-speech-engine';
 import { voiceDiagnostics } from '../diagnostics';
 import { VOICE_MODEL } from '../voice-model';
@@ -113,6 +114,30 @@ describe('createFileSpeechEngine (the voice proof of the check build)', () => {
     expect(context.transcribeData).toHaveBeenCalled();
     expect(readings[0]).toEqual([250, 'قل هو الله احد']);
     await engine?.stop();
+  });
+});
+
+describe('timeVoiceReading (the yardstick of the voice proof, D63)', () => {
+  it('loads the model untimed, reads 5 s of silence twice, and gives the second time', async () => {
+    const audio: number[] = [];
+    const context = {
+      transcribeData: jest.fn((data: ArrayBuffer) => {
+        audio.push(data.byteLength);
+        return { promise: Promise.resolve({ result: '' }) };
+      }),
+    };
+    const times = [100, 200, 1000, 1700];
+    const ms = await timeVoiceReading({
+      findNative: () => native,
+      loadWhisper: () => ({ initWhisper: async () => context }) as unknown as WhisperBinding,
+      now: () => times.shift()!,
+    });
+    expect(ms).toBe(700);
+    expect(audio).toEqual([5 * 16000 * 2, 5 * 16000 * 2]);
+  });
+
+  it('is null without the native module', async () => {
+    expect(await timeVoiceReading({ findNative: () => null })).toBeNull();
   });
 });
 

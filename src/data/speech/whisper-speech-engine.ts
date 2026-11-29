@@ -132,6 +132,13 @@ function sameWords(first: readonly string[], second: readonly string[]): boolean
   return first.length === second.length && first.every((word, index) => word === second[index]);
 }
 
+function sameSamples(first: Int16Array, second: Int16Array): boolean {
+  if (first === second) return true;
+  if (first.length !== second.length) return false;
+  for (let i = 0; i < first.length; i += 1) if (first[i] !== second[i]) return false;
+  return true;
+}
+
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -224,6 +231,7 @@ export function createWhisperSpeechEngine({
     clearPhrase();
     closedReads = [];
     openRead = null;
+    lastHeld = null;
   }
 
   function clearPhrase(): void {
@@ -368,6 +376,19 @@ export function createWhisperSpeechEngine({
    */
   let closedReads: { audio: Int16Array; text: string }[] = [];
   let openRead: { audio: Int16Array; text: string } | null = null;
+  /**
+   * The latest held reading of this listening (D63). The last check of a listening often asks
+   * again for the passages the check before it just read, on the same audio (no new phrase came):
+   * those readings are given again instead of a second native reading, which costs as much as the
+   * first (1 to 9 s on a computer's processor) and holds up the readings queued behind it.
+   */
+  let lastHeld: {
+    session: number;
+    audio: Int16Array;
+    texts: readonly string[];
+    minLetters: number;
+    readings: HeldReading[];
+  } | null = null;
 
   /** The latest phrases that fit in `maxCheckMs`, as one audio and one text, or null. */
   function readsToCheck(): { audio: Int16Array; text: string } | null {
@@ -572,14 +593,29 @@ export function createWhisperSpeechEngine({
           ? { audio: sameAudioAs.audio, text: sameAudioAs.freeText }
           : readsToCheck();
       if (read === null || transcriber.readHeld === undefined || texts.length === 0) return null;
+      const minLetters = minLettersFor(read.text);
+      const current = session;
+      const last = lastHeld;
+      if (
+        last !== null &&
+        last.session === current &&
+        last.minLetters === minLetters &&
+        sameWords(last.texts, texts) &&
+        sameSamples(last.audio, read.audio)
+      ) {
+        // The same audio held to the same texts gives the same readings (D63).
+        return { readings: last.readings, freeText: read.text, audio: read.audio };
+      }
       const readings = await withinTime(
-        transcriber.readHeld(read.audio, texts, minLettersFor(read.text)),
+        transcriber.readHeld(read.audio, texts, minLetters),
         config.transcribeTimeoutMs,
         'transcription-failed',
         'Reading the voice again',
         timers,
       );
-      return readings === null ? null : { readings, freeText: read.text, audio: read.audio };
+      if (readings === null) return null;
+      lastHeld = { session: current, audio: read.audio, texts: [...texts], minLetters, readings };
+      return { readings, freeText: read.text, audio: read.audio };
     },
   };
 }

@@ -65,6 +65,10 @@ int main(int argc, char **argv) {
     if (getenv("WHISPER_DRIVER_VERBOSE") == nullptr) whisper_log_set(quiet_log, nullptr);
     whisper_context_params cparams = whisper_context_default_params();
     cparams.use_gpu = false;
+    // WHISPER_DRIVER_FLASH_ATTN=0 loads the model as whisper.rn does without `useFlashAttn`
+    // (its default); unset, whisper.cpp's default (on), as the bench has always read.
+    const char *flash = getenv("WHISPER_DRIVER_FLASH_ATTN");
+    if (flash != nullptr) cparams.flash_attn = atoi(flash) != 0;
     whisper_context *ctx = whisper_init_from_file_with_params(argv[1], cparams);
     if (ctx == nullptr) {
         fprintf(stderr, "failed to load %s\n", argv[1]);
