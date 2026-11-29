@@ -19,7 +19,7 @@ CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 
 # The pages of the first-launch flow (src/features/onboarding/pages.ts). A test of the app
 # (src/features/screen-check/__tests__/door.test.ts) fails when this number is not the app's.
-ONBOARDING_PAGES = 10
+ONBOARDING_PAGES = 11
 
 LANGUAGES = {
     "fr": ("fr_FR", "français"),
