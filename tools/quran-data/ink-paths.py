@@ -11,7 +11,7 @@ shaped by HarfBuzz with the app's own font (assets/fonts/AmiriQuran-Regular.ttf,
 each glyph's outline is copied as it is. A glyph is split by its components only: the first
 component of a letter is its skeleton, a small later component is a dot.
 
-    python3 tools/quran-data/ink-paths.py            writes assets/data/ink/basmala.json
+    python3 tools/quran-data/ink-paths.py            writes assets/ink/basmala.json
     python3 tools/quran-data/ink-paths.py --verify   fails when the file is not what it would write
 
 Units: thousandths of an em, y down, the baseline at y = 0, x from the left of the line as shaped
@@ -36,7 +36,7 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "assets" / "fonts" / "AmiriQuran-Regular.ttf"
 VERSES = ROOT / "assets" / "data" / "verses" / "uthmani.json"
-OUT = ROOT / "assets" / "data" / "ink" / "basmala.json"
+OUT = ROOT / "assets" / "ink" / "basmala.json"
 SURAH, VERSE = 1, 1
 END_OF_AYAH = "۝"
 DIGITS = "٠١٢٣٤٥٦٧٨٩"

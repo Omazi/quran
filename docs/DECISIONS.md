@@ -1816,7 +1816,7 @@ Branche `work/first-drop`. Complète D52 et D57 (mémoire), D53 (police du Coran
   attend sous le voile du lancement et démarre quand il commence à partir (`launch-session.ts`).
 - La basmala s'écrit à l'encre d'or : le tracé des lettres mot par mot, de droite à gauche, puis
   les points de chaque mot, puis les voyelles en cascade, puis la rosace. Elle est dessinée à
-  partir des contours de la police du Coran elle-même (`assets/data/ink/basmala.json`, écrit par
+  partir des contours de la police du Coran elle-même (`assets/ink/basmala.json`, écrit par
   `tools/quran-data/ink-paths.py` depuis le verset 1:1 des données et Amiri Quran) : rien n'est
   tapé ni redessiné, un test compare son texte à celui de la couche de données. Sa boîte est
   calculée sur son encre (1,24 cadratin au-dessus de la ligne, 0,75 dessous) : elle ne peut pas
