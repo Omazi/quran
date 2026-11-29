@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { useGenderedTranslation } from '@/features/gender';
 import {
@@ -34,7 +35,7 @@ import { FollowBar } from '@/features/listening/follow/follow-bar';
 
 import { READER_CONFIG } from './config';
 import { ReaderGlass } from './reader-glass';
-import type { Point } from './drop-moment';
+import { dropTimings, type Point } from './drop-moment';
 import { pillCopy } from './drop-pill-copy';
 import { DropOverlay } from './drop-overlay';
 import { DropPill, usePillLine, usePillSpoken } from './drop-pill';
@@ -46,6 +47,7 @@ import { latinMemory } from './phonetics';
 import { ReaderBottomBar, ReaderTopBar } from './reader-chrome';
 import { dropStartY, readerGeometry, type ReaderGeometry } from './reader-geometry';
 import { ReaderScroll } from './reader-scroll';
+import { ScrollDropOverlay } from './scroll-drop-overlay';
 import { ThreadStoreContext } from './thread-store';
 import { useDropMoment } from './use-drop-moment';
 import type { CountedPageEvent, ReaderActions, ReaderModel } from './use-reader';
@@ -105,7 +107,9 @@ export interface ReaderScreenProps {
  * (going-full-screen.md › Prioritize content by temporarily hiding toolbars).
  *
  * Each page has its water thread in the margin; when a page counts (spec 3), a single drop forms
- * at the end of its thread and falls into a small glass pill, which says what grew.
+ * at the end of its thread and falls into a small glass pill, which says what grew. While the end
+ * of a page that will count nears the screen, that drop follows the finger, and gravity finishes
+ * its fall once the page counts (D65).
  */
 export function ReaderScreen(props: ReaderScreenProps) {
   const systemScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -166,6 +170,7 @@ function ReaderPage({
   );
   const [isTextSizeOpen, setTextSizeOpen] = useState(false);
   const [ringX, setRingX] = useState<number | null>(null);
+  const [counterX, setCounterX] = useState<number | null>(null);
   const isFollowing = follow.status === 'starting' || follow.status === 'following';
   const followMessage =
     follow.status === 'denied'
@@ -213,7 +218,29 @@ function ReaderPage({
     }),
     [geometry],
   );
-  const { moment, fall } = useDropMoment(model.counted, isMotionReduced, geometryOfDrop);
+  // The page whose drop follows the scroll (D65): none with Reduce Motion, nor while a voice is
+  // followed (the voice drives the scroll and counts the pages), nor before the text is drawn.
+  const isTextShown = texts.status === 'ready' && fontStatus === 'ready';
+  const dropPage = isMotionReduced || isFollowing || !isTextShown ? null : model.dropPage;
+  // The page whose drop was on screen when a page counted: that page's drop is handed to gravity
+  // from where it is. Read by the drop moment's effects, then updated after them.
+  const shownDropPage = useRef<number | null>(null);
+  const isScrollLinked = useCallback(
+    (event: CountedPageEvent) => shownDropPage.current === event.page,
+    [],
+  );
+  const { moment, drops, land } = useDropMoment(
+    model.counted,
+    isMotionReduced,
+    geometryOfDrop,
+    isScrollLinked,
+  );
+  useEffect(() => {
+    shownDropPage.current = dropPage?.page ?? null;
+  }, [dropPage]);
+  const handedOff = useMemo(() => drops.filter((drop) => drop.isScrollLinked), [drops]);
+  const timedDrops = useMemo(() => drops.filter((drop) => !drop.isScrollLinked), [drops]);
+  const scrollOffset = useSharedValue(0);
 
   // Heard once, when the drop has landed (feedback.md › Make sure all feedback is accessible).
   const lineOf = usePillLine();
@@ -244,10 +271,14 @@ function ReaderPage({
     );
   }
 
-  const to: Point = { x: ringX ?? width / 2, y: geometry.pillCenterY };
-  // The counter shows the count before the page while its drop falls, the new one when it lands.
-  const todayShown =
-    moment.phase === 'falling' ? moment.feedback.todayBefore : model.today.pagesRead;
+  // The ring of the pill once it was laid out; before, the day's counter below it, which the drop
+  // under the finger slides toward (D65; both sit at the leading side, a few points apart).
+  const to: Point = { x: ringX ?? counterX ?? width / 2, y: geometry.pillCenterY };
+  // The drop under the finger beads where the page's thread meets the bottom of the clear text.
+  const scrollFrom: Point = { x: THREAD_X, y: geometry.dropMaxY };
+  // The counter shows the count before the pages while their drops fall, and moves one page with
+  // each drop that lands.
+  const todayShown = moment.phase === 'falling' ? moment.todayShown : model.today.pagesRead;
 
   return (
     <View style={styles.root} testID="reader">
@@ -285,6 +316,7 @@ function ReaderPage({
               onLanded={forgetLanding}
               isMotionReduced={isMotionReduced}
               contentInset={{ top: geometry.contentTop, bottom: geometry.contentBottom }}
+              scrollOffset={scrollOffset}
             />
           </ThreadStoreContext.Provider>
         )}
@@ -350,14 +382,28 @@ function ReaderPage({
           onRingLayout={setRingX}
         />
       ) : null}
-      {moment.phase === 'falling' && fall !== null && !isMotionReduced ? (
-        <DropOverlay
-          dropId={moment.id}
-          from={{ x: THREAD_X, y: fall.fromY }}
+      {isTextShown && !isMotionReduced ? (
+        <ScrollDropOverlay
+          dropPage={dropPage}
+          scrollOffset={scrollOffset}
+          from={scrollFrom}
           to={to}
-          timings={fall.timings}
+          fallMs={dropTimings(scrollFrom.y, to.y).fallMs}
+          handedOff={handedOff}
+          onLanded={land}
         />
       ) : null}
+      {isMotionReduced
+        ? null
+        : timedDrops.map((drop) => (
+            <DropOverlay
+              key={drop.id}
+              dropId={drop.id}
+              from={{ x: THREAD_X, y: drop.fall.fromY }}
+              to={to}
+              timings={drop.fall.timings}
+            />
+          ))}
       {isFollowing ? (
         <View
           style={[styles.followBar, { bottom: geometry.bottomBarOffset }]}
@@ -382,6 +428,7 @@ function ReaderPage({
           onChooseScript={actions.chooseScript}
           onListen={startFollowing}
           isMotionReduced={isMotionReduced}
+          onCounterCenter={setCounterX}
         />
       )}
       {shownWord !== null && uthmaniTextOf !== null ? (

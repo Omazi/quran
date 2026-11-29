@@ -14,7 +14,7 @@ import { Icon, readerShapes, textStyles, useColors, type IconSymbol } from '@/ui
 import { READER_CONFIG } from './config';
 import { dropFrame, type DropTimings, type Point } from './drop-moment';
 
-const DROP_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
+export const DROP_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
 /** The splash goes out fast and slows (the mockup's cubic-bezier(.2, .7, .4, 1)). */
 const SPLASH_EASING = Easing.bezier(0.2, 0.7, 0.4, 1);
 /** The droplets leave over the upper half-circle, from this angle to this one (the mockup's). */
@@ -63,10 +63,7 @@ export function DropOverlay({
       duration: timings.totalMs,
       easing: Easing.linear,
     });
-    splash.value = withDelay(
-      timings.totalMs,
-      withTiming(1, { duration: READER_CONFIG.drop.splashMs, easing: SPLASH_EASING }),
-    );
+    splash.value = withDelay(timings.totalMs, withTiming(1, splashTiming()));
   }, [dropId, elapsed, splash, timings.totalMs]);
 
   const dropStyle = useAnimatedStyle(() => {
@@ -91,11 +88,29 @@ export function DropOverlay({
           tint={colors.waterFill}
         />
       </Animated.View>
-      {Array.from({ length: READER_CONFIG.drop.splashDroplets }, (_, index) => (
-        <Droplet key={index} index={index} at={to} progress={splash} color={colors.waterFill} />
-      ))}
+      <DropSplash at={to} progress={splash} />
     </View>
   );
+}
+
+/**
+ * The few droplets a drop splashes where it lands, fast then slowing, over the upper half-circle;
+ * `progress` goes from 0 (nothing) to 1 (gone). Shared with the reader's scroll drop (D65).
+ */
+export function DropSplash({ at, progress }: { at: Point; progress: SharedValue<number> }) {
+  const colors = useColors();
+  return (
+    <>
+      {Array.from({ length: READER_CONFIG.drop.splashDroplets }, (_, index) => (
+        <Droplet key={index} index={index} at={at} progress={progress} color={colors.waterFill} />
+      ))}
+    </>
+  );
+}
+
+/** The splash goes out fast and slows: the curve and duration of the drop's splash. */
+export function splashTiming() {
+  return { duration: READER_CONFIG.drop.splashMs, easing: SPLASH_EASING };
 }
 
 function Droplet({

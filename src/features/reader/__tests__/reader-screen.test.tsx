@@ -30,11 +30,14 @@ import {
 } from '@/ui/test-support/environment';
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import type { SharedValue } from 'react-native-reanimated';
 
 import { requiredReadingSeconds } from '@/domain/khatm';
 
 import { READER_CONFIG } from '../config';
+import { FRAME_MS } from '../drop-moment';
 import { playFeedback } from '../feedback-events';
+import { useListScrollOffset } from '../list-scroll-offset';
 import { pageWordCounts } from '../page-words';
 import { forgetReadingProgress } from '../reading-memory';
 import { READER_KEEP_AWAKE_TAG } from '../use-keep-reader-awake';
@@ -739,6 +742,211 @@ describe('the bottom bar: today’s water, script, microphone (maquette-wow, sho
   });
 });
 
+describe('the drop follows the finger before its page counts, then falls on its own (owner, D65)', () => {
+  /** The offset the native list gives the UI thread (`useListScrollOffset`, played here). */
+  function uiScrollOffset(): SharedValue<number> {
+    const call = jest.mocked(useListScrollOffset).mock.calls.at(-1);
+    if (call === undefined) throw new Error('The reader has no scroll yet.');
+    return call[1];
+  }
+
+  /**
+   * The person scrolls a little, a second later, at a reader's pace: the UI thread (its clock is
+   * the fake timers') and the reader (its own clock) see the same offset at the same time.
+   */
+  async function scrollWithFinger(top: number) {
+    await wait(1);
+    await act(async () => {
+      jest.advanceTimersByTime(SECOND - FRAME_MS);
+      uiScrollOffset().value = top;
+      jest.advanceTimersByTime(FRAME_MS);
+    });
+    await scrollTo(top);
+  }
+
+  interface DrawnDrop {
+    readonly opacity: number;
+    readonly x: number;
+    readonly y: number;
+    readonly scaleX: number;
+    readonly scaleY: number;
+  }
+
+  /** Where the UI thread draws a drop, from its animated style. */
+  function drawn(testID: string): DrawnDrop {
+    const element = screen.getByTestId(testID);
+    const style = (element.props as { jestAnimatedStyle: { value: Record<string, unknown> } })
+      .jestAnimatedStyle.value as {
+      opacity: number;
+      transform: readonly Record<string, number>[];
+    };
+    const value = (key: string) => style.transform.find((step) => key in step)?.[key] ?? NaN;
+    return {
+      opacity: style.opacity,
+      x: value('translateX'),
+      y: value('translateY'),
+      scaleX: value('scaleX'),
+      scaleY: value('scaleY'),
+    };
+  }
+  const following = () => drawn('reader-scroll-drop-following');
+  const falling = () => drawn('reader-scroll-drop-falling-0');
+  const counter = () =>
+    within(screen.getByTestId('reader-today')).getByTestId('reader-today-count', {
+      includeHiddenElements: true,
+    });
+
+  const PAGE_HEIGHT = 2000;
+  const RAMP = HEIGHT * READER_CONFIG.drop.scroll.rampScreens;
+  /** The offset where page 10 is `progress` of the way to its threshold (its end at the bottom). */
+  const offsetAt = (progress: number) => PAGE_HEIGHT - HEIGHT - RAMP * (1 - progress);
+  const THREAD_X = readerShapes.pageMarginThread - readerShapes.threadFromText;
+
+  /** Page 10, taller than the screen, read for its time: its top seen, its end still below. */
+  async function readPage10ToNearItsEnd() {
+    await layOutPage(10, 0, PAGE_HEIGHT);
+    await scrollWithFinger(0);
+    await wait(secondsAsked(10));
+    await scrollWithFinger(offsetAt(0));
+  }
+
+  beforeEach(() => {
+    jest.mocked(playFeedback).mockClear();
+    jest.mocked(useListScrollOffset).mockClear();
+  });
+
+  it('beads and slides with the scroll, goes back with it, and nothing counts before the threshold', async () => {
+    const store = createTestAppStore({ journal: readPages([1, 2, 3, 4]) });
+    await openReader(store, 10);
+    jest.useFakeTimers();
+    try {
+      await readPage10ToNearItsEnd();
+      expect(following().opacity).toBe(0);
+      await act(async () => {
+        jest.advanceTimersByTime(READER_CONFIG.drop.scroll.presenceMs);
+      });
+
+      await scrollWithFinger(offsetAt(0.4));
+      const at40 = following();
+      expect(at40.opacity).toBe(1);
+      // Still beading at the end of the thread: smaller than a drop, not moving yet.
+      expect(at40.x).toBeCloseTo(THREAD_X);
+      expect(at40.scaleY).toBeLessThan(1);
+
+      await scrollWithFinger(offsetAt(0.8));
+      const at80 = following();
+      expect(at80.scaleY).toBeCloseTo(1);
+      expect(at80.y).toBeGreaterThan(at40.y);
+      expect(at80.x).toBeGreaterThan(at40.x);
+
+      // Back up: the drop goes back exactly where it was.
+      await scrollWithFinger(offsetAt(0.4));
+      expect(following()).toEqual(at40);
+
+      // Nothing counted, nothing said: the finger alone moved the drop.
+      expect(pagesOf(store)).toEqual([1, 2, 3, 4]);
+      expect(screen.queryByTestId('reader-feedback')).toBeNull();
+      expect(playFeedback).not.toHaveBeenCalled();
+    } finally {
+      await backToRealTimers();
+    }
+  });
+
+  it('hands off at the threshold from where it is, and gravity finishes the fall into the pill', async () => {
+    const store = createTestAppStore({ journal: readPages([1, 2, 3, 4]) });
+    await openReader(store, 10);
+    jest.useFakeTimers();
+    try {
+      await readPage10ToNearItsEnd();
+      await act(async () => {
+        jest.advanceTimersByTime(READER_CONFIG.drop.scroll.presenceMs);
+      });
+      await scrollWithFinger(offsetAt(0.8));
+      await scrollWithFinger(offsetAt(0.99));
+      const beforeThreshold = following();
+
+      // The end of the page comes on screen: the page counts.
+      await scrollWithFinger(offsetAt(1));
+      expect(pagesOf(store)).toEqual([1, 2, 3, 4, 10]);
+      expect(playFeedback).toHaveBeenLastCalledWith('drop');
+      expect(counter()).toHaveTextContent('4');
+      // The drop under the finger becomes the falling one, at the same place: no jump, and no
+      // second drop from the page (the time-based one is not drawn). One frame for the UI thread.
+      await act(async () => {
+        jest.advanceTimersByTime(FRAME_MS);
+      });
+      const handedOff = falling();
+      expect(following().opacity).toBe(0);
+      expect(handedOff.opacity).toBeCloseTo(1);
+      expect(Math.abs(handedOff.y - beforeThreshold.y)).toBeLessThan(2);
+      expect(screen.queryByTestId('reader-drop')).toBeNull();
+
+      // Then it falls on its own, faster and faster, into the ring.
+      const positions = [handedOff.y];
+      for (const ms of [300, 300]) {
+        await act(async () => {
+          jest.advanceTimersByTime(ms);
+        });
+        positions.push(falling().y);
+      }
+      expect(positions[1]! - positions[0]!).toBeGreaterThan(0);
+      expect(positions[2]! - positions[1]!).toBeGreaterThan(positions[1]! - positions[0]!);
+      expect(counter()).toHaveTextContent('4');
+
+      // Landed within a second of the threshold, sooner than a whole time-based drop: the
+      // counter moves, the splash is heard and felt.
+      await act(async () => {
+        jest.advanceTimersByTime(400);
+      });
+      expect(falling().opacity).toBe(0);
+      // It splashes where it landed, in the ring.
+      const splash = screen.getByTestId('reader-scroll-drop-falling-0-splash');
+      const splashX = (
+        splash.props as { jestAnimatedStyle: { value: { transform: { translateX: number }[] } } }
+      ).jestAnimatedStyle.value.transform[0]?.translateX;
+      expect(splashX).toBeCloseTo(falling().x);
+      expect(counter()).toHaveTextContent('5');
+      expect(playFeedback).toHaveBeenLastCalledWith('drop-received');
+      expect(playFeedback).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId('reader-feedback-content')).toHaveProp(
+        'accessibilityLabel',
+        `Les canaux ont avancé, 5 pages sur ${HIZB_1_PAGES} du hizb 1`,
+      );
+      // Nothing lands twice.
+      await letTheDropLand();
+      expect(playFeedback).toHaveBeenCalledTimes(2);
+    } finally {
+      await backToRealTimers();
+    }
+  });
+
+  it('gives no drop to a page the khatma already holds', async () => {
+    const store = createTestAppStore({ journal: readPages([10]) });
+    await openReader(store, 10);
+    jest.useFakeTimers();
+    try {
+      await readPage10ToNearItsEnd();
+      await act(async () => {
+        jest.advanceTimersByTime(READER_CONFIG.drop.scroll.presenceMs);
+      });
+      await scrollWithFinger(offsetAt(0.8));
+      expect(following().opacity).toBe(0);
+      await scrollWithFinger(offsetAt(1));
+      expect(screen.queryByTestId('reader-feedback')).toBeNull();
+      expect(playFeedback).not.toHaveBeenCalled();
+    } finally {
+      await backToRealTimers();
+    }
+  });
+
+  it('moves no drop with the scroll under Reduce Motion: the counter changes by a fade alone', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await openReader(createTestAppStore(), 10);
+    await changeReducedMotion(true);
+    expect(screen.queryByTestId('reader-scroll-drop')).toBeNull();
+  });
+});
+
 describe('the drop and the glass pill: the moment a page counts (maquette-wow, shots 21, 22)', () => {
   /** Page 10 counts, its end on screen. */
   async function countPage10() {
@@ -1024,19 +1232,25 @@ describe('what the pill names (owner, 25 November 2026; maquette-wow)', () => {
       hizb: 2,
       barsVisible: true,
       isBookmarked: false,
-      counted: {
-        sequence: 1,
-        pageEndOnScreen: null,
-        feedback: {
-          kind: 'page-counted',
+      counted: [
+        {
+          sequence: 1,
           page: 20,
-          growingKind,
-          growth:
-            growingKind === null ? null : { hizb: 3, pagesBefore: 3, pagesAfter: 4, pageCount: 10 },
-          todayBefore: 1,
-          todayAfter: 2,
+          pageEndOnScreen: null,
+          feedback: {
+            kind: 'page-counted',
+            page: 20,
+            growingKind,
+            growth:
+              growingKind === null
+                ? null
+                : { hizb: 3, pagesBefore: 3, pagesAfter: 4, pageCount: 10 },
+            todayBefore: 1,
+            todayAfter: 2,
+          },
         },
-      },
+      ],
+      dropPage: null,
       threads: createThreadStore(),
       today: { pagesRead: 2, goalPages: 5 },
       paper: 'day',

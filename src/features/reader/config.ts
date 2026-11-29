@@ -52,6 +52,35 @@ export const READER_CONFIG = Object.freeze({
     minimumFallPoints: 96,
     splashMs: 520,
     splashDroplets: 6,
+    /**
+     * The reader's drop follows the finger before its page counts (owner's decision of 29 November
+     * 2026, D65; Accueil's drop does not). While the end of a page that will count when it comes on
+     * screen is less than `rampScreens` of a screen below it, the scroll alone drives the drop
+     * (gestures › Track phase: 1:1, no easing, no duration): over the first `formShare` of that
+     * way it beads on the page's thread, over the rest it slides `travelShare` of its fall toward
+     * the pill; scrolling back undoes both. Past the screen's edge, while the page has not counted
+     * yet (a fast scroll, D41), it goes on with a growing resistance, never past `overshootShare`
+     * of what is left (apple-design › Rubber-banding, its constant 0.55). Once the page counts, the
+     * existing gravity finishes the fall from where the drop is, at the speed it had
+     * (apple-design › Velocity handoff): the speed is smoothed over `velocitySmoothingMs`, forgotten
+     * when the last scroll event is older than `staleVelocityMs`, and never more than
+     * `maxHandoffSpeedRatio` times the speed the time-based fall lands with. The stretch with speed
+     * and the scale left from forming come in over `blendMs`. A drop that will not land (its page
+     * did not count) shrinks away in `presenceMs` (animate › Easing and duration: under 300 ms, a
+     * strong ease-out). Judgment for the shares, to feel on an iPhone.
+     */
+    scroll: {
+      rampScreens: 0.25,
+      formShare: 0.5,
+      travelShare: 0.4,
+      overshootShare: 0.5,
+      rubberConstant: 0.55,
+      velocitySmoothingMs: 48,
+      staleVelocityMs: 100,
+      maxHandoffSpeedRatio: 2,
+      blendMs: 120,
+      presenceMs: 200,
+    },
   },
 
   /**
@@ -63,7 +92,8 @@ export const READER_CONFIG = Object.freeze({
    */
   /**
    * The text size panel fades in and out (the mockup's 220 ms), and the day's counter fades its new
-   * number in when a drop lands (the mockup's 420 ms). Without movement with Reduce Motion.
+   * number in when a drop lands (the mockup's 420 ms). Without movement with Reduce Motion: the
+   * panel appears, the counter's number still fades (a fade is no movement; D65).
    */
   sizePanelMs: 220,
   counterMs: 420,
