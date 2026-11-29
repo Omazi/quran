@@ -39,6 +39,12 @@ export const STORY_MOTION = {
    */
   sceneFarBy: 1.5,
   sceneFadeOutS: 0.16,
+  /**
+   * A page turned while the one before still plays: what is left of that page's moment is
+   * finished in a quarter of a second (never slower than its own pace), without a jump, then the
+   * new page's moment starts at its own pace (design review of 29 November 2026).
+   */
+  momentHurryS: 0.25,
   sceneFadeInS: 0.22,
   /**
    * The recited line on its clock: the line shown leaves in 160 ms, the next comes in 240 ms, its

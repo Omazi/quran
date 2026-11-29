@@ -1565,3 +1565,116 @@ l'arrivée au verset avec la vraie mise en page) ; l'arabe des nouveaux textes, 
 _Changerait si_ la personne qualifiée valide une source pour le sens des noms ou l'ordre de
 révélation (ajouter la donnée, avec sa source, au générateur de données) ; si les récits doivent
 porter des étapes ou une mention « discuté » (ajouter les champs au type, pas de texte libre).
+
+## D57 — Trois fermetures sur l'iPhone 13 : le modèle vocal libéré, chaque GL rendu hors écran, pas de double décodage dans l'introduction
+
+Décidé le 29 novembre 2026 (développeur, branche `work/onboarding-crash`), après trois fermetures
+de la version TestFlight de `16b908f` en quelques minutes sur l'iPhone 13 du propriétaire (4 Go,
+iOS 26.7.1), toutes sans erreur JavaScript (journal D52) : (1) dans l'introduction, vers la page
+5 sur 10, entre 4 et 14 s après le 4e glissement (le battement du journal est de 10 s) ; (2) au
+retour sur le profil après Accueil → jardin d'un proche → Coran → profil → Mes jardins ; (3) à
+l'ouverture de l'écoute, juste après la feuille du micro. **Aucun rapport d'iOS (JetsamEvent ou
+plantage) n'a été lu : la cause n'est pas prouvée.** Révise le point 7 de D52 pour les jardins
+fixes.
+
+**Trouvé (code et journal)**
+
+1. **Le modèle vocal se chargeait derrière l'accueil.** La barre d'onglets du système
+   (expo-router 58, `NativeTabs` sur iOS) monte les quatre onglets ensemble ; le préchargement de
+   l'onglet Coran (1,5 s) partait donc à l'arrivée sur l'accueil (journal 2 : « nav / » puis
+   « voice model: loading » 2,2 s après, l'onglet Coran jamais ouvert). Whisper restait ensuite en
+   mémoire toute la session (~290 Mo avec Metal, D52), et un chargement s'est terminé l'appli en
+   arrière-plan (journal 3), où iOS refuse le GPU.
+2. **Le GL d'un jardin fixe n'était jamais rendu tant que son écran restait monté.** La page d'un
+   proche reste dans la pile de son onglet quand on change d'onglet : son contexte (tampons, carte
+   d'ombres 2048², programmes) restait (journal 2 : « GL context (still) », jamais « GL released »).
+3. **L'introduction décodait chaque image deux fois.** `Image.loadAsync` d'expo-image 58 décode sur
+   iOS pour la référence partagée seulement, par le cache disque (`ImageLoader.swift`), alors que
+   les vues lisent le fichier par `UIImage(named:)` : la copie décodée d'avance n'était jamais celle
+   montrée. Sur la 2e page, 17 images montées (1170 × 816, 3,8 Mo chacune, ~65 Mo) plus 21 copies
+   (~80 Mo) gardées jusqu'au ramasse-miettes de Hermes. Le passage à dix pages n'a pas grossi ces
+   nombres (même portée autour de la page de l'histoire).
+4. Une seule instance de Whisper existe déjà (`sharedTranscriber`) : pas de double chargement.
+   Le lecteur n'en tient pas (seul le mode « suivre » ouvre le micro). Aucun GL dans l'introduction.
+
+**Décisions**
+
+1. Le préchargement ne part que si l'écran est **réellement devant** (`useIsFocused`), jamais
+   d'un onglet monté derrière.
+2. **Le modèle vocal est libéré** 60 s après la dernière écoute (ou après un préchargement sans
+   écoute), tout de suite sur un avertissement mémoire d'iOS et au passage en arrière-plan — jamais
+   micro ouvert (`voice-model-lifetime.ts`). Il ne se charge plus en arrière-plan : il attend
+   l'appli au premier plan. Une écoute ouverte ensuite le recharge (« Préparation… », ~1 s estimée).
+   Le journal note « voice model: released (…) ».
+3. **Chaque jardin 3D rend son GL** quand son écran n'est plus devant, celui d'un proche et la
+   terre sèche de l'accueil comme l'accueil vivant.
+4. **Pas de décodage d'avance sur iOS** dans l'introduction ; les couches montées deux pages
+   autour restent ce qui est prêt avant un glissement. Ailleurs (web, Android), inchangé. Le
+   rendu est le même.
+5. La chasse aux plantages de la CI relève chaque seconde la mémoire du processus depuis le Mac
+   (`ps`, et `footprint` quand il existe) : l'appli n'a pas de module natif qui lise sa propre
+   empreinte. Dans le simulateur, la mémoire du GPU est celle du Mac : la courbe montre ce qui
+   grandit, pas le chiffre d'un téléphone.
+
+_Changerait si_ un JetsamEvent ou un rapport de plantage de l'iPhone montre une autre cause (en
+particulier un plantage natif dans Metal ou whisper.cpp, que ces mesures n'expliquent pas) ; si la
+recharge du modèle gêne à l'écoute (allonger le délai) ; si la mémoire relevée en CI montre une
+autre croissance.
+
+## D58 — Le Coran en phonétique : nos propres règles, trois affichages, une question au premier lancement
+
+Décisions du propriétaire (28 novembre 2026, tout approuvé ; branche `work/phonetique`). Sources et
+licences étudiées : `gen/sources-phonetique.md` (hors dépôt) — aucun jeu de données sous licence
+permise (Tanzil : non commercial ; Leeds : GPL et « pas de modification » ; QUL, quranwbw : sans
+licence ; jeux GitHub : SA ou NC-ND).
+
+1. **Nos propres règles**, sur le texte uthmani du Complexe déjà livré (`src/domain/transliteration`,
+   spécification `docs/specs/transliteration.md`). Le texte n'est pas modifié : la phonétique en est
+   calculée. **Un mot latin pour chaque mot arabe** : 77 430 des deux côtés, vérifié par un test sur
+   tout le Coran ; c'est ce qui permet le mot touché et le suivi dans les deux lignes.
+2. **Écriture** : point sous les lettres lourdes (ḥ ṣ ḍ ṭ ẓ), ‘ pour le ‘ayn, ’ pour la hamza.
+   Française (« ou », « ch », j, â î oû) pour l'appli en français ; anglaise (u, sh, ā ī ū) pour
+   l'anglais **et l'arabe** (jugement : en arabe, c'est quelqu'un qui parle sans lire encore ;
+   l'anglaise est l'écriture internationale). VoiceOver lit la ligne latine dans la langue de son
+   écriture. « Sons à soigner en couleur » : un interrupteur (allumé par défaut, comme la maquette).
+3. **« Tu lis l'arabe ? »**, dixième des onze pages du premier lancement (maquette, plan 06) :
+   « Oui » → arabe seul ; « Un peu » → arabe, et un mot touché donne sa phonétique ; « Pas encore » →
+   phonétique sous chaque verset. Rien n'est coché d'avance (écart 210) ; sans réponse, arabe seul.
+   Changeable à tout moment : menu « Tт » du lecteur (écart 209 : l'interrupteur « Toucher un mot »)
+   et Réglages › Phonétique. Réglages enregistrés (`phoneticDisplay`, `phoneticWordTap`,
+   `phoneticColours`, document version 11) et synchronisés (le dernier choix gagne).
+4. **« Phonétique seule »** gardée, avec la ligne « Une aide pour prononcer : le Coran reste l'arabe »
+   sous le titre de chaque sourate.
+5. **Sens du mot : caché** (aucune source sous licence libre) ; la feuille du mot montre la
+   phonétique, les syllabes et le son à soigner (écart 212).
+6. **Relecture** par la personne qualifiée du propriétaire (nom à venir) : dossier
+   `gen/phonetique-relecture.md` (échantillon de 100 versets, table des exceptions, débuts de verset
+   en « ou- »). Toutes les exceptions sont marquées `to-review` dans le code. **Rien ne doit être
+   publié hors TestFlight avant cette relecture** (« faut bien faire les choses »).
+
+**Calcul à l'affichage, rien de précalculé.** Mesuré sous Jest (ce serveur, Node) : tout le Coran,
+mots, syllabes et sons, en 2,5 à 3,8 s, soit environ 0,4 à 0,6 ms par verset, quelques ms par page.
+Précalculer coûterait 0,94 Mo (FR) + 0,90 Mo (EN) de JSON (0,49 Mo compressés) et environ 155 000
+chaînes en mémoire ; les règles pèsent 42 ko de source. Une mémoire bornée garde les 400 derniers
+versets (`READER_CONFIG.phonetics.cacheVerses`) : quelques centaines de ko au plus, dans le budget de
+D52.
+
+**Exceptions de Ḥafṣ** (`exceptions.ts`, toutes « à relire ») : imâla 11:41 (« majrêhâ »), ichmâm
+12:11, tas-hîl 41:44 (« a-a‘jamiyyoun »), sakt 18:1, 36:52, 69:28, 75:27, 83:14, ص lu س 2:245 et 7:69,
+ص ou س 52:37 (ṣ gardé, **à confirmer**), petit noun 21:88, yâ ouvert 27:36 (« âtâniya llâh »), deux
+lectures de ḍa‘f 30:54. Chacune nomme son mot par sa place et par son arabe exact, vérifiés par test.
+
+**Justesse** : sur l'échantillon de 100 versets du dossier de relecture, notre propre lecture a
+trouvé 1 faute (26:31 « fa-ti »), corrigée. Le prototype (Python, hors dépôt) avait été mesuré à
+environ 99 % des mots. **Aucune relecture qualifiée encore.** Par rapport au prototype, les écarts
+sur les 77 430 mots sont des corrections voulues (« ana » en lecture continue, « ibrâhîm », « kallâ »,
+iqlâb à la kasra, hamza sur tatweel, tiret après préfixe, exceptions).
+
+**Pas vérifié** : sur un iPhone (VoiceOver dans les deux langues, le glisser de la feuille, la
+lecture de la police Amiri Quran à côté du latin, la vitesse de défilement en mode phonétique) ; les
+arrêts à l'intérieur d'un verset ne sont pas montrés ; la ghunna et les madd ne sont pas écrits
+(voulu).
+
+_Changerait si_ la relecture qualifiée corrige des règles ou la table ; si une traduction mot à mot
+sous licence libre est trouvée (le bloc « Sens du mot » revient) ; si le défilement en mode phonétique
+est lent sur un iPhone X (alors précalculer à la construction).

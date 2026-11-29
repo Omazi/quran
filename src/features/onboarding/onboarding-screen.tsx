@@ -19,6 +19,7 @@ import {
 } from '@/ui';
 
 import { STORY_MOTION } from './config';
+import { ReadsArabicPage } from './pages/phonetics-page';
 import { GoalPage, RemindersPage, SetupPage } from './pages/settings-pages';
 import { PageCopy, sceneLabelKey } from './pages/page-copy';
 import type { PageProps } from './pages/page-props';
@@ -446,6 +447,8 @@ function Page({
       return <GoalPage {...pageProps} />;
     case 'reminders':
       return <RemindersPage {...pageProps} />;
+    case 'phonetics':
+      return <ReadsArabicPage {...pageProps} />;
     case 'voice':
       return <PageCopy {...pageProps} copyTop={voice.copyTop} onCopyHeight={onCopyHeight} />;
     case 'recognition':

@@ -56,6 +56,8 @@ describe('the scene walks at its own pace, whatever the speed of the swipe', () 
     for (let page = 1; page < STOPS.length; page += 1) {
       const from = STOPS[page - 1] ?? 0;
       const to = STOPS[page] ?? 0;
+      // Two pages on the same state of the story (friends, then « Tu lis l’arabe ? »): no walk.
+      if (to === from) continue;
       const { seconds } = walk(from, to);
       expect(seconds).toBeGreaterThan(0.8);
       expect(seconds).toBeLessThan(1.45);
@@ -149,9 +151,9 @@ describe('a new page chosen on the way takes the scene from where it is (interru
 
 describe('pages flicked past are not played: only the page one stops on has its moment', () => {
   /** The scene from a state, towards the page chosen, for some frames. */
-  function play(from: SceneState, page: number, frames: number): SceneState[] {
+  function play(from: SceneState, page: number, frames: number, was = from.value): SceneState[] {
     const goal = STOPS[page] ?? 0;
-    let now = chooseGoal(from, goal, momentStart(STOPS, page, from.value), MARKS);
+    let now = chooseGoal(from, goal, momentStart(STOPS, page, from.value), MARKS, was);
     const states = [now];
     for (let k = 0; k < frames; k += 1) {
       now = stepScene(now, goal, MARKS, FRAME);
@@ -168,20 +170,32 @@ describe('pages flicked past are not played: only the page one stops on has its 
     expect(last(states).value).toBe(STOPS[2]);
   });
 
-  it('a page turned while the one before still plays walks on from there: nothing fades', () => {
+  it('a page turned while the one before still plays: that moment is finished in a quarter of a second, then the new one plays at its pace', () => {
     // 600 ms into « Lis, et l’eau coule », the first stage is up and the second on its way.
     const growing = last(play(sceneAt(STOPS[0] ?? 0), 1, 36));
     expect(growing.value).toBeGreaterThan(1);
-    const on = play(growing, 2, 100);
+    const on = play(growing, 2, 110, STOPS[1]);
     for (const state of on) expect(state.veil).toBe(1);
-    expect(last(on).value).toBe(STOPS[2]);
+    // What was left of the first page's moment (0.87 page) is done within 0.3 s, without a jump.
+    const finished = on.findIndex((state) => state.value >= (STOPS[1] ?? 0));
+    expect(finished * FRAME).toBeLessThan(0.3);
+    for (let k = 1; k < on.length; k += 1) {
+      const moved = (on[k] as SceneState).value - (on[k - 1] as SceneState).value;
+      expect(moved).toBeGreaterThanOrEqual(0);
+      expect(moved).toBeLessThan(0.09);
+    }
+    // Then the walls, the gates and the trees at their own pace: about 1.25 s for the three.
+    const arrived = on.findIndex((state) => state.value === STOPS[2]);
+    expect((arrived - finished) * FRAME).toBeGreaterThan(1);
+    expect((arrived - finished) * FRAME).toBeLessThan(1.45);
+    expect(last(on)).toMatchObject({ value: STOPS[2], velocity: 0 });
   });
 
   it('three flicks in a row: the walls and the gates are never shown, the page reached only dries', () => {
     // The bare earth, then a flick every 250 ms: hizb 20, the complete garden, the drying one.
     const first = play(sceneAt(STOPS[0] ?? 0), 1, 15);
-    const second = play(last(first), 2, 15);
-    const third = play(last(second), 3, 120);
+    const second = play(last(first), 2, 15, STOPS[1]);
+    const third = play(last(second), 3, 120, STOPS[2]);
     // The second flick found the first page's moment barely begun: the scene is set on hizb 20,
     // out of sight, instead of running through its growth.
     expect(last(first).value).toBeLessThan(0.5);

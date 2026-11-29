@@ -87,6 +87,8 @@ export function useStoryClock({
   const accel = useSharedValue(1);
   const veil = useSharedValue(1);
   const jumpTo = useSharedValue(Number.NaN);
+  const hurryTo = useSharedValue(Number.NaN);
+  const hurry = useSharedValue(0);
   const lit = useSharedValue(litWords(start, words));
   const line = useSharedValue(verseLineAt(litWords(start, words), lines));
   const shown = useSharedValue(1);
@@ -113,13 +115,15 @@ export function useStoryClock({
       accel: accel.get(),
       veil: veil.get(),
       jumpTo: jumpTo.get(),
+      hurryTo: hurryTo.get(),
+      hurry: hurry.get(),
     };
     if (goal !== target.get()) {
       // A page is chosen: the scene goes there from where it is, at the pace of the way left; or,
       // when the page is further than its own moment, it will be set on the state that moment
       // starts from (the pages flicked past are not played).
       const wasWalking = state.value !== target.get();
-      state = chooseGoal(state, goal, momentStart(stops, chosen, state.value), marks);
+      state = chooseGoal(state, goal, momentStart(stops, chosen, state.value), marks, target.get());
       if (Number.isNaN(state.jumpTo)) {
         const [first, last] = sceneSpan(state.value, goal, marks);
         spanFrom.set(wasWalking ? Math.min(spanFrom.get(), first) : first);
@@ -148,6 +152,8 @@ export function useStoryClock({
     accel.set(state.accel);
     veil.set(state.veil);
     jumpTo.set(state.jumpTo);
+    hurryTo.set(state.hurryTo);
+    hurry.set(state.hurry);
     speed.set(Math.abs(state.velocity));
 
     if (words === 0) return;

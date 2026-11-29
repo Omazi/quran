@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
-import { PAGE_COUNT, splitVerseWords, WORD_SEPARATOR, type VerseRef } from '@/domain/quran';
+import { PAGE_COUNT, splitVerseWords, type VerseRef } from '@/domain/quran';
 import type { ReaderScript } from '@/store';
 import {
   AppText,
@@ -21,18 +21,25 @@ import {
   readerShapes,
   spacing,
   useColors,
-  useQuranInkRoom,
   useColorValues,
   type IconSymbol,
 } from '@/ui';
 
 import { READER_CONFIG } from './config';
-import type { VerseLook, WordLook } from './follow-model';
+import type { VerseLook } from './follow-model';
+import {
+  PhoneticBasmala,
+  PhoneticNote,
+  PhoneticVerses,
+  type PagePhonetics,
+} from './phonetic-blocks';
 import { pageSection } from './reading-sections';
 import { scriptTextStyle } from './script-fonts';
+import { ScriptText } from './script-text';
 import { PageThreadView } from './page-thread-view';
 import { buildSectionBlocks, type SectionBlock, type SectionVerse } from './section-content';
 import { SurahCartouche } from './surah-cartouche';
+import { VerseWords } from './verse-words';
 
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
 /** The small star on each side of the page number (maquette-wow, `.pg-mark`). */
@@ -61,6 +68,11 @@ export interface PageSectionViewProps {
    * script shown; null when the voice has not reached it. Null when nothing is followed.
    */
   lookOfVerse: ((ref: VerseRef, wordCount: number) => VerseLook | null) | null;
+  /**
+   * The phonetics (D58): null for the Arabic alone with the tap on the bars, the page as before.
+   * Otherwise the Latin under each verse, or alone, and the words that open their sheet.
+   */
+  phonetics: PagePhonetics | null;
 }
 
 /** What a verse of a paragraph needs to draw itself. */
@@ -86,6 +98,7 @@ export const PageSectionView = memo(function PageSectionView({
   onSegmentLayout,
   onParagraphLayout,
   lookOfVerse,
+  phonetics,
 }: PageSectionViewProps) {
   const { t } = useTranslation('reader');
   const blocks = useMemo((): readonly SectionBlock[] | null => {
@@ -148,7 +161,9 @@ export const PageSectionView = memo(function PageSectionView({
                 script={script}
                 textSize={textSize}
                 lineHeight={lineHeight}
+                textScale={textScale}
                 lookOfVerse={lookOfVerse}
+                phonetics={phonetics}
                 onLayout={
                   block.kind === 'verses'
                     ? (event: LayoutChangeEvent) =>
@@ -170,7 +185,9 @@ interface BlockProps {
   script: ReaderScript;
   textSize: number;
   lineHeight: number;
+  textScale: number;
   lookOfVerse: LookOfVerse;
+  phonetics: PagePhonetics | null;
   onLayout?: (event: LayoutChangeEvent) => void;
 }
 
@@ -184,25 +201,62 @@ function shownIn(script: ReaderScript): (text: string) => string {
   return script === 'uthmani' ? quranDisplayText : (text) => text;
 }
 
-function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: BlockProps) {
+function Block({
+  block,
+  script,
+  textSize,
+  lineHeight,
+  textScale,
+  lookOfVerse,
+  phonetics,
+  onLayout,
+}: BlockProps) {
+  const display = phonetics?.display ?? 'arabic';
   if (block.kind === 'surah-header') {
     return (
       <View style={styles.header}>
         <SurahCartouche surah={block.surah} textSize={textSize} lineHeight={lineHeight} />
+        {display === 'phonetic' ? <PhoneticNote /> : null}
       </View>
     );
   }
   if (block.kind === 'basmala') {
     return (
-      <ScriptText
+      <View style={phonetics !== null && display !== 'arabic' ? styles.basmala : undefined}>
+        {display === 'phonetic' ? null : (
+          <ScriptText
+            script={script}
+            textSize={textSize}
+            lineHeight={lineHeight}
+            align="center"
+            testID="basmala"
+          >
+            {shownIn(script)(block.text)}
+          </ScriptText>
+        )}
+        {phonetics !== null && display !== 'arabic' ? (
+          <PhoneticBasmala phonetics={phonetics} textScale={textScale} />
+        ) : null}
+      </View>
+    );
+  }
+  const align =
+    textSize <= base(script).fontSize * READER_CONFIG.justifyUpToScale ? 'justify' : 'auto';
+  if (phonetics !== null && display !== 'arabic') {
+    return (
+      <PhoneticVerses
+        surah={block.surah}
+        verses={block.verses}
+        phonetics={phonetics}
         script={script}
+        shown={shownIn(script)}
         textSize={textSize}
         lineHeight={lineHeight}
-        align="center"
-        testID="basmala"
-      >
-        {shownIn(script)(block.text)}
-      </ScriptText>
+        textScale={textScale}
+        align={align}
+        lookOfVerse={lookOfVerse}
+        onLayout={onLayout}
+      />
     );
   }
   return (
@@ -210,9 +264,7 @@ function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: B
       script={script}
       textSize={textSize}
       lineHeight={lineHeight}
-      align={
-        textSize <= base(script).fontSize * READER_CONFIG.justifyUpToScale ? 'justify' : 'auto'
-      }
+      align={align}
       testID={`verses-${block.surah}-${block.verses[0]?.verse ?? 0}`}
       onLayout={onLayout}
     >
@@ -223,6 +275,7 @@ function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: B
           shown={shownIn(script)}
           isLast={index === block.verses.length - 1}
           look={lookOfVerse?.(verse, splitVerseWords(verse.text).length) ?? null}
+          phonetics={phonetics}
         />
       ))}
     </ScriptText>
@@ -230,101 +283,59 @@ function Block({ block, script, textSize, lineHeight, lookOfVerse, onLayout }: B
 }
 
 /**
- * A verse inside the paragraph: its text, untouched, then its mark in the ornament colour. While
- * a voice is followed (voix.png), the word just recited lies on light gold and the word to read
- * again is red on rose; the words are the verse's own, split at its single spaces and joined by
- * them again, so the text stays the data's, given to the font through `shown`.
+ * Whether a tap on the words of a verse opens their phonetics: the Latin words follow the
+ * Uthmani words, so in the simple script only a verse that counts its words alike can be tapped.
+ */
+function canTapWords(phonetics: PagePhonetics | null, verse: SectionVerse): boolean {
+  if (phonetics === null || !phonetics.wordTap) return false;
+  try {
+    const uthmaniCount = splitVerseWords(phonetics.uthmaniTextOf(verse)).length;
+    return uthmaniCount === splitVerseWords(verse.text).length;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A verse inside the paragraph: its text, untouched (`VerseWords`: lit while a voice is followed,
+ * tappable when a tap opens the phonetics), then its mark in the ornament colour.
  */
 function VerseRun({
   verse,
   shown,
   isLast,
   look,
+  phonetics,
 }: {
   verse: SectionVerse;
   shown: (text: string) => string;
   isLast: boolean;
   look: VerseLook | null;
+  phonetics: PagePhonetics | null;
 }) {
   const colors = useColors();
-  const values = useColorValues();
-  const styleOf = (wordLook: WordLook) =>
-    wordLook === 'current'
-      ? { backgroundColor: values.followCurrentBack }
-      : wordLook === 'reread'
-        ? { color: values.followRereadInk, backgroundColor: values.followRereadBack }
-        : undefined;
-  let text: React.ReactNode = shown(verse.text);
-  if (look?.kind === 'verse') {
-    text = <Text style={styleOf(look.look)}>{shown(verse.text)}</Text>;
-  } else if (look?.kind === 'words') {
-    text = splitVerseWords(verse.text).map((word, index) => (
-      <Text key={index}>
-        {index === 0 ? null : WORD_SEPARATOR}
-        <Text
-          style={styleOf(look.looks[index] ?? 'upcoming')}
-          testID={`verse-${verse.surah}:${verse.verse}-word-${index}`}
-        >
-          {shown(word)}
-        </Text>
-      </Text>
-    ));
-  }
+  const selected = phonetics?.selected ?? null;
+  const isThisVerse =
+    selected !== null && selected.surah === verse.surah && selected.verse === verse.verse;
+  const isTappable = canTapWords(phonetics, verse);
   return (
     <>
-      <Text testID={`verse-${verse.surah}:${verse.verse}`}>{text}</Text>
+      <VerseWords
+        text={verse.text}
+        shown={shown}
+        look={look}
+        selectedWord={isThisVerse && isTappable ? selected.word : null}
+        onWordPress={
+          isTappable && phonetics !== null
+            ? (word) => phonetics.onWordPress({ surah: verse.surah, verse: verse.verse, word })
+            : undefined
+        }
+        fadesUpcoming={false}
+        testID={`verse-${verse.surah}:${verse.verse}`}
+      />
       <Text style={{ color: colors.ornament }}>{`${BEFORE_MARK}${verse.mark}`}</Text>
       {isLast ? null : BETWEEN_VERSES}
     </>
-  );
-}
-
-interface ScriptTextProps {
-  script: ReaderScript;
-  textSize: number;
-  lineHeight: number;
-  /** `auto`: the paragraph's own direction, the right edge for Arabic in every interface. */
-  align: 'center' | 'justify' | 'auto';
-  children: React.ReactNode;
-  testID: string;
-  onLayout?: (event: LayoutChangeEvent) => void;
-}
-
-/**
- * Quran text in the font of its script and nothing else (spec, "Exigence absolue"). It follows the
- * person's text size through the Title 1 ramp (typography.md › Supporting Dynamic Type), times the
- * reader's own factor; it reads right to left whatever the interface, and VoiceOver reads it in
- * Arabic.
- */
-function ScriptText({
-  script,
-  textSize,
-  lineHeight,
-  align,
-  children,
-  testID,
-  onLayout,
-}: ScriptTextProps) {
-  const colors = useColors();
-  const { fontFamily, ramp } = scriptTextStyle(script);
-  // Room for the signs of the Quran font over the first line and under the last: the box that is
-  // measured (the view around the text) keeps its size.
-  const room = useQuranInkRoom(textSize, lineHeight);
-  return (
-    <View style={styles.rightToLeft} onLayout={onLayout} testID={`${testID}-box`}>
-      <Text
-        accessibilityLanguage="ar"
-        dynamicTypeRamp={ramp}
-        testID={testID}
-        style={[
-          styles.text,
-          { fontFamily, fontSize: textSize, lineHeight, color: colors.ink, textAlign: align },
-          script === 'uthmani' ? room : null,
-        ]}
-      >
-        {children}
-      </Text>
-    </View>
   );
 }
 
@@ -378,9 +389,8 @@ const styles = StyleSheet.create({
     paddingRight: readerShapes.pageMarginOther,
   },
   body: { paddingVertical: spacing.xs },
-  rightToLeft: { direction: 'rtl' },
-  text: { writingDirection: 'rtl' },
   header: { paddingTop: spacing.lg, paddingBottom: spacing.sm },
+  basmala: { paddingBottom: spacing.md },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

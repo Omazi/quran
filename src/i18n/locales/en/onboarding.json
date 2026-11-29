@@ -94,6 +94,10 @@
     "setup": {
       "title": "Your daily goal.",
       "text": "It’s up to you. You can change everything whenever you like."
+    },
+    "readsArabic": {
+      "title": "Do you read Arabic?",
+      "text": "Phonetics write the sounds of the Quran in Latin letters, to help you say them."
     }
   },
   "hint": "Swipe to turn the page",
@@ -177,5 +181,26 @@
   },
   "setup": {
     "remindLabel": "Remind me"
+  },
+  "readsArabic": {
+    "preview": "Preview",
+    "previewVerse": "Al-Fātiḥa · 1",
+    "tapHint": "Tap a word to see how it is said",
+    "answers": {
+      "yes": {
+        "title": "Yes",
+        "detail": "The Arabic text, alone"
+      },
+      "a-little": {
+        "title": "A little",
+        "detail": "The Arabic; tap a word for its phonetics"
+      },
+      "not-yet": {
+        "title": "Not yet",
+        "detail": "The phonetics under each verse"
+      }
+    },
+    "foot": "You can change this any time: the Tт menu of the reader, or Settings.",
+    "scene": "Preview: the basmala in Arabic, its phonetics underneath"
   }
 }

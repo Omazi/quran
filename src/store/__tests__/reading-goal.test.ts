@@ -156,6 +156,9 @@ describe('a document written by version 6', () => {
       genderAsked: false,
       soundsEnabled: true,
       hapticsEnabled: true,
+      phoneticDisplay: 'arabic',
+      phoneticWordTap: false,
+      phoneticColours: true,
     });
     expect(reading.discarded).toEqual([]);
     expect(reading.wasUpgraded).toBe(true);

@@ -52,7 +52,7 @@ SIZE = {"width": 390, "height": 844}
 SCALE = 2
 PAGES = [
     "bareEarth", "growing", "hizb60", "drying", "dead", "revival", "voice", "recognition",
-    "friends", "setup",
+    "friends", "readsArabic", "setup",
 ]
 CHROMIUM = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 FLICK_FRAMES_MS = [0, 100, 200, 300, 400, 600, 900, 1200]

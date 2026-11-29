@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -174,13 +174,47 @@ function layerAssets(key: LayerKey): number[] {
 }
 
 /**
+ * The distinct picture files the garden holds mounted while the scene rests on the story page
+ * `from`, or walks from it to the page `to` (story-clock.ts, `sceneSpan`): what its decoded memory
+ * is made of (each 1170 × 816, about 3.8 MB decoded).
+ */
+export function mountedGardenPictures(
+  gardens: readonly (StageGarden | null)[],
+  from: number,
+  to = from,
+): Set<number> {
+  const last = gardens.length - 1;
+  const first = from === to ? Math.max(0, from - 1) : Math.min(from, to);
+  const end = from === to ? Math.min(last, to + 1) : Math.max(from, to);
+  const assets = new Set<number>();
+  for (const key of layersOfSpan(gardens, first, end)) {
+    for (const asset of layerAssets(key)) assets.add(asset);
+  }
+  return assets;
+}
+
+/**
+ * Whether the pictures about to mount are decoded ahead with `Image.loadAsync`. Not on iOS (D57):
+ * expo-image 58 decodes there for the shared reference only, through the disk cache
+ * (`ImageLoader.swift`: "This loader uses only the disk cache"), while the views read the bundled
+ * file through `UIImage(named:)` (`ImageView.swift` › `localAssetImage`). The copy decoded ahead
+ * was never the one shown: a second 3.8 MB per picture, up to 21 at once (about 80 MB) on the way
+ * through the growing garden, kept until Hermes collected their references. On iOS the layers
+ * mounted at opacity 0 a page of the story around the one shown (`sceneSpan`) are what is ready
+ * before a swipe; the further gardens of a walk mount when the page is chosen, a few tenths of a
+ * second before the scene reaches them.
+ */
+export const DECODES_AHEAD = Platform.OS !== 'ios';
+
+/**
  * Decodes ahead the pictures of the layers about to mount (`Image.loadAsync`) and keeps them
  * decoded while they are near; the ones left behind are let go (memory: a decoded picture is
- * about 4 MB, the story has some thirty).
+ * about 4 MB, the story has some thirty). Not on iOS (`DECODES_AHEAD`).
  */
 function useDecodedAhead(gardens: readonly (StageGarden | null)[], pageIndex: number): void {
   const decoded = useRef(new Map<number, unknown>());
   useEffect(() => {
+    if (!DECODES_AHEAD) return;
     const wanted = new Set<number>();
     for (const key of layersNear(gardens, pageIndex, DECODED_REACH)) {
       for (const asset of layerAssets(key)) wanted.add(asset);

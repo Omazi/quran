@@ -110,12 +110,27 @@ export interface SceneState extends Moving, Pace {
   readonly veil: number;
   /** The state the scene is about to be set on, once it has faded out; `NaN` when it walks. */
   readonly jumpTo: number;
+  /**
+   * Where the moment the scene was playing ends, when another page was chosen meanwhile: up to
+   * there the scene hurries at `hurry` pages a second; `NaN` when it has nothing to finish.
+   */
+  readonly hurryTo: number;
+  readonly hurry: number;
 }
 
 /** A scene at rest on a place of the story. */
 export function sceneAt(value: number): SceneState {
   'worklet';
-  return { value, velocity: 0, cruise: 1, accel: 1, veil: 1, jumpTo: Number.NaN };
+  return {
+    value,
+    velocity: 0,
+    cruise: 1,
+    accel: 1,
+    veil: 1,
+    jumpTo: Number.NaN,
+    hurryTo: Number.NaN,
+    hurry: 0,
+  };
 }
 
 /**
@@ -137,34 +152,50 @@ function crossesRevival(from: number, goal: number, marks: StoryMarks): boolean 
 }
 
 /**
- * A page is chosen: the scene's new way, from where it is. It walks there at the pace of the way
- * left (`start` is the state the page's moment starts from, `momentStart`), unless the page is
- * further than its own moment: then it fades out first and is set on `start` (`stepScene`), so
- * that the pages flicked past are not played.
+ * A page is chosen: the scene's new way, from where it is (`before` is where it was going).
+ *
+ * - It walks there at the pace of the way left (`start` is the state the page's moment starts
+ *   from, `momentStart`).
+ * - When it was still playing the page before, on the same way, it first finishes that moment in a
+ *   quarter of a second, then walks the new page's own way at its own pace.
+ * - When the page is further than its own moment, it fades out first and is set on `start`
+ *   (`stepScene`), so that the pages flicked past are not played.
  */
 export function chooseGoal(
   now: SceneState,
   goal: number,
   start: number,
   marks: StoryMarks,
+  before: number = now.value,
 ): SceneState {
   'worklet';
-  const far = STORY_MOTION.sceneFarBy;
-  const isFar = goal > now.value ? now.value < start - far : now.value > start + far;
+  const m = STORY_MOTION;
+  const isFar =
+    goal > now.value ? now.value < start - m.sceneFarBy : now.value > start + m.sceneFarBy;
   if (isFar && goal !== now.value) return { ...now, jumpTo: start };
-  const way = goal - now.value;
-  const pace = paceFor(
-    way,
-    momentSeconds(way, crossesRevival(now.value, goal, marks)),
-    now.velocity,
-  );
-  return { ...now, ...pace, jumpTo: Number.NaN };
+  const left = before - now.value;
+  const isOnTheWay = left !== 0 && (goal - before) * left > 0;
+  const from = isOnTheWay ? before : now.value;
+  const way = goal - from;
+  const pace = paceFor(way, momentSeconds(way, crossesRevival(from, goal, marks)), now.velocity);
+  if (!isOnTheWay) return { ...now, ...pace, jumpTo: Number.NaN, hurryTo: Number.NaN, hurry: 0 };
+  const hurry = Math.max(pace.cruise, Math.abs(left) / m.momentHurryS);
+  return {
+    ...now,
+    cruise: pace.cruise,
+    // Enough to reach the hurried speed within the usual ramp.
+    accel: Math.max(pace.accel, hurry / m.momentRampS),
+    jumpTo: Number.NaN,
+    hurryTo: before,
+    hurry,
+  };
 }
 
 /**
  * One frame of the scene towards `goal`. While it is to be set on another state, it fades out,
  * still drifting at the speed it had; once out of sight it is set there, at rest, with the pace
- * of that page's moment. Otherwise it fades back in (if it was out) and walks (`stepWalk`).
+ * of that page's moment. Otherwise it fades back in (if it was out) and walks (`stepWalk`),
+ * hurrying while it finishes the moment it was playing.
  */
 export function stepScene(
   now: SceneState,
@@ -179,10 +210,26 @@ export function stepScene(
     if (veil > 0) return { ...now, value: now.value + now.velocity * dt, veil };
     const way = goal - now.jumpTo;
     const pace = paceFor(way, momentSeconds(way, crossesRevival(now.jumpTo, goal, marks)));
-    return { value: now.jumpTo, velocity: 0, ...pace, veil: 0, jumpTo: Number.NaN };
+    return {
+      value: now.jumpTo,
+      velocity: 0,
+      ...pace,
+      veil: 0,
+      jumpTo: Number.NaN,
+      hurryTo: Number.NaN,
+      hurry: 0,
+    };
   }
-  const walked = stepWalk(now, goal, now, dt);
-  return { ...now, ...walked, veil: Math.min(1, now.veil + dt / m.sceneFadeInS) };
+  const isHurrying =
+    !Number.isNaN(now.hurryTo) && (now.hurryTo - now.value) * (goal - now.value) > 0;
+  const pace = { cruise: isHurrying ? now.hurry : now.cruise, accel: now.accel };
+  const walked = stepWalk(now, goal, pace, dt);
+  return {
+    ...now,
+    ...walked,
+    veil: Math.min(1, now.veil + dt / m.sceneFadeInS),
+    hurryTo: isHurrying ? now.hurryTo : Number.NaN,
+  };
 }
 
 /**

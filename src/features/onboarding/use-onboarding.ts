@@ -13,6 +13,12 @@ import {
 import type { LocalDate } from '@/domain/shared/local-date';
 import { playFeedback, playHaptic } from '@/features/feedback';
 import { useToday } from '@/features/home/use-today';
+// Deep import: the pure part of the reader's phonetics, without the reader's screens.
+import {
+  answerOfChoice,
+  choiceOfAnswer,
+  type ReadsArabicAnswer,
+} from '@/features/reader/phonetics';
 import { useAppStore } from '@/store';
 
 import { STORY_MOTION } from './config';
@@ -42,6 +48,11 @@ export interface OnboardingModel {
   readonly thirstyGarden: boolean;
   /** True from the press on the last button until the flow closes. */
   readonly isFinishing: boolean;
+  /**
+   * The answer to « Tu lis l'arabe ? » (D58): null at the first launch until the person answers
+   * (the reader then shows the Arabic alone); opened again, the answer the settings stand for.
+   */
+  readonly readsArabic: ReadsArabicAnswer | null;
 }
 
 /** What the person can do in the first-launch flow. */
@@ -51,6 +62,8 @@ export interface OnboardingActions {
   chooseMoment: (moment: ReadingMoment) => void;
   setFridayKahf: (on: boolean) => void;
   setThirstyGarden: (on: boolean) => void;
+  /** Answers « Tu lis l'arabe ? »: the reader's display is set at once (D58). */
+  chooseReadsArabic: (answer: ReadsArabicAnswer) => void;
   /**
    * "Créer mon jardin": saves the goal, the moment and the reminders, marks the introduction
    * done, asks the system for the permission to notify (first launch, a reminder on), then ends.
@@ -82,6 +95,8 @@ export function useOnboarding({
   const setReadingMoment = useAppStore((state) => state.setReadingMoment);
   const updateReminders = useAppStore((state) => state.updateReminders);
   const completeOnboarding = useAppStore((state) => state.completeOnboarding);
+  const setPhoneticDisplay = useAppStore((state) => state.setPhoneticDisplay);
+  const setPhoneticWordTap = useAppStore((state) => state.setPhoneticWordTap);
   const deviceToday = useToday();
   const today = givenToday ?? deviceToday;
   // Decided once, when the flow opens: finishing it must not turn it into a replay.
@@ -99,6 +114,11 @@ export function useOnboarding({
   const [fridayKahf, setFridayKahf] = useState(settings.reminders.fridayKahfEnabled);
   const [thirstyGarden, setThirstyGarden] = useState(settings.reminders.thirstyGardenEnabled);
   const [isFinishing, setFinishing] = useState(false);
+  const [readsArabic, setReadsArabic] = useState<ReadsArabicAnswer | null>(() =>
+    settings.onboardingCompleted
+      ? answerOfChoice({ display: settings.phoneticDisplay, wordTap: settings.phoneticWordTap })
+      : null,
+  );
   // The own pace keeps the pages the person already reads, when they come back to it.
   const chosen: Goal =
     goal === 'own-pace' && settings.goalKind === 'own-pace' && settings.onboardingCompleted
@@ -167,6 +187,7 @@ export function useOnboarding({
       fridayKahf,
       thirstyGarden,
       isFinishing,
+      readsArabic,
     },
     actions: {
       showPage: (next) => {
@@ -190,6 +211,13 @@ export function useOnboarding({
       },
       setFridayKahf,
       setThirstyGarden,
+      chooseReadsArabic: (answer) => {
+        const choice = choiceOfAnswer(answer);
+        setReadsArabic(answer);
+        setPhoneticDisplay(choice.display);
+        setPhoneticWordTap(choice.wordTap);
+        tick();
+      },
       finish: () => {
         void finish();
       },

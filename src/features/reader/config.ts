@@ -164,4 +164,28 @@ export const READER_CONFIG = Object.freeze({
 
   /** Words of the verse a juz starts with that its header shows, in the Quran font. Judgment. */
   juzOpeningWords: 3,
+
+  /**
+   * The phonetics (D58). `cacheVerses`: verses whose Latin words are kept (`createLatinMemory`):
+   * 7 sections drawn around the screen hold about 70 verses at most on the densest pages, the
+   * word sheet asks for one more; 400 leaves room for a fast scroll and stays under a few hundred
+   * kilobytes. The sizes and inks follow the validated mockup (planche-fr.jpg): the Latin line
+   * under a verse at 15/22.5 (`.ph`), the Latin alone at 19/29.5 (`.mode-ph .vb .ph`), under the
+   * basmala at 14, or 16 alone (`.vb.bas .ph`); the other
+   * verses at 38 % while a word's sheet is open (`.word-mode`); the words still to recite at 42 %
+   * in the Latin line (`.listening .pw`).
+   */
+  phonetics: {
+    cacheVerses: 400,
+    lineSize: 15,
+    lineHeight: 22.5,
+    aloneSize: 19,
+    aloneHeight: 29.5,
+    basmalaSize: 14,
+    basmalaAloneSize: 16,
+    otherVersesOpacity: 0.38,
+    upcomingOpacity: 0.42,
+    sheetArabicSize: 44,
+    sheetLatinSize: 30,
+  },
 });

@@ -75,6 +75,13 @@ export interface Transcriber {
     texts: readonly string[],
     minLetters: number,
   ): Promise<HeldReading[] | null>;
+  /**
+   * Frees the model (D57), after the readings already asked for; the next reading or `prepare`
+   * loads it again. Optional.
+   */
+  release?(): Promise<void>;
+  /** True while the model is loaded or loading. Optional. */
+  isLoaded?(): boolean;
 }
 
 /** The clock of the engine: the global timers, replaced in tests. */
