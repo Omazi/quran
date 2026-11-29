@@ -211,11 +211,11 @@
     "menuTitle": "العرض",
     "display": {
       "arabic": {
-        "title": "العربية",
+        "title": "النص العربي",
         "detail": "المصحف، دون مساعدة"
       },
       "arabicPhonetic": {
-        "title": "العربية + النطق",
+        "title": "النص العربي + النطق",
         "detail": "الأصوات تحت كل آية"
       },
       "phonetic": {
