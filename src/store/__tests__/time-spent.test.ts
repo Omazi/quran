@@ -40,6 +40,9 @@ const SETTINGS: AppSettings = {
   genderAsked: false,
   soundsEnabled: true,
   hapticsEnabled: true,
+  phoneticDisplay: 'arabic',
+  phoneticWordTap: false,
+  phoneticColours: true,
   pauses: [],
   reminders: DEFAULT_REMINDERS,
 };

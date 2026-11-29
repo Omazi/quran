@@ -23,6 +23,9 @@ import {
   DEFAULT_GENDER_ASKED,
   DEFAULT_GOAL_KIND,
   DEFAULT_HAPTICS_ENABLED,
+  DEFAULT_PHONETIC_COLOURS,
+  DEFAULT_PHONETIC_DISPLAY,
+  DEFAULT_PHONETIC_WORD_TAP,
   DEFAULT_SOUNDS_ENABLED,
   DEFAULT_READER_SCRIPT,
   DEFAULT_READER_TEXT_SIZE,
@@ -34,6 +37,7 @@ import {
   MAX_PAUSES,
   MAX_TIME_DAYS,
   NO_KHATMA_CELEBRATED,
+  PHONETIC_DISPLAYS,
   READER_SCRIPTS,
   READER_TEXT_SIZE_RANGE,
   STORED_DATA_VERSION,
@@ -42,6 +46,7 @@ import {
 import type {
   AppDataToWrite,
   AppSettings,
+  PhoneticDisplay,
   QuietHours,
   ReminderSettings,
   ReminderTime,
@@ -119,6 +124,11 @@ export function isReaderScript(value: unknown): value is ReaderScript {
 /** A step of the reader's text size control. */
 export function isReaderTextSize(value: unknown): value is number {
   return isWholeNumberWithin(value, READER_TEXT_SIZE_RANGE.min, READER_TEXT_SIZE_RANGE.max);
+}
+
+/** What the reader shows (D58). */
+export function isPhoneticDisplay(value: unknown): value is PhoneticDisplay {
+  return typeof value === 'string' && (PHONETIC_DISPLAYS as readonly string[]).includes(value);
 }
 
 /** How the goal was chosen: one of the kinds of the goal plan. */
@@ -239,6 +249,9 @@ function readSettings(value: unknown): AppSettings | null {
     genderAsked,
     soundsEnabled,
     hapticsEnabled,
+    phoneticDisplay,
+    phoneticWordTap,
+    phoneticColours,
   } = value;
   const reminders = readReminders(value.reminders);
   const pauses = readPauses(value.pauses);
@@ -253,6 +266,8 @@ function readSettings(value: unknown): AppSettings | null {
   if (typeof showLevel !== 'boolean' || !isCelebratedKhatm(celebratedKhatm)) return null;
   if (!isStoredGender(gender) || typeof genderAsked !== 'boolean') return null;
   if (typeof soundsEnabled !== 'boolean' || typeof hapticsEnabled !== 'boolean') return null;
+  if (!isPhoneticDisplay(phoneticDisplay)) return null;
+  if (typeof phoneticWordTap !== 'boolean' || typeof phoneticColours !== 'boolean') return null;
   return {
     language,
     dailyGoalPages,
@@ -269,6 +284,9 @@ function readSettings(value: unknown): AppSettings | null {
     genderAsked,
     soundsEnabled,
     hapticsEnabled,
+    phoneticDisplay,
+    phoneticWordTap,
+    phoneticColours,
     pauses,
     reminders,
   };
@@ -344,6 +362,8 @@ const VERSION_WITHOUT_LEVEL_SETTINGS = 7;
 const VERSION_WITHOUT_GENDER = 8;
 /** The version that had no sound and vibration switches. */
 const VERSION_WITHOUT_FEEDBACK_SWITCHES = 9;
+/** The version that had no phonetics settings. */
+const VERSION_WITHOUT_PHONETICS = 10;
 
 /** Version 1 to 2: the reminders get the Friday time and the quiet hours of the defaults. */
 function upgradeFromVersion1(document: UnknownRecord): UnknownRecord {
@@ -463,7 +483,7 @@ function upgradeFromVersion8(document: UnknownRecord): UnknownRecord {
 /** Version 9 to 10: sounds and vibrations are on. A choice already there is left to the checks. */
 function upgradeFromVersion9(document: UnknownRecord): UnknownRecord {
   const { settings } = document;
-  const next: UnknownRecord = { ...document, version: STORED_DATA_VERSION };
+  const next: UnknownRecord = { ...document, version: VERSION_WITHOUT_PHONETICS };
   if (!isRecord(settings)) return next;
   return {
     ...next,
@@ -473,6 +493,26 @@ function upgradeFromVersion9(document: UnknownRecord): UnknownRecord {
         settings.soundsEnabled === undefined ? DEFAULT_SOUNDS_ENABLED : settings.soundsEnabled,
       hapticsEnabled:
         settings.hapticsEnabled === undefined ? DEFAULT_HAPTICS_ENABLED : settings.hapticsEnabled,
+    },
+  };
+}
+
+/**
+ * Version 10 to 11: the Arabic only, a tap on a word shows or hides the bars as before, the hard
+ * sounds in colour (D58). A choice already there is left to the checks.
+ */
+function upgradeFromVersion10(document: UnknownRecord): UnknownRecord {
+  const { settings } = document;
+  const next: UnknownRecord = { ...document, version: STORED_DATA_VERSION };
+  if (!isRecord(settings)) return next;
+  const orDefault = (value: unknown, fallback: unknown) => (value === undefined ? fallback : value);
+  return {
+    ...next,
+    settings: {
+      ...settings,
+      phoneticDisplay: orDefault(settings.phoneticDisplay, DEFAULT_PHONETIC_DISPLAY),
+      phoneticWordTap: orDefault(settings.phoneticWordTap, DEFAULT_PHONETIC_WORD_TAP),
+      phoneticColours: orDefault(settings.phoneticColours, DEFAULT_PHONETIC_COLOURS),
     },
   };
 }
@@ -502,6 +542,7 @@ function upgradeDocument(document: UnknownRecord, acceptNewer: boolean): Unknown
   if (current.version === VERSION_WITHOUT_LEVEL_SETTINGS) current = upgradeFromVersion7(current);
   if (current.version === VERSION_WITHOUT_GENDER) current = upgradeFromVersion8(current);
   if (current.version === VERSION_WITHOUT_FEEDBACK_SWITCHES) current = upgradeFromVersion9(current);
+  if (current.version === VERSION_WITHOUT_PHONETICS) current = upgradeFromVersion10(current);
   return current.version === STORED_DATA_VERSION ? current : null;
 }
 
