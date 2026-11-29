@@ -307,9 +307,11 @@ const styles = StyleSheet.create({
   card: {
     minHeight: SIZES.cardHeight,
     borderRadius: SIZES.cardRadius,
-    paddingHorizontal: spacing.md - 2,
-    paddingTop: spacing.md + 2,
-    paddingBottom: spacing.md,
+    // The words keep a clear margin inside the gold frame (9 points in): 16 points of air
+    // between the frame and the text on every side, so nothing touches the line.
+    paddingHorizontal: SIZES.frameInset + spacing.md,
+    paddingTop: SIZES.frameInset + spacing.md - 2,
+    paddingBottom: SIZES.frameInset + spacing.sm + 2,
     overflow: 'hidden',
   },
   frame: {
