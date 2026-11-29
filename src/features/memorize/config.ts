@@ -26,4 +26,9 @@ export const MEMORIZE_SCREEN_CONFIG = Object.freeze({
   reducedRevealMs: 180,
   /** How long the continuation listens for the spoken answer after the last word heard. */
   spokenAnswerSilenceMs: 1600,
+  /**
+   * How long it listens, once the microphone is open, for a first word: then it stops and offers
+   * the choices, rather than listening without end (the engine's own limit is ten minutes).
+   */
+  spokenAnswerFirstWordMs: 8000,
 });

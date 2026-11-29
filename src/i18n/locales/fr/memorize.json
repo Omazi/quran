@@ -37,7 +37,13 @@
     "speak": "Dire la suite",
     "choose": "Choisir parmi les réponses",
     "unsure": "Je n’ai pas bien entendu. Choisis la suite :",
-    "noVoice": "La voix n’est pas disponible ici. Choisis la suite :"
+    "noVoice": "La voix n’est pas disponible ici. Choisis la suite :",
+    "starting": "Ouverture du micro…",
+    "listening": "J’écoute… dis la suite du verset.",
+    "finish": "Terminer",
+    "finishHint": "Arrête l’écoute et vérifie ce que tu as dit",
+    "denied": "Le micro n’est pas autorisé : tu peux l’autoriser dans les Réglages. Choisis la suite :",
+    "failed": "L’écoute n’a pas pu démarrer. Choisis la suite :"
   },
   "which": {
     "prompt": "Quel verset vient ensuite ?",

@@ -16,6 +16,8 @@ import { RecitalScreen } from '../recital-screen';
 import { RoundScreen } from '../round-screen';
 import { buildRound } from '../rounds';
 import type { SurahTexts } from '../use-surah-texts';
+import { MEMORIZE_SCREEN_CONFIG } from '../config';
+import type { MicrophonePermission, SpeechEngine } from '@/domain/listening';
 
 const U = uthmani as unknown as Record<string, string[]>;
 const I = imlaei as unknown as Record<string, string[]>;
@@ -99,6 +101,110 @@ describe('a round of gaps', () => {
       screen.getByText('La voix n’est pas disponible ici. Choisis la suite :'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
+  });
+});
+
+/**
+ * A speech engine as the phone's is on a first tap: the microphone may need asking, and `start`
+ * waits for the voice model (seconds on an iPhone 13) until the test lets it go.
+ */
+function slowEngine(permission: MicrophonePermission = 'granted') {
+  const words = new Set<(heard: readonly string[]) => void>();
+  let ready: () => void = () => undefined;
+  const engine: SpeechEngine = {
+    getMicrophonePermission: async () => permission,
+    requestMicrophonePermission: async () => permission,
+    start: jest.fn(() => new Promise<void>((resolve) => (ready = resolve))),
+    stop: jest.fn(async () => undefined),
+    onLevel: () => () => undefined,
+    onWords: (listener) => {
+      words.add(listener);
+      return () => words.delete(listener);
+    },
+    onEnd: () => () => undefined,
+  };
+  return {
+    engine,
+    modelLoaded: () => ready(),
+    say: (heard: readonly string[]) => words.forEach((listener) => listener(heard)),
+  };
+}
+
+function continueRound(createVoiceEngine: () => SpeechEngine | null) {
+  return render(
+    <RoundScreen
+      step="continue"
+      title="Al-Fatiha"
+      texts={textsOf(1)}
+      seed={31}
+      createVoiceEngine={createVoiceEngine}
+      onScore={() => undefined}
+      onLeave={() => undefined}
+    />,
+  );
+}
+
+describe('« Dire la suite » never goes dead (device report, iPhone 13, 28 November 2026)', () => {
+  it('shows the microphone opening, then listening, and a second tap ends the listening', async () => {
+    jest.useFakeTimers();
+    const voice = slowEngine();
+    await continueRound(() => voice.engine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Dire la suite' }));
+    await play(0);
+    // The model is still loading: the button says so and is busy, not silently inert.
+    const opening = screen.getByRole('button', { name: 'Ouverture du micro…' });
+    expect(opening).toBeBusy();
+    // The way out stays there the whole time.
+    expect(screen.getByRole('button', { name: 'Choisir parmi les réponses' })).toBeOnTheScreen();
+    await act(async () => voice.modelLoaded());
+    await play(0);
+    expect(screen.getByText('J’écoute… dis la suite du verset.')).toBeOnTheScreen();
+    // Tapping again is never ignored: it ends the listening and judges what was heard (nothing).
+    await fireEvent.press(screen.getByRole('button', { name: 'Terminer' }));
+    expect(voice.engine.stop).toHaveBeenCalled();
+    expect(screen.getByText('Je n’ai pas bien entendu. Choisis la suite :')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
+  });
+
+  it('says calmly that the microphone is refused, and offers the choices', async () => {
+    jest.useFakeTimers();
+    const voice = slowEngine('denied');
+    await continueRound(() => voice.engine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Dire la suite' }));
+    await play(0);
+    expect(
+      screen.getByText(
+        'Le micro n’est pas autorisé : tu peux l’autoriser dans les Réglages. Choisis la suite :',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
+    expect(voice.engine.start).not.toHaveBeenCalled();
+  });
+
+  it('does not listen forever when nothing is heard: it offers the choices', async () => {
+    jest.useFakeTimers();
+    const voice = slowEngine();
+    await continueRound(() => voice.engine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Dire la suite' }));
+    await play(0);
+    await act(async () => voice.modelLoaded());
+    await play(MEMORIZE_SCREEN_CONFIG.spokenAnswerFirstWordMs);
+    expect(screen.getByText('Je n’ai pas bien entendu. Choisis la suite :')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
+  });
+
+  it('choosing among the answers while it listens closes the microphone', async () => {
+    jest.useFakeTimers();
+    const voice = slowEngine();
+    await continueRound(() => voice.engine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Dire la suite' }));
+    await play(0);
+    await act(async () => voice.modelLoaded());
+    await play(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Choisir parmi les réponses' }));
+    expect(voice.engine.stop).toHaveBeenCalled();
+    expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
+    expect(screen.queryByText('J’écoute… dis la suite du verset.')).toBeNull();
   });
 });
 
