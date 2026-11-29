@@ -58,6 +58,11 @@ export const GARDEN_3D = {
    */
   panReach: 0.6,
   /**
+   * How far past that room the frame still follows two fingers, with resistance, before it springs
+   * back on release (a share of the picture frame's half size): never a wall under the fingers.
+   */
+  panOvershoot: 0.12,
+  /**
    * The edges of the view dissolve into the page (the GL view is transparent, so what is under it,
    * the page's own gradient, shows through): from `fromZoom` the fade grows to `width` (a share of
    * the view's smaller side) at `fullAtZoom`. At rest nothing fades: the garden is the picture.

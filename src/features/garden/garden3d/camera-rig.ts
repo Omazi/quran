@@ -73,6 +73,24 @@ export function rubberBand(value: number, min: number, max: number, overshoot: n
   return value;
 }
 
+/**
+ * The value `rubberBand` was given, from what it gave: a gesture that starts while the view is
+ * still past a limit (caught during its spring back) goes on from where it is, without a jump.
+ */
+export function unRubberBand(value: number, min: number, max: number, overshoot: number): number {
+  // `band` never reaches `overshoot`: a value at it or beyond is taken as just inside it.
+  const unband = (shown: number) => {
+    const kept = Math.min(shown, overshoot * UNBAND_CEILING);
+    return (kept * overshoot) / (overshoot - kept);
+  };
+  if (value > max) return max + unband(value - max);
+  if (value < min) return min - unband(min - value);
+  return value;
+}
+
+/** How close to its full overshoot a shown value is taken to be, at most, when undone. */
+const UNBAND_CEILING = 0.98;
+
 function depthInView(elevation: number): number {
   const { depth, height } = GARDEN_3D.fit;
   return depth * Math.sin(elevation) + height * Math.cos(elevation);
@@ -172,10 +190,11 @@ export function orbitAfterDrag(
 ): Orbit {
   const perPoint = radiansPerPoint(start, viewWidth, aspect, anchor);
   const { min, max, overshoot } = GARDEN_3D.elevation;
+  const from = unRubberBand(start.elevation, min, max, overshoot);
   return {
     ...start,
     azimuth: start.azimuth - drag.dx * perPoint,
-    elevation: rubberBand(start.elevation + drag.dy * perPoint, min, max, overshoot),
+    elevation: rubberBand(from + drag.dy * perPoint, min, max, overshoot),
   };
 }
 
@@ -206,31 +225,57 @@ export function orbitAfterPinch(
   focalNow: { x: number; y: number } = focalStart,
 ): Orbit {
   const { min, max, overshoot } = GARDEN_3D.zoom;
-  const raw = start.zoom * scale;
-  // The resistance works on ratios: a zoom twice past the limit feels the same in and out.
-  const ratio = Math.log(raw);
-  const zoom = Math.exp(rubberBand(ratio, Math.log(min), Math.log(max), Math.log(overshoot)));
+  // The resistance works on ratios: a zoom twice past the limit feels the same in and out. A start
+  // already past a limit (caught during its spring back) is first undone, so nothing jumps.
+  const logMin = Math.log(min);
+  const logMax = Math.log(max);
+  const logOvershoot = Math.log(overshoot);
+  const ratio = unRubberBand(Math.log(start.zoom), logMin, logMax, logOvershoot) + Math.log(scale);
+  const zoom = Math.exp(rubberBand(ratio, logMin, logMax, logOvershoot));
   const shrink = start.zoom / zoom;
-  return clampPan({
+  // The frame follows the fingers past its limits too, with resistance (gestures skill, "Rubber-band
+  // at the edges"): a hard stop left a dead zone the fingers had to cross back before anything moved.
+  const before = panLimits(start);
+  const after = panLimits({ ...start, zoom });
+  const { x: overX, y: overY } = panOvershoot();
+  const rawX = unRubberBand(start.panX, -before.x, before.x, overX);
+  const rawY = unRubberBand(start.panY, -before.y, before.y, overY);
+  return {
     ...start,
     zoom,
-    panX: start.panX + focalStart.x - focalNow.x * shrink,
-    panY: start.panY + focalStart.y - focalNow.y * shrink,
-  });
+    panX: rubberBand(rawX + focalStart.x - focalNow.x * shrink, -after.x, after.x, overX),
+    panY: rubberBand(rawY + focalStart.y - focalNow.y * shrink, -after.y, after.y, overY),
+  };
 }
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/**
+ * How far the frame may move from the picture's, in metres: only part of the room, so that the
+ * garden's centre stays well inside the view, never at its edge. At zoom 1, nothing.
+ */
+function panLimits(orbit: Orbit): { x: number; y: number } {
+  const { width, height } = GARDEN_3D.frame;
+  const room = Math.max(0, 1 - 1 / orbit.zoom) * elevationFit(orbit.elevation) * GARDEN_3D.panReach;
+  return { x: (width / 2) * room, y: (height / 2) * room };
+}
+
+/** How far past its limits the frame follows the fingers, with resistance, in metres. */
+function panOvershoot(): { x: number; y: number } {
+  const { width, height } = GARDEN_3D.frame;
+  return { x: (width / 2) * GARDEN_3D.panOvershoot, y: (height / 2) * GARDEN_3D.panOvershoot };
+}
+
 /** The frame stays within `panReach` of the picture's frame: at zoom 1 there is no pan at all. */
 function clampPan(orbit: Orbit): Orbit {
-  const { width, height } = GARDEN_3D.frame;
-  // Only part of the room: the garden's centre stays well inside the view, never at its edge.
-  const room = Math.max(0, 1 - 1 / orbit.zoom) * elevationFit(orbit.elevation) * GARDEN_3D.panReach;
-  const maxX = (width / 2) * room;
-  const maxY = (height / 2) * room;
-  return { ...orbit, panX: clamp(orbit.panX, -maxX, maxX), panY: clamp(orbit.panY, -maxY, maxY) };
+  const limits = panLimits(orbit);
+  return {
+    ...orbit,
+    panX: clamp(orbit.panX, -limits.x, limits.x),
+    panY: clamp(orbit.panY, -limits.y, limits.y),
+  };
 }
 
 /** The same orbit, inside every limit. The azimuth is free: the garden turns all the way. */

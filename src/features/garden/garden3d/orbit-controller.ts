@@ -100,8 +100,19 @@ const MS_PER_SECOND = 1000;
 export class OrbitController {
   /** Where the camera is now. */
   orbit: Orbit = DEFAULT_ORBIT;
-  private start: Orbit = DEFAULT_ORBIT;
+  /**
+   * Where each gesture started, apart: a drag owns the turn and the tilt, a pinch the zoom and the
+   * frame, so the two compose when both are down (one shared start made each undo the other).
+   */
+  private dragBase: Orbit = DEFAULT_ORBIT;
+  private pinchBase: Orbit = DEFAULT_ORBIT;
   private focalStart = { x: 0, y: 0 };
+  /**
+   * The gestures whose fingers are down. While one is, nothing glides: the release (spin or
+   * spring back) belongs to the last one to end, so no glide pulls against a finger.
+   */
+  private isDragging = false;
+  private isPinching = false;
   private motion: Motion | null = null;
   private frame: number | null = null;
   private lastTime = 0;
@@ -158,6 +169,8 @@ export class OrbitController {
 
   dispose(): void {
     this.isDisposed = true;
+    this.isDragging = false;
+    this.isPinching = false;
     this.touch();
   }
 
@@ -215,20 +228,24 @@ export class OrbitController {
   dragStart(): void {
     if (this.isDisposed) return;
     this.touch();
-    this.start = this.orbit;
+    this.isDragging = true;
+    this.dragBase = this.orbit;
     this.options.onUse();
   }
 
   dragMove(dx: number, dy: number): void {
-    if (!this.hasSize || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
-    this.set(
-      orbitAfterDrag(this.start, { dx, dy }, this.options.size().width, this.aspect, this.anchor),
-    );
+    if (!this.isDragging || !this.hasSize || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    const { width } = this.options.size();
+    const turned = orbitAfterDrag(this.dragBase, { dx, dy }, width, this.aspect, this.anchor);
+    this.set({ ...this.orbit, azimuth: turned.azimuth, elevation: turned.elevation });
   }
 
   /** `velocityX` in points per second, as the gesture reports it. */
   dragEnd(velocityX: number, isCanceled: boolean): void {
     if (this.isDisposed) return;
+    this.isDragging = false;
+    // Fingers still pinch (the second finger cancels the one-finger drag): the pinch releases.
+    if (this.isPinching) return;
     const inside = clampOrbit(this.orbit);
     if (this.options.isMotionReduced() || isCanceled || !this.hasSize) {
       this.goTo(inside);
@@ -251,20 +268,25 @@ export class OrbitController {
   pinchStart(focal: { x: number; y: number }): void {
     if (this.isDisposed) return;
     this.touch();
-    this.start = this.orbit;
+    this.isPinching = true;
+    this.pinchBase = this.orbit;
     this.focalStart = this.offsetOf(this.orbit, focal);
     this.options.onUse();
   }
 
   pinchMove(scale: number, focal: { x: number; y: number }): void {
     // A scale of 0 or less has no logarithm: the zoom would become NaN.
-    if (!Number.isFinite(scale) || scale <= 0) return;
-    const focalNow = this.offsetOf(this.start, focal);
-    this.set(orbitAfterPinch(this.start, scale, this.focalStart, focalNow));
+    if (!this.isPinching || !Number.isFinite(scale) || scale <= 0) return;
+    const focalNow = this.offsetOf(this.pinchBase, focal);
+    const zoomed = orbitAfterPinch(this.pinchBase, scale, this.focalStart, focalNow);
+    this.set({ ...this.orbit, zoom: zoomed.zoom, panX: zoomed.panX, panY: zoomed.panY });
   }
 
   pinchEnd(): void {
     if (this.isDisposed) return;
+    this.isPinching = false;
+    // A finger still turns the garden: its release comes when it lifts.
+    if (this.isDragging) return;
     this.goTo(clampOrbit(this.orbit));
   }
 
