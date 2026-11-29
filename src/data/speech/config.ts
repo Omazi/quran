@@ -89,6 +89,14 @@ export const SPEECH_ENGINE_CONFIG = Object.freeze({
    * the microphone again to go on. Judgment, to adjust after trying on an iPhone…
    */
   follow: {
+    /**
+     * While someone recites, the phrase is read again this often (D70), instead of `passEveryMs`:
+     * a word waits for the next reading, and the follow bench measured the reading pace as most of
+     * the time between the end of a word and its light (1.2 s: p90 0.9 s; 0.8 s: see D70). A
+     * reading takes about 0.4 s on the simulated iPhone: about half the time is spent reading
+     * while the person recites, never two readings at once, the same memory (D57, D64).
+     */
+    passEveryMs: 800,
     maxListenMs: 10 * 60 * 1000,
     /** …or when nobody recites for this long (the reader itself stops sooner, after
      * `READER_CONFIG.follow.silenceSeconds` without a word). */

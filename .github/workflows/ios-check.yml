@@ -200,7 +200,8 @@ jobs:
           # -screenCheckVoiceProof 1, plays each one to the real speech engine instead of the
           # microphone (the native module reads the file through the microphone's own converter and
           # chunks, in real time) and the real passage search, then writes the passage found, when,
-          # and how long each Whisper reading took (src/features/screen-check/voice-proof.tsx).
+          # and how long each Whisper reading took (src/features/screen-check/voice-proof.tsx); and,
+          # first, the words followed, false reds and lag of the reader and Le prof (D70).
           # The lines go into crash-report.txt, which the workflow "iOS screens" publishes.
           APPID=com.omazi.quran
           mkdir -p build/voice
@@ -216,8 +217,10 @@ jobs:
           cp build/voice/clips/*.wav "$DATA/Documents/voice-proof/"
           xcrun simctl launch "$SIM_UDID" "$APPID" -AppleLanguages "(fr)" -AppleLocale fr_FR \
             -screenCheckGo quran -screenCheckVoiceProof 1 || true
-          # Loading the model, then each clip in real time (10 to 25 s) plus its readings: up to 8 minutes.
-          for i in $(seq 1 96); do
+          # Loading the model, then the follow proof (D70: four clips in follow mode, through the
+          # reader's and Le prof's rules, lines "voice-proof: follow ..."), then each clip again for
+          # the passage search, in real time (10 to 25 s) plus its readings: up to 14 minutes.
+          for i in $(seq 1 168); do
             sleep 5
             if grep -q -E "voice-proof: (DONE|FAILED)" "$DATA/Documents/voice-proof.txt" 2>/dev/null; then break; fi
           done
