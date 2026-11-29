@@ -474,3 +474,138 @@ describe('the audio check, the same words in several places', () => {
     expect(result.current.state).toMatchObject(TIED);
   });
 });
+
+describe('when the recognition hesitates, it asks to keep reciting (D55)', () => {
+  /** "Praise be to God, Lord of the worlds": said in six places, the search cannot choose. */
+  const PRAISE = 'الحمد لله رب العالمين'.split(' ');
+  /** The opening of 2:255, enough for the search to be sure. */
+  const AYAT_AL_KURSI = 'الله لا اله الا هو الحي القيوم لا تاخذه سنه ولا نوم'.split(' ');
+
+  /** A hand engine that can also be told to finish, as the phone's engine can. */
+  function finishingEngine() {
+    const hand = handEngine();
+    const finish = jest.fn(() => undefined);
+    const engine: SpeechEngine = { ...hand.engine, finish };
+    return { ...hand, engine, finish };
+  }
+
+  it('hesitating: the hint, and the listening goes on', async () => {
+    const hand = handEngine();
+    const { result } = await listenWith(hand.engine);
+    await wait(100);
+    await act(async () => hand.act({ voice: true }));
+    await act(async () => hand.hear(PRAISE.slice(0, 2)));
+    await wait(100);
+    // Two words: too few to judge, the search has not hesitated yet.
+    expect(result.current.keepReciting).toBe(false);
+    await act(async () => hand.hear(PRAISE.slice(2)));
+    await wait(100);
+    expect(result.current.state).toMatchObject({
+      status: 'listening',
+      latestResult: { status: 'ambiguous' },
+    });
+    expect(result.current.keepReciting).toBe(true);
+    await wait(5000);
+    expect(result.current.state.status).toBe('listening');
+    expect(result.current.keepReciting).toBe(true);
+  });
+
+  it('confident: concludes at once, the hint never shown', async () => {
+    const hand = handEngine();
+    const seen: boolean[] = [];
+    const { result } = await renderHook(() => {
+      const listening = useListening({ engine: hand.engine, loadVerseIndex, autoStart: true });
+      seen.push(listening.keepReciting);
+      return listening;
+    });
+    await wait(100);
+    await act(async () => hand.act({ voice: true }));
+    await act(async () => hand.hear(AYAT_AL_KURSI));
+    await wait(100);
+    expect(result.current.state).toMatchObject({
+      status: 'found',
+      passage: { start: { surah: 2, verse: 255 } },
+    });
+    expect(seen).not.toContain(true);
+  });
+
+  it('15 s of recitation while it hesitates: the engine is told to finish', async () => {
+    const hand = finishingEngine();
+    const { result } = await listenWith(hand.engine);
+    await wait(100);
+    await act(async () => hand.act({ voice: true }));
+    await act(async () => hand.hear(PRAISE));
+    await wait(14500);
+    expect(hand.finish).not.toHaveBeenCalled();
+    expect(result.current.state.status).toBe('listening');
+    await wait(600);
+    expect(hand.finish).toHaveBeenCalledTimes(1);
+    // The engine reads what it still holds, then ends: the outcome is the existing one.
+    await act(async () => hand.end('finished'));
+    await wait(100);
+    expect(result.current.state).toMatchObject({
+      status: 'ambiguous',
+      passages: { totalCount: 6 },
+    });
+  });
+
+  it('15 s of recitation: an engine that cannot finish is closed, with the existing outcome', async () => {
+    const hand = handEngine();
+    const stop = jest.spyOn(hand.engine, 'stop');
+    const { result } = await listenWith(hand.engine);
+    await wait(100);
+    await act(async () => hand.act({ voice: true }));
+    await act(async () => hand.hear(PRAISE));
+    await wait(15100);
+    expect(result.current.state).toMatchObject({ status: 'ambiguous' });
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('counts the recitation, not the pauses between its verses', async () => {
+    const hand = finishingEngine();
+    await listenWith(hand.engine);
+    await wait(100);
+    await act(async () => hand.act({ voice: true }));
+    await act(async () => hand.hear(PRAISE));
+    await wait(10000);
+    await act(async () => hand.act({ voice: false }));
+    await wait(3000);
+    await act(async () => hand.act({ voice: true }));
+    await wait(4500);
+    // 14.5 s of voice so far, over 17.5 s of listening.
+    expect(hand.finish).not.toHaveBeenCalled();
+    await wait(600);
+    expect(hand.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('a real silence: the engine ends, and the listening concludes before 15 s', async () => {
+    const hand = finishingEngine();
+    const { result } = await listenWith(hand.engine);
+    await wait(100);
+    await act(async () => hand.act({ voice: true }));
+    await act(async () => hand.hear(PRAISE));
+    await wait(3000);
+    await act(async () => hand.act({ voice: false }));
+    // The engine's own silence (`endAfterSilenceMs`) ends it.
+    await wait(4000);
+    await act(async () => hand.end('finished'));
+    await wait(100);
+    expect(result.current.state).toMatchObject({ status: 'ambiguous' });
+    expect(result.current.keepReciting).toBe(false);
+    expect(hand.finish).not.toHaveBeenCalled();
+  });
+
+  it('listening again starts without the hint', async () => {
+    const hand = handEngine();
+    const { result } = await listenWith(hand.engine);
+    await wait(100);
+    await act(async () => hand.hear(PRAISE));
+    await wait(100);
+    expect(result.current.keepReciting).toBe(true);
+    await act(async () => result.current.stop());
+    await act(async () => result.current.listenAgain());
+    await wait(100);
+    expect(result.current.state.status).toBe('listening');
+    expect(result.current.keepReciting).toBe(false);
+  });
+});

@@ -28,7 +28,7 @@ de terre et la pousse d'un arbre qui commence (D44), nœuds marqués `extras.pro
 L'appli lit ce fichier sans chargeur glTF (`garden3d/glb.ts`, `garden3d/garden-model.ts`) :
 montrer une étape, c'est choisir des plages de triangles et des instances.
 
-## Les objets Higgsfield (jardins v2, D55)
+## Les objets Higgsfield (jardins v2, D58)
 
 Fontaines, pavillons, portes, lanternes, ponts, tente, moulin, abris : `source/hf-objects/`
 (`mapping.json`, `make_packs.py`) dit quel modèle Higgsfield prend la place de quel modèle du kit.

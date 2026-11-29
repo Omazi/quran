@@ -13,12 +13,14 @@ import {
 
 export const SCENARIOS = [
   'found',
+  'found-kahf',
   'several',
   'nothing',
   'silence',
   'denied',
   'failed',
   'listening',
+  'keep-reciting',
   'follow',
 ] as const;
 
@@ -39,6 +41,9 @@ const SILENCE_MS = 6000;
 const AYAT_AL_KURSI = 'الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم'.split(' ');
 /** "Praise be to God, Lord of the worlds": six places in the Quran. */
 const PRAISE = 'الحمد لله رب العالمين'.split(' ');
+/** 18:10, the passage of the mockup « Comprendre ce passage » (D56), as a voice would say it. */
+const KAHF_10 =
+  'إذ أوى الفتية إلى الكهف فقالوا ربنا آتنا من لدنك رحمة وهيئ لنا من أمرنا رشدا'.split(' ');
 /** "I went to the market this morning to buy bread": not from the Quran. */
 const UNRELATED = 'ذهبت إلى السوق صباحا لشراء الخبز'.split(' ');
 
@@ -62,6 +67,8 @@ function scriptOf(name: ScenarioName): SimulatedScript {
   switch (name) {
     case 'found':
       return recitation(AYAT_AL_KURSI, 1);
+    case 'found-kahf':
+      return recitation(KAHF_10, 7);
     case 'several':
       return recitation(PRAISE, 2);
     case 'nothing':
@@ -82,6 +89,16 @@ function scriptOf(name: ScenarioName): SimulatedScript {
         permission: 'undetermined',
         steps: [...words, ...voice, { at: last + FOLLOW_VOICE_MS, end: 'finished' }],
       };
+    }
+    case 'keep-reciting': {
+      // The shared beginning of six places, then the voice goes on without a word the search can
+      // use: the recognition hesitates and the screen asks to keep reciting (D55).
+      const words = recitationSteps(PRAISE, { startAt: LEAD_IN_MS, seed: 8 });
+      const last = words[words.length - 1]?.at ?? LEAD_IN_MS;
+      const voice = recitationSteps(VOICE_ONLY, { startAt: last + 600, seed: 9 }).filter(
+        (step) => 'level' in step,
+      );
+      return { permission: 'undetermined', steps: [...words, ...voice] };
     }
     case 'listening': {
       // The voice of a recitation without its words: the screen keeps listening.

@@ -80,4 +80,13 @@ describe('the feedback is silent while the microphone is open', () => {
     await wrapped.checkHeard?.(['a']);
     expect(checkHeard).toHaveBeenCalledWith(['a']);
   });
+
+  it('keeps the engine’s finish, so a hesitating listening can conclude at 15 s (D55)', () => {
+    const suppression = createSuppression();
+    const { engine } = fakeEngine();
+    const finish = jest.fn();
+    const wrapped = silenceWhileListening({ ...engine, finish }, suppression);
+    wrapped.finish?.();
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
 });

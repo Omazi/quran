@@ -97,6 +97,13 @@ export interface ReaderScrollProps {
   /** With Reduce Motion, the scroll jumps a line at a time instead of gliding. */
   isMotionReduced?: boolean;
   /**
+   * A verse of the first page to bring to the reading line once, as soon as it is measured ("Lire
+   * depuis le verset 10", D56): the page opens there instead of at its top. Null: the top.
+   */
+  landingVerse?: VerseRef | null;
+  /** Called once the list has been brought to `landingVerse`. */
+  onLanded?: () => void;
+  /**
    * The room kept above the first page and below the last: the text runs the full height of the
    * screen, under the floating controls, and rests clear of them (layout.md › Visual hierarchy).
    */
@@ -126,6 +133,8 @@ export function ReaderScroll({
   lookOfVerse = null,
   followTarget = null,
   isMotionReduced = false,
+  landingVerse = null,
+  onLanded,
   contentInset = NO_INSET,
 }: ReaderScrollProps) {
   const sections = sectionsOfTheMushaf();
@@ -208,7 +217,7 @@ export function ReaderScroll({
 
   /** Where the scroll goes for the word followed, from what was measured; null if not drawn. */
   const followOffsetOf = useCallback(
-    (target: TrackWord): number | null => {
+    (target: ScrollTarget): number | null => {
       const cell = cells.current.get(target.page);
       const height = viewport.current?.height;
       if (cell === undefined || height === undefined) return null;
@@ -251,12 +260,35 @@ export function ReaderScroll({
     [script, textOf, textScale],
   );
 
+  // The verse the page was opened for (D56) goes to the reading line once, without gliding: the
+  // page simply opens there. A followed voice, which drives the scroll itself, takes precedence.
+  const landing = useMemo<ScrollTarget | null>(
+    () =>
+      landingVerse === null
+        ? null
+        : { page: initialPage, surah: landingVerse.surah, verse: landingVerse.verse, word: 0 },
+    // The landing is decided when the list opens; a later page reached by scrolling changes nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [landingVerse?.surah, landingVerse?.verse],
+  );
+  const hasLanded = useRef(false);
+  useEffect(() => {
+    if (landing === null || hasLanded.current || followTarget !== null) return;
+    const offset = followOffsetOf(landing);
+    isAwaitingFollowLayout.current = offset === null;
+    if (offset === null) return;
+    hasLanded.current = true;
+    list.current?.scrollToOffset({ offset, animated: false });
+    onLanded?.();
+  }, [followLayouts, followOffsetOf, followTarget, landing, onLanded]);
+
   // While a voice is followed, the line of the current word stays at the reading line (spec 3b).
   useEffect(() => {
     followedPage.current = followTarget?.page ?? null;
     if (followTarget === null) {
       followedOffset.current = null;
-      isAwaitingFollowLayout.current = false;
+      // A landing still waiting for its layout keeps listening to the layouts.
+      isAwaitingFollowLayout.current = landing !== null && !hasLanded.current;
       return;
     }
     const offset = followOffsetOf(followTarget);
@@ -264,7 +296,7 @@ export function ReaderScroll({
     if (offset === null || offset === followedOffset.current) return;
     followedOffset.current = offset;
     list.current?.scrollToOffset({ offset, animated: !isMotionReduced });
-  }, [followLayouts, followOffsetOf, followTarget, isMotionReduced]);
+  }, [followLayouts, followOffsetOf, followTarget, isMotionReduced, landing]);
 
   const addPagesAbove = useCallback(() => {
     setFirstPage((current) => Math.max(1, current - READER_CONFIG.list.pagesAddedAbove));
@@ -279,10 +311,13 @@ export function ReaderScroll({
       // Pages are added above only where the list keeps its place when they come (iOS, Android:
       // `maintainVisibleContentPosition`; the web list does not and would jump), and never while
       // a followed voice drives the scroll.
-      const canAddAbove = Platform.OS !== 'web' && followedPage.current === null;
+      // Nor before the list has reached the verse it was opened for: the page must not move
+      // under the measure.
+      const isLanding = landing !== null && !hasLanded.current;
+      const canAddAbove = Platform.OS !== 'web' && followedPage.current === null && !isLanding;
       if (canAddAbove && contentOffset.y < nearTop && firstPage > 1) addPagesAbove();
     },
-    [addPagesAbove, firstPage, report],
+    [addPagesAbove, firstPage, landing, report],
   );
 
   const onLayout = useCallback(
@@ -340,6 +375,9 @@ export function ReaderScroll({
     </CellRegistryContext.Provider>
   );
 }
+
+/** A place in the text the list scrolls to: a word of a verse on a page. */
+type ScrollTarget = Pick<TrackWord, 'page' | 'surah' | 'verse' | 'word'>;
 
 const MAINTAIN_POSITION = { minIndexForVisible: 0 } as const;
 const NO_INSET = { top: 0, bottom: 0 } as const;

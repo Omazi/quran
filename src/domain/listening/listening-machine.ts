@@ -191,6 +191,19 @@ export function listeningPhase({
   return 'listening';
 }
 
+/**
+ * The recognition hesitates (D55): it heard enough words to judge, and no single passage stands
+ * out: several places explain them equally (`ambiguous`, the words' or the audio check's), or
+ * none explains them well enough yet (`no-match`). Too few words is not hesitating: it is too
+ * early to judge. While a listening hesitates, the screen asks the person to keep reciting: the
+ * bench shows more recitation turns these listenings into answers (88.9 % to 92.3 %, D54).
+ */
+export function hesitates({ latestResult }: Listening): boolean {
+  if (latestResult === null) return false;
+  if (latestResult.status === 'ambiguous') return true;
+  return latestResult.status === 'not-found' && latestResult.reason === 'no-match';
+}
+
 /** What to show when the listening is over without a passage found. */
 function conclude({ heardWordCount, latestResult }: Listening): ListeningState {
   if (latestResult === null || heardWordCount === 0) {

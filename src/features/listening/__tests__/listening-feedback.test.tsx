@@ -81,6 +81,10 @@ async function show(engine: SpeechEngine) {
       loadVerseText={loadQuranVerseText}
       onClose={onClose}
       onOpenPage={jest.fn()}
+      understandingEntries={[]}
+      onReadFrom={jest.fn()}
+      onOpenTopic={jest.fn()}
+      onOpenSources={jest.fn()}
       onOpenSettings={jest.fn()}
     />,
   );

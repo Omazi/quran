@@ -251,6 +251,34 @@ describe('ending by itself, when finding a passage', () => {
     expect(ends).toEqual(['finished']);
   });
 
+  it('finishes when told to (D55): the open phrase is read, its last words given, then the end', async () => {
+    const capture = fakeCapture();
+    const engine = createWhisperSpeechEngine({ capture, transcriber: fakeTranscriber() });
+    const events: string[] = [];
+    engine.onWords((words) => events.push(...words));
+    engine.onEnd((reason) => events.push(`end:${reason}`));
+    await engine.start();
+    await capture.feed('voice', 1800);
+    engine.finish?.();
+    await settle();
+    await settle();
+    // 1.8 s of voice and no silence after it: the four words the fake hears in it, all given.
+    expect(events).toEqual([...SURAH_112.slice(0, 4), 'end:finished']);
+    expect(capture.isOpen()).toBe(false);
+  });
+
+  it('finishing is harmless when not listening', async () => {
+    const capture = fakeCapture();
+    const engine = createWhisperSpeechEngine({ capture, transcriber: fakeTranscriber() });
+    const { ends } = record(engine);
+    expect(() => engine.finish?.()).not.toThrow();
+    await engine.start();
+    await engine.stop();
+    engine.finish?.();
+    await settle();
+    expect(ends).toEqual([]);
+  });
+
   it('when following a recitation, keeps listening through a long pause', async () => {
     const capture = fakeCapture();
     const engine = createWhisperSpeechEngine({

@@ -103,6 +103,7 @@ function FriendPageContent({
   onTitle,
   openReader,
   renderOptions,
+  isFocused = true,
 }: {
   userId: UserId;
   goBack(): void;
@@ -112,6 +113,8 @@ function FriendPageContent({
   openReader?: () => void;
   /** Draws the More menu in the navigation bar (see `FriendScreen`). */
   renderOptions?: (menu: FriendOptionsMenu) => ReactNode;
+  /** The page is in front (see `FriendScreen`). */
+  isFocused?: boolean;
 }) {
   const { t } = useGenderedTranslation('friends');
   const { state, refusal, actions } = useFriendPage(userId, { goBack, confirm });
@@ -133,6 +136,7 @@ function FriendPageContent({
       actions={actions}
       openReader={openReader}
       renderOptions={renderOptions}
+      isFocused={isFocused}
     />
   );
 }

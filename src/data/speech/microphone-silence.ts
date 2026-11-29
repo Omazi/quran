@@ -34,6 +34,8 @@ export function silenceWhileListening(
         open(false);
       }
     },
+    // A hesitating listening that has heard enough ends through it (D55).
+    finish: engine.finish?.bind(engine),
     onLevel: (listener) => engine.onLevel(listener),
     onWords: (listener) => engine.onWords(listener),
     onEnd: (listener) => engine.onEnd(listener),

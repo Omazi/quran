@@ -3,7 +3,12 @@
  * listening screen, and where a recognised passage is. Everything else in this folder is
  * private. See docs/specs/listening.md and ./README.md.
  */
-export { INITIAL_LISTENING_STATE, listeningPhase, transition } from './listening-machine';
+export {
+  INITIAL_LISTENING_STATE,
+  hesitates,
+  listeningPhase,
+  transition,
+} from './listening-machine';
 export type {
   ListeningEvent,
   ListeningPhase,

@@ -6,10 +6,12 @@ export {
   createDeviceSpeechEngine,
   createFileSpeechEngine,
   preloadVoiceModel,
+  setVoiceModelJournal,
   type DeviceSpeechEngineOptions,
   type FileSpeechEngineOptions,
 } from './device-speech-engine';
 export { SPEECH_ENGINE_CONFIG, type SpeechEngineMode } from './config';
 export { VOICE_MODEL, type VoiceModel } from './voice-model';
+export { VOICE_MODEL_IDLE_MS } from './voice-model-lifetime';
 export { voiceDiagnostics, type VoiceDiagnostics, type VoiceDiagnosticsStore } from './diagnostics';
 export { findVoiceCapture, readNativeDiagnostics } from './device-speech-engine';

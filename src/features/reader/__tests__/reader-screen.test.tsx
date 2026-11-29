@@ -595,6 +595,18 @@ describe('the bottom bar: today’s water, script, microphone (maquette-wow, sho
     expect(today).toHaveProp('accessibilityLabel', 'Arrosage du jour : 5 pages sur 8');
   });
 
+  it('keeps "5" then "/8" left to right whatever the language, so Arabic never shows "/85"', async () => {
+    await openReader(createTestAppStore({ journal: readPages([1, 2, 3, 4, 5]) }), 293);
+    const figures = screen.getByTestId('reader-today-figures', { includeHiddenElements: true });
+    expect(styleOf(figures).direction).toBe('ltr');
+    expect(
+      styleOf(within(figures).getByText('5', { includeHiddenElements: true })).writingDirection,
+    ).toBe('ltr');
+    expect(
+      styleOf(within(figures).getByText('/5', { includeHiddenElements: true })).writingDirection,
+    ).toBe('ltr');
+  });
+
   it('centres the drop on the figures, which share one baseline (iOS photo of 27 November 2026)', async () => {
     // On the iPhone photo the drop sat 14 points lower than "3 /5": a picture has no baseline, so
     // a row aligned on baselines hung it by its bottom edge and pushed the figures up.

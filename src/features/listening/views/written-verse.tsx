@@ -111,7 +111,7 @@ function Word({
     opacity: shown.get(),
     transform: [{ translateY: reducedMotion ? 0 : (1 - shown.get()) * FOUND_MOTION.wordRise }],
   }));
-  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles.verse;
+  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles.foundVerse;
   return (
     <Animated.View style={style}>
       <Text
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    columnGap: quranTextStyles.verse.fontSize / 4,
+    columnGap: quranTextStyles.foundVerse.fontSize / 4,
   },
   word: { writingDirection: 'rtl', textAlign: 'center' },
 });

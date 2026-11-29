@@ -27,8 +27,8 @@ describe('the listening views sit on paper', () => {
 describe('the buttons of every result', () => {
   // One arrangement everywhere: the prominent button alone on its line, the plain ones in a row
   // under it, drawn by the same component.
-  // A found passage, v3 (approved on 28 November 2026), has its own row: "Ouvrir à la page N" and
-  // the round button that listens again (deviation logged in docs/design/SKILLS.md).
+  // A found passage has its own sheet, « Comprendre ce passage » (D56): "Lire depuis le verset N"
+  // beside the round button that listens again (deviations 187 and 202 of docs/design/SKILLS.md).
   it.each(['passages-view.tsx', 'outcome-view.tsx'])(
     '%s lays its buttons out with ResultActions',
     (name) => {

@@ -69,6 +69,11 @@ export interface ReaderScreenProps {
   close: () => void;
   /** The recitation followed from the microphone (spec 3b). */
   follow: RecitationFollow;
+  /**
+   * A verse of the opening page to bring to the reading line ("Lire depuis le verset 10", D56).
+   * Used once, when the page first opens; null or absent: the page opens at its top.
+   */
+  landingVerse?: VerseRef | null;
 }
 
 /**
@@ -108,8 +113,13 @@ function ReaderPage({
   openContents,
   close,
   follow,
+  landingVerse = null,
 }: ReaderScreenProps) {
   const { t } = useGenderedTranslation('reader');
+  // Once reached, the verse is forgotten: a later script change redraws the list at the page
+  // being read, not at the verse the reader was opened for.
+  const [landing, setLanding] = useState<VerseRef | null>(landingVerse);
+  const forgetLanding = useCallback(() => setLanding(null), []);
   const isMotionReduced = useReducedMotion();
   const insets = useSafeInsets();
   const { width, height } = useWindowDimensions();
@@ -232,6 +242,8 @@ function ReaderPage({
               accessibilityLabel={t('page.scroll')}
               lookOfVerse={lookOfVerse}
               followTarget={follow.target}
+              landingVerse={landing}
+              onLanded={forgetLanding}
               isMotionReduced={isMotionReduced}
               contentInset={{ top: geometry.contentTop, bottom: geometry.contentBottom }}
             />

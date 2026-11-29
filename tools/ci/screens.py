@@ -50,7 +50,7 @@ GARDEN_SCREENS = [
     ("khatma-terminee", "Khatma terminée (célébration)", "khatma", None, None, 3),
 ]
 
-# The dry garden (garden v2, D55): the home after ten days without reading (-screenCheckSeed
+# The dry garden (garden v2, D58): the home after ten days without reading (-screenCheckSeed
 # drought), where the phone's own GL must show the water gone, the bare broadleaves and the brown
 # pines. Same fields.
 DROUGHT_SCREENS = [

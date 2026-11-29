@@ -1,7 +1,7 @@
 """Turns what the iOS check's crash hunt collected into one short text report.
 
     python3 tools/ci/crash-report.py --progress P --closure C --ips-dir D --log L --alive 0|1 --out R \
-        [--voice V]
+        [--voice V] [--memory M]
 
 The crash hunt (`.github/workflows/ios-check.yml`, step "Crash hunt") starts the check build on a
 fresh install with `-screenCheckAutoSwipe 1`: the app swipes through the whole introduction by
@@ -17,6 +17,13 @@ With `--voice`, the report also carries the voice proof (step "Voice proof" of t
 the lines `voice-proof: ...` that the check build wrote after playing recitations to its real
 speech engine (src/features/screen-check/voice-proof.tsx): the passage found for each clip, how
 long after the start, and how long each reading by Whisper took in the simulator.
+
+With `--memory`, the report also carries the memory of the app's process along the run: the
+crash hunt samples it from the Mac once a second (`ps` resident size, and `footprint`'s
+phys_footprint, the figure iOS's memory limit reads, when the runner has the tool), one line per
+sample, `<UTC time> <rss KB> [<footprint MB>]`. The app itself has no native hook that reads its
+own footprint (D57). In the simulator the GPU's memory is the Mac's: GL and Metal buffers count
+less, or not at all, than on a phone; the curve shows what grows, not the phone's figure.
 
 The report is plain text, made of printable characters and capped in size: it is the one file of
 the hunt that `publish-screens.py` may put on the branch `ci-screens` (docs/SECURITY.md).
@@ -35,6 +42,7 @@ LOG_LINES = 150
 FRAMES = 40
 NO_PROGRESS = "(no progress file: the app never started the run)"
 VOICE_LINES = 20
+MEMORY_LINES = 80
 
 _CONTROL = re.compile(r"[^\n\t\x20-\x7e -\U0010ffff]")
 
@@ -159,7 +167,53 @@ def voice_lines(text: str | None) -> list[str]:
     return [head] + [f"  {line}" for line in kept[-VOICE_LINES:]] + ([] if kept else ["  (empty)"])
 
 
-def build_report(progress, closure, ips, log, alive, voice=None) -> tuple[str, str]:
+_SAMPLE = re.compile(r"^(\S+)\s+(\d+)(?:\s+(\d+(?:\.\d+)?))?\s*$")
+
+
+def parse_memory(text: str | None) -> list[tuple[str, int, float | None]]:
+    """The samples `<time> <rss KB> [<footprint MB>]`; any other line is left out."""
+    samples = []
+    for line in (text or "").splitlines():
+        match = _SAMPLE.match(line.strip())
+        if match:
+            footprint = float(match.group(3)) if match.group(3) else None
+            samples.append((match.group(1)[:40], int(match.group(2)), footprint))
+    return samples
+
+
+def memory_lines(text: str | None, progress_lines: list[str]) -> list[str]:
+    """The memory along the run, each sample next to the step the run had reached then."""
+    if text is None:
+        return ["Memory of the app's process: not sampled (no memory file)"]
+    samples = parse_memory(text)
+    if not samples:
+        return ["Memory of the app's process: no sample (the process was never found)"]
+    steps = []
+    for line in progress_lines:
+        time, _, what = line.partition(" ")
+        steps.append((time, what))
+
+    def mb(sample):
+        _, rss, footprint = sample
+        return footprint if footprint is not None else rss / 1024
+
+    peak = max(samples, key=mb)
+    lines = [
+        "Memory of the app's process (sampled from the Mac each second; MB, footprint when known, "
+        "else resident):",
+        f"  peak {mb(peak):.0f} MB at {peak[0]}",
+    ]
+    last_step = None
+    for sample in samples[-MEMORY_LINES:]:
+        reached = [what for time, what in steps if time <= sample[0]]
+        step = reached[-1] if reached else "(before the run)"
+        mark = f"  <- {step[:120]}" if step != last_step else ""
+        last_step = step
+        lines.append(f"  {sample[0]} {mb(sample):7.0f} MB{mark}")
+    return lines
+
+
+def build_report(progress, closure, ips, log, alive, voice=None, memory=None) -> tuple[str, str]:
     steps = parse_progress(progress)
     has_javascript_record = closure is not None
     if not alive or ips or has_javascript_record:
@@ -176,6 +230,8 @@ def build_report(progress, closure, ips, log, alive, voice=None) -> tuple[str, s
         "",
     ]
     lines += voice_lines(voice) + [""]
+    if memory is not None:
+        lines += memory_lines(memory, steps["lines"]) + [""]
     lines += _closure_lines(closure)
     lines += ["", f"Crash reports (.ips): {len(ips)}"]
     for number, text in enumerate(ips, 1):
@@ -199,6 +255,7 @@ def main() -> int:
     parser.add_argument("--alive", choices=["0", "1"], required=True)
     parser.add_argument("--out", type=pathlib.Path, required=True)
     parser.add_argument("--voice", type=pathlib.Path)
+    parser.add_argument("--memory", type=pathlib.Path)
     args = parser.parse_args()
     ips = []
     if args.ips_dir is not None and args.ips_dir.is_dir():
@@ -213,6 +270,7 @@ def main() -> int:
         read_text(args.log),
         args.alive == "1",
         read_text(args.voice),
+        read_text(args.memory),
     )
     args.out.write_text(text, encoding="utf-8")
     print(verdict)

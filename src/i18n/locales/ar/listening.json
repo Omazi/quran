@@ -5,7 +5,9 @@
     "stop": "إيقاف",
     "preparing": "لحظة…",
     "hearing": "أسمعك",
-    "searching": "أبحث عن المقطع…"
+    "searching": "أبحث عن المقطع…",
+    "keepReciting": "واصل التلاوة…",
+    "keepReciting_female": "واصلي التلاوة…"
   },
   "surah": "سورة {{name}}",
   "surahArabic": "سورة {{name}}",
@@ -125,5 +127,58 @@
     "heard": "الكلمات المسموعة: {{words}}"
   },
   "verseInline": "الآية {{verse}}",
-  "versesInline": "الآيات {{first}} إلى {{last}}"
+  "versesInline": "الآيات {{first}} إلى {{last}}",
+  "understand": {
+    "name": "سورة {{name}}",
+    "surahNumber": "السورة رقم {{number}}",
+    "facts": {
+      "place": "السورة",
+      "meccan": "مكية",
+      "medinan": "مدنية",
+      "verses": "آياتها",
+      "pages": "صفحاتها",
+      "pageRange": "{{first}}–{{last}}",
+      "spoken": "{{label}}: {{value}}"
+    },
+    "classification": "حسب التصنيف المتداول",
+    "sources": "المصادر",
+    "sourcesHint": "يفتح الإشارات ومصادر البيانات.",
+    "readFrom": "اقرأ من الآية {{verse}}",
+    "readFrom_female": "اقرئي من الآية {{verse}}",
+    "readSurah": "السورة كاملة من أولها",
+    "topics": {
+      "revelation": "لماذا نزلت",
+      "story": "قصة هذا المقطع"
+    },
+    "withSource": "مع مصدره",
+    "inReviewShort": "قيد المراجعة",
+    "choiceSpoken": "{{title}}، {{status}}",
+    "kicker": "سورة {{name}} · السورة {{number}}",
+    "titles": {
+      "revelationSurah": "لماذا نزلت هذه السورة",
+      "revelationVerses": "لماذا نزلت هذه الآيات",
+      "story": "قصة هذا المقطع"
+    },
+    "verseAt": "الآية {{verse}} · صفحة {{page}}",
+    "inReview": {
+      "title": "هذا الملخّص قيد المراجعة.",
+      "body": "لا نعرض إلا نصوصًا من مصدر مسمّى راجعها شخص مؤهل. سيظهر هذا الملخّص هنا حين تكتمل مراجعته."
+    },
+    "readSurahStart": "اقرأ السورة من أولها",
+    "readSurahStart_female": "اقرئي السورة من أولها",
+    "backToPassage": "العودة إلى المقطع",
+    "versesConcerned": "الآيات المعنية",
+    "wholeSurah": "السورة كاملة",
+    "verseRange": "الآيات {{first}} إلى {{last}}",
+    "verseOne": "الآية {{verse}}",
+    "range": "{{name}}، {{verses}}",
+    "storyStarts": "تبدأ القصة هكذا",
+    "verseRef": "{{name}}، الآية {{verse}}",
+    "sourceHeading": "المصدر",
+    "volume": "الجزء {{volume}}",
+    "pagesRef": "ص {{pages}}",
+    "reviewedBy": "راجعه {{name}} بتاريخ {{date}}",
+    "readThese": "اقرأ هذه الآيات",
+    "readThese_female": "اقرئي هذه الآيات"
+  }
 }

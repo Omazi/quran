@@ -156,6 +156,29 @@ class VoiceProofTest(unittest.TestCase):
         self.assertNotIn("y" * 500, text)
 
 
+class MemoryTest(unittest.TestCase):
+    SAMPLES = (
+        "2026-11-25T18:00:00.500Z 204800 210.5\n"
+        "2026-11-25T18:00:02.500Z 409600\n"
+        "garbage line\n"
+        "2026-11-25T18:00:03.500Z 307200 330\n"
+    )
+
+    def build(self, memory):
+        return report.build_report(PROGRESS + DONE, None, [], None, True, None, memory)
+
+    def test_marks_each_step_with_the_memory_then_and_the_peak(self):
+        _, text = self.build(self.SAMPLES)
+        self.assertIn("peak 400 MB at 2026-11-25T18:00:02.500Z", text)
+        self.assertIn("2026-11-25T18:00:00.500Z     210 MB", text)
+        self.assertIn("2026-11-25T18:00:03.500Z     330 MB", text)
+        self.assertNotIn("garbage", text)
+
+    def test_says_when_memory_was_not_sampled(self):
+        self.assertNotIn("Memory of the app", self.build(None)[1])
+        self.assertIn("no sample", self.build("nothing here\n")[1])
+
+
 class CommandLineTest(unittest.TestCase):
     def test_prints_the_verdict_and_writes_the_report(self):
         with tempfile.TemporaryDirectory() as tmp:

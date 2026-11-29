@@ -2,7 +2,7 @@ Garden pictures (gardens to come): provenance and licences
 =========================================================
 
 Added on 28 November 2026 for "Mes jardins" (award review v3, approved by the owner), drawn again
-the same day with the gardens of garden v2 (D55). Each is the complete garden of a level (2 to 7)
+the same day with the gardens of garden v2 (D58). Each is the complete garden of a level (2 to 7)
 as the app's own 3D scene draws it (tools/garden-3d/render.py set, picture h60-f0 with its
 water), cut to what it draws, reduced to 520 pixels wide and washed out once so that the app
 needs no image filter (tools/garden-pictures/mist.py): saturation 12 % (20 % for the night

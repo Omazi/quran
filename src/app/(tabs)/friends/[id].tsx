@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
@@ -37,9 +37,12 @@ export default function FriendRoute() {
   const navigation = useNavigation();
   const resumePage = useResumePage();
   const onTitle = useCallback((title: string) => navigation.setOptions({ title }), [navigation]);
+  // The page stays mounted in the tab when another tab is chosen: its garden lets its GL go (D57).
+  const isFocused = useIsFocused();
   return (
     <FriendPage
       userId={id}
+      isFocused={isFocused}
       goBack={() => router.back()}
       onTitle={onTitle}
       openReader={() => router.push(`/reader/${resumePage}`)}

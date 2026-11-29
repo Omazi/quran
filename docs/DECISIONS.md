@@ -1483,7 +1483,145 @@ _Changerait si_ un « faux » ou une liste sans le bon passage apparaissait (cou
 `tiedMaxPlaces: 0`) ; si l'attention flash pose problème sur un iPhone (une ligne à retirer) ; si
 un Whisper Coran plus juste et assez petit devient téléchargeable (refaire le banc et la grille).
 
-## D55 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
+## D55 — « Continue à réciter… » : quand la reconnaissance hésite, l'écoute continue jusqu'à 15 s de récitation
+
+Décidé le 28 novembre 2026 par le propriétaire (branche `work/keep-reciting`) : quand la
+reconnaissance hésite, l'appli ne conclut pas tôt ; elle dit doucement « Continue à réciter… » et
+continue d'écouter. Raison : le banc de D54 (« écoute continuée ») passe de 88,9 % à **92,3 %**
+quand l'écoute va jusqu'à 15 s (les mêmes chiffres à 20 s), sans aucun faux.
+
+**Hésiter** (`hesitates`, `domain/listening/listening-machine.ts`) : des mots ont été entendus,
+assez pour juger, et aucun passage ne se détache : plusieurs endroits les expliquent autant
+(`ambiguous`, par les mots ou par le contrôle par le son de D54), ou aucun ne les explique encore
+assez bien (`no-match`). Trop peu de mots (`too-few-words`) n'est pas hésiter : c'est trop tôt.
+
+**Ce que fait l'écoute** (`use-listening.ts`) :
+
+1. Un passage sûr : conclu aussitôt, comme avant (la ligne n'apparaît pas).
+2. Elle hésite : la ligne s'affiche sous le titre et y reste jusqu'à la fin de l'écoute (pas de
+   clignement) ; VoiceOver l'entend une fois. L'écoute continue.
+3. **15 s de récitation** sans passage trouvé (`KEEP_RECITING.maxRecitationMs`) : la voix comptée
+   pendant que le moteur entend une voix, pas les pauses entre les versets. L'écoute se termine
+   alors comme à la limite du moteur : le moteur lit ce qu'il tient encore (`SpeechEngine.finish`,
+   nouveau, optionnel), puis le dernier contrôle par le son et les issues existantes (trouvé,
+   plusieurs passages, rien trouvé). Un moteur sans `finish` est arrêté et l'issue vient des mots
+   déjà entendus.
+4. **Un vrai silence** : celui du moteur, inchangé (4 s après une voix, `endAfterSilenceMs`), et la
+   limite de 30 s (`maxListenMs`) reste au-dessus de tout.
+5. La règle « jamais un autre passage annoncé » ne change pas : rien de nouveau n'est annoncé, on
+   écoute seulement plus longtemps.
+
+**La ligne** : style Body à l'encre secondaire, sous le titre, au-dessus des mots entendus ; elle
+apparaît en fondu comme eux (200 ms), sans fondu avec « réduire les animations ». Textes : « Continue
+à réciter… », “Keep reciting…”, « واصل التلاوة… » (au féminin « واصلي التلاوة… »). Écart 202 du
+registre (Body plutôt que Subhead).
+
+**Pas vérifié** : sur un iPhone (le décompte de la voix sur le vrai micro, `finish` avec Whisper,
+l'annonce de VoiceOver pendant que le micro est ouvert : elle pourrait entrer dans l'écoute) ;
+le gain de 92,3 % est celui du banc, pas mesuré dans l'appli.
+
+_Changerait si_ un iPhone montre que les gens s'arrêtent malgré la ligne (la montrer plus tôt), ou
+que 15 s de voix coupent des lecteurs lents (20 s donnent les mêmes chiffres au banc).
+
+## D56 — « Comprendre ce passage » : la fiche de la sourate et quatre choix après un passage reconnu, des résumés relus seulement
+
+Décision du propriétaire (28 novembre 2026) : la maquette « Comprendre ce passage »
+(`gen/comprendre-mockup`, planches FR et AR) est validée. Après un passage reconnu, sous le verset
+écrit et son nom, une feuille monte avec la fiche de la sourate et quatre choix : lire depuis le
+passage, lire toute la sourate, pourquoi elle est descendue (asbâb an-nuzûl), l'histoire liée au
+passage. Sources étudiées le même jour : `gen/sources-comprendre.md`.
+
+- **La fiche ne dit que ce que l'appli sait avec une source** : nom arabe (dans son cartouche),
+  translittération, numéro de la sourate, mecquoise ou médinoise (« selon le classement usuel »,
+  lien « Sources » vers les mentions), nombre de versets, pages du mushaf, tout depuis
+  `assets/data/structure.json` (`src/domain/understanding/surah-facts.ts`). **Laissés de côté** :
+  le sens du nom (la table de `quran-meta` n'a pas d'origine dite pour le français, 6 noms sans
+  traduction) et l'ordre de révélation (`quran-meta` n'est qu'une dépendance de développement, la
+  liste n'est pas nommée, la formulation est à faire choisir par la personne qualifiée). Écart 204.
+- **Lire** : « Lire depuis le verset N » ouvre le lecteur à la page du verset, le verset amené à la
+  ligne de lecture (`/reader/294?verse=18:10`, une seule fois, sans glisser ; un verset qui ouvre sa
+  page ouvre la page en haut). « Toute la sourate, depuis le début » fait de même pour le verset 1
+  (caché quand le passage commence au verset 1 : écart 206).
+- **Les résumés** : écrits par l'équipe à partir des sources arabes classiques (al-Wâhidî,
+  Ibn Kathîr), avec la référence exacte (ouvrage, auteur, édition nommée, tome, pages), relus par la
+  personne qualifiée (nom à venir). Module typé `src/data/understanding/entries.ts` (une entrée par
+  sourate ou plage de versets : résumé par langue, titre pour un récit, références, `reviewed`,
+  relecteur, date), règles dans `src/domain/understanding/entry-rules.ts`, note aux relecteurs
+  `src/data/understanding/CONTRIBUTING.md`. Une entrée n'est montrée que relue, sans problème, et
+  écrite dans la langue de l'interface ; la plus étroite qui contient le verset l'emporte.
+- **Livré vide.** Aucun texte religieux n'est dans le dépôt : seules des fixtures marquées
+  `[FIXTURE]` servent aux tests (`src/domain/understanding/__fixtures__`), et un test refuse toute
+  entrée livrée tant que ce test n'est pas changé avec le nom du relecteur. Les deux choix restent
+  visibles (« ne rien cacher ») et ouvrent un état calme : « Ce résumé est en cours de relecture. »,
+  avec la rosace immobile de l'écoute et deux chemins (lire la sourate, revenir au passage).
+- **Les pages** : `/understand/revelation?surah=18&verse=10` et `/understand/story?…`, sur le papier
+  de l'écoute, sous une barre de verre comme celle du lecteur.
+
+**Vérifié** : tests du domaine, des données, de la feuille, de la route et de l'arrivée au verset
+dans le lecteur ; captures web jour et nuit, FR et AR (`gen/comprendre-app/`, planches comparées à
+la maquette). **Pas vérifié** : sur un iPhone (symboles SF, verre, Dynamic Type réel, VoiceOver,
+l'arrivée au verset avec la vraie mise en page) ; l'arabe des nouveaux textes, à faire relire.
+
+_Changerait si_ la personne qualifiée valide une source pour le sens des noms ou l'ordre de
+révélation (ajouter la donnée, avec sa source, au générateur de données) ; si les récits doivent
+porter des étapes ou une mention « discuté » (ajouter les champs au type, pas de texte libre).
+
+## D57 — Trois fermetures sur l'iPhone 13 : le modèle vocal libéré, chaque GL rendu hors écran, pas de double décodage dans l'introduction
+
+Décidé le 29 novembre 2026 (développeur, branche `work/onboarding-crash`), après trois fermetures
+de la version TestFlight de `16b908f` en quelques minutes sur l'iPhone 13 du propriétaire (4 Go,
+iOS 26.7.1), toutes sans erreur JavaScript (journal D52) : (1) dans l'introduction, vers la page
+5 sur 10, entre 4 et 14 s après le 4e glissement (le battement du journal est de 10 s) ; (2) au
+retour sur le profil après Accueil → jardin d'un proche → Coran → profil → Mes jardins ; (3) à
+l'ouverture de l'écoute, juste après la feuille du micro. **Aucun rapport d'iOS (JetsamEvent ou
+plantage) n'a été lu : la cause n'est pas prouvée.** Révise le point 7 de D52 pour les jardins
+fixes.
+
+**Trouvé (code et journal)**
+
+1. **Le modèle vocal se chargeait derrière l'accueil.** La barre d'onglets du système
+   (expo-router 58, `NativeTabs` sur iOS) monte les quatre onglets ensemble ; le préchargement de
+   l'onglet Coran (1,5 s) partait donc à l'arrivée sur l'accueil (journal 2 : « nav / » puis
+   « voice model: loading » 2,2 s après, l'onglet Coran jamais ouvert). Whisper restait ensuite en
+   mémoire toute la session (~290 Mo avec Metal, D52), et un chargement s'est terminé l'appli en
+   arrière-plan (journal 3), où iOS refuse le GPU.
+2. **Le GL d'un jardin fixe n'était jamais rendu tant que son écran restait monté.** La page d'un
+   proche reste dans la pile de son onglet quand on change d'onglet : son contexte (tampons, carte
+   d'ombres 2048², programmes) restait (journal 2 : « GL context (still) », jamais « GL released »).
+3. **L'introduction décodait chaque image deux fois.** `Image.loadAsync` d'expo-image 58 décode sur
+   iOS pour la référence partagée seulement, par le cache disque (`ImageLoader.swift`), alors que
+   les vues lisent le fichier par `UIImage(named:)` : la copie décodée d'avance n'était jamais celle
+   montrée. Sur la 2e page, 17 images montées (1170 × 816, 3,8 Mo chacune, ~65 Mo) plus 21 copies
+   (~80 Mo) gardées jusqu'au ramasse-miettes de Hermes. Le passage à dix pages n'a pas grossi ces
+   nombres (même portée autour de la page de l'histoire).
+4. Une seule instance de Whisper existe déjà (`sharedTranscriber`) : pas de double chargement.
+   Le lecteur n'en tient pas (seul le mode « suivre » ouvre le micro). Aucun GL dans l'introduction.
+
+**Décisions**
+
+1. Le préchargement ne part que si l'écran est **réellement devant** (`useIsFocused`), jamais
+   d'un onglet monté derrière.
+2. **Le modèle vocal est libéré** 60 s après la dernière écoute (ou après un préchargement sans
+   écoute), tout de suite sur un avertissement mémoire d'iOS et au passage en arrière-plan — jamais
+   micro ouvert (`voice-model-lifetime.ts`). Il ne se charge plus en arrière-plan : il attend
+   l'appli au premier plan. Une écoute ouverte ensuite le recharge (« Préparation… », ~1 s estimée).
+   Le journal note « voice model: released (…) ».
+3. **Chaque jardin 3D rend son GL** quand son écran n'est plus devant, celui d'un proche et la
+   terre sèche de l'accueil comme l'accueil vivant.
+4. **Pas de décodage d'avance sur iOS** dans l'introduction ; les couches montées deux pages
+   autour restent ce qui est prêt avant un glissement. Ailleurs (web, Android), inchangé. Le
+   rendu est le même.
+5. La chasse aux plantages de la CI relève chaque seconde la mémoire du processus depuis le Mac
+   (`ps`, et `footprint` quand il existe) : l'appli n'a pas de module natif qui lise sa propre
+   empreinte. Dans le simulateur, la mémoire du GPU est celle du Mac : la courbe montre ce qui
+   grandit, pas le chiffre d'un téléphone.
+
+_Changerait si_ un JetsamEvent ou un rapport de plantage de l'iPhone montre une autre cause (en
+particulier un plantage natif dans Metal ou whisper.cpp, que ces mesures n'expliquent pas) ; si la
+recharge du modèle gêne à l'écoute (allonger le délai) ; si la mémoire relevée en CI montre une
+autre croissance.
+
+## D58 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
 
 Décidé le 28 novembre 2026 par le propriétaire, après les planches avant / après des sept jardins
 (`work/garden-beauty`) et la planche des objets Higgsfield (`work/hf-trial`) : **« jardins v2 »
@@ -1528,8 +1666,8 @@ D52 ; les règles du jardin (`src/domain/garden`) ne changent pas.
    (`-screenCheckSeed drought`, `ecran-jardin-sec-fr-clair`), seul endroit où le GL du téléphone
    montre les pins bruns et la fontaine vide.
 
-**Mémoire et poids (D52)** : rien ne change dans le renderer (une image en attente, carte d'ombres
-libérée, 2 px par point au plus, carte d'ombres 2048²).
+**Mémoire et poids (D52, D57)** : rien ne change dans le renderer (une image en attente, carte
+d'ombres libérée, 2 px par point au plus, carte d'ombres 2048², GL rendu hors écran).
 
 |                                                                              | Avant                                             | Après                                             |
 | ---------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------- |

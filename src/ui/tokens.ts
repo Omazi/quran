@@ -79,6 +79,19 @@ export const palette = {
   /** The cream card inside a card ("Al-Kahf · Reprendre page 293"; the verse card of nouveau.png). */
   surfaceInset: { light: '#FBF7EC', dark: '#272319' },
   surfaceInsetBorder: { light: '#EFE4C8', dark: '#3B3425' },
+  /**
+   * "Comprendre ce passage" (D56, maquette du 28 novembre 2026): the sheet that rises under the
+   * passage found, white over the listening paper by day (the app's raised card; SKILLS.md,
+   * deviation 203), the mockup's warm night sheet (`--sheet` #24201A) at night.
+   */
+  understandSheet: { light: '#FFFFFF', dark: '#24201A' },
+  /** A choice of that sheet ("Pourquoi elle est descendue"): the cream of a card in a card by
+   * day, the mockup's night card (`--card`, white at 4.5 % over the sheet) at night. */
+  understandChoice: { light: '#FBF7EC', dark: '#2B2721' },
+  /** The mockup's thin gold edge of those choices and cards (`--card-edge`). */
+  understandChoiceEdge: { light: 'rgba(143, 97, 26, 0.16)', dark: 'rgba(217, 164, 65, 0.16)' },
+  /** The mockup's hairlines (`--hair`): between the facts, around a choice still in review. */
+  understandHairline: { light: 'rgba(28, 28, 30, 0.1)', dark: 'rgba(239, 232, 216, 0.1)' },
   /** A text field inside a card (visite.png): the page's ground, set in the white. */
   field: { light: '#F3F1EC', dark: '#2C322F' },
   /** Track of a segmented choice and of the search field on the page (mushaf.png, "Uthmani | Simple"). */
@@ -559,6 +572,16 @@ export const elevation = {
     light: '0px 8px 24px rgba(40, 32, 16, 0.14)',
     dark: '0px 8px 24px rgba(0, 0, 0, 0.4)',
   },
+  /** The sheet of "Comprendre ce passage", cast upwards (the mockup's `.sheet` and `--shadow`). */
+  sheet: {
+    light: '0px -18px 50px rgba(60, 46, 24, 0.14)',
+    dark: '0px -18px 50px rgba(0, 0, 0, 0.45)',
+  },
+  /** A choice on that sheet (the mockup's `.tile`, `0 4px 14px var(--shadow)`). */
+  choice: {
+    light: '0px 4px 14px rgba(60, 46, 24, 0.14)',
+    dark: '0px 4px 14px rgba(0, 0, 0, 0.4)',
+  },
   /** The thumb of a track, a small white disc (maquette-wow, `.rd-size-track i`). */
   thumb: { light: '0px 2px 8px rgba(0, 0, 0, 0.25)', dark: '0px 2px 8px rgba(0, 0, 0, 0.25)' },
 } as const;
@@ -949,6 +972,12 @@ export const quranTextStyles = {
     lineHeight: 56,
     ramp: 'title1',
   },
+  /**
+   * The passage found, written word by word above the sheet of "Comprendre ce passage" (maquette du
+   * 28 novembre 2026, `.vq`: 25 / 48), so that a verse of three lines, its name and its page fit
+   * between the seal and the sheet (D56).
+   */
+  foundVerse: { fontFamily: fontFamily.quran, fontSize: 25, lineHeight: 48, ramp: 'title1' },
   /** The opening words of a verse, in a row that names its place (22 points of the old font). */
   openingWords: { fontFamily: fontFamily.quran, fontSize: 20, lineHeight: 44, ramp: 'title2' },
   /** A surah's Arabic name, as the reader's surah header writes it. */
@@ -1079,6 +1108,23 @@ export const pieceSizes = {
   neighbourCardWidth: 140,
   /** A sheet's corners (nouveau.png), and its margin from the screen's edges. */
   sheetRadius: 32,
+  /**
+   * "Comprendre ce passage" (D56, maquette du 28 novembre 2026): the surah's cartouche beside its
+   * name (`.cart`, 104 x 60, the name at 24) and the smaller one atop a page (`.minihead .cart`,
+   * 86 x 52, at 20), the inner rule 4 points inside; a choice (`.tile`, 102 high, corners of 22).
+   */
+  cartouche: {
+    medium: { minWidth: 104, height: 60, paddingHorizontal: 22, fontSize: 24 },
+    small: { minWidth: 86, height: 52, paddingHorizontal: 18, fontSize: 20 },
+    innerInset: 4,
+    innerRuleOpacity: 0.7,
+  },
+  choiceMinHeight: 102,
+  choiceRadius: 22,
+  /** The star's radius of that rosette (`.rz`, drawn with r = 34 in a 76 box). */
+  inReviewRosette: 34,
+  /** The measure of the sentence under it (`.empty p { max-width: 316px }`). */
+  inReviewTextWidth: 316,
   /** Distance a sheet must be dragged down to close. */
   sheetDismissDistance: 80,
   /** The grabber at the top of a sheet. */

@@ -11,6 +11,10 @@ export {
   type ConfirmActionOptions,
 } from './components/confirm-action';
 export { Placeholder, type PlaceholderProps } from './components/placeholder';
+export {
+  SurahNameCartouche,
+  type SurahNameCartoucheProps,
+} from './components/surah-name-cartouche';
 export { QrCode, qrCodeModules, type QrCodeProps } from './components/qr-code';
 export { ReaderSearchField, type ReaderSearchFieldProps } from './components/reader-search-field';
 export { QuranText, type QuranTextProps, type QuranTextRun } from './components/quran-text';
@@ -35,7 +39,14 @@ export {
   type TabBarColorScheme,
 } from './status-bar-style';
 export { listeningOpacity, listeningShape, useUpcomingInk } from './listening-tokens';
-export { getWritingDirection, type WritingDirection } from './direction';
+export {
+  fractionText,
+  getWritingDirection,
+  isolateLtr,
+  ltrFigure,
+  ltrFiguresRow,
+  type WritingDirection,
+} from './direction';
 export { appFonts, simpleScriptFont } from './fonts';
 export {
   bandCentredLine,

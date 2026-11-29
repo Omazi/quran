@@ -22,6 +22,8 @@ import {
   useColors,
   useElevation,
   type IconSymbol,
+  ltrFigure,
+  ltrFiguresRow,
 } from '@/ui';
 
 import type { ReaderScript } from '@/store';
@@ -390,16 +392,16 @@ export function ReaderBottomBar({
           <Icon symbol={WATER_SYMBOL} textStyle="subhead" tint={colors.waterFill} />
           {/* The two figures share a baseline; the drop, a picture without one, is centred on
               their line instead (on the iPhone it hung 14 points lower in a row of baselines). */}
-          <View style={styles.figures} testID="reader-today-figures">
+          <View style={[styles.figures, ltrFiguresRow]} testID="reader-today-figures">
             <Animated.View
               key={todayPages}
               entering={isMotionReduced ? undefined : FadeIn.duration(READER_CONFIG.counterMs)}
             >
-              <AppText variant="headline" color="ink" testID="reader-today-count">
+              <AppText variant="headline" color="ink" style={ltrFigure} testID="reader-today-count">
                 {todayPages}
               </AppText>
             </Animated.View>
-            <AppText variant="footnote" color="inkSecondary">
+            <AppText variant="footnote" color="inkSecondary" style={ltrFigure}>
               {t('today.goal', { goal: goalPages })}
             </AppText>
           </View>

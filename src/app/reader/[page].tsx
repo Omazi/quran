@@ -8,6 +8,7 @@ import { createFollowEngine, wasOpenedInApp } from '@/features/listening';
 import {
   ReaderNotFound,
   ReaderScreen,
+  parseLandingParam,
   parsePageParam,
   useReader,
   useReaderNavigation,
@@ -26,16 +27,18 @@ const READER_SCREEN_OPTIONS = { headerShown: false } as const;
  * The reader, `/reader/1` to `/reader/604`: the continuous scroll of the Quran, opened at that
  * page (D41). Any other address says the page was not found. `?follow=1&from=18:10` opens it
  * following a recitation from that verse (where `/voice-follow` leads); `&scenario=…` plays the
- * simulated recitation in development and test builds. It only composes: the hooks build the
+ * simulated recitation in development and test builds. `?verse=18:10` opens the page with that
+ * verse at the reading line ("Lire depuis le verset 10", D56). It only composes: the hooks build the
  * model, load the texts and follow the voice; the screen shows it.
  */
 export default function ReaderRoute() {
-  const { page, follow, from, scenario, via } = useLocalSearchParams<{
+  const { page, follow, from, scenario, via, verse } = useLocalSearchParams<{
     page: string;
     follow?: string;
     from?: string;
     scenario?: string;
     via?: string;
+    verse?: string;
   }>();
   const navigation = useReaderNavigation();
   const hasFinishedIntroduction = useAppStore((state) => state.settings.onboardingCompleted);
@@ -54,6 +57,7 @@ export default function ReaderRoute() {
       }
       scenario={scenario}
       isAfterPassage={via === PASSAGE_VIA}
+      landingVerse={parseLandingParam(verse, initialPage)}
     />
   );
 }
@@ -74,8 +78,11 @@ function OpenReader({
   followFrom,
   scenario,
   isAfterPassage,
+  landingVerse,
 }: {
   initialPage: number;
+  /** Opened by "Lire depuis le verset 10" (D56): the verse to bring to the reading line. */
+  landingVerse: VerseRef | null;
   /** Opened by "Lire et arroser": the page has risen from the button, the text rises now. */
   isAfterPassage: boolean;
   navigation: ReaderNavigation;
@@ -115,6 +122,7 @@ function OpenReader({
           openContents={navigation.openContents}
           close={navigation.close}
           follow={follow}
+          landingVerse={landingVerse}
         />
       </PassageEntrance>
     </>
