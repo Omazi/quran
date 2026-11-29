@@ -29,6 +29,30 @@ export function swipePlan(pageCount: number): PlannedSwipe[] {
   }));
 }
 
+/** A quick flick of the fast phase: a page forwards (`1`) or back (`-1`). */
+export interface PlannedFlick extends PlannedSwipe {
+  direction: 1 | -1;
+}
+
+/**
+ * The owner's second closure on the introduction (D66): 25 swipes in 19 s, often 0.4 to 0.6 s
+ * apart, back and forth. After the calm walk to the last page, 30 quick flicks: two pages back,
+ * one forwards, again and again, 0.45 s apart (faster than the release spring settles), so that
+ * the whole flow is walked back to its first page with the pages always caught while they slide.
+ */
+export const FLICK_COUNT = 30;
+const FLICK_PAUSE_MS = 450;
+const FLICK_DRAG_MS = 150;
+
+export function flickPlan(count: number = FLICK_COUNT): PlannedFlick[] {
+  const pattern = [-1, -1, 1] as const;
+  return Array.from({ length: Math.max(0, count) }, (_, index) => ({
+    pauseMs: FLICK_PAUSE_MS,
+    dragMs: FLICK_DRAG_MS,
+    direction: pattern[index % pattern.length] ?? -1,
+  }));
+}
+
 /** The calls of the 3D garden's controller the script makes (the gestures' own). */
 export interface GardenControllerHandle {
   dragStart: () => void;

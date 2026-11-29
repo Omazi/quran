@@ -11,7 +11,8 @@ import {
   type ReadingMoment,
 } from '@/domain/goal-plan';
 import type { LocalDate } from '@/domain/shared/local-date';
-import { playFeedback, playHaptic } from '@/features/feedback';
+import { noteNative } from '@/features/diagnostics';
+import { playFeedback, playHaptic, soundPlayersAlive } from '@/features/feedback';
 import { useToday } from '@/features/home/use-today';
 // Deep import: the pure part of the reader's phonetics, without the reader's screens.
 import {
@@ -22,6 +23,8 @@ import {
 import { useAppStore } from '@/store';
 
 import { STORY_MOTION } from './config';
+import { settleNote } from './intro-journal';
+import { picturesMounted } from './intro-pictures';
 import { ONBOARDING_PAGES, type OnboardingPage } from './pages';
 
 /** The prototype's choices before the person touches anything: three months, the evening. */
@@ -161,17 +164,25 @@ export function useOnboarding({
   // the way to another, a page is silent, and only the page the person stops on is heard (owner,
   // 28 November 2026; apple-design skill › Multimodal feedback: utility).
   const pageSound = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The pages rested on, for the session journal (intro-journal.ts, D66).
+  const settles = useRef(0);
   useEffect(
     () => () => {
       if (pageSound.current !== null) clearTimeout(pageSound.current);
     },
     [],
   );
-  const playWhenSettled = (sound: 'page' | 'splash') => {
+  const playWhenSettled = (sound: 'page' | 'splash', settledPage: number) => {
     if (pageSound.current !== null) clearTimeout(pageSound.current);
     pageSound.current = setTimeout(() => {
       pageSound.current = null;
       playFeedback(sound);
+      settles.current += 1;
+      const line = settleNote(settles.current, settledPage, {
+        pictures: picturesMounted(),
+        soundPlayers: soundPlayersAlive(),
+      });
+      if (line !== null) noteNative(line);
     }, STORY_MOTION.settledFeedbackMs);
   };
 
@@ -197,7 +208,7 @@ export function useOnboarding({
         // revient »). Any other page: the lightest sound of the palette and a light tick as it
         // settles (playing-haptics.md › Selection). Audit of 27 November 2026, M2.
         const isRevival = pages[pageIndex]?.id === 'dead' && pages[next]?.id === 'revival';
-        playWhenSettled(isRevival ? 'splash' : 'page');
+        playWhenSettled(isRevival ? 'splash' : 'page', next);
       },
       chooseGoal: (next) => {
         if (next === goal) return;

@@ -22,3 +22,15 @@ Licences
 - The dead garden's decor is plain geometry written for the project (dead-three.ts, a port of the
   validated mockup's code); its bark is the Quaternius pack's bark texture already in garden.glb.
 - three.js (MIT) draws them, as in the app (NOTICE.txt at the root).
+
+The introduction's own garden pictures (garden/, D66)
+------------------------------------------------------
+garden/*.webp are smaller copies (828 x 577 instead of 1170 x 816) of pictures already in the
+project: the level-1 garden pictures of assets/images/garden/level-1 (base, water and rise; see
+assets/images/garden/NOTICE.txt) and the four drought pictures above. They are only resampled
+(Lanczos, alpha premultiplied) with:
+
+    python3 -I tools/garden-pictures/intro-pictures.py
+
+and carry the same provenance and licences as the pictures they are made from. The full-size
+drought pictures above stay as the sources: the app ships the copies.

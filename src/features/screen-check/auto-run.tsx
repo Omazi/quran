@@ -19,9 +19,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAnimatedReaction, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
+import { picturesMounted } from '@/features/onboarding';
 import type { PagerDrive } from '@/ui';
 
-import { runFriendScript, swipePlan, type PlannedSwipe } from './auto-run-script';
+import { flickPlan, runFriendScript, swipePlan, type PlannedSwipe } from './auto-run-script';
 import { getHandle, openHandles, publishHandle, waitForHandle } from './handles';
 import { ScreenCheckLauncher } from './launcher';
 import type { CheckLaunch } from './parse';
@@ -44,6 +45,12 @@ export const progress = createProgressLog({
 });
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The introduction's pictures mounted now (D66), for the progress lines. */
+function census(): string {
+  const { count, megabytes } = picturesMounted();
+  return `${count} pictures mounted (~${megabytes} MB)`;
+}
 
 /** The first thing the app shows after the swipes: the demonstration friend, as the check opens it. */
 const FRIEND_LAUNCH: CheckLaunch = {
@@ -84,65 +91,87 @@ function AutoSwipe({ drive }: { drive: PagerDrive }) {
     if (hasStarted.current || drive.length <= 0) return;
     hasStarted.current = true;
     let isCancelled = false;
+    /** One swipe through the pager's own handlers, as a finger: `direction` 1 forwards, -1 back. */
+    const swipe = async (direction: 1 | -1, dragMs: number) => {
+      const { length, isRightToLeft } = latest.current;
+      // Forwards: to the left in a left-to-right interface, or upwards on a vertical pager, as
+      // a finger turns the page. Past half a page, so that the page turns even if a slow frame
+      // of the simulator counts as a rest before the lift (the first launch's pager then drops
+      // the release speed, as for a finger that stopped).
+      const reach = direction * (isRightToLeft ? 1 : -1) * 0.55 * length;
+      const velocity = reach / (dragMs / 1000);
+      // The pager's handlers as it is now (they hold its owner's latest answer), not as it was
+      // when the run started.
+      const { begin, move: moveTo, end } = latest.current;
+      // One finger: the next swipe waits for this one to lift (the plan's pause counts from the
+      // end of the last swipe). A slow simulator otherwise overlapped two drags, the end of the
+      // first one ending the second.
+      let lifted = () => {};
+      const hasLifted = new Promise<void>((resolve) => {
+        lifted = resolve;
+      });
+      scheduleOnUI(
+        (
+          beginDrag: () => void,
+          moveDrag: (translation: number) => void,
+          endDrag: (v: number, c: boolean) => void,
+        ) => {
+          'worklet';
+          beginDrag();
+          fake.set(0);
+          isDragging.set(true);
+          fake.set(
+            withTiming(reach, { duration: dragMs, easing: Easing.linear }, (): void => {
+              'worklet';
+              isDragging.set(false);
+              // On the device, the reaction above runs after this callback and never sees the
+              // last value: a finger's last move always reaches the pages before it lifts, so
+              // this one does too. Without it, a simulator drawing slow frames (the friends and
+              // recognition pages) delivered little or no travel and a "rest", and no page turned.
+              moveDrag(reach);
+              endDrag(velocity, false);
+              scheduleOnRN(lifted);
+            }),
+          );
+        },
+        begin,
+        moveTo,
+        end,
+      );
+      await hasLifted;
+    };
     const run = async () => {
       const plan: PlannedSwipe[] = swipePlan(drive.pageCount);
       progress.line(`pager: ${plan.length} swipes planned over ${drive.pageCount} pages`);
       await sleep(4000); // the first page is drawn and its scene loaded
-      for (const [index, swipe] of plan.entries()) {
+      for (const [index, planned] of plan.entries()) {
         if (isCancelled) return;
-        await sleep(swipe.pauseMs);
-        const { length, isRightToLeft } = latest.current;
-        // Forwards: to the left in a left-to-right interface, or upwards on a vertical pager, as
-        // a finger turns the page. Past half a page, so that the page turns even if a slow frame
-        // of the simulator counts as a rest before the lift (the first launch's pager then drops
-        // the release speed, as for a finger that stopped).
-        const reach = (isRightToLeft ? 1 : -1) * 0.55 * length;
-        const velocity = reach / (swipe.dragMs / 1000);
+        await sleep(planned.pauseMs);
         progress.line(
           `pager: swipe ${index + 1}/${plan.length} from page ${latest.current.page + 1}`,
         );
-        // The pager's handlers as it is now (they hold its owner's latest answer), not as it was
-        // when the run started.
-        const { begin, move: moveTo, end } = latest.current;
-        // One finger: the next swipe waits for this one to lift (the plan's pause counts from the
-        // end of the last swipe). A slow simulator otherwise overlapped two drags, the end of the
-        // first one ending the second.
-        let lifted = () => {};
-        const hasLifted = new Promise<void>((resolve) => {
-          lifted = resolve;
-        });
-        scheduleOnUI(
-          (
-            beginDrag: () => void,
-            moveDrag: (translation: number) => void,
-            endDrag: (v: number, c: boolean) => void,
-          ) => {
-            'worklet';
-            beginDrag();
-            fake.set(0);
-            isDragging.set(true);
-            fake.set(
-              withTiming(reach, { duration: swipe.dragMs, easing: Easing.linear }, (): void => {
-                'worklet';
-                isDragging.set(false);
-                // On the device, the reaction above runs after this callback and never sees the
-                // last value: a finger's last move always reaches the pages before it lifts, so
-                // this one does too. Without it, a simulator drawing slow frames (the friends and
-                // recognition pages) delivered little or no travel and a "rest", and no page turned.
-                moveDrag(reach);
-                endDrag(velocity, false);
-                scheduleOnRN(lifted);
-              }),
-            );
-          },
-          begin,
-          moveTo,
-          end,
-        );
-        await hasLifted;
+        await swipe(1, planned.dragMs);
       }
       await sleep(2500); // the last spring settles
       progress.line(`pager: done, page ${latest.current.page + 1} of ${drive.pageCount} shown`);
+      // The owner flicking back and forth (D66): the memory sampled from the Mac during these
+      // lines is the report's "fast flicks" peak (tools/ci/crash-report.py).
+      const flicks = flickPlan();
+      progress.line(
+        `pager: flicks start (${flicks.length} back and forth, ${flicks[0]?.pauseMs ?? 0} ms apart), ${census()}`,
+      );
+      for (const [index, flick] of flicks.entries()) {
+        if (isCancelled) return;
+        await sleep(flick.pauseMs);
+        await swipe(flick.direction, flick.dragMs);
+        if ((index + 1) % 5 === 0) {
+          progress.line(
+            `pager: flick ${index + 1}/${flicks.length}, page ${latest.current.page + 1}, ${census()}`,
+          );
+        }
+      }
+      await sleep(2500);
+      progress.line(`pager: flicks done, page ${latest.current.page + 1}, ${census()}`);
       publishHandle('pager-done', true);
     };
     void run();
