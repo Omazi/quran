@@ -11,7 +11,7 @@ import { useSocialStore } from '@/features/friends';
 import { deviceLocalDate } from '@/features/home';
 import { useAppStore, useAppStoreApi } from '@/store';
 
-import { seedDemo, seedGardens } from './demo-seed';
+import { seedDemo, seedDrought, seedGardens } from './demo-seed';
 import { checkAddress, isPushedOverTabs, type CheckLaunch } from './parse';
 
 export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
@@ -30,7 +30,11 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
         if (launch.script !== null) setReaderScript(launch.script);
         if (launch.seedsDemo) {
           // One change, on the device before the picture: every launch starts from the same state.
-          const seed = launch.seedsGardens ? seedGardens : seedDemo;
+          const seed = launch.seedsGardens
+            ? seedGardens
+            : launch.seedsDrought
+              ? seedDrought
+              : seedDemo;
           await seed(store, deviceLocalDate(new Date()), quranStructure.hizbPageRanges());
           // The friends of the demonstration, with its calm line, whatever client the build has:
           // with the keychain (work/account) it is the real one, and the simulator's sync makes

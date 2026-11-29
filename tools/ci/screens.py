@@ -50,6 +50,13 @@ GARDEN_SCREENS = [
     ("khatma-terminee", "Khatma terminée (célébration)", "khatma", None, None, 3),
 ]
 
+# The dry garden (garden v2, D55): the home after ten days without reading (-screenCheckSeed
+# drought), where the phone's own GL must show the water gone, the bare broadleaves and the brown
+# pines. Same fields.
+DROUGHT_SCREENS = [
+    ("jardin-sec", "Jardin (accueil) en sécheresse, dix jours sans lecture", "garden", None, None, 5),
+]
+
 # The hour the sky of the home and the paper of the reader are pinned to (-screenCheckHour). Without
 # it the photographs follow the clock of the CI machine, which runs at night. The dark appearance
 # always gives the night sky and the night page, whatever the hour: the "nuit" shots below are the
@@ -67,7 +74,7 @@ DEFAULT_WAIT = 9  # seconds between the launch and the picture; "wait" adds to i
 
 
 class Shot:
-    # seed: the made-up history to fill the app with ("demo", "gardens"), or None for a first launch.
+    # seed: the made-up history to fill the app with ("demo", "gardens", "drought"), or None for a first launch.
     # hour: the hour to pin the sky and the paper to ("10", "22:30"), or None for the real clock.
     def __init__(
         self, name, label, group, look, language, screen, page=None, script=None, seed=None, wait=0, hour=None
@@ -128,6 +135,25 @@ def build() -> list[Shot]:
                 )
             )
 
+    def in_a_drought(language, look):
+        group = f"Écrans de l'appli en sécheresse ({_how(language, look)})"
+        for slug, label, screen, page, script, wait in DROUGHT_SCREENS:
+            shots.append(
+                Shot(
+                    f"ecran-{slug}-{_suffix(language, look)}.png",
+                    label,
+                    group,
+                    look,
+                    language,
+                    screen,
+                    page=page,
+                    script=script,
+                    seed="drought",
+                    wait=wait,
+                    hour=DAY_HOUR,
+                )
+            )
+
     def at_night(language, look):
         group = f"Écrans de l'appli de nuit ({_how(language, look)})"
         for slug, label, screen, page, script, wait in NIGHT_SCREENS:
@@ -159,6 +185,8 @@ def build() -> list[Shot]:
     filled("en", "light", only={"jardin"})
     filled("ar", "light", only={"jardin", "profil-badges"})
     at_night("fr", "light")
+    # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
+    in_a_drought("fr", "light")
     return shots
 
 

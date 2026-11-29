@@ -47,6 +47,12 @@ export interface CheckLaunch {
    */
   readonly seedsGardens: boolean;
   /**
+   * True (`-screenCheckSeed drought`): the made-up history is the demonstration's garden left
+   * without reading until it is dying, for the picture of the dry garden (the water gone, the
+   * broadleaves bare, the pines brown: garden v2, D55). Implies `seedsDemo`.
+   */
+  readonly seedsDrought: boolean;
+  /**
    * True: the app swipes through the introduction by itself, then opens the demonstration friend's
    * page and works its garden (auto-run.tsx). Off unless the argument says 1.
    */
@@ -107,8 +113,9 @@ export function parseCheckLaunch(
     script: (CHECK_SCRIPTS as readonly (string | null)[]).includes(script)
       ? (script as CheckScript)
       : null,
-    seedsDemo: seed === 'demo' || seed === 'gardens',
+    seedsDemo: seed === 'demo' || seed === 'gardens' || seed === 'drought',
     seedsGardens: seed === 'gardens',
+    seedsDrought: seed === 'drought',
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
   };

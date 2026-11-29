@@ -66,6 +66,14 @@ class ListTest(unittest.TestCase):
         self.assertIn("gardens", {fields[7] for fields in lines})
         self.assertIn("demo", {fields[7] for fields in lines})
 
+    def test_the_dry_garden_is_photographed_last_with_the_drought_history(self):
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        dry = by_name["ecran-jardin-sec-fr-clair.png"]
+        self.assertEqual((dry.screen, dry.seed, dry.hour), ("garden", "drought", "10"))
+        # The histories are set, not added: nothing after the drought counts on the demonstration's.
+        self.assertIs(screens.SHOTS[-1], dry)
+        self.assertEqual([shot.name for shot in screens.SHOTS if shot.seed == "drought"], [dry.name])
+
     def test_the_home_and_the_reader_are_photographed_by_day_and_by_night(self):
         by_name = {shot.name: shot for shot in screens.SHOTS}
         for name in ("ecran-jardin-fr-clair.png", "ecran-lecteur-uthmani-fr-clair.png", "ecran-lecteur-simple-fr-clair.png"):

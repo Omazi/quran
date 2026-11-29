@@ -14,7 +14,10 @@ import type { HizbPageRange, ReadingEntry } from '@/domain/khatm';
 import { PAGE_COUNT } from '@/domain/quran';
 import { addDays, type LocalDate } from '@/domain/shared/local-date';
 import type { SecondsByDay } from '@/domain/stats';
-import { buildReadingHistory } from '@/features/home/dev-preview/reading-histories';
+import {
+  buildReadingHistory,
+  type ReadingHistoryName,
+} from '@/features/home/dev-preview/reading-histories';
 import type { AppStore } from '@/store';
 
 /** Days of reading time written for the statistics, today included. */
@@ -52,7 +55,29 @@ export async function seedDemo(
   today: LocalDate,
   hizbPageRanges: readonly HizbPageRange[],
 ): Promise<void> {
-  const history = buildReadingHistory('thriving', today, hizbPageRanges);
+  await seedHistory(store, today, hizbPageRanges, 'thriving');
+}
+
+/**
+ * The same garden left without reading until it is dying (`-screenCheckSeed drought`): the water
+ * gone, the broadleaves bare, the pines brown on their branches. For the picture of the dry
+ * garden as the phone's own GL draws it (garden v2, D55). Written as `seedDemo` is.
+ */
+export async function seedDrought(
+  store: AppStore,
+  today: LocalDate,
+  hizbPageRanges: readonly HizbPageRange[],
+): Promise<void> {
+  await seedHistory(store, today, hizbPageRanges, 'dying');
+}
+
+async function seedHistory(
+  store: AppStore,
+  today: LocalDate,
+  hizbPageRanges: readonly HizbPageRange[],
+  name: ReadingHistoryName,
+): Promise<void> {
+  const history = buildReadingHistory(name, today, hizbPageRanges);
   store.setState((state) => ({
     journal: history.journal,
     timeSpent: demoTimeSpent(today),
