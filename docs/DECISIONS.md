@@ -2410,6 +2410,20 @@ hésitation de 3 s) et 24 fautes simulées dans les transcriptions.
 Cas de régression tirés du banc (texte seulement) : `src/data/speech/__fixtures__/follow-recordings.ts`
 et `src/data/speech/__tests__/follow-recordings.test.ts`.
 
+**Contrôle de la reconnaissance** (le même `transcript.ts` donne les mots à l'écran d'écoute) :
+
+- sur les 208 extraits lus en entier (méthode de D63), rien ne change : 89,4 % juste ou listé,
+  0 faux. Ces lectures entières ne passent pas par l'accord des lectures ;
+- en écoute continue, comme sur le téléphone (60 extraits répartis entre les quatre conditions,
+  pros, lecteurs ordinaires, début et milieu de verset, sans attention flash ; mêmes lectures
+  rejouées avec l'ancien et le nouveau `transcript.ts`) : top-1 85,0 % avant et après, 0 faux.
+  Mais un extrait passait de trouvé à non trouvé (114:1, bruit à 10 dB) : « مِنَّاسٍ », déjà donné,
+  était relu « مِنْ نَاسٍ » et pris pour deux mots nouveaux ;
+- correction (`work/transcript-listen-fix`) : un mot coupé en deux par une lecture et pas par
+  l'autre (« من ناس » / « مناس », « يا أيها » / « ياأيها ») compte comme le même mot. Résultat :
+  **top-1 86,7 % (au lieu de 85,0 %), 0 faux**, aucun extrait perdu. Le suivi des mots ne change
+  pas (90,4 % de mots suivis, 4 faux rouges).
+
 **Pas vérifié** :
 
 - rien n'a tourné sur un iPhone (D24). Le temps réel d'une lecture sur l'iPhone 13 sans attention

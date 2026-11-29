@@ -104,4 +104,19 @@ describe('createTranscriptStabilizer', () => {
     stabilizer.close(words('قل هو الله أحد'));
     expect(stabilizer.unconfirmed()).toEqual([]);
   });
+  it('finds a word given when a later reading cuts it in two, or joins two of them (D68)', () => {
+    // 114:1, noise at 10 dB (voice bench, listening): « مِنَّاسٍ » given, then read « مِنْ نَاسٍ ».
+    // Taken for two new words, « من » was given again and the passage was no longer found.
+    const stabilizer = createTranscriptStabilizer();
+    stabilizer.update(words('مناس'));
+    stabilizer.update(words('مناس ملكين'));
+    stabilizer.update(words('مناس ملكنة'));
+    expect(stabilizer.update(words('من ناس ملك الناس'))).toEqual([]);
+    expect(stabilizer.update(words('من ناس ملك الناس إله'))).toEqual(['ملك', 'الناس']);
+    const joined = createTranscriptStabilizer();
+    joined.update(words('يا أيها'));
+    joined.update(words('يا أيها'));
+    joined.update(words('ياأيها الناس'));
+    expect(joined.update(words('ياأيها الناس اتقوا'))).toEqual(['الناس']);
+  });
 });

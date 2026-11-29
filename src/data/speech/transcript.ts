@@ -54,18 +54,41 @@ export interface TranscriptStabilizer {
  * phrase, or spells a word differently (D68, measured: as-Sudais's basmala dropped after three
  * passes). Counted by position, the words given then pointed at the wrong words of the new pass.
  */
+/**
+ * True when `whole` is `first` and `second` written as one word, the letter where they meet
+ * written once if the speaker merged it (« من ناس » / « مناس », for مِنَ النَّاسِ said quickly).
+ */
+function isJoined(first: string, second: string, whole: string): boolean {
+  // Inside a word, the normalised spelling drops the alif (« يا أيها » / « يءيها »): compared
+  // without it.
+  const [a, b, w] = [first, second, whole].map((key) => key.replace(/ا/g, ''));
+  if (!a || !b) return false;
+  if (w === `${a}${b}`) return true;
+  return a.at(-1) === b[0] && w === `${a}${b.slice(1)}`;
+}
+
 function endOfGiven(keys: readonly string[], given: readonly string[]): number | null {
   if (given.length === 0) return 0;
-  // One row of the classic table per word given, keeping only the last: lengths of the longest
-  // common subsequence of all the given words and the first j words of the pass.
-  let row = new Array<number>(keys.length + 1).fill(0);
-  for (const word of given) {
-    const nextRow = new Array<number>(keys.length + 1).fill(0);
+  // Rows of the classic table, one per word given: row[j] is the longest common subsequence of
+  // the given words so far and the first j words of the pass. A word cut in two by one reading
+  // and not the other (« مناس » / « من ناس », « ياأيها » / « يا أيها ») counts as one match.
+  const width = keys.length + 1;
+  let older = new Array<number>(width).fill(0);
+  let row = new Array<number>(width).fill(0);
+  given.forEach((word, i) => {
+    const nextRow = new Array<number>(width).fill(0);
     for (let j = 1; j <= keys.length; j += 1) {
-      nextRow[j] = keys[j - 1] === word ? row[j - 1]! + 1 : Math.max(row[j]!, nextRow[j - 1]!);
+      let best = Math.max(row[j]!, nextRow[j - 1]!);
+      if (keys[j - 1] === word) best = Math.max(best, row[j - 1]! + 1);
+      if (j >= 2 && isJoined(keys[j - 2]!, keys[j - 1]!, word))
+        best = Math.max(best, row[j - 2]! + 1);
+      if (i >= 1 && isJoined(given[i - 1]!, word, keys[j - 1]!))
+        best = Math.max(best, older[j - 1]! + 1);
+      nextRow[j] = best;
     }
+    older = row;
     row = nextRow;
-  }
+  });
   const best = row[keys.length]!;
   if (best === 0) return null;
   return row.indexOf(best);
