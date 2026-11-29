@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { isQuranWord } from '@/data/quran';
 import {
   failureOf,
   followRecitation,
@@ -63,6 +64,8 @@ const NOTHING_YET: FollowState = startFollowing(0);
 /** How many of the latest words heard the bar keeps. */
 const HEARD_WORDS_KEPT = 6;
 const NO_WORDS: readonly string[] = [];
+/** A word said in place of the right one is a word of the Quran; a made-up word is no evidence (D70). */
+const FOLLOW_OPTIONS = { isQuranWord };
 
 /**
  * Follows a recitation in the vertical reader (spec 3b): opens the microphone when the person
@@ -139,6 +142,7 @@ export function useRecitationFollow({
           state,
           longer.map((word) => word.text),
           words,
+          FOLLOW_OPTIONS,
         );
         const pages = pagesFollowedByVoice(longer, next).filter(
           (page) => !counted.current.has(page),
@@ -236,6 +240,7 @@ export function useRecitationFollow({
             confirmed,
             track.map((word) => word.text),
             partialWords,
+            FOLLOW_OPTIONS,
           )
         : confirmed,
     [confirmed, isActive, partialWords, track],

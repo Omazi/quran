@@ -26,10 +26,20 @@ export {
   firstLetterShare,
   hearRecital,
   noteSilence,
+  previewRecital,
+  recitalSilence,
   startRecital,
   summarizeRecital,
 } from './recital';
-export type { RecitalCue, RecitalHint, RecitalMark, RecitalState, RecitalSummary } from './recital';
+export type {
+  RecitalCue,
+  RecitalHint,
+  RecitalMark,
+  RecitalOptions,
+  RecitalSilence,
+  RecitalState,
+  RecitalSummary,
+} from './recital';
 export type { RandomSource, SurahText } from './types';
 export {
   EMPTY_PROGRESS,

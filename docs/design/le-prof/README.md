@@ -55,21 +55,35 @@ Le principe de toute l'appli : **un mot rouge à tort est pire qu'une erreur rat
 changement en mieux se fait au premier signe, un changement en pire seulement sur preuve.
 
 1. **Un mot reconnu apparaît** à sa place, à l'encre (`isSameWordHeard`, la tolérance du suivi).
+   Un mot **proche** (l'orthographe du moteur, ou un bout du mot : `isCloseToWord`), deux mots dits
+   comme un seul (idgham : « مِنَّاسِ » pour « مِنَ ٱلنَّاسِ »), une voyelle longue tenue (madd :
+   « نَسْتَعِيييينُ ») apparaissent aussi (D70). Les mots de la lecture pas encore confirmée
+   apparaissent aussitôt (`previewRecital`), sans rouge ni vibration.
 2. **Le mot rouge** (décision du propriétaire : le bon mot apparaît en rouge pour qu'on le reprenne,
-   avec une vibration « impact léger ») ne vient que sur preuve :
-   - deux mots **nettement autres** d'affilée à la même place (`isClearlyOtherWord` : moins de la
-     moitié des lettres en commun, et pas un bout du mot), sans rien qui corresponde ;
-   - ou un mot nettement autre **puis un silence de 1,5 s** (on l'a dit et on attend) ;
-   - ou un mot nettement autre dit à la place du mot, **puis les deux mots suivants** : le mot reste
-     rouge derrière, et s'efface dès qu'on le redit.
+   avec une vibration « impact léger ») ne vient que sur preuve. Est une preuve un mot **nettement
+   autre** (`isClearlyOtherWord`), **qui est un mot du Coran** (le moteur invente des mots à partir
+   de ce qu'il entend mal : un mot inventé ne prouve rien), d'au moins trois lettres, qui n'est pas
+   un morceau des mots voisins coupés autrement par la lecture (« إِيَّا كَنَا عَضُدُ » pour
+   « إِيَّاكَ نَعۡبُدُ »), et seulement quand la lecture est comprise (le mot d'avant correspondait
+   au texte ; des mots inventés juste avant ou après retirent le soupçon), D70. Alors :
+   - deux preuves d'affilée à la même place ;
+   - ou une preuve **puis un silence de 1,5 s** (on l'a dit et on attend), le silence ne comptant
+     pas tant qu'une voix est entendue ;
+   - ou une preuve dite à la place du mot, **puis les mots suivants** : le mot reste rouge
+     derrière, et s'efface dès qu'on le redit.
      La barre dit « Redis ce mot : … ». La place n'avance pas tant que le mot rouge n'est pas redit.
 3. **Jamais rouge** : un mot proche (bruit de transcription), un bout de mot, la ta'awwudh ou la
-   basmala dites avant le premier mot, un passage repris depuis le début du verset (élan), un mot
-   faux aussitôt corrigé par le bon (lapsus réparé : rien n'est compté).
+   basmala dites avant le premier mot, un passage repris depuis le début du verset (élan) ou le
+   verset d'avant redit, même long (D70), un mot faux aussitôt corrigé par le bon (lapsus réparé :
+   rien n'est compté), un mot d'un peu plus loin (le lecteur y est, le moteur a sauté les mots
+   entre).
 4. **Mot passé sans être entendu** : si les deux mots d'après sont reconnus sans rien de faux à sa
-   place, il apparaît en encre pâle, ni rouge ni compté faux (le moteur saute des mots). Il ne
-   compte pas dans le score « sans aide ».
-5. **Hésitation** : après 3 s de silence, la première lettre du mot apparaît en or (le mot est
+   place, ou si un mot d'un peu plus loin suit des mots inventés, ou si une phrase que le texte
+   dit deux fois n'est écrite qu'une fois par le moteur (« لَيۡلَةُ ٱلۡقَدۡرِ », 97:2-3), il apparaît en
+   encre pâle, ni rouge ni compté faux (le moteur saute des mots). Il ne compte pas dans le score
+   « sans aide ».
+5. **Hésitation** : après 3 s de silence (comptées depuis que la voix s'est tue, jamais pendant
+   une voyelle tenue : `recitalSilence`, D70), la première lettre du mot apparaît en or (le mot est
    entier, seul son début est montré : `firstLetterShare`, entre 20 et 50 % du mot) ; la barre dit
    « Prends ton temps. ». Après 7 s, le mot entier apparaît très pâle : il comptera « soufflé ».
    La première lettre seule ne compte pas comme une aide.

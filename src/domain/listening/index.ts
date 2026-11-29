@@ -26,7 +26,7 @@ export {
   previewRecitation,
   startFollowing,
 } from './recitation-follow';
-export type { FollowState } from './recitation-follow';
+export type { FollowOptions, FollowState } from './recitation-follow';
 export type { PassageLocation } from './passage-location';
 export { SpeechEngineError, failureOf } from './types';
 export {

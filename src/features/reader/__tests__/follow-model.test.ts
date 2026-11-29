@@ -60,8 +60,8 @@ describe('how a verse looks while the voice follows', () => {
   it('lights the word just recited, marks the one to read again, the others stay as they are', () => {
     const track = buildFollowTrack(start, uthmani, 1);
     const words = track.map((word) => word.text);
-    // « إذ », « قال » said in the place of « أوى », then « الفتية »: « أوى » was misread.
-    const state = followRecitation(startFollowing(0), words, ['إذ', 'قال', 'الفتية']);
+    // « إذ », « يعلمون » said in the place of « أوى », then « الفتية »: « أوى » was misread.
+    const state = followRecitation(startFollowing(0), words, ['إذ', 'يعلمون', 'الفتية']);
     const look = verseLook(track, state, { surah: 18, verse: 10 }, 'uthmani', 0);
     expect(look?.kind === 'words' && look.looks.slice(0, 4)).toEqual([
       'read',
@@ -110,6 +110,7 @@ describe('pages a voice has fully followed', () => {
       reread: null,
       misheard: false,
       recent: [],
+      sinceMatch: 0,
     };
     expect(pagesFollowedByVoice(fromMiddle, allRead)).toEqual([295]);
 
@@ -123,6 +124,7 @@ describe('pages a voice has fully followed', () => {
         reread: null,
         misheard: false,
         recent: [],
+        sinceMatch: 0,
       }),
     ).toEqual([]);
     expect(
@@ -132,6 +134,7 @@ describe('pages a voice has fully followed', () => {
         reread: null,
         misheard: false,
         recent: [],
+        sinceMatch: 0,
       }),
     ).toEqual([294]);
   });

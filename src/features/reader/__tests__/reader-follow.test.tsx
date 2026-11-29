@@ -143,7 +143,8 @@ describe('the microphone follows the recitation (voix.png)', () => {
       permission: 'granted',
       steps: [
         { at: 100, words: ['إذ'] },
-        { at: 200, words: ['قال'] },
+        // Two other words of the Quran in place of « أوى » (D70: one alone is a suspicion).
+        { at: 200, words: ['يعلمون', 'يسمعون'] },
       ],
     };
     await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
@@ -173,7 +174,8 @@ describe('the microphone follows the recitation (voix.png)', () => {
       permission: 'granted',
       steps: [
         { at: 100, words: ['إذ'] },
-        { at: 200, words: ['قال'] },
+        // Two other words of the Quran in place of « أوى » (D70: one alone is a suspicion).
+        { at: 200, words: ['يعلمون', 'يسمعون'] },
       ],
     };
     await openReader(createTestAppStore({ settings: { readerScript: 'imlaei' } }), 294, {

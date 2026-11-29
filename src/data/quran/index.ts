@@ -21,3 +21,4 @@ export { QURAN_DATA_CONFIG } from './config';
 export { createQuranRepository } from './quran-repository';
 export type { QuranRepositoryOptions } from './quran-repository';
 export type { QuranDataSource } from './data-files';
+export { isQuranWord } from './quran-words';

@@ -21,8 +21,16 @@
  * again. A recital changes nothing in the khatma or the garden (D8).
  */
 import {
+  foldHeldVowels,
   isClearlyOtherWord,
+  isCloseToWord,
+  isExplainedByNeighbours,
+  isMergedPair,
   isOpeningFormulaWord,
+  isPairExplainedByNeighbours,
+  isPieceOfWord,
+  letterCount,
+  RECOGNITION_CONFIG,
   isSameWordHeard,
   normalizeArabic,
 } from '../recognition';
@@ -59,6 +67,19 @@ export interface RecitalState {
   /** Every word that turned red at some point, in order. */
   readonly everRed: readonly number[];
   readonly cue: RecitalCue;
+  /** Words heard since the last one that matched the text (D70). */
+  readonly sinceMatch: number;
+  /** The latest word heard, to see a word the reading cut in two (D70). */
+  readonly lastHeard: string | null;
+}
+
+/** What the recital needs to know beyond the surah (D70), as `FollowOptions` for the reader. */
+export interface RecitalOptions {
+  /**
+   * True when a heard word is one word of the Quran (`isQuranWord` of the data layer): a word
+   * the engine made up is never evidence of a mistake. Without it, every word counts.
+   */
+  readonly isQuranWord?: (word: string) => boolean;
 }
 
 export interface RecitalSummary {
@@ -92,6 +113,8 @@ export function startRecital(words: readonly string[]): RecitalState {
     ahead: 0,
     everRed: [],
     cue: 'none',
+    sinceMatch: 0,
+    lastHeard: null,
   };
 }
 
@@ -108,6 +131,8 @@ interface Draft {
   ahead: number;
   everRed: number[];
   cue: RecitalCue;
+  sinceMatch: number;
+  lastHeard: string | null;
 }
 
 function turnRed(draft: Draft, index: number): void {
@@ -134,18 +159,32 @@ function awaitNext(draft: Draft, next: number, total: number): void {
   if (next >= total) draft.cue = 'finished';
 }
 
-function hearOne(words: readonly string[], draft: Draft, heard: string): void {
+function hearOne(
+  words: readonly string[],
+  draft: Draft,
+  said: string,
+  isQuranWord: (word: string) => boolean,
+): void {
+  const heard = foldHeldVowels(said);
   const { next } = draft;
   if (next >= words.length || !hasLetters(heard)) return;
+  const previous = draft.lastHeard;
+  draft.lastHeard = heard;
+  // Words the engine made up came just before: they stood for the words in between (D70).
+  const afterMadeUp = draft.sinceMatch > 0;
+  // Exactly one word since the last match, and it was clearly another word: said in place of the
+  // awaited one. With made-up words around it, the engine was lost, and it proves nothing.
+  const saidInItsPlace = draft.suspects > 0 && draft.sinceMatch === 1;
   const isWordAt = (index: number) =>
-    index < words.length && isSameWordHeard(heard, words[index] ?? '');
+    index >= 0 && index < words.length && isSameWordHeard(heard, words[index] ?? '');
+  const matched = () => {
+    draft.sinceMatch = 0;
+  };
 
   // The awaited word: it appears (or the red word clears).
   if (isWordAt(next)) {
-    const mark = draft.marks[next];
-    draft.marks[next] = mark === 'red' ? 'corrected' : draft.hint === 2 ? 'helped' : 'recited';
-    draft.cue = mark === 'red' ? 'corrected' : 'reveal';
-    awaitNext(draft, next + 1, words.length);
+    reveal(draft, next, words.length);
+    matched();
     return;
   }
 
@@ -155,6 +194,7 @@ function hearOne(words: readonly string[], draft: Draft, heard: string): void {
     if (draft.marks[index] === 'red' && isWordAt(index)) {
       draft.marks[index] = 'corrected';
       draft.cue = 'corrected';
+      matched();
       return;
     }
   }
@@ -162,8 +202,9 @@ function hearOne(words: readonly string[], draft: Draft, heard: string): void {
   // The words after the awaited one, in order: enough of them pass it over.
   if (isWordAt(next + 1 + draft.ahead)) {
     draft.ahead += 1;
-    if (draft.ahead < MEMORIZE_CONFIG.wordsAheadToPassOver) return;
-    const wasSaidInItsPlace = draft.suspects > 0;
+    matched();
+    if (draft.ahead < MEMORIZE_CONFIG.wordsAheadToPassOver && !afterMadeUp) return;
+    const wasSaidInItsPlace = saidInItsPlace;
     for (let index = next + 1; index <= next + draft.ahead; index += 1) {
       draft.marks[index] = 'recited';
     }
@@ -176,10 +217,49 @@ function hearOne(words: readonly string[], draft: Draft, heard: string): void {
     return;
   }
 
-  // A word already revealed, said again: a run at the verse, never wrong.
+  // This word and the one before it heard in a row a little further on: the reader is there,
+  // the words between were dropped by the engine (Whisper writes once a phrase said twice,
+  // « لَيۡلَةُ ٱلۡقَدۡرِ » in 97:2-3), D70. Passed over as unheard, never red.
+  for (let at = next + 2; previous !== null && at <= next + 4 && at < words.length; at += 1) {
+    if (!isWordAt(at) || !isSameWordHeard(previous, words[at - 1] ?? '')) continue;
+    for (let skipped = next; skipped < at - 1; skipped += 1) {
+      if (draft.marks[skipped] === 'hidden') draft.marks[skipped] = 'unheard';
+    }
+    draft.marks[at - 1] = 'recited';
+    reveal(draft, at, words.length);
+    matched();
+    return;
+  }
+
+  // The awaited word and the next said as one (idgham, a quick reading), D70.
+  if (next + 1 < words.length && isMergedPair(heard, words[next]!, words[next + 1]!)) {
+    reveal(draft, next, words.length);
+    reveal(draft, next + 1, words.length);
+    matched();
+    return;
+  }
+
+  // A word already revealed, said again (a run at the verse, the verse before taken again), or
+  // the rest of the word just revealed that the reading cut in two: never wrong.
+  if (next > 0 && isPieceOfWord(heard, words[next - 1]!)) {
+    matched();
+    return;
+  }
   for (let index = next - 1; index >= from; index -= 1) {
     if (isWordAt(index)) {
       draft.ahead = 0;
+      matched();
+      return;
+    }
+  }
+  // Further back (the verse before, a long one, said again): only as a run, the word heard before
+  // this one being the word before it there. The first word of such a run is at most a suspicion.
+  const farthest = Math.max(0, next - MEMORIZE_CONFIG.repeatRunLookBehindWords);
+  for (let index = from - 1; index >= farthest && previous !== null; index -= 1) {
+    if (isWordAt(index) && index > 0 && isSameWordHeard(previous, words[index - 1] ?? '')) {
+      draft.ahead = 0;
+      draft.suspects = 0;
+      matched();
       return;
     }
   }
@@ -187,14 +267,81 @@ function hearOne(words: readonly string[], draft: Draft, heard: string): void {
   // What a reader says before reciting.
   if (next === 0 && isOpeningFormulaWord(heard)) return;
 
-  // Only a clearly other word is evidence; a close or partial word is waited on.
-  if (!isClearlyOtherWord(heard, words[next] ?? '')) return;
+  // A word close to the awaited one: the engine's spelling of it, or a part of it (D70). After
+  // words the engine made up, a word close to one of the next few: the words in between are
+  // passed over as unheard (faint, never red), as the reader's follow moves on.
+  if (next > 0 && normalizeArabic(heard).join('').length >= 2) {
+    const reach = afterMadeUp
+      ? Math.min(draft.sinceMatch + 1, MEMORIZE_CONFIG.maxWordsSinceMatch + 1)
+      : 0;
+    for (let ahead = 0; ahead <= reach && next + ahead < words.length; ahead += 1) {
+      const index = next + ahead;
+      if (!isCloseToWord(heard, words[index]!) && !(ahead > 0 && isWordAt(index))) continue;
+      for (let skipped = next; skipped < index; skipped += 1) {
+        if (draft.marks[skipped] === 'hidden') draft.marks[skipped] = 'unheard';
+      }
+      reveal(draft, index, words.length);
+      matched();
+      return;
+    }
+  }
+
+  draft.sinceMatch += 1;
+  if (
+    draft.suspects > 0 &&
+    previous !== null &&
+    isPairExplainedByNeighbours(previous, heard, words.slice(Math.max(0, next - 1), next + 3))
+  ) {
+    // A suspicious word and this one, together one word the reading cut in two: no suspicion.
+    draft.suspects = 0;
+    return;
+  }
+  // Made-up words since the last match: the engine is lost, what it writes proves nothing; and a
+  // made-up word after a suspicious one takes the suspicion away.
+  const lost = draft.sinceMatch > 1 && draft.suspects === 0;
+  if (lost || !isEvidenceOfMistake(words, draft, heard, previous, isQuranWord)) {
+    draft.suspects = 0;
+    return;
+  }
   draft.ahead = 0;
   draft.suspects += 1;
   if (draft.suspects >= MEMORIZE_CONFIG.wrongWordsForMistake && draft.marks[next] !== 'red') {
     turnRed(draft, next);
     passRedWord(draft, words.length);
   }
+}
+
+/** The awaited word at `index` appears (or its red clears), and the next one is awaited. */
+function reveal(draft: Draft, index: number, total: number): void {
+  const mark = draft.marks[index];
+  draft.marks[index] = mark === 'red' ? 'corrected' : draft.hint === 2 ? 'helped' : 'recited';
+  draft.cue = mark === 'red' ? 'corrected' : 'reveal';
+  awaitNext(draft, index + 1, total);
+}
+
+/**
+ * A heard word is evidence of a mistake (D70, as the reader's `isEvidenceOfMistake`) only when the
+ * reading is understood (a word was revealed, and a word matched among the last few heard), it is
+ * clearly another word than the awaited one, a word of the Quran, and not a piece of the words
+ * around that the reading cut elsewhere.
+ */
+function isEvidenceOfMistake(
+  words: readonly string[],
+  draft: Draft,
+  heard: string,
+  previous: string | null,
+  isQuranWord: (word: string) => boolean,
+): boolean {
+  const { next } = draft;
+  if (next === 0 || draft.sinceMatch > MEMORIZE_CONFIG.maxWordsSinceMatch) return false;
+  if (letterCount(heard) < RECOGNITION_CONFIG.minEvidenceLetters) return false;
+  if (!isClearlyOtherWord(heard, words[next] ?? '')) return false;
+  if (!isQuranWord(heard)) return false;
+  const around = words.slice(next - 1, next + 3);
+  // A whole word from further on: the reader is there, the engine dropped the words between
+  // (words further on are never a mistake). No proof.
+  if (around.slice(2).some((each) => isSameWordHeard(heard, each))) return false;
+  return !isExplainedByNeighbours(heard, around, previous ?? undefined);
 }
 
 function toDraft(state: RecitalState): Draft {
@@ -206,6 +353,8 @@ function toDraft(state: RecitalState): Draft {
     ahead: state.ahead,
     everRed: [...state.everRed],
     cue: 'none',
+    sinceMatch: state.sinceMatch,
+    lastHeard: state.lastHeard,
   };
 }
 
@@ -213,16 +362,79 @@ function fromDraft(state: RecitalState, draft: Draft): RecitalState {
   return { ...state, ...draft };
 }
 
+const EVERY_WORD = () => true;
+
+const CUE_WEIGHT: Readonly<Record<RecitalCue, number>> = {
+  none: 0,
+  hint: 1,
+  reveal: 2,
+  finished: 3,
+  corrected: 4,
+  mistake: 5,
+};
+
 /** The state after the engine heard `heard` (new words only, in order). */
-export function hearRecital(state: RecitalState, heard: readonly string[]): RecitalState {
+export function hearRecital(
+  state: RecitalState,
+  heard: readonly string[],
+  options: RecitalOptions = {},
+): RecitalState {
   const draft = toDraft(state);
+  const isQuranWord = options.isQuranWord ?? EVERY_WORD;
   for (const word of heard) {
     const before = draft.cue;
-    hearOne(state.words, draft, word);
-    // A later word that changes nothing keeps the cue of the earlier one.
-    if (draft.cue === 'none') draft.cue = before;
+    hearOne(state.words, draft, word, isQuranWord);
+    // Of the words heard together, the cue that matters most is the one given: a mistake is not
+    // hidden by the word revealed after it (D70: the engine gives several words at once).
+    if (CUE_WEIGHT[draft.cue] < CUE_WEIGHT[before]) draft.cue = before;
   }
   return fromDraft(state, draft);
+}
+
+/**
+ * What the screen shows while a reading is not confirmed yet (D70, as the reader's
+ * `previewRecitation`): the words of the latest reading appear as they would, but none turns red,
+ * no cue plays, and the recital itself does not move: the next reading may change them.
+ */
+export function previewRecital(
+  state: RecitalState,
+  unconfirmed: readonly string[],
+  options: RecitalOptions = {},
+): RecitalState {
+  if (unconfirmed.length === 0) return state;
+  const ahead = hearRecital(state, unconfirmed, options);
+  // Words that would turn a word red are not shown before they are confirmed.
+  if (ahead.next <= state.next || ahead.everRed.length > state.everRed.length) return state;
+  const shown = new Set<RecitalMark>(['recited', 'helped', 'unheard']);
+  const marks = state.marks.map((mark, index) => {
+    const after = ahead.marks[index]!;
+    return mark === 'hidden' && shown.has(after) ? after : mark;
+  });
+  return { ...state, marks, next: ahead.next, hint: 0, suspects: 0, ahead: 0, cue: 'none' };
+}
+
+/**
+ * The silence the hints count (D70): none while a voice is heard, then the time since the voice
+ * stopped or the last word was heard, whichever is later. A long madd or a slow reader is not a
+ * reader searching for the next word, even if no word is confirmed yet (D68 counted from the
+ * moment a voice started, and a voice held for 3 s brought a hint while the reader recited).
+ */
+export interface RecitalSilence {
+  /** A word was heard at `at` (ms). */
+  heard(at: number): RecitalSilence;
+  /** The voice was heard (`on`) or stopped at `at` (ms). */
+  voice(on: boolean, at: number): RecitalSilence;
+  /** The silence at `now` (ms), to give to `noteSilence`. */
+  silentMs(now: number): number;
+}
+
+export function recitalSilence(startedAt = 0): RecitalSilence {
+  const make = (since: number, voice: boolean): RecitalSilence => ({
+    heard: (at) => make(Math.max(since, at), voice),
+    voice: (on, at) => (on === voice ? make(since, voice) : make(Math.max(since, at), on)),
+    silentMs: (now) => (voice ? 0 : Math.max(0, now - since)),
+  });
+  return make(startedAt, false);
 }
 
 /**

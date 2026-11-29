@@ -99,7 +99,7 @@ const startFollowing = jest.fn((): null => null);
 const IDLE_FOLLOW: RecitationFollow = {
   status: 'idle',
   track: [],
-  state: { next: 0, current: null, reread: null, misheard: false, recent: [] },
+  state: { next: 0, current: null, reread: null, misheard: false, recent: [], sinceMatch: 0 },
   target: null,
   rereadWord: null,
   subscribeToLevel: null,
