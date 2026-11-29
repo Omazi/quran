@@ -1,14 +1,17 @@
-import { normalizeArabic } from '../../recognition';
+import quranWords from '../../../../assets/recognition/quran-words.json';
+import { createQuranWordBook, normalizeArabic } from '../../recognition';
 import { MEMORIZE_CONFIG } from '../config';
 import {
   firstLetterShare,
   hearRecital,
   noteSilence,
+  previewRecital,
+  recitalSilence,
   startRecital,
   summarizeRecital,
   type RecitalState,
 } from '../recital';
-import { surahWords } from '../test-support/surahs';
+import { surahWords, verseWords } from '../test-support/surahs';
 
 /** Al-Fatiha as the data writes it: 29 words, the basmala first. */
 const WORDS = surahWords(1);
@@ -241,5 +244,160 @@ describe('the share of a word shown as its first letter', () => {
 
   it('throws for something that is not one word', () => {
     expect(() => firstLetterShare('')).toThrow(TypeError);
+  });
+});
+
+/** False reds found on the follow bench (D70), as the reader's: real readings, text only. */
+describe('never red for a word recited correctly (D70)', () => {
+  const isQuranWord = createQuranWordBook(quranWords as string[]);
+  const hearAll = (words: readonly string[], heard: string) =>
+    heard
+      .split(' ')
+      .reduce((state, word) => hearRecital(state, [word], { isQuranWord }), startRecital(words));
+  const reds = (state: RecitalState) => state.everRed.length;
+
+  it('nothing the engine writes while it understands nothing turns red', () => {
+    // faraj-15 (telephone, barely audible): six words red in D68.
+    const state = hearAll(
+      surahWords(83),
+      'فَبِمَارَكِينَ يَقْنَيْنَاهُمْ وَمَا قَنَبَتْ مَعَهُمْ لَهُمْ وَيَوْمَ يَوْجَيْنَاهُمْ تُبَتَّعُونَ أَوْحَيُونَ',
+    );
+    expect(reds(state)).toBe(0);
+  });
+
+  it('words the reading cut elsewhere than the text are no mistake', () => {
+    // as-Sudais, 1:5: « إِيَّاكَ نَعۡبُدُ » read « إِيَّا كَنَا عَضُدُ ».
+    const state = hearAll(
+      WORDS,
+      'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ الرَّحْمَنِ الرَّحِيمِ مَالِكِ يَوْمِ الدِّينِ إِيَّا كَنَا عَضُدُ وَإِيَّاكَ نَسْتَعِينُ',
+    );
+    expect(reds(state)).toBe(0);
+    expect(state.next).toBe(WORDS.indexOf('نَسۡتَعِينُ') + 1);
+  });
+
+  it('a word made up from two words heard badly is no mistake', () => {
+    // faraj-107: « إِذَا ٱكۡتَالُواْ عَلَى ٱلنَّاسِ » read « يُدَكَّلُوا عَلَى النَّاسِ »: five words red in D68.
+    const state = hearAll(surahWords(83), 'وَيْلٌ لِلْمُطَفِّفِينَ الَّذِينَ يُدَكَّلُوا عَلَى النَّاسِ يَسْتَوْفُونَ');
+    expect(reds(state)).toBe(0);
+  });
+
+  it('the verse before, said again, is no mistake, even a long one', () => {
+    const words = [...verseWords(2, 255), ...verseWords(2, 256)];
+    const first = verseWords(2, 255).join(' ');
+    const state = hearAll(words, `${first} ${first} ${verseWords(2, 256).slice(0, 4).join(' ')}`);
+    expect(reds(state)).toBe(0);
+    expect(state.next).toBe(verseWords(2, 255).length + 4);
+  });
+
+  it('a long vowel held (madd), written three times by the engine, is the word', () => {
+    const state = hearAll(WORDS, `${WORDS.slice(0, 16).join(' ')} نَسْتَعِيييينُ`);
+    expect(state.marks[16]).toBe('recited');
+    expect(reds(state)).toBe(0);
+  });
+
+  it('after words the engine made up, the recital finds the reader again, the words between faint', () => {
+    // faraj-27 (telephone): Le prof revealed 3 words of 13 in D68's rules, the reader all 13.
+    const state = hearAll(
+      surahWords(83),
+      'وَيْلٌ لِي لَيْلٌ تَفْصُحُونَ الَّذِينَ اتَّقَى لُوا عَلَى النَّارِ سَوْفُوعَةٍ وَإِذَا كَانُوا هُمْ أَوَّلَ لُوحٌ يَكَفِّرُونَ',
+    );
+    expect(reds(state)).toBe(0);
+    expect(state.marks.slice(0, 13).filter((mark) => mark === 'hidden')).toEqual([]);
+  });
+
+  it('a mistake heard with the next words keeps its cue (the engine gives words in batches)', () => {
+    const state = hearRecital(recite(startRecital(WORDS), 0, 1, 2), [WRONG[0]!, said(4), said(5)]);
+    expect(state.marks[3]).toBe('red');
+    expect(state.cue).toBe('mistake');
+  });
+
+  it('a phrase the text says twice, written once by the engine, is no mistake', () => {
+    // al-Afasy, 97:2-3: « لَيۡلَةُ ٱلۡقَدۡرِ لَيۡلَةُ ٱلۡقَدۡرِ خَيۡرٞ » read « لَيْلَةُ الْقَدْرِ خَيْرٌ ».
+    const state = hearAll(
+      surahWords(97),
+      'إِنَّا أَنْزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ وَمَا أَدْرَاكَ مَا لَيْلَةُ الْقَدْرِ خَيْرٌ مِنْ أَلْفِ شَهْرٍ',
+    );
+    expect(reds(state)).toBe(0);
+    expect(state.next).toBe(
+      verseWords(97, 1).length + verseWords(97, 2).length + verseWords(97, 3).length,
+    );
+  });
+
+  it('a word of the Quran amid words the engine made up proves nothing, even before a silence', () => {
+    // faraj-248 (telephone): « اكۡتَالُواْ عَلَى ٱلنَّاسِ يَسۡتَوۡفُونَ » read « اكْتَالُوا وَلَمَّا هِيَ تَوْفُوعٌ ».
+    const heard = hearAll(
+      surahWords(83),
+      'وَيْلٌ لِلْمُطَفِّفِينَ الَّذِينَ إِذَا اكْتَالُوا وَلَمَّا هِيَ تَوْفُوعٌ وَإِذَا كَانُوا هُمْ أَوْ وَجَنُونٌ يُخْفِرُونَ',
+    );
+    expect(reds(noteSilence(heard, mistakeAfterSilenceMs * 2))).toBe(0);
+  });
+
+  it('words further on are the reader there, never a mistake, even before a silence', () => {
+    // faraj-200: « وَإِذَا كَالُوهُمۡ أَو » dropped by the engine.
+    const heard = hearAll(
+      surahWords(83),
+      'وَيْلٌ لِلْمُطَفِّفِينَ الَّذِينَ إِذَا اكْتَالُوا عَلَى النَّاسِ يَسْتَوْفُونَ وَزَنُوهُمْ يُخْسِرُونَ',
+    );
+    expect(reds(noteSilence(heard, mistakeAfterSilenceMs * 2))).toBe(0);
+    expect(heard.next).toBe(13);
+  });
+
+  it('two words read as one (idgham) reveal both', () => {
+    const state = hearAll(verseWords(2, 8), 'وَمِنَنَّاسِ مَنْ');
+    expect(state.marks.slice(0, 4)).toEqual(['recited', 'recited', 'recited', 'hidden']);
+  });
+
+  it('other words of the Quran said in place of the right one are still red', () => {
+    const state = hearAll(WORDS, 'بِسْمِ اللَّهِ الرَّحْمَنِ النَّاسِ الْخَنَّاسِ');
+    expect(state.everRed).toEqual([3]);
+  });
+});
+
+describe('the words of a reading not confirmed yet (D70)', () => {
+  const afterTwo = recite(startRecital(WORDS), 0, 1);
+
+  it('appear as they would, without moving the recital, without a cue', () => {
+    const shown = previewRecital(afterTwo, [said(2), said(3)]);
+    expect(shown.marks.slice(0, 5)).toEqual(['recited', 'recited', 'recited', 'recited', 'hidden']);
+    expect(shown.cue).toBe('none');
+    expect(afterTwo.marks[2]).toBe('hidden');
+  });
+
+  it('never turn a word red', () => {
+    expect(previewRecital(afterTwo, WRONG).marks[2]).toBe('hidden');
+    expect(previewRecital(afterTwo, WRONG)).toBe(afterTwo);
+  });
+
+  it('show the recital itself when there is nothing new', () => {
+    expect(previewRecital(afterTwo, [])).toBe(afterTwo);
+  });
+});
+
+describe('the silence the hints count (D70)', () => {
+  it('is none while a voice is heard, however long: a long madd is no hesitation', () => {
+    const silence = recitalSilence(0).voice(true, 1000);
+    expect(silence.silentMs(9000)).toBe(0);
+  });
+
+  it('counts from the moment the voice stops', () => {
+    const silence = recitalSilence(0).voice(true, 1000).voice(false, 4000);
+    expect(silence.silentMs(4500)).toBe(500);
+  });
+
+  it('counts from the last word heard when it came later than the voice', () => {
+    const silence = recitalSilence(0).voice(true, 1000).voice(false, 2000).heard(2600);
+    expect(silence.silentMs(3600)).toBe(1000);
+  });
+
+  it('counts from the start when nothing was heard yet', () => {
+    expect(recitalSilence(500).silentMs(3500)).toBe(3000);
+  });
+
+  it('no red while the voice is held after a wrong word', () => {
+    const suspect = hearRecital(recite(startRecital(WORDS), 0, 1, 2), [WRONG[0] ?? '']);
+    const silence = recitalSilence(0).heard(1000).voice(true, 1100);
+    expect(noteSilence(suspect, silence.silentMs(1000 + mistakeAfterSilenceMs * 3)).marks[3]).toBe(
+      'hidden',
+    );
   });
 });

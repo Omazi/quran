@@ -181,4 +181,33 @@ export const RECOGNITION_CONFIG = Object.freeze({
    * is what a single noisy letter does to a two-letter word (من heard as مب).
    */
   mistakeBelowSimilarity: 0.5,
+
+  /**
+   * A heard word whose letters are a piece of the expected words around it, give or take this
+   * share of its letters, is those words cut elsewhere by the reading, not another word (D70,
+   * measured: « إِيَّاكَ نَعۡبُدُ » read « إِيَّا كَنَا عَضُدُ »). One letter in three: « كنا » is
+   * one letter away from « كن » in « إياكنعبد »; « يوم » is two away from anything there.
+   */
+  pieceEditShare: 1 / 3,
+
+  /**
+   * A heard word this close to the expected one is taken for it, never red, and moves the place on
+   * (D70): « وَزَنُوا » for وَّزَنُوهُمۡ, « يَخْفِرُونَ » for يُخۡسِرُونَ. Above `mistakeBelowSimilarity`,
+   * because the article alone makes two definite words agree on half of their letters.
+   */
+  nearWordSimilarity: 0.6,
+
+  /**
+   * A heard word shorter than this (in normalised letters) is never evidence of a mistake (D70):
+   * Whisper writes « لي », « من », « ما » for the start of a word cut at the end of the audio.
+   */
+  minEvidenceLetters: 3,
+
+  /**
+   * A single other word said in place of the expected one, the recitation then going on, is
+   * evidence only from this many letters (D70): in noise and on a telephone, Whisper writes a
+   * short word of the Quran for the word it heard badly (« صَدَقَ » for خَلَقَ, « كَانُوا » for
+   * كَالُوهُمۡ, measured). Two other words in a row need only `minEvidenceLetters`.
+   */
+  minLoneEvidenceLetters: 4,
 });

@@ -205,6 +205,8 @@ export interface FileSpeechEngineOptions extends DeviceSpeechEngineOptions {
   /** Told how long each held reading (the audio check, D49) took, and of how many texts. */
   readonly onHeldReading?: (ms: number, texts: number) => void;
   readonly now?: () => number;
+  /** What the engine listens for (D70: the follow proof plays recordings in `follow` mode). */
+  readonly mode?: SpeechEngineMode;
 }
 
 /**
@@ -222,6 +224,7 @@ export function createFileSpeechEngine(
     onReading,
     onHeldReading,
     now = Date.now,
+    mode = 'search',
   }: FileSpeechEngineOptions = {},
 ): SpeechEngine | null {
   let native: NativeVoiceCapture | null = null;
@@ -269,7 +272,7 @@ export function createFileSpeechEngine(
     createWhisperSpeechEngine({
       capture: createNativeAudioCapture(fromFile, undefined, noteVoice),
       transcriber: timed,
-      mode: 'search',
+      mode,
       record: voiceDiagnostics.record,
     }),
   );

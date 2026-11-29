@@ -64,6 +64,19 @@ export const MEMORIZE_CONFIG = Object.freeze({
    */
   repeatLookBehindWords: 10,
 
+  /**
+   * Further back, up to this many words (the longest verse, 2:282, has 128), revealed words said
+   * again in a run are not wrong either (D70): the reader says the verse before again.
+   */
+  repeatRunLookBehindWords: 130,
+
+  /**
+   * A heard word is evidence of a mistake only while the reading is understood: at most this
+   * many words heard since the last one that matched the text, this one included (D70). Past
+   * it, the engine writes what it cannot understand, and nothing it writes makes a word red.
+   */
+  maxWordsSinceMatch: 2,
+
   /** A recital is "held" (the surah is known) from this share of words recited unaided. */
   heldMinScore: 0.9,
 

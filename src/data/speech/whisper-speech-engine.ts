@@ -177,6 +177,8 @@ export function createWhisperSpeechEngine({
   timers = GLOBAL_TIMERS,
 }: WhisperSpeechEngineOptions): SpeechEngine {
   const limits = config[mode];
+  /** How often the open phrase is read again: sooner when following a recitation (D70). */
+  const passEveryMs = 'passEveryMs' in limits ? limits.passEveryMs : config.passEveryMs;
   const levelListeners = new Set<(level: number) => void>();
   const wordListeners = new Set<(words: readonly string[]) => void>();
   const endListeners = new Set<(reason: SpeechEndReason, failure?: SpeechFailure) => void>();
@@ -357,7 +359,7 @@ export function createWhisperSpeechEngine({
     }
     if (
       phraseVoiceMs >= config.minSpeechToTranscribeMs &&
-      msOf(phraseSamples - samplesAtLastPass) >= config.passEveryMs
+      msOf(phraseSamples - samplesAtLastPass) >= passEveryMs
     ) {
       return 'pass';
     }

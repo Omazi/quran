@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { isQuranWord } from '@/data/quran';
 import { failureOf, type SpeechEngine, type Unsubscribe } from '@/domain/listening';
 import {
   hearRecital,
   noteSilence,
+  previewRecital,
+  recitalSilence,
   startRecital,
   summarizeRecital,
   type RecitalCue,
@@ -17,6 +20,10 @@ export type RecitalStatus =
 
 export interface Recital {
   readonly status: RecitalStatus;
+  /**
+   * What the screen shows: the recital, with the words the latest reading reaches shown ahead of
+   * their confirmation (D70), never red, without a cue.
+   */
   readonly state: RecitalState;
   /** The end, once the last word is reached (or the engine stopped after some words). */
   readonly summary: RecitalSummary | null;
@@ -42,6 +49,9 @@ export interface RecitalDependencies {
 /** How often the silence is measured, for the hints. */
 const SILENCE_TICK_MS = 250;
 const HEARD_WORDS_KEPT = 4;
+/** A word said in place of the right one is a word of the Quran; a made-up word is no evidence (D70). */
+const RECITAL_OPTIONS = { isQuranWord };
+const NO_WORDS: readonly string[] = [];
 
 /**
  * A recital by heart (docs/design/le-prof): opens the microphone when the person taps
@@ -55,10 +65,12 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
   const [state, setState] = useState<RecitalState>(() => startRecital(words));
   const [listening, setListening] = useState<SpeechEngine | null>(null);
   const [heardWords, setHeardWords] = useState<readonly string[]>([]);
+  const [partialWords, setPartialWords] = useState<readonly string[]>(NO_WORDS);
   const engine = useRef<SpeechEngine | null>(null);
   const unsubscribe = useRef<Unsubscribe[]>([]);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastHeardAt = useRef(0);
+  // Set again when the listening starts; 0 until then.
+  const silence = useRef(recitalSilence(0));
   // The state of the rules lives here, written only by the transitions below: words can arrive
   // between a render and its effects, and syncing it from the rendered state would undo them.
   const current = useRef<RecitalState>(state);
@@ -76,6 +88,7 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
     engine.current = null;
     if (open !== null) void open.stop();
     setListening(null);
+    setPartialWords(NO_WORDS);
     setStatus(next);
   }, []);
 
@@ -103,14 +116,16 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
     setStatus('starting');
     unsubscribe.current = [
       created.onWords((heard) => {
-        lastHeardAt.current = Date.now();
+        silence.current = silence.current.heard(Date.now());
         setHeardWords((kept) => [...kept, ...heard].slice(-HEARD_WORDS_KEPT));
-        apply((current) => hearRecital(current, heard));
+        apply((current) => hearRecital(current, heard, RECITAL_OPTIONS));
       }),
-      // The silence of the hints is the reader's, not the engine's (D68): while a voice is heard,
-      // a reader reciting slowly is not searching, even if no word is confirmed yet.
+      // The silence of the hints is the reader's, not the engine's (D68, D70): none while a voice
+      // is heard (a long madd, a slow reader), counted from the moment it stops.
       created.onActivity?.((activity) => {
-        if (engine.current === created && activity.voice) lastHeardAt.current = Date.now();
+        if (engine.current !== created) return;
+        silence.current = silence.current.voice(activity.voice, Date.now());
+        setPartialWords(activity.partial);
       }) ?? (() => undefined),
       created.onEnd((reason) => {
         if (engine.current !== created) return;
@@ -131,9 +146,9 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
         if (engine.current !== created) return;
         setListening(created);
         setStatus('listening');
-        lastHeardAt.current = Date.now();
+        silence.current = recitalSilence(Date.now());
         ticker.current = setInterval(() => {
-          const silent = Date.now() - lastHeardAt.current;
+          const silent = silence.current.silentMs(Date.now());
           apply((current) => noteSilence(current, silent));
         }, SILENCE_TICK_MS);
       } catch (error) {
@@ -154,6 +169,7 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
     current.current = blank;
     setState(blank);
     setHeardWords([]);
+    setPartialWords(NO_WORDS);
   }, [close, words]);
 
   // The background ends the listening (a call is told by the engine itself).
@@ -167,9 +183,17 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
   // Leaving the screen closes the microphone.
   useEffect(() => () => close('idle'), [close]);
 
+  const isActive = status === 'starting' || status === 'listening';
+  const shown = useMemo(
+    () =>
+      isActive && partialWords.length > 0
+        ? previewRecital(state, partialWords, RECITAL_OPTIONS)
+        : state,
+    [isActive, partialWords, state],
+  );
   return {
     status,
-    state,
+    state: shown,
     summary: status === 'done' ? summarizeRecital(state) : null,
     subscribeToLevel: status === 'listening' ? (listening?.onLevel ?? null) : null,
     heardWords,

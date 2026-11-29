@@ -2514,3 +2514,91 @@ course) et la raison de sa fin : c'est elle qui dira quelle pièce casse.
 _Changerait si_ le `.ips` montre une autre cause (alors corriger là, et garder les pas du jardin s'ils
 ne coûtent rien) ; si le propriétaire voit une couche manquer une trame pendant une marche (monter
 plus de vues par trame) ; si la mémoire mesurée sur le téléphone demande un budget plus petit.
+
+## D70 — Suivre les mots « parfait » : jamais rouge sur un mot bien lu, un banc de 106 enregistrements, une relecture toutes les 0,8 s
+
+Décidé le 29 novembre 2026 pour le propriétaire (suivi des mots du lecteur, « Le prof »), branche
+`work/follow-perfect`. (D69 est réservé à la fermeture en feuilletant vite.)
+
+**Banc** (`tools/voice-bench/follow-bench.test.ts`, README) : 106 enregistrements entiers passés
+dans le vrai moteur en mode suivi (horloge simulée de l'iPhone : 350 ms + 20 ms par mot), puis tout
+ce que le moteur dit rejoué dans les vraies règles des écrans : 32 récitations pros propres, 12 avec
+bruit à 10 dB, 6 réverbérées, 6 accélérées et 6 ralenties de 20 % (« son correct ») ; 30 lecteurs
+ordinaires au téléphone 8 kHz et 6 pros passés en bande téléphone ; 5 sons modifiés (verset sauté,
+verset redit, mot sauté, mot remplacé, pause de 3 s) ; et sur chaque enregistrement, un mot retiré
+ou remplacé dans les mots donnés (fautes simulées). Les 10 cas laissés en attente par D68 en font
+partie. Moments de référence : alignement DTW de whisper.cpp verset par verset (fait hors du
+dépôt). Lecture du banc avec l'attention flash (2,5 fois plus rapide sur ce processeur ; 12
+lectures sur 13 identiques à celles sans flash, la treizième diffère d'un mot).
+Aucun lecteur ordinaire n'existe en son correct : les lecteurs ordinaires sont tous au téléphone.
+
+**Causes des faux rouges trouvées, et corrigées à la racine** (un test de régression par classe,
+`recitation-follow.test.ts`, `recital.test.ts`, `heard-evidence.test.ts`) :
+
+1. Whisper **invente des mots** à partir de ce qu'il entend mal (« مَوْوَزَانٌ » pour « أَو وَّزَنُوهُمۡ ») :
+   un mot nettement autre n'est une preuve que s'il est **un mot du Coran**
+   (`assets/recognition/quran-words.json`, 14 194 mots des deux textes, `isQuranWord`) ;
+2. **mots coupés ailleurs** par la lecture (« إِيَّا كَنَا عَضُدُ » pour « إِيَّاكَ نَعۡبُدُ ») : un mot
+   dont les lettres sont un morceau des mots voisins n'est pas une preuve (`isExplainedByNeighbours`,
+   `isPairExplainedByNeighbours`) ;
+3. **mot proche** qui n'avançait pas, et le mot suivant comparé au mot attendu d'avant : un mot
+   proche (60 % des lettres, ou un bout du mot) fait avancer (`isCloseToWord`) ;
+4. **idgham** (deux mots dits comme un) et **madd** (voyelle tenue écrite trois fois) ;
+5. **lecture incomprise** (téléphone, bruit) : des mots inventés juste avant ou après retirent le
+   soupçon ; un mot de moins de 3 lettres ne prouve rien, et un mot seul dit à la place du bon
+   (la récitation continuant) seulement à partir de 4 lettres ;
+6. **mots sautés par le moteur** : deux mots de suite un peu plus loin = le lecteur y est (non
+   entendus, jamais rouges) ; une phrase dite deux fois que Whisper n'écrit qu'une fois
+   (« لَيۡلَةُ ٱلۡقَدۡرِ ») ; un saut ne met de rouge qu'à partir de 3 mots laissés ;
+7. **verset d'avant redit**, même long (reprise en suite de mots jusqu'à 130 mots en arrière) ;
+8. formules d'ouverture mal transcrites avant le premier mot : rien n'est rouge avant le premier
+   mot reconnu.
+   Pas en cause : l'orthographe (D68), les bords de morceaux, les hallucinations sur le silence
+   (le moteur ne lit pas le silence).
+
+Le rouge du lecteur demande deux preuves, ou un mot remplacé suivi du mot suivant, et **reste
+quatre mots** (il s'effaçait au mot suivant, souvent dans le même paquet : une vraie faute n'était
+jamais montrée). **Le prof** : mots pas encore sûrs montrés aussitôt (`previewRecital`, sans rouge
+ni vibration), silence des indices compté depuis que la voix s'est tue (`recitalSilence` : jamais
+d'indice ni de rouge pendant une voyelle tenue), signal le plus fort d'un paquet gardé (une faute
+n'est plus masquée par le mot suivant).
+
+**Retard** : le temps venait surtout de l'attente de la relecture suivante (toutes les 1,2 s). En
+mode suivi, la phrase est relue **toutes les 0,8 s** (`SPEECH_ENGINE_CONFIG.follow.passEveryMs`),
+la recherche de passage ne change pas. Essayés et écartés : relire seulement les 8 ou 12 dernières
+secondes (moins de mots suivis au téléphone, un faux rouge, pas de gain) ; 0,6 s (p90 0,93 → 0,84 s
+sur 8 récitations difficiles, pour 75 % du temps à lire).
+
+**Résultats** (83 enregistrements lus avant et après, mêmes sons ; avant = main, après = cette
+branche) :
+
+|                                   | Avant (lecteur / Le prof)     | Après (lecteur / Le prof)                       |
+| --------------------------------- | ----------------------------- | ----------------------------------------------- |
+| Son correct, mots suivis          | 97,1 % / 91,4 %               | **97,4 % / 97,2 %**                             |
+| Son correct, faux rouges          | 10 (1,2 %) / 21 (2,4 %)       | **2 (0,2 %) / 2 (0,2 %)**                       |
+| Son correct, retard méd / p90     | 0,40 / 1,33 s ; 1,66 / 2,69 s | **0,15 / 0,97 s ; 0,16 / 0,96 s**               |
+| Propre seul, faux rouges ; retard | 2 / 6 ; 0,37 / 1,25 s         | **0 / 0 ; 0,09 / 0,91 s**                       |
+| Téléphone 8 kHz, mots suivis      | 74,0 % / 69,9 %               | **86,5 % / 86,5 %**                             |
+| Téléphone, faux rouges            | 33 (7,2 %) / 71 (15,5 %)      | **0 / 0**                                       |
+| Mots faux simulés marqués         | 63 / 65 sur 74                | 56 / 57 sur 74                                  |
+| Mots sautés marqués               | 6 / 16 sur 78                 | 1 / 0 sur 78 (voulu : le moteur saute des mots) |
+
+Reconnaissance (208 extraits, D63) : **89,4 % juste ou listé, 0 faux**, inchangée.
+
+**Preuve sur le simulateur iOS** : la preuve vocale joue d'abord 4 enregistrements en mode suivi
+dans les règles du lecteur et du Prof (`follow-proof-run.ts`) et écrit par extrait les mots suivis,
+les faux rouges et le retard (lignes « voice-proof: follow … » de crash-report.txt).
+
+**Ce qui reste** :
+
+- les 2 faux rouges restants sont dans le bruit à 10 dB : Whisper y entend un autre vrai mot
+  (« وَبَدًا » pour عِندَهُۥٓ, « وَلَا تَغْفَرُ » pour ٱلصَّلَوٰةَ), qu'aucune règle sur le texte ne distingue
+  d'une vraie faute. La piste : confirmer par le son (la relecture tenue de D49) avant de rougir ;
+- **retard p90 0,97 s en son correct**, au-dessus de 0,8 s : les mots que Whisper n'écrit qu'à la
+  deuxième lecture qui les contient, chez les récitants qui ne s'arrêtent pas ;
+- **mots suivis au téléphone 84 %** (88 % quand le modèle comprend le lecteur), loin de 97 % :
+  Whisper base transcrit mal ces enregistrements ; 3 sur 30 sont presque incompris ;
+- contrepartie : un mot faux de 3 lettres ou moins dit seul n'est plus marqué ; 7 mots faux
+  simulés de moins sont marqués, presque tous au milieu de mots inventés au téléphone ;
+- rien n'a tourné sur un iPhone (D24) ; le temps d'une lecture y reste une estimation ; 23
+  enregistrements (variantes, sons modifiés) n'ont été lus qu'avant, faute de temps de calcul.

@@ -279,6 +279,29 @@ describe('ending by itself, when finding a passage', () => {
     expect(ends).toEqual([]);
   });
 
+  it('when following a recitation, reads again sooner, for words lit sooner (D70)', async () => {
+    const capture = fakeCapture();
+    const transcriber = fakeTranscriber();
+    const engine = createWhisperSpeechEngine({ capture, transcriber, mode: 'follow' });
+    await engine.start();
+    const followEvery = SPEECH_ENGINE_CONFIG.follow.passEveryMs;
+    expect(followEvery).toBeLessThan(passEveryMs);
+    await capture.feed('voice', 3 * followEvery);
+    expect(transcriber.passes.length).toBe(3);
+    expect(transcriber.passes[1]! - transcriber.passes[0]!).toBeLessThanOrEqual(
+      followEvery + chunkMs,
+    );
+  });
+
+  it('when finding a passage, reads again at the usual pace', async () => {
+    const capture = fakeCapture();
+    const transcriber = fakeTranscriber();
+    const engine = createWhisperSpeechEngine({ capture, transcriber });
+    await engine.start();
+    await capture.feed('voice', 2 * passEveryMs);
+    expect(transcriber.passes.length).toBe(2);
+  });
+
   it('when following a recitation, keeps listening through a long pause', async () => {
     const capture = fakeCapture();
     const engine = createWhisperSpeechEngine({
