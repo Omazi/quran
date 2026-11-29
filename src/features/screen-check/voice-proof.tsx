@@ -8,7 +8,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect } from 'react';
 
-import { createFileSpeechEngine } from '@/data/speech';
+import { createFileSpeechEngine, timeVoiceReading } from '@/data/speech';
 import { loadQuranHeldTexts, loadQuranVerseIndex } from '@/features/listening';
 
 import { createProgressLog } from './progress-log';
@@ -48,6 +48,11 @@ export function ScreenCheckVoiceProof() {
       createEngine: (clip, onReading, onHeldReading) =>
         createFileSpeechEngine(clip.path, { onReading, onHeldReading }),
       loadHeldTexts: loadQuranHeldTexts,
+      yardstick: async () => {
+        const ms = await timeVoiceReading();
+        if (ms === null) throw new Error('no native voice module');
+        return ms;
+      },
       now: Date.now,
       log: report.line,
     }).catch((error: unknown) => {

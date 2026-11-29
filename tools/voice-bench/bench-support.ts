@@ -25,6 +25,8 @@ interface NodeFs {
   readFileSync(path: string, encoding: 'utf8'): string;
   appendFileSync(path: string, data: string): void;
   writeFileSync(path: string, data: string): void;
+  readdirSync(path: string): string[];
+  unlinkSync(path: string): void;
 }
 interface NodeBuffer {
   from(data: string | Uint8Array, encoding?: string): Uint8Array & { toString(e?: string): string };

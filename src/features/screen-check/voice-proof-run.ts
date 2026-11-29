@@ -68,6 +68,13 @@ export interface VoiceProofDependencies {
   readonly log: (line: string) => void;
   /** A listening that has not ended after this long is stopped. */
   readonly clipTimeoutMs?: number;
+  /**
+   * Times one reading of fixed audio, in milliseconds (D63): the speed of the Mac that runs the
+   * check. The simulator has no Metal and a generic processor build of whisper.cpp, and GitHub's
+   * Macs differ from one run to the next (the same code read in 3 s on one run, 8 s on another):
+   * readings are compared across runs divided by it, never as they are.
+   */
+  readonly yardstick?: () => Promise<number>;
 }
 
 function covers(passage: PassageCandidate, clip: ProofClip): boolean {
@@ -228,6 +235,19 @@ async function listenTo(
 export async function runVoiceProof(deps: VoiceProofDependencies): Promise<ProofResult[]> {
   deps.log(`voice-proof: start, ${deps.clips.length} clips`);
   const index = await deps.loadIndex();
+  if (deps.yardstick !== undefined) {
+    try {
+      const ms = await deps.yardstick();
+      deps.log(
+        `voice-proof: yardstick, one reading of 5 s of silence took ${Math.round(ms)} ms on this ` +
+          'Mac (two runs compare by their readings divided by it)',
+      );
+    } catch (error) {
+      deps.log(
+        `voice-proof: yardstick failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
   const results: ProofResult[] = [];
   for (const clip of deps.clips) {
     const result = await listenTo(clip, index, deps);

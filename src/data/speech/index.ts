@@ -6,6 +6,7 @@ export {
   createDeviceSpeechEngine,
   createFileSpeechEngine,
   preloadVoiceModel,
+  timeVoiceReading,
   setVoiceModelJournal,
   type DeviceSpeechEngineOptions,
   type FileSpeechEngineOptions,

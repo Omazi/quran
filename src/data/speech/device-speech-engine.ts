@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { appSuppression } from '@/data/feedback';
 import { SpeechEngineError, type SpeechEngine } from '@/domain/listening';
 
-import type { SpeechEngineMode } from './config';
+import { SPEECH_ENGINE_CONFIG, type SpeechEngineMode } from './config';
 import { voiceDiagnostics } from './diagnostics';
 import { silenceWhileListening } from './microphone-silence';
 import {
@@ -273,4 +273,42 @@ export function createFileSpeechEngine(
       record: voiceDiagnostics.record,
     }),
   );
+}
+
+/**
+ * CHECK BUILD ONLY (the yardstick of the voice proof, D63): the model loaded (not timed), then two
+ * readings of 5 s of silence by the app's Whisper, with the app's settings; resolves with how long
+ * the second took, in milliseconds (the first may still warm caches). The encoder reads 30 s
+ * whatever the audio, so this is most of what any reading costs on this processor: the readings
+ * of two runs of the check compare divided by it. Null without the native module.
+ */
+export async function timeVoiceReading({
+  findNative = findLinkedNative,
+  loadWhisper,
+  now = Date.now,
+}: DeviceSpeechEngineOptions & { readonly now?: () => number } = {}): Promise<number | null> {
+  let native: NativeVoiceCapture | null = null;
+  try {
+    native = findNative();
+  } catch {
+    // Not there.
+  }
+  if (native === null) return null;
+  const linked = native;
+  const checkModel = () => checkModelFile(linked);
+  const whisper =
+    loadWhisper === undefined
+      ? sharedWhisper(checkModel)
+      : createWhisperTranscriber(loadWhisper, { checkModel, note: noteVoice });
+  await whisper.prepare();
+  const silence = new Int16Array(5 * SPEECH_ENGINE_CONFIG.sampleRate);
+  let ms = 0;
+  for (let i = 0; i < 2; i += 1) {
+    const started = now();
+    await whisper.transcribe(silence);
+    ms = now() - started;
+  }
+  // As after a preload: the model goes after a while if no listening follows (D57).
+  lifetime?.touch();
+  return ms;
 }

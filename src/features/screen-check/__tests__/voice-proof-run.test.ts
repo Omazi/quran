@@ -102,6 +102,41 @@ describe('runVoiceProof', () => {
     expect(lines[3]).toBe('voice-proof: DONE right 1/2, wrong 0');
   });
 
+  it('first times one reading of fixed audio: the speed of this Mac, to compare runs (D63)', async () => {
+    const lines: string[] = [];
+    const yardstick = jest.fn(async () => 2345.6);
+    await runVoiceProof({
+      clips: [clip('b__113-1-2.wav')],
+      loadIndex: async () => index,
+      createEngine: (_c, onReading) => scriptedEngine([['ما']], onReading),
+      yardstick,
+      now: () => 0,
+      log: (line) => lines.push(line),
+    });
+    expect(yardstick).toHaveBeenCalledTimes(1);
+    expect(lines[1]).toBe(
+      'voice-proof: yardstick, one reading of 5 s of silence took 2346 ms on this Mac ' +
+        '(two runs compare by their readings divided by it)',
+    );
+    expect(lines[2]).toMatch(/^voice-proof: b__113-1-2\.wav /);
+  });
+
+  it('says so when the yardstick could not be read, and goes on', async () => {
+    const lines: string[] = [];
+    await runVoiceProof({
+      clips: [clip('b__113-1-2.wav')],
+      loadIndex: async () => index,
+      createEngine: (_c, onReading) => scriptedEngine([['ما']], onReading),
+      yardstick: async () => {
+        throw new Error('no model');
+      },
+      now: () => 0,
+      log: (line) => lines.push(line),
+    });
+    expect(lines[1]).toBe('voice-proof: yardstick failed: no model');
+    expect(lines.at(-1)).toBe('voice-proof: DONE right 0/1, wrong 0');
+  });
+
   it('runs the audio check when the words alone name nothing, and says so', async () => {
     const lines: string[] = [];
     const texts = {

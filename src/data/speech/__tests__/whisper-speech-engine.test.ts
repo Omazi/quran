@@ -789,6 +789,39 @@ describe('the audio check (D49)', () => {
     expect(held.subarray(held.length - last.length)).toEqual(last);
   });
 
+  it('does not read the same audio again for the same texts: the last readings are given', async () => {
+    const { readHeld, engine, phrase } = heldEngine();
+    await engine.start();
+    await phrase(1800);
+    await phrase(1200);
+    const first = await engine.checkHeard!(['a', 'b']);
+    // The last check of a listening asks again for the passages just read (D63): same audio, same
+    // texts, same readings, without a second native reading.
+    const again = await engine.checkHeard!(['a', 'b']);
+    expect(readHeld).toHaveBeenCalledTimes(1);
+    expect(again?.readings).toEqual(first?.readings);
+    expect(again?.freeText).toBe(first?.freeText);
+    // Other texts, or the audio of a check named by `sameAudioAs`, are read.
+    await engine.checkHeard!(['c']);
+    expect(readHeld).toHaveBeenCalledTimes(2);
+    // New audio is read, even for texts already read.
+    await phrase(1200);
+    await engine.checkHeard!(['a', 'b']);
+    expect(readHeld).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads again in a new listening', async () => {
+    const { readHeld, engine, phrase } = heldEngine();
+    await engine.start();
+    await phrase(1800);
+    await engine.checkHeard!(['a']);
+    await engine.stop();
+    await engine.start();
+    await phrase(1800);
+    await engine.checkHeard!(['a']);
+    expect(readHeld).toHaveBeenCalledTimes(2);
+  });
+
   it('gives null with a transcriber that cannot read held', async () => {
     const capture = fakeCapture();
     const engine = createWhisperSpeechEngine({ capture, transcriber: fakeTranscriber() });
