@@ -81,6 +81,9 @@ describe('the palette of the validated mockups', () => {
     // The reader's page carries the Quran in `ink` and its marks in `ornament` (charter colours,
     // not the palette's): their contrast is checked on both ends of the page below.
     readerPage: [],
+    // « Lire pour un défunt »: the presentation's words, from where the dawn is solid (40 %).
+    memorialFade: ['heading', 'muted', 'memorialSoftInk'],
+    memorialCard: ['heading', 'memorialSoftInk'],
   };
   /** The completed khatma writes its words under the garden: the lower half of its gradient. */
   const FIRST_STOP_UNDER_TEXT: Readonly<Record<keyof typeof backdropGradients, number>> = {
@@ -95,6 +98,8 @@ describe('the palette of the validated mockups', () => {
     dusk: 0,
     duskTail: 0,
     readerPage: 0,
+    memorialFade: 0.4,
+    memorialCard: 0,
   };
 
   it.each(['light', 'dark'] as const)(

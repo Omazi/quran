@@ -84,7 +84,7 @@ chose construite (chaque touffe depuis son pied) : une pelouse reste une pelouse
 
 **Pas vérifié** : rien n'a tourné sur un iPhone (D24). Le coût en plus est estimé, pas mesuré.
 
-## Jardins v2 validés (28 novembre 2026, D59)
+## Jardins v2 validés (28 novembre 2026, D60)
 
 Le propriétaire a validé cette passe pour tous les jardins, avec un ajout, et les objets
 Higgsfield :
@@ -100,7 +100,7 @@ Higgsfield :
 - Les images de repli du niveau 1, les paquets des niveaux 2 à 7 et les jardins dans la brume de
   « Mes jardins » sont redessinés par la scène de l'appli avec tout cela.
 
-Poids, mémoire et ce qui n'est pas vérifié : D59.
+Poids, mémoire et ce qui n'est pas vérifié : D60.
 
 ## Outils
 
@@ -117,7 +117,7 @@ Le niveau 1, lui, est dans l'appli : `bake.py` → `render.py set --level 1 --ou
 
 ## Téléchargement à la demande
 
-Avec leurs images, les six jardins pèsent environ 186 Mo (128 avant la v2, D59) : ils ne sont pas
+Avec leurs images, les six jardins pèsent environ 186 Mo (128 avant la v2, D60) : ils ne sont pas
 dans l'appli. Le paquet
 d'un niveau (`level-N.gardenpack` : GLB, images, découpes, mention des licences) est téléchargé la
 première fois qu'un écran montre ce jardin (l'accueil au niveau atteint, la célébration, « Mes
@@ -128,7 +128,7 @@ l'appli, puis gardé. Tant qu'il n'est pas là (téléchargement, hors ligne, co
 niveau 1 avec la teinte du style reste, comme avant. Un proche qui cache son niveau montre le
 jardin du niveau 1 : le style dirait le niveau. Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
 du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
-jardin pèse 25 à 37 Mo : à confirmer, D59).
+jardin pèse 25 à 37 Mo : à confirmer, D60).
 
 **Pas vérifié** : le téléchargement sur un iPhone (aucun iPhone ici, D24), et l'adresse elle-même
 tant que la branche `garden-art` n'est pas poussée par le propriétaire.

@@ -2,6 +2,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useOpenRecognition, usePreloadVoiceModel } from '@/features/listening';
+import { MemorialEntry } from '@/features/memorial';
 import { MemorizeSection, isMemorizeEnabled } from '@/features/memorize';
 import { ContentsScreen, useContentsModel } from '@/features/reader';
 
@@ -27,6 +28,12 @@ export default function QuranRoute() {
             onResume={(surah) => router.push(`/memorize/${surah}`)}
           />
         ) : undefined
+      }
+      memorialSection={
+        <MemorialEntry
+          onStart={() => router.push('/memorial')}
+          onOpen={(id) => router.push(`/memorial/${id}`)}
+        />
       }
     />
   );

@@ -2,7 +2,7 @@
 
 Décision du propriétaire (27 novembre 2026) : Higgsfield pour les objets seulement (fontaines,
 pavillons, portes, lanternes, ponts, tente, moulin, abris), jamais pour les arbres. Jardins validés
-avec ces objets le 28 novembre 2026 (« jardins v2 », D59) : ils sont cuits dans les sept jardins.
+avec ces objets le 28 novembre 2026 (« jardins v2 », D60) : ils sont cuits dans les sept jardins.
 
 - `mapping.json` : par niveau, le rôle du pack remplacé, le modèle du kit qu'il remplace et le modèle
   Higgsfield. Le jardin de nuit allume ses lampes (`glow`) ; les pavillons gardent la largeur de

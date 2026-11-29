@@ -132,6 +132,9 @@ d'Apple, qui suivent le réglage de taille de texte de la personne :
 | Subhead Emphasized  | 15 / 20, demi-gras           | Libellé court qui ouvre une carte (maquettes ; écart 72)                    |
 | Footnote            | 13 / 18                      | Notes, légendes                                                             |
 | Footnote Emphasized | 13 / 18, demi-gras           | Libellé du panneau de l'accueil, « Arrosage du jour » (maquette-wow `.lbl`) |
+| Memorial Name       | 40 / 46, demi-gras, Fraunces | Le prénom du défunt sur son jardin (lire-pour-un-defunt `.lt` ; D59)        |
+| Cell Number         | 21 / 26, demi-gras           | Le numéro d'un juz dans la grille des parts (lire-pour-un-defunt ; D59)     |
+| Caption 2           | 11 / 13                      | « Libre » sous ce numéro : la plus petite taille permise (D59)              |
 
 Minimum 11 points, pas de graisse fine (`typography.md › Ensuring legibility`).
 

@@ -61,7 +61,7 @@ export async function seedDemo(
 /**
  * The same garden left without reading until it is dying (`-screenCheckSeed drought`): the water
  * gone, the broadleaves bare, the pines brown on their branches. For the picture of the dry
- * garden as the phone's own GL draws it (garden v2, D59). Written as `seedDemo` is.
+ * garden as the phone's own GL draws it (garden v2, D60). Written as `seedDemo` is.
  */
 export async function seedDrought(
   store: AppStore,

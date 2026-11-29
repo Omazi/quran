@@ -39,6 +39,7 @@ src/domain     règles métier en TypeScript pur : aucun import React, Expo, sto
 | `domain/goal-plan`       | Objectif du premier lancement (pages par jour, date de fin), moment de lecture                    | [goal-plan.md](specs/goal-plan.md)             |
 | `domain/sun`             | Lever, coucher et crépuscule civil du vrai soleil, place estimée depuis le fuseau                 | [sun.md](specs/sun.md)                         |
 | `domain/transliteration` | Phonétique : le texte uthmani en lettres latines, un mot latin par mot arabe (FR, EN)             | [transliteration.md](specs/transliteration.md) |
+| `domain/memorial`        | Khatma partagée pour un défunt : 60 hizb, parts, pages, fin, étape du jardin du souvenir (D59)    | [README](../src/domain/memorial/README.md)     |
 
 Les modules communiquent par des valeurs simples passées en paramètre. Exemple : le jardin
 ne lit pas le journal de lecture, il reçoit « nombre de hizb terminés » et « jours arrosés ».

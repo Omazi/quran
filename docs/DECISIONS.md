@@ -1679,7 +1679,45 @@ _Changerait si_ la relecture qualifiée corrige des règles ou la table ; si une
 sous licence libre est trouvée (le bloc « Sens du mot » revient) ; si le défilement en mode phonétique
 est lent sur un iPhone X (alors précalculer à la construction).
 
-## D59 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
+## D59 — « Lire pour un défunt » : une khatma partagée, un jardin qui ne fane jamais, sans serveur pour l'instant
+
+Le propriétaire a validé (28 novembre 2026) la maquette « Lire pour un défunt »
+(`docs/design/lire-pour-un-defunt`, branche `work/defunt-mockup`), en huit écrans : présentation,
+« Son jardin est né » et l'invitation, « Choisis ta part » (30 juz ou 60 hizb), la khatma
+partagée, sa version de nuit, la lecture dédiée (« Pour Abdallah ») avec le suivi de la voix,
+les douas du Coran, et « Les 30 juz sont lus ». Construit ainsi :
+
+- **Les parts sont les 60 hizb.** Un juz, ce sont ses deux hizb pris ensemble ; la grille
+  « Juz / Hizb » les montre par 30 ou par 60. Une personne peut prendre plusieurs parts (question 8
+  de la maquette, proposé « oui »). Une page compte une fois, dans les hizb de la personne qui la
+  lit ; la dernière page de la khatma la termine ce jour-là. Règles : `src/domain/memorial`.
+- **Le jardin du souvenir** est le jardin 3D du niveau 1, né à l'étape 8 (l'eau et les pelouses,
+  jamais une terre nue) et mené à l'étape 60 par les pages lues ; il ne fane jamais. Ciel à part :
+  aube, crépuscule ou nuit selon l'heure du vrai soleil (D51), jamais le bleu de midi ; la nuit,
+  seuls des grains de lumière (pas de feuilles qui tombent, ni oiseaux, ni papillons).
+- **Lire ma part** ouvre le lecteur de l'appli (`/reader/<page>?memorial=<id>`) avec « Pour
+  Abdallah » dans sa pastille ; chaque page qui compte va aussi dans le jardin de la personne
+  (question 10, proposé « oui »).
+- **Textes religieux** : les versets viennent des données du Coran de l'appli, avec leur
+  référence ; aucun sens n'est affiché tant qu'il n'est pas validé (`quotes.ts`, `validated:
+false` ; liste dans les textes à valider). Rien n'est dit de ce que la lecture apporte au défunt.
+- **Sans serveur** : comme les Proches (D33), une khatma créée vit sur le téléphone qui l'a faite,
+  et une ligne le dit (« Pas encore relié au serveur… ») ; deux khatmas de démonstration
+  (Abdallah, en cours et terminée) existent en mémoire pour le contrôle des écrans, marquées
+  « Exemple ». Les tables du serveur sont écrites, **non appliquées** :
+  `supabase/migrations/20261128180000_memorial_khatma.sql` (lecture réservée aux lecteurs d'une
+  khatma, écriture seulement par fonctions), testées sur PostgreSQL 17 (`supabase/tests/memorial.test.mjs`).
+- **Entrée** : la carte « En mémoire » de l'onglet Coran (consigne du propriétaire ; la maquette la
+  mettait dans Proches).
+- **Pas construit** (hors des huit écrans) : emblème, date et mode de lecture au choix, rappels,
+  « Qui lit quoi », lecture d'une sourate seule, douas de la Sunna, le moment animé de la naissance
+  et de la fin. Écarts 213 à 225 de `docs/design/SKILLS.md`.
+
+_Changerait si_ le propriétaire tranche autrement les questions 4 (un plan de jardin dédié), 7
+(qui voit quoi, retirer quelqu'un), 8, 10 ou 11 de la maquette, ou quand le serveur est branché
+(un dépôt Supabase à écrire sur ces fonctions).
+
+## D60 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
 
 Décidé le 28 novembre 2026 par le propriétaire, après les planches avant / après des sept jardins
 (`work/garden-beauty`) et la planche des objets Higgsfield (`work/hf-trial`) : **« jardins v2 »

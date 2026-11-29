@@ -5,6 +5,7 @@ import arGarden from './locales/ar/garden.json';
 import arGardens from './locales/ar/gardens.json';
 import arHome from './locales/ar/home.json';
 import arListening from './locales/ar/listening.json';
+import arMemorial from './locales/ar/memorial.json';
 import arMemorize from './locales/ar/memorize.json';
 import arNotifications from './locales/ar/notifications.json';
 import arOnboarding from './locales/ar/onboarding.json';
@@ -19,6 +20,7 @@ import enGarden from './locales/en/garden.json';
 import enGardens from './locales/en/gardens.json';
 import enHome from './locales/en/home.json';
 import enListening from './locales/en/listening.json';
+import enMemorial from './locales/en/memorial.json';
 import enMemorize from './locales/en/memorize.json';
 import enNotifications from './locales/en/notifications.json';
 import enOnboarding from './locales/en/onboarding.json';
@@ -33,6 +35,7 @@ import frGarden from './locales/fr/garden.json';
 import frGardens from './locales/fr/gardens.json';
 import frHome from './locales/fr/home.json';
 import frListening from './locales/fr/listening.json';
+import frMemorial from './locales/fr/memorial.json';
 import frMemorize from './locales/fr/memorize.json';
 import frNotifications from './locales/fr/notifications.json';
 import frOnboarding from './locales/fr/onboarding.json';
@@ -64,6 +67,7 @@ export const NAMESPACES = [
   'notifications',
   'sync',
   'memorize',
+  'memorial',
   'account',
 ] as const;
 
@@ -82,6 +86,7 @@ export const resources = {
     friends: frFriends,
     sync: frSync,
     memorize: frMemorize,
+    memorial: frMemorial,
     account: frAccount,
   },
   en: {
@@ -98,6 +103,7 @@ export const resources = {
     friends: enFriends,
     sync: enSync,
     memorize: enMemorize,
+    memorial: enMemorial,
     account: enAccount,
   },
   ar: {
@@ -114,6 +120,7 @@ export const resources = {
     friends: arFriends,
     sync: arSync,
     memorize: arMemorize,
+    memorial: arMemorial,
     account: arAccount,
   },
 } as const;
