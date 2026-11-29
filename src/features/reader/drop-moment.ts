@@ -2,7 +2,7 @@
  * The moment a page counts (validated mockup of 27 November 2026, shots 21 and 22): the glass pill
  * shows, still with the old count; a single drop forms at the end of the page's thread and falls
  * into the pill's ring; the pill then says what grew, with the new count, and leaves after a few
- * seconds. With Reduce Motion there is no drop: the pill says at once what was received (the
+ * seconds. Pages that count while a drop falls each have their own drop (D65). With Reduce Motion there is no drop: the pill says at once what was received (the
  * mockup's README, "Accessibilité et mouvement").
  *
  * A pure state machine, and the pure path of the drop: the screen drives both with its clock.
@@ -11,21 +11,38 @@
 import { READER_CONFIG } from './config';
 import type { ReadingFeedback } from './reading-feedback';
 
+/** A drop on its way to the pill: its own number, and the day's count once it lands. */
+export interface FallingDrop {
+  readonly id: number;
+  readonly todayAfter: number;
+}
+
 export type DropMoment =
   /** Nothing to show; the id of the last moment, so that ids never repeat. */
   | { readonly phase: 'idle'; readonly lastId: number }
-  /** The drop is falling; the pill shows the count before the page. */
-  | { readonly phase: 'falling'; readonly feedback: ReadingFeedback; readonly id: number }
-  /** The drop landed; the pill shows what grew. */
+  /**
+   * Drops are falling, one per page that counted (D65); the pill shows the count before the first
+   * page, the counter moves one page per drop that lands.
+   */
+  | {
+      readonly phase: 'falling';
+      readonly feedback: ReadingFeedback;
+      readonly id: number;
+      readonly todayShown: number;
+      readonly drops: readonly FallingDrop[];
+    }
+  /** Every drop landed; the pill shows what grew. */
   | { readonly phase: 'received'; readonly feedback: ReadingFeedback; readonly id: number };
 
 export type DropMomentEvent =
   | {
       readonly type: 'counted';
       readonly feedback: ReadingFeedback;
+      /** The number of the page's drop, given by the screen. */
+      readonly dropId: number;
       readonly isMotionReduced: boolean;
     }
-  | { readonly type: 'landed'; readonly id: number }
+  | { readonly type: 'landed'; readonly dropId: number }
   | { readonly type: 'expired'; readonly id: number };
 
 export const IDLE_MOMENT: DropMoment = Object.freeze({ phase: 'idle', lastId: 0 });
@@ -33,22 +50,35 @@ export const IDLE_MOMENT: DropMoment = Object.freeze({ phase: 'idle', lastId: 0 
 export function advanceDropMoment(moment: DropMoment, event: DropMomentEvent): DropMoment {
   switch (event.type) {
     case 'counted': {
+      const drop: FallingDrop = { id: event.dropId, todayAfter: event.feedback.todayAfter };
       if (moment.phase === 'falling') {
-        // One drop carries every page that counts while it falls: the pill goes from the count
-        // it showed first to the last one.
-        return { ...moment, feedback: carried(moment.feedback, event.feedback) };
+        // The same pill tells every page that counts while drops fall: from the count it showed
+        // first to the last one. Each page has its own drop.
+        const feedback = carried(moment.feedback, event.feedback);
+        return event.isMotionReduced
+          ? { phase: 'received', feedback, id: moment.id }
+          : { ...moment, feedback, drops: [...moment.drops, drop] };
       }
       const id = (moment.phase === 'idle' ? moment.lastId : moment.id) + 1;
-      return {
-        phase: event.isMotionReduced ? 'received' : 'falling',
-        feedback: event.feedback,
-        id,
-      };
+      return event.isMotionReduced
+        ? { phase: 'received', feedback: event.feedback, id }
+        : {
+            phase: 'falling',
+            feedback: event.feedback,
+            id,
+            todayShown: event.feedback.todayBefore,
+            drops: [drop],
+          };
     }
-    case 'landed':
-      return moment.phase === 'falling' && moment.id === event.id
+    case 'landed': {
+      if (moment.phase !== 'falling') return moment;
+      const landed = moment.drops.find((drop) => drop.id === event.dropId);
+      if (landed === undefined) return moment;
+      const drops = moment.drops.filter((drop) => drop !== landed);
+      return drops.length === 0
         ? { phase: 'received', feedback: moment.feedback, id: moment.id }
-        : moment;
+        : { ...moment, drops, todayShown: Math.max(moment.todayShown, landed.todayAfter) };
+    }
     case 'expired':
       return moment.phase === 'received' && moment.id === event.id
         ? { phase: 'idle', lastId: moment.id }
@@ -98,12 +128,12 @@ export interface DropFrame {
 }
 
 /** A frame lasts this long at 60 frames a second: the drop stretches with its speed per frame. */
-const FRAME_MS = 1000 / 60;
+export const FRAME_MS = 1000 / 60;
 /** Where the drop starts and how far it swells as it forms (the mockup's `drop()`). */
-const FORM_FROM_SCALE = 0.2;
+export const FORM_FROM_SCALE = 0.2;
 const FORM_SWELL_X = 0.8;
 const FORM_SWELL_Y = 0.85;
-const FORM_SAG_POINTS = 6;
+export const FORM_SAG_POINTS = 6;
 
 /** The overshooting curve the drop forms with, cubic-bezier(0.34, 1.56, 0.64, 1), as y of x. */
 function overshoot(t: number): number {

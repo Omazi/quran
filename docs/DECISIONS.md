@@ -1952,3 +1952,63 @@ la même façon). La bulle ne sait pas si un arbre cache la plante (pas de test 
 _Changerait si_ le propriétaire trouve la bulle trop transparente sur le jardin (sa teinte est celle
 du panneau, `panelVeil`) ou veut la plante, pas la fontaine, comme ancre en sécheresse (il faudrait
 alors connaître la place de la plante sans la dessiner).
+
+## D65 — Lecteur : la goutte suit le doigt, puis la gravité finit sa chute
+
+Décidé le 29 novembre 2026 par le propriétaire. Branche `work/drop-scroll`. Complète D41 (défilement
+continu, règle des pages), D61 et la goutte du lecteur (maquette-wow, images 21 et 22 ; chute
+ralentie le 28 novembre). **La goutte d'Accueil ne change pas** (elle ne suit pas le doigt).
+
+**Ce qui change**
+
+1. **Avant que la page compte, le doigt mène la goutte** (`drop-scroll.ts`, fonctions pures testées ;
+   `scroll-drop-overlay.tsx`). La page « en attente » est celle qui comptera dès que sa fin arrivera
+   à l'écran : son temps atteint, son haut vu, sa fin pas encore, et nouvelle pour la khatma
+   (`nextDropPage`). Pendant le dernier quart d'écran avant que sa fin arrive en bas, la position du
+   défilement seule fait la goutte : elle perle au bout du fil de la page (première moitié du
+   chemin, de 20 % à 100 % de sa taille), puis glisse vers la pastille (40 % de sa chute au seuil).
+   Revenir en arrière la fait remonter, puis la rétrécit. Aucune courbe, aucune durée : la goutte est
+   le doigt (`gestures › Track phase`). Elle ne s'étire pas tant que le doigt la tient. Tant que la
+   pastille n'est pas là, elle vise **le compteur du jour** (« 3 /5 », en bas à gauche), juste sous
+   l'endroit où l'anneau de la pastille viendra ; quand l'anneau apparaît, la visée glisse vers lui
+   (ressort amorti, 0,4 s). Viser le milieu de l'écran la faisait repartir en arrière (vu sur les
+   images de l'export).
+2. **Au seuil, la page compte** (la règle de D41 ne change pas : temps, haut et bas vus, pas de
+   lancer trop rapide). La goutte part **d'où elle est, à la vitesse qu'elle avait** (vitesse lissée
+   sur 48 ms, oubliée si le défilement s'est arrêté depuis plus de 100 ms, au plus deux fois la
+   vitesse d'arrivée de la chute) et la gravité de la chute existante la finit : environ 0,8 s depuis
+   le repos pour les 60 % qui restent, moins si le doigt allait vite. Étirement, éclaboussure, son et
+   vibration de l'arrivée sont ceux d'avant, sur la même image que l'arrivée. Le compteur passe alors
+   de 4 à 5 et la pastille dit ce qui a grandi.
+3. **Lancer rapide** : passé le bord sans que la page ait compté (lancer au-delà de 1,5 écran par
+   seconde), la goutte continue avec une résistance croissante, sans dépasser la moitié de ce qui
+   reste ; si la page compte quand le défilement ralentit, elle part de là. Si la fin de la page sort
+   par le haut sans qu'elle compte, la goutte rétrécit et s'efface en 200 ms (ease-out fort).
+4. **Une goutte par page qui compte** : chaque page a la sienne ; deux gouttes peuvent tomber à la
+   fois (deux emplacements), la pastille va du premier compte au dernier, le compteur avance d'une
+   page à chaque arrivée. Une page déjà lue n'a pas de goutte. La lecture suivie à la voix garde une
+   goutte pour les pages qu'un verset termine ensemble (elles tomberaient l'une sur l'autre).
+5. **Réduire les animations** : pas de goutte, ni suivie ni minutée ; la pastille dit tout de suite
+   ce qui a été reçu, et **le nombre du compteur change en fondu** (420 ms, sans mouvement).
+6. **Les pages comptées sans défilement** (le temps atteint alors que la fin est déjà vue, la voix)
+   gardent la goutte minutée d'avant, depuis la fin de leur page.
+
+**Comment** : le décalage du défilement arrive au fil de l'interface par les événements natifs
+(`useScrollOffset` de Reanimated, `list-scroll-offset.ts`) ; la page en attente passe à l'écran
+seulement quand elle change. Aucun rendu React par événement de défilement ni par image ; rien ne
+tourne quand rien ne bouge. **Mémoire (D52, D57)** : aucune vue GL, aucune image, aucun rappel
+d'image permanent ; 30 images par seconde au repos inchangées.
+
+**Vérifié** : tests purs (progression, pose, retour, résistance, chemin identique à la chute
+minutée, plan de gravité, vitesse, page en attente) ; test de l'écran (la goutte suit le défilement
+et y revient, rien ne compte avant le seuil, le relais part du même point, la chute s'accélère,
+arrivée avant une seconde, compteur et son ; pas de goutte pour une page déjà lue ; aucune goutte
+avec « réduire les animations ») ; images de l'export web dans `/home/claude/gen/goutte-scroll/`.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (D24). La sensation au doigt (la part du chemin, la
+résistance, la vitesse transmise) se règle sur le téléphone ; les valeurs sont dans
+`READER_CONFIG.drop.scroll`. Le Chromium de l'export n'a pas le défilement inertiel d'iOS.
+
+_Changerait si_ le propriétaire veut voir la pastille dès que la goutte perle (aujourd'hui elle
+apparaît au seuil, quand la page compte : sinon elle viendrait et repartirait quand on remonte), ou
+une goutte qui va plus loin avec le doigt.

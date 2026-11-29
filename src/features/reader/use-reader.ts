@@ -24,8 +24,10 @@ import { readingFeedback, type ReadingFeedback } from './reading-feedback';
 import { readingPlace, type SegmentExtent, type Viewport } from './reading-place';
 import {
   createReadingTracker,
+  nextDropPage,
   observeReading,
   progressOf,
+  type DropPageOnScreen,
   type ReadingRules,
   type ReadingTracker,
   type SectionExtent,
@@ -37,7 +39,7 @@ import { useReaderPaper } from './use-reader-paper';
 import { useScreenReader } from './use-screen-reader';
 import { useScriptTexts } from './use-script-texts';
 
-/** What one look tells: the last page that counted in it, and where it ends on the screen. */
+/** What one look tells of a page that counted in it, and where it ends on the screen. */
 type Told = Omit<CountedPageEvent, 'sequence'>;
 
 /** Milliseconds from a clock that never goes back, for the time spent on a page. */
@@ -66,8 +68,16 @@ export interface ReaderModel {
   readonly barsVisible: boolean;
   /** Whether the page under the reading line has a bookmark. */
   readonly isBookmarked: boolean;
-  /** The last page that counted, for its drop and its pill; null before the first. */
-  readonly counted: CountedPageEvent | null;
+  /**
+   * The pages that counted at the last look, each for its drop and the pill; empty before the
+   * first. A new look that counts pages replaces them.
+   */
+  readonly counted: readonly CountedPageEvent[];
+  /**
+   * The page that will count as soon as its end comes on screen (`nextDropPage`, D65): its drop
+   * follows the scroll until then. Null when none.
+   */
+  readonly dropPage: DropPageOnScreen | null;
   /** The water threads of the pages, in the margin (`page-thread.ts`). */
   readonly threads: ThreadStore;
   /** The new pages of the day and the daily goal: the counter "5 / 8" of the bottom bar. */
@@ -90,6 +100,7 @@ export interface ReaderModel {
  */
 export interface CountedPageEvent {
   readonly sequence: number;
+  readonly page: number;
   readonly feedback: ReadingFeedback;
   /** The end of the page, in points from the top of the scroll; null when off screen. */
   readonly pageEndOnScreen: number | null;
@@ -122,6 +133,7 @@ export interface ReaderActions {
 
 const SECOND_MS = 1000;
 const NOTHING_MEASURED: MeasuredExtents = { sections: [], segments: [] };
+const NOTHING_COUNTED: readonly CountedPageEvent[] = [];
 
 const systemMonotonicClock: MonotonicClock = () => performance.now();
 const systemClock: Clock = () => new Date();
@@ -158,7 +170,8 @@ export function useReader(
     surah: quranStructure.firstVerseOfPage(initialPage).surah,
   }));
   const [areBarsShown, setBarsShown] = useState(true);
-  const [counted, setCounted] = useState<CountedPageEvent | null>(null);
+  const [counted, setCounted] = useState<readonly CountedPageEvent[]>(NOTHING_COUNTED);
+  const [dropPage, setDropPage] = useState<DropPageOnScreen | null>(null);
   const isScreenReaderRunning = useScreenReader();
   // The paper alone follows the check's pinned hour; the day a page is recorded on stays real.
   const paper = useReaderPaper(givenClock);
@@ -272,10 +285,10 @@ export function useReader(
 
   /** One look at the screen: credits the time, and records the pages that just counted. */
   const look = useCallback(
-    (isAppInForeground: boolean): Told | null => {
+    (isAppInForeground: boolean): readonly Told[] => {
       const { viewport, extents } = screen.current;
       const current = tracker.current;
-      if (viewport === null || current === null) return null;
+      if (viewport === null || current === null) return [];
       const result = observeReading(
         current,
         {
@@ -288,27 +301,52 @@ export function useReader(
       );
       tracker.current = result.tracker;
       keepReadingProgress(result.tracker.pages);
-      let told: Told | null = null;
+      const told: Told[] = [];
       for (const page of result.counted) {
         const feedback = recordPage(page);
         if (feedback === null) continue;
         const section = extents.sections.find((extent) => extent.page === page);
-        told = {
+        told.push({
+          page,
           feedback,
           pageEndOnScreen: section === undefined ? null : section.bottom - viewport.top,
-        };
+        });
       }
       threads.refresh();
+      // The page whose drop the scroll moves next; the journal now holds the pages just recorded.
+      const next = nextDropPage(
+        result.tracker,
+        viewport,
+        extents.sections,
+        latest.current.rules,
+        (page) => {
+          const read = latest.current.journal;
+          return !isPageRead(read, getCurrentKhatm(read), page);
+        },
+      );
+      setDropPage((shown) =>
+        shown?.page === next?.page &&
+        shown?.end === next?.end &&
+        shown?.viewportHeight === viewport.height
+          ? shown
+          : next === null
+            ? null
+            : { ...next, viewportHeight: viewport.height },
+      );
       return told;
     },
     [recordPage, threads],
   );
 
   const sequence = useRef(0);
-  const tell = useCallback((told: Told | null) => {
-    if (told === null) return;
-    sequence.current += 1;
-    setCounted({ sequence: sequence.current, ...told });
+  const tell = useCallback((told: readonly Told[]) => {
+    if (told.length === 0) return;
+    setCounted(
+      told.map((page) => {
+        sequence.current += 1;
+        return { sequence: sequence.current, ...page };
+      }),
+    );
   }, []);
 
   const observe = useCallback(
@@ -380,11 +418,12 @@ export function useReader(
           keepReadingProgress(marked);
         }
         const feedback = recordPage(page);
-        // Followed by the voice, the page may be off screen: its drop starts in the clear text.
-        if (feedback !== null) told = { feedback, pageEndOnScreen: null };
+        // Followed by the voice, the page may be off screen: its drop starts in the clear text. One
+        // drop carries the pages a verse completes at once, as before: they would fall as one.
+        if (feedback !== null) told = { page, feedback, pageEndOnScreen: null };
       }
       threads.refresh();
-      tell(told);
+      tell(told === null ? [] : [told]);
     },
     [recordPage, tell, threads],
   );
@@ -423,6 +462,7 @@ export function useReader(
       barsVisible: areBarsShown || isScreenReaderRunning,
       isBookmarked: bookmarks.includes(place.page),
       counted,
+      dropPage,
       threads,
       today,
       paper,

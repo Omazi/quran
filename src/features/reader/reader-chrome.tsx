@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -8,7 +8,7 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { useGenderedTranslation } from '@/features/gender';
 import {
@@ -354,6 +354,11 @@ export interface ReaderBottomBarProps {
   onListen: () => void;
   isMotionReduced: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
+  /**
+   * Where the middle of the counter is across the window: what the reader's drop aims at while it
+   * follows the finger, before the pill and its ring are there (D65).
+   */
+  onCounterCenter?: (centerX: number) => void;
 }
 
 /**
@@ -374,8 +379,10 @@ export function ReaderBottomBar({
   onListen,
   isMotionReduced,
   onLayout,
+  onCounterCenter,
 }: ReaderBottomBarProps) {
   const { t } = useGenderedTranslation('reader');
+  const counter = useRef<ComponentRef<typeof View>>(null);
   const colors = useColors();
   const scripts = useMemo<readonly ReaderChoiceOption<ReaderScript>[]>(
     () => [
@@ -393,18 +400,29 @@ export function ReaderBottomBar({
     >
       <ReaderGlass style={styles.bottomBar}>
         <View
+          ref={counter}
           accessible
           accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
           style={styles.counter}
           testID="reader-today"
+          onLayout={() =>
+            counter.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
+          }
         >
           <Icon symbol={WATER_SYMBOL} textStyle="subhead" tint={colors.waterFill} />
           {/* The two figures share a baseline; the drop, a picture without one, is centred on
               their line instead (on the iPhone it hung 14 points lower in a row of baselines). */}
           <View style={[styles.figures, ltrFiguresRow]} testID="reader-today-figures">
+            {/* The new number fades in when a drop lands; with Reduce Motion too, a fade being no
+                movement (apple-design › Reduced motion: gentler, not none; D65). Reanimated
+                would skip it under the system setting unless told otherwise. */}
             <Animated.View
               key={todayPages}
-              entering={isMotionReduced ? undefined : FadeIn.duration(READER_CONFIG.counterMs)}
+              entering={
+                isMotionReduced
+                  ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
+                  : FadeIn.duration(READER_CONFIG.counterMs)
+              }
             >
               <AppText variant="headline" color="ink" style={ltrFigure} testID="reader-today-count">
                 {todayPages}

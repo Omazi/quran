@@ -230,23 +230,24 @@ const NEXT_PAGE: ReadingFeedback = {
   todayAfter: 7,
 };
 
-describe('the drop and the glass pill: one moment per page that counts (shots 21, 22)', () => {
+describe('the drop and the glass pill: one moment, one drop per page that counts (shots 21, 22; D65)', () => {
+  const counted = (feedback: ReadingFeedback, dropId: number, isMotionReduced = false) =>
+    ({ type: 'counted', feedback, dropId, isMotionReduced }) as const;
+
   it('starts with the drop falling into the pill, which still shows the old count', () => {
-    const moment = advanceDropMoment(IDLE_MOMENT, {
-      type: 'counted',
+    const moment = advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7));
+    expect(moment).toEqual({
+      phase: 'falling',
       feedback: GROWS,
-      isMotionReduced: false,
+      id: 1,
+      todayShown: 5,
+      drops: [{ id: 7, todayAfter: 6 }],
     });
-    expect(moment).toEqual({ phase: 'falling', feedback: GROWS, id: 1 });
   });
 
   it('turns to "received" when the drop lands, then goes away', () => {
-    const falling = advanceDropMoment(IDLE_MOMENT, {
-      type: 'counted',
-      feedback: GROWS,
-      isMotionReduced: false,
-    });
-    const received = advanceDropMoment(falling, { type: 'landed', id: 1 });
+    const falling = advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7));
+    const received = advanceDropMoment(falling, { type: 'landed', dropId: 7 });
     expect(received).toEqual({ phase: 'received', feedback: GROWS, id: 1 });
     expect(advanceDropMoment(received, { type: 'expired', id: 1 })).toEqual({
       phase: 'idle',
@@ -255,25 +256,25 @@ describe('the drop and the glass pill: one moment per page that counts (shots 21
   });
 
   it('skips the drop with Reduce Motion: the pill says at once what was received', () => {
-    expect(
-      advanceDropMoment(IDLE_MOMENT, { type: 'counted', feedback: GROWS, isMotionReduced: true }),
-    ).toEqual({ phase: 'received', feedback: GROWS, id: 1 });
+    expect(advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7, true))).toEqual({
+      phase: 'received',
+      feedback: GROWS,
+      id: 1,
+    });
   });
 
-  it('lets one drop carry two pages that count while it falls, from the first count shown', () => {
-    const falling = advanceDropMoment(IDLE_MOMENT, {
-      type: 'counted',
-      feedback: GROWS,
-      isMotionReduced: false,
-    });
-    const both = advanceDropMoment(falling, {
-      type: 'counted',
-      feedback: NEXT_PAGE,
-      isMotionReduced: false,
-    });
+  it('gives each page that counts while a drop falls its own drop, in the same pill', () => {
+    const falling = advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7));
+    const both = advanceDropMoment(falling, counted(NEXT_PAGE, 8));
+    // The pill goes from the count it showed first to the last one.
     expect(both).toEqual({
       phase: 'falling',
       id: 1,
+      todayShown: 5,
+      drops: [
+        { id: 7, todayAfter: 6 },
+        { id: 8, todayAfter: 7 },
+      ],
       feedback: {
         ...NEXT_PAGE,
         growth: { hizb: 25, pagesBefore: 3, pagesAfter: 5, pageCount: 10 },
@@ -282,20 +283,57 @@ describe('the drop and the glass pill: one moment per page that counts (shots 21
     });
   });
 
-  it('lets a new drop fall when a page counts while the pill still shows the last one', () => {
-    const received: DropMoment = { phase: 'received', feedback: GROWS, id: 1 };
-    expect(
-      advanceDropMoment(received, { type: 'counted', feedback: NEXT_PAGE, isMotionReduced: false }),
-    ).toEqual({ phase: 'falling', feedback: NEXT_PAGE, id: 2 });
+  it('moves the counter one page per drop that lands, and says "received" with the last', () => {
+    const both = advanceDropMoment(
+      advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7)),
+      counted(NEXT_PAGE, 8),
+    );
+    const first = advanceDropMoment(both, { type: 'landed', dropId: 7 });
+    expect(first).toMatchObject({ phase: 'falling', todayShown: 6, drops: [{ id: 8 }] });
+    const last = advanceDropMoment(first, { type: 'landed', dropId: 8 });
+    expect(last).toMatchObject({ phase: 'received', id: 1 });
   });
 
-  it('ignores a landing or an end that belongs to an older drop', () => {
-    const falling: DropMoment = { phase: 'falling', feedback: NEXT_PAGE, id: 2 };
-    expect(advanceDropMoment(falling, { type: 'landed', id: 1 })).toBe(falling);
+  it('never moves the counter back when a later drop lands first', () => {
+    const both = advanceDropMoment(
+      advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7)),
+      counted(NEXT_PAGE, 8),
+    );
+    const later = advanceDropMoment(both, { type: 'landed', dropId: 8 });
+    expect(later).toMatchObject({ phase: 'falling', todayShown: 7, drops: [{ id: 7 }] });
+  });
+
+  it('says at once what all the pages gave when Reduce Motion comes on while a drop falls', () => {
+    const falling = advanceDropMoment(IDLE_MOMENT, counted(GROWS, 7));
+    expect(advanceDropMoment(falling, counted(NEXT_PAGE, 8, true))).toMatchObject({
+      phase: 'received',
+      id: 1,
+      feedback: { page: 295, todayBefore: 5 },
+    });
+  });
+
+  it('lets a new drop fall when a page counts while the pill still shows the last one', () => {
+    const received: DropMoment = { phase: 'received', feedback: GROWS, id: 1 };
+    expect(advanceDropMoment(received, counted(NEXT_PAGE, 8))).toEqual({
+      phase: 'falling',
+      feedback: NEXT_PAGE,
+      id: 2,
+      todayShown: 6,
+      drops: [{ id: 8, todayAfter: 7 }],
+    });
+  });
+
+  it('ignores a landing or an end that belongs to another drop or an older moment', () => {
+    const falling = advanceDropMoment(
+      { phase: 'received', feedback: GROWS, id: 1 },
+      counted(NEXT_PAGE, 8),
+    );
+    expect(advanceDropMoment(falling, { type: 'landed', dropId: 7 })).toBe(falling);
     expect(advanceDropMoment(falling, { type: 'expired', id: 2 })).toBe(falling);
     const received: DropMoment = { phase: 'received', feedback: NEXT_PAGE, id: 2 };
     expect(advanceDropMoment(received, { type: 'expired', id: 1 })).toBe(received);
-    expect(advanceDropMoment(IDLE_MOMENT, { type: 'landed', id: 1 })).toBe(IDLE_MOMENT);
+    expect(advanceDropMoment(received, { type: 'landed', dropId: 8 })).toBe(received);
+    expect(advanceDropMoment(IDLE_MOMENT, { type: 'landed', dropId: 1 })).toBe(IDLE_MOMENT);
   });
 
   it('times the drop as the mockup does: it forms, waits, then falls longer from higher up', () => {

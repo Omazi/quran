@@ -11,3 +11,7 @@ jest.mock('react-native-worklets', () => ({
   ...jest.requireActual('react-native-worklets'),
   getUIRuntimeHolder: () => ({}),
 }));
+
+// The reader's drop follows the list's scroll offset on the UI thread (D65), fed by native scroll
+// events that Jest does not have: the reader's tests play the offset themselves.
+jest.mock('./src/features/reader/list-scroll-offset', () => ({ useListScrollOffset: jest.fn() }));
