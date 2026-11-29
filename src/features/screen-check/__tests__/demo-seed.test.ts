@@ -7,6 +7,7 @@
  */
 import { createMemoryStorage } from '@/data/storage';
 import { quranStructure } from '@/data/quran';
+import { DEFAULT_GARDEN_CONFIG } from '@/domain/garden';
 import { getProgression } from '@/domain/levels';
 import { daysBetween, type LocalDate } from '@/domain/shared/local-date';
 import { buildReadingHistory } from '@/features/home/dev-preview/reading-histories';
@@ -14,7 +15,7 @@ import { loadAppStore } from '@/store/app-store';
 import { STORED_DATA_KEY } from '@/store/config';
 import type { KeyValueStorage } from '@/store/storage';
 
-import { DEMO_TIME_DAYS, seedDemo, seedGardens } from '../demo-seed';
+import { DEMO_TIME_DAYS, seedDemo, seedDrought, seedGardens } from '../demo-seed';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -96,6 +97,29 @@ describe('the demonstration history', () => {
     const pendingBefore = store.getState().sync;
     await seedDemo(store, TODAY, RANGES);
     expect(store.getState().sync).toBe(pendingBefore);
+  });
+});
+
+describe('the drought history (garden v2)', () => {
+  it('is the demonstration garden left without reading until it is dying', async () => {
+    const store = await load(createMemoryStorage());
+    await seedDrought(store, TODAY, RANGES);
+    const { journal, settings } = store.getState();
+    expect(journal).toEqual(buildReadingHistory('dying', TODAY, RANGES).journal);
+    const lastDay = journal.at(-1)?.date as LocalDate;
+    expect(daysBetween(lastDay, TODAY)).toBeGreaterThanOrEqual(
+      DEFAULT_GARDEN_CONFIG.dyingMinDroughtDays,
+    );
+    expect(daysBetween(lastDay, TODAY)).toBeLessThan(DEFAULT_GARDEN_CONFIG.droughtDaysToDeath);
+    expect(settings.onboardingCompleted).toBe(true);
+  });
+
+  it('is written in one change, and nothing of it is queued for an account', async () => {
+    const store = await load(createMemoryStorage());
+    const pendingBefore = store.getState().sync;
+    await seedDrought(store, TODAY, RANGES);
+    expect(store.getState().sync).toBe(pendingBefore);
+    expect(Object.values(store.getState().timeSpent)).toHaveLength(DEMO_TIME_DAYS);
   });
 });
 

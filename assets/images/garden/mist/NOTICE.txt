@@ -1,10 +1,12 @@
 Garden pictures (gardens to come): provenance and licences
 =========================================================
 
-Added on 28 November 2026 for "Mes jardins" (award review v3, approved by the owner). Each is a
-still render of a complete level garden (2 to 7), cut out of the renders of
-/home/claude/gen/garden-beauty/v2 for the v3 mockup, then washed out once here so the app needs
-no image filter: saturation 12 % (20 % for the night garden), contrast 55 % (60 %), brightness
-102 % (50 %), opacity 50 %, a 0.8 px blur. Models: Quaternius "Ultimate Stylized Nature Pack" and Kenney kits, CC0 1.0, as
-detailed in assets/images/garden/NOTICE.txt; no Higgsfield object. Provisional: the cut-outs were made by hand for the
-mockup; they are to be rendered again cleanly with the tool of docs/specs/garden-pictures.md.
+Added on 28 November 2026 for "Mes jardins" (award review v3, approved by the owner), drawn again
+the same day with the gardens of garden v2 (D60). Each is the complete garden of a level (2 to 7)
+as the app's own 3D scene draws it (tools/garden-3d/render.py set, picture h60-f0 with its
+water), cut to what it draws, reduced to 520 pixels wide and washed out once so that the app
+needs no image filter (tools/garden-pictures/mist.py): saturation 12 % (20 % for the night
+garden), contrast 55 % (60 %), brightness 102 % (50 %), opacity 50 %, a 0.8 px blur.
+Models: Quaternius "Ultimate Stylized Nature Pack" and Kenney kits, CC0 1.0, and the objects
+generated with Higgsfield (fountains, pavilions, gates, lanterns, bridges: its terms leave the
+outputs and their commercial use to the user), as detailed in assets/models/garden/NOTICE.txt.

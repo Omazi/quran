@@ -53,6 +53,7 @@ describe('parseCheckLaunch', () => {
       script: 'imlaei',
       seedsDemo: true,
       seedsGardens: false,
+      seedsDrought: false,
       autoSwipe: true,
       voiceProof: true,
     });
@@ -102,6 +103,7 @@ describe('parseCheckLaunch', () => {
       script: null,
       seedsDemo: false,
       seedsGardens: false,
+      seedsDrought: false,
       autoSwipe: false,
       voiceProof: false,
     });
@@ -112,7 +114,15 @@ describe('parseCheckLaunch', () => {
       reading({ screenCheckGo: 'profile', screenCheckSeed: 'gardens' }),
       true,
     );
-    expect(launch).toMatchObject({ seedsDemo: true, seedsGardens: true });
+    expect(launch).toMatchObject({ seedsDemo: true, seedsGardens: true, seedsDrought: false });
+  });
+
+  it('fills the app with the dying garden when asked with drought (garden v2)', () => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'garden', screenCheckSeed: 'drought' }),
+      true,
+    );
+    expect(launch).toMatchObject({ seedsDemo: true, seedsGardens: false, seedsDrought: true });
   });
 });
 
@@ -123,6 +133,7 @@ describe('checkAddress and isPushedOverTabs', () => {
     script: null,
     seedsDemo: false,
     seedsGardens: false,
+    seedsDrought: false,
     autoSwipe: false,
     voiceProof: false,
   });

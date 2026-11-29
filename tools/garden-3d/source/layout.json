@@ -1,5 +1,10 @@
 {
   "about": "One garden for every pack. Positions and sizes in metres; x east, z south.",
+  "cover": {
+    "about": "The ground cover of the four beds (tools/garden-3d/lib/cover.mjs): thick, since the beds are the garden; two clumps of flowers only, the full garden being at its 80 draws.",
+    "scatter": { "tuftEvery": 0.5, "thin": 0.38, "flowerShare": 0.09, "bloomEvery": 0.7 },
+    "flowerKinds": 2
+  },
   "plot": {
     "half": 9.0,
     "slab": 0.7,

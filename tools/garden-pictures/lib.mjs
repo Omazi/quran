@@ -56,8 +56,19 @@ export function expectedNames() {
   return { base: base.sort(), water: water.sort() };
 }
 
+/**
+ * The frame of every garden picture, in pixels: the size the level-1 set was cut to, and the one
+ * tools/garden-3d/render.py draws in (its SIZE, the app's GARDEN_3D frame).
+ */
+export const FRAME = { width: 1170, height: 816 };
+
+/** The files of a folder, sorted. A renderer's own marks (names starting with a dot) are not pictures. */
 function list(dir) {
-  return existsSync(dir) ? readdirSync(dir).sort() : [];
+  return existsSync(dir)
+    ? readdirSync(dir)
+        .filter((name) => !name.startsWith('.'))
+        .sort()
+    : [];
 }
 
 /**

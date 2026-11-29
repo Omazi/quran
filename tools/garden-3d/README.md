@@ -28,9 +28,31 @@ de terre et la pousse d'un arbre qui commence (D44), nœuds marqués `extras.pro
 L'appli lit ce fichier sans chargeur glTF (`garden3d/glb.ts`, `garden3d/garden-model.ts`) :
 montrer une étape, c'est choisir des plages de triangles et des instances.
 
+## Les objets Higgsfield (jardins v2, D60)
+
+Fontaines, pavillons, portes, lanternes, ponts, tente, moulin, abris : `source/hf-objects/`
+(`mapping.json`, `make_packs.py`) dit quel modèle Higgsfield prend la place de quel modèle du kit.
+`bake.py` les prend par défaut ; `--kit` cuit les kits seuls (les jardins d'avant). Leurs GLB sont
+dans le dossier source (`packs/hf-objects/`), hors du dépôt. Une fontaine est d'une seule pièce,
+son eau peinte dans sa texture : son matériau est marqué `drains`, et l'appli la vide avec l'eau
+du jardin.
+
 ## Vérifier
 
 - `npx jest tools/garden-3d` : l'encodage des étapes et l'écriture du GLB.
 - `npx jest src/features/garden/garden3d` : la lecture du fichier livré, ce que chaque étape
   montre (terre nue, arbres nus, couleurs de l'eau), le nombre de dessins.
 - À l'œil : l'export web de l'appli et la comparaison avec les images (rapport de D40).
+
+## Ce qui entoure les modèles
+
+Trois choses sont calculées par l'outil, sans modèle ni texture : la tranche du sol
+(`slabSidesGeometry`, une coupe de terre aux couleurs dans les sommets : un seul dessin), la
+profondeur de l'eau (`waterLayers` : hauts-fonds, eau, milieu plus sombre) et la couverture du sol
+(`lib/cover.mjs` choisit les places, toujours les mêmes pour un même aménagement ; `coverTemplates`
+fait les touffes, les fleurs, les cailloux et les brins secs, dessinés par instances). Le « look »
+d'un niveau (`look` dans son aménagement, `levels/make_levels.py`) est écrit dans
+`extras.garden.look` ; l'appli le lit dans `garden3d/garden-look.ts`.
+
+`render-scene.js` sait aussi dessiner le jardin vivant de l'accueil à une heure donnée
+(`window.living`), pour regarder la lumière du matin, du soir et de la nuit sans téléphone.

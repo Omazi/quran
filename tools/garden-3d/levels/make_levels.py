@@ -101,6 +101,8 @@ CONFIGS = {
                             MapleTree_Leaves=leaf("MapleTree_Leaves_BW", color="#fcd9e5")),
     "qs-white": qs_materials(NormalTree_Leaves=leaf("Leaves_BW", color="#fbf4f6"),
                              MapleTree_Leaves=leaf("MapleTree_Leaves_BW", color="#fbf4f6")),
+    # The wood's undergrowth: the pack's bushes are a lawn green; under pines they are deeper.
+    "qs-forest": qs_materials(Bush_Leaves=leaf("Bush_Leaves", color="#a8c48e")),
     "qs-pine-dark": qs_materials(PineTree_Leaves=leaf("PineTree_Leaves", color="#4f7246")),
     # The night garden: white blossom and night flowers that glow faintly under the moon.
     "qs-moon": qs_materials(
@@ -142,6 +144,8 @@ CONFIGS = {
     "dark-hedge": {"materials": {"colormap": {"color": "#8aa890"}}},
     "slate-roof": {"materials": {"colormap": {"color": "#5d6470", "flat": True}}},
     "ochre": {"materials": {"colormap": {"color": "#fbe3c6"}}},
+    # The pirate kit's sand rocks are terracotta: one sandstone tone, a little darker than the dunes.
+    "sand-rock": {"materials": {"colormap": {"color": "#d8b98a", "flat": True}}},
     "lamp-glow": {"materials": {"colormap": {"emissive": GLOW, "emissiveIntensity": 1.7,
                                              "emissiveMap": True}}},
     "night-roof": {"materials": {"colormap": {"color": "#3f4a6b", "flat": True}}},
@@ -291,10 +295,27 @@ def screen_height(x, y, z):
     return (x * CAM_UP[0]) + (y - 1.5) * CAM_UP[1] + z * CAM_UP[2]
 
 
+# ----------------------------------------------------------------------------------- look
+def look(**over):
+    """The look of a garden (src/features/garden/garden3d/garden-look.ts): how its light is shaped
+    (a stronger sun, a cooler fill: shadows that read and take the colour of the sky), the rim on
+    what turns away, the haze of its far side, and its grade. Each style has its own air: this is
+    what makes six gardens of the same models six places. Tints of the grade: #808080 is neutral."""
+    base = {"key": 1.5, "fill": 0.62, "fillTint": "#c2d3ff", "bounceTint": "#e6c9a0", "shadow": 0.8,
+            "rim": {"color": "#fff1d6", "strength": 0.5},
+            "haze": {"color": "#f3ead9", "amount": 0.2},
+            "grade": {"contrast": 0.32, "saturation": 1.1, "shadows": "#747a94", "highlights": "#89837a"}}
+    for key, value in over.items():
+        base[key] = {**base[key], **value} if isinstance(value, dict) else value
+    return base
+
+
 # --------------------------------------------------------------------------------- garden
 class Garden:
-    def __init__(self, level, slug, name, idea, plot, roles, colors=None, light=None, spread=1.0):
+    def __init__(self, level, slug, name, idea, plot, roles, colors=None, light=None, spread=1.0,
+                 look=None, cover=None, trees=1.0):
         self.spread = spread
+        self.look, self.cover, self.trees = look, cover, trees
         self.level, self.slug, self.name, self.idea = level, slug, name, idea
         self.plot, self.roles, self.colors, self.light = plot, roles, colors or {}, light
         self.catalogue = catalogue()
@@ -345,8 +366,30 @@ class Garden:
             if shape["kind"] == "mound":
                 shape["r"] = [r3(shape["r"][0]), shape["r"][1], r3(shape["r"][2])]
 
+    @staticmethod
+    def _above_frame(item, size):
+        top = item["y"] + size.get("h", size.get("hmax", size.get("w", 1) * 0.5))
+        reach = size.get("wmax", size.get("w", 0.6)) / 2 * 0.7
+        return screen_height(item["x"] - reach, top, item["z"] - reach) > FRAME_TOP
+
+    def _tall_trees(self):
+        """Every tree `trees` times as tall and as wide: on a plot of 18 m seen whole, trees at
+        their true size are twigs; a small world wants them generous. A tree whose crown would
+        leave the frame (those at the far corner) is made as tall as the frame allows."""
+        for item in self.items:
+            size = item.get("size", {})
+            if not item["role"].startswith("tree.") or "h" not in size:
+                continue
+            h = size["h"] * self.trees
+            grown = lambda height: dict(size, h=round(height, 2), **(  # noqa: E731
+                {"wmax": round(size["wmax"] * height / size["h"], 2)} if "wmax" in size else {}))
+            while self._above_frame(item, grown(h)) and h > 1.2:
+                h *= 0.97
+            item["size"] = grown(h)
+
     def write(self):
         self._spread()
+        self._tall_trees()
         ids = [e["id"] for e in self.catalogue]
         used = {i["element"] for i in self.items if i["element"]} | {p["element"] for p in self.neutral if p["element"]}
         assert used <= set(ids), used - set(ids)
@@ -377,6 +420,8 @@ class Garden:
                   "version": 2, "level": self.level, "style": self.slug, "name": self.name,
                   "idea": self.idea, "plot": self.plot, "colors": self.colors,
                   **({"light": self.light} if self.light else {}),
+                  **({"look": self.look} if self.look else {}),
+                  **({"cover": self.cover} if self.cover else {}),
                   "catalogue": self.catalogue, "neutral": self.neutral, "items": self.items}
         with open(os.path.join(folder, "layout.json"), "w", encoding="utf-8") as f:
             json.dump(layout, f, indent=1, ensure_ascii=True)
@@ -394,11 +439,15 @@ class Garden:
         print(f"level {self.level} {self.slug}: {len(self.items)} items, {len(self.neutral)} shapes")
 
 
-def glow(g, element, x, y, z, r):
-    """The light a lantern throws on the ground at night: three discs, fainter outward."""
-    for k, share in enumerate((1.0, 0.68, 0.38)):
-        g.shape(element, "glow", at=[x, y + 0.002 * k, z], r=round(r * share, 3), color="#ffc979", opacity=0.2,
-                emissive="#ffb04a", emissiveIntensity=1.2, segments=32)
+GLOW = {"color": "#ffb26b", "opacity": 0.85, "emissive": "#ff9a3c", "emissiveIntensity": 1.9}
+
+
+def glow(g, element, x, y, z, r, head=None):
+    """The light a lantern throws on the ground at night: one disc that fades to nothing at its rim.
+    With `head` (the height of its flame), also the halo of light that hangs around it."""
+    g.shape(element, "glow", at=[x, y + 0.003, z], r=round(r * 1.7, 3), segments=32, **GLOW)
+    if head is not None:
+        g.shape(element, "halo", at=[x, head, z], r=round(r * 0.62, 3), **GLOW)
 
 
 def trees_by_slot(g):
@@ -422,7 +471,8 @@ def oasis():
         "tree.fruit-dark": [q("NormalTree_4", "qs-dark", scale=1.15), q("NormalTree_1", "qs-dark", scale=1.2)],
         "rock": [q("Rock_2", "qs-desert"), q("Rock_1", "qs-desert"), q("Rock_5", "qs-desert"), q("Rock_3", "qs-desert")],
         "rock-tall": [q("Rock_4", "qs-desert")],
-        "sandstone": [kn("pirate/rocks-sand-a"), kn("pirate/rocks-sand-b"), kn("pirate/rocks-sand-c")],
+        "sandstone": [kn("pirate/rocks-sand-a", "sand-rock"), kn("pirate/rocks-sand-b", "sand-rock"),
+                      kn("pirate/rocks-sand-c", "sand-rock")],
         "reeds": GRASS, "plant": [q("Plant_1"), q("Plant_2")],
         "flowers": [q("Flower_2_Clump"), q("Flower_4_Clump"), q("Plant_Flowers"), q("Flower_5_Clump")],
         "roses": [q("Bush_Flowers"), q("Bush_Small_Flowers"), q("Bush_Large_Flowers")],
@@ -446,14 +496,22 @@ def oasis():
         "rejoint le bassin, et la vie s'installe autour : palmiers-dattiers, vergers à leur ombre, "
         "roseaux, puis un campement sous une paillote.",
         {"shape": "round", "half": 10.6, "slab": 0.7, "top": SAND, "topDry": "#d9c7a6", "side": SAND_SIDE,
-         "border": None},
+         "border": None, "sand": True},
         roles, colors={"water": "#5fc0cc", "waterLow": "#86b9b5", "dryBed": "#d2bd98", "lawnDry": GREEN_DRY},
-        spread=1.13)
+        spread=1.13,
+        # Late afternoon in the desert: a hot sun, blue shadows on the sand, golden dust in the air.
+        look=look(key=1.62, fill=0.58, fillTint="#c6d6ff", bounceTint="#f2d3a0", shadow=0.82,
+                  rim={"color": "#ffe9c2", "strength": 0.6}, haze={"color": "#f8e2ba", "amount": 0.3},
+                  grade={"contrast": 0.36, "saturation": 1.12, "shadows": "#74788f", "highlights": "#8b8476"}),
+        cover={"palette": {"flowers": ["#fff6dc", "#ffd24a", "#ff9d5c", "#f7a8b8"],
+                           "stone": ["#f0dfbb", "#b89a6c"], "straw": ["#b99a5a", "#ead9a0"]},
+               "scatter": {"pebbleEvery": 0.95, "pebbleShare": 0.8}}, trees=1.3)
     R = 9.3
     dunes = [(-4.4, -4.4, 3.4, 1.15, 2.1, 45), (-6.9, -0.9, 1.9, 0.7, 1.3, 80), (-0.9, -6.9, 1.9, 0.7, 1.3, 10),
              (5.6, -5.4, 1.5, 0.45, 1.0, 135), (-5.6, 5.2, 1.4, 0.4, 1.0, 45)]
     for (x, z, rx, ry, rz, deg) in dunes:
-        g.shape(None, "mound", at=[x, 0, z], r=[rx, ry, rz], yaw=deg, color=DUNE, textured=True, cast=True)
+        g.shape(None, "mound", at=[x, 0, z], r=[rx, ry, rz], yaw=deg, color=DUNE, textured=True, cast=True,
+                sand=True)
 
     def ground(x, z):
         h = 0.0
@@ -463,6 +521,11 @@ def oasis():
             if k > 0:
                 h = max(h, ry * math.sqrt(k))
         return h
+
+    # Sandstone breaking through at the foot of the dunes, there before the water.
+    for k, (x, z, w, yaw) in enumerate([(-7.3, -3.0, 1.9, 30), (-3.0, -7.3, 1.7, 200), (-8.0, 1.6, 1.3, 120),
+                                        (6.6, -4.4, 1.5, 80), (-4.6, 6.9, 1.4, 300), (7.9, 3.6, 1.1, 160)]):
+        g.put(None, "sandstone", x, z, {"w": w}, y=0, yaw=yaw, variant=k)
 
     C = (1.1, 1.1)
     POOL = (C[0], C[1], 3.7, 2.4, 45)
@@ -482,9 +545,9 @@ def oasis():
     g.label("paving", "Les allées de pierre de sable")
     front = [(6.4, 6.4), (5.0, 5.0), (3.3, 3.3)]
     side = [(3.5, -1.0), (4.7, -2.4), (5.6, -3.6)]
-    g.shape("paving", "poly", points=band(front, 1.3), y=0, h=0.045, color=PATH)
-    g.shape("paving", "poly", points=band(side, 1.1), y=0, h=0.045, color=PATH)
-    g.shape("paving", "poly", points=ellipse(C[0], C[1], 4.6, 3.25, 45), y=0, h=0.04, color=PATH)
+    g.shape("paving", "poly", points=band(front, 1.3), y=0, h=0.045, color=PATH, paved=True)
+    g.shape("paving", "poly", points=band(side, 1.1), y=0, h=0.045, color=PATH, paved=True)
+    g.shape("paving", "poly", points=ellipse(C[0], C[1], 4.6, 3.25, 45), y=0, h=0.04, color=PATH, paved=True)
     # beds: the green that the water brings
     beds = [("bed-1", "La palmeraie de l'est, sur la rive", (4.6, -1.0), 2.4, 1.7, 30),
             ("bed-2", "Le verger de l'ouest, à l'ombre", (-2.0, 4.8), 2.6, 1.8, 60),
@@ -537,10 +600,24 @@ def oasis():
                     "flowers-4": [ring(t, 4.25, 2.9) for t in (195, 205, 345, 355)]}
     texts = {"flowers-1": "Des fleurs sur la rive du sud", "flowers-2": "Des fleurs sur la rive de l'ouest",
              "flowers-3": "Des fleurs autour de la source", "flowers-4": "Des fleurs sur la rive du nord"}
+    # With each bank's flowers, what grows where the water reaches: reeds at the edge, low palms
+    # and bushes behind them. An oasis is a thicket around its water, not a pond in the sand.
+    thicket = {"flowers-1": (40, 100), "flowers-2": (120, 180), "flowers-3": (230, 300), "flowers-4": (320, 380)}
     for el, spots in flower_spots.items():
         g.label(el, texts[el])
         for x, z in spots:
             g.put(el, "flowers", x, z, {"h": 0.55, "wmax": 0.7}, y=0.04)
+        t0, t1 = thicket[el]
+        for k in range(5):
+            t = t0 + (t1 - t0) * (k + 0.5) / 5
+            x, z = ring(t, 3.95, 2.6)
+            g.put(el, "reeds", x, z, {"h": 0.7, "wmax": 0.8}, y=0.05, variant=k)
+        for k in range(3):
+            t = t0 + (t1 - t0) * (k + 0.3) / 3
+            x, z = ring(t, 5.75, 4.3)
+            if all(math.hypot(x - a, z - b) > 0.9 for a, b in palm_spots + fruit_spots):
+                g.put(el, ["bush", "plant", "bush"][k], x, z,
+                      {"h": 0.75, "wmax": 1.1} if k != 1 else {"w": 1.0}, y=0.02, variant=k)
     g.label("fountain", "La vasque de l'ouest, où l'on puise l'eau")
     g.put("fountain", "fountain", -4.9, 3.6, {"w": 1.5}, y=0, yaw=0)
     g.label("springs", "Deux suintements entre les rochers, au pied des dunes")
@@ -647,7 +724,11 @@ def orchard():
         "la berge.",
         {"shape": "square", "half": 9.0, "slab": 0.7, "top": EARTH, "side": SIDE,
          "border": {"w": 0.3, "h": 0.2, "color": BORDER}},
-        roles, colors={"water": "#5bb8d0", "waterLow": "#7fb0b8", "dryBed": "#bda98a", "lawnDry": MEADOW_DRY})
+        roles, colors={"water": "#5bb8d0", "waterLow": "#7fb0b8", "dryBed": "#bda98a", "lawnDry": MEADOW_DRY},
+        # A clear morning by the river: fresh greens, soft blue shadows under the fruit trees.
+        look=look(key=1.5, fill=0.64, fillTint="#cfe2ff", haze={"color": "#eef2de", "amount": 0.2},
+                  grade={"contrast": 0.32, "saturation": 1.12, "shadows": "#767d8c", "highlights": "#88847a"}),
+        cover={"palette": {"flowers": ["#ffffff", "#ffd84a", "#f0564a", "#7fa8f0"]}}, trees=1.2)
     river = smooth([(10.0, -4.2), (6.4, -4.0), (3.4, -2.3), (0.5, -0.1), (-2.2, 2.8), (-4.2, 6.0), (-4.5, 10.0)], 10)
     B = min(river, key=lambda p: abs(p[0] - p[1]))
     B = ((B[0] + B[1]) / 2, (B[0] + B[1]) / 2)
@@ -723,12 +804,27 @@ def orchard():
     meadows = {"flowers-1": (-6.2, 1.6), "flowers-2": (5.9, -6.6), "flowers-3": (1.4, 6.6), "flowers-4": (6.8, 1.4)}
     texts = {"flowers-1": "Des fleurs des prés, à l'ouest", "flowers-2": "Des fleurs des prés, au fond",
              "flowers-3": "Des fleurs des prés, devant", "flowers-4": "Des fleurs des prés, à l'est"}
+    # With each meadow's flowers, a stretch of the river's banks takes its reeds and its bushes:
+    # the water's edge is where a riverside garden is thickest.
+    stretch = {"flowers-1": (52, 64), "flowers-2": (4, 16), "flowers-3": (36, 48), "flowers-4": (18, 30)}
     for i, (el, (x0, z0)) in enumerate(meadows.items()):
         g.label(el, texts[el])
         rnd = lcg(31 + i)
         for k in range(9):
             a_, r_ = next(rnd) * 2 * math.pi, 1.5 * math.sqrt(next(rnd))
             g.put(el, "flowers", x0 + r_ * math.cos(a_), z0 + r_ * math.sin(a_), {"h": 0.55, "wmax": 0.7}, y=L)
+        i0, i1 = stretch[el]
+        for k, j in enumerate(range(i0, min(i1, len(river) - 1), 2)):
+            a, b = river[j], river[j + 1]
+            nx, nz = -(b[1] - a[1]), b[0] - a[0]
+            n = math.hypot(nx, nz) or 1
+            side = 1 if (k + i) % 2 else -1
+            x, z = a[0] + nx / n * side * 1.42, a[1] + nz / n * side * 1.42
+            if max(abs(x), abs(z)) < IN - 0.4 and abs(x - z) > 1.6:
+                g.put(el, "reeds", x, z, {"h": 0.75 + 0.2 * next(rnd), "wmax": 0.85}, y=0.055, variant=k)
+            x, z = a[0] - nx / n * side * 1.9, a[1] - nz / n * side * 1.9
+            if k % 3 == 0 and max(abs(x), abs(z)) < IN - 0.6 and abs(x - z) > 1.8:
+                g.put(el, "bush", x, z, {"h": 0.7, "wmax": 1.1}, y=L, variant=k)
     g.label("fountain", "L'abreuvoir de pierre près du chemin")
     g.put("fountain", "fountain", 5.0, 3.0, {"w": 1.5}, y=L, yaw=45)
     g.label("springs", "Les sources qui grossissent la rivière")
@@ -852,12 +948,19 @@ def mountain():
         "un abri de bois au sommet.",
         {"shape": "square", "half": 9.0, "slab": 0.9, "top": EARTH, "side": ROCK_SIDE,
          "border": {"w": 0.3, "h": 0.22, "color": "#bdb4a5"}},
-        roles, colors={"water": "#62bcd2", "waterLow": "#83b2bb", "dryBed": "#b2a68f", "lawnDry": LAWN_DRY})
+        roles, colors={"water": "#62bcd2", "waterLow": "#83b2bb", "dryBed": "#b2a68f", "lawnDry": LAWN_DRY},
+        # Thin mountain air: a hard clear light, cold shadows, a blue distance.
+        look=look(key=1.58, fill=0.6, fillTint="#c4d8ff", bounceTint="#dccdb4", shadow=0.82,
+                  rim={"color": "#f4f6ff", "strength": 0.6}, haze={"color": "#dce8f6", "amount": 0.2},
+                  grade={"contrast": 0.38, "saturation": 1.06, "shadows": "#737a92", "highlights": "#86857f"}),
+        cover={"palette": {"flowers": ["#ffffff", "#b79cf2", "#5f8fe8", "#ffe066"],
+                           "hearts": ["#f6c945", "#fff0a8", "#fff6c8", "#f2a93a"]}}, trees=1.28)
     H1, H2, H3 = 0.5, 1.0, 1.5
     E1, E2, E3 = 2.6, -1.4, -5.0
     for edge, h in ((E1, H1), (E2, H2), (E3, H3)):
         size = edge + IN
-        g.shape(None, "box", at=[(edge - IN) / 2, 0, (edge - IN) / 2], size=[size, h, size], color=ROCK)
+        g.shape(None, "box", at=[(edge - IN) / 2, 0, (edge - IN) / 2], size=[size, h, size], color=ROCK,
+                masonry=True)
 
     def level(x, z):
         if x <= E3 and z <= E3:
@@ -883,6 +986,12 @@ def mountain():
             for x, z in ((edge + 0.35, t), (t, edge + 0.35)):
                 if dist_to_line(x, z, s1 + s2 + s3) > 0.9 and abs(x - z) > 0.2 and next(rnd) < 0.62:
                     g.put(None, "rock", x, z, {"w": 0.5 + next(rnd) * 0.35, "hmax": 0.45}, y=base - 0.05)
+    # The crags of the mountain, on both flanks, there before the garden: the plot has a skyline
+    # from the first page, and the terraces lean on something.
+    for k, (x, z, h, yaw) in enumerate([(-8.0, 0.6, 3.0, 20), (-7.5, 1.7, 2.0, 140), (-8.1, -1.0, 2.3, 250),
+                                        (0.6, -8.0, 2.8, 200), (1.7, -7.5, 1.9, 60), (-1.0, -8.1, 2.2, 320)]):
+        g.put(None, "rock-tall", x, z, {"h": h, "wmax": h * 0.85}, y=level(x, z) - 0.05, yaw=yaw, variant=k)
+
     g.label("channels", "La source du sommet et son ruisseau, de terrasse en terrasse, jusqu'à l'étang")
     g.shape("channels", "cyl", at=[SRC[0], H3, SRC[1]], r=0.85, h=0.12, color=STONE)
     g.shape("channels", "disc", at=[SRC[0], H3 + 0.122, SRC[1]], r=0.65, color="#62bcd2", water=True)
@@ -1065,7 +1174,14 @@ def cherry():
         "pierre, et des pétales qui tombent.",
         {"shape": "square", "half": 9.0, "slab": 0.7, "top": EARTH, "side": SIDE,
          "border": {"w": 0.34, "h": 0.2, "color": BORDER}},
-        roles, colors={"water": "#64b4c4", "waterLow": "#84aeb2", "dryBed": "#b9ad97", "lawnDry": MOSS_DRY})
+        roles, colors={"water": "#64b4c4", "waterLow": "#84aeb2", "dryBed": "#b9ad97", "lawnDry": MOSS_DRY},
+        # Spring under the blossom: a gentle sun through petals, lilac shadows, pink air.
+        look=look(key=1.38, fill=0.7, fillTint="#dcd6ff", bounceTint="#f3cfd2", shadow=0.72,
+                  rim={"color": "#ffe6ee", "strength": 0.6}, haze={"color": "#fbe4ea", "amount": 0.2},
+                  grade={"contrast": 0.28, "saturation": 1.1, "shadows": "#7b788e", "highlights": "#8a8280"}),
+        cover={"palette": {"flowers": ["#ffd9e6", "#ffffff", "#f48fb5", "#ffc2d6"],
+                           "hearts": ["#f7a7c4", "#f6c945", "#ffe1ec", "#f6c945"]},
+               "scatter": {"bloomEvery": 0.7}}, trees=1.2)
     A = (0.2, 0.9, 4.6, 2.8, 45)
     BAY = (-3.0, 3.8, 2.2, 2.0, 0)
     ISLAND = (0.9, 0.4, 1.55, 1.25, 45)
@@ -1203,8 +1319,8 @@ def pines():
         "tree.birch": [q("BirchTree_1", "qs-birch"), q("BirchTree_4", "qs-birch"), q("BirchTree_2", "qs-birch")],
         "flowers": [q("Flower_2_Clump"), q("Flower_1_Clump"), q("Flower_3_Clump"), q("Plant_Flowers")],
         "fern": [q("Plant_2"), q("Plant_1")],
-        "grass": GRASS, "bush": [q("Bush"), q("Bush_Large"), q("Bush_Small")],
-        "roses": [q("Bush_Flowers"), q("Bush_Large_Flowers")],
+        "grass": GRASS, "bush": [q("Bush", "qs-forest"), q("Bush_Large", "qs-forest"), q("Bush_Small", "qs-forest")],
+        "roses": [q("Bush_Flowers", "qs-forest"), q("Bush_Large_Flowers", "qs-forest")],
         "rock": [q("Rock_2"), q("Rock_1"), q("Rock_5"), q("Rock_3")],
         "rock-tall": [q("Rock_4"), q("Rock_3")],
         "bridge": [kn("nature/bridge_woodNarrow", "kn-forest")],
@@ -1231,7 +1347,13 @@ def pines():
         "Une forêt de pins autour d'une clairière ensoleillée. Un ruisseau traverse le bois, un sentier de "
         "terre le franchit par une passerelle ; au bout, un campement : la tente, le feu, le bois coupé.",
         {"shape": "square", "half": 9.0, "slab": 0.75, "top": EARTH, "side": SIDE, "border": None},
-        roles, colors={"water": "#5aaec4", "waterLow": "#7aa7ad", "dryBed": "#9a8a70", "lawnDry": FLOOR_DRY})
+        roles, colors={"water": "#5aaec4", "waterLow": "#7aa7ad", "dryBed": "#9a8a70", "lawnDry": FLOOR_DRY},
+        # Early in the wood: low sun between the trunks, long cool shadows, mist beyond the clearing.
+        look=look(key=1.55, fill=0.56, fillTint="#c6dcea", bounceTint="#d9c9a0", shadow=0.84,
+                  rim={"color": "#fff3cf", "strength": 0.7}, haze={"color": "#e2ecd9", "amount": 0.22},
+                  grade={"contrast": 0.36, "saturation": 1.02, "shadows": "#707e8a", "highlights": "#8b8576"}),
+        cover={"palette": {"flowers": ["#ffffff", "#ffe066", "#a58cf0", "#f6a5c0"]},
+               "scatter": {"flowerShare": 0.05}})
     stream = smooth([(9.2, -3.2), (6.2, -2.4), (4.4, 0.8), (2.6, 4.2), (-1.0, 5.6), (-4.6, 5.2), (-9.2, 6.6)], 10)
     CL = (-0.6, -0.8)
     trail = smooth([(8.6, 8.6), (6.0, 6.6), (3.6, 4.4), (1.4, 2.0), (CL[0] + 1.2, CL[1] + 1.2)], 8)
@@ -1261,9 +1383,16 @@ def pines():
             dryColor=MEADOW_DRY)
     del plot
 
+    def hides_bridge(x, z):
+        """In front of the footbridge as the picture is seen (the eye is to the south-east)."""
+        dx, dz = x - bx, z - bz
+        toward, across = (dx + dz) / S2, (dx - dz) / S2
+        return -0.5 < toward < 5.5 and abs(across) < 2.1
+
     def ok(x, z, r=0.0):
         return (not in_ellipse(x, z, CL[0], CL[1], 3.9, 3.3, 30, grow=0.4 + r)
-                and dist_to_line(x, z, stream) > 1.5 and dist_to_line(x, z, trail) > 1.2)
+                and dist_to_line(x, z, stream) > 1.7 and dist_to_line(x, z, trail) > 2.0
+                and not hides_bridge(x, z))
 
     rnd = lcg(19)
     spots = []
@@ -1283,11 +1412,18 @@ def pines():
         x, z = spots[order[k]]
         depth = (x + z) / 18  # -1 at the back, 1 in front
         g.label(el, names[species])
-        h = {"tree.pine": 3.6 - 0.7 * depth, "tree.pine-wide": 2.6, "tree.pine-young": 1.8,
-             "tree.birch": 3.0}[roles_by[species]]
+        # Tall trees: a wood is its trunks and its height. The frame limits those at the far corner.
+        h = {"tree.pine": 4.7 - 0.5 * depth, "tree.pine-wide": 3.5, "tree.pine-young": 2.5,
+             "tree.birch": 3.8}[roles_by[species]]
         if screen_height(x, h, z) > FRAME_TOP - 0.2:
             h = 1.5 + (FRAME_TOP - 0.2 - screen_height(x, 1.5, z)) / CAM_UP[1]
-        g.put(el, roles_by[species], x, z, {"h": round(h, 2), "wmax": 2.2}, y=0.03, variant=k)
+        g.put(el, roles_by[species], x, z, {"h": round(h, 2), "wmax": 3.1}, y=0.03, variant=k)
+
+    # Boulders that were there before the garden: the bare earth already has a shape.
+    for k, (x, z, w, yaw) in enumerate([(-6.9, -5.6, 1.5, 20), (-6.0, -6.3, 0.9, 140), (6.9, 1.6, 1.3, 80),
+                                        (7.5, 2.4, 0.7, 200), (-6.6, 2.2, 1.1, 300), (2.2, 7.6, 1.2, 60),
+                                        (1.3, 7.9, 0.6, 10)]):
+        g.put(None, "rock", x, z, {"w": w}, y=0, yaw=yaw, variant=k)
 
     g.label("stepping-stones", "Des pierres pour passer le ruisseau, en amont")
     i = 18
@@ -1301,10 +1437,31 @@ def pines():
                "flowers-3": (CL[0] - 1.8, CL[1] - 1.4), "flowers-4": (CL[0] + 2.0, CL[1] + 1.2)}
     texts = {"flowers-1": "Des fleurs sauvages dans la clairière", "flowers-2": "Des fleurs sauvages au soleil",
              "flowers-3": "Des fleurs sauvages au bord du bois", "flowers-4": "Des fleurs sauvages près du sentier"}
+    # With each patch of flowers, the undergrowth of one side of the wood: ferns, bushes, a rock.
+    # A wood is not trees on a lawn: what grows at their feet is half of it.
+    rnd = lcg(31)
+    sides = {"flowers-1": lambda x, z: x < -1 and z > -3, "flowers-2": lambda x, z: x > 0 and z < 0,
+             "flowers-3": lambda x, z: x < 0 and z < -1, "flowers-4": lambda x, z: x > -2 and z > 1}
+    under = []
     for el, (x, z) in patches.items():
         g.label(el, texts[el])
         for dx, dz in [(0, 0), (0.55, 0.3), (-0.3, 0.6), (0.4, -0.45)]:
             g.put(el, "flowers", x + dx, z + dz, {"h": 0.5, "wmax": 0.65}, y=0.042)
+        placed, tries = 0, 0
+        while placed < 11 and tries < 4000:
+            tries += 1
+            ux, uz = (next(rnd) * 2 - 1) * 8.1, (next(rnd) * 2 - 1) * 8.1
+            near_tree = min(math.hypot(ux - a, uz - b) for a, b in spots)
+            if (not sides[el](ux, uz) or not ok(ux, uz, 0.2) or near_tree < 0.55 or near_tree > 2.3
+                    or any(math.hypot(ux - a, uz - b) < 0.8 for a, b in under)):
+                continue
+            under.append((ux, uz))
+            role = ["fern", "bush", "fern", "grass", "fern", "bush", "rock"][placed % 7]
+            size = {"fern": {"w": 0.85 + 0.3 * next(rnd)}, "grass": {"h": 0.5, "wmax": 0.7},
+                    "bush": {"h": 0.6 + 0.35 * next(rnd), "wmax": 1.15},
+                    "rock": {"w": 0.5 + 0.4 * next(rnd)}}[role]
+            g.put(el, role, ux, uz, size, y=0.03, variant=len(under))
+            placed += 1
     g.label("fountain", "La vasque de pierre de la source du bois")
     g.put("fountain", "fountain", 5.0, -5.6, {"w": 1.2}, y=0.03, yaw=0)
     g.label("springs", "Les sources entre les rochers, en amont du ruisseau")
@@ -1388,7 +1545,8 @@ def pines():
 # =============================================================================================
 def night():
     EARTH, SIDE, BORDER = "#7d7487", "#5f5869", "#d8d3e0"
-    LAWN, LAWN_DRY, STONE, GRAVEL = "#5f8c6c", "#a99f80", "#d6d0dc", "#d9d4e2"
+    # Stone a tone darker than moonlight would make it: the pools of the lanterns must show on it.
+    LAWN, LAWN_DRY, STONE, GRAVEL = "#5f8c6c", "#a99f80", "#a9a4bd", "#9893b0"
     WATER = "#34597c"
     roles = {
         "tree.cypress": [q("PineTree_2", "qs-moon"), q("PineTree_1", "qs-moon")],
@@ -1424,7 +1582,15 @@ def night():
         roles, colors={"water": WATER, "waterLow": "#4a6378", "dryBed": "#8a8394", "lawnDry": LAWN_DRY},
         light={"sky": {"color": 0x9db0dc, "ground": 0x2c3048, "intensity": 1.05},
                "sun": {"color": 0xc9d8ff, "intensity": 1.05, "position": [18, 30, -8]},
-               "shadowIntensity": 0.62})
+               "shadowIntensity": 0.62},
+        # Under the moon: the light is the garden's own; the look keeps it, deepens the blue of
+        # the far side and lifts the edges with silver.
+        look=look(key=1.35, fill=0.72, fillTint="#d4dcff", bounceTint="#ffffff", shadow=0.78,
+                  rim={"color": "#b9c8ff", "strength": 0.9}, haze={"color": "#1f2a52", "amount": 0.3},
+                  grade={"contrast": 0.3, "saturation": 1.12, "shadows": "#6f7896", "highlights": "#84858c"}),
+        cover={"palette": {"flowers": ["#ffffff", "#dfe6ff", "#f3e9ff", "#fff6d8"],
+                           "hearts": ["#fff3b8", "#fff3b8", "#fff3b8", "#ffe9a0"],
+                           "glow": "#aab6e8", "glowIntensity": 0.55}}, trees=1.15)
     P = (0.0, 0.0)
     g.label("channels", "Le canal d'eau sombre et son bassin rond, sous la lune")
     g.shape("channels", "cyl", at=[0, 0, 0], r=2.25, h=0.16, color=STONE, segments=56)
@@ -1435,17 +1601,19 @@ def night():
     for s in (-1, 1):
         a, b = 2.0, 8.3
         mid = (a + b) / 2 * s
-        g.shape("channels", "box", at=[mid / S2, 0, mid / S2], size=[0.4 + 0.9 * 2, 0.14, b - a], yaw=45, color=STONE)
+        g.shape("channels", "box", at=[mid / S2, 0, mid / S2], size=[0.4 + 0.9 * 2, 0.14, b - a], yaw=45, color=STONE,
+                paved=True)
         g.shape("channels", "box", at=[mid / S2, 0.14, mid / S2], size=[0.9, 0.012, b - a + 0.05], yaw=45, color=WATER,
                 water=True)
     g.label("paving", "Les allées de pierre pâle le long du canal")
     for s in (-1, 1):
         for side in (-1, 1):
             line = [uv(side * 1.75, s * 2.4), uv(side * 1.75, s * 8.2)]
-            g.shape("paving", "poly", points=band(line, 1.2), y=0, h=0.05, color=GRAVEL)
-    g.shape("paving", "poly", points=ellipse(0, 0, 3.0, 3.0, 0, 56), y=0, h=0.045, color=GRAVEL)
+            g.shape("paving", "poly", points=band(line, 1.2), y=0, h=0.05, color=GRAVEL, paved=True)
+    g.shape("paving", "poly", points=ellipse(0, 0, 3.0, 3.0, 0, 56), y=0, h=0.045, color=GRAVEL, paved=True)
     for s in (-1, 1):
-        g.shape("paving", "poly", points=band([uv(s * 2.9, 0), uv(s * 8.4, 0)], 1.1), y=0, h=0.05, color=GRAVEL)
+        g.shape("paving", "poly", points=band([uv(s * 2.9, 0), uv(s * 8.4, 0)], 1.1), y=0, h=0.05, color=GRAVEL,
+                paved=True)
     quads = [("bed-1", "La pelouse de l'est", (1, -1)), ("bed-2", "La pelouse de devant", (1, 1)),
              ("bed-3", "La pelouse de l'ouest", (-1, 1)), ("bed-4", "La pelouse du fond", (-1, -1))]
     for el, text, (su, sv) in quads:
@@ -1480,6 +1648,11 @@ def night():
         if screen_height(x, size["h"], z) > FRAME_TOP - 0.2:
             size = {**size, "h": round(1.5 + (FRAME_TOP - 0.2 - screen_height(x, 1.5, z)) / CAM_UP[1], 2)}
         g.put(el, role[species], x, z, size, y=0.03, variant=k)
+        if role[species] == "tree.moon":
+            # The white blossom catches the moon: a pale pool of light under each of these trees,
+            # there from the day the tree is planted, gone when the garden is bare.
+            g.shape(el, "glow", at=[round(x, 3), 0.036, round(z, 3)], r=2.1, color="#cdd6ff", opacity=0.5,
+                    emissive="#8ea0ea", emissiveIntensity=0.9, segments=24, leafy=True)
     g.label("stepping-stones", "Des pas japonais dans la pelouse de devant")
     for k, (u, v) in enumerate([(3.0, 2.6), (3.6, 3.2), (4.2, 3.6), (4.9, 3.9)]):
         x, z = uv(u, v)
@@ -1516,7 +1689,7 @@ def night():
     lamps = [uv(s * 2.45, v) for s in (-1, 1) for v in (-5.0, -2.4, 2.4, 5.0)]
     for x, z in lamps:
         g.put("lanterns", "lamp", x, z, {"h": 1.5}, y=0.05, yaw=45)
-        glow(g, "lanterns", x, 0.075, z, 1.2)
+        glow(g, "lanterns", x, 0.075, z, 1.2, head=1.2)
     g.label("pavilion", "Le pavillon de pierre, au fond du jardin")
     PV = uv(-5.6, -5.4)
     g.shape("pavilion", "box", at=[PV[0], 0, PV[1]], size=[2.6, 0.18, 2.6], yaw=45, color=STONE)
@@ -1550,7 +1723,7 @@ def night():
     for k, (u, v) in enumerate([(4.2, -1.0), (-4.2, 1.0), (5.0, 5.8), (-5.0, 5.8)]):
         x, z = uv(u, v)
         g.put("full-bloom", "lantern-small", x, z, {"h": 0.4}, y=0.03, yaw=45)
-        glow(g, "full-bloom", x, 0.05, z, 0.7)
+        glow(g, "full-bloom", x, 0.05, z, 0.7, head=0.3)
     rnd = lcg(41)
     for k in range(10):
         u, v = (next(rnd) * 2 - 1) * 7.0, (next(rnd) * 2 - 1) * 7.0

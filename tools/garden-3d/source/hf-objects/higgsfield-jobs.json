@@ -1,0 +1,185 @@
+{
+ "style_references": [
+  "d28ae211-247d-4afa-8ff4-b478768db22c",
+  "2353ebc6-0f07-4704-870e-326b4e512094"
+ ],
+ "objects": [
+  {
+   "level": 1,
+   "name": "lantern",
+   "subject": "A single tall Andalusian Moorish garden lantern on a slender carved stone post: a pierced brass lantern with star-shaped openings and a small dome top.",
+   "image_job": "332f68eb-4dc9-41ec-9d3e-291632ba67af",
+   "model_job": "24629ad8-2181-4987-8671-4dd8bdf32b6e"
+  },
+  {
+   "level": 2,
+   "name": "fountain",
+   "subject": "A single small desert oasis spring well: a low round sandstone basin with a carved rim and blue tile band, filled with clear blue water.",
+   "image_job": "d123be01-dbbd-43d2-bd2d-3af8ea283daf",
+   "model_job": "f76b9328-c060-4263-a27f-310b4a636e8e"
+  },
+  {
+   "level": 2,
+   "name": "gate",
+   "subject": "A single desert gateway: a thick ochre mud-brick square tower with a tall arched passage through it, crenellated top, a thin blue tile band.",
+   "image_job": "1fc044bb-443c-4b50-a4d4-04eb0e9ae000",
+   "model_job": "c965ff27-e008-43d3-9fac-2e1bac6700a6"
+  },
+  {
+   "level": 2,
+   "name": "lantern",
+   "subject": "A single tall standing Moroccan brass floor lantern with small coloured glass panes and a pointed dome top.",
+   "image_job": "a9a03364-7dac-4ed2-a5af-21a586801414",
+   "model_job": "6a255948-aa6f-4ef3-ac64-d2055818a18c"
+  },
+  {
+   "level": 2,
+   "name": "pavilion",
+   "subject": "A single open Bedouin desert tent: a dark brown woven wool canopy stretched on wooden poles and ropes, open at the front, a red striped rug inside.",
+   "image_job": "8e127b32-188c-45b9-a72c-b76a8fe5bfb8",
+   "model_job": "d15978e1-4b8a-4298-84ca-079dd6dba15d"
+  },
+  {
+   "level": 3,
+   "name": "bridge",
+   "subject": "A single small arched wooden footbridge for a stream, simple wooden handrails, weathered warm wood.",
+   "image_job": "9c34dc7b-af9a-4b19-bafc-d298af19834b",
+   "model_job": "50686f34-89d0-44f3-a324-1dad77ca3e38"
+  },
+  {
+   "level": 3,
+   "name": "fountain",
+   "subject": "A single square stone garden water trough with a small bronze spout on a low back wall, a little moss, clear blue water.",
+   "image_job": "4bed1655-3663-4506-917b-62628795c56c",
+   "model_job": "b8562b79-d782-430e-9ab9-d81f1ad210c2"
+  },
+  {
+   "level": 3,
+   "name": "lantern",
+   "subject": "A single rustic wooden lamp post with a small black iron lantern hanging from a curved arm.",
+   "image_job": "616c6f73-21e5-481e-9efb-054bfd9bb8c1",
+   "model_job": "088f4d02-40c9-49af-9fd2-a3ad8f2179fb"
+  },
+  {
+   "level": 3,
+   "name": "mill",
+   "subject": "A single small rustic watermill: a stone and timber cottage with a terracotta tile roof and a large wooden water wheel on its side.",
+   "image_job": "39a8a26b-809b-4360-9498-9dba0106614d",
+   "model_job": "f8c2a9eb-da79-4a4f-b9f9-131c063b5149"
+  },
+  {
+   "level": 4,
+   "name": "fountain",
+   "subject": "A single mountain spring fountain: a low round basin of rough grey fieldstones with a short wooden spout pouring water into it.",
+   "image_job": "a3a1cd4c-9150-44ef-846c-274036647a4b",
+   "model_job": "a63840b5-70cb-4f1c-a63c-b2c68c0fdaa6"
+  },
+  {
+   "level": 4,
+   "name": "pavilion",
+   "subject": "A single small open mountain shelter: a timber hut open on two sides, on a low dry-stone base, with a steep wooden shingle roof.",
+   "image_job": "b8de9a8a-6558-4339-97d1-22820a6d0537",
+   "model_job": "330f1799-479e-4a75-a2a3-836daff9276d"
+  },
+  {
+   "level": 7,
+   "name": "fountain",
+   "subject": "A single elegant square fountain of pale marble with a raised central bowl, deep blue water, delicate carved edges.",
+   "image_job": "11360ccd-a0bb-4a20-ae15-26e4bec62157",
+   "model_job": "7b5e6312-18a0-4b76-a681-d1cb503faf2a"
+  },
+  {
+   "level": 7,
+   "name": "pergola",
+   "subject": "A single pale stone pergola: four slender white columns and a light lattice roof with a little climbing white jasmine.",
+   "image_job": "08eac130-d921-4a0a-8b4d-a25daa96f874",
+   "model_job": "96e70fd3-ec6b-483f-9084-35d98a616bc2"
+  },
+  {
+   "level": 7,
+   "name": "lamp",
+   "subject": "A single tall elegant garden lamp post of dark iron topped by a glass lantern with a warm glowing light.",
+   "image_job": "966a2ecc-c40e-4d2b-a7c0-3f342f496d77",
+   "model_job": "65e73822-5b72-400b-bd2f-91fd654d24d8"
+  },
+  {
+   "level": 7,
+   "name": "pavilion",
+   "subject": "A single small white marble domed pavilion with four slender columns, open sides and a pale blue dome with a small gold finial.",
+   "image_job": "75197a95-ab5f-4ee3-8604-6945f24166c5",
+   "model_job": "8903515c-c83f-414c-a49f-0a95015787b4"
+  },
+  {
+   "level": 5,
+   "name": "bridge",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "22d2f696-4635-4fdc-9ba1-0cfa9e663fe8",
+   "model_job": "1649bad3-e80f-4847-9345-ed47055943a7"
+  },
+  {
+   "level": 5,
+   "name": "arbor",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "e68078bd-1e14-4b47-8e3f-9447c61e05d7",
+   "model_job": "3707c44a-6a4a-4c3d-b6db-4c9a390fc97f"
+  },
+  {
+   "level": 5,
+   "name": "lantern",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "b04cd10e-6173-4cf5-81b0-aa92f6454a07",
+   "model_job": "aaaa7e82-134d-4476-9aeb-7ba4b4994a66"
+  },
+  {
+   "level": 5,
+   "name": "pavilion",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "1a6153e0-be43-4099-ad02-71771f798034",
+   "model_job": "b6a718ea-4da7-4bed-b308-9ab5b1c0f4d5"
+  },
+  {
+   "level": 6,
+   "name": "bridge",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "0c7931ff-a511-4c6e-8443-673a66920a63",
+   "model_job": "8fbf4da4-5755-4fca-b163-5b5884364f7c"
+  },
+  {
+   "level": 6,
+   "name": "shelter",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "c99e3493-b8da-4f70-b771-04c8caa2ba3b",
+   "model_job": "1e0eaa3c-8d64-4275-bdd5-7e78b9dd4575"
+  },
+  {
+   "level": 6,
+   "name": "lantern",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "4505cc37-421e-46e3-9969-b960b30aa7b3",
+   "model_job": "2637afd3-3ed1-456a-94a7-7dde3c9371a1"
+  },
+  {
+   "level": 6,
+   "name": "tent",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "95deae92-786e-40b4-991f-3485c216703c",
+   "model_job": "541d8c50-fa1b-4549-9811-42eb10f065f1"
+  },
+  {
+   "level": 6,
+   "name": "fountain",
+   "version": 2,
+   "style": "no Moorish/Andalusian patterns, no zellige; text style only, no image reference",
+   "image_job": "b4b18461-0d1e-440e-9f66-56ffb84ededa",
+   "model_job": "4234261d-9f24-48b4-a293-b24d17e7a5e2"
+  }
+ ]
+}

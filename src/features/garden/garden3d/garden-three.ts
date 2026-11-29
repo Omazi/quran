@@ -23,9 +23,12 @@ import type { GardenLife } from '../living/life-rules';
 import type { SkyState } from '../sky/sky-state';
 import { buildGrowthView, injectGrowth, type GrowthView, type GrowUniforms } from './growth-three';
 import { buildLifeView } from './life-three';
-import { injectLiving, isWaterMaterial, newLivingUniforms, swayOfRole } from './living-three';
+import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
+import { injectLiving, newLivingUniforms, swayOfRole, waterKindOf } from './living-three';
+import { applyLook, injectLook, newLookUniforms, setLookDrought, surfaceOf } from './look-three';
 import { buildSkyView } from './sky-three';
 import {
+  isConiferFoliage,
   roleOfMaterial,
   visibleInstances,
   visibleRanges,
@@ -161,6 +164,11 @@ void main() {
   };
 }
 
+/** The rust of dead needles, in linear light, and how much of the needles' own light it keeps. */
+const CONIFER_RUST = ['0.50', '0.21', '0.07'] as const;
+const CONIFER_RUST_GAIN = '3.0';
+const CONIFER_RUST_FLOOR = '0.16';
+
 /** The picture tool's wilt (garden.js `wilted`): green turns to straw, the rest to dust. */
 const WILT_CHUNK = `#include <color_fragment>
 {
@@ -172,6 +180,43 @@ const WILT_CHUNK = `#include <color_fragment>
   c = mix(c, vec3(l) * vec3(1.0, 0.93, 0.80), 0.40 * uWilt * (1.0 - green));
   diffuseColor.rgb = c;
 }`;
+
+/**
+ * The wilt of a conifer's needles (owner, 28 November 2026: a dry pine turns brown, it does not
+ * only grey). The needles stay on the tree and go from green through a tired olive to the rust of
+ * a dead pine, keeping the lights and darks of their texture so that the tree keeps its volume.
+ */
+const CONIFER_WILT_CHUNK = `#include <color_fragment>
+{
+  vec3 c = diffuseColor.rgb;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 rust = vec3(${CONIFER_RUST.join(', ')}) * (l * ${CONIFER_RUST_GAIN} + ${CONIFER_RUST_FLOOR});
+  diffuseColor.rgb = mix(c, rust, smoothstep(0.0, 1.0, uWilt) * 0.96);
+}`;
+
+/**
+ * The water painted in a material's own texture (a fountain made in one piece) drains with the
+ * garden's water: what is blue and lies flat, and the pale jets, take the colour of a dry basin
+ * and keep the lights and darks of the paint. The blue tiles on its sides stay.
+ */
+const DRAIN_CHUNK = `#include <color_fragment>
+{
+  vec3 c = diffuseColor.rgb;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  float blue = smoothstep(0.02, 0.10, c.b - c.r) * smoothstep(0.0, 0.05, c.g - c.r);
+  vec3 up = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz);
+  float lies = max(smoothstep(0.45, 0.8, up.y), smoothstep(0.30, 0.55, l));
+  vec3 bed = vec3(0.50, 0.41, 0.30) * (0.62 + 1.5 * l);
+  diffuseColor.rgb = mix(c, bed, blue * lies * uDrain);
+}`;
+
+/** How far painted water has drained, by the stage's water: dry, low (paler), flowing. */
+export const DRAIN_BY_WATER = [1, 0.3, 0] as const;
+
+/** The wilt of a living material: the conifers' needles brown, everything else fades to straw. */
+export function wiltChunkOf(materialName: string): string {
+  return isConiferFoliage(materialName) ? CONIFER_WILT_CHUNK : WILT_CHUNK;
+}
 
 /**
  * A copy of the values in a fresh array: three.js then uploads them from the start of their own
@@ -236,6 +281,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   const scene = new THREE.Scene();
   const textures = model.textures.map(textureOf);
   const wilt = { value: 0 };
+  const drain = { value: 0 };
   const disposables: { dispose(): void }[] = [...textures];
 
   const materialCache = new Map<ModelMaterial, THREE.MeshLambertMaterial>();
@@ -245,6 +291,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
    * move with the growth (growth-three.ts): the caller disposes of it.
    */
   const living = newLivingUniforms();
+  const look = model.look ?? DAYLIGHT_LOOK;
+  const lookUniforms = newLookUniforms();
+  applyLook(lookUniforms, look, GARDEN_3D.camera.distance);
   const materialOf = (source: ModelMaterial, grows?: GrowUniforms): THREE.MeshLambertMaterial => {
     const cached = grows === undefined ? materialCache.get(source) : undefined;
     if (cached !== undefined) return cached;
@@ -266,20 +315,40 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     }
     // The life (living-three.ts) is in every material; `uLife` at 0 keeps the pictures' garden.
     const sway = swayOfRole(roleOfMaterial(source));
-    const isWater = isWaterMaterial(source.name);
+    const water = waterKindOf(source.name);
+    // What the material is made of (look-three.ts): ground, paving, what stands on the ground.
+    const surface = surfaceOf(source.name, source.tint, source.wilts);
     material.onBeforeCompile = (shader) => {
       if (source.wilts) {
         shader.uniforms.uWilt = wilt;
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', '#include <common>\nuniform float uWilt;')
-          .replace('#include <color_fragment>', WILT_CHUNK);
+          .replace('#include <color_fragment>', wiltChunkOf(source.name));
+      }
+      if (source.drains) {
+        shader.uniforms.uDrain = drain;
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uDrain;')
+          .replace('#include <color_fragment>', DRAIN_CHUNK);
       }
       if (grows !== undefined) injectGrowth(shader, grows);
-      injectLiving(shader, living, { sway, isWater });
+      injectLiving(shader, living, { sway, water });
+      injectLook(shader, lookUniforms, { ...surface, isWater: water !== null });
     };
-    const key = `garden${source.wilts ? '-wilt' : ''}${grows === undefined ? '' : '-grow'}${
-      sway > 0 ? '-sway' : ''
-    }${isWater ? '-water' : ''}`;
+    // One program per kind of shader: a cached one must not be given to another kind.
+    const key = [
+      'garden',
+      source.wilts ? (isConiferFoliage(source.name) ? 'wilt-rust' : 'wilt') : '',
+      source.drains ? 'drain' : '',
+      grows === undefined ? '' : 'grow',
+      sway > 0 ? 'sway' : '',
+      water === null ? '' : `water-${water}`,
+      surface.isGround ? 'ground' : '',
+      surface.pattern ?? '',
+      surface.foot === null ? '' : `foot${surface.foot.height}`,
+    ]
+      .filter((part) => part !== '')
+      .join('-');
     material.customProgramCacheKey = () => key;
     if (grows !== undefined) return material;
     if (source.tint !== null) tinted.push({ material, source });
@@ -361,9 +430,19 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   const ownLight = model.light;
   const sky = ownLight?.sky ?? GARDEN_3D.light.sky;
   const sunLight = ownLight?.sun ?? GARDEN_3D.light.sun;
-  const hemisphere = new THREE.HemisphereLight(sky.color, sky.ground, sky.intensity);
+  // The look shapes it (garden-look.ts): a stronger sun, a cooler fill, darker shadows.
+  const lightOf = (light: LookLight, amount = 1): void => {
+    const shaped = shapedLight(light, look, amount);
+    hemisphere.color.setHex(shaped.sky.color);
+    hemisphere.groundColor.setHex(shaped.sky.ground);
+    hemisphere.intensity = shaped.sky.intensity;
+    sun.color.setHex(shaped.sun.color);
+    sun.intensity = shaped.sun.intensity;
+    sun.shadow.intensity = shaped.shadow;
+  };
+  const hemisphere = new THREE.HemisphereLight();
   scene.add(hemisphere);
-  const sun = new THREE.DirectionalLight(sunLight.color, sunLight.intensity);
+  const sun = new THREE.DirectionalLight();
   sun.position.set(...sunLight.position);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadow.mapSize, shadow.mapSize);
@@ -372,7 +451,11 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   sun.shadow.bias = shadow.bias;
   sun.shadow.normalBias = shadow.normalBias;
   sun.shadow.radius = shadow.radius;
-  sun.shadow.intensity = model.light?.shadowIntensity ?? shadow.intensity;
+  lightOf({
+    sky,
+    sun: sunLight,
+    shadow: model.light?.shadowIntensity ?? shadow.intensity,
+  });
   scene.add(sun);
   scene.add(sun.target);
 
@@ -409,6 +492,8 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       for (const part of parts) part.update(stage);
       const amount = GARDEN_3D.wiltByFoliage[stage.foliage];
       wilt.value = amount;
+      drain.value = DRAIN_BY_WATER[stage.water];
+      setLookDrought(lookUniforms, amount);
       // The lawn dries with the foliage; the earth is dry only once the garden has died.
       const isDeadEarth = stage.count === 0 && stage.foliage === 3;
       for (const { material, source } of tinted) {
@@ -448,12 +533,25 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       skyView.setSky(state);
       // A garden with its own light keeps it, and its moon does not move.
       if (ownLight !== null) return false;
-      hemisphere.color.set(state.hemiSky);
-      hemisphere.groundColor.set(state.hemiGround);
-      hemisphere.intensity = state.hemiIntensity;
-      sun.color.set(state.sunColor);
-      sun.intensity = state.sunIntensity;
-      sun.shadow.intensity = state.shadow;
+      const hex = (colour: string) => new THREE.Color(colour).getHex();
+      // By day the look shapes the light; by night the light of the hour stays as it is drawn.
+      lightOf(
+        {
+          sky: {
+            color: hex(state.hemiSky),
+            ground: hex(state.hemiGround),
+            intensity: state.hemiIntensity,
+          },
+          sun: { color: hex(state.sunColor), intensity: state.sunIntensity },
+          shadow: state.shadow,
+        },
+        1 - state.night,
+      );
+      // The air takes the colour of the horizon at this hour; the rim fades with the daylight.
+      applyLook(lookUniforms, look, GARDEN_3D.camera.distance, {
+        haze: state.low,
+        rim: 1 - 0.7 * state.night,
+      });
       // The shadows are drawn again only when the sun has really moved (a tenth of a metre).
       const [x, y, z] = state.sunDirection;
       const key = `${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`;

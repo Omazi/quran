@@ -123,6 +123,7 @@ describe('the screen check (-screenCheckSeed demo) shows the demonstration frien
     script: null,
     seedsDemo: true,
     seedsGardens: false,
+    seedsDrought: false,
     autoSwipe: false,
     voiceProof: false,
   });

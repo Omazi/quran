@@ -52,6 +52,7 @@ const FRIEND_LAUNCH: CheckLaunch = {
   script: null,
   seedsDemo: true,
   seedsGardens: false,
+  seedsDrought: false,
   autoSwipe: false,
   voiceProof: false,
 };

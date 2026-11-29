@@ -196,6 +196,32 @@ describe('garden-pictures tool', () => {
     expect(ok.width).toBeGreaterThan(ok.height);
   });
 
+  it('knows the frame of the set: the size of the shipped pictures, which render.py draws in', () => {
+    const { ok } = inTool('return [lib.FRAME, lib.checkSet(args.root).size]', { root: SHIPPED });
+    expect(ok[0]).toEqual({ width: 1170, height: 816 });
+    expect(ok[1]).toEqual(ok[0]);
+  });
+
+  it('ignores the marks a renderer leaves beside its pictures (files whose name starts with a dot)', () => {
+    const { writeFileSync } = require('node:fs');
+    expect(withCopy((copy) => writeFileSync(join(copy, 'water', '.done-h01-f0'), ''))).toEqual({
+      ok: 244,
+    });
+  });
+
+  it('with --framed, refuses pictures that are not at the frame, writing nothing', () => {
+    const empty = mkdtempSync(join(tmpdir(), 'garden-framed-'));
+    try {
+      const run = spawnSync('node', [BUILD, '--source', empty, '--framed'], { encoding: 'utf8' });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toMatch(/incomplete picture set/);
+      expect(readdirSync(join(SHIPPED, 'base'))).toHaveLength(244);
+      expect(readdirSync(join(SHIPPED, 'water'))).toHaveLength(480);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
   it('agrees with the repository: pictures, table and notice are current', () => {
     const run = spawnSync('node', [BUILD, '--verify'], { encoding: 'utf8' });
     expect(run.status).toBe(0);

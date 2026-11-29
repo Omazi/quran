@@ -24,16 +24,101 @@ clairière (6), jardin de nuit (7). Le niveau 1 (cour à fontaine) ne change pas
   s'effacent), reprise, fondu des bords et zoom, images de repli (sec par étape et par
   feuillage, eau en calque, éléments découpés pour la pousse).
 
+## Le rendu : la lumière, l'air, le sol (27 novembre 2026)
+
+Demande du propriétaire : des jardins « dignes de 2027 ». Les modèles restent ceux de D22 (CC0) ;
+ce qui change est tout ce qui les entoure. Aucun skill du registre ne traite de la lumière d'une
+scène 3D : ces choix sont des **jugements** (règle 2 de `docs/design/SKILLS.md`), faits en
+regardant les rendus avant et après, et à valider par le propriétaire sur un iPhone.
+
+- **Un « look » par jardin** (`garden3d/garden-look.ts`, écrit dans le fichier du jardin par
+  l'outil) : le soleil plus fort et la lumière du ciel plus faible et plus froide (les ombres se
+  lisent et prennent la couleur du ciel), un liseré de lumière sur ce qui se détourne de l'œil, une
+  brume qui éloigne le fond du jardin, un étalonnage (contraste, saturation, teinte des ombres et
+  des lumières). Chaque style a son air : or du désert, matin clair du verger, air froid de la
+  montagne, rose du printemps, brume du sous-bois, bleu de la nuit. Le niveau 1 a le look du jour.
+  Sur l'accueil, la lumière de l'heure reste celle de la maquette validée : le look la façonne le
+  jour et la laisse telle quelle la nuit ; la brume prend la couleur de l'horizon.
+- **La sécheresse a son humeur** : l'air se charge de poussière chaude et les couleurs passent vers
+  l'ambre, avec l'état du feuillage. Triste, et beau quand même.
+- **Le sol vit** : touffes d'herbe et fleurs sauvages sur chaque pelouse (elles arrivent avec la
+  pelouse, par plaques et par traînées, jaunissent avec elle, les fleurs fanent), une floraison
+  bien plus large à la dernière étape, cailloux et brins secs sur la terre nue (ceux qu'une pelouse
+  recouvre partent quand elle arrive). Calculé par `tools/garden-3d/lib/cover.mjs`, dessiné par
+  instances : sept dessins de plus au plus, aucune ombre portée. Quand une pelouse pousse, ses
+  touffes sortent une à une depuis leur pied, toutes celles d'un même modèle en un seul dessin.
+- **L'eau a une profondeur** : hauts-fonds clairs le long de la rive, milieu plus sombre, reflets
+  courts ; sur l'accueil, l'eau des niveaux 2 à 7 bouge aussi (houle lente, éclats).
+- **La tranche du sol** : une coupe de terre (lèvre, terre sombre, terre, socle en retrait, pierres
+  prises dedans), aux lignes qui ondulent, à la place d'une boîte unie. Même hauteur, même cadre.
+- **Les compositions** : arbres plus généreux partout (limités par le haut du cadre) ; la pinède a
+  des pins bien plus hauts, un sous-bois (fougères, buissons, rochers, avec les étapes des fleurs)
+  et des rochers présents dès la terre nue ; les lanternes de nuit jettent une lumière douce.
+
+Deuxième passe (27 novembre 2026, après l'accord du propriétaire sur la direction) :
+
+- **Ce qui est posé sur le sol s'y tient** : une ombre douce au pied de chaque arbre, buisson,
+  mur, lampe ou pavillon (un seul dessin de plus par jardin), et, dans la matière même, un pied
+  plus sombre qui s'éclaircit en montant : les feuillages prennent du volume, les murs un bas.
+- **Les grandes surfaces ont une matière**, dessinée par le shader depuis la place de chaque pixel,
+  sans texture, et adoucie là où elle serait plus fine qu'un pixel : joints et pierres du dallage
+  (cour du niveau 1, allées de l'oasis, pierre de la nuit), assises des murs de terrasse de la
+  montagne, rides du sable de l'oasis.
+- **Les pins et les palmiers ne se dépouillent plus** : en sécheresse leurs aiguilles et leurs
+  palmes restent et brunissent. Nus, leurs modèles étaient des poteaux noirs. Les feuillus perdent
+  toujours leurs feuilles (les étapes de la sécheresse se lisent comme avant).
+- **Oasis** : un fourré autour de l'eau (roseaux, buissons, plantes basses, avec les étapes des
+  fleurs), du grès qui affleure au pied des dunes dès la terre nue, des palmiers plus grands.
+- **Verger** : les berges de la rivière prennent leurs roseaux et leurs buissons avec les fleurs.
+- **Montagne** : des rochers dressés sur les deux flancs, présents dès la première page.
+- **Nuit** : un halo de lumière autour de chaque lanterne, une flaque de clair de lune sous chaque
+  arbre à fleurs blanches (dès qu'il est planté : le jardin a de la lumière avant ses lanternes),
+  une pierre plus sombre pour que ces lumières se voient.
+- **Pinède** : plus aucun grand arbre entre la passerelle et l'œil.
+- **Niveau 1** : plates-bandes bien plus fournies ; il reste à 80 dessins (deux sortes de touffes de
+  fleurs au lieu de trois, pour payer l'ombre au pied).
+
+Ce qui ne change pas : les 60 étapes et leurs identifiants, la pousse, la sécheresse, la reprise,
+la caméra, le cadre, le format des paquets. La couverture du sol pousse avec sa pelouse comme une
+chose construite (chaque touffe depuis son pied) : une pelouse reste une pelouse qu'on pose.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (D24). Le coût en plus est estimé, pas mesuré.
+
+## Jardins v2 validés (28 novembre 2026, D60)
+
+Le propriétaire a validé cette passe pour tous les jardins, avec un ajout, et les objets
+Higgsfield :
+
+- **Les pins brunissent** : en sécheresse, les aiguilles des conifères passent du vert à l'olive
+  puis à la rouille, palier par palier avec le feuillage (`isConiferFoliage`, `garden-three.ts`).
+  Les palmiers gardent leurs palmes couleur paille.
+- **Les objets sont ceux de Higgsfield** (fontaines, pavillons, portes, lanternes, ponts, tente,
+  moulin, abris ; jamais d'arbre) : `tools/garden-3d/source/hf-objects/`, cuits par défaut.
+- **L'eau peinte d'une fontaine se vide** avec l'eau du jardin (matériau `drains`) : la fontaine
+  est d'une seule pièce, on ne peut pas lui retirer son eau comme à celle du kit.
+- **Pas d'ombre au pied d'une fleur fanée en entier** ; le dôme du niveau 1 tient dans le cadre.
+- Les images de repli du niveau 1, les paquets des niveaux 2 à 7 et les jardins dans la brume de
+  « Mes jardins » sont redessinés par la scène de l'appli avec tout cela.
+
+Poids, mémoire et ce qui n'est pas vérifié : D60.
+
 ## Outils
 
-`tools/garden-3d/levels/make_levels.py` (les six aménagements) → `bake.py --level N` (le GLB) →
-`render.py set --level N` (les images, dessinées par la scène 3D de l'appli elle-même) →
-`tools/garden-pictures/growth-sprites.py --level N` (les éléments découpés) → `pack.mjs` (un paquet
-par niveau et le manifeste). `render.py check --level N` fait une planche à regarder.
+`tools/garden-3d/levels/make_levels.py` (les six aménagements) → `bake.py --level N` (le GLB, avec
+les objets Higgsfield du niveau) → `render.py set --level N` (les images, dessinées par la scène 3D
+de l'appli elle-même) → `tools/garden-pictures/growth-sprites.py --level N` (les éléments
+découpés) → `pack.mjs` (un paquet par niveau et le manifeste) → `tools/garden-pictures/mist.py`
+(les jardins à venir de « Mes jardins », lavés une fois). `render.py check --level N` fait une
+planche à regarder.
+
+Le niveau 1, lui, est dans l'appli : `bake.py` → `render.py set --level 1 --out <dossier>` →
+`tools/garden-pictures/build.mjs --source <dossier> --framed` → `growth-sprites.py` →
+`rise-layers.py` → `render.py onboarding --level 1 --out assets/images/onboarding`.
 
 ## Téléchargement à la demande
 
-Avec leurs images, les six jardins pèsent environ 100 Mo : ils ne sont pas dans l'appli. Le paquet
+Avec leurs images, les six jardins pèsent environ 186 Mo (128 avant la v2, D60) : ils ne sont pas
+dans l'appli. Le paquet
 d'un niveau (`level-N.gardenpack` : GLB, images, découpes, mention des licences) est téléchargé la
 première fois qu'un écran montre ce jardin (l'accueil au niveau atteint, la célébration, « Mes
 jardins », le jardin d'un proche dont le niveau est visible), depuis la branche `garden-art` du
@@ -42,7 +127,8 @@ manifeste `src/data/garden-art/garden-art.json`) avant d'être dépaqueté dans 
 l'appli, puis gardé. Tant qu'il n'est pas là (téléchargement, hors ligne, copie refusée), l'image du
 niveau 1 avec la teinte du style reste, comme avant. Un proche qui cache son niveau montre le
 jardin du niveau 1 : le style dirait le niveau. Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
-du propriétaire, 27 novembre 2026) : environ 20 Mo par jardin, une seule fois.
+du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
+jardin pèse 25 à 37 Mo : à confirmer, D60).
 
 **Pas vérifié** : le téléchargement sur un iPhone (aucun iPhone ici, D24), et l'adresse elle-même
 tant que la branche `garden-art` n'est pas poussée par le propriétaire.

@@ -11,6 +11,7 @@
  */
 
 import type { GardenStage } from '../garden-picture';
+import { lookOf, type GardenLook } from './garden-look';
 import { GardenModelError, type GltfAccessor, type Glb } from './glb';
 
 const COMPONENT = {
@@ -68,6 +69,11 @@ export interface ModelMaterial {
    * light up, its metal stays dark) rather than evenly.
    */
   readonly emissiveMap: boolean;
+  /**
+   * Water is painted in the material's own texture (a fountain made in one piece): it drains
+   * with the garden's water, in the shader, since no piece can be taken away.
+   */
+  readonly drains: boolean;
 }
 
 /**
@@ -150,6 +156,8 @@ export interface GardenModel {
   readonly props: Readonly<Record<string, readonly ModelMesh[]>>;
   /** The garden's own light, or null for the pictures' daylight (`GARDEN_3D.light`). */
   readonly light: GardenLight | null;
+  /** The garden's own look (garden-look.ts), or null for the daylight look. */
+  readonly look: GardenLook | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -245,8 +253,42 @@ export function roleOfMaterial(material: ModelMaterial): PieceRole {
   return 'built';
 }
 
+/**
+ * The needles of a conifer (the packs' pines, which also stand for the cypresses), named by their
+ * material. They do not fall in a drought: they turn brown on the tree (owner, 28 November 2026).
+ */
+const CONIFER_NEEDLES = /^PineTree_Leaves/i;
+
+export function isConiferFoliage(name: string): boolean {
+  return CONIFER_NEEDLES.test(name);
+}
+
+/**
+ * The ground cover (tufts of grass, wild flowers, pebbles: tools/garden-3d/lib/cover.mjs), named
+ * by its materials. It is alive (it wilts and sways), but it comes with the ground it grows on.
+ */
+const COVER = /^cover-/;
+
+export function isCoverMaterial(name: string): boolean {
+  return COVER.test(name);
+}
+
+/**
+ * What the bake lays flat on the ground under a thing, named by its material: the shade at its
+ * foot, the light of a lamp. In the growth of an element each grows where it lies.
+ */
+const GROUND_MARK = /^(shade|glow)$/;
+
+export function isGroundMark(name: string): boolean {
+  return GROUND_MARK.test(name);
+}
+
+/**
+ * What a mesh is in the growth of an element. The cover arrives as something built, each piece
+ * from its own foot: a lawn that comes with its grass is still a lawn being laid, not a plant.
+ */
 function roleOf(mesh: ModelMesh): PieceRole {
-  return roleOfMaterial(mesh.material);
+  return isCoverMaterial(mesh.material.name) ? 'built' : roleOfMaterial(mesh.material);
 }
 
 /**
@@ -412,6 +454,7 @@ function materialOf(extras: unknown, name: string): ModelMaterial {
     vertexColors: extras.vertexColors === true,
     wilts: extras.wilts === true,
     emissiveMap: extras.emissiveMap === true,
+    drains: extras.drains === true,
   };
 }
 
@@ -546,5 +589,5 @@ export function readGardenModel(glb: Glb): GardenModel {
     if (typeof prop === 'string') (props[prop] ??= []).push(modelMesh);
     else meshes.push(modelMesh);
   }
-  return { meshes, textures, props, light: lightOf(garden.light) };
+  return { meshes, textures, props, light: lightOf(garden.light), look: lookOf(garden.look) };
 }

@@ -96,7 +96,7 @@ export const GARDEN_3D = {
       bounds: { left: -18, right: 18, top: 20, bottom: -18, near: 1, far: 100 },
       bias: -0.0004,
       normalBias: 0.035,
-      radius: 4,
+      radius: 6,
       intensity: 0.55,
     },
   },
