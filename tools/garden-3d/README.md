@@ -28,6 +28,15 @@ de terre et la pousse d'un arbre qui commence (D44), nœuds marqués `extras.pro
 L'appli lit ce fichier sans chargeur glTF (`garden3d/glb.ts`, `garden3d/garden-model.ts`) :
 montrer une étape, c'est choisir des plages de triangles et des instances.
 
+## Les objets Higgsfield (jardins v2, D55)
+
+Fontaines, pavillons, portes, lanternes, ponts, tente, moulin, abris : `source/hf-objects/`
+(`mapping.json`, `make_packs.py`) dit quel modèle Higgsfield prend la place de quel modèle du kit.
+`bake.py` les prend par défaut ; `--kit` cuit les kits seuls (les jardins d'avant). Leurs GLB sont
+dans le dossier source (`packs/hf-objects/`), hors du dépôt. Une fontaine est d'une seule pièce,
+son eau peinte dans sa texture : son matériau est marqué `drains`, et l'appli la vide avec l'eau
+du jardin.
+
 ## Vérifier
 
 - `npx jest tools/garden-3d` : l'encodage des étapes et l'écriture du GLB.

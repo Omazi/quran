@@ -1482,3 +1482,90 @@ phrases mises bout à bout, pauses raccourcies) ; l'écran « Plusieurs passages
 _Changerait si_ un « faux » ou une liste sans le bon passage apparaissait (couper le point 1 :
 `tiedMaxPlaces: 0`) ; si l'attention flash pose problème sur un iPhone (une ligne à retirer) ; si
 un Whisper Coran plus juste et assez petit devient téléchargeable (refaire le banc et la grille).
+
+## D55 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
+
+Décidé le 28 novembre 2026 par le propriétaire, après les planches avant / après des sept jardins
+(`work/garden-beauty`) et la planche des objets Higgsfield (`work/hf-trial`) : **« jardins v2 »
+validés pour tous les jardins**, avec un ajout : **en sécheresse, les pins (les conifères)
+deviennent bruns**, au lieu de seulement griser. Branche `work/garden-v2`. Complète D40, D46 et
+D52 ; les règles du jardin (`src/domain/garden`) ne changent pas.
+
+**Ce qui change**
+
+1. **Le « look » v2 partout** (`docs/specs/garden-levels.md`, « Passe de beauté ») : lumière,
+   brume, sol vivant, tranche du sol, eau profonde, ombre au pied, matières dessinées par le shader.
+   Sur l'accueil (jardin 3D vivant), chez un proche, et dans les images de repli.
+2. **Pins bruns** (`garden-three.ts`, `isConiferFoliage`) : les aiguilles des conifères (les pins
+   des packs, qui font aussi les cyprès du niveau 1) passent du vert à l'olive fatigué puis à la
+   rouille, palier par palier avec le feuillage (0, 1, 2, 3), en gardant les clairs et les sombres
+   de leur texture. Les palmiers gardent leurs palmes et leur teinte paille validée ; les feuillus
+   perdent toujours leurs feuilles. Quelques lignes dans le shader de ce matériau : ni texture ni
+   passe en plus.
+3. **Objets Higgsfield** dans les sept jardins (26 objets : fontaines, pavillons, portes,
+   lanternes, ponts, tente, moulin, abris ; jamais d'arbre), selon
+   `tools/garden-3d/source/hf-objects/mapping.json`. `bake.py` les prend par défaut (`--kit` pour les
+   kits seuls). Licence : conditions d'utilisation de Higgsfield, article 4.4, relues le
+   28 novembre 2026 (version du 23 octobre 2026) : Higgsfield ne revendique pas les résultats et
+   n'en restreint pas l'usage commercial. Détail et réserves dans `assets/models/garden/NOTICE.txt`
+   (ce dépôt n'a pas de `compliance/THIRD_PARTY_NOTICES.md` : les mentions sont dans les
+   `NOTICE.txt`, reprises par la page « Mentions et licences »).
+4. **Trois défauts corrigés en passant**, vus en regardant les rendus de près :
+   - une fontaine Higgsfield est d'une seule pièce, son eau peinte dans sa texture : elle restait
+     bleue dans un jardin à sec. Le shader la vide avec l'eau du jardin (`drains` : plus pâle quand
+     l'eau est basse, bassin sec en sécheresse ; les carreaux bleus des côtés restent) ;
+   - une fleur fanée en entier laissait son ombre au pied sur le sol (des taches sombres dans la
+     clairière sèche) : plus d'ombre sans ce qui la porte ;
+   - le dôme du pavillon du niveau 1 dépassait le haut du cadre des images : sa hauteur est bornée
+     (`hmax`), le pavillon est un peu plus étroit.
+5. **Tout ce qui est dessiné à l'avance est refait** avec la scène de l'appli elle-même
+   (`render.py`) : les 724 images de repli du niveau 1, ses 54 éléments découpés, ses 5 calques du
+   premier lancement, les 4 images de sécheresse du premier lancement, les six paquets des niveaux
+   2 à 7 (GLB, 244 images sèches, images d'eau, éléments découpés), et les six jardins « dans la
+   brume » de « Mes jardins » (`tools/garden-pictures/mist.py`, à la place des découpes faites à la
+   main : écart 193 levé).
+6. **Contrôle des écrans** : une photo de plus, l'accueil en sécheresse
+   (`-screenCheckSeed drought`, `ecran-jardin-sec-fr-clair`), seul endroit où le GL du téléphone
+   montre les pins bruns et la fontaine vide.
+
+**Mémoire et poids (D52)** : rien ne change dans le renderer (une image en attente, carte d'ombres
+libérée, 2 px par point au plus, carte d'ombres 2048²).
+
+|                                                                              | Avant                                             | Après                                             |
+| ---------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------- |
+| Niveau 1, modèle (`garden.glb`)                                              | 4,88 Mo (1,74 compressé)                          | 6,12 Mo (2,63 compressé)                          |
+| Niveau 1, images de repli (sèches + eau)                                     | 21,3 Mo                                           | 27,8 Mo                                           |
+| Niveau 1, éléments découpés, calques, brume, sécheresse du premier lancement | 1,31 Mo                                           | 1,17 Mo                                           |
+| **Dans l'appli, en tout**                                                    | **27,5 Mo**                                       | **35,0 Mo** (+7,6)                                |
+| Paquets téléchargés, niveaux 2 à 7                                           | 20,1 · 25,5 · 22,4 · 22,8 · 19,0 · 18,6 Mo        | 30,5 · 37,0 · 31,3 · 31,1 · 30,9 · 24,8 Mo        |
+| **Paquets, en tout**                                                         | **128,5 Mo**                                      | **185,6 Mo** (+57,1)                              |
+| Modèle dans chaque paquet, niveaux 2 à 7                                     | 3,37 · 4,17 · 2,99 · 3,36 · 2,66 · 3,80 Mo        | 4,99 · 5,95 · 4,05 · 5,08 · 4,94 · 5,65 Mo        |
+| Textures dans la mémoire du GPU, niveaux 1 à 7                               | 2,80 · 2,53 · 2,45 · 2,53 · 2,71 · 2,10 · 2,88 Mo | 3,50 · 3,50 · 3,50 · 3,06 · 3,84 · 3,41 · 3,93 Mo |
+| Triangles du jardin complet, niveaux 1 à 7 (milliers)                        | 236 · 151 · 303 · 154 · 174 · 180 · 218           | 287 · 213 · 372 · 195 · 233 · 274 · 294           |
+| Dessins du jardin complet, niveaux 1 à 7                                     | 74 · 78 · 77 · 71 · 68 · 73 · 64                  | 79 · 90 · 85 · 79 · 72 · 82 · 75                  |
+
+Les images pèsent plus parce qu'elles montrent plus (couverture du sol, matières, ombres douces) : même
+taille (1170 × 816), même qualité WebP (84). Une image de repli à l'écran occupe la même mémoire
+qu'avant. **Le téléchargement d'un jardin passe d'environ 20 Mo à environ 31 Mo** (37 pour le
+verger) : la décision du 27 novembre (Wi-Fi comme données mobiles) avait été prise sur 20 Mo, **à
+confirmer par le propriétaire** ; sinon, réencoder les images des paquets plus bas.
+
+Les textures restent en pixels bruts dans le GLB (pas de décodage sur le téléphone). Chaque objet
+Higgsfield a la sienne : 256 px, 128 px pour les lanternes (larges de quelques pixels à l'écran).
+Dans la mémoire du GPU, avec leurs réductions : 3,1 à 3,9 Mo par jardin, contre 2,1 à 2,9 Mo avant
+(+0,5 à +1,3 Mo), à comparer aux 32 Mo de la carte d'ombres et aux 45 à 60 Mo du GL plein écran de
+D52. Un seul jardin est en mémoire à la fois. Le coût de dessin monte davantage : 15 000 à
+53 000 triangles d'objets Higgsfield par jardin complet (dessinés une seconde fois dans la carte
+d'ombres), en plus de la couverture du sol de la v2.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24) ; les rendus viennent de
+Chromium sans carte graphique (SwiftShader), avec le code de l'appli. Le rythme d'affichage avec
+ces triangles en plus, le journal « GPU behind » de D52, le téléchargement des nouveaux paquets (la
+branche `garden-art` n'est pas poussée : tant qu'elle ne l'est pas, le manifeste de `main` ne
+correspond à aucun fichier en ligne et l'appli garde l'image du niveau 1 teintée). Les pages des
+auteurs des deux packs CC0 restent à relire avant une sortie sur les stores (D35).
+
+_Changerait si_ le propriétaire veut aussi les palmiers bruns (une ligne : `CONIFER_NEEDLES`) ; si le
+journal note « GPU behind » sur un jardin complet (alors alléger les lanternes, 3 500 triangles
+chacune et posées jusqu'à huit fois, ou leur retirer l'ombre portée) ; si les conditions de
+Higgsfield changent.

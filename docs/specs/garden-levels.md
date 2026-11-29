@@ -84,16 +84,41 @@ chose construite (chaque touffe depuis son pied) : une pelouse reste une pelouse
 
 **Pas vérifié** : rien n'a tourné sur un iPhone (D24). Le coût en plus est estimé, pas mesuré.
 
+## Jardins v2 validés (28 novembre 2026, D55)
+
+Le propriétaire a validé cette passe pour tous les jardins, avec un ajout, et les objets
+Higgsfield :
+
+- **Les pins brunissent** : en sécheresse, les aiguilles des conifères passent du vert à l'olive
+  puis à la rouille, palier par palier avec le feuillage (`isConiferFoliage`, `garden-three.ts`).
+  Les palmiers gardent leurs palmes couleur paille.
+- **Les objets sont ceux de Higgsfield** (fontaines, pavillons, portes, lanternes, ponts, tente,
+  moulin, abris ; jamais d'arbre) : `tools/garden-3d/source/hf-objects/`, cuits par défaut.
+- **L'eau peinte d'une fontaine se vide** avec l'eau du jardin (matériau `drains`) : la fontaine
+  est d'une seule pièce, on ne peut pas lui retirer son eau comme à celle du kit.
+- **Pas d'ombre au pied d'une fleur fanée en entier** ; le dôme du niveau 1 tient dans le cadre.
+- Les images de repli du niveau 1, les paquets des niveaux 2 à 7 et les jardins dans la brume de
+  « Mes jardins » sont redessinés par la scène de l'appli avec tout cela.
+
+Poids, mémoire et ce qui n'est pas vérifié : D55.
+
 ## Outils
 
-`tools/garden-3d/levels/make_levels.py` (les six aménagements) → `bake.py --level N` (le GLB) →
-`render.py set --level N` (les images, dessinées par la scène 3D de l'appli elle-même) →
-`tools/garden-pictures/growth-sprites.py --level N` (les éléments découpés) → `pack.mjs` (un paquet
-par niveau et le manifeste). `render.py check --level N` fait une planche à regarder.
+`tools/garden-3d/levels/make_levels.py` (les six aménagements) → `bake.py --level N` (le GLB, avec
+les objets Higgsfield du niveau) → `render.py set --level N` (les images, dessinées par la scène 3D
+de l'appli elle-même) → `tools/garden-pictures/growth-sprites.py --level N` (les éléments
+découpés) → `pack.mjs` (un paquet par niveau et le manifeste) → `tools/garden-pictures/mist.py`
+(les jardins à venir de « Mes jardins », lavés une fois). `render.py check --level N` fait une
+planche à regarder.
+
+Le niveau 1, lui, est dans l'appli : `bake.py` → `render.py set --level 1 --out <dossier>` →
+`tools/garden-pictures/build.mjs --source <dossier> --framed` → `growth-sprites.py` →
+`rise-layers.py` → `render.py onboarding --level 1 --out assets/images/onboarding`.
 
 ## Téléchargement à la demande
 
-Avec leurs images, les six jardins pèsent environ 100 Mo : ils ne sont pas dans l'appli. Le paquet
+Avec leurs images, les six jardins pèsent environ 186 Mo (128 avant la v2, D55) : ils ne sont pas
+dans l'appli. Le paquet
 d'un niveau (`level-N.gardenpack` : GLB, images, découpes, mention des licences) est téléchargé la
 première fois qu'un écran montre ce jardin (l'accueil au niveau atteint, la célébration, « Mes
 jardins », le jardin d'un proche dont le niveau est visible), depuis la branche `garden-art` du
@@ -102,7 +127,8 @@ manifeste `src/data/garden-art/garden-art.json`) avant d'être dépaqueté dans 
 l'appli, puis gardé. Tant qu'il n'est pas là (téléchargement, hors ligne, copie refusée), l'image du
 niveau 1 avec la teinte du style reste, comme avant. Un proche qui cache son niveau montre le
 jardin du niveau 1 : le style dirait le niveau. Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
-du propriétaire, 27 novembre 2026) : environ 20 Mo par jardin, une seule fois.
+du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
+jardin pèse 25 à 37 Mo : à confirmer, D55).
 
 **Pas vérifié** : le téléchargement sur un iPhone (aucun iPhone ici, D24), et l'adresse elle-même
 tant que la branche `garden-art` n'est pas poussée par le propriétaire.
