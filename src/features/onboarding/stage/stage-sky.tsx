@@ -3,9 +3,16 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
-import { GradientBackdrop, useColorValues, voiceStoryLayout as L, type BackdropName } from '@/ui';
+import {
+  GradientBackdrop,
+  getWritingDirection,
+  useColorValues,
+  voiceStoryLayout as L,
+  type BackdropName,
+} from '@/ui';
 
 import { STORY_MOTION } from '../config';
+import { parallaxShift } from '../story-clock';
 import { gardenPresence, nightLook, skyAt, smooth } from '../story-math';
 import type { StageProps } from './stage-props';
 
@@ -15,8 +22,13 @@ import type { StageProps } from './stage-props';
  * the night of the two voice pages as a curtain that comes down and goes up (motion spec §4). Then the
  * soft light behind the garden (`.sun`) and the water light of the dusk (`.dusk-glow`). In dark
  * mode every gradient takes its dusk values (`backdropGradients`).
+ *
+ * The sky is the light of the world, not its story: it changes with the pages, under the finger
+ * (the screen gives it the linked place as `position`), and the light behind the garden drifts
+ * the least of all the layers as the pages pass: it is the furthest (story-clock.ts).
  */
-export function StageSky({ position, pages, layout, marks, reducedMotion }: StageProps) {
+export function StageSky({ position, pager, pages, layout, marks, reducedMotion }: StageProps) {
+  const isRightToLeft = getWritingDirection() === 'rtl';
   const skies = useMemo(() => pages.map((page) => page.sky), [pages]);
   const curtainHeight = layout.height * STORY_MOTION.curtainHeight;
   const grey = useAnimatedStyle(() => ({ opacity: skyAt(skies, position.get()).grey }));
@@ -37,7 +49,20 @@ export function StageSky({ position, pages, layout, marks, reducedMotion }: Stag
     const pos = position.get();
     const night = nightLook(pos, marks).night;
     const garden = gardenPresence(pos, marks) * (pos > marks.friends ? 0.6 : 1);
-    return { opacity: (1 - night) * (1 - sky.grey * 0.7) * garden };
+    return {
+      opacity: (1 - night) * (1 - sky.grey * 0.7) * garden,
+      transform: [
+        {
+          translateX: parallaxShift(
+            pager.get(),
+            STORY_MOTION.skyDepth,
+            layout.width,
+            isRightToLeft,
+            reducedMotion,
+          ),
+        },
+      ],
+    };
   });
   const duskGlow = useAnimatedStyle(() => {
     const night = nightLook(position.get(), marks).night;

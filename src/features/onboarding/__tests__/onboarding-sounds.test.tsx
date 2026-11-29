@@ -4,7 +4,7 @@
  * water that comes back to the dead garden is the splash of the validated mockup (« l’eau
  * revient », mockups-wow-v3, screens.js), played instead of the page sound.
  */
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import type { NotificationPermissions } from '@/data/notifications';
 import { quranRepository } from '@/data/quran';
@@ -14,6 +14,7 @@ import { playFeedback } from '@/features/feedback';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
+import { STORY_MOTION } from '../config';
 import { OnboardingScreen } from '../onboarding-screen';
 import { ONBOARDING_PAGES } from '../pages';
 import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
@@ -60,24 +61,50 @@ async function step(actionName: 'increment' | 'decrement') {
   await fireEvent(dots, 'accessibilityAction', { nativeEvent: { actionName } });
 }
 
+/** The sounds played, once the page has been the one chosen long enough to be heard. */
+async function heard() {
+  await waitFor(() => expect(playFeedback).toHaveBeenCalled());
+  return jest.mocked(playFeedback).mock.calls;
+}
+
 describe('the sounds of the introduction', () => {
   it('plays the page sound as a page turns', async () => {
     await open(0);
     await step('increment');
-    expect(playFeedback).toHaveBeenCalledTimes(1);
-    expect(playFeedback).toHaveBeenCalledWith('page');
+    expect(await heard()).toEqual([['page']]);
   });
 
   it('plays the splash when the water comes back to the dead garden, and no page sound', async () => {
     expect(ONBOARDING_PAGES[DEAD + 1]?.id).toBe('revival');
     await open(DEAD);
     await step('increment');
-    expect(jest.mocked(playFeedback).mock.calls).toEqual([['splash']]);
+    expect(await heard()).toEqual([['splash']]);
   });
 
   it('plays the page sound only, going back from the revival to the dead garden', async () => {
     await open(DEAD + 1);
     await step('decrement');
-    expect(jest.mocked(playFeedback).mock.calls).toEqual([['page']]);
+    expect(await heard()).toEqual([['page']]);
+  });
+
+  it('is silent on a page flicked through: only the page one stops on is heard, 150 ms after', async () => {
+    await open(0);
+    jest.useFakeTimers();
+    try {
+      await step('increment');
+      await step('increment');
+      await step('increment');
+      expect(playFeedback).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(STORY_MOTION.settledFeedbackMs - 1);
+      });
+      expect(playFeedback).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(jest.mocked(playFeedback).mock.calls).toEqual([['page']]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

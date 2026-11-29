@@ -72,9 +72,12 @@ export interface SwipePagerProps {
   /**
    * What stays in place behind the pages while they slide (a sky, a scene that changes from one
    * page to the next). It receives the position of the pager, from which it derives what it
-   * shows: 2.4 is 40 % of the way from the third page to the fourth.
+   * shows: 2.4 is 40 % of the way from the third page to the fourth. It also receives the page
+   * the pager rests on or slides to, which changes the moment a page is chosen (the finger lifts,
+   * or a page is asked from outside): for what must start then, at its own pace, and not follow
+   * the finger (the first launch's scene).
    */
-  renderBackground?: (position: SharedValue<number>) => ReactNode;
+  renderBackground?: (position: SharedValue<number>, target: SharedValue<number>) => ReactNode;
   /**
    * Draws a page. Every page has the width and the height of the pager. It receives the position
    * too, for a page that animates itself (`pageMotion="still"`).
@@ -395,7 +398,7 @@ export function SwipePager({
 
   return (
     <GestureHandlerRootView style={styles.pager} testID={testID}>
-      {renderBackground?.(position)}
+      {renderBackground?.(position, target)}
       <GestureDetector gesture={gesture}>
         <View
           style={styles.pages}

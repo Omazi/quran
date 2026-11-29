@@ -31,8 +31,10 @@ export function playStageHaptic(kind: StageHaptic): void {
  * What the stage reads at each frame besides the position, all kept on the UI thread (no React
  * state per frame):
  * - `clock`: seconds since the stage opened, for what breathes at rest;
- * - `introMs`: milliseconds since it opened, for the arrival of the first page;
- * - `speed`: how fast the finger moves the pages, smoothed (the prototype's `scrollLv`);
+ * - `introMs`: milliseconds since it opened, for the arrival of the first page (the engine adds
+ *   up the frames itself, so the count goes on whatever renders);
+ * - `speed`: how fast the finger moves the pages, or the scene walks, smoothed (the prototype's
+ *   `scrollLv`): the voice rises with the swipe, and with the garden that grows after it;
  * - `level`: the voice's level as the thread, the water and the rosette show it;
  * - `recitationMs`: the voice page's demonstration clock, or -1 when it is not shown;
  * - `recognitionMs`: the recognition page's story (recognition-story.ts), from its arrival, or -1;
@@ -48,7 +50,14 @@ export interface StageEngine {
 }
 
 export interface StageEngineInput {
+  /** The scene (story-clock.ts): the demonstrations and the voice follow it, not the finger. */
   readonly position: SharedValue<number>;
+  /** Where the pages are under the finger, for the finger's speed. */
+  readonly linked: SharedValue<number>;
+  /** How fast the scene walks (its own speed: set on a far page's state, it has none). */
+  readonly sceneSpeed: SharedValue<number>;
+  /** The place in the story of the page chosen: a page flicked through plays nothing. */
+  readonly target: SharedValue<number>;
   /** How alive the voice is on each page (`OnboardingPage.voice`). */
   readonly voices: readonly number[];
   readonly marks: StoryMarks;
@@ -74,11 +83,20 @@ export function useStageEngine(reducedMotion: boolean): StageEngine {
 /** Runs the engine at every frame, from the position the pager gives (rendered inside it). */
 export function useRunStageEngine(
   engine: StageEngine,
-  { position, voices, marks, recitation, reducedMotion }: StageEngineInput,
+  {
+    position,
+    linked,
+    sceneSpeed,
+    target,
+    voices,
+    marks,
+    recitation,
+    reducedMotion,
+  }: StageEngineInput,
 ): void {
   const { clock, introMs, speed, level, recitationMs, recognitionMs } = engine;
   // The engine's own memory: where the pages were last frame, how fast they went, the voice's pulse.
-  const lastPosition = useSharedValue(Number.NaN);
+  const lastLinked = useSharedValue(Number.NaN);
   const velocity = useSharedValue(0);
   const pulse = useSharedValue(0);
   const pulseLevel = useSharedValue(0);
@@ -90,23 +108,34 @@ export function useRunStageEngine(
   useFrameCallback((frame) => {
     'worklet';
     const m = STORY_MOTION;
-    const now = frame.timeSinceFirstFrame;
+    // The engine's own count of the time, kept in `introMs`. Not the frame callback's
+    // `timeSinceFirstFrame`: that one starts again from zero each time the callback is registered
+    // again, which is each time the stage renders (a page chosen, a picture mounted): the first
+    // page's arrival was then played again, the garden fading in from nothing and the thread
+    // jumping, at every page turned (seen frame by frame on 28 November 2026,
+    // tools/onboarding-shots/motion.py).
+    const now = introMs.get() + (frame.timeSincePreviousFrame ?? 0);
     const dt = Math.min(0.05, (frame.timeSincePreviousFrame ?? 16) / 1000);
     clock.set(now / 1000);
     introMs.set(now);
     const pos = position.get();
 
-    // The finger's speed, smoothed: quick to rise, slow to fall (`vel`, `scrollLv`).
-    const before = Number.isNaN(lastPosition.get()) ? pos : lastPosition.get();
-    const moved = (pos - before) / Math.max(dt, 0.001);
-    lastPosition.set(pos);
+    // The speed of the finger, or of the scene when it is the faster, smoothed: quick to rise,
+    // slow to fall (`vel`, `scrollLv`).
+    const under = linked.get();
+    const beforeLinked = Number.isNaN(lastLinked.get()) ? under : lastLinked.get();
+    const swiped = Math.abs(under - beforeLinked) / Math.max(dt, 0.001);
+    const moved = Math.max(swiped, sceneSpeed.get());
+    lastLinked.set(under);
     velocity.set(mix(velocity.get(), moved, 1 - Math.exp(-dt * m.speedSmoothing)));
-    const target = clamp(Math.abs(velocity.get()) * m.speedGain);
-    const rate = target > speed.get() ? m.speedRise : m.speedFall;
-    speed.set(mix(speed.get(), target, 1 - Math.exp(-dt * rate)));
+    const loudness = clamp(Math.abs(velocity.get()) * m.speedGain);
+    const rate = loudness > speed.get() ? m.speedRise : m.speedFall;
+    speed.set(mix(speed.get(), loudness, 1 - Math.exp(-dt * rate)));
 
-    // The two demonstrations keep their own clock while their page is near.
-    if (Math.abs(pos - marks.voice) < DEMO_RANGE) {
+    // The two demonstrations keep their own clock while the scene is on their page, and only on
+    // the page chosen: flicked through, a page starts nothing (owner, 28 November 2026).
+    const chosen = target.get();
+    if (chosen === marks.voice && Math.abs(pos - marks.voice) < DEMO_RANGE) {
       if (recitationStart.get() < 0) recitationStart.set(now);
       const loop = recitation?.duration ?? 1;
       const t = (now - recitationStart.get()) % loop;
@@ -132,7 +161,7 @@ export function useRunStageEngine(
       recitationMs.set(-1);
       lastWord.set(-1);
     }
-    if (Math.abs(pos - marks.recognition) < DEMO_RANGE) {
+    if (chosen === marks.recognition && Math.abs(pos - marks.recognition) < DEMO_RANGE) {
       if (recognitionStart.get() < 0) recognitionStart.set(now);
       const t = now - recognitionStart.get();
       // The finger taps "Écouter" (light), the passage is found (success): MOTION-SPEC.md §3.
@@ -157,9 +186,15 @@ export function useRunStageEngine(
       recognitionMs.set(-1);
     }
 
-    // The heart lands on the thirsty friend's card, going forwards (motion spec §10).
+    // The heart lands on the thirsty friend's card, going forwards (motion spec §10), when the
+    // friends page is the one chosen.
     const heart = heartProgress(pos, marks.friends);
-    if (heart >= m.encouragedAt && lastHeart.get() < m.encouragedAt && lastHeart.get() >= 0) {
+    if (
+      chosen === marks.friends &&
+      heart >= m.encouragedAt &&
+      lastHeart.get() < m.encouragedAt &&
+      lastHeart.get() >= 0
+    ) {
       scheduleOnRN(playStageHaptic, 'heart');
     }
     lastHeart.set(heart);

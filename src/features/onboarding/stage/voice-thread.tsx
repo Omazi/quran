@@ -8,10 +8,16 @@ import Animated, {
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
-import { droughtLeafColors, useColorValues, voiceStoryLayout as L } from '@/ui';
+import {
+  droughtLeafColors,
+  getWritingDirection,
+  useColorValues,
+  voiceStoryLayout as L,
+} from '@/ui';
 
 import { STORY_MOTION } from '../config';
 import { earthPoint, seededRandom } from '../earth';
+import { parallaxShift } from '../story-clock';
 import {
   barEnvelope,
   clamp,
@@ -63,7 +69,7 @@ export function VoiceThread({
   /** The centre line of the bar under the mushaf page, once the page is measured. */
   followY: SharedValue<number>;
 }) {
-  const { position, engine, layout, pages, marks, reducedMotion } = stage;
+  const { position, linked, pager, veil, engine, layout, pages, marks, reducedMotion } = stage;
   const colors = useColorValues();
   const id = `thread-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   const voices = useMemo(() => pages.map((page) => page.voice), [pages]);
@@ -71,7 +77,10 @@ export function VoiceThread({
   const middle = (L.waveBars - 1) / 2;
   const left = layout.width / 2 - middle * L.waveStep;
   const right = layout.width / 2 + middle * L.waveStep;
-  const build = (pos: number, t: number, level: number, fy: number) => {
+  // `pos` is where the thread is: it moves into the bar and round the rosette with the pages,
+  // under the finger. `scene` is how alive it is: the voice fades as the garden dries, on the
+  // scene's clock (story-clock.ts).
+  const build = (pos: number, scene: number, t: number, level: number, fy: number) => {
     'worklet';
     const m = STORY_MOTION;
     const thread = threadLook(pos, marks, reducedMotion);
@@ -122,7 +131,7 @@ export function VoiceThread({
       else odd += bar;
     }
     const alpha = thread.opacity * m.barOpacity;
-    const alive = pageValue(voices, pos);
+    const alive = pageValue(voices, scene);
     const inFollow = thread.inBar * (1 - thread.inRing);
     return {
       d: all === '' ? 'M0 0' : all,
@@ -144,7 +153,13 @@ export function VoiceThread({
   };
   const shape = () => {
     'worklet';
-    return build(position.get(), engine.clock.get(), engine.level.get(), followY.get());
+    return build(
+      linked.get(),
+      position.get(),
+      engine.clock.get(),
+      engine.level.get(),
+      followY.get(),
+    );
   };
   const greyProps = useAnimatedProps(() => {
     const s = shape();
@@ -172,17 +187,33 @@ export function VoiceThread({
   // The thread arrives 250 ms after the first frame (motion spec §2), as a view's opacity.
   // Once in the pill "J'écoute" the thread is the pill's own voice (mushaf-demo.tsx): the thread
   // itself is gone, as a view (its paths' props do not reach every platform at every frame).
+  const isRightToLeft = getWritingDirection() === 'rtl';
   const whole = useAnimatedStyle(() => {
-    const thread = threadLook(position.get(), marks, reducedMotion);
+    const thread = threadLook(linked.get(), marks, reducedMotion);
     return {
+      // Out of sight for the instant the scene is set on a far page's state (story-clock.ts).
       opacity:
         thread.opacity *
         (1 - thread.inBar) *
+        veil.get() *
         introArrival(engine.introMs.get(), STORY_MOTION.introWaveDelayMs, reducedMotion),
+      // Nearer than the garden: it drifts a little more as the pages pass (story-clock.ts).
+      transform: [
+        {
+          translateX: parallaxShift(
+            pager.get(),
+            STORY_MOTION.lineDepth,
+            layout.width,
+            isRightToLeft,
+            reducedMotion,
+          ),
+        },
+      ],
     };
   });
   // The first frame, before the UI thread runs: the thread at rest on the page shown.
   const initial = build(
+    stage.pageIndex,
     stage.pageIndex,
     0,
     reducedMotion ? STORY_MOTION.reducedLevel : STORY_MOTION.idleLevel,

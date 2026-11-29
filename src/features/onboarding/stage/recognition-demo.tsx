@@ -15,6 +15,7 @@ import {
   radius,
   textStyles,
   useColorValues,
+  useQuranInkRoom,
   voiceStoryLayout as L,
   voiceStoryDetails as D,
   voiceStoryShadows,
@@ -54,6 +55,8 @@ export function RecognitionDemo({
   const light = useColorValues('light');
   const dark = useColorValues('dark');
   const passage = useSamplePassage(true);
+  // Room for the signs over the verse's first line and under its last (ink-centre.ts).
+  const room = useQuranInkRoom(L.foundVerseSize, L.foundVerseSize * L.foundVerseLineEm);
   const isHere = pageIndex === marks.recognition;
   // The state the rosette and the line under it show, kept in React state: it changes 4 times.
   const [state, setState] = useState<StoryState>(reducedMotion ? 'where' : 'tap');
@@ -193,7 +196,7 @@ export function RecognitionDemo({
         </View>
         {passage.text === null ? null : (
           <View style={[styles.verse, { backgroundColor: light.foundVerseBack }]}>
-            <Text style={[styles.verseText, { color: light.ink }]} accessibilityLanguage="ar">
+            <Text style={[styles.verseText, room, { color: light.ink }]} accessibilityLanguage="ar">
               {quranDisplayText(passage.text)}
             </Text>
           </View>

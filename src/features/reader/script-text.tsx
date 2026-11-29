@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import type { ReaderScript } from '@/store';
-import { useColors } from '@/ui';
+import { useColors, useQuranInkRoom } from '@/ui';
 
 import { scriptTextStyle } from './script-fonts';
 
@@ -34,6 +34,9 @@ export function ScriptText({
 }: ScriptTextProps) {
   const colors = useColors();
   const { fontFamily, ramp } = scriptTextStyle(script);
+  // Room for the signs of the Quran font over the first line and under the last: the box that is
+  // measured (the view around the text) keeps its size.
+  const room = useQuranInkRoom(textSize, lineHeight);
   return (
     <View style={styles.rightToLeft} onLayout={onLayout} testID={`${testID}-box`}>
       <Text
@@ -43,6 +46,7 @@ export function ScriptText({
         style={[
           styles.text,
           { fontFamily, fontSize: textSize, lineHeight, color: colors.ink, textAlign: align },
+          script === 'uthmani' ? room : null,
         ]}
       >
         {children}

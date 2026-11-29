@@ -15,7 +15,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 
-import { pageSlide } from '../paging';
+import { pageFade } from '../paging';
 import { SceneDescription } from './page-copy';
 import type { PageProps } from './page-props';
 import { ChoiceButton, ChoiceGrid, RollingText, SettingsCard, SwitchLine } from './settings-parts';
@@ -44,11 +44,16 @@ export function formatKhatmaDate(date: LocalDate, today: LocalDate, language: st
 
 /**
  * The settings pages slide sideways with the finger like the words (the pager moves them), fade
- * as `1 − 1.1 × distance`, and take touches once in place.
+ * as `1 − 1.1 × distance`, and take touches once in place. With "reduce motion" they stay in
+ * place and fade out, then in (`pageFade`).
  */
-function usePanelStyle({ position, index }: Pick<PageProps, 'position' | 'index'>) {
+function usePanelStyle({
+  position,
+  index,
+  reducedMotion,
+}: Pick<PageProps, 'position' | 'index' | 'reducedMotion'>) {
   return useAnimatedStyle(() => ({
-    opacity: pageSlide(position.get(), index, 0, false, true).opacity,
+    opacity: pageFade(position.get(), index, reducedMotion),
   }));
 }
 

@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -14,6 +15,7 @@ import Animated, {
 import { GARDEN_PICTURE_PIXELS, baseAsset, riseAsset, waterAsset } from '@/features/garden';
 import {
   AppText,
+  getWritingDirection,
   radius,
   useColorValues,
   useColors,
@@ -24,7 +26,8 @@ import {
 import { FOUNTAIN, REVIVAL_ELLIPSE, STORY_MOTION } from '../config';
 import { DROUGHT_PICTURES } from '../drought-pictures';
 import type { PreviewStage } from '../preview-stage';
-import type { StageCaption, StageGarden } from '../pages';
+import { GROWS_FROM, type StageCaption, type StageGarden } from '../pages';
+import { gardenScene, parallaxShift } from '../story-clock';
 import {
   captionOpacity,
   gardenLayerLook,
@@ -105,13 +108,14 @@ function previewPictures(stage: PreviewStage): StagePictures {
 }
 
 /**
- * The layers the pages around `pageIndex` may show, mounted (at opacity 0 when not shown) so that
- * nothing is decoded for the first time during a swipe (motion spec §0.5). Within `reach` pages.
+ * The layers the pages around `pageIndex` may show, within `reach` pages: their pictures are
+ * decoded ahead (`useDecodedAhead`), so that nothing is decoded for the first time during a swipe
+ * (motion spec §0.5).
  */
 function layersNear(
   gardens: readonly (StageGarden | null)[],
   pageIndex: number,
-  reach = MOUNTED_REACH,
+  reach: number,
 ): Set<LayerKey> {
   const keys = new Set<LayerKey>();
   for (let page = pageIndex - reach; page <= pageIndex + reach; page += 1) {
@@ -124,9 +128,32 @@ function layersNear(
   return keys;
 }
 
-/** Garden layers stay mounted two pages around the page shown (the spec asks −1 … +2). */
-const MOUNTED_REACH = 2;
-/** One page further, their pictures are decoded ahead, before they mount. */
+/**
+ * The layers the scene shows on its way from the page of the story `from` to the page `to`
+ * (story-clock.ts, `sceneSpan`): their gardens, and what each one adds to the one before it on
+ * the way. At rest that is the page's garden and its two neighbours'; while the scene walks, the
+ * gardens of its walk and no more.
+ */
+export function layersOfSpan(
+  gardens: readonly (StageGarden | null)[],
+  from: number,
+  to: number,
+): Set<LayerKey> {
+  const keys = new Set<LayerKey>();
+  for (let page = from; page <= to; page += 1) {
+    const garden = gardens[page];
+    if (garden === undefined || garden === null || garden === 'preview') continue;
+    keys.add(garden);
+    // What it adds rises only on the way from the garden it grows from.
+    if (page > from && GROWS_FROM[garden] === gardens[page - 1]) {
+      keys.add(`rise:${garden}` as LayerKey);
+    }
+  }
+  if (keys.has('d14') && keys.has('g60')) keys.add('revival');
+  return keys;
+}
+
+/** The pictures of the gardens three pages around the page shown are decoded ahead. */
 const DECODED_REACH = 3;
 
 /** The picture files of a layer of the story (the rise pictures and the three of a garden). */
@@ -147,15 +174,20 @@ function layerAssets(key: LayerKey): number[] {
 }
 
 /**
- * The distinct picture files the garden holds mounted while the pager rests on the story page
- * `pageIndex`: what its decoded memory is made of (each 1170 × 816, about 3.8 MB decoded).
+ * The distinct picture files the garden holds mounted while the scene rests on the story page
+ * `from`, or walks from it to the page `to` (story-clock.ts, `sceneSpan`): what its decoded memory
+ * is made of (each 1170 × 816, about 3.8 MB decoded).
  */
 export function mountedGardenPictures(
   gardens: readonly (StageGarden | null)[],
-  pageIndex: number,
+  from: number,
+  to = from,
 ): Set<number> {
+  const last = gardens.length - 1;
+  const first = from === to ? Math.max(0, from - 1) : Math.min(from, to);
+  const end = from === to ? Math.min(last, to + 1) : Math.max(from, to);
   const assets = new Set<number>();
-  for (const key of layersNear(gardens, pageIndex)) {
+  for (const key of layersOfSpan(gardens, first, end)) {
     for (const asset of layerAssets(key)) assets.add(asset);
   }
   return assets;
@@ -168,7 +200,9 @@ export function mountedGardenPictures(
  * file through `UIImage(named:)` (`ImageView.swift` › `localAssetImage`). The copy decoded ahead
  * was never the one shown: a second 3.8 MB per picture, up to 21 at once (about 80 MB) on the way
  * through the growing garden, kept until Hermes collected their references. On iOS the layers
- * mounted at opacity 0 two pages around (`MOUNTED_REACH`) are what is ready before a swipe.
+ * mounted at opacity 0 a page of the story around the one shown (`sceneSpan`) are what is ready
+ * before a swipe; the further gardens of a walk mount when the page is chosen, a few tenths of a
+ * second before the scene reaches them.
  */
 export const DECODES_AHEAD = Platform.OS !== 'ios';
 
@@ -205,44 +239,71 @@ function useDecodedAhead(gardens: readonly (StageGarden | null)[], pageIndex: nu
 export interface GardenStageProps extends StageProps {
   /** The stage of the garden a month from now, from the chosen goal. */
   readonly previewStage: PreviewStage;
+  /** The pages of the story the scene is on or walks through now: their pictures are mounted. */
+  readonly span: readonly [number, number];
 }
 
 /**
  * The garden of the story (`#garden`): pictures of the shipped garden, laid one over the other and
- * shown, risen and faded by the position (pages.ts, story-math.ts). The whole garden moves and
- * turns a few degrees per page (the camera walking around it) with transforms only; the drought is
- * the 3D garden drying (drought-pictures.ts), and the rings of the returning water are drawn on
- * the picture, so they turn with it.
+ * shown, risen and faded by the scene (pages.ts, story-math.ts, story-clock.ts): what the garden
+ * becomes is played on the scene's clock, never by the finger. Under the finger the whole garden
+ * only moves: it comes and goes with its page, drifts a little as the pages pass (its parallax)
+ * and turns a few degrees per page (the camera walking around it), with transforms only; the
+ * drought is the 3D garden drying (drought-pictures.ts), and the rings of the returning water are
+ * drawn on the picture, so they turn with it.
  * No GL in the pager (owner's decision): pictures only. Decorative: each page describes its garden
  * to screen readers.
  */
 export function GardenStage(props: GardenStageProps) {
-  const { position, engine, layout, pages, marks, pageIndex, reducedMotion, previewStage } = props;
+  const { position, linked, pager, engine, layout, pages, marks, pageIndex, reducedMotion } = props;
+  const { previewStage, span, veil } = props;
   const gardens = useMemo(() => pages.map((page) => page.garden), [pages]);
   const preview = {
     lift: layout.previewLift,
     goalScale: layout.goalScale,
     remindersScale: layout.remindersScale,
   };
-  const near = layersNear(gardens, pageIndex);
+  // Past the voice page the story's garden is two pages away and hidden: nothing of it is kept.
+  const near =
+    pageIndex >= marks.recognition ? new Set<LayerKey>() : layersOfSpan(gardens, span[0], span[1]);
   useDecodedAhead(gardens, pageIndex);
   const box = layout.garden;
+  const isRightToLeft = getWritingDirection() === 'rtl';
+  // What the pictures show: the scene, held on the revival while the garden is away.
+  const shown = useDerivedValue(() => gardenScene(position.get(), linked.get(), marks));
   const look = useAnimatedStyle(() => {
-    const garden = gardenLook(position.get(), pages, marks, preview, reducedMotion);
+    const garden = gardenLook(linked.get(), pages, marks, preview, reducedMotion);
+    const translateX = parallaxShift(
+      pager.get(),
+      STORY_MOTION.gardenDepth,
+      layout.width,
+      isRightToLeft,
+      reducedMotion,
+    );
     // The first page arrives on the 0.9 s spring (motion spec §2): opacity, 14 points, 97 %.
     const arrival = reducedMotion
       ? 1
       : springT(engine.introMs.get() / 1000, STORY_MOTION.introResponseS);
     const translateY = garden.translateY + (1 - arrival) * L.introGardenRise;
     const scale = garden.scale * (L.introGardenScale + (1 - L.introGardenScale) * arrival);
+    // Out of sight for the instant the scene is set on a far page's state (story-clock.ts).
+    const opacity = garden.opacity * arrival * veil.get();
     // A 3D transform makes the picture's mask expensive: dropped when the camera is straight
     // (the revival, the only page that masks the garden, is straight; motion spec §0.7).
+    // Still with "reduce motion": no drift, and no transform for it.
+    if (reducedMotion) {
+      return { opacity, transform: [{ translateY }, { scale }] };
+    }
     if (Math.abs(garden.turn) < 0.01) {
-      return { opacity: garden.opacity * arrival, transform: [{ translateY }, { scale }] };
+      return {
+        opacity,
+        transform: [{ translateX }, { translateY }, { scale }],
+      };
     }
     return {
-      opacity: garden.opacity * arrival,
+      opacity,
       transform: [
+        { translateX },
         { translateY },
         { scale },
         { perspective: STORY_MOTION.perspective },
@@ -280,7 +341,7 @@ export function GardenStage(props: GardenStageProps) {
             layer={key}
             box={box}
             gardens={gardens}
-            position={position}
+            position={shown}
             level={engine.level}
             reducedMotion={reducedMotion}
             previewStage={previewStage}
@@ -288,7 +349,7 @@ export function GardenStage(props: GardenStageProps) {
           />
         ))}
         {near.has('revival') && !reducedMotion ? (
-          <RevivalRings gardens={gardens} position={position} box={box} />
+          <RevivalRings gardens={gardens} position={shown} box={box} />
         ) : null}
       </Animated.View>
     </View>
@@ -586,12 +647,33 @@ function Ring({
 /** The caption over the garden (`.cap`), one per distinct words, fading as the pages pass. */
 export function StageCaptions({
   position,
+  linked,
+  pager,
+  veil,
   layout,
   pages,
   marks,
+  reducedMotion,
   previewHizb,
 }: StageProps & { previewHizb: number }) {
   const { t } = useTranslation('onboarding');
+  const isRightToLeft = getWritingDirection() === 'rtl';
+  // The captions count with the scene (as the garden's pictures do) and drift with the garden.
+  const shown = useDerivedValue(() => gardenScene(position.get(), linked.get(), marks));
+  const drift = useAnimatedStyle(() => ({
+    opacity: veil.get(),
+    transform: [
+      {
+        translateX: parallaxShift(
+          pager.get(),
+          STORY_MOTION.gardenDepth,
+          layout.width,
+          isRightToLeft,
+          reducedMotion,
+        ),
+      },
+    ],
+  }));
   const captions = useMemo(() => {
     const byWords = new Map<
       string,
@@ -612,7 +694,7 @@ export function StageCaptions({
     return [...byWords.values()];
   }, [pages, t, previewHizb]);
   return (
-    <>
+    <Animated.View style={[StyleSheet.absoluteFill, drift]} pointerEvents="none">
       {captions.map((caption) => (
         <Caption
           key={caption.words}
@@ -621,11 +703,12 @@ export function StageCaptions({
           pageCount={pages.length}
           isDry={caption.isDry}
           top={layout.garden.top + L.captionTop + (caption.isPreview ? layout.previewLift - 2 : 0)}
-          position={position}
+          position={shown}
+          linked={linked}
           marks={marks}
         />
       ))}
-    </>
+    </Animated.View>
   );
 }
 
@@ -653,6 +736,7 @@ function Caption({
   isDry,
   top,
   position,
+  linked,
   marks,
 }: {
   words: string;
@@ -660,14 +744,16 @@ function Caption({
   pageCount: number;
   isDry: boolean;
   top: number;
+  /** What the garden shows (the scene), and where the pages are: the caption leaves with the garden. */
   position: SharedValue<number>;
+  linked: SharedValue<number>;
   marks: StageProps['marks'];
 }) {
   const colors = useColors();
   const shadow = useElevation('card');
   const style = useAnimatedStyle(() => ({
     opacity:
-      captionOpacity(pagesOf, pageCount, position.get()) * gardenPresence(position.get(), marks),
+      captionOpacity(pagesOf, pageCount, position.get()) * gardenPresence(linked.get(), marks),
   }));
   return (
     <Animated.View

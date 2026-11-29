@@ -7,6 +7,7 @@ import {
   fontFamily,
   quranDisplayText,
   useColors,
+  useQuranInkRoom,
   useReducedMotion,
 } from '@/ui';
 
@@ -62,7 +63,10 @@ export function RecitalWord({
       : mark === 'unheard'
         ? colors.followUpcomingInk
         : colors.ink;
-  const text = { fontFamily: fontFamily.quran, fontSize: size, lineHeight, color };
+  // Room for the signs that go past the word's line (ink-centre.ts): the line is 2 em, the font's
+  // ink goes further, and a text view draws nothing outside its frame.
+  const room = useQuranInkRoom(size, lineHeight);
+  const text = { fontFamily: fontFamily.quran, fontSize: size, lineHeight, color, ...room };
   // The pill is centred on the ink, not on the line: the measured offset of the font.
   const pillHeight = size * 1.35;
   const pillTop = (lineHeight - pillHeight) / 2 + ARABIC_INK_OFFSET_EM.quran * size;

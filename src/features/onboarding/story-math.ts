@@ -35,6 +35,17 @@ export function easeOut(value: number): number {
   return 1 - Math.pow(1 - clamp(value), EASE_OUT_POWER);
 }
 
+/**
+ * An ease-out that goes a little past its end and comes back (a soft spring): the cubic "back"
+ * ease of constant `back`, which passes its end by `4·back³ / 27(back + 1)²` of the way (4 % for
+ * 1.04). For what grows out of the ground.
+ */
+export function softSpring(value: number, back: number): number {
+  'worklet';
+  const u = clamp(value) - 1;
+  return 1 + (back + 1) * u * u * u + back * u * u;
+}
+
 /** `v` from `a` to `b` as 0 to 1, clamped (the motion spec's `ramp`). */
 export function ramp(value: number, from: number, to: number): number {
   'worklet';
@@ -239,8 +250,8 @@ const SHOWN: LayerLook = { opacity: 1, translateY: 0, scaleY: 1 };
  *
  * - The same garden on both pages: shown.
  * - A garden that grows from the one before: the earlier one stays whole, what the new one adds
- *   rises from the ground (26 points, from 90 % of its height), then the whole picture settles
- *   over the last 28 % of the way.
+ *   rises from the ground (26 points, from 90 % of its height, with a soft spring), then the whole
+ *   picture settles over the last 28 % of the way.
  * - The dead garden to the complete one: the green spreads from the fountain (`revival`).
  * - Anything else: the earlier picture stays whole while the next one arrives, no see-through dip.
  *
@@ -269,7 +280,8 @@ export function gardenLayerLook(
       };
     }
     if (layer === `rise:${b}`) {
-      const rise = easeOut(clamp(along / STORY_MOTION.riseSpan));
+      // Out of the ground with a soft spring: a little past its height, then back.
+      const rise = softSpring(along / STORY_MOTION.riseSpan, STORY_MOTION.riseBack);
       return {
         opacity: smooth(along / STORY_MOTION.riseFade),
         translateY: (1 - rise) * riseTravel,
@@ -341,8 +353,10 @@ export function captionOpacity(
 }
 
 /**
- * How many words of Al-Fatiha are lit at a position: piecewise linear through the spec's stops
- * over the five growing pages (each page rests in the middle of a line), all of them from page 5.
+ * How many words of Al-Fatiha are lit on a place of the story: piecewise linear through the spec's
+ * stops over the five growing pages (each page rests in the middle of a line), all of them from
+ * page 5. The recited line reads it for the page chosen, and lights its words on its own clock
+ * (story-clock.ts, `stepVerse`).
  */
 export function litWords(position: number, total: number): number {
   'worklet';
@@ -356,25 +370,20 @@ export function litWords(position: number, total: number): number {
 }
 
 /**
- * One line of the recited verse under the garden (one verse, or half of the long seventh): its
- * opacity and drift as the lit words reach it, then leave it for the next line.
+ * One line of the recited verse under the garden (one verse, or half of the long seventh): shown
+ * when it is the line of the verse's clock (story-clock.ts, `stepVerse`), as visible as the clock
+ * says, and 8 points lower while it arrives (none with "reduce motion").
  */
 export function verseLineLook(
-  lit: number,
-  start: number,
-  count: number,
-  isFirst: boolean,
-  isLast: boolean,
+  index: number,
+  line: number,
+  shown: number,
   reducedMotion: boolean,
 ): { opacity: number; translateY: number } {
   'worklet';
-  const m = STORY_MOTION;
-  const shown = isFirst ? 1 : clamp((lit - (start - 0.1)) / m.lineFadeIn);
-  const gone = isLast ? 0 : clamp((lit - (start + count - 0.1)) / m.lineFadeIn);
-  return {
-    opacity: shown * (1 - gone),
-    translateY: reducedMotion ? 0 : (1 - shown) * m.lineDrift - gone * m.lineDrift,
-  };
+  if (index !== line) return { opacity: 0, translateY: 0 };
+  const eased = smooth(shown);
+  return { opacity: eased, translateY: reducedMotion ? 0 : (1 - eased) * STORY_MOTION.lineDrift };
 }
 
 /** A word of the recited line: faint until it is reached, lit as the voice reaches it. */

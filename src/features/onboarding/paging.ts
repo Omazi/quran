@@ -35,6 +35,18 @@ export function pageSlide(
 }
 
 /**
+ * How visible the words of a page are as the pages pass. They fade as `1 − 1.1 × distance` while
+ * they slide. With "reduce motion" they do not slide (the pages stay in place): a page's words are
+ * gone by the middle of the way and the next page's come over the second half, so two pages are
+ * never read one over the other (apple-design skill › Reduced motion: cross-fade, not slide).
+ */
+export function pageFade(position: number, page: number, reducedMotion: boolean): number {
+  'worklet';
+  const rate = reducedMotion ? STORY_MOTION.reducedFadeRate : STORY_MOTION.pageFadeRate;
+  return clamp01(1 - rate * Math.abs(position - page));
+}
+
+/**
  * The position a page's own demonstration (the mushaf, the rosette, the friends) sees: its page,
  * while the pages within one page of it slide, so that it moves with its page and not by itself.
  */

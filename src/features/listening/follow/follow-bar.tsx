@@ -17,6 +17,7 @@ import {
   spacing,
   useColorValues,
   type IconSymbol,
+  useQuranInkRoom,
 } from '@/ui';
 
 import { METER_MOTION } from '../config';
@@ -60,6 +61,11 @@ export function FollowBar({
 }: FollowBarProps) {
   const { t } = useGenderedTranslation('listening');
   const colors = useColorValues();
+  // Room for the signs that go under the word's line (ink-centre.ts).
+  const wordRoom = useQuranInkRoom(
+    listeningShape.barWordSize,
+    listeningShape.barWordSize * listeningShape.followLineHeightEm,
+  );
   const title = isHearing ? t('follow.hearing') : t('follow.title');
   const heard = heardWords.join(' ');
   return (
@@ -126,7 +132,7 @@ export function FollowBar({
             // right to left.
             <Text
               accessibilityLanguage="ar"
-              style={[styles.quranWord, { color: colors.onFollowBarSecondary }]}
+              style={[styles.quranWord, wordRoom, { color: colors.onFollowBarSecondary }]}
               testID="follow-reread-word"
             >
               {quranDisplayText(rereadWord)}

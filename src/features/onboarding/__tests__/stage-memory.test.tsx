@@ -38,6 +38,13 @@ describe('the pictures the garden keeps mounted', () => {
     const counts = restingStoryPages.map((story) => mountedGardenPictures(gardens, story).size);
     expect(Math.max(...counts)).toBeLessThanOrEqual(MAX_MOUNTED_PICTURES);
   });
+
+  it('nor while the scene walks from a page to the next, forwards or back (story-clock.ts)', () => {
+    const counts = restingStoryPages
+      .slice(1)
+      .map((story, k) => mountedGardenPictures(gardens, restingStoryPages[k] ?? 0, story).size);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(MAX_MOUNTED_PICTURES);
+  });
 });
 
 describe('decoding ahead on iOS (D57)', () => {

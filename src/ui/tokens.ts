@@ -348,8 +348,11 @@ export const palette = {
   nightPageInk: { light: '#EFE8D8', dark: '#EFE8D8' },
   nightPageCurrent: { light: '#F6DFA4', dark: '#F6DFA4' },
   nightPageReread: { light: '#FF7B72', dark: '#FF7B72' },
-  /** The pill under the word being recited, under the garden (`.pill`). */
-  versePill: { light: 'rgba(206, 154, 60, 0.24)', dark: 'rgba(217, 164, 65, 0.3)' },
+  /**
+   * The pill under the word being recited, under the garden (`.pill`): its gold, drawn at
+   * `voiceStoryLayout.versePillOpacity` (it is made of three pieces under one opacity).
+   */
+  versePill: { light: '#CE9A3C', dark: '#D9A441' },
   nightPillRead: { light: 'rgba(217, 164, 65, 0.26)', dark: 'rgba(217, 164, 65, 0.26)' },
   nightPillReread: { light: 'rgba(255, 95, 85, 0.16)', dark: 'rgba(255, 95, 85, 0.16)' },
   nightPillRereadEdge: { light: 'rgba(255, 123, 114, 0.9)', dark: 'rgba(255, 123, 114, 0.9)' },
@@ -1510,11 +1513,24 @@ export const voiceStoryLayout = {
   verseTextSize: 23,
   verseMarkSize: 21,
   verseWordGapEm: 0.3,
-  /** The pill behind the word being recited: its height, corners, and the air on each side. */
-  versePillHeight: 32,
-  versePillRadius: 9,
-  versePillPad: 5,
-  /** A pill is drawn this wide and stretched to its word (`scaleX`, transform only). */
+  /**
+   * Between two words of the recited line: room for the pill of one (8 points of air on each
+   * side) not to touch the next word.
+   */
+  verseLineGapEm: 0.46,
+  /**
+   * The pill behind the word being recited: its height, corners, and the air on each side. It
+   * holds the ink of every word of Al-Fatiha (owner's iPhone, 28 November 2026: at 32 points the
+   * pill cut the signs over and under «يَوۡمِ»): at 23 points the ink goes 29 points over the
+   * baseline (the dagger alif of «مَٰلِكِ», 1.26 em) and 17.5 under it (the mim of «ٱلرَّحِيمِ»,
+   * 0.76 em), and the pill, centred on the letters, keeps 2.4 and 3.1 points of air around these
+   * two, 8 around «يَوۡمِ» (`recited-line.test.tsx` checks it against the font's measures).
+   */
+  versePillHeight: 52,
+  versePillRadius: 15,
+  versePillPad: 8,
+  versePillOpacity: 0.28,
+  /** Its middle is drawn this wide and stretched between its two round ends (transform only). */
   pillBaseWidth: 100,
   /** The thread of the voice under the line: the gap (at least 24 points, or 4 %). */
   waveGapMin: 24,

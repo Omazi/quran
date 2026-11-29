@@ -13,6 +13,8 @@ import {
   Screen,
   fontFamily,
   fractionText,
+  inkLine,
+  inkMetrics,
   layout,
   quranDisplayText,
   quranVerseMark,
@@ -325,6 +327,7 @@ function EndCard({
                   ]}
                 >
                   <Text
+                    allowFontScaling={false}
                     style={[
                       styles.reviewText,
                       { color: isHelped ? colors.ornament : colors.followRereadInk },
@@ -366,6 +369,9 @@ function EndCard({
     </View>
   );
 }
+
+const REVIEW_WORD_SIZE = 24;
+const REVIEW_LINE = inkLine(inkMetrics.quran, REVIEW_WORD_SIZE);
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.screenMargin, paddingBottom: 220, gap: spacing.md },
@@ -430,7 +436,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
   },
-  reviewText: { fontFamily: fontFamily.quran, fontSize: 24, writingDirection: 'rtl' },
+  // In a tile of 52 points: the word's line holds every glyph of the font and is its own height
+  // (`inkLine`: measured in the tile, the text was given 52 points on a phone and lost what hangs
+  // under its letters), and the letters sit in the middle of the tile.
+  reviewText: {
+    fontFamily: fontFamily.quran,
+    fontSize: REVIEW_WORD_SIZE,
+    lineHeight: REVIEW_LINE.lineHeight,
+    height: REVIEW_LINE.height,
+    writingDirection: 'rtl',
+    transform: [{ translateY: REVIEW_LINE.translateY }],
+  },
   reviewVerse: {
     flex: 1,
     fontFamily: fontFamily.quran,
