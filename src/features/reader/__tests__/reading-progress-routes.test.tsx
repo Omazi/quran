@@ -189,7 +189,7 @@ function homeHizbCount(text: string) {
 
 /** The day's pages, as VoiceOver hears them on "Lire et arroser", the home's gauge (v3). */
 function todayOnHome(): string {
-  return String(screen.getByTestId('home-read').props.accessibilityValue?.text);
+  return String(screen.getByTestId('home-today-bar').props.accessibilityValue?.text);
 }
 
 beforeEach(async () => {
