@@ -23,6 +23,7 @@ import {
 import { formatBadgeDate } from './format';
 import { CARD_GRADIENT, cardSkyOf } from './garden-cards';
 import { GardenThumb } from './garden-thumb';
+import { currentGardenOf } from './gardens-model';
 import { SHARE_SYMBOL, useBadgeShare, type BadgeShare } from './share';
 
 /** The words of a card at 78 % (its number) and 86 % (its line), its bar's track at 16 %. */
@@ -154,10 +155,7 @@ function GardenCard({
         name,
         detail: step.status === 'completed' ? `${t('path.doneLabel')}, ${detail}` : detail,
       });
-  const currentState =
-    progression !== null && (progression.hasStarted || progression.currentKhatm === 1) && garden
-      ? garden
-      : BARE_EARTH;
+  const currentState = progression === null ? BARE_EARTH : currentGardenOf(progression, garden);
   const earned =
     step.status === 'completed' && step.khatm !== null
       ? progression?.completed.find((khatma) => khatma.khatm === step.khatm)

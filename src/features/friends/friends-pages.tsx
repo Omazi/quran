@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 
 import { useGenderedTranslation } from '@/features/gender';
 import type { GroupId, UserId } from '@/domain/social';
+import { friendGardenView, GardenViewerScreen, type GardenViewBadge } from '@/features/gardens';
 import type { ConfirmAction } from '@/ui';
 
 import { AddFriendScreen } from './add-friend-screen';
@@ -103,6 +104,8 @@ function FriendPageContent({
   onTitle,
   openReader,
   renderOptions,
+  isFocused,
+  openBadgeGarden,
 }: {
   userId: UserId;
   goBack(): void;
@@ -112,6 +115,10 @@ function FriendPageContent({
   openReader?: () => void;
   /** Draws the More menu in the navigation bar (see `FriendScreen`). */
   renderOptions?: (menu: FriendOptionsMenu) => ReactNode;
+  /** The page is in front: its 3D garden lets its GL go when it is not (D52). */
+  isFocused?: boolean;
+  /** Opens the garden of one of their badges (the garden viewer). */
+  openBadgeGarden?: (badge: GardenViewBadge) => void;
 }) {
   const { t } = useGenderedTranslation('friends');
   const { state, refusal, actions } = useFriendPage(userId, { goBack, confirm });
@@ -133,8 +140,46 @@ function FriendPageContent({
       actions={actions}
       openReader={openReader}
       renderOptions={renderOptions}
+      isFocused={isFocused}
+      openBadgeGarden={openBadgeGarden}
     />
   );
+}
+
+/**
+ * The garden of one of a friend's badges (`/friends/garden?id=…&badge=…`): a completed khatma's
+ * garden whole, their garden in progress exactly as their page shows it now, never filled (owner,
+ * 28 November 2026). The bar says whose garden it is.
+ */
+function FriendGardenPageContent({
+  userId,
+  badge,
+  goBack,
+  onTitle,
+  isFocused,
+}: {
+  userId: UserId;
+  badge: GardenViewBadge | null;
+  goBack(): void;
+  onTitle?: (title: string) => void;
+  isFocused?: boolean;
+}) {
+  const { t } = useGenderedTranslation('friends');
+  const { state } = useFriendPage(userId, { goBack });
+  const friend = state.status === 'ready' && state.value.status === 'friend' ? state.value : null;
+  useTitle(friend === null ? null : t('friend.gardenTitle', { name: friend.card.name }), onTitle);
+  if (state.status === 'loading') return <FriendsLoading testID="friend-loading" />;
+  if (state.status === 'failed') return <Failed />;
+  const view =
+    friend === null || badge === null
+      ? null
+      : friendGardenView(
+          friend.level?.badges ?? [],
+          friend.card.garden,
+          friend.card.hizbCompleted,
+          badge,
+        );
+  return <GardenViewerScreen view={view} isFocused={isFocused} testID="friend-garden-viewer" />;
 }
 
 function AddFriendPageContent({
@@ -193,6 +238,14 @@ export function FriendPage(props: Parameters<typeof FriendPageContent>[0]) {
   return (
     <SignedIn>
       <FriendPageContent {...props} />
+    </SignedIn>
+  );
+}
+
+export function FriendGardenPage(props: Parameters<typeof FriendGardenPageContent>[0]) {
+  return (
+    <SignedIn>
+      <FriendGardenPageContent {...props} />
     </SignedIn>
   );
 }

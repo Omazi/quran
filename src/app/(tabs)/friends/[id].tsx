@@ -1,8 +1,9 @@
-import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
 import { FriendPage, type FriendOptionsMenu } from '@/features/friends';
+import { badgeParam } from '@/features/gardens';
 import { useResumePage } from '@/features/reader';
 
 /**
@@ -30,12 +31,14 @@ function renderOptions(menu: FriendOptionsMenu) {
 
 /**
  * A friend's page. The title, "Le jardin de …", goes to the native bar once known; "Lire et
- * arroser" opens the reader where the person resumes, as on the home screen.
+ * arroser" opens the reader where the person resumes, as on the home screen; a badge opens its
+ * garden. Out of focus (another tab, the reader over it) its 3D garden lets its GL go (D52).
  */
 export default function FriendRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const navigation = useNavigation();
   const resumePage = useResumePage();
+  const isFocused = useIsFocused();
   const onTitle = useCallback((title: string) => navigation.setOptions({ title }), [navigation]);
   return (
     <FriendPage
@@ -44,6 +47,10 @@ export default function FriendRoute() {
       onTitle={onTitle}
       openReader={() => router.push(`/reader/${resumePage}`)}
       renderOptions={Platform.OS === 'web' ? undefined : renderOptions}
+      isFocused={isFocused}
+      openBadgeGarden={(badge) =>
+        router.push({ pathname: '/friends/garden', params: { id, badge: badgeParam(badge) } })
+      }
     />
   );
 }

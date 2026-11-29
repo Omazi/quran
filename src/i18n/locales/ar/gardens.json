@@ -38,7 +38,8 @@
     "count_two": "ختمتان",
     "count_few": "{{count}} ختمات",
     "count_many": "{{count}} ختمة",
-    "count_other": "{{count}} ختمة"
+    "count_other": "{{count}} ختمة",
+    "openHint": "عرض الحديقة"
   },
   "showLevel": {
     "title": "إظهار مستواي",
@@ -126,5 +127,9 @@
     "4": "الرابعة",
     "5": "الخامسة",
     "6": "السادسة"
+  },
+  "viewer": {
+    "finished": "حديقة مكتملة",
+    "unavailable": "لا يمكن عرض هذه الحديقة."
   }
 }

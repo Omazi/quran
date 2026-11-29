@@ -180,6 +180,8 @@ function RootStack() {
         {/* "Mes jardins", opened from the profile: the system bar and back button, the large
             title in the page (path.png). */}
         <Stack.Screen name="my-gardens" options={{ ...pushedPage, title: '' }} />
+        {/* The garden of a badge, opened from the profile: the system bar and back button. */}
+        <Stack.Screen name="garden-view" options={{ ...pushedPage, title: '' }} />
         {/* "Mentions et licences", opened from the bottom of the settings, as they are. */}
         <Stack.Screen
           name="licences"

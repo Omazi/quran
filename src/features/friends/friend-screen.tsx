@@ -8,7 +8,7 @@ import { genderContext } from '@/i18n';
 import { HIZB_COUNT } from '@/domain/quran';
 import { publishHandle } from '@/features/screen-check/handles';
 import { GARDEN_PICTURE_ASPECT_RATIO, GardenView3D } from '@/features/garden';
-import { FriendLevelSection, useGardenArt } from '@/features/gardens';
+import { FriendLevelSection, useGardenArt, type GardenViewBadge } from '@/features/gardens';
 import {
   ActionButton,
   AppText,
@@ -61,6 +61,13 @@ export interface FriendScreenProps {
    * it, removing and blocking are buttons at the end of the page.
    */
   renderOptions?: (menu: FriendOptionsMenu) => ReactNode;
+  /**
+   * The page is in front. The page stays mounted under another tab or the reader: its 3D garden
+   * then lets its GL context go (D52), and takes a new one when the page is back.
+   */
+  isFocused?: boolean;
+  /** Opens the garden of a badge of the shelf (the garden viewer). */
+  openBadgeGarden?: (badge: GardenViewBadge) => void;
 }
 
 /** Numbers in the language of the interface, with the digits the rest of the app uses. */
@@ -89,6 +96,8 @@ export function FriendScreen({
   actions,
   openReader,
   renderOptions,
+  isFocused = true,
+  openBadgeGarden,
 }: FriendScreenProps) {
   const { t, i18n } = useGenderedTranslation('friends');
   const sky = useSkyStyle('visit');
@@ -180,7 +189,7 @@ export function FriendScreen({
               />
             ) : (
               // The garden to visit in 3D (visite.png: « Glisse pour tourner, pince pour zoomer »).
-              <FriendGarden state={card.garden} level={level?.level ?? null} />
+              <FriendGarden state={card.garden} level={level?.level ?? null} isActive={isFocused} />
             )}
           </View>
           <Card style={styles.sheet} testID="friend-card">
@@ -258,7 +267,11 @@ export function FriendScreen({
         {/* Their level and badges (D46, friendProfile.png); nothing when they hide them. */}
         {level === null ? null : (
           <View style={styles.more}>
-            <FriendLevelSection level={level} hizbCompleted={card.hizbCompleted} />
+            <FriendLevelSection
+              level={level}
+              hizbCompleted={card.hizbCompleted}
+              onOpen={openBadgeGarden}
+            />
           </View>
         )}
 
@@ -316,13 +329,22 @@ export function FriendScreen({
  * The garden to visit in 3D, in the style of the friend's level (D46). A friend who hides their
  * level shows the first garden: the style would tell the level.
  */
-function FriendGarden({ state, level }: { state: GardenState; level: number | null }) {
+function FriendGarden({
+  state,
+  level,
+  isActive,
+}: {
+  state: GardenState;
+  level: number | null;
+  isActive: boolean;
+}) {
   const { art, tint } = useGardenArt(level === null ? null : styleOfLevel(level));
   return (
     <GardenView3D
       state={state}
       hintPlacement="below"
       fill
+      isActive={isActive}
       art={art}
       tint={tint}
       testID="friend-garden-3d"

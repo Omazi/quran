@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { StyleSheet } from 'react-native';
 
 import { HIZB_PAGE_RANGES } from '@/domain/khatm/__fixtures__/hizb-page-ranges';
 import {
@@ -9,7 +10,9 @@ import {
   readPages,
 } from '@/domain/khatm/__fixtures__/journal-builders';
 import { getProgression } from '@/domain/levels';
+import { previewGardenState } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
+import { stateOpacity } from '@/ui';
 import {
   APPEARANCES_AND_DIRECTIONS,
   directionDependentStyles,
@@ -17,9 +20,10 @@ import {
   setDeviceConditions,
 } from '@/ui/test-support/environment';
 
-import { BadgeShelf } from '../badge-shelf';
+import { BadgeShelf, badgeButtonStyle } from '../badge-shelf';
 import { FriendLevelSection } from '../friend-level-section';
-import { celebrationOf, ownShelf } from '../gardens-model';
+import { GardenViewerScreen } from '../garden-viewer-screen';
+import { celebrationOf, ownGardenView, ownShelf } from '../gardens-model';
 import { KhatmaCelebrationScreen } from '../khatma-celebration-screen';
 import { MyGardensScreen } from '../my-gardens-screen';
 
@@ -224,5 +228,87 @@ describe('a friend’s level', () => {
     await showLanguage('fr');
     await render(<FriendLevelSection level={null} hizbCompleted={18} />);
     expect(screen.queryByTestId('friend-level-section')).toBeNull();
+  });
+});
+
+describe('a badge opens its garden (owner, 28 November 2026)', () => {
+  it('is a button: its sentence, the hint « Ouvrir le jardin », and what it opens', async () => {
+    await showLanguage('fr');
+    const onOpen = jest.fn();
+    await render(<BadgeShelf items={ownShelf(progression)} onOpen={onOpen} testID="shelf" />);
+    const earned = screen.getByRole('button', { name: /^Badge de la khatma 1/ });
+    expect(earned).toHaveProp('accessibilityHint', 'Ouvrir le jardin');
+    await fireEvent.press(earned);
+    expect(onOpen).toHaveBeenLastCalledWith({ kind: 'khatma', khatm: 1 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Oasis, en cours, 9 hizb sur 60' }));
+    expect(onOpen).toHaveBeenLastCalledWith({ kind: 'current' });
+    // A level to come has no garden yet: not a button.
+    expect(screen.queryByRole('button', { name: 'Niveau 3, à venir' })).toBeNull();
+  });
+
+  it('shows that it is pressed (buttons.md › Best practices)', () => {
+    expect(StyleSheet.flatten(badgeButtonStyle({ pressed: true }))).toMatchObject({
+      opacity: stateOpacity.pressed,
+    });
+    expect(StyleSheet.flatten(badgeButtonStyle({ pressed: false }))?.opacity).toBeUndefined();
+  });
+
+  it('on a friend’s shelf, opens their khatmas and their garden, never a hidden one', async () => {
+    await showLanguage('fr');
+    const onOpen = jest.fn();
+    const shared = {
+      level: 3,
+      badgeCount: 1,
+      badges: [{ userId: 'f', khatmNumber: 1, completedOn: day('2026-02-02') }],
+      wordsRead: 1,
+      versesRead: 1,
+      hasanatEstimate: 10,
+    };
+    const { rerender } = await render(
+      <FriendLevelSection level={shared} hizbCompleted={18} onOpen={onOpen} />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: /^Badge de la khatma 1/ }));
+    expect(onOpen).toHaveBeenLastCalledWith({ kind: 'khatma', khatm: 1 });
+    expect(screen.getByRole('button', { name: /en cours, 18 hizb sur 60$/ })).toBeOnTheScreen();
+    await rerender(<FriendLevelSection level={shared} hizbCompleted={null} onOpen={onOpen} />);
+    expect(screen.queryByRole('button', { name: /en cours/ })).toBeNull();
+  });
+});
+
+describe('the garden viewer', () => {
+  it('shows a completed khatma’s garden whole, with its khatma and its day', async () => {
+    await showLanguage('fr');
+    const view = ownGardenView(progression, null, { kind: 'khatma', khatm: 1 });
+    await render(<GardenViewerScreen view={view} />);
+    expect(screen.getByText('Jardin terminé')).toBeOnTheScreen();
+    expect(screen.getByTestId('garden-viewer-caption')).toHaveTextContent(/^Khatma 1, le /);
+    expect(screen.getByTestId('garden-viewer-3d').props.accessibilityLabel).toMatch(/complet/);
+  });
+
+  it('shows the garden in progress as it is now, never filled', async () => {
+    await showLanguage('fr');
+    const now = previewGardenState({ hizbCompleted: 9 });
+    const view = ownGardenView(progression, now, { kind: 'current' });
+    await render(<GardenViewerScreen view={view} />);
+    expect(screen.getByText('Jardin en cours')).toBeOnTheScreen();
+    expect(screen.getByTestId('garden-viewer-caption')).toHaveTextContent('9 hizb sur 60');
+    expect(screen.getByTestId('garden-viewer-3d').props.accessibilityLabel).toMatch(
+      /^Jardin, 9 hizb sur 60/,
+    );
+  });
+
+  it('says that the new garden waits for its first page, as the profile card does', async () => {
+    await showLanguage('fr');
+    const fresh = getProgression([], HIZB_PAGE_RANGES);
+    await render(<GardenViewerScreen view={ownGardenView(fresh, null, { kind: 'current' })} />);
+    expect(screen.getByTestId('garden-viewer-caption')).toHaveTextContent(
+      'Ta prochaine page le fera pousser',
+    );
+  });
+
+  it('says so calmly when there is no garden to show', async () => {
+    await showLanguage('fr');
+    await render(<GardenViewerScreen view={null} />);
+    expect(screen.getByLabelText('Ce jardin ne peut pas s’afficher.')).toBeOnTheScreen();
   });
 });

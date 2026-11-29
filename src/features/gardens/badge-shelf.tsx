@@ -1,12 +1,19 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { HIZB_COUNT } from '@/domain/quran';
-import { ActionButton, AppText, Card, spacing } from '@/ui';
+import { ActionButton, AppText, Card, spacing, stateOpacity } from '@/ui';
 
 import { formatBadgeDate } from './format';
-import type { BadgeView } from './gardens-model';
+import { badgeOfShelfItem, type BadgeView, type GardenViewBadge } from './gardens-model';
 import { KhatmaBadge } from './khatma-badge';
 
 /** Size of a badge on the shelf, and of the column that holds it with its two lines. */
@@ -25,6 +32,11 @@ export interface BadgeShelfProps {
   onShare?: (khatm: number) => void;
   /** Turns the "Partager" buttons off while a share runs. */
   isShareDisabled?: boolean;
+  /**
+   * Opens the garden of a badge (owner, 28 November 2026): a completed khatma's, whole, or the one
+   * in progress as it is now. A level to come, or a garden a friend hides, opens nothing.
+   */
+  onOpen?: (badge: GardenViewBadge) => void;
   testID?: string;
 }
 
@@ -34,7 +46,13 @@ export interface BadgeShelfProps {
  * venir", nothing more (D46: a surprise). Each place is one element for VoiceOver, its whole
  * sentence; the row scrolls sideways once there are more than three.
  */
-export function BadgeShelf({ items, onShare, isShareDisabled = false, testID }: BadgeShelfProps) {
+export function BadgeShelf({
+  items,
+  onShare,
+  isShareDisabled = false,
+  onOpen,
+  testID,
+}: BadgeShelfProps) {
   const isScrolling = items.length > PLACES_WITHOUT_SCROLL;
   const places = items.map((item) => (
     <ShelfPlace
@@ -43,6 +61,7 @@ export function BadgeShelf({ items, onShare, isShareDisabled = false, testID }: 
       grows={!isScrolling}
       onShare={onShare}
       isShareDisabled={isShareDisabled}
+      onOpen={onOpen}
       testID={testID === undefined ? undefined : `${testID}-${placeKey(item)}`}
     />
   ));
@@ -73,34 +92,57 @@ function ShelfPlace({
   grows,
   onShare,
   isShareDisabled,
+  onOpen,
   testID,
 }: {
   item: BadgeView;
   grows: boolean;
   onShare?: (khatm: number) => void;
   isShareDisabled: boolean;
+  onOpen?: (badge: GardenViewBadge) => void;
   testID?: string;
 }) {
   const { t, i18n } = useTranslation('gardens');
   const words = shelfWords(item, t, i18n.language);
+  const badge = onOpen === undefined ? null : badgeOfShelfItem(item);
+  const content = (
+    <>
+      <KhatmaBadge view={item} size={SHELF_BADGE} />
+      <View style={styles.words}>
+        <AppText
+          variant="subheadEmphasized"
+          color={item.kind === 'locked' ? 'muted' : 'heading'}
+          align="center"
+        >
+          {words.name}
+        </AppText>
+        <AppText variant="footnote" color="muted" align="center">
+          {words.caption}
+        </AppText>
+      </View>
+    </>
+  );
   return (
     <View style={[styles.place, grows ? styles.grows : styles.fixed]} testID={testID}>
       {/* The badge and its words are one element for VoiceOver; the button is its own, beside it. */}
-      <View accessible accessibilityLabel={words.label} style={styles.group}>
-        <KhatmaBadge view={item} size={SHELF_BADGE} />
-        <View style={styles.words}>
-          <AppText
-            variant="subheadEmphasized"
-            color={item.kind === 'locked' ? 'muted' : 'heading'}
-            align="center"
-          >
-            {words.name}
-          </AppText>
-          <AppText variant="footnote" color="muted" align="center">
-            {words.caption}
-          </AppText>
+      {badge === null || onOpen === undefined ? (
+        <View accessible accessibilityLabel={words.label} style={styles.group}>
+          {content}
         </View>
-      </View>
+      ) : (
+        // A badge opens its garden: a button with a press state (buttons.md › Best practices),
+        // its sentence and what a tap does for VoiceOver.
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={words.label}
+          accessibilityHint={t('badges.openHint')}
+          onPress={() => onOpen(badge)}
+          style={badgeButtonStyle}
+          testID={testID === undefined ? undefined : `${testID}-open`}
+        >
+          {content}
+        </Pressable>
+      )}
       {item.kind === 'earned' && onShare !== undefined ? (
         <ActionButton
           variant="plain"
@@ -114,6 +156,11 @@ function ShelfPlace({
       ) : null}
     </View>
   );
+}
+
+/** A badge that opens its garden: dimmed while pressed (buttons.md › Best practices). */
+export function badgeButtonStyle({ pressed }: { pressed: boolean }): StyleProp<ViewStyle> {
+  return [styles.group, pressed ? styles.pressed : null];
 }
 
 function shelfWords(item: BadgeView, t: TFunction<'gardens'>, language: string) {
@@ -153,6 +200,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'stretch', columnGap: spacing.sm },
   place: { alignItems: 'center', justifyContent: 'space-between', rowGap: spacing.xs },
   group: { alignSelf: 'stretch', alignItems: 'center', rowGap: spacing.sm },
+  pressed: { opacity: stateOpacity.pressed },
   grows: { flex: 1, flexBasis: 0 },
   fixed: { width: SHELF_COLUMN },
   words: { alignSelf: 'stretch', rowGap: 2 },

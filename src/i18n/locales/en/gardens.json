@@ -30,7 +30,8 @@
     "inProgressLabel": "{{garden}}, in progress, {{progress}}",
     "lockedLabel": "Level {{level}}, coming up",
     "count_one": "{{count}} khatma",
-    "count_other": "{{count}} khatmas"
+    "count_other": "{{count}} khatmas",
+    "openHint": "Open the garden"
   },
   "showLevel": {
     "title": "Show my level",
@@ -102,5 +103,9 @@
     "4": "fourth",
     "5": "fifth",
     "6": "sixth"
+  },
+  "viewer": {
+    "finished": "Finished garden",
+    "unavailable": "This garden can’t be shown."
   }
 }

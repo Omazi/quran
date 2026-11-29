@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { deviceNotificationPermissions } from '@/data/notifications';
 import { useSelfDisplayName } from '@/features/friends';
-import { useProgression } from '@/features/gardens';
+import { badgeParam, useProgression } from '@/features/gardens';
 import { ProfileScreen, useProfileGarden, useProfileStats } from '@/features/profile';
 import { useResumePage } from '@/features/reader';
 import { deviceWritingDirection, useSettings } from '@/features/settings';
@@ -46,6 +46,8 @@ export default function ProfileRoute() {
         read: () => router.push(`/reader/${resumePage}`),
         openGardens: () => router.push('/my-gardens'),
         setShowLevel,
+        openBadgeGarden: (badge) =>
+          router.push({ pathname: '/garden-view', params: { badge: badgeParam(badge) } }),
       }}
     />
   );
