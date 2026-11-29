@@ -41,7 +41,8 @@ import {
 } from '../story-math';
 import type { FirstDrop } from '../use-first-drop';
 import { IntroPicture } from './intro-picture';
-import type { StageProps } from './stage-props';
+import { isNear, type StageProps } from './stage-props';
+import { RELEASE_AFTER_MS, useLingering, useSteadyLayers, type SteadyPlan } from './steady-layers';
 
 /**
  * The pictures of each garden of the story (the prototype's `GS`): dry, still water, flowing. A
@@ -156,6 +157,89 @@ export function layersOfSpan(
   }
   if (keys.has('d14') && keys.has('g60')) keys.add('revival');
   return keys;
+}
+
+/**
+ * The most image views the garden mounts in one frame, and the most it lets go (D69): one garden,
+ * its earth and its two waters. The CI's flicks mounted up to 12 in one frame and let 19 go.
+ */
+export const MAX_PICTURE_MOUNTS_PER_FRAME = 3;
+
+/**
+ * The most distinct pictures the stage keeps mounted when the scene needs fewer (D69): 21, about
+ * 40 MB decoded, the most a single walk mounted already (D66's budget). Near their pages the
+ * friends' gardens and the garden of the goal take their share of it (`OTHER_PICTURES`).
+ */
+export const KEPT_PICTURES = 21;
+
+/**
+ * The pictures of the stage that are not the story's garden: the friends' three gardens and their
+ * water, and the goal's garden fading over the one before (two stacks of two).
+ */
+const OTHER_PICTURES = { friends: 6, preview: 4 } as const;
+
+/**
+ * Whether the friends' gardens and the garden of the goal may stay mounted past their pages (D69):
+ * only while what the story's garden needs now leaves room for them within `KEPT_PICTURES`.
+ */
+export function othersMayLinger(
+  gardens: readonly (StageGarden | null)[],
+  span: readonly [number, number],
+  pageIndex: number,
+  marks: { readonly recognition: number },
+): boolean {
+  const needs = new Set<number>();
+  if (pageIndex < marks.recognition) {
+    for (const key of layersOfSpan(gardens, span[0], span[1])) {
+      for (const asset of layerAssets(key)) needs.add(asset);
+    }
+  }
+  return needs.size + OTHER_PICTURES.friends + OTHER_PICTURES.preview <= KEPT_PICTURES;
+}
+
+/** The pages of the story where each layer shows (its garden's pages; the revival's page). */
+function layerPages(gardens: readonly (StageGarden | null)[]): Map<LayerKey, number[]> {
+  const pages = new Map<LayerKey, number[]>();
+  const add = (key: LayerKey, page: number) => pages.set(key, [...(pages.get(key) ?? []), page]);
+  gardens.forEach((garden, page) => {
+    if (garden === null || garden === 'preview') return;
+    add(garden, page);
+    if (RISE_HIZB[garden] !== undefined) add(`rise:${garden}` as LayerKey, page);
+  });
+  const revival = gardens.lastIndexOf('g60');
+  if (revival >= 0) add('revival', revival);
+  return pages;
+}
+
+/**
+ * Where the scene is, as React knows it: the end of the pages it walks through (`span`) away from
+ * the page chosen (`goal`), or that page once it rests there (the span is then the page and its
+ * neighbours). From React state only: the layers are planned during render (steady-layers.ts).
+ */
+export function sceneEstimate(span: readonly [number, number], goal: number): number {
+  const [from, to] = span;
+  if (Math.abs(goal - from) === Math.abs(to - goal)) return goal;
+  return Math.abs(goal - from) > Math.abs(to - goal) ? from : to;
+}
+
+/**
+ * How the garden's layers come and go while the pages are flicked (steady-layers.ts, D69): a few
+ * native views per frame, the nearest to the scene first, kept until the pages rest.
+ */
+function steadyPlan(
+  gardens: readonly (StageGarden | null)[],
+  scene: number,
+  keep: number,
+): SteadyPlan<LayerKey> {
+  const pages = layerPages(gardens);
+  return {
+    assetsOf: layerAssets,
+    distanceOf: (key) =>
+      Math.min(99, ...(pages.get(key) ?? []).map((page) => Math.abs(page - scene))),
+    perFrame: MAX_PICTURE_MOUNTS_PER_FRAME,
+    keep,
+    releaseAfterMs: RELEASE_AFTER_MS,
+  };
 }
 
 /** The pictures of the gardens three pages around the page shown are decoded ahead. */
@@ -279,9 +363,31 @@ export function GardenStage(props: GardenStageProps) {
     goalScale: layout.goalScale,
     remindersScale: layout.remindersScale,
   };
-  // Past the voice page the story's garden is two pages away and hidden: nothing of it is kept.
+  // Past the voice page the story's garden is two pages away and hidden: nothing of it is needed.
   const near =
     pageIndex >= marks.recognition ? new Set<LayerKey>() : layersOfSpan(gardens, span[0], span[1]);
+  // The garden of the goal, near its pages, kept a moment after (D69); let go after the friends'
+  // gardens (onboarding-screen.tsx), not in the same frame.
+  const mayLinger = othersMayLinger(gardens, span, pageIndex, marks);
+  const showPreview = useLingering(
+    pageIndex >= marks.friends - 1,
+    1.5 * RELEASE_AFTER_MS,
+    mayLinger,
+  );
+  const hasFriends = useLingering(isNear(pageIndex, marks.friends), RELEASE_AFTER_MS, mayLinger);
+  const keep =
+    KEPT_PICTURES -
+    (showPreview ? OTHER_PICTURES.preview : 0) -
+    (hasFriends ? OTHER_PICTURES.friends : 0);
+  const scene = sceneEstimate(span, pageIndex);
+  const plan = useMemo(() => steadyPlan(gardens, scene, keep), [gardens, scene, keep]);
+  // What is mounted: what the scene needs, brought in and let go a few pictures per frame (D69).
+  const mounted = new Set(
+    useSteadyLayers(
+      LAYER_ORDER.filter((key) => key !== 'preview' && near.has(key)),
+      plan,
+    ),
+  );
   useDecodedAhead(gardens, pageIndex);
   const box = layout.garden;
   const isRightToLeft = getWritingDirection() === 'rtl';
@@ -360,7 +466,7 @@ export function GardenStage(props: GardenStageProps) {
         accessibilityElementsHidden
         testID="onboarding-garden"
       >
-        {LAYER_ORDER.filter((key) => near.has(key) || key === 'preview').map((key) => (
+        {LAYER_ORDER.filter((key) => mounted.has(key) || key === 'preview').map((key) => (
           <GardenLayer
             key={key}
             layer={key}
@@ -370,10 +476,10 @@ export function GardenStage(props: GardenStageProps) {
             level={engine.level}
             reducedMotion={reducedMotion}
             previewStage={previewStage}
-            showPreview={pageIndex >= marks.friends - 1}
+            showPreview={showPreview}
           />
         ))}
-        {near.has('revival') && !reducedMotion ? (
+        {mounted.has('revival') && !reducedMotion ? (
           <RevivalRings gardens={gardens} position={shown} box={box} />
         ) : null}
         {renderOnEarth?.(shown)}

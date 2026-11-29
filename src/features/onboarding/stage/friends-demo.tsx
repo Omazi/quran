@@ -28,6 +28,7 @@ import { introBase, introWater } from '../intro-pictures';
 import { clamp, heartPoint, heartProgress, presence, smooth } from '../story-math';
 import { IntroPicture } from './intro-picture';
 import { isNear, type StageProps } from './stage-props';
+import { RELEASE_AFTER_MS, useLingering } from './steady-layers';
 
 /** The three friends of the prototype (D25), their garden's pictures and what they are doing. */
 export const FRIENDS = [
@@ -80,7 +81,9 @@ export function FriendsDemo({
   const whole = useAnimatedStyle(() => ({
     opacity: height === 0 ? 0 : presence(position.get(), marks.friends),
   }));
-  if (!isNear(pageIndex, marks.friends)) return null;
+  // Its parent keeps it a moment once its page is left (D69): so does it.
+  const isMounted = useLingering(isNear(pageIndex, marks.friends), RELEASE_AFTER_MS);
+  if (!isMounted) return null;
   const reciting = cards[1];
   const thirsty = cards[2];
   return (

@@ -1,7 +1,7 @@
 """Turns what the iOS check's crash hunt collected into one short text report.
 
     python3 tools/ci/crash-report.py --progress P --closure C --ips-dir D --log L --alive 0|1 --out R \
-        [--voice V] [--memory M]
+        [--voice V] [--memory M] [--pid N] [--exit-log X ...] [--capture K]
 
 The crash hunt (`.github/workflows/ios-check.yml`, step "Crash hunt") starts the check build on a
 fresh install with `-screenCheckAutoSwipe 1`: the app swipes through the whole introduction by
@@ -27,6 +27,18 @@ less, or not at all, than on a phone; the curve shows what grows, not the phone'
 When the run flicked the introduction back and forth (its lines `pager: flicks start` and
 `pager: flicks done`, D66), the report says the peak during the flicks and how much it grew.
 
+With `--pid`, the process the run launched (`simctl launch` prints it, D69): the simulator's log is
+cut to that process's own lines (its last LOG_LINES, those before it died), and each crash report
+says whether it is that process's. Until D69 the log was read from its first 2 MB, so a long log
+showed lines of an older process, and the crash reports were looked for 5 s after the death only.
+With `--exit-log` (one or more), what the simulator's and the Mac's own services said about the
+app (launchd, RunningBoard, ReportCrash: an exit status, a signal, a memory limit): the lines that
+name the process. With `--capture`, what the crash hunt looked through (the folders of crash
+reports, the times), so that a report without a crash report says where none was found.
+
+The crash reports are given twice: a summary (the exception, the thread that crashed) and their
+text, every thread's frames, `usedImages` cut to the images the frames name.
+
 The report is plain text, made of printable characters and capped in size: it is the one file of
 the hunt that `publish-screens.py` may put on the branch `ci-screens` (docs/SECURITY.md).
 """
@@ -37,10 +49,14 @@ import pathlib
 import re
 import sys
 
-MAX_REPORT_BYTES = 150_000
+MAX_REPORT_BYTES = 300_000
 MAX_INPUT_BYTES = 2_000_000
 PROGRESS_LINES = 60
-LOG_LINES = 150
+LOG_LINES = 300
+EXIT_LINES = 80
+CAPTURE_LINES = 60
+IPS_TEXT_BYTES = 60_000
+MAX_IPS = 5
 FRAMES = 40
 NO_PROGRESS = "(no progress file: the app never started the run)"
 VOICE_LINES = 20
@@ -56,11 +72,17 @@ def clean(text: str, limit: int = MAX_REPORT_BYTES) -> str:
     return text[:limit]
 
 
-def read_text(path: pathlib.Path | None) -> str | None:
-    """A file's text, or None when it is missing; bytes that are not UTF-8 are replaced."""
+def read_text(path: pathlib.Path | None, tail: bool = False) -> str | None:
+    """A file's text, or None when it is missing; bytes that are not UTF-8 are replaced.
+
+    At most MAX_INPUT_BYTES: the first ones, or with `tail` the last ones (a log, whose end is what
+    matters: until D69 a long log was cut at its start and showed an older process).
+    """
     if path is None or not path.is_file() or path.is_symlink():
         return None
-    return path.read_bytes()[:MAX_INPUT_BYTES].decode("utf-8", errors="replace")
+    data = path.read_bytes()
+    data = data[-MAX_INPUT_BYTES:] if tail else data[:MAX_INPUT_BYTES]
+    return data.decode("utf-8", errors="replace")
 
 
 def parse_progress(text: str | None) -> dict:
@@ -103,7 +125,9 @@ def summarize_ips(text: str) -> list[str]:
     except ValueError:
         return ["  (unreadable crash report)"]
     images = body.get("usedImages") if isinstance(body.get("usedImages"), list) else []
-    lines = [f"  process: {body.get('procName', '?')}"]
+    lines = [f"  process: {body.get('procName', '?')} pid {body.get('pid', '?')}"]
+    if body.get("captureTime"):
+        lines.append(f"  time: {body.get('captureTime')}")
     exception = body.get("exception")
     if isinstance(exception, dict):
         lines.append(f"  exception: {exception.get('type', '?')} {exception.get('signal', '')}".rstrip())
@@ -128,6 +152,103 @@ def summarize_ips(text: str) -> list[str]:
         lines.append("  last exception backtrace:")
         lines += _frames(backtrace, images)
     return lines
+
+
+def ips_pid(text: str) -> int | None:
+    """The pid a crash report is about, or None."""
+    try:
+        body = json.loads(text.partition("\n")[2])
+    except ValueError:
+        return None
+    pid = body.get("pid") if isinstance(body, dict) else None
+    return pid if isinstance(pid, int) else None
+
+
+def ips_text(text: str) -> list[str]:
+    """A crash report's own text, readable: its header, then its body with `usedImages` cut to the
+    images its frames name (the rest is hundreds of system libraries), indented, capped."""
+    header, _, body_text = text.partition("\n")
+    try:
+        body = json.loads(body_text)
+        if not isinstance(body, dict):
+            raise ValueError("not an object")
+    except ValueError:
+        return ["  (unreadable crash report)"]
+    images = body.get("usedImages") if isinstance(body.get("usedImages"), list) else []
+    named = set()
+    frames = []
+    for thread in body.get("threads") if isinstance(body.get("threads"), list) else []:
+        if isinstance(thread, dict) and isinstance(thread.get("frames"), list):
+            frames += thread["frames"]
+    if isinstance(body.get("lastExceptionBacktrace"), list):
+        frames += body["lastExceptionBacktrace"]
+    for frame in frames:
+        if isinstance(frame, dict) and isinstance(frame.get("imageIndex"), int):
+            named.add(frame["imageIndex"])
+    if images:
+        body["usedImages"] = {str(i): images[i] for i in sorted(named) if 0 <= i < len(images)}
+    out = json.dumps(body, indent=1, ensure_ascii=False)[:IPS_TEXT_BYTES]
+    return [f"  {header[:2000]}"] + [f"  {line}" for line in out.splitlines()]
+
+
+_PID_IN_LOG = re.compile(r"\[(\d+):[0-9a-fx]+\]")
+
+
+def log_lines(log: str | None, pid: int | None) -> list[str]:
+    """The simulator's log of the app: the last LOG_LINES of the run's process when its pid is
+    known (what it did before it died), else the last lines, saying which processes they are."""
+    lines = [line for line in (log or "").splitlines() if line.strip()]
+    if not lines:
+        return ["Simulator log of the app: (none)"]
+    pids = []
+    for line in lines:
+        match = _PID_IN_LOG.search(line)
+        if match and match.group(1) not in pids:
+            pids.append(match.group(1))
+    if pid is not None:
+        own = [line for line in lines if f"[{pid}:" in line]
+        if own:
+            first = own[0][:23]
+            last = own[-1][:23]
+            head = (
+                f"Simulator log of the run's process (pid {pid}, {len(own)} lines from {first} to {last};"
+                f" the last {min(LOG_LINES, len(own))}: the end is where it stopped):"
+            )
+            return [head] + [f"  {line[:400]}" for line in own[-LOG_LINES:]]
+        head = (
+            f"Simulator log of the app: NO line of the run's process (pid {pid});"
+            f" processes in the log: {', '.join(pids) or 'none'}. Last {LOG_LINES} lines, NOT the run's process:"
+        )
+    else:
+        head = f"Simulator log of the app (pid of the run unknown; processes in the log: {', '.join(pids) or 'none'}), last {LOG_LINES} lines:"
+    return [head] + [f"  {line[:400]}" for line in lines[-LOG_LINES:]]
+
+
+_EXIT_WORDS = re.compile(
+    r"(?i)(exit|terminat|signal|crash|jetsam|memorystatus|kill|watchdog|8badf00d|died|death|"
+    r"invalidat|reason|abort|SIG[A-Z]+|EXC_|limit|launchd|runningboard|ReportCrash|osanalytics)"
+)
+
+
+def exit_lines(texts: list[tuple[str, str | None]], pid: int | None, names: tuple[str, ...]) -> list[str]:
+    """What the system's services said about the app's end: in each exit log (read from the run's
+    start, when the app was launched once), the lines that name the process (its pid, its name or
+    its bundle) and speak of an exit, a signal, a crash or a limit; the last EXIT_LINES of each."""
+    out = []
+    for label, text in texts:
+        if text is None:
+            out.append(f"Exit reasons ({label}): not collected")
+            continue
+        keys = [str(pid)] if pid is not None else []
+        keys += list(names)
+        kept = [
+            line
+            for line in text.splitlines()
+            if any(key in line for key in keys) and _EXIT_WORDS.search(line)
+        ]
+        out.append(f"Exit reasons ({label}): {len(kept)} lines" + (f", last {EXIT_LINES}:" if kept else ""))
+        out += [f"  {line[:400]}" for line in kept[-EXIT_LINES:]]
+    return out
 
 
 def _closure_lines(closure: str | None) -> list[str]:
@@ -239,7 +360,9 @@ def flick_lines(samples, steps, mb) -> list[str]:
     return [line + f", {mb(during[-1]):.0f} MB at their end"]
 
 
-def build_report(progress, closure, ips, log, alive, voice=None, memory=None) -> tuple[str, str]:
+def build_report(
+    progress, closure, ips, log, alive, voice=None, memory=None, pid=None, exits=None, capture=None
+) -> tuple[str, str]:
     steps = parse_progress(progress)
     has_javascript_record = closure is not None
     if not alive or ips or has_javascript_record:
@@ -253,21 +376,34 @@ def build_report(progress, closure, ips, log, alive, voice=None, memory=None) ->
         f"Process alive at the end of the run: {'yes' if alive else 'NO'}",
         f"Run finished: {'yes' if steps['finished'] else 'no'}",
         f"Last step reached: {steps['last']}",
-        "",
     ]
+    if pid is not None:
+        lines.append(f"Run's process: pid {pid}")
+    lines += [""]
     lines += voice_lines(voice) + [""]
     if memory is not None:
         lines += memory_lines(memory, steps["lines"]) + [""]
     lines += _closure_lines(closure)
-    lines += ["", f"Crash reports (.ips): {len(ips)}"]
+    # The run's own process first.
+    ips = sorted(ips, key=lambda text: 0 if pid is not None and ips_pid(text) == pid else 1)
+    lines += ["", f"Crash reports (.ips): {len(ips)}" + (f" (the run's process: pid {pid})" if pid is not None else "")]
     for number, text in enumerate(ips, 1):
-        lines.append(f" report {number}:")
+        whose = ips_pid(text)
+        mark = "" if pid is None or whose is None else (" (the run's process)" if whose == pid else " (ANOTHER process)")
+        lines.append(f" report {number}{mark}:")
         lines += summarize_ips(text)
+    if capture is not None:
+        lines += ["", "Capture (what the crash hunt looked through):"]
+        lines += [f"  {line[:300]}" for line in capture.splitlines()[:CAPTURE_LINES]] or ["  (empty)"]
+    if exits:
+        lines += [""] + exit_lines(exits, pid, ("Jannatuk", "com.omazi.quran"))
     lines += ["", f"Progress (last {PROGRESS_LINES} lines):"]
     lines += [f"  {line}" for line in steps["lines"][-PROGRESS_LINES:]] or ["  (none)"]
-    lines += ["", f"Simulator log of the app (last {LOG_LINES} lines):"]
-    log_lines = (log or "").splitlines()[-LOG_LINES:]
-    lines += [f"  {line[:400]}" for line in log_lines] or ["  (none)"]
+    # The crash reports' text before the log: the report is capped, the log comes last.
+    for number, text in enumerate(ips, 1):
+        lines += ["", f"Crash report {number}, its text (usedImages cut to the images its frames name):"]
+        lines += ips_text(text)
+    lines += [""] + log_lines(log, pid)
     text = clean("\n".join(lines) + "\n")
     return verdict, text.encode("utf-8")[:MAX_REPORT_BYTES].decode("utf-8", errors="ignore")
 
@@ -282,21 +418,29 @@ def main() -> int:
     parser.add_argument("--out", type=pathlib.Path, required=True)
     parser.add_argument("--voice", type=pathlib.Path)
     parser.add_argument("--memory", type=pathlib.Path)
+    parser.add_argument("--pid", type=int)
+    parser.add_argument("--exit-log", type=pathlib.Path, action="append", default=[])
+    parser.add_argument("--capture", type=pathlib.Path)
     args = parser.parse_args()
     ips = []
     if args.ips_dir is not None and args.ips_dir.is_dir():
-        for path in sorted(args.ips_dir.glob("*.ips"))[:5]:
-            text = read_text(path)
-            if text is not None:
-                ips.append(text)
+        found = [read_text(path) for path in sorted(args.ips_dir.glob("*.ips"))]
+        found = [text for text in found if text is not None]
+        # The run's process first, then the others, at most MAX_IPS.
+        found.sort(key=lambda text: 0 if args.pid is not None and ips_pid(text) == args.pid else 1)
+        ips = found[:MAX_IPS]
+    exits = [(path.name, read_text(path, tail=True)) for path in args.exit_log]
     verdict, text = build_report(
         read_text(args.progress),
         read_text(args.closure),
         ips,
-        read_text(args.log),
+        read_text(args.log, tail=True),
         args.alive == "1",
         read_text(args.voice),
         read_text(args.memory),
+        args.pid,
+        exits,
+        read_text(args.capture),
     )
     args.out.write_text(text, encoding="utf-8")
     print(verdict)

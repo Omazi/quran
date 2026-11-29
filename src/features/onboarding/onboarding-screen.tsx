@@ -41,12 +41,13 @@ import {
   holdsFirstDropPieces,
 } from './stage/first-drop-layers';
 import { FriendsDemo } from './stage/friends-demo';
-import { GardenStage, StageCaptions } from './stage/garden-stage';
+import { GardenStage, othersMayLinger, StageCaptions } from './stage/garden-stage';
 import { MushafDemo } from './stage/mushaf-demo';
 import { RecitedVerse } from './stage/recited-line';
 import { RecognitionDemo } from './stage/recognition-demo';
 import { isNear, type StageProps } from './stage/stage-props';
 import { StageSky } from './stage/stage-sky';
+import { RELEASE_AFTER_MS, useLingering } from './stage/steady-layers';
 import { VoiceThread } from './stage/voice-thread';
 import {
   firstDropLayout,
@@ -415,6 +416,14 @@ function StoryStage({
   // plan on the earth stay with the first page.
   const hasMoment = holdsFirstDropPieces(firstDrop);
   const isNearFirstPage = pageIndex <= FIRST_PAGE_REACH;
+  // The friends' gardens (six pictures) stay a moment once their page is left: not torn down and
+  // mounted again at each flick that passes them (D69).
+  const gardens = useMemo(() => stage.pages.map((page) => page.garden), [stage.pages]);
+  const isFriendsMounted = useLingering(
+    isNear(pageIndex, marks.friends),
+    RELEASE_AFTER_MS,
+    othersMayLinger(gardens, clock.span, pageIndex, marks),
+  );
   return (
     <>
       {/* The skies of the day change on a clock; the night of the voice pages under the finger. */}
@@ -481,7 +490,7 @@ function StoryStage({
       {hasMoment && !stage.reducedMotion ? (
         <FirstDropFall drop={firstDrop} place={dropPlace} />
       ) : null}
-      {isNear(pageIndex, marks.friends) ? (
+      {isFriendsMounted ? (
         <PageSlide {...stage} page={marks.friends}>
           {/* The heart flies on the scene's clock, once the page is chosen: never with the finger. */}
           {(held) => <FriendsDemo {...stage} position={held} heartPosition={stage.position} />}
