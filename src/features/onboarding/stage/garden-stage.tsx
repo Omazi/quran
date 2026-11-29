@@ -25,6 +25,7 @@ import {
 
 import { FOUNTAIN, REVIVAL_ELLIPSE, STORY_MOTION } from '../config';
 import { DROUGHT_PICTURES } from '../drought-pictures';
+import { earthAt, turnAt } from '../first-drop';
 import type { PreviewStage } from '../preview-stage';
 import { GROWS_FROM, type StageCaption, type StageGarden } from '../pages';
 import { gardenScene, parallaxShift } from '../story-clock';
@@ -37,6 +38,7 @@ import {
   springT,
   waterFlow,
 } from '../story-math';
+import type { FirstDrop } from '../use-first-drop';
 import type { StageProps } from './stage-props';
 
 /**
@@ -241,6 +243,16 @@ export interface GardenStageProps extends StageProps {
   readonly previewStage: PreviewStage;
   /** The pages of the story the scene is on or walks through now: their pictures are mounted. */
   readonly span: readonly [number, number];
+  /**
+   * The first drop (first-drop.ts): when this opening has it, the earth of the first page comes
+   * out of the night by it, and not by the usual arrival of a first page.
+   */
+  readonly firstDrop: FirstDrop;
+  /**
+   * What the first page draws on the garden's own picture, moved and turned with it (the plan
+   * traced on the earth, the light of the impact): it receives what the garden shows.
+   */
+  readonly renderOnEarth?: (scene: SharedValue<number>) => React.ReactNode;
 }
 
 /**
@@ -256,7 +268,7 @@ export interface GardenStageProps extends StageProps {
  */
 export function GardenStage(props: GardenStageProps) {
   const { position, linked, pager, engine, layout, pages, marks, pageIndex, reducedMotion } = props;
-  const { previewStage, span, veil } = props;
+  const { previewStage, span, veil, firstDrop, renderOnEarth } = props;
   const gardens = useMemo(() => pages.map((page) => page.garden), [pages]);
   const preview = {
     lift: layout.previewLift,
@@ -281,20 +293,29 @@ export function GardenStage(props: GardenStageProps) {
       reducedMotion,
     );
     // The first page arrives on the 0.9 s spring (motion spec §2): opacity, 14 points, 97 %.
-    const arrival = reducedMotion
-      ? 1
-      : springT(engine.introMs.get() / 1000, STORY_MOTION.introResponseS);
+    // With the first drop, the earth comes out of the night at its place instead (first-drop.ts).
+    const arrival =
+      reducedMotion || firstDrop.plays
+        ? 1
+        : springT(engine.introMs.get() / 1000, STORY_MOTION.introResponseS);
+    const earth = firstDrop.plays
+      ? earthAt(firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get())
+      : 1;
+    // The camera keeps straight while the mirage is masked on the picture, then takes its turn.
+    const turn =
+      garden.turn *
+      (firstDrop.plays ? turnAt(firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get()) : 1);
     const translateY = garden.translateY + (1 - arrival) * L.introGardenRise;
     const scale = garden.scale * (L.introGardenScale + (1 - L.introGardenScale) * arrival);
     // Out of sight for the instant the scene is set on a far page's state (story-clock.ts).
-    const opacity = garden.opacity * arrival * veil.get();
+    const opacity = garden.opacity * arrival * earth * veil.get();
     // A 3D transform makes the picture's mask expensive: dropped when the camera is straight
     // (the revival, the only page that masks the garden, is straight; motion spec §0.7).
     // Still with "reduce motion": no drift, and no transform for it.
     if (reducedMotion) {
       return { opacity, transform: [{ translateY }, { scale }] };
     }
-    if (Math.abs(garden.turn) < 0.01) {
+    if (Math.abs(turn) < 0.01) {
       return {
         opacity,
         transform: [{ translateX }, { translateY }, { scale }],
@@ -307,7 +328,7 @@ export function GardenStage(props: GardenStageProps) {
         { translateY },
         { scale },
         { perspective: STORY_MOTION.perspective },
-        { rotateY: `${garden.turn}deg` },
+        { rotateY: `${turn}deg` },
       ],
     };
   });
@@ -351,6 +372,7 @@ export function GardenStage(props: GardenStageProps) {
         {near.has('revival') && !reducedMotion ? (
           <RevivalRings gardens={gardens} position={shown} box={box} />
         ) : null}
+        {renderOnEarth?.(shown)}
       </Animated.View>
     </View>
   );

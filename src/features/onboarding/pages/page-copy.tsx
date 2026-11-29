@@ -12,11 +12,13 @@ import Animated, {
 import { AppText, Icon, getWritingDirection, voiceStoryLayout as L } from '@/ui';
 
 import { STORY_MOTION } from '../config';
+import { wordsArrival } from '../first-drop';
 import type { OnboardingPage } from '../pages';
 import { pageFade, swipeHintNudge } from '../paging';
 import { indicatorTop } from '../stage-layout';
 import { copyTrail } from '../story-clock';
 import { introArrival, smooth } from '../story-math';
+import { PAGE_SKIES } from '../story-skies';
 import type { PageProps } from './page-props';
 
 /**
@@ -38,20 +40,29 @@ export function PageCopy({
   layout,
   reducedMotion,
   introMs,
+  firstDrop,
   sceneLabel,
   copyTop,
   onCopyHeight,
 }: PageProps & { copyTop?: number; onCopyHeight?: (index: number, height: number) => void }) {
   const { t } = useTranslation('onboarding');
   const isDusk = page.sky.dusk > 0.5;
+  // On a sky of the day the sentence takes a deeper ink than `muted`, which the rose of the dawn
+  // and the blue of the morning wash out (story-skies.ts: 4.5:1 at least on every sky).
+  const isOnDaySky = index < PAGE_SKIES.length;
   const isRightToLeft = getWritingDirection() === 'rtl';
   // The title and the sentence trail their page a little, the sentence more: they come one after
   // the other and settle together, held by the finger (story-clock.ts, `copyTrail`).
   const title = useAnimatedStyle(() => {
+    // With the first drop, the first page's words come after the impact (first-drop.ts).
     const arrival =
-      index === 0 ? introArrival(introMs.get(), STORY_MOTION.introCopyDelayMs, reducedMotion) : 1;
+      index !== 0
+        ? 1
+        : firstDrop.plays
+          ? wordsArrival('title', firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get())
+          : introArrival(introMs.get(), STORY_MOTION.introCopyDelayMs, reducedMotion);
     const opacity = pageFade(position.get(), index, reducedMotion) * arrival;
-    const translateY = (1 - arrival) * L.introTitleRise;
+    const translateY = reducedMotion ? 0 : (1 - arrival) * L.introTitleRise;
     // Still with "reduce motion": the words only fade.
     if (reducedMotion) return { opacity, transform: [{ translateY }] };
     const translateX = copyTrail(
@@ -66,9 +77,13 @@ export function PageCopy({
   });
   const text = useAnimatedStyle(() => {
     const arrival =
-      index === 0 ? introArrival(introMs.get(), STORY_MOTION.introTextDelayMs, reducedMotion) : 1;
+      index !== 0
+        ? 1
+        : firstDrop.plays
+          ? wordsArrival('text', firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get())
+          : introArrival(introMs.get(), STORY_MOTION.introTextDelayMs, reducedMotion);
     const opacity = pageFade(position.get(), index, reducedMotion) * arrival;
-    const translateY = (1 - arrival) * L.introTextRise;
+    const translateY = reducedMotion ? 0 : (1 - arrival) * L.introTextRise;
     if (reducedMotion) return { opacity, transform: [{ translateY }] };
     const translateX = copyTrail(
       position.get(),
@@ -100,7 +115,10 @@ export function PageCopy({
           </AppText>
         </Animated.View>
         <Animated.View style={[styles.text, text]}>
-          <AppText variant="body" color={isDusk ? 'onActionSecondary' : 'muted'}>
+          <AppText
+            variant="body"
+            color={isDusk ? 'onActionSecondary' : isOnDaySky ? 'skyBody' : 'muted'}
+          >
             {t(page.text)}
           </AppText>
         </Animated.View>
@@ -110,6 +128,7 @@ export function PageCopy({
           position={position}
           layout={layout}
           introMs={introMs}
+          firstDrop={firstDrop}
           reducedMotion={reducedMotion}
         />
       ) : null}
@@ -144,8 +163,9 @@ function SwipeHint({
   position,
   layout,
   introMs,
+  firstDrop,
   reducedMotion,
-}: Pick<PageProps, 'position' | 'layout' | 'introMs' | 'reducedMotion'>) {
+}: Pick<PageProps, 'position' | 'layout' | 'introMs' | 'firstDrop' | 'reducedMotion'>) {
   const { t } = useTranslation('onboarding');
   const isRightToLeft = getWritingDirection() === 'rtl';
   const nudge = useSharedValue(0);
@@ -162,7 +182,11 @@ function SwipeHint({
   const whole = useAnimatedStyle(() => ({
     opacity:
       smooth(1 - position.get() * STORY_MOTION.hintRate) *
-      (reducedMotion ? 1 : introArrival(introMs.get(), STORY_MOTION.introHintDelayMs, false)),
+      (firstDrop.plays
+        ? wordsArrival('hint', firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get())
+        : reducedMotion
+          ? 1
+          : introArrival(introMs.get(), STORY_MOTION.introHintDelayMs, false)),
   }));
   const arrow = useAnimatedStyle(() => ({
     transform: [{ translateX: reducedMotion ? 0 : swipeHintNudge(nudge.get(), isRightToLeft) }],
@@ -174,14 +198,15 @@ function SwipeHint({
       pointerEvents="none"
       testID="onboarding-swipe-hint"
     >
-      <AppText variant="subheadEmphasized" color="actionTint" align="center">
+      {/* On the sky of the dawn the action green reaches 3.3:1 only: the title's ink (6.4:1). */}
+      <AppText variant="subheadEmphasized" color="heading" align="center">
         {t('hint')}
       </AppText>
       <Animated.View style={arrow}>
         {/* `arrow.backward` points left, and right in right to left: where the finger goes. */}
         <Icon
           symbol={{ ios: 'arrow.backward', android: 'arrow_back' }}
-          color="actionTint"
+          color="heading"
           textStyle="headline"
         />
       </Animated.View>

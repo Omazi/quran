@@ -2,9 +2,12 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
+  Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 
@@ -12,6 +15,7 @@ import type { MushafPage } from '@/domain/quran';
 import {
   SwipePager,
   getWritingDirection,
+  useAppearance,
   useReducedMotion,
   useSafeInsets,
   useStatusBarStyle,
@@ -27,6 +31,14 @@ import { STORY_PAGES } from './pages';
 import { pageSlide, pinnedPosition } from './paging';
 import { previewStageOf } from './preview-stage';
 import { buildRecitation, pageLines, recitedLines, type Recitation } from './recitation';
+import {
+  EarthPlan,
+  FirstDropFall,
+  FirstNight,
+  ImpactLight,
+  InkLine,
+  holdsFirstDropPieces,
+} from './stage/first-drop-layers';
 import { FriendsDemo } from './stage/friends-demo';
 import { GardenStage, StageCaptions } from './stage/garden-stage';
 import { MushafDemo } from './stage/mushaf-demo';
@@ -36,10 +48,12 @@ import { isNear, type StageProps } from './stage/stage-props';
 import { StageSky } from './stage/stage-sky';
 import { VoiceThread } from './stage/voice-thread';
 import {
+  firstDropLayout,
   recognitionPageLayout,
   settingsPageLayout,
   stageLayout,
   voicePageLayout,
+  type FirstDropLayout,
   type RecognitionPageLayout,
   type StageLayout,
   type VoicePageLayout,
@@ -47,7 +61,9 @@ import {
 import { StoryOverlay } from './story-overlay';
 import type { VerseLines } from './story-clock';
 import { storyMarks } from './story-math';
+import { PAGE_SKIES, SKY_MOTION, isSkyTopDark, skyIndexOfPage } from './story-skies';
 import { storyStops } from './story-track';
+import { useFirstDrop, type FirstDrop } from './use-first-drop';
 import { useRunStageEngine, useStageEngine, type StageEngine } from './use-stage-engine';
 import { useStoryClock, type StoryClock } from './use-story-clock';
 import type { OnboardingActions, OnboardingModel } from './use-onboarding';
@@ -87,6 +103,10 @@ const FATIHA_LINES = 7;
  * backwards, and a new swipe takes the scene from where it is. No skip and no next button
  * (owner's decision). With "reduce motion", crossfades only.
  *
+ * The first page opens on the first drop (first-drop.ts, D61): the launch's water is its night,
+ * the basmala is written on it in gold ink, a drop falls, and the dawn rises on the bare earth.
+ * And each page of the garden's story has its own sky, like a day (story-skies.ts).
+ *
  * This component composes: the pages are data (pages.ts), the arithmetic is story-math.ts, the
  * choreography's values are config.ts, the sizes and colours are src/ui's.
  */
@@ -113,10 +133,17 @@ export function OnboardingScreen({
     () => (size === null ? null : stageLayout({ ...size, top: insets.top, bottom: insets.bottom })),
     [size, insets.top, insets.bottom],
   );
-  // Light status bar text over the dusk of the voice and listening pages, the phone's elsewhere (in
-  // Dark Mode every sky takes its dusk values). Through the stack's own option: the StatusBar
-  // component had no effect on iOS (audit of 27 November 2026, I3).
-  useStatusBarStyle('onboarding', (pages[pageIndex]?.sky.dusk ?? 0) > 0.5 ? 'light' : null);
+  // Light status bar text over the dusk of the voice and listening pages, and over a sky of the
+  // day whose top is dark (the night and the dawn of the first page); the phone's elsewhere (in
+  // Dark Mode every sky takes its night values, and the phone's text is light already). Through
+  // the stack's own option: the StatusBar component had no effect on iOS (audit of 27 November
+  // 2026, I3).
+  const appearance = useAppearance();
+  const daySky = pageIndex < PAGE_SKIES.length ? PAGE_SKIES[pageIndex] : undefined;
+  const isUnderDarkTop =
+    (pages[pageIndex]?.sky.dusk ?? 0) > 0.5 ||
+    (appearance === 'light' && daySky !== undefined && isSkyTopDark(daySky, appearance));
+  useStatusBarStyle('onboarding', isUnderDarkTop ? 'light' : null);
   // The voice and recognition pages stack their pieces from their measured words up (no overlap).
   const [measured, setMeasured] = useState<{
     voice?: number;
@@ -178,6 +205,20 @@ export function OnboardingScreen({
           }),
     [layout, measured.recognition, measured.card],
   );
+  // The first drop: decided on the page the introduction opens on, once.
+  const [initialPage] = useState(pageIndex);
+  const dropPlace = useMemo(() => (layout === null ? null : firstDropLayout(layout)), [layout]);
+  const firstDrop = useFirstDrop({
+    initialPage,
+    pageIndex,
+    fall: dropPlace?.fall ?? null,
+    reducedMotion,
+  });
+  const touched = () => {
+    // Any touch resolves the first drop into its dawn (apple-design skill › Interruptibility).
+    firstDrop.onTouch();
+    onTouchStart?.();
+  };
   const shown = pages[pageIndex];
   if (shown === undefined) {
     throw new RangeError(`There is no page ${pageIndex} in a flow of ${pages.length} pages.`);
@@ -194,7 +235,7 @@ export function OnboardingScreen({
   };
   return (
     <View style={styles.screen} onLayout={onLayout} testID="onboarding">
-      {layout === null || voice === null || recognition === null ? null : (
+      {layout === null || voice === null || recognition === null || dropPlace === null ? null : (
         <SwipePager
           pageCount={pages.length}
           page={pageIndex}
@@ -205,7 +246,7 @@ export function OnboardingScreen({
           release="projected"
           settleSpring={STORY_MOTION.pagingSettle}
           testID="onboarding-pager"
-          onTouchStart={onTouchStart}
+          onTouchStart={touched}
           renderDriver={renderDriver}
           renderBackground={(position, target) => (
             <Stage
@@ -226,6 +267,8 @@ export function OnboardingScreen({
               voice={voice}
               recognition={recognition}
               onCardHeight={onCardHeight}
+              firstDrop={firstDrop}
+              dropPlace={dropPlace}
             />
           )}
           renderPage={(index, position) => (
@@ -234,6 +277,7 @@ export function OnboardingScreen({
               position={position}
               layout={layout}
               engine={engine}
+              firstDrop={firstDrop}
               reducedMotion={reducedMotion}
               sceneLabel={sceneLabel(index)}
               model={model}
@@ -252,6 +296,7 @@ export function OnboardingScreen({
               stops={stops}
               layout={layout}
               isReplay={model.isReplay}
+              firstDrop={firstDrop}
               showPage={actions.showPage}
             />
           )}
@@ -272,7 +317,7 @@ function Stage({
   pagerPage,
   stops,
   ...props
-}: Omit<StoryStageProps, 'position' | 'linked' | 'pager' | 'veil' | 'clock'> & {
+}: Omit<StoryStageProps, 'position' | 'linked' | 'pager' | 'veil' | 'clock' | 'sky'> & {
   pagerPosition: SharedValue<number>;
   pagerTarget: SharedValue<number>;
   /** The page of the flow shown: the scene opens there. */
@@ -296,9 +341,20 @@ function Stage({
     // The words of Al-Fatiha on its lines (the demonstration's own list also counts its reread).
     words: lines.reduce((count, line) => count + line[1], 0),
   });
+  // The sky of the page chosen, reached on a clock (story-skies.ts): never under the finger.
+  const sky = useSharedValue(skyIndexOfPage(pagerPage));
+  const skyFadeMs = props.reducedMotion ? SKY_MOTION.reducedFadeMs : SKY_MOTION.fadeMs;
+  useAnimatedReaction(
+    () => skyIndexOfPage(pagerTarget.get()),
+    (now, before) => {
+      if (before === null || now === before) return;
+      sky.set(withTiming(now, { duration: skyFadeMs, easing: Easing.bezier(...SKY_MOTION.curve) }));
+    },
+  );
   return (
     <StoryStage
       {...props}
+      sky={sky}
       position={clock.scene}
       linked={clock.linked}
       pager={pagerPosition}
@@ -317,7 +373,14 @@ type StoryStageProps = StageProps & {
   voice: VoicePageLayout;
   recognition: RecognitionPageLayout;
   onCardHeight: (height: number) => void;
+  firstDrop: FirstDrop;
+  dropPlace: FirstDropLayout;
+  /** The place among the skies of the pages, walked on a clock. */
+  sky: SharedValue<number>;
 };
+
+/** The story's pages around which the first page's own pieces stay mounted (pages 1 and 2). */
+const FIRST_PAGE_REACH = 2;
 
 /** The stage at its place in the story. */
 function StoryStage({
@@ -329,6 +392,9 @@ function StoryStage({
   voice,
   recognition,
   onCardHeight,
+  firstDrop,
+  dropPlace,
+  sky,
   ...stage
 }: StoryStageProps) {
   const voices = useMemo(() => stage.pages.map((page) => page.voice), [stage.pages]);
@@ -343,14 +409,32 @@ function StoryStage({
     reducedMotion: stage.reducedMotion,
   });
   const { marks, pageIndex } = stage;
+  // The night, the drop, the ring and the mirage live for the moment only; the basmala and the
+  // plan on the earth stay with the first page.
+  const hasMoment = holdsFirstDropPieces(firstDrop);
+  const isNearFirstPage = pageIndex <= FIRST_PAGE_REACH;
   return (
     <>
-      {/* The sky changes with the pages, under the finger: a light of the world, not its story. */}
-      <StageSky {...stage} position={stage.linked} />
+      {/* The skies of the day change on a clock; the night of the voice pages under the finger. */}
+      <StageSky {...stage} position={stage.linked} sky={sky} />
+      {hasMoment ? <FirstNight drop={firstDrop} layout={stage.layout} /> : null}
       <GardenStage
         {...stage}
         span={clock.span}
         previewStage={previewStageOf(model.plan.hizbAfter30Days)}
+        firstDrop={firstDrop}
+        renderOnEarth={
+          isNearFirstPage
+            ? (scene) => (
+                <>
+                  <EarthPlan drop={firstDrop} box={stage.layout.garden} scene={scene} />
+                  {hasMoment && !stage.reducedMotion ? (
+                    <ImpactLight drop={firstDrop} box={stage.layout.garden} />
+                  ) : null}
+                </>
+              )
+            : undefined
+        }
       />
       <StageCaptions {...stage} previewHizb={model.plan.hizbAfter30Days} />
       {isNear(pageIndex, marks.voice) ? (
@@ -382,6 +466,18 @@ function StoryStage({
             />
           )}
         </PageSlide>
+      ) : null}
+      {isNearFirstPage ? (
+        <InkLine
+          drop={firstDrop}
+          place={dropPlace}
+          layout={stage.layout}
+          pager={stage.pager}
+          reducedMotion={stage.reducedMotion}
+        />
+      ) : null}
+      {hasMoment && !stage.reducedMotion ? (
+        <FirstDropFall drop={firstDrop} place={dropPlace} />
       ) : null}
       {isNear(pageIndex, marks.friends) ? (
         <PageSlide {...stage} page={marks.friends}>

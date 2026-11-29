@@ -71,6 +71,9 @@ NIGHT_SCREENS = [
 ]
 
 DEFAULT_WAIT = 9  # seconds between the launch and the picture; "wait" adds to it
+# The first page of the introduction plays the first drop before it rests (about 7.5 s from its
+# first frame: src/features/onboarding/first-drop.ts, `endAt`): its picture waits for the dawn.
+FIRST_DROP_WAIT = 9
 
 
 class Shot:
@@ -108,6 +111,8 @@ def build() -> list[Shot]:
                     language,
                     "onboarding",
                     page=page,
+                    # The first page opens on the first drop (D61): the picture is its dawn state.
+                    wait=FIRST_DROP_WAIT if page == 1 else 0,
                 )
             )
 

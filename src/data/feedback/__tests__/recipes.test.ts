@@ -1,7 +1,7 @@
 import { FEEDBACK_EVENTS, FEEDBACK_RECIPES, SOUND_NAMES } from '../recipes';
 
 describe('what each event does', () => {
-  it('names the eleven events of the mockup', () => {
+  it('names the eleven events of the mockup, and the two of the first drop (D61)', () => {
     expect([...FEEDBACK_EVENTS].sort()).toEqual(
       [
         'celebrate',
@@ -9,6 +9,8 @@ describe('what each event does', () => {
         'drop-received',
         'encourage',
         'error',
+        'first-drop',
+        'first-drop-wave',
         'found',
         'grow',
         'open',
@@ -40,6 +42,9 @@ describe('what each event does', () => {
       // A tick under the finger: the haptic alone.
       select: [null, 'selection'],
       error: ['error', 'warning'],
+      // The first drop of the first launch: a soft plop and a medium impact, then a soft echo.
+      'first-drop': ['plop', 'medium'],
+      'first-drop-wave': [null, 'soft'],
     });
   });
 

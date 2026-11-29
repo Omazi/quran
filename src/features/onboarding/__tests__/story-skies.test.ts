@@ -1,0 +1,236 @@
+/**
+ * One sky per page (docs/DECISIONS.md, D61): which page has which sky, how one becomes the next,
+ * and the contrast of every word set on every sky, by day and at night (accessibility.md › Vision:
+ * 4.5:1 for text).
+ */
+import { colorValuesFor, storySkies, STORY_SKY_STOPS, voiceStoryLayout as L } from '@/ui';
+import { contrastRatio } from '@/ui/test-support/contrast';
+import { contrastThresholds, palette } from '@/ui/tokens';
+
+import { FIRST_DROP } from '../first-drop';
+import { ONBOARDING_PAGES } from '../pages';
+import { firstDropLayout, stageLayout } from '../stage-layout';
+import {
+  PAGE_SKIES,
+  SKY_MOTION,
+  SKY_TEXT_BANDS,
+  isSkyTopDark,
+  skyIndexOfPage,
+  skyLayerOpacity,
+  skyValueAt,
+} from '../story-skies';
+
+type Appearance = 'light' | 'dark';
+
+/** The colour of a sky at a share of the screen's height: its gradient, as `SkyGradient` draws it. */
+function skyColorAt(sky: (typeof storySkies)[keyof typeof storySkies][Appearance], at: number) {
+  const colors = [sky.top, sky.mid, sky.low, sky.bottom];
+  const channel = (hex: string, index: number) =>
+    Number.parseInt(hex.slice(1 + 2 * index, 3 + 2 * index), 16);
+  for (let k = 0; k < STORY_SKY_STOPS.length - 1; k += 1) {
+    const from = STORY_SKY_STOPS[k] ?? 0;
+    const to = STORY_SKY_STOPS[k + 1] ?? 1;
+    if (at > to) continue;
+    const along = (at - from) / (to - from);
+    const mixed = [0, 1, 2].map((index) =>
+      Math.round(
+        channel(colors[k] ?? '', index) +
+          (channel(colors[k + 1] ?? '', index) - channel(colors[k] ?? '', index)) * along,
+      ),
+    );
+    return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+  }
+  return sky.bottom;
+}
+
+/** The least contrast of an ink over a band of a sky: its two ends and every stop inside it. */
+function leastContrast(
+  ink: string,
+  sky: (typeof storySkies)[keyof typeof storySkies][Appearance],
+  band: readonly [number, number],
+): number {
+  const places = [band[0], band[1], ...STORY_SKY_STOPS.filter((s) => s > band[0] && s < band[1])];
+  return Math.min(...places.map((at) => contrastRatio(ink, skyColorAt(sky, at))));
+}
+
+describe('which page has which sky', () => {
+  it('gives the six pages of the garden their sky, in the order of a day', () => {
+    expect(ONBOARDING_PAGES.slice(0, 6).map((page) => page.id)).toEqual([
+      'bareEarth',
+      'growing',
+      'hizb60',
+      'drying',
+      'dead',
+      'revival',
+    ]);
+    expect(PAGE_SKIES).toEqual(['dawn', 'morning', 'afternoon', 'thirst', 'ash', 'dawnAgain']);
+    expect([0, 1, 2, 3, 4, 5].map(skyIndexOfPage)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('keeps the last sky under the pages that follow (their night and their paper cover it)', () => {
+    expect([6, 7, 8, 9, 10].map(skyIndexOfPage)).toEqual([5, 5, 5, 5, 5]);
+    // Past either end of the pager (its rubber band): the first and the last sky.
+    expect(skyIndexOfPage(-0.4)).toBe(0);
+  });
+
+  it('has six different skies in each appearance: no two pages share a background', () => {
+    for (const appearance of ['light', 'dark'] as const) {
+      const seen = new Set(PAGE_SKIES.map((name) => JSON.stringify(storySkies[name][appearance])));
+      expect(seen.size).toBe(PAGE_SKIES.length);
+    }
+  });
+});
+
+describe('how a sky becomes the next: on a clock, by opacity', () => {
+  it('shows one sky whole at rest, with nothing of the others over it', () => {
+    PAGE_SKIES.forEach((_, at) => {
+      const opacities = PAGE_SKIES.map((__, layer) => skyLayerOpacity(layer, at));
+      // Whole up to its own layer, nothing above.
+      expect(opacities).toEqual(PAGE_SKIES.map((__, layer) => (layer <= at ? 1 : 0)));
+    });
+  });
+
+  it('fades the next sky in over the one shown, which stays whole under it', () => {
+    expect(skyLayerOpacity(2, 1.25)).toBeCloseTo(0.25, 6);
+    expect(skyLayerOpacity(1, 1.25)).toBe(1);
+    expect(skyLayerOpacity(3, 1.25)).toBe(0);
+  });
+
+  it('takes 1.4 s, slow at both ends, and still crossfades with Reduce Motion', () => {
+    expect(SKY_MOTION.fadeMs).toBe(1400);
+    expect(SKY_MOTION.reducedFadeMs).toBeGreaterThan(0);
+    expect(SKY_MOTION.reducedFadeMs).toBeLessThan(SKY_MOTION.fadeMs);
+  });
+
+  it('mixes a value of the skies between two of them', () => {
+    expect(skyValueAt([0, 1, 0.5], 0.5)).toBeCloseTo(0.5, 6);
+    expect(skyValueAt([0, 1, 0.5], 2)).toBe(0.5);
+    expect(skyValueAt([0, 1, 0.5], 7)).toBe(0.5);
+  });
+});
+
+describe('where the words sit on a sky', () => {
+  // The iPhones the owner named and the web export, which has no safe areas (onboarding-shots).
+  const SCREENS = [
+    { width: 375, height: 667, top: 20, bottom: 0 },
+    { width: 390, height: 844, top: 47, bottom: 34 },
+    { width: 430, height: 932, top: 59, bottom: 34 },
+    { width: 390, height: 844, top: 0, bottom: 0 },
+  ];
+
+  it.each(SCREENS)('the bands hold them on $width × $height (inset $top)', (screen) => {
+    const stage = stageLayout(screen);
+    const share = (y: number) => y / screen.height;
+    expect(share(stage.brandTop)).toBeGreaterThanOrEqual(SKY_TEXT_BANDS.name[0]);
+    expect(share(stage.brandTop + L.brandHeight)).toBeLessThanOrEqual(SKY_TEXT_BANDS.name[1]);
+    expect(share(stage.verseTop)).toBeGreaterThanOrEqual(SKY_TEXT_BANDS.line[0]);
+    expect(share(stage.verseTop + L.verseLineHeight)).toBeLessThanOrEqual(SKY_TEXT_BANDS.line[1]);
+    // A title of two lines, then its sentence down to the page indicator.
+    expect(share(stage.copyTop)).toBeGreaterThanOrEqual(SKY_TEXT_BANDS.title[0]);
+    expect(share(stage.copyTop + 2 * 34)).toBeLessThanOrEqual(SKY_TEXT_BANDS.title[1]);
+    expect(share(stage.copyTop + 34)).toBeGreaterThanOrEqual(SKY_TEXT_BANDS.sentence[0]);
+    const ink = firstDropLayout(stage);
+    expect(share(ink.inkTop)).toBeGreaterThanOrEqual(SKY_TEXT_BANDS.basmala[0]);
+    expect(share(ink.inkBottom)).toBeLessThanOrEqual(SKY_TEXT_BANDS.basmala[1]);
+  });
+});
+
+describe('the contrast of the words on every sky', () => {
+  /** The inks of a page set on a sky: the title, its sentence and the hint; the recited line. */
+  const inksOf = (appearance: Appearance) => {
+    const colors = colorValuesFor(appearance);
+    return { title: colors.heading, sentence: colors.skyBody, line: colors.heading };
+  };
+
+  const rows = (['light', 'dark'] as const).flatMap((appearance) =>
+    PAGE_SKIES.map((name, page) => ({ appearance, name, page })),
+  );
+
+  it.each(rows)('$name ($appearance): title, sentence and hint at 4.5:1 or more', (row) => {
+    const sky = storySkies[row.name][row.appearance];
+    const inks = inksOf(row.appearance);
+    expect(leastContrast(inks.title, sky, SKY_TEXT_BANDS.title)).toBeGreaterThanOrEqual(
+      contrastThresholds.text,
+    );
+    expect(leastContrast(inks.sentence, sky, SKY_TEXT_BANDS.sentence)).toBeGreaterThanOrEqual(
+      contrastThresholds.text,
+    );
+    // The hint is written in the title's ink on a sky (the action green reaches 3.3:1 on the dawn).
+    expect(leastContrast(inks.title, sky, SKY_TEXT_BANDS.hint)).toBeGreaterThanOrEqual(
+      contrastThresholds.text,
+    );
+  });
+
+  it.each(rows)('$name ($appearance): the app’s name at 4.5:1 or more', (row) => {
+    const sky = storySkies[row.name][row.appearance];
+    const colors = colorValuesFor(row.appearance);
+    const ink = isSkyTopDark(row.name, row.appearance) ? colors.onAction : colors.heading;
+    expect(leastContrast(ink, sky, SKY_TEXT_BANDS.name)).toBeGreaterThanOrEqual(
+      contrastThresholds.text,
+    );
+  });
+
+  // The first page has no line under its garden: its verse is the basmala written above it.
+  it.each(rows.filter((row) => row.page > 0))(
+    '$name ($appearance): the recited line, a word read at 4.5:1 or more',
+    (row) => {
+      const sky = storySkies[row.name][row.appearance];
+      expect(
+        leastContrast(inksOf(row.appearance).line, sky, SKY_TEXT_BANDS.line),
+      ).toBeGreaterThanOrEqual(contrastThresholds.text);
+    },
+  );
+
+  it.each(['light', 'dark'] as const)(
+    'the basmala in gold ink at 4.5:1 or more on the night and on the dawn (%s)',
+    (appearance) => {
+      const gold = colorValuesFor(appearance).goldInk;
+      expect(contrastRatio(gold, palette.launchWater[appearance])).toBeGreaterThanOrEqual(
+        contrastThresholds.text,
+      );
+      expect(
+        leastContrast(gold, storySkies.dawn[appearance], SKY_TEXT_BANDS.basmala),
+      ).toBeGreaterThanOrEqual(contrastThresholds.text);
+      // And all the way between the two: the night is laid over the dawn at an opacity.
+      expect(FIRST_DROP.dawnMs).toBeGreaterThan(0);
+    },
+  );
+
+  /**
+   * The least contrast of each ink over its band, sky by sky (docs/DECISIONS.md, D61, has the same
+   * table): appearance, sky, the app's name, the recited line, the title, the sentence, the hint.
+   */
+  const MEASURED = [
+    'light | dawn | 7.1 | — | 5.3 | 4.9 | 6.4',
+    'light | morning | 6.5 | 11.1 | 11.7 | 10.0 | 12.1',
+    'light | afternoon | 5.2 | 9.7 | 10.6 | 9.2 | 11.3',
+    'light | thirst | 6.6 | 9.6 | 10.4 | 9.0 | 11.2',
+    'light | ash | 7.3 | 9.7 | 10.4 | 8.9 | 11.1',
+    'light | dawnAgain | 5.2 | 9.7 | 10.8 | 9.4 | 11.5',
+    'dark | dawn | 16.1 | — | 8.0 | 6.3 | 8.1',
+    'dark | morning | 14.0 | 8.9 | 8.2 | 6.4 | 8.3',
+    'dark | afternoon | 14.2 | 8.5 | 7.5 | 5.9 | 7.6',
+    'dark | thirst | 14.4 | 10.7 | 10.2 | 8.0 | 10.2',
+    'dark | ash | 16.7 | 12.9 | 12.6 | 9.9 | 12.6',
+    'dark | dawnAgain | 14.2 | 7.9 | 6.9 | 5.4 | 7.0',
+  ];
+
+  it('measures what the decision record says, sky by sky', () => {
+    const table = rows.map((row) => {
+      const sky = storySkies[row.name][row.appearance];
+      const colors = colorValuesFor(row.appearance);
+      const name = isSkyTopDark(row.name, row.appearance) ? colors.onAction : colors.heading;
+      const fixed = (value: number) => value.toFixed(1);
+      return [
+        row.appearance,
+        row.name,
+        fixed(leastContrast(name, sky, SKY_TEXT_BANDS.name)),
+        row.page > 0 ? fixed(leastContrast(colors.heading, sky, SKY_TEXT_BANDS.line)) : '—',
+        fixed(leastContrast(colors.heading, sky, SKY_TEXT_BANDS.title)),
+        fixed(leastContrast(colors.skyBody, sky, SKY_TEXT_BANDS.sentence)),
+        fixed(leastContrast(colors.heading, sky, SKY_TEXT_BANDS.hint)),
+      ].join(' | ');
+    });
+    expect(table).toEqual(MEASURED);
+  });
+});

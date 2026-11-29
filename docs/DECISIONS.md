@@ -1803,3 +1803,94 @@ _Changerait si_ le propriétaire veut aussi les palmiers bruns (une ligne : `CON
 journal note « GPU behind » sur un jardin complet (alors alléger les lanternes, 3 500 triangles
 chacune et posées jusqu'à huit fois, ou leur retirer l'ombre portée) ; si les conditions de
 Higgsfield changent.
+
+## D61 — « La première goutte » : le moment de la page 1, et un ciel par page
+
+Décidé le 29 novembre 2026 par le propriétaire, sur la maquette du défi de design du même jour
+(« La première goutte », images 01 à 06 et 09 à 14). **Deux choses sont validées, pas plus.**
+Branche `work/first-drop`. Complète D52 et D57 (mémoire), D53 (police du Coran), D58 (onze pages).
+
+**1. Le moment de la page 1** (`src/features/onboarding/first-drop.ts`, valeurs en un seul endroit)
+
+- L'eau du lancement reste : c'est la nuit de la page 1 (même couleur, `launchWater`). La page
+  attend sous le voile du lancement et démarre quand il commence à partir (`launch-session.ts`).
+- La basmala s'écrit à l'encre d'or : le tracé des lettres mot par mot, de droite à gauche, puis
+  les points de chaque mot, puis les voyelles en cascade, puis la rosace. Elle est dessinée à
+  partir des contours de la police du Coran elle-même (`assets/data/ink/basmala.json`, écrit par
+  `tools/quran-data/ink-paths.py` depuis le verset 1:1 des données et Amiri Quran) : rien n'est
+  tapé ni redessiné, un test compare son texte à celui de la couche de données. Sa boîte est
+  calculée sur son encre (1,24 cadratin au-dessus de la ligne, 0,75 dessous) : elle ne peut pas
+  être coupée. Elle porte le verset pour VoiceOver.
+- Une goutte se forme sous la ligne, tient, tombe au ralenti (600 points par seconde carrée).
+  À l'impact : un son doux et une vibration moyenne sur la même image, une seconde vibration
+  légère 110 ms après, un anneau de lumière sur le sol, et pendant une seconde et demie le jardin
+  complet, en mirage. Puis l'aube : la terre nue, le plan du jardin tracé à l'or, une pousse, et
+  « Une terre nue. ».
+- **On n'attend jamais** : un toucher, ou la page tournée, et tout va à l'état de l'aube en
+  0,32 s, sans saut. Un moment résolu avant l'impact ne sonne pas et ne vibre pas.
+- **Quand il joue** : à chaque ouverture de la présentation sur sa première page, c'est-à-dire au
+  premier lancement et depuis Réglages › Présentation. Jamais en revenant sur la page 1, jamais
+  quand la présentation s'ouvre sur une autre page.
+- **Réduire les animations** : pas de tracé, pas de goutte, pas d'anneau, pas de mirage. La basmala
+  arrive en fondu, puis la nuit se fond dans l'aube en 0,6 s. Le son et la vibration restent.
+- **Mémoire (D52, D57)** : aucune vue GL. Une seule image de plus, le jardin complet déjà livré
+  (`h60-f0`), montée pendant le moment puis relâchée : 6 images sur la page 1 (environ 23 Mo),
+  contre 17 au plus ailleurs (`stage-memory.test.tsx`). L'encre, la goutte, l'anneau et le mirage
+  ne bougent que par `transform` et `opacity` ; seul le plan (six lignes) est retracé, 1,6 s.
+- **Son** : le « plop » de la palette existante (synthèse, CC0, `assets/sounds/NOTICE.txt`). Le
+  propriétaire a accepté de « bons sons » réels, mais aucun enregistrement à licence propre n'a
+  pu être écouté ni téléchargé depuis la machine de travail (sites de sons libres bloqués) ; le
+  seul candidat joignable (trois gouttes CC0 du mod « Dripping » de VoxeLibre) fait 0,2 à 0,4 s,
+  avec 20 à 25 dB de souffle : pas au niveau. Rien n'a donc été ajouté. À reprendre quand des
+  fichiers CC0 pourront être écoutés.
+
+**2. Un ciel par page, comme une journée** (`story-skies.ts`, couleurs `storySkies` dans `src/ui`)
+
+L'aube (page 1), le matin, l'après-midi doré, le gris de la soif, la cendre, l'aube qui revient
+(page 6) ; la nuit des pages 7 et 8 et le papier des suivantes ne changent pas. Le ciel change
+quand la page est choisie, en 1,4 s, jamais sous le doigt. En mode sombre, la même journée en
+lumière basse. Le nom de l'appli et la barre d'état passent en clair quand le haut du ciel est
+sombre.
+
+Le contraste le plus faible de chaque encre sur sa bande du ciel (`story-skies.test.ts`, qui échoue
+sous 4,5) ; il est aussi mesuré sur les images de l'export web (`tools/onboarding-shots/first-drop.py`) :
+
+| Mode   | Ciel         | Nom  | Ligne récitée                 | Titre | Phrase | Consigne |
+| ------ | ------------ | ---- | ----------------------------- | ----- | ------ | -------- |
+| clair  | aube         | 7,1  | (basmala d'or : 4,7 au moins) | 5,3   | 4,9    | 6,4      |
+| clair  | matin        | 6,5  | 11,1                          | 11,7  | 10,0   | 12,1     |
+| clair  | après-midi   | 5,2  | 9,7                           | 10,6  | 9,2    | 11,3     |
+| clair  | soif         | 6,6  | 9,6                           | 10,4  | 9,0    | 11,2     |
+| clair  | cendre       | 7,3  | 9,7                           | 10,4  | 8,9    | 11,1     |
+| clair  | aube revenue | 5,2  | 9,7                           | 10,8  | 9,4    | 11,5     |
+| sombre | aube         | 16,1 | (basmala d'or)                | 8,0   | 6,3    | 8,1      |
+| sombre | matin        | 14,0 | 8,9                           | 8,2   | 6,4    | 8,3      |
+| sombre | après-midi   | 14,2 | 8,5                           | 7,5   | 5,9    | 7,6      |
+| sombre | soif         | 14,4 | 10,7                          | 10,2  | 8,0    | 10,2     |
+| sombre | cendre       | 16,7 | 12,9                          | 12,6  | 9,9    | 12,6     |
+| sombre | aube revenue | 14,2 | 7,9                           | 6,9   | 5,4    | 7,0      |
+
+Pour tenir 4,5, la phrase prend une encre plus profonde sur ces ciels (`skyBody`) et la consigne
+« Glisse pour tourner la page » l'encre du titre (le vert d'action ne fait que 3,3 sur l'aube).
+Deux exceptions connues, inchangées : un mot **pas encore lu** de la ligne récitée reste à 50 %
+(c'est son sens), et la rosace de fin de verset est un ornement (3 pour 1).
+
+**Ce qui n'est PAS décidé, et n'est donc pas construit** : la ligne du Coran au-dessus du jardin
+sur les pages 2 à 6, la fin de l'égaliseur, les titres à 34 points, la marque calligraphiée à la
+place du mot « Jannatuk », l'accueil sans carte, les autres écrans.
+
+**Un choix à confirmer par le propriétaire.** Les images validées 01 à 06 montrent la basmala
+au-dessus de la terre, et la goutte qui tombe de la ligne. La page 1 fait donc ainsi, et n'a ni
+ligne ni fil de la voix sous son jardin (rien n'est encore lu sur la terre nue) ; ils arrivent
+avec la page 2, à leur place habituelle. Si le propriétaire préfère garder aussi la page 1 comme
+les autres en attendant sa décision sur la ligne, c'est un réglage (`threadFromFirstPage`,
+`BASMALA_LINE`).
+
+**Pas vérifié sur un iPhone** : le rythme réel à 60 images par seconde, le coût du masque du
+mirage, le son et les deux vibrations sur la même image que l'anneau, le raccord avec le voile du
+lancement, le symbole de la goutte (`drop.fill`). Vérifié : l'export web image par image, en clair
+et en sombre, et les tests.
+
+_Changerait si_ l'iPhone 13 se ferme ou saccade pendant le mirage (alors : un simple fondu sans
+masque) ; si de vrais sons d'eau CC0 sont fournis ; si le propriétaire tranche la place de la
+ligne du Coran.

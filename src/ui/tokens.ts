@@ -255,6 +255,29 @@ export const palette = {
   launchDrops: { light: '#8FE0EA', dark: '#8FE0EA' },
   launchLeaf: { light: '#8FDB6B', dark: '#8FDB6B' },
 
+  // --- The first drop (first launch, page 1; docs/DECISIONS.md, D61) --------------------------
+  /**
+   * The gold ink the basmala is written in on the night of the first page, and keeps on the dawn
+   * that follows (maquette « La première goutte », `--gold`): 8.9:1 on the launch's water, 4.7:1 at
+   * least on the dawn where the line sits (`__tests__/story-skies.test.ts`). The same in both
+   * appearances: it is ink on a night and on a dawn, never on paper.
+   */
+  goldInk: { light: '#F3DCA2', dark: '#F3DCA2' },
+  /** The light at the nib while the ink is fresh, and the ring of light the first drop sends. */
+  dawnLight: { light: '#FFF0C8', dark: '#FFF0C8' },
+  /** The plan of the garden traced on the bare earth (`#plan`), and the tint of the mirage. */
+  planGold: { light: '#F6DC9C', dark: '#F6DC9C' },
+  /** The sprout left where the first drop fell (`#sprout`): its stem and its two leaves. */
+  sproutStem: { light: '#3E8F4E', dark: '#3E8F4E' },
+  sproutLeaf: { light: '#6CC267', dark: '#6CC267' },
+  sproutLeafLight: { light: '#8FDB6B', dark: '#8FDB6B' },
+  /**
+   * The sentence of a page set on a sky of the day (`storySkies`): `muted` reaches 2:1 only on the
+   * rose of the dawn. A deeper ink by day (the maquette's `--ink-soft`, a step darker: 5.1:1 at
+   * least), the high-contrast secondary at night (5.4:1 at least). Checked sky by sky.
+   */
+  skyBody: { light: '#2A362F', dark: '#CDD3CF' },
+
   // --- The first launch (docs/design/premier-lancement-prototype.html) -----------------------
   /**
    * The page dots of the first launch (docs/design/premier-lancement-prototype.html, `.pc`): the
@@ -643,6 +666,117 @@ export const memorialSkies = {
 } as const;
 
 export type MemorialMood = keyof typeof memorialSkies;
+
+/** A sky of the first launch: its gradient at 0, 46, 82 and 100 % (`SkyGradient`). */
+export interface StorySky {
+  readonly top: string;
+  readonly mid: string;
+  readonly low: string;
+  readonly bottom: string;
+}
+
+/**
+ * One sky per page of the garden's story, like a day (maquette « La première goutte », approved by
+ * the owner on 29 November 2026; D61): the dawn of the bare earth, the morning of the first water,
+ * the golden afternoon of the complete garden, the grey that drains the warmth when the reading
+ * stops, the ash of the dead earth, and the dawn that comes back. By day they are the home sky's
+ * own hours (`skyKeyframes` at 6:00, 8:25, 16:40, then 16:55 and 17:30 under 62 % and 86 % of an
+ * overcast, then 6:40). At night (the dark appearance) the same day in a low light: every sky
+ * stays dark enough for light words (4.5:1 at least, `__tests__/story-skies.test.ts`), and keeps
+ * its hue, so that the pages still differ.
+ */
+export const storySkies = {
+  dawn: {
+    light: { top: '#3D4B79', mid: '#87718F', low: '#E2A893', bottom: '#CB9A92' },
+    dark: { top: '#141A38', mid: '#33294A', low: '#5E3B47', bottom: '#4F3445' },
+  },
+  morning: {
+    light: { top: '#7DB0D8', mid: '#CDE0EA', low: '#FBE6CF', bottom: '#F0E4D6' },
+    dark: { top: '#10293F', mid: '#1C3B4E', low: '#3A4648', bottom: '#33414A' },
+  },
+  afternoon: {
+    light: { top: '#729BCB', mid: '#D5CEC5', low: '#FDDFB7', bottom: '#F3DBBA' },
+    dark: { top: '#172544', mid: '#43373F', low: '#5F432E', bottom: '#523C33' },
+  },
+  thirst: {
+    light: { top: '#9DADC1', mid: '#D6CDC4', low: '#EBDDC8', bottom: '#EBDECB' },
+    dark: { top: '#26292D', mid: '#2F2E2B', low: '#383530', bottom: '#353330' },
+  },
+  ash: {
+    light: { top: '#AEB5BE', mid: '#D6CEC5', low: '#E4DDCF', bottom: '#E9E0D2' },
+    dark: { top: '#1C1C1E', mid: '#232220', low: '#282624', bottom: '#262422' },
+  },
+  dawnAgain: {
+    light: { top: '#8297C9', mid: '#E7C7CD', low: '#FFE0C5', bottom: '#F9DAC7' },
+    dark: { top: '#1A2249', mid: '#44365A', low: '#6B4353', bottom: '#5C3D55' },
+  },
+} as const satisfies Record<string, Record<'light' | 'dark', StorySky>>;
+
+export type StorySkyName = keyof typeof storySkies;
+
+/** Where the stops of a sky's gradient are, top to bottom (`SkyGradient`). */
+export const STORY_SKY_STOPS = [0, 0.46, 0.82, 1] as const;
+
+/**
+ * How strong the soft light behind the garden is under each sky (`storyGlow`): whole in the
+ * morning, low at dawn, nearly gone under the ash.
+ */
+export const storySkyGlow: Readonly<Record<StorySkyName, number>> = {
+  dawn: 0.35,
+  morning: 1,
+  afternoon: 0.9,
+  thirst: 0.3,
+  ash: 0.12,
+  dawnAgain: 0.6,
+};
+
+/**
+ * Sizes of the first drop (maquette « La première goutte », `css/first.css` and `js/first.js`, at
+ * 1 point per pixel on an iPhone 13): the basmala in gold ink (34 points where there is room
+ * between the app's name and the earth, never under 20), the drop that hangs 13 points under its
+ * ink, the light at the nib, the plan of the garden (its lines, their glow, its beds and its basin
+ * in the garden's own measures: the earth is 18.6 across), the sprout.
+ */
+export const firstDropShapes = {
+  inkSizeMax: 34,
+  inkSizeMin: 20,
+  inkBelowName: 8,
+  inkSideMargin: 24,
+  dropBelowInk: 13,
+  dropAboveEarth: 5,
+  dropGlow: 34,
+  nibGlow: 44,
+  ringBand: 0.2,
+  planLine: 1.15,
+  planGlowLine: 4,
+  planGlowOpacity: 0.22,
+  earthHalf: 9.3,
+  bedFrom: 2.05,
+  bedTo: 8.25,
+  bedCorner: 0.55,
+  basinOuter: 1.55,
+  basinInner: 0.62,
+  sprout: 34,
+  sproutGlowWidth: 60,
+  sproutGlowHeight: 26,
+  mirageTint: 0.14,
+  bloomWidth: 1.16,
+  bloomHeight: 0.52,
+} as const;
+
+/**
+ * The night of the first page before the first drop: the launch's own water (`launchWater`), and
+ * the darker edges it takes once the launch has left (the maquette's `#void`: transparent at the
+ * centre, 55 % at 62 % of the way, 92 % at the corners).
+ */
+export const firstNight = {
+  edge: '#021014',
+  stops: [
+    { at: 0, alpha: 0 },
+    { at: 0.62, alpha: 0.3 },
+    { at: 1, alpha: 0.62 },
+  ],
+} as const;
 
 /**
  * Measures of « Lire pour un défunt », taken on the mockup at 1 point per pixel (393 wide): the

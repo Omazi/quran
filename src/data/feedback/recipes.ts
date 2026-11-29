@@ -18,6 +18,8 @@ export const FEEDBACK_EVENTS = [
   'encourage',
   'select',
   'error',
+  'first-drop',
+  'first-drop-wave',
 ] as const;
 
 export type FeedbackEvent = (typeof FEEDBACK_EVENTS)[number];
@@ -82,6 +84,12 @@ export const FEEDBACK_RECIPES: Readonly<Record<FeedbackEvent, FeedbackRecipe>> =
   // A listening that broke (the microphone or the voice model failed), once the microphone is
   // closed. Nothing found is not an error: it stays quiet.
   error: { sound: 'error', haptic: 'warning', minIntervalMs: 800 },
+  // The first drop lands on the dark earth of the first launch (D61): the soft plop of a drop
+  // received, and a medium impact, on the frame the ring of light leaves (playing-haptics.md ›
+  // Impact: a collision between two objects). Once per opening of the introduction.
+  'first-drop': { sound: 'plop', haptic: 'medium', minIntervalMs: 2000 },
+  // The ring of light leaving, 110 ms later: a soft echo in the hand, no sound.
+  'first-drop-wave': { sound: null, haptic: 'soft', minIntervalMs: 2000 },
 });
 
 /** True for a name of `FEEDBACK_EVENTS`. */

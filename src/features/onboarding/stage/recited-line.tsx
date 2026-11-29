@@ -129,7 +129,10 @@ function VerseLine({ line, index, verse, position, voices, reducedMotion }: Vers
   };
   const look = useAnimatedStyle(() => {
     const shown = verseLineLook(index, verse.line.get(), verse.shown.get(), reducedMotion);
-    return { opacity: shown.opacity, transform: [{ translateY: shown.translateY }] };
+    // The basmala is not said twice: on the first page it is written in gold ink above the earth
+    // (first-drop.ts, D61), so its line under the garden stays unseen.
+    const opacity = index === BASMALA_LINE ? 0 : shown.opacity;
+    return { opacity, transform: [{ translateY: shown.translateY }] };
   });
   // The pill is three pieces moved and stretched by transforms only: two round ends that keep
   // their shape, and a middle stretched between them (a single view stretched to its word, as
@@ -236,6 +239,8 @@ function Word({
  * centred. The verse's mark is smaller: its own lift, in the same line.
  */
 export const VERSE_TEXT_LINE = inkLine(inkMetrics.quran, L.verseTextSize);
+/** The first of the recited lines is the basmala (1:1). */
+const BASMALA_LINE = 0;
 const MARK_LINE = bandCentredLine(inkMetrics.quran, L.verseMarkSize, VERSE_TEXT_LINE.lineHeight);
 /** The pieces of the pill overlap by half a point: no gap between them at any place on screen. */
 const PILL_OVERLAP = 0.5;

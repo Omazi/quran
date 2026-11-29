@@ -106,9 +106,15 @@ describe('the first launch, "voix" direction', () => {
     expect(currentStatusBarStyle('onboarding')).toBe('light');
   });
 
-  it('leaves the status bar to the phone over the warm sky (dusk everywhere in Dark Mode)', async () => {
-    await open({ page: 0 });
+  it('leaves the status bar to the phone under the skies of the day (night skies in Dark Mode)', async () => {
+    await open({ page: 1 });
     expect(currentStatusBarStyle('onboarding')).toBe('auto');
+  });
+
+  // D61: the top of the first page's sky is the end of the night, by day too.
+  it('asks for light status bar text over the night and the dawn of the first page', async () => {
+    await open({ page: 0 });
+    expect(currentStatusBarStyle('onboarding')).toBe('light');
   });
 
   it('describes each feature page in words for screen readers', async () => {
@@ -224,9 +230,10 @@ describe('the first launch, "voix" direction', () => {
   });
 
   it('turns the garden a few degrees per page without reduce motion', async () => {
-    await open({ page: 0 });
+    // The third page (the first page arrives by its own moment, the first drop: D61).
+    await open({ page: 2 });
     // At the first frame (the frame clock does not run here) the garden is at the start of its
-    // arrival: 14 points low, at 97 % (motion spec §2), and already turned -5°; in place sideways
+    // arrival: 14 points low, at 97 % (motion spec §2), and already turned 5°; in place sideways
     // (its drift as the pages pass is nothing on a page at rest).
     expect(screen.getByTestId('onboarding-garden', { includeHiddenElements: true })).toHaveStyle({
       transform: [
@@ -234,7 +241,7 @@ describe('the first launch, "voix" direction', () => {
         { translateY: 14 },
         { scale: 0.97 },
         { perspective: 1400 },
-        { rotateY: '-5deg' },
+        { rotateY: '5deg' },
       ],
     });
   });
@@ -257,8 +264,9 @@ describe('the first launch, "voix" direction', () => {
   // the CI screen check of 6f46ea0 showed the stage's views (garden, name, caption, verse, dots)
   // losing the side the garden turns away from on every turned page, whole on the straight ones.
   // Any view turned in 3D must be alone in a flat native view; none may sit among the others.
-  // Pages 1, 3 and 4 of ten rest on the story's -5°, +5° and +3° (v3).
-  it.each([0, 2, 3])('turns nothing in 3D among other views (page %i)', async (page) => {
+  // Pages 2, 3 and 4 of ten rest on the story's -1°, +5° and +3° (v3). The first page opens
+  // straight, on its first drop (first-drop-screen.test.tsx).
+  it.each([1, 2, 3])('turns nothing in 3D among other views (page %i)', async (page) => {
     await open({ page });
     const turned = hostNodes(screen.getByTestId('onboarding')).filter(isTurnedIn3D);
     expect(turned.map((node) => node.props.testID)).toContain('onboarding-garden');

@@ -143,6 +143,8 @@ export const STORY_MOTION = {
    * voice page, then round the rosette over `[0.04, 0.72]` of the way to the listening page,
    * shrinking over `[0.55, 0.92]` (to 15 %) and fading over `[0.6, 0.92]` as the rosette lights.
    */
+  /** It is not on the first page: it comes over the first 60 % of the way to the next story page. */
+  threadFromFirstPage: 1 / 0.6,
   threadIntoBar: [0.08, 0.85] as const,
   threadIntoRing: [0.04, 0.72] as const,
   threadShrink: [0.55, 0.92] as const,

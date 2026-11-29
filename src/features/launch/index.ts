@@ -4,6 +4,6 @@
  */
 
 export { LaunchOverlay } from './launch-overlay';
-export { resetLaunchSession } from './launch-session';
+export { isLaunchCovering, onLaunchUncovered, resetLaunchSession } from './launch-session';
 export { useLaunch, type LaunchState, type UseLaunchOptions } from './use-launch';
 export { BrandMark, type BrandMarkProps } from './brand-mark';

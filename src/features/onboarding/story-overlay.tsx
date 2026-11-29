@@ -11,14 +11,17 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { AppText, useColorValues, voiceStoryLayout as L } from '@/ui';
+import { AppText, useAppearance, useColorValues, voiceStoryLayout as L } from '@/ui';
 
 import { STORY_PAGES, type OnboardingPage } from './pages';
 import { indicatorTop, type StageLayout } from './stage-layout';
 import { STORY_MOTION } from './config';
+import { wordsArrival } from './first-drop';
 import { indicatorDotWidth } from './paging';
 import { isNameOnNight, nightLook, storyMarks } from './story-math';
+import { PAGE_SKIES, isSkyTopDark, skyIndexOfPage } from './story-skies';
 import { storyPositionAt } from './story-track';
+import type { FirstDrop } from './use-first-drop';
 
 export interface StoryOverlayProps {
   readonly pages: readonly OnboardingPage[];
@@ -28,6 +31,8 @@ export interface StoryOverlayProps {
   readonly stops: readonly number[];
   readonly layout: StageLayout;
   readonly isReplay: boolean;
+  /** The first drop: the dots of the first page come after its words. */
+  readonly firstDrop: FirstDrop;
   readonly showPage: (page: number) => void;
 }
 
@@ -46,6 +51,7 @@ export function StoryOverlay({
   stops,
   layout,
   isReplay,
+  firstDrop,
   showPage,
 }: StoryOverlayProps) {
   const { t } = useTranslation(['onboarding', 'common']);
@@ -53,11 +59,27 @@ export function StoryOverlay({
   const marks = useMemo(() => storyMarks(STORY_PAGES), []);
   // The name and the dots change colour at a moment, in 400 ms (motion spec §4), not with every
   // frame of the finger: the name when the night reaches the top, the dots past half the night.
-  const nameNight = useSharedValue(0);
   const dotsNight = useSharedValue(0);
   const timing = { duration: STORY_MOTION.nameColorMs, easing: Easing.inOut(Easing.ease) };
+  // The name is light on the night of the voice pages, and on a sky whose top is dark: the dawn
+  // of the first page by day, every sky in the dark appearance (story-skies.ts).
+  const appearance = useAppearance();
+  const darkTops = useMemo(
+    () => PAGE_SKIES.map((sky) => isSkyTopDark(sky, appearance)),
+    [appearance],
+  );
+  const isNameLightAt = (at: number) => {
+    'worklet';
+    const page = Math.round(at);
+    return (
+      isNameOnNight(storyPositionAt(at, stops)) ||
+      (page < darkTops.length && (darkTops[skyIndexOfPage(page)] ?? false))
+    );
+  };
+  // Light from the first frame where the page shown asks for it (the night of the first page).
+  const nameNight = useSharedValue(isNameLightAt(pageIndex) ? 1 : 0);
   useAnimatedReaction(
-    () => isNameOnNight(storyPositionAt(position.get(), stops)),
+    () => isNameLightAt(position.get()),
     (isNight, was) => {
       if (isNight !== was) nameNight.set(withTiming(isNight ? 1 : 0, timing));
     },
@@ -71,7 +93,11 @@ export function StoryOverlay({
   // On the last page "Créer mon jardin" takes the indicator's room: it fades as that page comes.
   const last = pages.length - 1;
   const indicator = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, last - position.get())),
+    opacity:
+      Math.min(1, Math.max(0, last - position.get())) *
+      (firstDrop.plays
+        ? wordsArrival('dots', firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get())
+        : 1),
   }));
   const dark = useAnimatedStyle(() => ({ opacity: 1 - nameNight.get() }));
   const light = useAnimatedStyle(() => ({ opacity: nameNight.get() }));

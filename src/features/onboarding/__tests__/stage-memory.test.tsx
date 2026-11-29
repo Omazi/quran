@@ -17,6 +17,7 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { OnboardingScreen } from '../onboarding-screen';
 import { ONBOARDING_PAGES, STORY_PAGES } from '../pages';
+import { firstDropPictures, holdsFirstDropPieces } from '../stage/first-drop-layers';
 import { DECODES_AHEAD, mountedGardenPictures } from '../stage/garden-stage';
 import { storyStops } from '../story-track';
 import { useOnboarding } from '../use-onboarding';
@@ -44,6 +45,62 @@ describe('the pictures the garden keeps mounted', () => {
       .slice(1)
       .map((story, k) => mountedGardenPictures(gardens, restingStoryPages[k] ?? 0, story).size);
     expect(Math.max(...counts)).toBeLessThanOrEqual(MAX_MOUNTED_PICTURES);
+  });
+});
+
+describe('the first drop adds one picture to the first page, for the time of its moment (D61)', () => {
+  const firstPage = mountedGardenPictures(gardens, restingStoryPages[0] ?? 0);
+
+  it('is the complete garden of the mirage, one picture of the stage’s own set, and no GL', () => {
+    expect(firstDropPictures()).toHaveLength(1);
+    // The same file as the complete garden of the third page: nothing new is shipped.
+    const complete = mountedGardenPictures(gardens, restingStoryPages[2] ?? 0);
+    expect(complete.has(firstDropPictures()[0] ?? -1)).toBe(true);
+  });
+
+  it('keeps the first page far under the most the stage ever holds: 6 pictures, about 23 MB', () => {
+    const whilePlaying = new Set([...firstPage, ...firstDropPictures()]);
+    expect(whilePlaying.size).toBe(firstPage.size + 1);
+    expect(whilePlaying.size).toBeLessThanOrEqual(6);
+    expect((whilePlaying.size * PICTURE_BYTES) / 1e6).toBeLessThan(24);
+    expect(whilePlaying.size).toBeLessThan(MAX_MOUNTED_PICTURES);
+  });
+
+  it('lets the picture go once the moment is over, and never mounts it on another opening', () => {
+    expect(holdsFirstDropPieces({ plays: true, phase: 'waiting' })).toBe(true);
+    expect(holdsFirstDropPieces({ plays: true, phase: 'playing' })).toBe(true);
+    expect(holdsFirstDropPieces({ plays: true, phase: 'resolving' })).toBe(true);
+    expect(holdsFirstDropPieces({ plays: true, phase: 'done' })).toBe(false);
+    expect(holdsFirstDropPieces({ plays: false, phase: 'absent' })).toBe(false);
+  });
+
+  it('mounts the mirage on the first page only while it plays, and on no other page', async () => {
+    const fatiha = await quranRepository.getPage(1);
+    const notifications: NotificationPermissions = {
+      getStatus: async () => 'granted',
+      request: async () => 'granted',
+    };
+    function Flow({ page }: { page: number }) {
+      const { model, actions } = useOnboarding({
+        notifications,
+        onFinished: () => undefined,
+        initialPageIndex: page,
+        today: parseLocalDate('2026-11-25'),
+      });
+      return <OnboardingScreen model={model} actions={actions} fatiha={fatiha} />;
+    }
+    for (const page of [0, 1, 2]) {
+      await renderWithStore(<Flow page={page} />, {
+        settings: { onboardingCompleted: false },
+      });
+      await fireEvent(screen.getByTestId('onboarding'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } },
+      });
+      const mirage = screen.queryByTestId('first-drop-mirage', { includeHiddenElements: true });
+      expect(mirage !== null).toBe(page === 0);
+      await screen.unmount();
+    }
+    await resetDeviceConditions();
   });
 });
 

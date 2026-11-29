@@ -5,7 +5,10 @@
  */
 
 import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
-import { voiceStoryDetails as D, voiceStoryLayout as L } from '@/ui';
+import { firstDropShapes as F, voiceStoryDetails as D, voiceStoryLayout as L } from '@/ui';
+
+import { BASMALA_INK } from './basmala-ink';
+import { EARTH_TOP, FOUNTAIN } from './config';
 
 export interface StageSize {
   readonly width: number;
@@ -242,4 +245,65 @@ export function settingsPageLayout(
   const room = limit - panelHeight - gap - previewTop;
   const fitted = Math.max(L.previewScaleMin, Math.min(scale, room / stage.garden.height));
   return { top: previewTop + stage.garden.height * fitted + gap, scale: fitted };
+}
+
+export interface FirstDropLayout {
+  /** The basmala written in gold ink: its font size, its baseline, the left of its line. */
+  readonly size: number;
+  readonly baseline: number;
+  readonly left: number;
+  /** The top and the bottom of its ink, and its width as the font lays it. */
+  readonly inkTop: number;
+  readonly inkBottom: number;
+  readonly width: number;
+  /** The middle of the drop where it hangs, where it lands (the middle of the earth), the way down. */
+  readonly dropX: number;
+  readonly dropY: number;
+  readonly impactX: number;
+  readonly impactY: number;
+  readonly fall: number;
+}
+
+/**
+ * The first page's moment on a screen (first-drop.ts): the basmala between the app's name and the
+ * far corner of the earth, as large as that room and the width allow (34 points on an iPhone 13),
+ * the drop hanging under its ink, over the middle of the earth where it lands. The line is laid
+ * out on its ink (1.24 em over the baseline, 0.75 under: `BASMALA_INK.ink`), so nothing of it is
+ * ever cut.
+ */
+export function firstDropLayout(stage: StageLayout): FirstDropLayout {
+  const em = BASMALA_INK.unitsPerEm;
+  const inkAbove = -BASMALA_INK.ink[1] / em;
+  const inkBelow = BASMALA_INK.ink[3] / em;
+  const ky = stage.garden.height / GARDEN_PICTURE_PIXELS.height;
+  const kx = stage.garden.width / GARDEN_PICTURE_PIXELS.width;
+  const earthTop = stage.garden.top + EARTH_TOP.top[1] * ky;
+  const roomTop = stage.brandTop + L.brandHeight + F.inkBelowName;
+  const room = earthTop - F.dropBelowInk - F.dropAboveEarth - roomTop;
+  const widest = ((stage.width - 2 * F.inkSideMargin) * em) / BASMALA_INK.advance;
+  const size = Math.max(
+    F.inkSizeMin,
+    Math.min(F.inkSizeMax, Math.floor(Math.min(room / (inkAbove + inkBelow), widest))),
+  );
+  const inkHeight = (inkAbove + inkBelow) * size;
+  const inkTop = roomTop + Math.max(0, (room - inkHeight) / 2);
+  const baseline = inkTop + inkAbove * size;
+  const inkBottom = baseline + inkBelow * size;
+  const width = (BASMALA_INK.advance * size) / em;
+  const dropY = inkBottom + F.dropBelowInk;
+  const impactX = stage.garden.left + FOUNTAIN.cx * kx;
+  const impactY = stage.garden.top + FOUNTAIN.cy * ky;
+  return {
+    size,
+    baseline,
+    left: (stage.width - width) / 2,
+    inkTop,
+    inkBottom,
+    width,
+    dropX: stage.width / 2,
+    dropY,
+    impactX,
+    impactY,
+    fall: impactY - dropY,
+  };
 }

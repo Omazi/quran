@@ -50,3 +50,15 @@ From the font file itself (name table, records 0 and 13):
   "Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)"
   "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license
    is available with a FAQ at: https://scripts.sil.org/OFL"
+
+Outlines of the basmala (assets/data/ink/basmala.json): taken from Amiri Quran
+-------------------------------------------------------------------------------
+Use:      the basmala written in gold ink on the first page of the first launch
+          (src/features/onboarding/basmala-ink.ts, docs/DECISIONS.md D61).
+Origin:   the outlines of the glyphs of verse 1:1 as AmiriQuran-Regular.ttf (above) draws them,
+          copied unchanged by tools/quran-data/ink-paths.py and sorted into strokes, dots, vowel
+          signs and the end-of-verse ornament. A part of the font in another form: it stays under
+          the font's licence, the SIL Open Font License 1.1 (AmiriQuran-OFL.txt), which allows it;
+          it is not sold on its own and keeps no Reserved Font Name.
+Tools:    fontTools (MIT) and uharfbuzz (Apache-2.0; HarfBuzz itself is MIT), used to write the
+          file only: nothing of them ships in the app.

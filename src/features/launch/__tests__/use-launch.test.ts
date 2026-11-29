@@ -1,6 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { hasLaunchPlayed, resetLaunchSession } from '../launch-session';
+import {
+  hasLaunchPlayed,
+  isLaunchCovering,
+  onLaunchUncovered,
+  resetLaunchSession,
+} from '../launch-session';
 import { fadeOutDuration, settledAt, shortestLaunch } from '../launch-timeline';
 import { useLaunch } from '../use-launch';
 
@@ -197,5 +202,57 @@ describe('useLaunch', () => {
     );
     await layOut(result);
     expect(result.current.motion).toBe('full');
+  });
+
+  // The first page of the first launch writes its basmala on the launch's own water (D61): it
+  // waits under the overlay, and starts when the overlay starts to leave.
+  describe('says when its water stops covering the first screen', () => {
+    it('covers from its first frame, and says it is leaving as the fade-out starts', async () => {
+      const uncovered = jest.fn();
+      const { result } = await setup({ isReady: true });
+      expect(isLaunchCovering()).toBe(true);
+      onLaunchUncovered(uncovered);
+      await layOut(result);
+      await act(async () => {
+        jest.advanceTimersByTime(settledAt('full') - 1);
+      });
+      expect(isLaunchCovering()).toBe(true);
+      expect(uncovered).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+      });
+      // The fade-out has started, not ended: the page under it starts with it.
+      expect(result.current.phase).toBe('leaving');
+      expect(result.current.isShown).toBe(true);
+      expect(isLaunchCovering()).toBe(false);
+      expect(uncovered).toHaveBeenCalledTimes(1);
+      await playThrough('full');
+      expect(uncovered).toHaveBeenCalledTimes(1);
+    });
+
+    it('never covers when it is skipped (the iOS check), nor once it has played', async () => {
+      await renderHook(() =>
+        useLaunch({
+          isReady: true,
+          hideSplash: jest.fn(),
+          readReducedMotion: () => Promise.resolve(false),
+          isSkipped: true,
+        }),
+      );
+      expect(isLaunchCovering()).toBe(false);
+    });
+
+    it('waits for the app to be ready: a slow start keeps the page covered', async () => {
+      const { result, rerender } = await setup({ isReady: false });
+      await layOut(result);
+      await act(async () => {
+        jest.advanceTimersByTime(settledAt('full') + 500);
+      });
+      expect(isLaunchCovering()).toBe(true);
+      await act(async () => {
+        rerender({ isReady: true });
+      });
+      expect(isLaunchCovering()).toBe(false);
+    });
   });
 });

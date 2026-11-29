@@ -27,6 +27,7 @@ import {
   mix,
   pageValue,
   presence,
+  smooth,
   threadLook,
   type StoryMarks,
 } from '../story-math';
@@ -130,7 +131,9 @@ export function VoiceThread({
       if (k % 2 === 0) even += bar;
       else odd += bar;
     }
-    const alpha = thread.opacity * m.barOpacity;
+    // Nothing is recited yet on the first page (the bare earth, its basmala written above): the
+    // thread comes with the page that reads, under the finger (D61).
+    const alpha = thread.opacity * m.barOpacity * smooth(pos * m.threadFromFirstPage);
     const alive = pageValue(voices, scene);
     const inFollow = thread.inBar * (1 - thread.inRing);
     return {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { hasLaunchPlayed, markLaunchPlayed } from './launch-session';
+import { hasLaunchPlayed, markLaunchPlayed, setLaunchCovering } from './launch-session';
 import { fadeOutDuration, settledAt, type LaunchMotion } from './launch-timeline';
 
 export type LaunchPhase = 'playing' | 'leaving';
@@ -89,6 +89,12 @@ export function useLaunch({
   }, [isPlaying, motion]);
 
   const shouldLeave = isPlaying && isSettled && isReady;
+  // The first screen is under the overlay's water until the overlay starts to leave: what must
+  // start on that water, and not under it, waits for this (the first drop of the first launch).
+  useEffect(() => {
+    setLaunchCovering(isShown && !shouldLeave);
+    return () => setLaunchCovering(false);
+  }, [isShown, shouldLeave]);
   useEffect(() => {
     if (!shouldLeave) return;
     const timer = setTimeout(() => {
