@@ -15,6 +15,8 @@ interface WhisperContextLike {
     data: ArrayBuffer,
     options: Record<string, unknown>,
   ): { promise: Promise<{ result: string; isAborted?: boolean }> };
+  /** Frees the native context: the model, its caches and its Metal buffers (whisper.rn). */
+  release?(): Promise<void>;
 }
 
 /** The part of whisper.rn this file needs. */
@@ -100,6 +102,30 @@ export interface WhisperTranscriberOptions {
   readonly checkModel?: () => Promise<void>;
   /** Finds the native held reading (tests replace it). */
   readonly findReadHeld?: () => ReadHeldFunction | null;
+  /**
+   * The app's state (React Native's `AppState`): the model is not loaded while the app is in the
+   * background, where iOS refuses work on the GPU (D57); the load waits until it is active again.
+   * Absent: loaded at once.
+   */
+  readonly appState?: AppStateLike;
+}
+
+/** The part of React Native's `AppState` the transcriber reads. */
+export interface AppStateLike {
+  readonly currentState: string | null | undefined;
+  addEventListener(type: 'change', listener: (state: string) => void): { remove(): void };
+}
+
+/** Resolves at once when the app is not in the background, else once it is active again. */
+function untilInFront(appState: AppStateLike | undefined): Promise<void> {
+  if (appState === undefined || appState.currentState !== 'background') return Promise.resolve();
+  return new Promise((resolve) => {
+    const subscription = appState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      subscription.remove();
+      resolve();
+    });
+  });
 }
 
 /**
@@ -110,14 +136,14 @@ export interface WhisperTranscriberOptions {
  */
 export function createWhisperTranscriber(
   loadBinding: () => WhisperBinding,
-  { checkModel, findReadHeld: find = findReadHeld }: WhisperTranscriberOptions = {},
+  { checkModel, findReadHeld: find = findReadHeld, appState }: WhisperTranscriberOptions = {},
 ): Transcriber {
   let context: Promise<WhisperContextLike> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
 
   function loaded(): Promise<WhisperContextLike> {
     if (context === null) {
-      const loading = Promise.resolve()
+      const loading = untilInFront(appState)
         .then(() => checkModel?.())
         .then(() =>
           loadBinding().initWhisper({
@@ -157,6 +183,18 @@ export function createWhisperTranscriber(
   return {
     async prepare() {
       await loaded();
+    },
+    isLoaded: () => context !== null,
+    release() {
+      // In turn: the readings already asked for end on the context they started with; a reading
+      // asked after this loads the model again.
+      return inTurn(async () => {
+        const current = context;
+        if (current === null) return;
+        context = null;
+        const whisper = await current.catch(() => null);
+        await whisper?.release?.();
+      }).catch(() => undefined);
     },
     readHeld(samples, texts, minLetters) {
       return inTurn(async () => {

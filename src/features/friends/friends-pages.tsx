@@ -104,7 +104,7 @@ function FriendPageContent({
   onTitle,
   openReader,
   renderOptions,
-  isFocused,
+  isFocused = true,
   openBadgeGarden,
 }: {
   userId: UserId;
@@ -115,7 +115,7 @@ function FriendPageContent({
   openReader?: () => void;
   /** Draws the More menu in the navigation bar (see `FriendScreen`). */
   renderOptions?: (menu: FriendOptionsMenu) => ReactNode;
-  /** The page is in front: its 3D garden lets its GL go when it is not (D52). */
+  /** The page is in front (see `FriendScreen`). */
   isFocused?: boolean;
   /** Opens the garden of one of their badges (the garden viewer). */
   openBadgeGarden?: (badge: GardenViewBadge) => void;

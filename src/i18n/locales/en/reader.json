@@ -172,5 +172,67 @@
     "hizbCompleted": "Hizb {{hizb}} complete",
     "newElement": "New in your garden: {{element}}",
     "spoken": "{{title}}, {{detail}}"
+  },
+  "phonetics": {
+    "menuTitle": "Show",
+    "display": {
+      "arabic": {
+        "title": "Arabic",
+        "detail": "The mushaf, no help"
+      },
+      "arabicPhonetic": {
+        "title": "Arabic + phonetics",
+        "detail": "The sounds under each verse"
+      },
+      "phonetic": {
+        "title": "Phonetics only",
+        "detail": "Without the Arabic text"
+      }
+    },
+    "wordTap": {
+      "title": "Tap a word",
+      "detail": "To see how it is said"
+    },
+    "colours": {
+      "title": "Hard sounds in colour",
+      "letters": "ḥ ṣ ‘",
+      "detail": "… not found in English"
+    },
+    "note": "A help to pronounce: the Quran is the Arabic",
+    "verseSpoken": "Verse {{verse}}",
+    "sheet": {
+      "label": "How the word is said",
+      "syllables": "Syllables: {{syllables}}",
+      "sound": "Sound to watch",
+      "noSound": "No hard sound: read it as written.",
+      "previous": "Previous word",
+      "next": "Next word",
+      "close": "Close"
+    },
+    "sounds": {
+      "H": "an h breathed from deep in the throat, as when you fog up a window, without scraping.",
+      "S": "a heavy s: the tongue wide against the palate, the mouth slightly rounded.",
+      "D": "a heavy d: the tongue wide against the palate.",
+      "T": "a heavy t: the tongue wide against the palate.",
+      "Z": "a heavy “th” as in “this”, the tongue wide.",
+      "E": "a tight sound deep in the throat, with no English match: listen to it.",
+      "hamza": "a short clean break of the voice, as in the middle of “uh-oh”.",
+      "kh": "a scraped h, like the ch of Scottish “loch”.",
+      "gh": "a gargled r, like the French r of “Paris”.",
+      "q": "a k taken from deep in the throat.",
+      "th": "like the “th” of “think”.",
+      "dh": "like the “th” of “this”."
+    },
+    "readings": {
+      "imala": "Imala: the ā is said towards “ē”. A reading of Ḥafṣ for this word only.",
+      "ishmam": "Ishmam: round your lips on the doubled n, without a sound.",
+      "tashil": "Tas-hil: the second a is softened, between a hamza and a long a.",
+      "sakt": "Sakt: a short stop after this word, without taking a breath.",
+      "sad-read-as-sin": "Here the ṣ is read as an s (the small sīn above it).",
+      "sad-or-sin": "ṣ or s: both are read; the ṣ is the more common.",
+      "small-noon": "An n the letters do not write (the small noon).",
+      "open-yeh": "The yā is said, with its vowel a, before “Allāh”.",
+      "two-readings": "Ḥafṣ reads this word two ways; the mushaf writes the more common one."
+    }
   }
 }

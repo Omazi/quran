@@ -32,22 +32,23 @@ function renderOptions(menu: FriendOptionsMenu) {
 /**
  * A friend's page. The title, "Le jardin de …", goes to the native bar once known; "Lire et
  * arroser" opens the reader where the person resumes, as on the home screen; a badge opens its
- * garden. Out of focus (another tab, the reader over it) its 3D garden lets its GL go (D52).
+ * garden.
  */
 export default function FriendRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const navigation = useNavigation();
   const resumePage = useResumePage();
-  const isFocused = useIsFocused();
   const onTitle = useCallback((title: string) => navigation.setOptions({ title }), [navigation]);
+  // The page stays mounted in the tab when another tab is chosen: its garden lets its GL go (D57).
+  const isFocused = useIsFocused();
   return (
     <FriendPage
       userId={id}
+      isFocused={isFocused}
       goBack={() => router.back()}
       onTitle={onTitle}
       openReader={() => router.push(`/reader/${resumePage}`)}
       renderOptions={Platform.OS === 'web' ? undefined : renderOptions}
-      isFocused={isFocused}
       openBadgeGarden={(badge) =>
         router.push({ pathname: '/friends/garden', params: { id, badge: badgeParam(badge) } })
       }

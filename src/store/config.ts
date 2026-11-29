@@ -29,8 +29,12 @@ import type { ReminderSettings } from './types';
  * Version 10 adds `settings.soundsEnabled` and `settings.hapticsEnabled`, the switches "Sons" and
  * "Vibrations" of the interface feedback (src/data/feedback): a version 9 document has both on,
  * which is the default.
+ * Version 11 adds `settings.phoneticDisplay`, `settings.phoneticWordTap` and
+ * `settings.phoneticColours`, the phonetics of the reader (D58): a version 10 document shows the
+ * Arabic only, a tap on a word shows or hides the bars as before, and the hard sounds are in
+ * colour.
  */
-export const STORED_DATA_VERSION = 10;
+export const STORED_DATA_VERSION = 11;
 
 /** The key of the stored document. */
 export const STORED_DATA_KEY = 'app-data';
@@ -111,6 +115,21 @@ export const DEFAULT_SOUNDS_ENABLED = true;
 
 /** A first launch has the interface vibrations on (the system's own haptics setting still rules). */
 export const DEFAULT_HAPTICS_ENABLED = true;
+
+/**
+ * What the reader shows (D58): the Arabic only, the Arabic with the phonetics under each verse,
+ * or the phonetics only. Set by the first-launch question « Tu lis l'arabe ? ».
+ */
+export const PHONETIC_DISPLAYS = ['arabic', 'arabic-phonetic', 'phonetic'] as const;
+
+/** Before the question is answered (and for a person who used the app before it): the Arabic. */
+export const DEFAULT_PHONETIC_DISPLAY = 'arabic';
+
+/** A tap on a word shows or hides the bars, as before the phonetics, until the person says. */
+export const DEFAULT_PHONETIC_WORD_TAP = false;
+
+/** "Sons à soigner en couleur" is on: the validated mockup shows it on. */
+export const DEFAULT_PHONETIC_COLOURS = true;
 
 /** No khatma celebrated yet. */
 export const NO_KHATMA_CELEBRATED = 0;

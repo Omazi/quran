@@ -10,8 +10,8 @@ function translate(key: string): string {
   return value;
 }
 
-describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
-  it('keeps the story’s order in ten pages, the goal and the reminder on the last one', () => {
+describe('the eleven pages one turns (v3, and « Tu lis l’arabe ? » of D58)', () => {
+  it('keeps the story’s order, the question before the last page, the goal and the reminder on the last one', () => {
     expect(ONBOARDING_PAGES.map((page) => page.id)).toEqual([
       'bareEarth',
       'growing',
@@ -22,9 +22,11 @@ describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
       'voice',
       'recognition',
       'friends',
+      'readsArabic',
       'setup',
     ]);
     expect(ONBOARDING_PAGES.at(-1)?.kind).toBe('setup');
+    expect(ONBOARDING_PAGES.at(-2)?.kind).toBe('phonetics');
   });
 
   it('says the validated words, two texts joined where two pages became one', () => {
@@ -38,6 +40,7 @@ describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
       'Lis à voix haute, l’appli te suit.',
       'D’où vient ce passage ?',
       'Avec tes proches.',
+      'Tu lis l’arabe ?',
       'Ton objectif du jour.',
     ]);
     expect(translate('pages.growing.text')).toBe(
@@ -59,6 +62,7 @@ describe('the ten pages one turns (v3, approved on 28 November 2026)', () => {
       'd6',
       'd14',
       'g60',
+      null,
       null,
       null,
       null,

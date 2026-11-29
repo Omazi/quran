@@ -17,6 +17,9 @@ export type { QuietHours, ReminderSettings };
 /** A script the reader can show: one of `READER_SCRIPTS`. */
 export type ReaderScript = 'uthmani' | 'imlaei';
 
+/** What the reader shows (D58): one of `PHONETIC_DISPLAYS`. */
+export type PhoneticDisplay = 'arabic' | 'arabic-phonetic' | 'phonetic';
+
 /** A time of day on a 24-hour clock, in the device's time zone. */
 export type ReminderTime = TimeOfDay;
 
@@ -53,6 +56,12 @@ export interface AppSettings {
   readonly readerScript: ReaderScript;
   /** The step of the reader's text size control, within `READER_TEXT_SIZE_RANGE`. */
   readonly readerTextSize: number;
+  /** What the reader shows: the Arabic, the Arabic with the phonetics, or the phonetics (D58). */
+  readonly phoneticDisplay: PhoneticDisplay;
+  /** Whether a tap on a word opens its phonetics (rather than showing or hiding the bars). */
+  readonly phoneticWordTap: boolean;
+  /** Whether the sounds French and English lack (ḥ ṣ ḍ ṭ ẓ ‘) are drawn in colour. */
+  readonly phoneticColours: boolean;
   /**
    * Whether friends see the person's level, garden style and badges (D46): on by default, switched
    * off in the profile ("Montrer mon niveau").
@@ -185,6 +194,12 @@ export interface AppState extends AppData, SyncActions {
   setReaderScript: (script: ReaderScript) => void;
   /** Remembers the reader's text size step. Throws a `RangeError` outside its range. */
   setReaderTextSize: (step: number) => void;
+  /** Remembers what the reader shows (D58). Throws a `RangeError` for any other value. */
+  setPhoneticDisplay: (display: PhoneticDisplay) => void;
+  /** Whether a tap on a word opens its phonetics. Throws a `TypeError` for anything but a boolean. */
+  setPhoneticWordTap: (enabled: boolean) => void;
+  /** Whether the hard sounds are in colour. Throws a `TypeError` for anything but a boolean. */
+  setPhoneticColours: (enabled: boolean) => void;
   /** Shows or hides the person's level, garden style and badges to their friends (D46). */
   setShowLevel: (showLevel: boolean) => void;
   /**

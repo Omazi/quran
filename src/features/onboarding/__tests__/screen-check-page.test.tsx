@@ -37,26 +37,26 @@ async function openRoute() {
 }
 
 describe('the screen check opens the page it asks for (`?page=N`, 1-based)', () => {
-  it('opens page 4, the thirsty garden (ten pages, v3)', async () => {
+  it('opens page 4, the thirsty garden (eleven pages, v3 and D58)', async () => {
     mockParams.page = '4';
     await openRoute();
     expect(
       screen.getByRole('header', { name: 'Si tu arrêtes de lire, il\u00a0a\u00a0soif.' }),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 4 sur 10',
+      text: 'Page 4 sur 11',
     });
   });
 
   it('opens the last page, the goal and its reminder, with "Créer mon jardin"', async () => {
-    mockParams.page = '10';
+    mockParams.page = '11';
     await openRoute();
     expect(screen.getByRole('header', { name: 'Ton objectif du jour.' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Créer mon jardin' })).toBeOnTheScreen();
   });
 
   it('opens the first page for a page that does not exist', async () => {
-    mockParams.page = '11';
+    mockParams.page = '12';
     await openRoute();
     expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
   });

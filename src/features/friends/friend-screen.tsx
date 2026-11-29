@@ -62,8 +62,8 @@ export interface FriendScreenProps {
    */
   renderOptions?: (menu: FriendOptionsMenu) => ReactNode;
   /**
-   * The page is in front. The page stays mounted under another tab or the reader: its 3D garden
-   * then lets its GL context go (D52), and takes a new one when the page is back.
+   * The page is in front. The page stays mounted in its tab while another tab is chosen: its 3D
+   * garden lets its GL context go until it is in front again (D57). Defaults to true.
    */
   isFocused?: boolean;
   /** Opens the garden of a badge of the shelf (the garden viewer). */
@@ -189,7 +189,11 @@ export function FriendScreen({
               />
             ) : (
               // The garden to visit in 3D (visite.png: « Glisse pour tourner, pince pour zoomer »).
-              <FriendGarden state={card.garden} level={level?.level ?? null} isActive={isFocused} />
+              <FriendGarden
+                state={card.garden}
+                level={level?.level ?? null}
+                isFocused={isFocused}
+              />
             )}
           </View>
           <Card style={styles.sheet} testID="friend-card">
@@ -332,16 +336,17 @@ export function FriendScreen({
 function FriendGarden({
   state,
   level,
-  isActive,
+  isFocused,
 }: {
   state: GardenState;
   level: number | null;
-  isActive: boolean;
+  isFocused: boolean;
 }) {
   const { art, tint } = useGardenArt(level === null ? null : styleOfLevel(level));
   return (
     <GardenView3D
       state={state}
+      isActive={isFocused}
       hintPlacement="below"
       fill
       isActive={isActive}

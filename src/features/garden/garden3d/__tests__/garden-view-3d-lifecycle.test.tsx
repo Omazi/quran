@@ -92,8 +92,14 @@ describe('the home garden while the home is left (D52)', () => {
     expect(await screen.findByTestId('garden-3d-gl')).toBeOnTheScreen();
     detach.mockRestore();
   });
+});
 
-  it('keeps the GL view of a garden that is not alive (a friend’s) whatever the focus', async () => {
+describe('a still garden (a friend’s, the dry home) while its screen is not in front', () => {
+  // iPhone 13 closure of 29 November 2026 (D57): the friend's page stays mounted in its tab's
+  // stack when another tab is chosen, and its GL context (buffers, shadow map, programs) stayed
+  // with it — the journal showed "GL context (still)" and never "GL released".
+  it('removes its GL view and lets the context go; back in front, the GL view returns', async () => {
+    const detach = jest.spyOn(GardenSurface.prototype, 'detach');
     loadGardenModelBytes.mockResolvedValue(shippedGardenBytes());
     const state = previewGardenState({ hizbCompleted: 24 });
     const { rerender } = await render(<GardenView3D state={state} isActive />);
@@ -101,8 +107,15 @@ describe('the home garden while the home is left (D52)', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 272 } },
     });
     await screen.findByTestId('garden-3d-gl');
+
     await rerender(<GardenView3D state={state} isActive={false} />);
-    expect(screen.getByTestId('garden-3d-gl')).toBeOnTheScreen();
+    expect(detach).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('garden-3d-gl')).toBeNull();
+    expect(mockEvents).toContain('gl-view-unmounted');
+
+    await rerender(<GardenView3D state={state} isActive />);
+    expect(await screen.findByTestId('garden-3d-gl')).toBeOnTheScreen();
+    detach.mockRestore();
   });
 });
 

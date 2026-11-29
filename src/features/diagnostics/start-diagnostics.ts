@@ -2,7 +2,9 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { AppState, Platform } from 'react-native';
 
-import { setActiveDiagnostics } from './active';
+import { setVoiceModelJournal } from '@/data/speech';
+
+import { setActiveDiagnostics, noteNative } from './active';
 import type { AppInfo } from './crash-record';
 import { createDeviceRecordFile } from './device-record-file';
 import { createDiagnostics, type Diagnostics, type ErrorUtilsLike } from './diagnostics';
@@ -68,6 +70,8 @@ export function startDiagnostics(options: StartOptions = {}): Diagnostics {
     const beat = setInterval(() => diagnostics.beat(), JOURNAL_BEAT_MS);
     undo.push(() => clearInterval(beat));
   });
+  // The voice model let go (D57) goes in the journal, as its loading does.
+  safely(() => setVoiceModelJournal(noteNative));
   setActiveDiagnostics(diagnostics);
   started = diagnostics;
   return diagnostics;
