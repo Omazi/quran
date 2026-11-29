@@ -29,6 +29,9 @@ const SETTINGS: AppSettings = {
   genderAsked: false,
   soundsEnabled: true,
   hapticsEnabled: true,
+  phoneticDisplay: 'arabic',
+  phoneticWordTap: false,
+  phoneticColours: true,
   pauses: [{ from: parseLocalDate('2026-03-01'), to: parseLocalDate('2026-03-04') }],
   reminders: {
     dailyEnabled: false,

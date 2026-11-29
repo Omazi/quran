@@ -48,7 +48,7 @@ export interface StageSky {
 
 /** What a page holds besides its words: the story, a feature's demonstration, or a setting. */
 export type OnboardingPageKind =
-  'story' | 'voice' | 'recognition' | 'friends' | 'goal' | 'reminders' | 'setup';
+  'story' | 'voice' | 'recognition' | 'friends' | 'phonetics' | 'goal' | 'reminders' | 'setup';
 
 export interface OnboardingPage {
   /** Unique name of the page, also the key of its words. */
@@ -191,7 +191,8 @@ function stop(
 }
 
 /**
- * The ten pages one turns (award review v3, approved by the owner on 28 November 2026;
+ * The eleven pages one turns: the ten of the award review, and « Tu lis l'arabe ? » before the
+ * last (D58). The ten (award review v3, approved by the owner on 28 November 2026;
  * presentation-16-vs-10.md): the same story in the same order with the validated words. The pages
  * that said again what their neighbour said are no longer stops: while the finger turns the page,
  * the stage walks through them (hizb 30 and 40 on the way to 60; 3 and 10 days without reading on
@@ -214,6 +215,14 @@ export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
   stop('voice'),
   stop('recognition'),
   stop('friends'),
+  // « Tu lis l'arabe ? » (D58, maquette phonétique shot 06: the tenth of eleven dots): the
+  // phonetics the reader shows. Its own page over the friends' stage, before the last page.
+  stop('friends', {
+    id: 'readsArabic',
+    kind: 'phonetics',
+    title: 'pages.readsArabic.title',
+    text: 'pages.readsArabic.text',
+  }),
   // The goal and the reminder, and the button, on one page.
   stop('goal', {
     id: 'setup',

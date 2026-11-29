@@ -28,12 +28,16 @@ import {
   DEFAULT_GENDER,
   DEFAULT_GENDER_ASKED,
   DEFAULT_HAPTICS_ENABLED,
+  DEFAULT_PHONETIC_COLOURS,
+  DEFAULT_PHONETIC_DISPLAY,
+  DEFAULT_PHONETIC_WORD_TAP,
   DEFAULT_SOUNDS_ENABLED,
   DEFAULT_SHOW_LEVEL,
   EMPTY_TIME_SPENT,
   MAX_PAUSES,
   MAX_TIME_DAYS,
   NO_KHATMA_CELEBRATED,
+  PHONETIC_DISPLAYS,
   READER_SCRIPTS,
   READER_TEXT_SIZE_RANGE,
   REJECTED_DATA_KEY,
@@ -55,6 +59,7 @@ import {
   isDailyGoalPages,
   isLastOpenedPage,
   isQuietHours,
+  isPhoneticDisplay,
   isReaderScript,
   isReaderTextSize,
   isReminderTime,
@@ -152,6 +157,9 @@ export function createFirstLaunchSettings(userSeed: number): AppSettings {
     genderAsked: DEFAULT_GENDER_ASKED,
     soundsEnabled: DEFAULT_SOUNDS_ENABLED,
     hapticsEnabled: DEFAULT_HAPTICS_ENABLED,
+    phoneticDisplay: DEFAULT_PHONETIC_DISPLAY,
+    phoneticWordTap: DEFAULT_PHONETIC_WORD_TAP,
+    phoneticColours: DEFAULT_PHONETIC_COLOURS,
     pauses: [],
     reminders: DEFAULT_REMINDERS,
   };
@@ -400,6 +408,35 @@ export function createStateStore(
           );
         }
         if (get().settings.readerTextSize !== step) changeSettings({ readerTextSize: step });
+      },
+
+      setPhoneticDisplay: (display) => {
+        if (!isPhoneticDisplay(display)) {
+          throw new RangeError(
+            `The reader shows ${PHONETIC_DISPLAYS.join(', ')}, received ${String(display)}.`,
+          );
+        }
+        if (get().settings.phoneticDisplay !== display) {
+          changeSettings({ phoneticDisplay: display });
+        }
+      },
+
+      setPhoneticWordTap: (phoneticWordTap) => {
+        if (typeof phoneticWordTap !== 'boolean') {
+          throw new TypeError(
+            `phoneticWordTap must be true or false, received ${String(phoneticWordTap)}.`,
+          );
+        }
+        if (get().settings.phoneticWordTap !== phoneticWordTap) changeSettings({ phoneticWordTap });
+      },
+
+      setPhoneticColours: (phoneticColours) => {
+        if (typeof phoneticColours !== 'boolean') {
+          throw new TypeError(
+            `phoneticColours must be true or false, received ${String(phoneticColours)}.`,
+          );
+        }
+        if (get().settings.phoneticColours !== phoneticColours) changeSettings({ phoneticColours });
       },
 
       setShowLevel: (showLevel) => {

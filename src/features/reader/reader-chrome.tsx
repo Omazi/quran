@@ -8,7 +8,7 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useGenderedTranslation } from '@/features/gender';
 import {
@@ -202,7 +202,7 @@ export function ReaderTopBar({
   );
 }
 
-export interface TextSizePanelProps {
+export interface TextSizeRowProps {
   /** Zero-based step of the reader's text size, and how many there are. */
   step: number;
   stepCount: number;
@@ -213,19 +213,18 @@ export interface TextSizePanelProps {
   onChooseStep: (step: number) => void;
   /** Where the text size stands, for VoiceOver ("Taille 2 sur 5"). */
   value: string;
-  top: number;
-  isMotionReduced: boolean;
 }
 
 /**
- * The text size, in a glass panel under the "Aa" button (maquette-wow, shot 16): a small and a
- * large text symbol at the ends of a track whose thumb stands at the size chosen
- * (sliders.md › Customize a slider's appearance: a small icon on the leading side and a large one
- * on the trailing side; minimum on the leading side). Five steps, so the two symbols are buttons, one
- * step each, dimmed at the end of the range, and a touch or a drag on the track goes to the nearest
- * step. VoiceOver hears the two buttons and the size (steppers.md › Make the value obvious).
+ * The text size, the last row of the display panel under the "Tт" button (maquette-wow, shot 16;
+ * maquette phonétique, shot 01): a small and a large text symbol at the ends of a track whose
+ * thumb stands at the size chosen (sliders.md › Customize a slider's appearance: a small icon on
+ * the leading side and a large one on the trailing side; minimum on the leading side). Five
+ * steps, so the two symbols are buttons, one step each, dimmed at the end of the range, and a
+ * touch or a drag on the track goes to the nearest step. VoiceOver hears the two buttons and the
+ * size (steppers.md › Make the value obvious).
  */
-export function TextSizePanel({
+export function TextSizeRow({
   step,
   stepCount,
   canShrinkText,
@@ -234,9 +233,7 @@ export function TextSizePanel({
   onEnlargeText,
   onChooseStep,
   value,
-  top,
-  isMotionReduced,
-}: TextSizePanelProps) {
+}: TextSizeRowProps) {
   const { t } = useTranslation('reader');
   const colors = useColors();
   const thumbShadow = useElevation('thumb');
@@ -249,53 +246,46 @@ export function TextSizePanel({
     onChooseStep(Math.round((isRightToLeft ? 1 - share : share) * last));
   };
   return (
-    <Animated.View
-      entering={isMotionReduced ? undefined : FadeIn.duration(READER_CONFIG.sizePanelMs)}
-      exiting={isMotionReduced ? undefined : FadeOut.duration(READER_CONFIG.sizePanelMs)}
-      style={[styles.sizePanelRoom, { top }]}
-      testID="reader-text-size-panel"
-    >
-      <ReaderGlass style={styles.sizePanel}>
-        <SizeButton
-          symbol={TEXT_SMALLER_SYMBOL}
-          label={t('textSize.smaller')}
-          value={value}
-          isEnabled={canShrinkText}
-          onPress={onShrinkText}
-          testID="reader-text-smaller"
-        />
+    <View style={styles.sizePanel}>
+      <SizeButton
+        symbol={TEXT_SMALLER_SYMBOL}
+        label={t('textSize.smaller')}
+        value={value}
+        isEnabled={canShrinkText}
+        onPress={onShrinkText}
+        testID="reader-text-smaller"
+      />
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={choose}
+        onResponderMove={choose}
+        testID="reader-text-size-track"
+        style={styles.trackRoom}
+      >
+        <View style={[styles.track, { backgroundColor: colors.glassTrack }]} />
         <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          onStartShouldSetResponder={() => true}
-          onMoveShouldSetResponder={() => true}
-          onResponderGrant={choose}
-          onResponderMove={choose}
-          testID="reader-text-size-track"
-          style={styles.trackRoom}
-        >
-          <View style={[styles.track, { backgroundColor: colors.glassTrack }]} />
-          <View
-            style={[
-              styles.thumb,
-              {
-                backgroundColor: colors.glassThumb,
-                boxShadow: thumbShadow,
-                start: (step / last) * (sizeTrackWidth - sizeThumb),
-              },
-            ]}
-          />
-        </View>
-        <SizeButton
-          symbol={TEXT_LARGER_SYMBOL}
-          label={t('textSize.larger')}
-          value={value}
-          isEnabled={canEnlargeText}
-          onPress={onEnlargeText}
-          testID="reader-text-larger"
+          style={[
+            styles.thumb,
+            {
+              backgroundColor: colors.glassThumb,
+              boxShadow: thumbShadow,
+              start: (step / last) * (sizeTrackWidth - sizeThumb),
+            },
+          ]}
         />
-      </ReaderGlass>
-    </Animated.View>
+      </View>
+      <SizeButton
+        symbol={TEXT_LARGER_SYMBOL}
+        label={t('textSize.larger')}
+        value={value}
+        isEnabled={canEnlargeText}
+        onPress={onEnlargeText}
+        testID="reader-text-larger"
+      />
+    </View>
   );
 }
 
@@ -462,7 +452,6 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: stateOpacity.pressed },
   mirrored: { transform: [{ scaleX: -1 }] },
-  sizePanelRoom: { position: 'absolute', end: glassSideInset },
   sizePanel: { flexDirection: 'row', alignItems: 'center', minHeight: glassControl },
   sizeButton: {
     minWidth: layout.touchTarget,

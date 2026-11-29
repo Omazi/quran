@@ -17,6 +17,7 @@ import {
   isGoalKind,
   isStoredGender,
   isLastOpenedPage,
+  isPhoneticDisplay,
   isReaderScript,
   isReaderTextSize,
   isUserSeed,
@@ -59,6 +60,10 @@ export const SYNC_RULES: SyncRules = Object.freeze({
     // The sound and vibration switches: the person's last choice, on every phone.
     soundsEnabled: { rule: 'latest', isValid: (value: unknown) => typeof value === 'boolean' },
     hapticsEnabled: { rule: 'latest', isValid: (value: unknown) => typeof value === 'boolean' },
+    // The phonetics of the reader (D58): the person's last choice, on every phone.
+    phoneticDisplay: { rule: 'latest', isValid: isPhoneticDisplay },
+    phoneticWordTap: { rule: 'latest', isValid: (value: unknown) => typeof value === 'boolean' },
+    phoneticColours: { rule: 'latest', isValid: (value: unknown) => typeof value === 'boolean' },
     // A khatma celebrated on one phone is not celebrated again on another.
     celebratedKhatm: { rule: 'highest', isValid: isCelebratedKhatm },
   }),
@@ -89,6 +94,9 @@ export function toSyncedValues({ settings, journal, timeSpent }: AppData): Synce
       genderAsked: settings.genderAsked,
       soundsEnabled: settings.soundsEnabled,
       hapticsEnabled: settings.hapticsEnabled,
+      phoneticDisplay: settings.phoneticDisplay,
+      phoneticWordTap: settings.phoneticWordTap,
+      phoneticColours: settings.phoneticColours,
       celebratedKhatm: settings.celebratedKhatm,
     },
     bookmarks: settings.bookmarks,
@@ -129,6 +137,9 @@ export function fromSyncedValues(current: AppData, values: SyncedValues): AppDat
       genderAsked: keep('genderAsked', (value) => typeof value === 'boolean'),
       soundsEnabled: keep('soundsEnabled', (value) => typeof value === 'boolean'),
       hapticsEnabled: keep('hapticsEnabled', (value) => typeof value === 'boolean'),
+      phoneticDisplay: keep('phoneticDisplay', isPhoneticDisplay),
+      phoneticWordTap: keep('phoneticWordTap', (value) => typeof value === 'boolean'),
+      phoneticColours: keep('phoneticColours', (value) => typeof value === 'boolean'),
       celebratedKhatm: keep('celebratedKhatm', isCelebratedKhatm),
       bookmarks: isBookmarkList(values.bookmarks) ? values.bookmarks : current.settings.bookmarks,
       pauses: values.pauses,

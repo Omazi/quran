@@ -82,7 +82,7 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.queryByText('Glisse vers le haut')).toBeNull();
     expect(screen.getByRole('image', { name: 'Jardin : terre nue' })).toBeOnTheScreen();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 1 sur 10',
+      text: 'Page 1 sur 11',
     });
     // No skip and no next button (owner's decision).
     expect(screen.queryByRole('button')).toBeNull();
@@ -291,3 +291,60 @@ function isTurnedIn3D(node: Node): boolean {
       ),
   );
 }
+
+describe('« Tu lis l’arabe ? », before the last page (D58)', () => {
+  const QUESTION = ONBOARDING_PAGES.findIndex((page) => page.kind === 'phonetics');
+
+  it('is the tenth of eleven pages, the question, its three answers and where to change it', async () => {
+    expect(QUESTION).toBe(9);
+    await open({ page: QUESTION });
+    expect(screen.getByRole('header', { name: 'Tu lis l’arabe ?' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: /^Oui, Le texte arabe, seul/ })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: /^Un peu/ })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: /^Pas encore/ })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Tu pourras changer à tout moment : menu Tт du lecteur, ou Réglages.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('chooses nothing before the person answers: the reader keeps the Arabic alone', async () => {
+    const { store } = await open({ page: QUESTION });
+    for (const answer of ['yes', 'a-little', 'not-yet']) {
+      expect(screen.getByTestId(`onboarding-reads-arabic-${answer}`)).not.toBeChecked();
+    }
+    expect(store.getState().settings).toMatchObject({
+      phoneticDisplay: 'arabic',
+      phoneticWordTap: false,
+    });
+  });
+
+  it('"Pas encore": the phonetics under each verse, at once', async () => {
+    const { store } = await open({ page: QUESTION });
+    await fireEvent.press(screen.getByTestId('onboarding-reads-arabic-not-yet'));
+    expect(store.getState().settings).toMatchObject({
+      phoneticDisplay: 'arabic-phonetic',
+      phoneticWordTap: true,
+    });
+    expect(screen.getByTestId('onboarding-reads-arabic-not-yet')).toBeChecked();
+  });
+
+  it('"Un peu": the Arabic, a tap on a word for its phonetics; "Oui": the Arabic alone', async () => {
+    const { store } = await open({ page: QUESTION });
+    await fireEvent.press(screen.getByTestId('onboarding-reads-arabic-a-little'));
+    expect(store.getState().settings).toMatchObject({
+      phoneticDisplay: 'arabic',
+      phoneticWordTap: true,
+    });
+    await fireEvent.press(screen.getByTestId('onboarding-reads-arabic-yes'));
+    expect(store.getState().settings).toMatchObject({
+      phoneticDisplay: 'arabic',
+      phoneticWordTap: false,
+    });
+  });
+
+  it('shows the answer the settings stand for when the introduction is opened again', async () => {
+    const { store } = await open({ page: QUESTION, completed: true });
+    expect(screen.getByTestId('onboarding-reads-arabic-yes')).toBeChecked();
+    expect(store.getState().settings.phoneticDisplay).toBe('arabic');
+  });
+});

@@ -66,7 +66,7 @@ jest.mock('expo-splash-screen', () => ({
 }));
 
 const WINDOW = { x: 0, y: 0, width: 390, height: 700 };
-const LAST_PAGE = 9;
+const LAST_PAGE = 10;
 /** The one line of the Proches tab that opens « Ajouter un proche » (v3). */
 const INVITE = 'Inviter un proche, Par QR code, ou avec ton code';
 
@@ -262,7 +262,7 @@ describe('first launch', () => {
     await openApp();
     await layOutIntroduction();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 1 sur 10',
+      text: 'Page 1 sur 11',
     });
     // Only the page shown is described to screen readers: its scene, then its words.
     const labels: string[] = [];

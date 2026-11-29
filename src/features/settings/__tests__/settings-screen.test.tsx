@@ -214,9 +214,9 @@ describe('settings screen', () => {
     const cards = withDescendants(screen.getByTestId('settings-list')).filter(
       (element) => JSON.stringify(styleOf(element).backgroundColor) === surface,
     );
-    // Account, language, gender, daily goal, reminders, sounds and vibrations, introduction,
-    // backup status, notices and licences, version.
-    expect(cards).toHaveLength(10);
+    // Account, language, gender, daily goal, reminders, phonetics (D58), sounds and vibrations,
+    // introduction, backup status, notices and licences, version.
+    expect(cards).toHaveLength(11);
   });
 });
 

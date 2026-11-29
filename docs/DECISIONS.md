@@ -1621,7 +1621,65 @@ particulier un plantage natif dans Metal ou whisper.cpp, que ces mesures n'expli
 recharge du modèle gêne à l'écoute (allonger le délai) ; si la mémoire relevée en CI montre une
 autre croissance.
 
-## D58 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
+## D58 — Le Coran en phonétique : nos propres règles, trois affichages, une question au premier lancement
+
+Décisions du propriétaire (28 novembre 2026, tout approuvé ; branche `work/phonetique`). Sources et
+licences étudiées : `gen/sources-phonetique.md` (hors dépôt) — aucun jeu de données sous licence
+permise (Tanzil : non commercial ; Leeds : GPL et « pas de modification » ; QUL, quranwbw : sans
+licence ; jeux GitHub : SA ou NC-ND).
+
+1. **Nos propres règles**, sur le texte uthmani du Complexe déjà livré (`src/domain/transliteration`,
+   spécification `docs/specs/transliteration.md`). Le texte n'est pas modifié : la phonétique en est
+   calculée. **Un mot latin pour chaque mot arabe** : 77 430 des deux côtés, vérifié par un test sur
+   tout le Coran ; c'est ce qui permet le mot touché et le suivi dans les deux lignes.
+2. **Écriture** : point sous les lettres lourdes (ḥ ṣ ḍ ṭ ẓ), ‘ pour le ‘ayn, ’ pour la hamza.
+   Française (« ou », « ch », j, â î oû) pour l'appli en français ; anglaise (u, sh, ā ī ū) pour
+   l'anglais **et l'arabe** (jugement : en arabe, c'est quelqu'un qui parle sans lire encore ;
+   l'anglaise est l'écriture internationale). VoiceOver lit la ligne latine dans la langue de son
+   écriture. « Sons à soigner en couleur » : un interrupteur (allumé par défaut, comme la maquette).
+3. **« Tu lis l'arabe ? »**, dixième des onze pages du premier lancement (maquette, plan 06) :
+   « Oui » → arabe seul ; « Un peu » → arabe, et un mot touché donne sa phonétique ; « Pas encore » →
+   phonétique sous chaque verset. Rien n'est coché d'avance (écart 210) ; sans réponse, arabe seul.
+   Changeable à tout moment : menu « Tт » du lecteur (écart 209 : l'interrupteur « Toucher un mot »)
+   et Réglages › Phonétique. Réglages enregistrés (`phoneticDisplay`, `phoneticWordTap`,
+   `phoneticColours`, document version 11) et synchronisés (le dernier choix gagne).
+4. **« Phonétique seule »** gardée, avec la ligne « Une aide pour prononcer : le Coran reste l'arabe »
+   sous le titre de chaque sourate.
+5. **Sens du mot : caché** (aucune source sous licence libre) ; la feuille du mot montre la
+   phonétique, les syllabes et le son à soigner (écart 212).
+6. **Relecture** par la personne qualifiée du propriétaire (nom à venir) : dossier
+   `gen/phonetique-relecture.md` (échantillon de 100 versets, table des exceptions, débuts de verset
+   en « ou- »). Toutes les exceptions sont marquées `to-review` dans le code. **Rien ne doit être
+   publié hors TestFlight avant cette relecture** (« faut bien faire les choses »).
+
+**Calcul à l'affichage, rien de précalculé.** Mesuré sous Jest (ce serveur, Node) : tout le Coran,
+mots, syllabes et sons, en 2,5 à 3,8 s, soit environ 0,4 à 0,6 ms par verset, quelques ms par page.
+Précalculer coûterait 0,94 Mo (FR) + 0,90 Mo (EN) de JSON (0,49 Mo compressés) et environ 155 000
+chaînes en mémoire ; les règles pèsent 42 ko de source. Une mémoire bornée garde les 400 derniers
+versets (`READER_CONFIG.phonetics.cacheVerses`) : quelques centaines de ko au plus, dans le budget de
+D52.
+
+**Exceptions de Ḥafṣ** (`exceptions.ts`, toutes « à relire ») : imâla 11:41 (« majrêhâ »), ichmâm
+12:11, tas-hîl 41:44 (« a-a‘jamiyyoun »), sakt 18:1, 36:52, 69:28, 75:27, 83:14, ص lu س 2:245 et 7:69,
+ص ou س 52:37 (ṣ gardé, **à confirmer**), petit noun 21:88, yâ ouvert 27:36 (« âtâniya llâh »), deux
+lectures de ḍa‘f 30:54. Chacune nomme son mot par sa place et par son arabe exact, vérifiés par test.
+
+**Justesse** : sur l'échantillon de 100 versets du dossier de relecture, notre propre lecture a
+trouvé 1 faute (26:31 « fa-ti »), corrigée. Le prototype (Python, hors dépôt) avait été mesuré à
+environ 99 % des mots. **Aucune relecture qualifiée encore.** Par rapport au prototype, les écarts
+sur les 77 430 mots sont des corrections voulues (« ana » en lecture continue, « ibrâhîm », « kallâ »,
+iqlâb à la kasra, hamza sur tatweel, tiret après préfixe, exceptions).
+
+**Pas vérifié** : sur un iPhone (VoiceOver dans les deux langues, le glisser de la feuille, la
+lecture de la police Amiri Quran à côté du latin, la vitesse de défilement en mode phonétique) ; les
+arrêts à l'intérieur d'un verset ne sont pas montrés ; la ghunna et les madd ne sont pas écrits
+(voulu).
+
+_Changerait si_ la relecture qualifiée corrige des règles ou la table ; si une traduction mot à mot
+sous licence libre est trouvée (le bloc « Sens du mot » revient) ; si le défilement en mode phonétique
+est lent sur un iPhone X (alors précalculer à la construction).
+
+## D59 — Jardins v2 pour tous les jardins : pins bruns en sécheresse, objets Higgsfield, images redessinées
 
 Décidé le 28 novembre 2026 par le propriétaire, après les planches avant / après des sept jardins
 (`work/garden-beauty`) et la planche des objets Higgsfield (`work/hf-trial`) : **« jardins v2 »

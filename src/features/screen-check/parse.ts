@@ -49,7 +49,7 @@ export interface CheckLaunch {
   /**
    * True (`-screenCheckSeed drought`): the made-up history is the demonstration's garden left
    * without reading until it is dying, for the picture of the dry garden (the water gone, the
-   * broadleaves bare, the pines brown: garden v2, D58). Implies `seedsDemo`.
+   * broadleaves bare, the pines brown: garden v2, D59). Implies `seedsDemo`.
    */
   readonly seedsDrought: boolean;
   /**
