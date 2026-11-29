@@ -75,6 +75,9 @@ export {
   launchColors,
   launchMarkWidth,
   layout,
+  memorialShapes,
+  memorialSkies,
+  type MemorialMood,
   pieceSizes,
   MINIMUM_FONT_SIZE,
   radius,
@@ -166,3 +169,6 @@ export { Pill, type PillProps } from './components/pill';
 export { ProgressRing, type ProgressRingProps } from './components/progress-ring';
 export { SectionHeader, type SectionHeaderProps } from './components/section-header';
 export { pushedPageOptions } from './pushed-page-options';
+export { PartsRing, type PartsRingProps, type RingPart } from './components/parts-ring';
+export { PartTile, type PartTileProps, type TileReader } from './components/part-tile';
+export { ProgressThread, type ProgressThreadProps } from './components/progress-thread';

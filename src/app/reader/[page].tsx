@@ -5,6 +5,7 @@ import { quranStructure } from '@/data/quran';
 import { parseVerseKey, type VerseRef } from '@/domain/quran';
 import { PASSAGE_VIA, PassageEntrance } from '@/features/home';
 import { createFollowEngine, wasOpenedInApp } from '@/features/listening';
+import { useMemorialReading } from '@/features/memorial';
 import {
   ReaderNotFound,
   ReaderScreen,
@@ -28,17 +29,19 @@ const READER_SCREEN_OPTIONS = { headerShown: false } as const;
  * page (D41). Any other address says the page was not found. `?follow=1&from=18:10` opens it
  * following a recitation from that verse (where `/voice-follow` leads); `&scenario=…` plays the
  * simulated recitation in development and test builds. `?verse=18:10` opens the page with that
- * verse at the reading line ("Lire depuis le verset 10", D56). It only composes: the hooks build the
- * model, load the texts and follow the voice; the screen shows it.
+ * verse at the reading line ("Lire depuis le verset 10", D56).
+ * `?memorial=<id>` dedicates the reading to the person of that khatma (D59). It only composes:
+ * the hooks build the model, load the texts and follow the voice; the screen shows it.
  */
 export default function ReaderRoute() {
-  const { page, follow, from, scenario, via, verse } = useLocalSearchParams<{
+  const { page, follow, from, scenario, via, verse, memorial } = useLocalSearchParams<{
     page: string;
     follow?: string;
     from?: string;
     scenario?: string;
     via?: string;
     verse?: string;
+    memorial?: string;
   }>();
   const navigation = useReaderNavigation();
   const hasFinishedIntroduction = useAppStore((state) => state.settings.onboardingCompleted);
@@ -58,6 +61,7 @@ export default function ReaderRoute() {
       scenario={scenario}
       isAfterPassage={via === PASSAGE_VIA}
       landingVerse={parseLandingParam(verse, initialPage)}
+      memorialId={memorial}
     />
   );
 }
@@ -79,7 +83,10 @@ function OpenReader({
   scenario,
   isAfterPassage,
   landingVerse,
+  memorialId,
 }: {
+  /** Opened from a khatma read for someone (`?memorial=<id>`, D59): a dedicated reading. */
+  memorialId: string | undefined;
   initialPage: number;
   /** Opened by "Lire depuis le verset 10" (D56): the verse to bring to the reading line. */
   landingVerse: VerseRef | null;
@@ -91,7 +98,8 @@ function OpenReader({
   /** Development and test builds: the simulated recitation to follow (speech-engine-door). */
   scenario: string | undefined;
 }) {
-  const { model, actions } = useReader(initialPage);
+  const dedicated = useMemorialReading(memorialId);
+  const { model, actions } = useReader(initialPage, { onPageCounted: dedicated.onPageCounted });
   const pageStops = useBackdropGradient('readerPage');
   const paper = pageStops[pageStops.length - 1]?.[1] ?? 'transparent';
   const fontStatus = useScriptFont(model.script);
@@ -124,6 +132,7 @@ function OpenReader({
           follow={follow}
           landingVerse={landingVerse}
           uthmaniTextOf={uthmani.status === 'ready' ? uthmani.textOf : null}
+          dedication={dedicated.dedication}
         />
       </PassageEntrance>
     </>

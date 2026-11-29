@@ -10,8 +10,11 @@ export interface AvatarProps {
   content: { readonly initial: string } | { readonly symbol: IconSymbol };
   /** `self`: the person using the app, in green. A number: a friend, by their place in a list. */
   color: 'self' | number;
-  /** `large`: a friend's page and a row of people. `medium`: the header. `small`: a garden card. */
-  size: 'large' | 'medium' | 'small';
+  /**
+   * `large`: a friend's page and a row of people. `medium`: the header. `small`: a garden card.
+   * `tiny`: a cell of the juz grid of « Lire pour un défunt ».
+   */
+  size: 'large' | 'medium' | 'small' | 'tiny';
   testID?: string;
 }
 
@@ -27,7 +30,12 @@ export function Avatar({ content, color, size, testID }: AvatarProps) {
     color === 'self'
       ? colors.avatarSelf
       : colors[avatarRoles[color % avatarRoles.length] ?? 'avatarSelf'];
-  const textStyle = size === 'small' ? textStyles.footnote : textStyles.headline;
+  const textStyle =
+    size === 'tiny'
+      ? textStyles.caption
+      : size === 'small'
+        ? textStyles.footnote
+        : textStyles.headline;
   return (
     <View
       accessible={false}
@@ -50,7 +58,7 @@ export function Avatar({ content, color, size, testID }: AvatarProps) {
       ) : (
         <Icon
           symbol={content.symbol}
-          textStyle={size === 'small' ? 'footnote' : 'headline'}
+          textStyle={size === 'small' || size === 'tiny' ? 'footnote' : 'headline'}
           color="onAction"
         />
       )}
@@ -62,6 +70,7 @@ const DIAMETER = {
   large: pieceSizes.avatarLarge,
   medium: pieceSizes.avatarMedium,
   small: pieceSizes.avatarSmall,
+  tiny: pieceSizes.avatarTiny,
 } as const satisfies Record<AvatarProps['size'], number>;
 
 const styles = StyleSheet.create({

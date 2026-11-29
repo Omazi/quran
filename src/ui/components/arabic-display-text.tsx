@@ -8,6 +8,11 @@ export interface ArabicDisplayTextProps {
   text: string;
   /** `start` (the right edge) beside a name in a card; `center` under a title. */
   align?: 'start' | 'center';
+  /**
+   * `title` (default): the calligraphic size of a surah name. `blessing`: a short formula set beside
+   * a name, smaller (lire-pour-un-defunt: « رَحِمَهُ اللَّهُ » after the name, 22 points).
+   */
+  variant?: 'title' | 'blessing';
   testID?: string;
 }
 
@@ -18,9 +23,15 @@ export interface ArabicDisplayTextProps {
  * the ornament colour, which keeps 3:1 for large text on the cream and sunrise surfaces it sits on
  * (accessibility.md › Vision).
  */
-export function ArabicDisplayText({ text, align = 'start', testID }: ArabicDisplayTextProps) {
+export function ArabicDisplayText({
+  text,
+  align = 'start',
+  variant = 'title',
+  testID,
+}: ArabicDisplayTextProps) {
   const colors = useColors();
-  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles.surahName;
+  const { fontFamily, fontSize, lineHeight, ramp } =
+    quranTextStyles[variant === 'title' ? 'surahName' : 'blessing'];
   return (
     <View style={styles.rightToLeft}>
       <Text

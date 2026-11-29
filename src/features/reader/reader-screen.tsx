@@ -86,6 +86,11 @@ export interface ReaderScreenProps {
    * (D58). Null while it loads: the page shows the Arabic alone until then.
    */
   uthmaniTextOf?: ((ref: VerseRef) => string) | null;
+  /**
+   * The reading is dedicated to someone (« Lire pour un défunt », D59): the title pill says
+   * « Pour Abdallah » under the surah, with the emblem, in place of the page.
+   */
+  dedication?: string;
 }
 
 /**
@@ -127,6 +132,7 @@ function ReaderPage({
   follow,
   landingVerse = null,
   uthmaniTextOf = null,
+  dedication,
 }: ReaderScreenProps) {
   const { t } = useGenderedTranslation('reader');
   // Once reached, the verse is forgotten: a later script change redraws the list at the page
@@ -296,6 +302,7 @@ function ReaderPage({
         onBack={close}
         onToggleBookmark={actions.toggleBookmark}
         onToggleTextSize={() => setTextSizeOpen((open) => !open)}
+        dedication={dedication}
       />
       {isTextSizeOpen && model.barsVisible ? (
         <DisplayPanel

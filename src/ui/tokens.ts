@@ -387,6 +387,20 @@ export const palette = {
   googleButton: { light: '#FFFFFF', dark: '#131314' },
   onGoogleButton: { light: '#1F1F1F', dark: '#E3E3E3' },
   googleOutline: { light: '#D5D8D4', dark: '#8E918F' },
+  /**
+   * « Lire pour un défunt » (docs/design/lire-pour-un-defunt, D59), the mockup's `.tile` values: a
+   * juz read to its end in pale gold (its number and check in deep gold), a free juz on a dashed
+   * outline, my own juz on a green wash.
+   */
+  memorialDoneTop: { light: 'rgba(246, 223, 170, 0.85)', dark: 'rgba(217, 164, 65, 0.42)' },
+  memorialDoneBottom: { light: 'rgba(232, 199, 132, 0.55)', dark: 'rgba(217, 164, 65, 0.2)' },
+  memorialDoneEdge: { light: 'rgba(206, 154, 60, 0.45)', dark: 'rgba(217, 164, 65, 0.45)' },
+  memorialDoneInk: { light: '#6E4A12', dark: '#F6E2B8' },
+  memorialCheck: { light: '#8F611A', dark: '#F1D18E' },
+  memorialFreeEdge: { light: 'rgba(29, 42, 35, 0.3)', dark: 'rgba(241, 234, 219, 0.32)' },
+  memorialMine: { light: 'rgba(31, 92, 69, 0.12)', dark: 'rgba(127, 204, 166, 0.14)' },
+  /** The text under a verse on the dawn sky (`.sub` of the intro, 4E4A4F): 7.9:1 on its peach. */
+  memorialSoftInk: { light: '#4E4A4F', dark: '#D6D0C6' },
 } as const satisfies Record<string, ColorPair>;
 
 /**
@@ -562,6 +576,40 @@ export const backdropGradients = {
       [1, 'rgba(10, 9, 7, 0)'],
     ],
   },
+  /**
+   * « Lire pour un défunt », the presentation (`.intro-fade`): the dawn that rises under the words,
+   * from clear to the peach of the sky's foot at 40 % (the night's deep blue in Dark Mode).
+   */
+  memorialFade: {
+    light: [
+      [0, 'rgba(247, 226, 210, 0)'],
+      [0.24, 'rgba(247, 228, 214, 0.86)'],
+      [0.4, '#F8E9DC'],
+      [1, '#F8E9DC'],
+    ],
+    dark: [
+      [0, 'rgba(34, 31, 62, 0)'],
+      [0.24, 'rgba(34, 31, 62, 0.86)'],
+      [0.4, '#221F3E'],
+      [1, '#221F3E'],
+    ],
+  },
+  /**
+   * « Lire pour un défunt », its card in the Coran tab (mockup `01-entree-proches`): lavender to
+   * rose to peach, the dawn of its garden; a dusk of the same hues at night.
+   */
+  memorialCard: {
+    light: [
+      [0, '#D9D3E8'],
+      [0.55, '#EBD6D6'],
+      [1, '#F6E3CE'],
+    ],
+    dark: [
+      [0, '#2A2740'],
+      [0.55, '#2E2632'],
+      [1, '#32291F'],
+    ],
+  },
   /** khatm.png: a full sunrise. */
   complete: {
     light: [
@@ -579,6 +627,70 @@ export const backdropGradients = {
 } as const satisfies Record<string, Record<'light' | 'dark', readonly GradientStop[]>>;
 
 export type BackdropName = keyof typeof backdropGradients;
+
+/**
+ * The three skies of « Lire pour un défunt » (docs/design/lire-pour-un-defunt, `js/app.js`
+ * `MOODS`): dawn, night and dusk, softer than the home sky, never the bright blue of noon (rule of
+ * the mockup: « La lumière »). Top, middle and low colours, as `SkyGradient` draws them.
+ */
+export const memorialSkies = {
+  dawn: { top: '#8F96C4', mid: '#DCC4CF', low: '#F7DEC8' },
+  night: { top: '#0B1030', mid: '#1B1E44', low: '#3A2F52' },
+  dusk: { top: '#565A92', mid: '#CF9A97', low: '#F7C99B' },
+} as const;
+
+export type MemorialMood = keyof typeof memorialSkies;
+
+/**
+ * Measures of « Lire pour un défunt », taken on the mockup at 1 point per pixel (393 wide): the
+ * cells of the juz grid (`.tile`: 66 high, corners 16, 8 apart), the ring of the 30 juz on the
+ * khatma card (66 across, arcs 3.4 wide, 1.6 degrees apart) and on the completion card (106), the
+ * thread of a part (6 high) and of a cell (3 high, 12 from the sides, 5 from the bottom), the
+ * name of the deceased (40 on 46), and the glass card's padding.
+ */
+export const memorialShapes = {
+  cellHeight: 66,
+  cellRadius: 16,
+  cellGap: 8,
+  cellTop: 5.5,
+  cellBarHeight: 3,
+  cellBarInset: 12,
+  cellBarBottom: 5,
+  cellCheck: 13,
+  cellRowGap: 2,
+  cellCheckTop: 5,
+  cellCheckEnd: 7,
+  /** Two initials in one cell overlap by this much; my own cell's word sits this far lower. */
+  cellReaderOverlap: 6,
+  cellMineTop: 3,
+  freeEdge: 1.2,
+  selectedEdge: 2.5,
+  mineEdge: 2,
+  /** A grid cell's text grows with the person's text size up to this factor, then stays. */
+  cellMaxTextScale: 1.3,
+  ring: 66,
+  ringStroke: 3.4,
+  ringPad: 3,
+  ringGapDegrees: 1.6,
+  ringEmblemShare: 0.42,
+  completionRing: 106,
+  completionRingStroke: 3,
+  threadHeight: 6,
+  nameSize: 40,
+  nameLine: 46,
+  cardPadding: 20,
+  cardInset: 12,
+  /** The three lines of the presentation: 14 between a symbol and its words, 12 between lines. */
+  pointGap: 14,
+  pointRowGap: 12,
+  /**
+   * Room under a verse set alone, for the descenders of Amiri Quran that fall below its line (the
+   * mockup's `.verse { padding-bottom: 0.34em }`, measured), before its reference.
+   */
+  verseFoot: 10,
+  /** The fade of the dawn under the text of the presentation (`.intro-fade`, 560 high). */
+  introFade: 560,
+} as const;
 
 /**
  * The soft shadow under a card and under the floating label of the garden (accueil.png): a CSS
@@ -639,6 +751,9 @@ export const glassVeilMinimum = {
   header: { light: 0, dark: 0 },
   /** The one panel of the account flow (docs/design/compte `--panel`: .86 by day, .84 at night). */
   accountPanel: { light: 0.86, dark: 0.84 },
+  /** « Lire pour un défunt »: its glass card (`.glass.thick`: .72 by day, .66 at night) and chip. */
+  memorialCard: { light: 0.72, dark: 0.66 },
+  memorialChip: { light: 0.52, dark: 0.42 },
 } as const;
 
 /** Width of the launch mark in points: the `imageWidth` the native launch screen used (app.json). */
@@ -930,6 +1045,15 @@ export const textStyles = {
    * points, semibold): Footnote, emphasized.
    */
   footnoteEmphasized: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  /**
+   * The name of the person read for, over their garden (lire-pour-un-defunt `.lt` at 40 on 46):
+   * the titles' serif, a step above Large Title. Scales as a large title.
+   */
+  memorialName: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 46, fontWeight: '600' },
+  /** The number of a juz in its cell (lire-pour-un-defunt `.tile .n`: 21 points, semibold). */
+  cellNumber: { fontSize: 21, lineHeight: 26, fontWeight: '600' },
+  /** The word under it ("Libre", `.tile .st`: 11 points), Caption 2: the smallest size allowed. */
+  caption: { fontSize: 11, lineHeight: 13, fontWeight: '400' },
 } as const satisfies Record<string, TextStyleToken>;
 
 export type TextStyleName = keyof typeof textStyles;
@@ -956,6 +1080,9 @@ export const appleTextStyles = {
   subheadEmphasized: 'subheadline',
   footnote: 'footnote',
   footnoteEmphasized: 'footnote',
+  memorialName: 'largeTitle',
+  cellNumber: 'title3',
+  caption: 'caption2',
 } as const satisfies Record<TextStyleName, AppleTextStyle>;
 
 export interface QuranTextStyleToken {
@@ -1006,6 +1133,19 @@ export const quranTextStyles = {
   openingWords: { fontFamily: fontFamily.quran, fontSize: 20, lineHeight: 44, ramp: 'title2' },
   /** A surah's Arabic name, as the reader's surah header writes it. */
   surahName: { fontFamily: fontFamily.quranTitle, fontSize: 28, lineHeight: 48, ramp: 'title1' },
+  /**
+   * A short blessing beside a name (lire-pour-un-defunt `.rahma`: « رَحِمَهُ اللَّهُ » in Amiri at 22
+   * points, line 1.5), and a verse of a memorial card (`.verse`: 26 points, line 1.85).
+   */
+  blessing: { fontFamily: fontFamily.quran, fontSize: 22, lineHeight: 33, ramp: 'title2' },
+  memorialVerse: { fontFamily: fontFamily.quran, fontSize: 26, lineHeight: 48, ramp: 'title1' },
+  /** The verse of the presentation of « Lire pour un défunt », in gold over the dawn. */
+  memorialIntroVerse: {
+    fontFamily: fontFamily.quran,
+    fontSize: 30,
+    lineHeight: 46,
+    ramp: 'title1',
+  },
 } as const satisfies Record<string, QuranTextStyleToken>;
 
 export type QuranTextStyleName = keyof typeof quranTextStyles;
@@ -1075,6 +1215,8 @@ export const pieceSizes = {
   /** The avatar of the header, and of a friend's card. */
   avatarMedium: 36,
   avatarSmall: 24,
+  /** The initial in a cell of the juz grid (lire-pour-un-defunt `.tile .av`: 20 across). */
+  avatarTiny: 20,
   /** A tile that holds a symbol: in a card, and at the top of a sheet. */
   tileMedium: 36,
   tileLarge: 72,

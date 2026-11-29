@@ -20,6 +20,11 @@ export interface QuranTextProps {
   accessibilityLabel?: string;
   /** A title of the screen: screen readers can move to it (voiceover.md › Navigation). */
   isHeading?: boolean;
+  /**
+   * `ink` (default), or `ornament`: the gold of a verse set alone as the signature of a screen
+   * (lire-pour-un-defunt: « إِنَّا لِلَّهِ… » over the dawn). Gold keeps 3:1 for large text.
+   */
+  tone?: 'ink' | 'ornament';
   testID?: string;
 }
 
@@ -39,6 +44,7 @@ export function QuranText({
   align = 'center',
   accessibilityLabel,
   isHeading = false,
+  tone = 'ink',
   testID,
 }: QuranTextProps) {
   const colors = useColors();
@@ -53,7 +59,12 @@ export function QuranText({
         testID={testID}
         style={[
           styles.text,
-          { fontFamily, fontSize, lineHeight, color: colors.ink },
+          {
+            fontFamily,
+            fontSize,
+            lineHeight,
+            color: tone === 'ink' ? colors.ink : colors.ornament,
+          },
           align === 'center' ? styles.centre : styles.start,
         ]}
       >
