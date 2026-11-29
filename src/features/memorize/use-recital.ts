@@ -107,6 +107,11 @@ export function useRecital({ words, createEngine, onCue }: RecitalDependencies):
         setHeardWords((kept) => [...kept, ...heard].slice(-HEARD_WORDS_KEPT));
         apply((current) => hearRecital(current, heard));
       }),
+      // The silence of the hints is the reader's, not the engine's (D68): while a voice is heard,
+      // a reader reciting slowly is not searching, even if no word is confirmed yet.
+      created.onActivity?.((activity) => {
+        if (engine.current === created && activity.voice) lastHeardAt.current = Date.now();
+      }) ?? (() => undefined),
       created.onEnd((reason) => {
         if (engine.current !== created) return;
         const reached = current.current.marks.some((mark) => mark !== 'hidden');

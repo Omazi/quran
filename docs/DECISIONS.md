@@ -2345,3 +2345,77 @@ l'avait retiré) ; l'avatar à l'initiale, qui peut se lire « 0 » quand le pse
 du texte à 1 : les textes sont agrandis de 1,3 par script) ; la vraie se vérifie par les tests
 (`LARGEST_FONT_SCALE`). Le tracé des canaux et le cadrage rapproché ne se voient sur le simulateur
 que si le GL y dessine (voir la correction de la bulle dans D61).
+
+## D68 — Suivre les mots : le moteur ne perd plus de mots, moins de rouges à tort, les mots allumés dès la 1ʳᵉ lecture
+
+Décidé le 29 novembre 2026 par le propriétaire, après la mesure du suivi mot à mot sur le banc
+vocal (`/home/claude/gen/precision-suivi-mots.md`). Il avait vu sur son iPhone des **mots rouges
+alors qu'il les avait bien lus**, et un suivi **lent**. Branche `work/follow-fix`.
+
+**Mesure** : 14 enregistrements entiers (8 lecteurs ordinaires, 6 récitants pros, 188 mots). Ils
+passent par le vrai moteur en mode suivi, le modèle base de l'appli sans attention flash (D64) et
+l'horloge simulée de l'iPhone (350 ms + 20 ms par mot et par lecture : une estimation). À cela
+s'ajoutent 6 cas où le son est modifié (mot sauté, mot remplacé, verset sauté ×2, verset redit,
+hésitation de 3 s) et 24 fautes simulées dans les transcriptions.
+
+**Causes trouvées**
+
+1. `transcript.ts` comptait les mots déjà donnés **par leur position**. Quand Whisper relit la
+   phrase qui grandit et en laisse tomber le début, les mots suivants étaient perdus ou donnés de
+   travers. Sur Al-Fatiha par Soudais, « الرحيم الحمد لله رب » était perdu : le lecteur suivait
+   4 mots sur 17 et Le prof en mettait 5 en rouge.
+2. Le lecteur ne regardait qu'un mot plus loin. Après un verset sauté ou des mots perdus, il
+   restait bloqué, avec un rouge sur le mot attendu.
+3. Le lecteur mettait en rouge la basmala dite avant le premier mot, une reprise de mots déjà lus,
+   un mot que le moteur avait perdu, et un mot seulement proche du mot attendu.
+4. **Ni l'orthographe ni les voyelles ne sont en cause** : sur 76 370 mots, le texte imla'i n'est
+   refusé que pour 18 mots (0,02 %).
+5. La lenteur venait surtout de l'attente d'une **2ᵉ lecture qui confirme** le mot (1,2 s de la
+   médiane de 1,8 s).
+
+**Décisions**
+
+1. **Les mots déjà donnés sont retrouvés par leurs lettres** dans chaque nouvelle lecture (plus
+   longue sous-suite commune, à sa première place), et non plus par leur nombre. Si Whisper a
+   laissé tomber tout le début, les lectures sont comparées entre elles depuis leur début
+   (`transcript.ts`, `unconfirmed()` pour les mots pas encore sûrs).
+2. **Lecteur** (`recitation-follow.ts`) :
+   - la basmala et l'isti'adha avant le premier mot sont ignorées ;
+   - redire les 10 derniers mots n'est pas une faute ;
+   - seul un mot **nettement autre** (`isClearlyOtherWord`, la règle du Prof) met en rouge ;
+   - un mot passé sans rien d'autre dit à sa place n'est **plus rouge** (le moteur perd des mots).
+     Contrepartie acceptée par le propriétaire : un mot simplement sauté n'est plus signalé ;
+   - **3 mots entendus de suite retrouvés plus loin** (jusqu'à 80 mots) : le suivi saute là, et le
+     premier mot sauté est rouge.
+
+   `createFollowSession` (`domain/recognition`) n'est pas repris : sur le banc, il suit moins de
+   mots (81 %) et ne signale pas les mots sautés. Les mêmes fonctions de comparaison servent.
+
+3. **Le lecteur allume les mots dès la 1ʳᵉ lecture** (`previewRecitation` sur
+   `SpeechActivity.partial`). Un mot pas encore sûr n'est **jamais rouge**, et les pages comptées le
+   restent sur les seuls mots confirmés. **Le prof** compte le silence des indices depuis la voix
+   entendue, et plus depuis le dernier mot donné.
+
+**Gain sur le banc** (mêmes lectures de Whisper, rejouées avec le nouveau code) :
+
+|                                                     | Avant                         | Après                                          |
+| --------------------------------------------------- | ----------------------------- | ---------------------------------------------- |
+| Mots suivis, lecteur (ensemble / ordinaires / pros) | 72,9 % / 63,5 % / 84,5 %      | **90,4 % / 82,7 % / 100 %**                    |
+| Faux rouges, lecteur                                | 7 mots (3,7 %), 6 enr. sur 14 | **4 (2,1 %), 4 enr.** ; pros : 0               |
+| Faux rouges, Le prof                                | 19 mots (10,1 %)              | **13 (6,9 %)** ; pros : 5 → 0                  |
+| Retard d'allumage, pros (médiane / p90)             | 1,8 s / 2,8 s                 | **0,5 s / 1,4 s** (0 mot allumé à tort)        |
+| Verset sauté (2 cas)                                | jamais rattrapé               | rattrapé au 1ᵉʳ mot du verset suivant, 1 rouge |
+| Verset redit / hésitation                           | 2 / 1 faux rouges             | 0 / 0                                          |
+
+Cas de régression tirés du banc (texte seulement) : `src/data/speech/__fixtures__/follow-recordings.ts`
+et `src/data/speech/__tests__/follow-recordings.test.ts`.
+
+**Pas vérifié** :
+
+- rien n'a tourné sur un iPhone (D24). Le temps réel d'une lecture sur l'iPhone 13 sans attention
+  flash n'est pas connu (le journal D64 le note) ;
+- les 4 faux rouges restants chez les lecteurs ordinaires viennent d'enregistrements téléphone à
+  8 kHz que Whisper transcrit mal ;
+- l'effet du point 1 sur la recherche de passage (`voice-bench`, D54) n'a pas été remesuré ;
+- les indices du Prof n'ont pas été remesurés sur le banc : le moment où une voix est entendue
+  n'y est pas enregistré.

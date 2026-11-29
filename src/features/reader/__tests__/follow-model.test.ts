@@ -60,8 +60,8 @@ describe('how a verse looks while the voice follows', () => {
   it('lights the word just recited, marks the one to read again, the others stay as they are', () => {
     const track = buildFollowTrack(start, uthmani, 1);
     const words = track.map((word) => word.text);
-    // « إذ », then « الفتية »: the word between them, « أوى », was left out.
-    const state = followRecitation(startFollowing(0), words, ['إذ', 'الفتية']);
+    // « إذ », « قال » said in the place of « أوى », then « الفتية »: « أوى » was misread.
+    const state = followRecitation(startFollowing(0), words, ['إذ', 'قال', 'الفتية']);
     const look = verseLook(track, state, { surah: 18, verse: 10 }, 'uthmani', 0);
     expect(look?.kind === 'words' && look.looks.slice(0, 4)).toEqual([
       'read',
@@ -104,18 +104,36 @@ describe('pages a voice has fully followed', () => {
   it('counts a page whose every word was recited from its first, and not the page started inside', () => {
     // From 18:10, in the middle of page 294: page 294 was not followed from its start.
     const fromMiddle = buildFollowTrack({ surah: 18, verse: 10 }, uthmani, 2);
-    const allRead = { next: fromMiddle.length, current: fromMiddle.length - 1, reread: null };
+    const allRead = {
+      next: fromMiddle.length,
+      current: fromMiddle.length - 1,
+      reread: null,
+      misheard: false,
+      recent: [],
+    };
     expect(pagesFollowedByVoice(fromMiddle, allRead)).toEqual([295]);
 
     const first = quranStructure.firstVerseOfPage(294);
     const fromStart = buildFollowTrack(first, uthmani, 1);
     const lastOf294 = fromStart.filter((word) => word.page === 294).length;
     expect(
-      pagesFollowedByVoice(fromStart, { next: lastOf294 - 1, current: 0, reread: null }),
+      pagesFollowedByVoice(fromStart, {
+        next: lastOf294 - 1,
+        current: 0,
+        reread: null,
+        misheard: false,
+        recent: [],
+      }),
     ).toEqual([]);
-    expect(pagesFollowedByVoice(fromStart, { next: lastOf294, current: 0, reread: null })).toEqual([
-      294,
-    ]);
+    expect(
+      pagesFollowedByVoice(fromStart, {
+        next: lastOf294,
+        current: 0,
+        reread: null,
+        misheard: false,
+        recent: [],
+      }),
+    ).toEqual([294]);
   });
 });
 

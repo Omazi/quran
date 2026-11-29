@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
   failureOf,
   followRecitation,
+  previewRecitation,
   startFollowing,
   type FollowState,
   type SpeechEngine,
@@ -21,6 +22,10 @@ export interface RecitationFollow {
   readonly status: RecitationStatus;
   /** The words followed, from the verse the recitation started at. */
   readonly track: readonly TrackWord[];
+  /**
+   * What the screen shows: the confirmed state, with the words the latest reading reaches lit
+   * ahead of their confirmation (D68: about 1.2 s sooner). Never a red word that is not confirmed.
+   */
   readonly state: FollowState;
   /** The word to keep at the reading line: the word just recited, else the next one. */
   readonly target: TrackWord | null;
@@ -222,8 +227,19 @@ export function useRecitationFollow({
   // Leaving the reader closes the microphone.
   useEffect(() => () => close('idle'), [close]);
 
-  const { track, state } = followed;
+  const { track, state: confirmed } = followed;
   const isActive = status === 'starting' || status === 'following';
+  const state = useMemo(
+    () =>
+      isActive && partialWords.length > 0
+        ? previewRecitation(
+            confirmed,
+            track.map((word) => word.text),
+            partialWords,
+          )
+        : confirmed,
+    [confirmed, isActive, partialWords, track],
+  );
   const targetIndex = state.current ?? state.next;
   return {
     status,

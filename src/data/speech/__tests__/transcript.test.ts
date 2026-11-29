@@ -64,4 +64,44 @@ describe('createTranscriptStabilizer', () => {
     expect(stabilizer.update(words('الله الصمد'))).toEqual([]);
     expect(stabilizer.update(words('الله الصمد'))).toEqual(['الله', 'الصمد']);
   });
+  it('finds the words already given by their letters when Whisper drops the start of the phrase (D68)', () => {
+    // as-Sudais, Al-Fatiha (FOLLOW_RECORDINGS): the reading after « بسم الله الرحمن الرحيم » left
+    // the basmala out. Counted by position, the next word given was « العالمين »: four words lost.
+    const stabilizer = createTranscriptStabilizer();
+    stabilizer.update(words('بسم الله'));
+    expect(stabilizer.update(words('بسم الله الرحمن'))).toEqual(['بسم', 'الله']);
+    expect(stabilizer.update(words('بسم الله الرحمن الرحيم'))).toEqual(['الرحمن']);
+    expect(stabilizer.update(words('الحمد لله'))).toEqual([]);
+    expect(stabilizer.update(words('الحمد لله رب العال'))).toEqual(['الحمد', 'لله']);
+    expect(stabilizer.update(words('الحمد لله رب العالمين'))).toEqual(['رب']);
+    expect(stabilizer.update(words('الحمد لله رب العالمين الرحمن'))).toEqual(['العالمين']);
+  });
+
+  it('places the words given at their first place, not at a later word spelled the same (D68)', () => {
+    const stabilizer = createTranscriptStabilizer();
+    stabilizer.update(words('بسم الله الرحمن الرحيم'));
+    stabilizer.update(words('بسم الله الرحمن الرحيم'));
+    const later = 'بسم الله الرحمن الرحيم الحمد لله رب العالمين الرحمن الرحيم';
+    stabilizer.update(words(later));
+    expect(stabilizer.update(words(later))).toEqual(words('الحمد لله رب العالمين الرحمن الرحيم'));
+  });
+
+  it('closes the phrase with the words after those given, wherever the reading puts them (D68)', () => {
+    const stabilizer = createTranscriptStabilizer();
+    stabilizer.update(words('قل هو الله'));
+    stabilizer.update(words('قل هو الله'));
+    expect(stabilizer.close(words('هو الله أحد'))).toEqual(['أحد']);
+  });
+
+  it('tells the words of the latest reading that are not given yet (D68)', () => {
+    const stabilizer = createTranscriptStabilizer();
+    stabilizer.update(words('قل هو'));
+    expect(stabilizer.unconfirmed()).toEqual(['قل', 'هو']);
+    stabilizer.update(words('قل هو الله'));
+    expect(stabilizer.unconfirmed()).toEqual(['الله']);
+    stabilizer.update(words('هو الله أحد'));
+    expect(stabilizer.unconfirmed()).toEqual(['أحد']);
+    stabilizer.close(words('قل هو الله أحد'));
+    expect(stabilizer.unconfirmed()).toEqual([]);
+  });
 });
