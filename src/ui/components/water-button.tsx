@@ -10,7 +10,7 @@ import Animated, {
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { useReducedMotion } from '../device-settings';
-import { getWritingDirection } from '../direction';
+import { getWritingDirection, ltrFigure, ltrFiguresRow } from '../direction';
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
 import { layout, pieceSizes, radius, spacing, stateOpacity } from '../tokens';
@@ -176,11 +176,16 @@ export function WaterButton({
           <AppText variant="headline" color="onAction" style={styles.label}>
             {label}
           </AppText>
-          <View style={styles.count} accessibilityElementsHidden importantForAccessibility="no">
-            <AppText variant="callout" color="onAction" style={styles.figures}>
+          <View
+            style={[styles.count, ltrFiguresRow]}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            testID={testID === undefined ? undefined : `${testID}-count`}
+          >
+            <AppText variant="callout" color="onAction" style={[styles.figures, ltrFigure]}>
               {String(read)}
             </AppText>
-            <AppText variant="footnote" color="onAction" style={styles.figures}>
+            <AppText variant="footnote" color="onAction" style={[styles.figures, ltrFigure]}>
               {`/${goal}`}
             </AppText>
           </View>

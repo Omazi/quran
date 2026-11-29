@@ -12,6 +12,7 @@ import {
   ProgressRing,
   Screen,
   fontFamily,
+  fractionText,
   layout,
   quranDisplayText,
   quranVerseMark,
@@ -104,7 +105,7 @@ export function RecitalScreen({
                 color="ink"
                 accessibilityLabel={t('recite.counter', { n: revealed, total: words.length })}
               >
-                {`${revealed}/${words.length}`}
+                {fractionText(revealed, words.length)}
               </AppText>
             </View>
           ) : null

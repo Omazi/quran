@@ -131,6 +131,23 @@ describe('the recital by heart', () => {
     expect(onScore).toHaveBeenCalledWith(28 / 29);
   }, 120_000);
 
+  it('writes its word counter as one isolated left-to-right run, so Arabic does not read "/29 3"', async () => {
+    jest.useFakeTimers();
+    const texts = textsOf(1);
+    await render(
+      <RecitalScreen
+        title="Al-Fatiha"
+        texts={texts}
+        createEngine={() => createRecitalScenarioEngine(texts.heardWords, true)}
+        onScore={() => undefined}
+        onReview={() => undefined}
+        onLeave={() => undefined}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Commencer' }));
+    expect(screen.getByText(/^\u2066\d+\/29\u2069$/)).toBeOnTheScreen();
+  });
+
   it('says when the phone has no speech engine, with a way back', async () => {
     const onLeave = jest.fn();
     await render(
