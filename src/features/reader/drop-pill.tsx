@@ -72,6 +72,15 @@ export function DropPill({ moment, offset, isMotionReduced, onRingLayout }: Drop
   const copy = pillCopy(moment.feedback, moment.phase);
   const title = lineOf(copy.title);
   const detail = lineOf(copy.detail);
+  // Every line the pill will say for this moment, before and after the drop lands: the widest of
+  // them gives the pill its width, so that the ring does not move when the words change.
+  const widest = (['falling', 'received'] as const).flatMap((phase) => {
+    const states = pillCopy(moment.feedback, phase);
+    return [
+      { variant: 'subheadEmphasized', text: lineOf(states.title) },
+      { variant: 'footnote', text: lineOf(states.detail) },
+    ] as const;
+  });
   const { durationMs, dampingRatio, fromScale } = READER_CONFIG.feedbackEntrance;
   const { bounceMs, bounceScale } = READER_CONFIG.dropPill;
   const entrance = useSharedValue(isMotionReduced ? 1 : 0);
@@ -145,6 +154,20 @@ export function DropPill({ moment, offset, isMotionReduced, onRingLayout }: Drop
               />
             </View>
             <View style={styles.words}>
+              {widest.map(({ variant, text }, index) => (
+                <View
+                  key={index}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  pointerEvents="none"
+                  style={styles.sizer}
+                  testID="reader-feedback-sizer"
+                >
+                  <AppText variant={variant} numberOfLines={1}>
+                    {text}
+                  </AppText>
+                </View>
+              ))}
               <AppText variant="subheadEmphasized" color="ink" numberOfLines={1}>
                 {title}
               </AppText>
@@ -160,7 +183,14 @@ export function DropPill({ moment, offset, isMotionReduced, onRingLayout }: Drop
 }
 
 const styles = StyleSheet.create({
-  room: { position: 'absolute', start: 0, end: 0, alignItems: 'center' },
+  // The margins keep the pill off the screen's edges when the words grow very large.
+  room: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+  },
   pill: { minHeight: dropPillHeight, justifyContent: 'center' },
   content: {
     flexDirection: 'row',
@@ -170,4 +200,6 @@ const styles = StyleSheet.create({
     paddingEnd: dropPillTrailing,
   },
   words: { flexShrink: 1 },
+  // Takes part in the width of the words (the widest line decides), never in their height.
+  sizer: { height: 0, overflow: 'hidden' },
 });
