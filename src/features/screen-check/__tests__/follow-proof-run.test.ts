@@ -1,6 +1,6 @@
 import type { SpeechActivity, SpeechEndReason, SpeechEngine } from '@/domain/listening';
 import { createQuranWordBook } from '@/domain/recognition';
-import quranWords from '../../../../assets/data/quran-words.json';
+import quranWords from '../../../../assets/recognition/quran-words.json';
 import uthmani from '../../../../assets/data/verses/uthmani.json';
 
 import { describeFollowResult, runFollowProof } from '../follow-proof-run';

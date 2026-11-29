@@ -1,4 +1,4 @@
-import quranWords from '../../../../assets/data/quran-words.json';
+import quranWords from '../../../../assets/recognition/quran-words.json';
 import uthmani from '../../../../assets/data/verses/uthmani.json';
 import { createQuranWordBook } from '../../recognition';
 import {

@@ -1,4 +1,4 @@
-import quranWords from '../../../../assets/data/quran-words.json';
+import quranWords from '../../../../assets/recognition/quran-words.json';
 import { createQuranWordBook, normalizeArabic } from '../../recognition';
 import { MEMORIZE_CONFIG } from '../config';
 import {

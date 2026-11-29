@@ -1,11 +1,11 @@
 /**
- * `assets/data/quran-words.json` (D70): the normalised spelling of every word of the two texts the
+ * `assets/recognition/quran-words.json` (D70): the normalised spelling of every word of the two texts the
  * app ships, the Uthmani and the simple (imla'i) one, sorted. Generated from them and checked here:
  *
  *   WRITE_QURAN_WORDS=1 npx jest src/data/quran/__tests__/quran-words
  */
 import imlaei from '../../../../assets/data/verses/imlaei.json';
-import words from '../../../../assets/data/quran-words.json';
+import words from '../../../../assets/recognition/quran-words.json';
 import uthmani from '../../../../assets/data/verses/uthmani.json';
 import { normalizeArabic } from '@/domain/recognition';
 
@@ -29,7 +29,7 @@ describe('the words of the Quran', () => {
     if (process.env.WRITE_QURAN_WORDS === '1') {
       jest
         .requireActual<{ writeFileSync(p: string, d: string): void }>('fs')
-        .writeFileSync('assets/data/quran-words.json', `${JSON.stringify(expected)}\n`);
+        .writeFileSync('assets/recognition/quran-words.json', `${JSON.stringify(expected)}\n`);
     }
     expect(words).toEqual(expected);
   });
