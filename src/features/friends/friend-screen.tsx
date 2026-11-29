@@ -349,7 +349,6 @@ function FriendGarden({
       isActive={isFocused}
       hintPlacement="below"
       fill
-      isActive={isActive}
       art={art}
       tint={tint}
       testID="friend-garden-3d"
