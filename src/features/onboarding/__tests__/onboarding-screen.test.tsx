@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import type { NotificationPermissions } from '@/data/notifications';
 import { quranRepository } from '@/data/quran';
@@ -7,6 +8,7 @@ import { computeGoalPlan } from '@/domain/goal-plan';
 import type { MushafPage } from '@/domain/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
+import { basmalaInkMetrics, gapBelowInk, PHONETIC_GAP } from '@/ui';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
@@ -313,6 +315,17 @@ describe('« Tu lis l’arabe ? », before the last page (D58)', () => {
     expect(
       screen.getByText('Tu pourras changer à tout moment : menu Tт du lecteur, ou Réglages.'),
     ).toBeOnTheScreen();
+  });
+
+  it('sets the phonetics of the preview under the lowest ink of the basmala, with a gap', async () => {
+    await open({ page: QUESTION });
+    const arabic = StyleSheet.flatten(screen.getByTestId('onboarding-preview-arabic').props.style);
+    const latin = StyleSheet.flatten(screen.getByTestId('onboarding-preview-latin').props.style);
+    const { fontScale } = Dimensions.get('window');
+    expect(latin.marginTop).toBe(
+      gapBelowInk(basmalaInkMetrics, arabic.fontSize, arabic.lineHeight, fontScale),
+    );
+    expect(latin.marginTop).toBeGreaterThanOrEqual(PHONETIC_GAP);
   });
 
   it('chooses nothing before the person answers: the reader keeps the Arabic alone', async () => {

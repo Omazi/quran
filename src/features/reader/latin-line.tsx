@@ -29,6 +29,8 @@ export interface LatinLineProps {
   /** The Latin under the Arabic is quieter; the Latin alone takes the page's ink. */
   tone: 'under-arabic' | 'alone';
   align: 'left' | 'center';
+  /** The space above the line, in points: under Arabic, it clears the ink of the line above. */
+  topGap?: number;
   /** While a recitation is followed: how each word looks, by position. */
   looks: readonly WordLook[] | null;
   /** The word whose sheet is open, by position, or null. */
@@ -53,6 +55,7 @@ export function LatinLine({
   lineHeight,
   tone,
   align,
+  topGap = 0,
   looks,
   selectedWord,
   onWordPress,
@@ -81,7 +84,14 @@ export function LatinLine({
     <Text
       accessibilityLanguage={speechLanguageOf(scheme)}
       testID={testID}
-      style={{ fontSize, lineHeight, color: ink, textAlign: align, writingDirection: 'ltr' }}
+      style={{
+        marginTop: topGap,
+        fontSize,
+        lineHeight,
+        color: ink,
+        textAlign: align,
+        writingDirection: 'ltr',
+      }}
     >
       {words.map((word, index) => {
         const isSelected = selectedWord === index;

@@ -4,12 +4,13 @@
  * lines lit while a recitation is followed.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { AppStoreProvider, type AppSettings, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import uthmaniData from '../../../../assets/data/verses/uthmani.json';
+import { gapBelowInk, inkMetrics, PHONETIC_GAP } from '@/ui';
 import { palette } from '@/ui/tokens';
 
 import { buildFollowTrack } from '../follow-model';
@@ -105,6 +106,20 @@ describe('Arabic + phonetics: the sounds under each verse', () => {
     expect(textOf('latin-1:1')).toBe('bismi llâhi r-raḥmâni r-raḥîm');
     expect(textOf('latin-1:2')).toBe('al-ḥamdou lillâhi rabbi l-‘âlamîn');
     expect(screen.getByTestId('verse-block-1:2')).toBeOnTheScreen();
+  });
+
+  it('sets the Latin under the lowest ink of the Arabic, with a gap, verse and basmala', async () => {
+    await openReader({ phoneticDisplay: 'arabic-phonetic' }, 2);
+    const { fontScale } = Dimensions.get('window');
+    for (const [arabic, latin] of [
+      ['verse-block-2:2', 'latin-2:2'],
+      ['basmala', 'latin-basmala'],
+    ] as const) {
+      const text = StyleSheet.flatten(screen.getByTestId(arabic).props.style);
+      const gap = StyleSheet.flatten(screen.getByTestId(latin).props.style).marginTop;
+      expect(gap).toBe(gapBelowInk(inkMetrics.quran, text.fontSize, text.lineHeight, fontScale));
+      expect(gap).toBeGreaterThanOrEqual(PHONETIC_GAP);
+    }
   });
 
   it('writes the English way in English, and VoiceOver reads it in that language', async () => {

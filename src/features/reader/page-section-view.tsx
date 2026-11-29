@@ -235,7 +235,12 @@ function Block({
           </ScriptText>
         )}
         {phonetics !== null && display !== 'arabic' ? (
-          <PhoneticBasmala phonetics={phonetics} textScale={textScale} />
+          <PhoneticBasmala
+            phonetics={phonetics}
+            textScale={textScale}
+            textSize={textSize}
+            lineHeight={lineHeight}
+          />
         ) : null}
       </View>
     );

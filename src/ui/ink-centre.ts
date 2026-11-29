@@ -58,6 +58,15 @@ export const inkMetrics = {
   },
 } as const satisfies Partial<Record<keyof typeof fontFamily, InkMetrics>>;
 
+/**
+ * The Quran font's measures for the basmala alone (1:1, as the font is given it): its lowest ink
+ * is 0.755 em under the baseline (the kasra of «ٱلرَّحِيمِ»), where the deepest word of the whole
+ * Quran goes to 1.045 em. A text that is always the basmala (the preview of the question
+ * "Tu lis l'arabe ?") keeps the Latin as close as its own ink allows. Measured the way
+ * `tools/design-qa/font_band.py --uthmani` measures a word: Pillow with libraqm, `display_text`.
+ */
+export const basmalaInkMetrics: InkMetrics = { ...inkMetrics.quran, inkBottom: 0.755 };
+
 export interface CentredLine {
   /** The line height to give the text, in points. */
   readonly lineHeight: number;
@@ -214,4 +223,31 @@ export function inkRoomStyle(
     marginTop: -room.top + 0,
     marginBottom: -room.bottom + 0,
   };
+}
+
+/**
+ * The air kept between the lowest ink of a line of Arabic and the Latin line set under it, in
+ * points (owner, 28 November 2026: the phonetic line of the question "Tu lis l'arabe ?" touched
+ * the kasras of the basmala). Six points: one step of the 4-point grid and a half, enough to read
+ * as a gap and not as two separate blocks.
+ */
+export const PHONETIC_GAP = 6;
+
+/**
+ * The margin to give to the line that follows a Quran text (the Latin under the Arabic) so that
+ * its top sits `gap` points under the lowest ink of the Arabic. The text keeps its frame (its
+ * `inkRoomStyle` padding is taken back as a negative margin), so the ink goes `inkRoom().bottom`
+ * past that frame: the next line starts there, then the gap. The line is a conservative measure:
+ * it holds the deepest tail of the whole font (`inkBottom`), not that of the words shown, so a
+ * verse never collides, whatever it is.
+ */
+export function gapBelowInk(
+  metrics: InkMetrics,
+  fontSize: number,
+  lineHeight: number,
+  fontScale = 1,
+  gap = PHONETIC_GAP,
+): number {
+  const scale = Math.max(1, fontScale);
+  return inkRoom(metrics, fontSize * scale, lineHeight * scale).bottom + gap;
 }
