@@ -27,8 +27,6 @@ import {
 } from '@/ui/test-support/environment';
 
 import type { UnderstandingEntry } from '@/domain/understanding';
-import { AppStoreProvider } from '@/store';
-import { createTestAppStore } from '@/store/test-support/test-store';
 import { FIXTURE_REVELATION_SURAH } from '@/domain/understanding/__fixtures__/entries';
 
 import { ListeningScreen } from '../listening-screen';
