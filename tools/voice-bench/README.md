@@ -99,6 +99,32 @@ Les temps du repli de température (D45) : `python3 -I tools/voice-bench/retime.
 **Ne lancer qu'une mesure à la fois** : ggml attend ses fils en tournant ; deux mesures sur deux
 cœurs se ralentissent l'une l'autre d'un facteur 10 et faussent les temps.
 
+## Le suivi des mots (D70)
+
+`follow-bench.test.ts` passe des **enregistrements entiers** dans le vrai moteur en mode « suivi »
+(relectures toutes les 0,8 s, horloge simulée de l'iPhone), puis rejoue **tout ce
+que le moteur dit** (mots confirmés, voix, mots pas encore sûrs), dans l'ordre, dans les règles des
+écrans telles que leurs crochets les appellent : le lecteur (`followRecitation`,
+`previewRecitation`) et Le prof (`hearRecital`, `previewRecital`, `noteSilence` avec
+`recitalSilence`). Chaque mot récité a un moment de référence (alignement DTW de whisper.cpp, verset
+par verset ; `refs.json`, fait hors du dépôt) : on compte les mots suivis, les **faux rouges** (un mot
+bien lu montré rouge), le **retard** (mot allumé − fin du mot), les indices montrés pendant que le
+récitant récite, et les fautes simulées marquées (un mot retiré ou remplacé dans les mots donnés).
+
+```bash
+FOLLOW_BENCH_JOBS=<jobs.jsonl> FOLLOW_BENCH_WORK=<travail> FOLLOW_BENCH_TAG=-x \
+FOLLOW_BENCH_PHASE=listen npx jest tools/voice-bench/follow-bench --runInBand   # FOLLOW_BENCH_SHARD=0/2
+FOLLOW_BENCH_PHASE=score ...                                                      # tableaux, score-follow-x.json
+```
+
+Une tâche par ligne : `{"id","stream","wav","cond","category","tempo","edit"}` (`category` :
+`decent` ou `phone` ; `edit` : `orig`, `skipverse`, `reprise`, `skipword`, `swapword`, `pause`).
+Variables : `FOLLOW_BENCH_DRIVER`, `FOLLOW_BENCH_MODEL`, `FOLLOW_BENCH_CACHE`, `FOLLOW_BENCH_REFS`,
+`FOLLOW_BENCH_MANIFEST`, `FOLLOW_BENCH_FILTER`, `FOLLOW_BENCH_THREADS`, `FOLLOW_BENCH_FIXED_MS` /
+`FOLLOW_BENCH_PER_WORD_MS`, `FOLLOW_BENCH_SIM=0` (sans fautes simulées), `FOLLOW_BENCH_TRACE=<id>`
+(Le prof pas à pas), `FOLLOW_BENCH_SCORE_TAG`. Sur un arbre sans `previewRecital` ni
+`recitalSilence` (main avant D70), Le prof est rejoué comme l'écran d'alors.
+
 ## Ce qu'on compte
 
 - **top-1** : le premier passage annoncé (comme l'écran, au premier `found`) touche les versets

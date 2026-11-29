@@ -56,6 +56,12 @@ export const RECITATION_FOLLOW_CONFIG = Object.freeze({
   /** How far ahead those words are looked for: a long verse or two (2:282 has 128 words). */
   jumpAheadWords: 80,
   /**
+   * A jump marks the first word left out red only when it leaves out at least this many words
+   * (D70): Whisper drops two words now and then (« ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ » of a basmala in noise,
+   * measured), and a verse left out is longer.
+   */
+  jumpRedMinWords: 3,
+  /**
    * A word heard is evidence of a mistake only while the reading is understood: at most this many
    * words heard since the last one that matched the text, this one included (D70). Past it, the engine is writing
    * what it cannot understand (a telephone, a noisy room), and nothing it writes makes a word red.
@@ -151,7 +157,14 @@ export function followRecitation(
     if (isWordAt(next + 1)) {
       // A word passed over: red only if another word was said in its place, alone (with words
       // the engine made up around it, the engine was lost: no proof).
-      if (misheard && sinceMatch === 1) reread = next;
+      const suspect = recent.length >= 2 ? recent[recent.length - 2]! : '';
+      if (
+        misheard &&
+        sinceMatch === 1 &&
+        letterCount(suspect) >= RECOGNITION_CONFIG.minLoneEvidenceLetters
+      ) {
+        reread = next;
+      }
       moveTo(next + 1);
       continue;
     }
@@ -199,7 +212,12 @@ export function followRecitation(
       // A phrase the text says twice, written once by Whisper, is no word left out (D70).
       const leftOut = next;
       moveTo(jump + recent.length - 1);
-      if (!isRepeatedBefore(pageWords, leftOut, jump, config.lookBehindRunWords)) reread = leftOut;
+      if (
+        jump - leftOut >= config.jumpRedMinWords &&
+        !isRepeatedBefore(pageWords, leftOut, jump, config.lookBehindRunWords)
+      ) {
+        reread = leftOut;
+      }
       continue;
     }
     if (current !== null && isLongEnough(word)) {

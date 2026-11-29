@@ -174,7 +174,11 @@ function hearOne(
   const afterMadeUp = draft.sinceMatch > 0;
   // Exactly one word since the last match, and it was clearly another word: said in place of the
   // awaited one. With made-up words around it, the engine was lost, and it proves nothing.
-  const saidInItsPlace = draft.suspects > 0 && draft.sinceMatch === 1;
+  const saidInItsPlace =
+    draft.suspects > 0 &&
+    draft.sinceMatch === 1 &&
+    previous !== null &&
+    letterCount(previous) >= RECOGNITION_CONFIG.minLoneEvidenceLetters;
   const isWordAt = (index: number) =>
     index >= 0 && index < words.length && isSameWordHeard(heard, words[index] ?? '');
   const matched = () => {

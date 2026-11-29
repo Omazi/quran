@@ -268,13 +268,27 @@ describe('never red for a word read correctly (D70)', () => {
     expect(state.next).toBe(first.split(' ').length + 3);
   });
 
+  it('two words left out, then the recitation found further on: the engine dropped them, no red', () => {
+    // as-Sudais, 1:1 in noise: « بِسْمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ » read « بِسْبِ اللَّهِ ».
+    const state = follow(AL_FATIHA, 'بِسْبِ اللَّهِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ');
+    expect(state.reread).toBeNull();
+    expect(state.next).toBe(AL_FATIHA.indexOf('ٱلۡعَٰلَمِينَ') + 1);
+  });
+
   it('a short word the engine wrote for the start of a word is no evidence', () => {
     // faraj-27: « وَيۡلٞ لِّلۡمُطَفِّفِينَ » read « وَيْلٌ لِي » at the end of a reading.
     expect(follow(AL_MUTAFFIFIN, 'وَيْلٌ لِي لِلْمُطَفِّفِينَ').reread).toBeNull();
   });
 
   it('a wrong word, then the reader goes on: the word stays red behind', () => {
-    const state = follow(AL_FATIHA, 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ يَوْمِ الرَّحْمَنِ');
+    const state = follow(AL_FATIHA, 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ الْحَمْدُ لِلَّهِ رَبِّ يَسْمَعُونَ الرَّحْمَنِ');
     expect(state.reread).toBe(AL_FATIHA.indexOf('ٱلۡعَٰلَمِينَ'));
+  });
+
+  it('a short word of the Quran alone in place of the right one, in noise, is no proof', () => {
+    // Abdulbasit, 55:3 at 10 dB of noise: « خَلَقَ ٱلۡإِنسَٰنَ » read « صَدَقَ الْإِنْسَانَ ».
+    const page = words(55, 1, 4);
+    const state = follow(page, 'الرَّحْمَنُ عَلَّمَ الْقُرْآنَ صَدَقَ الْإِنْسَانَ عَلَّمَهُ');
+    expect(state.reread).toBeNull();
   });
 });

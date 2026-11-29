@@ -202,4 +202,12 @@ export const RECOGNITION_CONFIG = Object.freeze({
    * Whisper writes « لي », « من », « ما » for the start of a word cut at the end of the audio.
    */
   minEvidenceLetters: 3,
+
+  /**
+   * A single other word said in place of the expected one, the recitation then going on, is
+   * evidence only from this many letters (D70): in noise and on a telephone, Whisper writes a
+   * short word of the Quran for the word it heard badly (« صَدَقَ » for خَلَقَ, « كَانُوا » for
+   * كَالُوهُمۡ, measured). Two other words in a row need only `minEvidenceLetters`.
+   */
+  minLoneEvidenceLetters: 4,
 });
