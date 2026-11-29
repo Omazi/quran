@@ -26,7 +26,7 @@ import {
   type CrashSource,
 } from './crash-record';
 import type { RecordFile } from './record-file';
-import { decodeJournal, encodeJournal, nativeClosureOf } from './session-journal';
+import { decodeJournal, encodeJournal, nativeClosureOf, withNativeStep } from './session-journal';
 
 /** The part of React Native's `ErrorUtils` this uses. */
 export interface ErrorUtilsLike {
@@ -48,6 +48,11 @@ export interface DiagnosticsDependencies {
    * ended in front without a JavaScript error. None: no such detection (the recorder's tests).
    */
   readonly journal?: RecordFile;
+  /**
+   * The last step the microphone module wrote itself (`voice-capture-step.txt`, D64), added to
+   * the trail of a native closure. None: the trail is the journal's alone.
+   */
+  readonly nativeStep?: RecordFile;
   /** Milliseconds since 1970. */
   readonly now: () => number;
   readonly app: AppInfo;
@@ -71,7 +76,13 @@ function consoleText(args: readonly unknown[]): string {
     .slice(0, CONSOLE_ERROR_LENGTH);
 }
 
-export function createDiagnostics({ file, journal, now, app }: DiagnosticsDependencies) {
+export function createDiagnostics({
+  file,
+  journal,
+  nativeStep,
+  now,
+  app,
+}: DiagnosticsDependencies) {
   const breadcrumbs: Breadcrumbs = createBreadcrumbs(now);
   const consoleErrors: string[] = [];
   const listeners = new Set<() => void>();
@@ -102,10 +113,19 @@ export function createDiagnostics({ file, journal, now, app }: DiagnosticsDepend
   /** The record the previous launch's journal reveals, if any (read before this launch's own). */
   const findNativeClosure = (record: CrashRecord | null): CrashRecord | null => {
     if (journal === undefined) return null;
+    let closure: CrashRecord | null;
+    let previous: ReturnType<typeof decodeJournal>;
     try {
-      return nativeClosureOf(decodeJournal(journal.read()), record);
+      previous = decodeJournal(journal.read());
+      closure = nativeClosureOf(previous, record);
     } catch {
       return null;
+    }
+    if (closure === null || previous === null || nativeStep === undefined) return closure;
+    try {
+      return withNativeStep(closure, previous.startedAt, nativeStep.read(), 'microphone module');
+    } catch {
+      return closure;
     }
   };
 

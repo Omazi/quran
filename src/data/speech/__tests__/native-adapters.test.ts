@@ -160,12 +160,12 @@ describe('Whisper', () => {
     );
   });
 
-  it('loads it with flash attention, as the voice benchmark reads (smaller buffers)', async () => {
+  it('loads it without flash attention on the phone (D64; D54 measured it on a processor only)', async () => {
     const { binding } = fakeWhisper();
     const transcriber = createWhisperTranscriber(() => binding as unknown as WhisperBinding);
     await transcriber.prepare();
     expect(binding.initWhisper).toHaveBeenCalledWith(
-      expect.objectContaining({ useFlashAttn: true }),
+      expect.objectContaining({ useFlashAttn: false }),
     );
   });
 

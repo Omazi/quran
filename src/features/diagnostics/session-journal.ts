@@ -89,3 +89,26 @@ export function nativeClosureOf(
     isShown: false,
   };
 }
+
+/**
+ * The last step written by the microphone module itself (`voice-capture-step.txt`, D64): one line,
+ * `<milliseconds since 1970> <step>`, rewritten synchronously by the Swift code at each step of a
+ * recording (audio session set, engine built, tap installed, engine started, first buffer, stop).
+ * The JavaScript journal only knows that the native start was called; this says how far it went.
+ * Added to the trail of a native closure when it was written during that launch.
+ */
+export function withNativeStep(
+  closure: CrashRecord,
+  startedAt: number,
+  raw: string | null,
+  source: string,
+): CrashRecord {
+  if (raw === null) return closure;
+  const match = /^(\d+) (.+)$/s.exec(raw.trim());
+  if (match === null) return closure;
+  const at = Number(match[1]);
+  if (!Number.isFinite(at) || at < startedAt) return closure;
+  const step: Breadcrumb = { at, kind: 'native', label: `${source}: ${match[2]!.trim()}` };
+  const breadcrumbs = [...closure.breadcrumbs, step].sort((a, b) => a.at - b.at);
+  return { ...closure, breadcrumbs };
+}

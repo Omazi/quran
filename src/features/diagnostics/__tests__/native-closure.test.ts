@@ -36,6 +36,66 @@ function fatalUtils() {
   return { utils, throwIt: (error: unknown) => handler(error, true) };
 }
 
+describe('the step written by the microphone module itself (D64)', () => {
+  function launchWithStep(file: RecordFile, journal: RecordFile, step: RecordFile, start: number) {
+    const diagnostics = createDiagnostics({
+      file,
+      journal,
+      nativeStep: step,
+      now: () => start,
+      app: APP,
+    });
+    diagnostics.load();
+    return diagnostics;
+  }
+
+  it('joins the trail of a native closure, in its place in time', () => {
+    const file = createMemoryRecordFile();
+    const journal = createMemoryRecordFile();
+    const step = createMemoryRecordFile();
+    const first = launch(file, journal, T0);
+    first.diagnostics.setRoute('/listening');
+    first.advance(100);
+    first.diagnostics.noteNative('mic: starting (audio session .record, engine, tap)');
+    step.write(`${T0 + 150} tap installed (48000 Hz, 1 ch)`);
+
+    const second = launchWithStep(file, journal, step, T0 + 60_000);
+    const crumbs = second.getSnapshot().previous?.breadcrumbs ?? [];
+    expect(crumbs.slice(-2).map((crumb) => crumb.label)).toEqual([
+      'mic: starting (audio session .record, engine, tap)',
+      'microphone module: tap installed (48000 Hz, 1 ch)',
+    ]);
+  });
+
+  it('is left out when it was written before that launch began', () => {
+    const file = createMemoryRecordFile();
+    const journal = createMemoryRecordFile();
+    const step = createMemoryRecordFile(`${T0 - 5000} stopped`);
+    const first = launch(file, journal, T0);
+    first.diagnostics.setRoute('/');
+    const second = launchWithStep(file, journal, step, T0 + 60_000);
+    const labels = second.getSnapshot().previous?.breadcrumbs.map((crumb) => crumb.label);
+    expect(labels).not.toContain('microphone module: stopped');
+  });
+
+  it('is ignored when unreadable, and never shown without a native closure', () => {
+    const file = createMemoryRecordFile();
+    const journal = createMemoryRecordFile();
+    const step = createMemoryRecordFile('garbage');
+    const first = launch(file, journal, T0);
+    first.diagnostics.setRoute('/');
+    const second = launchWithStep(file, journal, step, T0 + 60_000);
+    expect(second.getSnapshot().previous?.source).toBe('native');
+    const clean = launchWithStep(
+      createMemoryRecordFile(),
+      createMemoryRecordFile(),
+      createMemoryRecordFile(`${T0} engine started`),
+      T0,
+    );
+    expect(clean.getSnapshot().previous).toBeNull();
+  });
+});
+
 describe('the journal of the session', () => {
   it('a launch after the app ended in front, without a JavaScript error, shows a native closure', () => {
     const file = createMemoryRecordFile();

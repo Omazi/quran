@@ -48,8 +48,19 @@ public class VoiceCaptureModule: Module {
   private var restarts = 0
   private var inputDescription = "none"
   private var lastNativeError = ""
-  /// Restarts after a change of audio route run here, one at a time, never on the audio thread.
+  /// Every change to the engine runs here, one at a time, never on the audio thread (D64): the
+  /// start and stop asked by JavaScript, the stops decided by the system (interruption, media
+  /// reset, background), the restarts after a change of audio route. AVAudioEngine is not
+  /// thread-safe: before, a route change could restart the engine on this queue while a stop
+  /// removed its tap on another.
   private let controlQueue = DispatchQueue(label: "voice-capture.control")
+
+  /// The last step of a recording, written synchronously to `Documents/voice-capture-step.txt`
+  /// (D64): if the app ends natively, the next launch adds it to the trail of the closure
+  /// (`src/features/diagnostics`). One line, `<milliseconds since 1970> <step>`; nothing else.
+  private static let stepFile: URL? = FileManager.default
+    .urls(for: .documentDirectory, in: .userDomainMask).first?
+    .appendingPathComponent("voice-capture-step.txt")
 
   // A file read instead of the microphone (`startFile`, check build only): its timer and the
   // quiet still to send after its end.
@@ -91,11 +102,15 @@ public class VoiceCaptureModule: Module {
     }
 
     AsyncFunction("start") { (sampleRate: Double, chunkMs: Int) in
-      try self.start(sampleRate: sampleRate, chunkMs: chunkMs)
+      try self.controlQueue.sync {
+        try self.start(sampleRate: sampleRate, chunkMs: chunkMs)
+      }
     }
 
     AsyncFunction("stop") {
-      self.stop(reason: nil)
+      self.controlQueue.sync {
+        self.stop(reason: nil)
+      }
     }
 
     // CHECK BUILD ONLY: the app's JavaScript calls it from `src/features/screen-check` alone, a
@@ -104,7 +119,9 @@ public class VoiceCaptureModule: Module {
     // converter to 16 kHz and the same chunks and level events, at the pace of real time, then
     // sends silence. Any other path is refused.
     AsyncFunction("startFile") { (path: String, sampleRate: Double, chunkMs: Int) in
-      try self.startFile(path: path, sampleRate: sampleRate, chunkMs: chunkMs)
+      try self.controlQueue.sync {
+        try self.startFile(path: path, sampleRate: sampleRate, chunkMs: chunkMs)
+      }
     }
 
     // Whether the model file is in the app and its size, the audio session and the microphone,
@@ -114,8 +131,17 @@ public class VoiceCaptureModule: Module {
     }
 
     OnDestroy {
-      self.stop(reason: nil)
+      self.controlQueue.sync {
+        self.stop(reason: nil)
+      }
     }
+  }
+
+  /// Writes the step of the recording now under way (see `stepFile`). Never throws.
+  private func mark(_ step: String) {
+    guard let url = VoiceCaptureModule.stepFile else { return }
+    let line = "\(Int64(Date().timeIntervalSince1970 * 1000)) \(step)"
+    try? line.data(using: .utf8)?.write(to: url, options: [])
   }
 
   private static func currentPermission() -> String {
@@ -168,19 +194,24 @@ public class VoiceCaptureModule: Module {
       throw MicrophoneNotGrantedException()
     }
     stop(reason: nil)
+    mark("start asked")
 
     let session = AVAudioSession.sharedInstance()
     do {
       try session.setCategory(.record, mode: .default, options: [])
+      mark("audio session category set (.record)")
       try session.setActive(true, options: [])
     } catch {
       remember(error: "audio session: \(error.localizedDescription)")
+      mark("audio session failed: \(error.localizedDescription)")
       throw error
     }
+    mark("audio session active (\(Int(session.sampleRate)) Hz)")
 
     let engine = AVAudioEngine()
     let input = engine.inputNode
     let inputFormat = input.inputFormat(forBus: 0)
+    mark("engine built, input \(Int(inputFormat.sampleRate)) Hz, \(inputFormat.channelCount) ch")
     guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
       try? session.setActive(false, options: .notifyOthersOnDeactivation)
       remember(error: "no microphone input")
@@ -219,21 +250,25 @@ public class VoiceCaptureModule: Module {
     input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat) { [weak self] buffer, _ in
       self?.process(buffer)
     }
+    mark("tap installed")
     observe(engine: engine)
     engine.prepare()
     do {
       try engine.start()
     } catch {
       remember(error: "engine start: \(error.localizedDescription)")
+      mark("engine start failed: \(error.localizedDescription)")
       stop(reason: nil)
       throw error
     }
+    mark("engine started")
   }
 
   /// The voice proof of the iOS check (`startFile` above): a recording played to the speech engine
   /// as if it came from the microphone. `process` is the microphone's own path from here on.
   private func startFile(path: String, sampleRate: Double, chunkMs: Int) throws {
     stop(reason: nil)
+    mark("file start asked")
     let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("voice-proof", isDirectory: true)
       .standardizedFileURL.resolvingSymlinksInPath()
@@ -306,7 +341,9 @@ public class VoiceCaptureModule: Module {
       if !read {
         // The end of the file: the quiet of a room, then the end.
         guard tailLeft > 0 else {
-          self.stop(reason: "finished", message: "end of the file")
+          self.controlQueue.async {
+            self.stop(reason: "finished", message: "end of the file")
+          }
           return
         }
         tailLeft -= 1
@@ -347,6 +384,7 @@ public class VoiceCaptureModule: Module {
     }
     restarts += 1
     lock.unlock()
+    mark("route changed: restarting the engine")
 
     let input = engine.inputNode
     input.removeTap(onBus: 0)
@@ -382,6 +420,8 @@ public class VoiceCaptureModule: Module {
     lock.unlock()
     if let error = startError {
       stop(reason: "interrupted", message: "engine restart: \(error.localizedDescription)")
+    } else {
+      mark("engine restarted, input \(Int(inputFormat.sampleRate)) Hz")
     }
   }
 
@@ -394,13 +434,17 @@ public class VoiceCaptureModule: Module {
       ) { [weak self] notification in
         let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
         if raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began {
-          self?.stop(reason: "interrupted", message: "interrupted by the system (a call, Siri…)")
+          self?.controlQueue.async {
+            self?.stop(reason: "interrupted", message: "interrupted by the system (a call, Siri…)")
+          }
         }
       },
       center.addObserver(
         forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: nil
       ) { [weak self] _ in
-        self?.stop(reason: "failed", message: "the media services were reset")
+        self?.controlQueue.async {
+          self?.stop(reason: "failed", message: "the media services were reset")
+        }
       },
       // AirPods connected, a cable pulled: the engine stops and its format may change.
       center.addObserver(
@@ -411,7 +455,9 @@ public class VoiceCaptureModule: Module {
       center.addObserver(
         forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil
       ) { [weak self] _ in
-        self?.stop(reason: "interrupted")
+        self?.controlQueue.async {
+          self?.stop(reason: "interrupted")
+        }
       },
     ]
   }
@@ -421,8 +467,25 @@ public class VoiceCaptureModule: Module {
     // either finishes sending its audio before `stop` or sees that recording is over.
     lock.lock()
     defer { lock.unlock() }
-    guard isRecording, let converter = converter, let target = targetFormat else { return }
+    guard isRecording, var converter = converter, let target = targetFormat else { return }
     buffersReceived += 1
+    if buffersReceived == 1 {
+      mark("first buffer, \(Int(buffer.format.sampleRate)) Hz, \(buffer.format.channelCount) ch")
+    }
+    // The buffer may come in another format than the one the converter was made for (the route
+    // changed between the query and the tap): the converter is made again for it (D64) rather
+    // than fed a format it does not expect.
+    if !converter.inputFormat.isEqual(buffer.format) {
+      guard let rebuilt = AVAudioConverter(from: buffer.format, to: target) else {
+        conversionErrors += 1
+        lastNativeError = "no converter from \(buffer.format)"
+        return
+      }
+      self.converter = rebuilt
+      converter = rebuilt
+      inputDescription =
+        "\(Int(buffer.format.sampleRate)) Hz, \(buffer.format.channelCount) ch (rebuilt)"
+    }
 
     let ratio = target.sampleRate / buffer.format.sampleRate
     let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
@@ -502,6 +565,7 @@ public class VoiceCaptureModule: Module {
     let toRemove = observers
     observers = []
     lock.unlock()
+    mark("stopping (\(reason ?? "asked"))")
 
     for observer in toRemove {
       NotificationCenter.default.removeObserver(observer)
@@ -513,6 +577,8 @@ public class VoiceCaptureModule: Module {
       engine.stop()
       try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
+
+    mark("stopped")
 
     if let reason = reason {
       if let message = message { remember(error: message) }

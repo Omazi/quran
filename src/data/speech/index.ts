@@ -9,6 +9,7 @@ export {
   setVoiceModelJournal,
   type DeviceSpeechEngineOptions,
   type FileSpeechEngineOptions,
+  type VoicePreload,
 } from './device-speech-engine';
 export { SPEECH_ENGINE_CONFIG, type SpeechEngineMode } from './config';
 export { VOICE_MODEL, type VoiceModel } from './voice-model';
