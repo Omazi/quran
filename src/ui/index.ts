@@ -11,6 +11,10 @@ export {
   type ConfirmActionOptions,
 } from './components/confirm-action';
 export { Placeholder, type PlaceholderProps } from './components/placeholder';
+export {
+  SurahNameCartouche,
+  type SurahNameCartoucheProps,
+} from './components/surah-name-cartouche';
 export { QrCode, qrCodeModules, type QrCodeProps } from './components/qr-code';
 export { ReaderSearchField, type ReaderSearchFieldProps } from './components/reader-search-field';
 export { QuranText, type QuranTextProps, type QuranTextRun } from './components/quran-text';

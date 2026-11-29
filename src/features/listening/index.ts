@@ -26,3 +26,13 @@ export {
 } from './in-app-open';
 export { useOpenRecognition } from './use-open-recognition';
 export { usePreloadVoiceModel } from './use-preload-voice-model';
+export {
+  parseTopicParam,
+  parseVerseParams,
+  readingPlaceHref,
+  topicHref,
+  useUnderstandNavigation,
+  type UnderstandNavigation,
+} from './understand/understand-navigation';
+export { TopicScreen, type TopicScreenProps } from './understand/topic-screen';
+export { useTopicModel, type TopicModel } from './understand/use-topic-model';

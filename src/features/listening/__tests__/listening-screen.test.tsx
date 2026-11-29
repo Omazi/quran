@@ -26,6 +26,11 @@ import {
   type RenderedElement,
 } from '@/ui/test-support/environment';
 
+import type { UnderstandingEntry } from '@/domain/understanding';
+import { AppStoreProvider } from '@/store';
+import { createTestAppStore } from '@/store/test-support/test-store';
+import { FIXTURE_REVELATION_SURAH } from '@/domain/understanding/__fixtures__/entries';
+
 import { ListeningScreen } from '../listening-screen';
 import { createScenarioEngine, type ScenarioName } from '../simulated/scenarios';
 import { loadQuranVerseIndex, loadQuranVerseText } from '../verse-index-source';
@@ -44,10 +49,21 @@ afterEach(async () => {
   await resetDeviceConditions();
 });
 
-const actions = { onClose: jest.fn(), onOpenPage: jest.fn(), onOpenSettings: jest.fn() };
+const actions = {
+  onClose: jest.fn(),
+  onOpenPage: jest.fn(),
+  onOpenSettings: jest.fn(),
+  onReadFrom: jest.fn(),
+  onOpenTopic: jest.fn(),
+  onOpenSources: jest.fn(),
+};
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockClear();
+  entries = [];
 });
+
+/** The reviewed summaries the screen is given: none, as the app ships (D56), unless a test says. */
+let entries: readonly UnderstandingEntry[] = [];
 
 function screenFor(engine: SpeechEngine) {
   return (
@@ -57,6 +73,7 @@ function screenFor(engine: SpeechEngine) {
       loadVerseIndex={() => Promise.resolve(index)}
       structure={quranStructure}
       loadVerseText={loadQuranVerseText}
+      understandingEntries={entries}
       {...actions}
     />
   );
@@ -79,14 +96,23 @@ const WHOLE_SCENARIO_MS = 20000;
 /** Renders the screen with a scenario until it has reached its state. */
 async function showScenario(
   scenario: ScenarioName,
-  conditions: ScreenConditions & { reducedMotion?: boolean },
+  conditions: ScreenConditions & { reducedMotion?: boolean; gender?: 'male' | 'female' },
   milliseconds = WHOLE_SCENARIO_MS,
 ) {
-  const { language, ...device } = conditions;
+  const { language, gender, ...device } = conditions;
   setDeviceConditions(device);
   await showLanguage(language);
   jest.useFakeTimers();
-  await render(screenFor(createScenarioEngine(scenario)));
+  const view = screenFor(createScenarioEngine(scenario));
+  await render(
+    gender === undefined ? (
+      view
+    ) : (
+      <AppStoreProvider store={createTestAppStore({ settings: { gender } })}>
+        {view}
+      </AppStoreProvider>
+    ),
+  );
   await wait(milliseconds);
 }
 
@@ -231,9 +257,10 @@ describe.each(MATRIX)(
             : `Page ${page} du mushaf, juz ${juz}`,
         ),
       ).toBeOnTheScreen();
-      const open = isArabic ? `افتح الصفحة ${page}` : `Ouvrir à la page ${page}`;
+      // "Comprendre ce passage" (D56): reading starts at the passage's verse.
+      const open = isArabic ? 'اقرأ من الآية 255' : 'Lire depuis le verset 255';
       await fireEvent.press(screen.getByRole('button', { name: open }));
-      expect(actions.onOpenPage).toHaveBeenCalledWith(page);
+      expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 2, verse: 255 });
       // The listening rosette has stopped; it is now the passage's seal, on the same paper.
       expect(screen.queryByTestId('rosette', HIDDEN)).toBeNull();
       expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
@@ -241,16 +268,24 @@ describe.each(MATRIX)(
       expect(styleOf(screen.getByTestId('listening-found')).backgroundColor).toBe(
         appColors.paper[appearance],
       );
-      // One prominent button: opening the page. Listening again and closing are round, quieter
-      // buttons with a symbol, named for VoiceOver.
+      // One prominent button: reading from the verse. Listening again and closing are round,
+      // quieter buttons with a symbol, named for VoiceOver.
       const text = TEXT[language(conditions)];
       expect(isProminent(open, conditions)).toBe(true);
       expect(screen.getByRole('button', { name: text.again })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: text.close })).toBeOnTheScreen();
       expect(screen.queryByText(text.again)).toBeNull();
-      for (const id of ['listening-again', 'listening-close', 'listening-open-page']) {
+      for (const id of [
+        'listening-again',
+        'listening-close',
+        'understand-read-from',
+        'understand-read-surah',
+        'understand-topic-revelation',
+        'understand-topic-story',
+      ]) {
         expect(touchTargetHeight(screen.getByTestId(id))).toBeGreaterThanOrEqual(44);
       }
+      expect(directionDependentStyles(screen.getByTestId('understand-sheet'))).toEqual([]);
     });
   },
 );
@@ -276,11 +311,82 @@ describe('passage found, the verse', () => {
     expect(block.props.accessibilityLanguage).toBe('ar');
   });
 
-  it('names the passage once, as the heading, in Arabic too', async () => {
+  it('names the passage, then its surah on the sheet, as the two headings, in Arabic too', async () => {
     await showScenario('found', { language: 'ar', rightToLeft: true });
     const name = quranStructure.surah(2).nameArabic;
-    expect(screen.getAllByRole('header')).toHaveLength(1);
+    expect(screen.getAllByRole('header')).toHaveLength(2);
     expect(screen.getByRole('header', { name: `${name}، الآية 255` })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: `سورة ${name}` })).toBeOnTheScreen();
+  });
+});
+
+describe('passage found, « Comprendre ce passage » (D56)', () => {
+  it('shows the surah’s facts from the mushaf’s data, nothing more', async () => {
+    await showScenario('found', { language: 'fr' });
+    const info = quranStructure.surah(2);
+    const first = quranStructure.pageOfVerse({ surah: 2, verse: 1 });
+    const last = quranStructure.pageOfVerse({ surah: 2, verse: info.verseCount });
+    expect(screen.getByRole('header', { name: 'Al-Baqarah' })).toBeOnTheScreen();
+    expect(screen.getByText('Sourate 2')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sourate : Médinoise')).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Versets : ${info.verseCount}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Pages : ${first} à ${last}`)).toBeOnTheScreen();
+    // No meaning of the name, no order of revelation: no reviewed source in the app yet.
+    expect(screen.queryByText(/Ordre de révélation/)).toBeNull();
+  });
+
+  it('reads the whole surah from verse 1, and opens the sources', async () => {
+    await showScenario('found', { language: 'fr' });
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Toute la sourate, depuis le début' }),
+    );
+    expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 2, verse: 1 });
+    await fireEvent.press(screen.getByRole('link', { name: 'Sources' }));
+    expect(actions.onOpenSources).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps both topics visible while nothing is reviewed, and says so in words', async () => {
+    await showScenario('found', { language: 'fr' });
+    for (const [topic, title] of [
+      ['revelation', 'Pourquoi elle est descendue'],
+      ['story', 'L’histoire de ce passage'],
+    ] as const) {
+      const choice = screen.getByRole('button', { name: `${title}, En cours de relecture` });
+      await fireEvent.press(choice);
+      expect(actions.onOpenTopic).toHaveBeenLastCalledWith(topic, { surah: 2, verse: 255 });
+    }
+  });
+
+  it('says « Avec sa source » for a reviewed reason of revelation (test fixture)', async () => {
+    entries = [
+      {
+        ...FIXTURE_REVELATION_SURAH,
+        id: 'fixture-revelation-2',
+        scope: { surah: 2, verses: 'whole-surah' },
+      },
+    ];
+    await showScenario('found', { language: 'fr' });
+    expect(
+      screen.getByRole('button', { name: 'Pourquoi elle est descendue, Avec sa source' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'L’histoire de ce passage, En cours de relecture' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('on the mockup’s passage, 18:10: Al-Kahf, Meccan, 110 verses, pages 293 to 304', async () => {
+    await showScenario('found-kahf', { language: 'fr' });
+    expect(screen.getByRole('header', { name: 'Al-Kahf, verset 10' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sourate : Mecquoise')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Versets : 110')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Pages : 293 à 304')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lire depuis le verset 10' }));
+    expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 18, verse: 10 });
+  });
+
+  it('speaks to a woman in Arabic: « اقرئي »', async () => {
+    await showScenario('found', { language: 'ar', rightToLeft: true, gender: 'female' });
+    expect(screen.getByRole('button', { name: 'اقرئي من الآية 255' })).toBeOnTheScreen();
   });
 });
 

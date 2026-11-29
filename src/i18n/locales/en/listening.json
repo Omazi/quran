@@ -96,5 +96,55 @@
     "heard": "Words heard: {{words}}"
   },
   "verseInline": "verse {{verse}}",
-  "versesInline": "verses {{first}} to {{last}}"
+  "versesInline": "verses {{first}} to {{last}}",
+  "understand": {
+    "name": "{{name}}",
+    "surahNumber": "Surah {{number}}",
+    "facts": {
+      "place": "Surah",
+      "meccan": "Meccan",
+      "medinan": "Medinan",
+      "verses": "Verses",
+      "pages": "Pages",
+      "pageRange": "{{first}}–{{last}}",
+      "spoken": "{{label}}: {{value}}"
+    },
+    "classification": "Usual classification",
+    "sources": "Sources",
+    "sourcesHint": "Opens the notices and the sources of the data.",
+    "readFrom": "Read from Verse {{verse}}",
+    "readSurah": "The Whole Surah, from the Start",
+    "topics": {
+      "revelation": "Why It Was Revealed",
+      "story": "The Story of This Passage"
+    },
+    "withSource": "With its source",
+    "inReviewShort": "Being reviewed",
+    "choiceSpoken": "{{title}}, {{status}}",
+    "kicker": "{{name}} · Surah {{number}}",
+    "titles": {
+      "revelationSurah": "Why This Surah Was Revealed",
+      "revelationVerses": "Why These Verses Were Revealed",
+      "story": "The Story of This Passage"
+    },
+    "verseAt": "Verse {{verse}} · page {{page}}",
+    "inReview": {
+      "title": "This summary is being reviewed.",
+      "body": "We only show texts taken from a named source and reviewed by a qualified person. This one will appear here as soon as its review is done."
+    },
+    "readSurahStart": "Read the Surah from the Start",
+    "backToPassage": "Back to the Passage",
+    "versesConcerned": "Verses concerned",
+    "wholeSurah": "The whole surah",
+    "verseRange": "verses {{first}}–{{last}}",
+    "verseOne": "verse {{verse}}",
+    "range": "{{name}}, {{verses}}",
+    "storyStarts": "The story begins",
+    "verseRef": "{{name}}, verse {{verse}}",
+    "sourceHeading": "Source",
+    "volume": "vol. {{volume}}",
+    "pagesRef": "p. {{pages}}",
+    "reviewedBy": "Reviewed by {{name}} on {{date}}",
+    "readThese": "Read These Verses"
+  }
 }

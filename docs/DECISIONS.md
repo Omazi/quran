@@ -1522,3 +1522,46 @@ le gain de 92,3 % est celui du banc, pas mesuré dans l'appli.
 
 _Changerait si_ un iPhone montre que les gens s'arrêtent malgré la ligne (la montrer plus tôt), ou
 que 15 s de voix coupent des lecteurs lents (20 s donnent les mêmes chiffres au banc).
+
+## D56 — « Comprendre ce passage » : la fiche de la sourate et quatre choix après un passage reconnu, des résumés relus seulement
+
+Décision du propriétaire (28 novembre 2026) : la maquette « Comprendre ce passage »
+(`gen/comprendre-mockup`, planches FR et AR) est validée. Après un passage reconnu, sous le verset
+écrit et son nom, une feuille monte avec la fiche de la sourate et quatre choix : lire depuis le
+passage, lire toute la sourate, pourquoi elle est descendue (asbâb an-nuzûl), l'histoire liée au
+passage. Sources étudiées le même jour : `gen/sources-comprendre.md`.
+
+- **La fiche ne dit que ce que l'appli sait avec une source** : nom arabe (dans son cartouche),
+  translittération, numéro de la sourate, mecquoise ou médinoise (« selon le classement usuel »,
+  lien « Sources » vers les mentions), nombre de versets, pages du mushaf, tout depuis
+  `assets/data/structure.json` (`src/domain/understanding/surah-facts.ts`). **Laissés de côté** :
+  le sens du nom (la table de `quran-meta` n'a pas d'origine dite pour le français, 6 noms sans
+  traduction) et l'ordre de révélation (`quran-meta` n'est qu'une dépendance de développement, la
+  liste n'est pas nommée, la formulation est à faire choisir par la personne qualifiée). Écart 204.
+- **Lire** : « Lire depuis le verset N » ouvre le lecteur à la page du verset, le verset amené à la
+  ligne de lecture (`/reader/294?verse=18:10`, une seule fois, sans glisser ; un verset qui ouvre sa
+  page ouvre la page en haut). « Toute la sourate, depuis le début » fait de même pour le verset 1
+  (caché quand le passage commence au verset 1 : écart 206).
+- **Les résumés** : écrits par l'équipe à partir des sources arabes classiques (al-Wâhidî,
+  Ibn Kathîr), avec la référence exacte (ouvrage, auteur, édition nommée, tome, pages), relus par la
+  personne qualifiée (nom à venir). Module typé `src/data/understanding/entries.ts` (une entrée par
+  sourate ou plage de versets : résumé par langue, titre pour un récit, références, `reviewed`,
+  relecteur, date), règles dans `src/domain/understanding/entry-rules.ts`, note aux relecteurs
+  `src/data/understanding/CONTRIBUTING.md`. Une entrée n'est montrée que relue, sans problème, et
+  écrite dans la langue de l'interface ; la plus étroite qui contient le verset l'emporte.
+- **Livré vide.** Aucun texte religieux n'est dans le dépôt : seules des fixtures marquées
+  `[FIXTURE]` servent aux tests (`src/domain/understanding/__fixtures__`), et un test refuse toute
+  entrée livrée tant que ce test n'est pas changé avec le nom du relecteur. Les deux choix restent
+  visibles (« ne rien cacher ») et ouvrent un état calme : « Ce résumé est en cours de relecture. »,
+  avec la rosace immobile de l'écoute et deux chemins (lire la sourate, revenir au passage).
+- **Les pages** : `/understand/revelation?surah=18&verse=10` et `/understand/story?…`, sur le papier
+  de l'écoute, sous une barre de verre comme celle du lecteur.
+
+**Vérifié** : tests du domaine, des données, de la feuille, de la route et de l'arrivée au verset
+dans le lecteur ; captures web jour et nuit, FR et AR (`gen/comprendre-app/`, planches comparées à
+la maquette). **Pas vérifié** : sur un iPhone (symboles SF, verre, Dynamic Type réel, VoiceOver,
+l'arrivée au verset avec la vraie mise en page) ; l'arabe des nouveaux textes, à faire relire.
+
+_Changerait si_ la personne qualifiée valide une source pour le sens des noms ou l'ordre de
+révélation (ajouter la donnée, avec sa source, au générateur de données) ; si les récits doivent
+porter des étapes ou une mention « discuté » (ajouter les champs au type, pas de texte libre).

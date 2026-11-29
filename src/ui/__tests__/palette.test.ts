@@ -63,6 +63,13 @@ const TEXT_ON_SURFACE: readonly (readonly [Role, Role])[] = [
   ['accountError', 'glassOpaque'],
   ['accountError', 'glassVeil'],
   ['onGoogleButton', 'googleButton'],
+  // "Comprendre ce passage" (D56): the sheet and its choices.
+  ['ink', 'understandSheet'],
+  ['inkSecondary', 'understandSheet'],
+  ['ornament', 'understandSheet'],
+  ['actionTint', 'understandSheet'],
+  ['ink', 'understandChoice'],
+  ['inkSecondary', 'understandChoice'],
 ];
 
 describe('the palette', () => {
