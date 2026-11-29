@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useOpenRecognition, usePreloadVoiceModel } from '@/features/listening';
@@ -11,7 +11,10 @@ export default function QuranRoute() {
   const openPage = useCallback((page: number) => router.push(`/reader/${page}`), [router]);
   const { model, actions } = useContentsModel(openPage);
   const openRecognition = useOpenRecognition();
-  usePreloadVoiceModel();
+  // The tab bar mounts this tab with the home: the model loads once this tab is really in front
+  // (D57), never behind the home's living garden.
+  const isFocused = useIsFocused();
+  usePreloadVoiceModel(isFocused);
   return (
     <ContentsScreen
       model={model}

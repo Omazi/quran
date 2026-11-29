@@ -1565,3 +1565,58 @@ l'arrivée au verset avec la vraie mise en page) ; l'arabe des nouveaux textes, 
 _Changerait si_ la personne qualifiée valide une source pour le sens des noms ou l'ordre de
 révélation (ajouter la donnée, avec sa source, au générateur de données) ; si les récits doivent
 porter des étapes ou une mention « discuté » (ajouter les champs au type, pas de texte libre).
+
+## D57 — Trois fermetures sur l'iPhone 13 : le modèle vocal libéré, chaque GL rendu hors écran, pas de double décodage dans l'introduction
+
+Décidé le 29 novembre 2026 (développeur, branche `work/onboarding-crash`), après trois fermetures
+de la version TestFlight de `16b908f` en quelques minutes sur l'iPhone 13 du propriétaire (4 Go,
+iOS 26.7.1), toutes sans erreur JavaScript (journal D52) : (1) dans l'introduction, vers la page
+5 sur 10, entre 4 et 14 s après le 4e glissement (le battement du journal est de 10 s) ; (2) au
+retour sur le profil après Accueil → jardin d'un proche → Coran → profil → Mes jardins ; (3) à
+l'ouverture de l'écoute, juste après la feuille du micro. **Aucun rapport d'iOS (JetsamEvent ou
+plantage) n'a été lu : la cause n'est pas prouvée.** Révise le point 7 de D52 pour les jardins
+fixes.
+
+**Trouvé (code et journal)**
+
+1. **Le modèle vocal se chargeait derrière l'accueil.** La barre d'onglets du système
+   (expo-router 58, `NativeTabs` sur iOS) monte les quatre onglets ensemble ; le préchargement de
+   l'onglet Coran (1,5 s) partait donc à l'arrivée sur l'accueil (journal 2 : « nav / » puis
+   « voice model: loading » 2,2 s après, l'onglet Coran jamais ouvert). Whisper restait ensuite en
+   mémoire toute la session (~290 Mo avec Metal, D52), et un chargement s'est terminé l'appli en
+   arrière-plan (journal 3), où iOS refuse le GPU.
+2. **Le GL d'un jardin fixe n'était jamais rendu tant que son écran restait monté.** La page d'un
+   proche reste dans la pile de son onglet quand on change d'onglet : son contexte (tampons, carte
+   d'ombres 2048², programmes) restait (journal 2 : « GL context (still) », jamais « GL released »).
+3. **L'introduction décodait chaque image deux fois.** `Image.loadAsync` d'expo-image 58 décode sur
+   iOS pour la référence partagée seulement, par le cache disque (`ImageLoader.swift`), alors que
+   les vues lisent le fichier par `UIImage(named:)` : la copie décodée d'avance n'était jamais celle
+   montrée. Sur la 2e page, 17 images montées (1170 × 816, 3,8 Mo chacune, ~65 Mo) plus 21 copies
+   (~80 Mo) gardées jusqu'au ramasse-miettes de Hermes. Le passage à dix pages n'a pas grossi ces
+   nombres (même portée autour de la page de l'histoire).
+4. Une seule instance de Whisper existe déjà (`sharedTranscriber`) : pas de double chargement.
+   Le lecteur n'en tient pas (seul le mode « suivre » ouvre le micro). Aucun GL dans l'introduction.
+
+**Décisions**
+
+1. Le préchargement ne part que si l'écran est **réellement devant** (`useIsFocused`), jamais
+   d'un onglet monté derrière.
+2. **Le modèle vocal est libéré** 60 s après la dernière écoute (ou après un préchargement sans
+   écoute), tout de suite sur un avertissement mémoire d'iOS et au passage en arrière-plan — jamais
+   micro ouvert (`voice-model-lifetime.ts`). Il ne se charge plus en arrière-plan : il attend
+   l'appli au premier plan. Une écoute ouverte ensuite le recharge (« Préparation… », ~1 s estimée).
+   Le journal note « voice model: released (…) ».
+3. **Chaque jardin 3D rend son GL** quand son écran n'est plus devant, celui d'un proche et la
+   terre sèche de l'accueil comme l'accueil vivant.
+4. **Pas de décodage d'avance sur iOS** dans l'introduction ; les couches montées deux pages
+   autour restent ce qui est prêt avant un glissement. Ailleurs (web, Android), inchangé. Le
+   rendu est le même.
+5. La chasse aux plantages de la CI relève chaque seconde la mémoire du processus depuis le Mac
+   (`ps`, et `footprint` quand il existe) : l'appli n'a pas de module natif qui lise sa propre
+   empreinte. Dans le simulateur, la mémoire du GPU est celle du Mac : la courbe montre ce qui
+   grandit, pas le chiffre d'un téléphone.
+
+_Changerait si_ un JetsamEvent ou un rapport de plantage de l'iPhone montre une autre cause (en
+particulier un plantage natif dans Metal ou whisper.cpp, que ces mesures n'expliquent pas) ; si la
+recharge du modèle gêne à l'écoute (allonger le délai) ; si la mémoire relevée en CI montre une
+autre croissance.

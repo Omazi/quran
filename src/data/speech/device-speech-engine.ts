@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { AppState } from 'react-native';
 
+import { appSuppression } from '@/data/feedback';
 import { SpeechEngineError, type SpeechEngine } from '@/domain/listening';
 
 import type { SpeechEngineMode } from './config';
@@ -11,6 +12,7 @@ import {
   VOICE_CAPTURE_MODULE_NAME,
   type NativeVoiceCapture,
 } from './native-audio-capture';
+import { createVoiceModelLifetime, type VoiceModelLifetime } from './voice-model-lifetime';
 import { createWhisperSpeechEngine, type Transcriber } from './whisper-speech-engine';
 import { VOICE_MODEL } from './voice-model';
 import { createWhisperTranscriber, type WhisperBinding } from './whisper-transcriber';
@@ -33,8 +35,48 @@ function loadWhisperRn(): WhisperBinding {
   return require('whisper.rn/index') as WhisperBinding;
 }
 
-/** One Whisper context for the whole app: the model is loaded once. */
+/** One Whisper context for the whole app: never two models in memory at once. */
 let sharedTranscriber: Transcriber | null = null;
+let lifetime: VoiceModelLifetime | null = null;
+/** The journal of the session (D52), set by the diagnostics: "voice model: released (…)". */
+let journal: ((label: string) => void) | undefined;
+
+/** Tells the speech layer where to note when the model goes (the session journal, D52). */
+export function setVoiceModelJournal(note: (label: string) => void): void {
+  journal = note;
+}
+
+const GLOBAL_TIMERS = {
+  setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
+  clearTimeout: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
+/**
+ * The app's one Whisper context, made on first use: loaded only in front (never in the
+ * background, where iOS refuses the GPU), let go when unused, on a memory warning and in the
+ * background (voice-model-lifetime.ts, D57).
+ */
+function sharedWhisper(checkModel: () => Promise<void>): Transcriber {
+  if (sharedTranscriber !== null) return sharedTranscriber;
+  const transcriber = createWhisperTranscriber(loadWhisperRn, { checkModel, appState: AppState });
+  sharedTranscriber = transcriber;
+  lifetime = createVoiceModelLifetime({
+    release: () => transcriber.release?.() ?? Promise.resolve(),
+    isLoaded: () => transcriber.isLoaded?.() ?? false,
+    suppression: appSuppression,
+    appState: AppState as unknown as Parameters<typeof createVoiceModelLifetime>[0]['appState'],
+    timers: GLOBAL_TIMERS,
+    note: (label) => journal?.(label),
+  });
+  return transcriber;
+}
+
+/** Forgets the shared context and its lifetime (tests only). */
+export function forgetSharedWhisper(): void {
+  lifetime?.stop();
+  lifetime = null;
+  sharedTranscriber = null;
+}
 
 /**
  * Asks the native module whether the model file is in the app, and records the answer and what
@@ -97,7 +139,7 @@ export function createDeviceSpeechEngine(
   const checkModel = () => checkModelFile(linked);
   const transcriber =
     loadWhisper === undefined
-      ? (sharedTranscriber ??= createWhisperTranscriber(loadWhisperRn, { checkModel }))
+      ? sharedWhisper(checkModel)
       : createWhisperTranscriber(loadWhisper, { checkModel });
   return silenceWhileListening(
     createWhisperSpeechEngine({
@@ -126,10 +168,12 @@ export function preloadVoiceModel({
   }
   if (native === null) return Promise.resolve();
   const linked = native;
-  sharedTranscriber ??= createWhisperTranscriber(loadWhisperRn, {
-    checkModel: () => checkModelFile(linked),
-  });
-  return sharedTranscriber.prepare().catch(() => undefined);
+  const transcriber = sharedWhisper(() => checkModelFile(linked));
+  // A preload that no listening follows lets the model go after a while (D57).
+  return transcriber
+    .prepare()
+    .then(() => lifetime?.touch())
+    .catch(() => undefined);
 }
 
 export interface FileSpeechEngineOptions extends DeviceSpeechEngineOptions {
@@ -178,7 +222,7 @@ export function createFileSpeechEngine(
   const checkModel = () => checkModelFile(linked);
   const whisper =
     loadWhisper === undefined
-      ? (sharedTranscriber ??= createWhisperTranscriber(loadWhisperRn, { checkModel }))
+      ? sharedWhisper(checkModel)
       : createWhisperTranscriber(loadWhisper, { checkModel });
   const timed: { -readonly [K in keyof Transcriber]: Transcriber[K] } = {
     prepare: () => whisper.prepare(),

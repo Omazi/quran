@@ -61,6 +61,11 @@ export interface FriendScreenProps {
    * it, removing and blocking are buttons at the end of the page.
    */
   renderOptions?: (menu: FriendOptionsMenu) => ReactNode;
+  /**
+   * The page is in front. The page stays mounted in its tab while another tab is chosen: its 3D
+   * garden lets its GL context go until it is in front again (D57). Defaults to true.
+   */
+  isFocused?: boolean;
 }
 
 /** Numbers in the language of the interface, with the digits the rest of the app uses. */
@@ -89,6 +94,7 @@ export function FriendScreen({
   actions,
   openReader,
   renderOptions,
+  isFocused = true,
 }: FriendScreenProps) {
   const { t, i18n } = useGenderedTranslation('friends');
   const sky = useSkyStyle('visit');
@@ -180,7 +186,11 @@ export function FriendScreen({
               />
             ) : (
               // The garden to visit in 3D (visite.png: « Glisse pour tourner, pince pour zoomer »).
-              <FriendGarden state={card.garden} level={level?.level ?? null} />
+              <FriendGarden
+                state={card.garden}
+                level={level?.level ?? null}
+                isFocused={isFocused}
+              />
             )}
           </View>
           <Card style={styles.sheet} testID="friend-card">
@@ -316,11 +326,20 @@ export function FriendScreen({
  * The garden to visit in 3D, in the style of the friend's level (D46). A friend who hides their
  * level shows the first garden: the style would tell the level.
  */
-function FriendGarden({ state, level }: { state: GardenState; level: number | null }) {
+function FriendGarden({
+  state,
+  level,
+  isFocused,
+}: {
+  state: GardenState;
+  level: number | null;
+  isFocused: boolean;
+}) {
   const { art, tint } = useGardenArt(level === null ? null : styleOfLevel(level));
   return (
     <GardenView3D
       state={state}
+      isActive={isFocused}
       hintPlacement="below"
       fill
       art={art}

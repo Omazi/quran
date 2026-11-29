@@ -92,7 +92,10 @@ export interface GardenView3DProps {
    * last seen, once (owner, 25 November 2026). Off for a friend's garden, shown as it is.
    */
   playsGrowth?: boolean;
-  /** The screen is in front: false while the reader is pushed over it. A growth waits for it. */
+  /**
+   * The screen is in front: false while the reader is pushed over it or another tab is chosen. A
+   * growth waits for it, and the GL context is let go until it comes back (D52, D57).
+   */
   isActive?: boolean;
   /** The garden's art: level 1 by default, or a downloaded level garden (D46). */
   art?: GardenArt;
@@ -247,11 +250,12 @@ export function GardenView3D({
   });
   useEffect(() => surface.setMotionReduced(isMotionReduced), [isMotionReduced, surface]);
   useEffect(() => surface.setActive(isShown), [isShown, surface]);
-  // The home garden lets its GL go while the home is left (D52): its buffers, its shadow map and
-  // its programs are the largest part of the app's memory, and what opens over the home (a
-  // listening loads the voice model) needs it more. Back in front, the picture shows until the
-  // first frame of a new context. A friend's garden is left with its screen.
-  const keepsGl = !isLiving || isActive;
+  // Every garden lets its GL go while its screen is not in front (D52 for the home, D57 for the
+  // still gardens): its buffers, its shadow map and its programs are the largest part of the
+  // app's memory. A friend's page stays mounted in its tab when another tab is chosen, and its
+  // context stayed with it (iPhone 13 closure of 29 November 2026). Back in front, the picture
+  // shows until the first frame of a new context.
+  const keepsGl = isActive;
   useLayoutEffect(() => {
     if (!keepsGl) return undefined;
     // In the commit that removes the GL view, as the surface's own dispose.

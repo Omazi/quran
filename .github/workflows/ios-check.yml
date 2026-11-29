@@ -256,6 +256,21 @@ jobs:
           xcrun simctl launch "$SIM_UDID" "$APPID" -AppleLanguages "(fr)" -AppleLocale fr_FR \
             -screenCheckGo onboarding -screenCheckAutoSwipe 1 || true
           DATA=$(xcrun simctl get_app_container "$SIM_UDID" "$APPID" data 2>/dev/null || true)
+          # The memory of the app's process along the run, from the Mac, once a second (D57): the
+          # app has no native hook that reads its own footprint. `<UTC time> <rss KB> [<footprint MB>]`.
+          (
+            while :; do
+              PID=$(xcrun simctl spawn "$SIM_UDID" launchctl list 2>/dev/null \
+                | awk -v label="UIKitApplication:$APPID" 'index($0, label) && $1 ~ /^[0-9]+$/ { pid = $1 } END { print pid }')
+              if [ -n "$PID" ]; then
+                RSS=$(ps -o rss= -p "$PID" 2>/dev/null | tr -d ' ')
+                FOOT=$(footprint "$PID" 2>/dev/null | awk '/phys_footprint:/ { v = $2; u = $3; if (u == "KB") v /= 1024; if (u == "GB") v *= 1024; print v; exit }')
+                [ -n "$RSS" ] && echo "$(date -u +%Y-%m-%dT%H:%M:%S.000Z) $RSS $FOOT" >> build/crash/memory.txt
+              fi
+              sleep 1
+            done
+          ) &
+          SAMPLER=$!
           FINISHED=no
           # The swipes take about 40 seconds, the friend's page about a minute more, and the first
           # start of the app can take a while: wait up to 6 minutes, stop as soon as it ends or dies.
@@ -265,6 +280,7 @@ jobs:
             alive || break
           done
           if alive; then ALIVE=1; else ALIVE=0; fi
+          kill "$SAMPLER" 2>/dev/null || true
           xcrun simctl io "$SIM_UDID" screenshot build/crash/last-screen.png || true
           [ -n "$DATA" ] && cp "$DATA/Documents/auto-run-progress.txt" build/crash/auto-run-progress.txt 2>/dev/null || true
           [ -n "$DATA" ] && cp "$DATA/Documents/last-closure.json" build/crash/last-closure.json 2>/dev/null || true
@@ -278,7 +294,8 @@ jobs:
           tail -n 300 "$HOME/Library/Logs/CoreSimulator/$SIM_UDID/system.log" > build/crash/coresimulator-log.txt 2>/dev/null || true
           VERDICT=$(python3 -I tools/ci/crash-report.py --progress build/crash/auto-run-progress.txt \
             --closure build/crash/last-closure.json --ips-dir build/crash --log build/crash/simulator-log.txt \
-            --alive "$ALIVE" --voice build/voice/voice-proof.txt --out build/crash/crash-report.txt)
+            --alive "$ALIVE" --voice build/voice/voice-proof.txt --memory build/crash/memory.txt \
+            --out build/crash/crash-report.txt)
           xcrun simctl terminate "$SIM_UDID" "$APPID" || true
           {
             echo "### Crash hunt: $VERDICT"
