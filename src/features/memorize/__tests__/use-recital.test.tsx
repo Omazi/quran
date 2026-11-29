@@ -4,6 +4,7 @@ import imlaei from '../../../../assets/data/verses/imlaei.json';
 import uthmani from '../../../../assets/data/verses/uthmani.json';
 import { createSimulatedSpeechEngine } from '@/features/listening/simulated/simulated-speech-engine';
 import { createRecitalScenarioEngine } from '@/features/listening/simulated/scenarios';
+import type { SpeechActivity, SpeechEngine } from '@/domain/listening';
 import { useRecital } from '../use-recital';
 
 const words = (uthmani as unknown as Record<string, string[]>)['1']!.flatMap((v) => v.split(' '));
@@ -65,6 +66,30 @@ describe('reciting a surah by heart with the speech engine', () => {
       }),
     );
     await act(async () => result.current.start());
+    await play(3500);
+    expect(result.current.state.hint).toBe(1);
+  });
+  it('counts the silence from the voice, not from the last word given: no hint while the reader recites (D68)', async () => {
+    let tell: (activity: SpeechActivity) => void = () => undefined;
+    const createEngine = (): SpeechEngine => ({
+      ...createSimulatedSpeechEngine({ permission: 'granted', steps: [] }),
+      onActivity: (listener) => {
+        tell = listener;
+        return () => undefined;
+      },
+    });
+    const { result } = await renderHook(() =>
+      useRecital({ words, createEngine, onCue: () => undefined }),
+    );
+    await act(async () => result.current.start());
+    // A slow reciter: no word confirmed for 5 s, but the voice is heard all along.
+    for (let step = 0; step < 10; step += 1) {
+      await act(async () => tell({ voice: true, transcribing: true, partial: [] }));
+      await play(500);
+    }
+    expect(result.current.state.hint).toBe(0);
+    // Then a real silence: the first letter comes after 3 s of it.
+    await act(async () => tell({ voice: false, transcribing: false, partial: [] }));
     await play(3500);
     expect(result.current.state.hint).toBe(1);
   });

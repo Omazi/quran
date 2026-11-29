@@ -29,7 +29,7 @@ const clock = () => new Date('2026-11-24T10:00:00');
 const IDLE: RecitationFollow = {
   status: 'idle',
   track: [],
-  state: { next: 0, current: null, reread: null },
+  state: { next: 0, current: null, reread: null, misheard: false, recent: [] },
   target: null,
   rereadWord: null,
   subscribeToLevel: null,
@@ -237,7 +237,7 @@ describe('following a recitation lights the word in both lines', () => {
       ...IDLE,
       status: 'following',
       track,
-      state: { next: 2, current: 1, reread: null },
+      state: { next: 2, current: 1, reread: null, misheard: false, recent: [] },
       target: track[1] ?? null,
     };
     await openReader({ phoneticDisplay: 'arabic-phonetic' }, 1, follow);

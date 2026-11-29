@@ -42,39 +42,71 @@ export interface TranscriptStabilizer {
   update(words: readonly string[]): string[];
   /** The phrase is over: returns every word of this last pass not given yet, then starts afresh. */
   close(words: readonly string[]): string[];
-  /** How many words of the current phrase were given already. */
-  given(): number;
+  /** The words of the latest pass not given yet (shown, not final: the next pass may change them). */
+  unconfirmed(): string[];
+}
+
+/**
+ * Where the words already given end in a new pass: right after the first place where as many of
+ * them as possible are found in order (their longest common subsequence). Null when none is there.
+ *
+ * Whisper reads the whole phrase again at each pass, and often leaves its beginning out of a long
+ * phrase, or spells a word differently (D68, measured: as-Sudais's basmala dropped after three
+ * passes). Counted by position, the words given then pointed at the wrong words of the new pass.
+ */
+function endOfGiven(keys: readonly string[], given: readonly string[]): number | null {
+  if (given.length === 0) return 0;
+  // One row of the classic table per word given, keeping only the last: lengths of the longest
+  // common subsequence of all the given words and the first j words of the pass.
+  let row = new Array<number>(keys.length + 1).fill(0);
+  for (const word of given) {
+    const nextRow = new Array<number>(keys.length + 1).fill(0);
+    for (let j = 1; j <= keys.length; j += 1) {
+      nextRow[j] = keys[j - 1] === word ? row[j - 1]! + 1 : Math.max(row[j]!, nextRow[j - 1]!);
+    }
+    row = nextRow;
+  }
+  const best = row[keys.length]!;
+  if (best === 0) return null;
+  return row.indexOf(best);
 }
 
 export function createTranscriptStabilizer(): TranscriptStabilizer {
-  /** Words of the current phrase already given. */
-  let given = 0;
-  /** The previous pass over the current phrase, as comparison keys. */
+  /** Words of the current phrase already given, as comparison keys. */
+  let given: string[] = [];
+  /** The words of the previous pass after those given, as comparison keys. */
   let previous: string[] = [];
+  let pending: string[] = [];
 
   return {
     update(words) {
       const keys = words.map(keyOf);
+      // When the words given are not in this pass at all, Whisper read only a later part of the
+      // phrase: its words are compared from its start.
+      const start = endOfGiven(keys, given) ?? 0;
+      const rest = keys.slice(start);
       let agreed = 0;
       while (
-        agreed < keys.length &&
+        agreed < rest.length &&
         agreed < previous.length &&
-        keys[agreed] === previous[agreed]
+        rest[agreed] === previous[agreed]
       ) {
         agreed += 1;
       }
-      previous = keys;
-      if (agreed <= given) return [];
-      const final = words.slice(given, agreed);
-      given = agreed;
+      const final = words.slice(start, start + agreed);
+      given = [...given, ...rest.slice(0, agreed)];
+      previous = rest.slice(agreed);
+      pending = words.slice(start + agreed);
       return final;
     },
     close(words) {
-      const final = words.slice(given);
-      given = 0;
+      const keys = words.map(keyOf);
+      const final = words.slice(endOfGiven(keys, given) ?? 0);
+      given = [];
       previous = [];
+      pending = [];
       return final;
     },
-    given: () => given,
+    unconfirmed: () => [...pending],
   };
 }

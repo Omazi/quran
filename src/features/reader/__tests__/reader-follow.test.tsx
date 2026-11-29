@@ -137,13 +137,13 @@ describe('the microphone follows the recitation (voix.png)', () => {
     expect(engines).toHaveLength(1);
   });
 
-  it('lights the word just recited, and flags a word left out with the bar saying which', async () => {
+  it('lights the word just recited, and flags a word misread with the bar saying which', async () => {
     jest.useFakeTimers();
     script = {
       permission: 'granted',
       steps: [
         { at: 100, words: ['إذ'] },
-        { at: 200, words: ['الفتية'] },
+        { at: 200, words: ['قال'] },
       ],
     };
     await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
@@ -158,7 +158,8 @@ describe('the microphone follows the recitation (voix.png)', () => {
       color: palette.followRereadInk.light,
       backgroundColor: palette.followRereadBack.light,
     });
-    expect(styleOf(screen.getByTestId('verse-18:10-word-2'))).toMatchObject({
+    // The place does not move on a misread word (D68: a word only left out is not red).
+    expect(styleOf(screen.getByTestId('verse-18:10-word-0'))).toMatchObject({
       backgroundColor: palette.followCurrentBack.light,
     });
     const verse = (await quranRepository.getVerse('18:10')).text;
@@ -172,7 +173,7 @@ describe('the microphone follows the recitation (voix.png)', () => {
       permission: 'granted',
       steps: [
         { at: 100, words: ['إذ'] },
-        { at: 200, words: ['الفتية'] },
+        { at: 200, words: ['قال'] },
       ],
     };
     await openReader(createTestAppStore({ settings: { readerScript: 'imlaei' } }), 294, {
@@ -307,6 +308,31 @@ describe('the microphone follows the recitation (voix.png)', () => {
     await act(async () => tell({ voice: true, transcribing: false, partial: ['إذ', 'أوى'] }));
     expect(screen.getByTestId('follow-title')).toHaveTextContent('Je t’entends');
     expect(screen.getByTestId('follow-heard')).toHaveTextContent('إذ أوى');
+  });
+
+  it('lights the words of a reading not confirmed yet, and never makes them red (D68)', async () => {
+    let tell: (activity: SpeechActivity) => void = () => undefined;
+    makeEngine = () => {
+      const engine = createSimulatedSpeechEngine({ permission: 'granted', steps: [] });
+      return {
+        ...engine,
+        onActivity: (listener) => {
+          tell = listener;
+          return () => undefined;
+        },
+      };
+    };
+    await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    await act(async () => tell({ voice: true, transcribing: false, partial: ['إذ', 'أوى'] }));
+    expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).toMatchObject({
+      backgroundColor: palette.followCurrentBack.light,
+    });
+    await act(async () => tell({ voice: true, transcribing: false, partial: ['إذ', 'قال'] }));
+    expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).not.toMatchObject({
+      color: palette.followRereadInk.light,
+    });
+    expect(screen.queryByTestId('follow-reread-word')).toBeNull();
   });
 
   it('names the fix when the voice model is missing', async () => {

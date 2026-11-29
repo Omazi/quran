@@ -432,7 +432,7 @@ export function createWhisperSpeechEngine({
     const words = await transcribeWords(phraseAudio());
     if (current !== session) return;
     giveWords(stabilizer.update(words));
-    show({ transcribing: false, partial: words.slice(stabilizer.given()) });
+    show({ transcribing: false, partial: stabilizer.unconfirmed() });
   }
 
   /** Closes the phrase: new audio starts the next one while this one is transcribed. */
