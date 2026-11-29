@@ -7,6 +7,7 @@ import { GARDEN_3D, HOME_PASSAGE } from '../config';
 import { readGardenModel } from '../garden-model';
 import { GardenSurface, type GardenSurfaceOptions } from '../garden-surface';
 import { parseGlb } from '../glb';
+import { projectGardenPoint, type GardenPoint } from '../project-point';
 import { fakeFrames } from '../test-support/fake-frames';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
@@ -385,5 +386,66 @@ describe('contemplating the garden (v3, approved on 28 November 2026)', () => {
     view.contemplate(true);
     frames.advance(5000);
     expect(view.controller.orbit.azimuth).toBeCloseTo(DEFAULT_ORBIT.azimuth, 5);
+  });
+});
+
+describe('the home callout is told where the growing plant and the fountain are (home design B)', () => {
+  it('tells where the plant stands on screen, from the same camera as the frame drawn', () => {
+    const { view, frames } = homeSurface();
+    const onAnchors = jest.fn();
+    view.setAnchorListener(onAnchors);
+    frames.advance(50);
+    const anchors = onAnchors.mock.lastCall?.[0];
+    expect(anchors.growth).not.toBeNull();
+    const focus = (
+      view as unknown as { engine: { three: { growthFocus(): GardenPoint } } }
+    ).engine.three.growthFocus();
+    const expected = projectGardenPoint(DEFAULT_ORBIT, 'stage', { width: 393, height: 852 }, focus);
+    expect(anchors.growth.x).toBeCloseTo(expected.x, 3);
+    expect(anchors.growth.y).toBeCloseTo(expected.y, 3);
+    expect(anchors.centre).toEqual(
+      projectGardenPoint(
+        DEFAULT_ORBIT,
+        'stage',
+        { width: 393, height: 852 },
+        GARDEN_3D.centreAnchor,
+      ),
+    );
+  });
+
+  it('says nothing more while the camera rests, even as the life is drawn (30 fps idle, D52)', () => {
+    const { view, frames } = homeSurface();
+    const onAnchors = jest.fn();
+    view.setAnchorListener(onAnchors);
+    frames.advance(50);
+    const told = onAnchors.mock.calls.length;
+    frames.advance(1000);
+    expect(onAnchors.mock.calls.length).toBe(told);
+  });
+
+  it('follows the camera frame by frame while the finger turns the garden', () => {
+    const { view, frames } = homeSurface();
+    const onAnchors = jest.fn();
+    view.setAnchorListener(onAnchors);
+    frames.advance(50);
+    const before = onAnchors.mock.lastCall?.[0];
+    const told = onAnchors.mock.calls.length;
+    view.controller.dragStart();
+    for (let frame = 0; frame < 10; frame += 1) {
+      view.controller.dragMove(12 * (frame + 1), 0);
+      frames.advance(16);
+    }
+    expect(onAnchors.mock.calls.length - told).toBeGreaterThanOrEqual(9);
+    expect(onAnchors.mock.lastCall?.[0].growth.x).not.toBeCloseTo(before.growth.x, 1);
+  });
+
+  it('tells no plant when nothing grows, and the fountain still', () => {
+    const { view, frames } = homeSurface();
+    const onAnchors = jest.fn();
+    view.setAnchorListener(onAnchors);
+    view.setGrowth(null);
+    frames.advance(50);
+    expect(onAnchors.mock.lastCall?.[0].growth).toBeNull();
+    expect(onAnchors.mock.lastCall?.[0].centre).not.toBeNull();
   });
 });

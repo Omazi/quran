@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,6 +36,8 @@ import {
   useStatusBarStyle,
 } from '@/ui';
 
+import { calloutContentOf } from './callout-content';
+import type { CalloutBounds } from './callout-placement';
 import { CONTEMPLATE_MOTION, HOME_MOTION } from './config';
 import { ContemplateLayer, useContemplation } from './contemplate-layer';
 import { signatureInkOf } from './contemplation';
@@ -37,6 +45,7 @@ import { formatInlineDate, formatClockTime } from './format-date';
 import { playFeedback } from './feedback-events';
 import { FriendsChip } from './friends-chip';
 import { GardenPanel } from './garden-panel';
+import { GrowthCallout, useCalloutPlacement } from './growth-callout';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
 import type { NeighbourGardens } from './neighbours';
@@ -101,6 +110,8 @@ export function LivingHome({
   selfName = null,
 }: LivingHomeProps) {
   const { t, i18n } = useGenderedTranslation('home');
+  const { t: tGarden } = useGenderedTranslation('garden');
+  const window = useWindowDimensions();
   const skyChrome = useSkyChrome();
   const chrome = givenChrome ?? skyChrome;
   const realSunNotice = useSunNotice();
@@ -162,6 +173,27 @@ export function LivingHome({
       headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
     [headerBottom, panelTop],
   );
+  // What grows, pinned to the plant (home design B): the room it may use is the garden's, between
+  // the screen's margins, a little away from the header and from the water button.
+  const callout = calloutContentOf(model, { home: t, garden: tGarden, language: i18n.language });
+  const calloutBounds = useMemo<CalloutBounds | null>(
+    () =>
+      headerBottom === null || panelTop === null
+        ? null
+        : {
+            left: insets.left + layout.screenMargin,
+            right: window.width - insets.right - layout.screenMargin,
+            top: headerBottom + layout.callout.clearance,
+            bottom: panelTop - layout.callout.clearance,
+          },
+    [headerBottom, panelTop, insets.left, insets.right, window.width],
+  );
+  const calloutPlacement = useCalloutPlacement(callout.anchor, calloutBounds);
+  const onAnchors = calloutPlacement.onAnchors;
+  const calloutMaxWidth = Math.min(
+    layout.callout.maxWidth,
+    window.width - insets.left - insets.right - 2 * layout.screenMargin,
+  );
   const beforeGrow = dropHome.beforeGrow;
   const living = useMemo<LivingGarden>(
     () => ({
@@ -174,8 +206,20 @@ export function LivingHome({
       beforeGrow,
       hold,
       contemplateAction,
+      onAnchors,
     }),
-    [sky, life, onGrow, onGlideChange, onControlsReady, room, beforeGrow, hold, contemplateAction],
+    [
+      sky,
+      life,
+      onGrow,
+      onGlideChange,
+      onControlsReady,
+      room,
+      beforeGrow,
+      hold,
+      contemplateAction,
+      onAnchors,
+    ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
   const passage = useHomePassage(isFocused);
@@ -284,7 +328,18 @@ export function LivingHome({
               />
             </View>
           </Animated.View>
-          {/* The garden shows through here: nothing is laid over it. */}
+          {/* Read after the header and before « Lire et arroser » (voiceover.md › Navigation). */}
+          <GrowthCallout
+            content={callout}
+            placement={calloutPlacement}
+            appearance={appearance}
+            veil={chrome.calloutVeil}
+            maxWidth={calloutMaxWidth}
+            chrome={shownChrome}
+            isMotionReduced={isMotionReduced}
+            onLookAtGrowth={() => controls.current?.lookAtGrowth()}
+          />
+          {/* The garden shows through here: only the callout is pinned over it. */}
           <View style={styles.room} pointerEvents="none" />
           <AnimatedScrollView
             style={[styles.panelScroll, dockStyle]}
@@ -306,7 +361,6 @@ export function LivingHome({
                   plain: recognize,
                 })
               }
-              onLookAtGrowth={() => controls.current?.lookAtGrowth()}
               sloshKey={dropHome.sloshKey}
             />
           </AnimatedScrollView>

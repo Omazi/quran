@@ -32,6 +32,16 @@ export const GARDEN_3D = {
     centerY:
       (PICTURE.renderPixels.height / 2 - (PICTURE.cropBox.top + PICTURE.cropBox.bottom) / 2) * UNIT,
   },
+  /**
+   * Where the home callout is pinned when no plant grows (home design B): the foot of the fountain,
+   * at the garden's centre, on the ground, as a plant's anchor is its foot (`growth-three.ts`).
+   */
+  centreAnchor: [0, 0, 0] as const,
+  /**
+   * The callout is told again when an anchor moved by at least this much (points): less does not
+   * show, and the screen is not laid out again for nothing.
+   */
+  anchorStep: 0.25,
   /** Distance of the camera, and its clipping planes: anything on the plot fits between them. */
   camera: { distance: 120, near: 0.1, far: 400 },
   /**

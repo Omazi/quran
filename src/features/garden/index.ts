@@ -41,7 +41,12 @@ export {
   type GardenView3DProps,
 } from './garden3d/garden-view-3d';
 export { type GardenControls, type LivingGarden } from './garden3d/garden-view-3d';
-export { type GlideDropListener } from './garden3d/garden-surface';
+export {
+  type GardenAnchorListener,
+  type GardenAnchors,
+  type GlideDropListener,
+} from './garden3d/garden-surface';
+export { type ProjectedPoint } from './garden3d/project-point';
 export { GARDEN_HOLD, type GardenHold } from './garden3d/use-garden-gestures';
 export { type StageRoom } from './garden3d/stage-frame';
 export { SkyLights, type SkyLightsProps } from './sky/sky-lights';

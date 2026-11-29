@@ -95,3 +95,19 @@ export const CONTEMPLATE_MOTION = {
   whenOpacity: 0.82,
   drawer: [0.32, 0.72, 0, 1] as const,
 } as const;
+
+/**
+ * The callout pinned to the growing plant (home design B, approved on 29 November 2026). When the
+ * growing item changes (rarely: once a hizb), it pops gently from its dot: from 92 % and
+ * transparent to its size in 220 ms on the strong ease-out (animate skill › 4: never from scale 0,
+ * the origin at the trigger; › 5: entering, ease-out, a small popover 125 to 200 ms, here a little
+ * longer for a label that comes with the garden). With Reduce Motion, the same time, opacity only
+ * (› 7: gentler, not none). It fades in 160 ms when the plant leaves the room or comes back. It
+ * follows the camera with no easing at all: the label is pinned, it moves with the garden 1:1.
+ */
+export const CALLOUT_MOTION = {
+  popMs: 220,
+  popFromScale: 0.92,
+  fadeMs: 160,
+  easeOut: [0.23, 1, 0.32, 1] as const,
+} as const;

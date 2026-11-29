@@ -1,5 +1,5 @@
 import { mixHex, skyForAppearance, skyStateAt } from '@/features/garden';
-import { colorValuesFor, glassVeilMinimum } from '@/ui';
+import { colorValuesFor, gardenUnderGlass, glassVeilMinimum } from '@/ui';
 
 import { contrastRatio, skyBehind, veilOpacityFor, type Ink } from '../sky-contrast';
 import { chromeOf } from '../use-sky-chrome';
@@ -19,6 +19,20 @@ describe('the words over the sky are readable at every hour (accessibility.md â€
         for (const behind of skyBehind(skyForAppearance(sky, device)).panel) {
           const surface = composite(behind, colors.glassVeil, chrome.panelVeil);
           for (const role of ['heading', 'muted', 'water', 'actionTint'] as const) {
+            expect(contrastRatio(colors[role], surface)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    });
+
+    it(`on the callout pinned to the plant, over the garden's colours (design B, device ${device})`, () => {
+      for (const hour of EVERY_MINUTE) {
+        const chrome = chromeOf(skyStateAt(hour), device);
+        const colors = colorValuesFor(chrome.appearance);
+        expect(chrome.calloutVeil).toBeGreaterThanOrEqual(chrome.panelVeil);
+        for (const behind of gardenUnderGlass) {
+          const surface = composite(behind, colors.glassVeil, chrome.calloutVeil);
+          for (const role of ['heading', 'muted'] as const) {
             expect(contrastRatio(colors[role], surface)).toBeGreaterThanOrEqual(4.5);
           }
         }
