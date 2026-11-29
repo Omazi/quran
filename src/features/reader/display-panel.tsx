@@ -5,19 +5,21 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import type { PhoneticDisplay } from '@/store';
 import {
   AppText,
+  GlassSurface,
   Icon,
   fontFamily,
+  glassVeilMinimum,
   layout,
   readerShapes,
   spacing,
   stateOpacity,
+  useAppearance,
   useColorValues,
   type IconSymbol,
 } from '@/ui';
 
 import { READER_CONFIG } from './config';
 import { TextSizeRow, type TextSizeRowProps } from './reader-chrome';
-import { ReaderGlass } from './reader-glass';
 
 const CHECK_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
 /** The width of the panel (`.menu`: 296 points), never wider than the screen allows. */
@@ -73,6 +75,7 @@ export function DisplayPanel({
 }: DisplayPanelProps) {
   const { t } = useTranslation('reader');
   const values = useColorValues();
+  const appearance = useAppearance();
   return (
     <Animated.View
       entering={isMotionReduced ? undefined : FadeIn.duration(READER_CONFIG.sizePanelMs)}
@@ -80,7 +83,12 @@ export function DisplayPanel({
       style={[styles.room, { top }]}
       testID="reader-text-size-panel"
     >
-      <ReaderGlass style={styles.panel}>
+      <GlassSurface
+        appearance={appearance}
+        shape="panel"
+        veil={glassVeilMinimum.panel[appearance]}
+        style={styles.panel}
+      >
         <View accessibilityRole="radiogroup" accessibilityLabel={t('phonetics.menuTitle')}>
           <View style={styles.heading}>
             <AppText variant="footnoteEmphasized" color="inkSecondary">
@@ -117,7 +125,7 @@ export function DisplayPanel({
         <View style={styles.sizeRow}>
           <TextSizeRow {...size} />
         </View>
-      </ReaderGlass>
+      </GlassSurface>
     </Animated.View>
   );
 }
@@ -225,6 +233,7 @@ function SwitchLine({
         value={value}
         onValueChange={onChange}
         trackColor={{ true: values.action, false: values.glassTrack }}
+        thumbColor={values.onAction}
         testID={testID}
       />
     </View>
@@ -236,7 +245,6 @@ const styles = StyleSheet.create({
   panel: {
     width: PANEL_WIDTH,
     maxWidth: '100%',
-    borderRadius: spacing.xl - 2,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm + 2,
   },

@@ -54,7 +54,9 @@ const SIZES = {
   listRadius: 24,
   row: 70,
   radio: 26,
-  brandGap: 10,
+  /** The card starts under the app's name, which the overlay draws (`.ob .pv`: 108 − 64). */
+  cardBelowBrand: 44,
+  cardHeight: 222,
 } as const;
 
 /** The basmala of the preview, as the data layer gives it; null until it is loaded. */
@@ -128,14 +130,11 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: layout.top + SIZES.brandGap,
+            paddingTop: layout.brandTop + SIZES.cardBelowBrand,
             minHeight: indicatorTop(layout),
           },
         ]}
       >
-        <AppText variant="pillTitle" color="heading" align="center">
-          Jannatuk
-        </AppText>
         <View
           style={[
             styles.card,
@@ -200,7 +199,12 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
             ) : null}
           </View>
         </View>
-        <AppText variant="title1" color="heading" accessibilityRole="header" style={styles.title}>
+        <AppText
+          variant="largeTitle"
+          color="heading"
+          accessibilityRole="header"
+          style={styles.title}
+        >
           {t(page.title)}
         </AppText>
         <AppText variant="subhead" color="muted" style={styles.lead}>
@@ -285,9 +289,9 @@ function AnswerRow({
 const styles = StyleSheet.create({
   content: { paddingHorizontal: L.margin - spacing.xs, paddingBottom: spacing.xl },
   card: {
-    marginTop: spacing.md + 2,
+    minHeight: SIZES.cardHeight,
     borderRadius: SIZES.cardRadius,
-    paddingHorizontal: spacing.lg - spacing.xs,
+    paddingHorizontal: spacing.md - 2,
     paddingTop: spacing.md + 2,
     paddingBottom: spacing.md,
     overflow: 'hidden',
@@ -322,10 +326,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: spacing.xs + 2,
-    marginTop: spacing.md,
+    // At the foot of the card (`.pv .tap`, 18 points from its bottom).
+    marginTop: 'auto',
+    paddingTop: spacing.md,
     minHeight: screenLayout.outlineWidth + spacing.md,
   },
-  title: { marginTop: spacing.xl, paddingHorizontal: spacing.xs },
+  title: { marginTop: spacing.xl + spacing.xs, paddingHorizontal: spacing.xs },
   lead: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
   list: { marginTop: spacing.lg, borderRadius: SIZES.listRadius, overflow: 'hidden' },
   row: {

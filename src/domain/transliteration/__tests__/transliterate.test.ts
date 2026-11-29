@@ -217,7 +217,8 @@ describe('rule: the name of Allah has its long a', () => {
   });
 
   it('finds the name whatever the order of the shadda and the fatha', () => {
-    const fathaFirst = '\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u064E\u0651\u0647\u0650';
+    const fathaFirst =
+      '\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u064E\u0651\u0647\u0650';
     const words = transliterateVerse(fathaFirst, { surah: 1, verse: 1 }, 'fr');
     expect(words[1]?.text).toBe('llâh');
   });

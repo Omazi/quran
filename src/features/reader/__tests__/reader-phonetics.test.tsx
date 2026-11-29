@@ -83,7 +83,8 @@ function textOf(testID: string): string {
     }
     return '';
   };
-  return collect(node.props.children);
+  // The line draws its hyphens and spaces unbreakable; the words are the same.
+  return collect(node.props.children).replaceAll('\u2011', '-').replaceAll('\u00A0', ' ');
 }
 
 beforeAll(async () => {
@@ -140,7 +141,7 @@ describe('the phonetics alone', () => {
   it('shows the Latin without the Arabic, each verse with its number', async () => {
     await openReader({ phoneticDisplay: 'phonetic' }, 2);
     expect(screen.queryByTestId('verse-block-2:2')).toBeNull();
-    expect(textOf('latin-2:1')).toBe('alif\u00A0lâm\u00A0mîm');
+    expect(textOf('latin-2:1')).toBe('alif lâm mîm');
     expect(screen.getByLabelText('Verset 2')).toBeOnTheScreen();
   });
 

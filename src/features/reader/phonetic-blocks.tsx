@@ -107,6 +107,7 @@ export function PhoneticVerses({
             key={verse.verse}
             style={[
               styles.verse,
+              isAlone && styles.verseAlone,
               selected !== null && !isThisVerse && { opacity: SIZES.otherVersesOpacity },
             ]}
           >
@@ -256,6 +257,8 @@ const NUMBER_SIZE = 24;
 
 const styles = StyleSheet.create({
   verse: { paddingBottom: spacing.md + spacing.xs },
+  // The Latin alone is denser (`.mode-ph .vb`: 20 points between two verses, the rule within).
+  verseAlone: { paddingBottom: spacing.sm + spacing.xs },
   rule: { height: StyleSheet.hairlineWidth, marginHorizontal: '30%', marginBottom: spacing.md },
   aloneRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   aloneText: { flex: 1 },

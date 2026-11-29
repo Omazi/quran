@@ -7,7 +7,14 @@ import type { WordLook } from './follow-model';
 import { speechLanguageOf } from './phonetics';
 
 /** A space that does not break, inside a Latin word written in two parts ("alif lām mīm"). */
-const NO_BREAK_SPACE = ' ';
+const NO_BREAK_SPACE = '\u00A0';
+/** A hyphen that does not break: "l-mulku" never ends a line on "l-" (seen on the web shots). */
+const NO_BREAK_HYPHEN = '\u2011';
+
+/** A Latin word as it is drawn: one piece, never cut at its space or its hyphen. */
+export function unbreakable(word: string): string {
+  return word.replaceAll(' ', NO_BREAK_SPACE).replaceAll('-', NO_BREAK_HYPHEN);
+}
 const WORD_SEPARATOR = ' ';
 /** The weight of the word being recited in the Latin line (`.listening .pw.sel`). */
 const CURRENT_WEIGHT: TextStyle['fontWeight'] = '600';
@@ -93,7 +100,7 @@ export function LatinLine({
                   : null,
               ]}
             >
-              {hardLetterSegments(word.text.replaceAll(' ', NO_BREAK_SPACE)).map((segment, part) =>
+              {hardLetterSegments(unbreakable(word.text)).map((segment, part) =>
                 colours && segment.isHard && look !== 'upcoming' ? (
                   <Text key={part} style={{ color: values.phoneticHard }}>
                     {segment.text}
