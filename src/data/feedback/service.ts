@@ -24,6 +24,14 @@ export interface SoundsPort {
   prepare(sounds: readonly SoundName[]): Promise<void>;
   /** Starts a sound from its beginning, at once. Does nothing for a sound not loaded yet. */
   play(sound: SoundName): void;
+  /**
+   * Gives the audio session up to the microphone (D64): the players stop and the sound module
+   * leaves the session alone (it would otherwise activate it again on its own queue while the
+   * microphone module holds it). Optional; harmless when nothing was loaded.
+   */
+  pauseSession?(): Promise<void>;
+  /** Takes the session back once the microphone let it go (after `configureSession`). Optional. */
+  resumeSession?(): Promise<void>;
 }
 
 /** What the person chose (settings "Sons" and "Vibrations"). */
@@ -89,12 +97,29 @@ export function createFeedbackService({
   const lastPlayed = new Map<FeedbackEvent, number>();
   let lastHapticAt = Number.NEGATIVE_INFINITY;
 
-  // The microphone module sets its own audio category while it records. When it lets go, ours is
-  // set again, before the next sound, instead of at the moment of the sound.
+  // One owner of the audio session at a time (D64): the microphone module sets its own category
+  // while it records, so the sounds give the session up as soon as the microphone is about to
+  // open (before the native start: both go through the same native queue, in order). When it lets
+  // go, ours is set again and taken back, before the next sound; a sound asked meanwhile (the
+  // "found" of the listening) waits for it.
+  let isMicrophoneOpen = false;
+  let resuming: Promise<void> | null = null;
   suppression.subscribe((reason, active) => {
-    if (reason === 'microphone' && !active) {
-      sounds.configureSession().catch(() => undefined);
+    if (reason !== 'microphone') return;
+    isMicrophoneOpen = active;
+    if (active) {
+      sounds.pauseSession?.().catch(() => undefined);
+      return;
     }
+    const configured = sounds.configureSession().catch(() => undefined);
+    if (sounds.resumeSession === undefined) return;
+    const run = configured
+      .then(() => (isMicrophoneOpen ? undefined : sounds.resumeSession?.()))
+      .catch(() => undefined);
+    resuming = run;
+    void run.then(() => {
+      if (resuming === run) resuming = null;
+    });
   });
 
   return {
@@ -118,11 +143,18 @@ export function createFeedbackService({
       lastPlayed.set(event, time);
 
       if (sound !== null) {
-        try {
-          sounds.play(sound);
-        } catch {
-          // No audio: the app goes on.
-        }
+        const start = () => {
+          try {
+            sounds.play(sound);
+          } catch {
+            // No audio: the app goes on.
+          }
+        };
+        if (resuming === null) start();
+        else
+          void resuming.then(() => {
+            if (!suppression.isSuppressed()) start();
+          });
       }
       if (haptic !== null) {
         lastHapticAt = time;

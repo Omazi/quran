@@ -148,6 +148,56 @@ describe('silence while the microphone listens', () => {
     expect(sounds.configureSession).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the session up as the microphone opens, and takes it back after it closed (D64)', async () => {
+    const { suppression, sounds } = rig();
+    const order: string[] = [];
+    sounds.configureSession.mockImplementation(async () => {
+      order.push('configure');
+    });
+    sounds.pauseSession = jest.fn(async () => {
+      order.push('pause');
+    });
+    sounds.resumeSession = jest.fn(async () => {
+      order.push('resume');
+    });
+    suppression.set('microphone', true);
+    expect(order).toEqual(['pause']);
+    suppression.set('microphone', false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(order).toEqual(['pause', 'configure', 'resume']);
+  });
+
+  it('does not take the session back when the microphone opened again meanwhile', async () => {
+    const { suppression, sounds } = rig();
+    sounds.pauseSession = jest.fn(() => Promise.resolve());
+    sounds.resumeSession = jest.fn(() => Promise.resolve());
+    suppression.set('microphone', true);
+    suppression.set('microphone', false);
+    suppression.set('microphone', true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sounds.resumeSession).not.toHaveBeenCalled();
+  });
+
+  it('plays the sound asked right after the microphone closed once the session is back', async () => {
+    const { service, suppression, sounds } = rig();
+    let resumed: () => void = () => undefined;
+    sounds.pauseSession = jest.fn(() => Promise.resolve());
+    sounds.resumeSession = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resumed = resolve;
+        }),
+    );
+    suppression.set('microphone', true);
+    suppression.set('microphone', false);
+    service.play('found');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sounds.play).not.toHaveBeenCalled();
+    resumed();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sounds.play).toHaveBeenCalledWith('found');
+  });
+
   it('does not touch the audio session for the other reasons', () => {
     const { suppression, sounds } = rig();
     suppression.set('app-inactive', true);

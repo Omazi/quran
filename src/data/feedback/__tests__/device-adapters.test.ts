@@ -66,12 +66,45 @@ function fakeAudio(): { module: jest.Mocked<ExpoAudioModule>; players: FakePlaye
       players.push(player);
       return player;
     }),
+    setIsAudioActiveAsync: jest.fn((_active: boolean) => Promise.resolve()),
   };
   return { module, players };
 }
 
 const FILES = { drop: 1, plop: 2, grow: 3 } as const;
 const loadFiles = () => FILES;
+
+describe('one owner of the audio session (D64)', () => {
+  it('gives the session up to the microphone: players stopped, expo-audio leaves it alone', async () => {
+    const { module } = fakeAudio();
+    const port = createExpoSounds({ loadAudio: () => module, loadFiles });
+    await port.prepare(['drop']);
+    await port.pauseSession?.();
+    expect(module.setIsAudioActiveAsync).toHaveBeenCalledWith(false);
+    await port.resumeSession?.();
+    expect(module.setIsAudioActiveAsync).toHaveBeenLastCalledWith(true);
+  });
+
+  it('touches nothing when expo-audio was never loaded, and resumes only what it paused', async () => {
+    const { module } = fakeAudio();
+    const loadAudio = jest.fn(() => module);
+    const port = createExpoSounds({ loadAudio, loadFiles });
+    await port.pauseSession?.();
+    await port.resumeSession?.();
+    expect(loadAudio).not.toHaveBeenCalled();
+    await port.prepare(['drop']);
+    await port.resumeSession?.();
+    expect(module.setIsAudioActiveAsync).not.toHaveBeenCalled();
+  });
+
+  it('survives a session that refuses to let go', async () => {
+    const { module } = fakeAudio();
+    (module.setIsAudioActiveAsync as jest.Mock).mockRejectedValueOnce(new Error('session busy'));
+    const port = createExpoSounds({ loadAudio: () => module, loadFiles });
+    await port.prepare(['drop']);
+    await expect(port.pauseSession?.()).resolves.toBeUndefined();
+  });
+});
 
 describe('the sounds of the phone', () => {
   it('sets an ambient session: silent switch respected, other audio keeps playing, no recording', async () => {
