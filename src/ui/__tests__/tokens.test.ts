@@ -424,6 +424,9 @@ describe('text styles', () => {
     subheadEmphasized: 'Subhead Emphasized',
     footnote: 'Footnote',
     footnoteEmphasized: 'Footnote Emphasized',
+    memorialName: 'Memorial Name',
+    cellNumber: 'Cell Number',
+    caption: 'Caption 2',
   };
   const names = Object.keys(textStyles) as TextStyleName[];
 
@@ -451,6 +454,9 @@ describe('text styles', () => {
       ['subheadEmphasized', '600'],
       ['footnote', '400'],
       ['footnoteEmphasized', '600'],
+      ['memorialName', '600'],
+      ['cellNumber', '600'],
+      ['caption', '400'],
     ]);
   });
 
@@ -459,6 +465,7 @@ describe('text styles', () => {
     expect(textStyles.title1.fontFamily).toBe(fontFamily.display);
     expect(textStyles.title2.fontFamily).toBe(fontFamily.display);
     expect(textStyles.pillTitle.fontFamily).toBe(fontFamily.display);
+    expect(textStyles.memorialName.fontFamily).toBe(fontFamily.display);
     expect(textStyles.displayTitle.fontFamily).toBe(fontFamily.serif);
     for (const name of [
       'figure',
@@ -503,6 +510,11 @@ describe('text styles', () => {
       subheadEmphasized: 'subheadline',
       footnote: 'footnote',
       footnoteEmphasized: 'footnote',
+      // The name of the person read for (40 points) scales as a large title.
+      memorialName: 'largeTitle',
+      // A juz number (21 points) scales as Title 3 (20 points), the nearest.
+      cellNumber: 'title3',
+      caption: 'caption2',
     });
   });
 });

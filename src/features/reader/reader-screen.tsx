@@ -69,6 +69,11 @@ export interface ReaderScreenProps {
   close: () => void;
   /** The recitation followed from the microphone (spec 3b). */
   follow: RecitationFollow;
+  /**
+   * The reading is dedicated to someone (« Lire pour un défunt », D59): the title pill says
+   * « Pour Abdallah » under the surah, with the emblem, in place of the page.
+   */
+  dedication?: string;
 }
 
 /**
@@ -108,6 +113,7 @@ function ReaderPage({
   openContents,
   close,
   follow,
+  dedication,
 }: ReaderScreenProps) {
   const { t } = useGenderedTranslation('reader');
   const isMotionReduced = useReducedMotion();
@@ -251,6 +257,7 @@ function ReaderPage({
         onBack={close}
         onToggleBookmark={actions.toggleBookmark}
         onToggleTextSize={() => setTextSizeOpen((open) => !open)}
+        dedication={dedication}
       />
       {isTextSizeOpen && model.barsVisible ? (
         <TextSizePanel

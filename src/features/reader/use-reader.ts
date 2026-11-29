@@ -48,6 +48,11 @@ export interface ReaderDependencies {
   readonly monotonicClock?: MonotonicClock;
   /** Gives the calendar day a page is recorded on. Defaults to the device clock. */
   readonly clock?: Clock;
+  /**
+   * Told of each page that counts (its reading time is reached), new or not to the person's own
+   * khatma: a dedicated reading records it for its khatma too (« Lire pour un défunt », D59).
+   */
+  readonly onPageCounted?: (page: number) => void;
 }
 
 /** Where the reader stands, and what the bars say about it. */
@@ -140,7 +145,11 @@ function textScaleOf(step: number): number {
  */
 export function useReader(
   initialPage: number,
-  { monotonicClock = systemMonotonicClock, clock: givenClock }: ReaderDependencies = {},
+  {
+    monotonicClock = systemMonotonicClock,
+    clock: givenClock,
+    onPageCounted,
+  }: ReaderDependencies = {},
 ): { model: ReaderModel; actions: ReaderActions } {
   assertPageNumber(initialPage);
   const clock = givenClock ?? systemClock;
@@ -193,9 +202,27 @@ export function useReader(
 
   // Read when an observation records a page, which can be after the last render (on closing).
   const settings: HomeSettings = { dailyGoalPages, userSeed, lastOpenedPage, pauses };
-  const latest = useRef({ journal, recordInStore, settings, monotonicClock, clock, rules, place });
+  const latest = useRef({
+    journal,
+    recordInStore,
+    settings,
+    monotonicClock,
+    clock,
+    rules,
+    place,
+    onPageCounted,
+  });
   useEffect(() => {
-    latest.current = { journal, recordInStore, settings, monotonicClock, clock, rules, place };
+    latest.current = {
+      journal,
+      recordInStore,
+      settings,
+      monotonicClock,
+      clock,
+      rules,
+      place,
+      onPageCounted,
+    };
   });
 
   // The session starts from the time kept from earlier stays (`reading-memory.ts`).
@@ -208,6 +235,7 @@ export function useReader(
 
   /** Records one page that just counted. Returns what to tell the person. */
   const recordPage = useCallback((page: number): ReadingFeedback | null => {
+    latest.current.onPageCounted?.(page);
     const before: ReadingJournal = latest.current.journal;
     const pageRead = { page, date: deviceLocalDate(latest.current.clock()) };
     try {

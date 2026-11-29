@@ -1,0 +1,125 @@
+{
+  "rahma_female": "رَحِمَهَا اللَّهُ",
+  "rahma": "رَحِمَهُ اللَّهُ",
+  "self": {
+    "name": "Me",
+    "you": "you"
+  },
+  "back": "Back",
+  "reference": "{{surah}}, {{verse}}",
+  "referenceExtract": "{{surah}}, {{verse}} (extract)",
+  "notice": "Not linked to the server yet: this khatma is kept on this phone, and the link does not connect two phones yet.",
+  "example": "Example",
+  "entry": {
+    "section": "In memory",
+    "title": "Read for someone who has passed",
+    "text": "A khatma shared with their family, and a garden that grows with every page.",
+    "start": "Begin",
+    "row": "{{done}} of 30 juz",
+    "rowDone": "All 30 juz are read",
+    "rowLabel": "Khatma for {{name}}, {{state}}"
+  },
+  "intro": {
+    "title": "Read for someone who has passed",
+    "text": "A khatma shared with their family, and a garden in their name that grows with every page read.",
+    "share": "Their family shares the 30 juz",
+    "garden": "Their garden grows with every page",
+    "duas": "Duas taken from the Quran",
+    "start": "Begin"
+  },
+  "name": {
+    "title": "Who are you reading for?",
+    "field": "Their first name",
+    "gender": "He or she?",
+    "genderLabel": "He or she",
+    "male": "He",
+    "female": "She",
+    "why_female": "So that “for her” and the Arabic formula are written right.",
+    "continue": "Create their garden",
+    "errors": {
+      "name-empty": "Write their first name.",
+      "name-too-long": "Their name fits in 40 characters."
+    },
+    "why": "So that “for him” and the Arabic formula are written right."
+  },
+  "born": {
+    "title": "Their garden is born",
+    "text_female": "The water already runs. Every page read for her will make it grow.",
+    "invite": "Invite the family",
+    "choose": "Choose my part",
+    "shareMessage": "Read with us for {{name}}: choose your part of the khatma. {{link}} (code {{code}})",
+    "text": "The water already runs. Every page read for him will make it grow."
+  },
+  "choose": {
+    "title": "Choose your part",
+    "subtitle_juz": "A juz is about 20 pages.",
+    "subtitle_hizb": "A hizb is about 10 pages.",
+    "modeLabel": "Size of the parts",
+    "juz": "Juz",
+    "hizb": "Hizb",
+    "free": "Free",
+    "mine": "You",
+    "part_juz": "Juz {{number}}",
+    "part_hizb": "Hizb {{number}}",
+    "cellFree": "{{part}}, free",
+    "cellDone": "{{part}}, read by {{names}}",
+    "cellReading": "{{part}}, read by {{names}}, {{read}} of {{count}} pages",
+    "cellPartly": "{{part}}, partly read by {{names}}, one hizb still free",
+    "range": "From {{surah}}, page {{first}} to {{last}}",
+    "take": "I’ll read it",
+    "takeLabel": "I’ll read {{part}}",
+    "taken_juz": "Juz {{number}} is yours",
+    "taken_hizb": "Hizb {{number}} is yours",
+    "takenText": "Your part is noted in the khatma.",
+    "later": "Later",
+    "readNow": "Read now",
+    "allTaken": "Every part is taken.",
+    "refused": "This part was just taken. Choose another one."
+  },
+  "khatma": {
+    "kicker": "Shared khatma",
+    "today": "{{name}} read today",
+    "todayLabel": "Read today: {{names}}",
+    "progress": "{{done}} of 30 juz",
+    "detail_one": "{{pages}} pages, {{count}} relative",
+    "detail_other": "{{pages}} pages, {{count}} relatives",
+    "ringLabel": "Khatma for {{name}}",
+    "openGrid": "See who reads what",
+    "myPart_juz": "Your part: juz {{number}}",
+    "myPart_hizb": "Your part: hizb {{number}}",
+    "myPages": "{{read}} of {{count}} pages",
+    "noPart": "Choose a juz, and read it for him.",
+    "noPart_female": "Choose a juz, and read it for her.",
+    "partsDone": "Your part is read. Some parts are still free.",
+    "read": "Read my part",
+    "choose": "Choose my part",
+    "duas": "Duas"
+  },
+  "reader": {
+    "dedication": "For {{name}}"
+  },
+  "duas": {
+    "title": "Duas",
+    "subtitle": "For {{name}}, and for those who went before us.",
+    "fromQuran": "From the Quran",
+    "forParent": "For a father or a mother",
+    "loading": "The verses are coming…",
+    "failed": "The verses can’t be shown. Try again later."
+  },
+  "complete": {
+    "title": "All 30 juz are read",
+    "text": "The khatma for {{name}} is complete.",
+    "readers_one": "Read by {{names}}, in {{count}} day.",
+    "readers_other": "Read by {{names}}, in {{count}} days.",
+    "and": "{{list}} and {{last}}",
+    "dua": "Make a dua",
+    "another_female": "Begin another khatma for her",
+    "ringValue": "All 30 juz are read",
+    "another": "Begin another khatma for him"
+  },
+  "join": {
+    "title": "Join a khatma",
+    "text": "This khatma is not on this phone. Not linked to the server yet: the link does not connect two phones yet.",
+    "back": "Back to the Quran"
+  }
+}

@@ -5,6 +5,7 @@ import { quranStructure } from '@/data/quran';
 import { parseVerseKey, type VerseRef } from '@/domain/quran';
 import { PASSAGE_VIA, PassageEntrance } from '@/features/home';
 import { createFollowEngine, wasOpenedInApp } from '@/features/listening';
+import { useMemorialReading } from '@/features/memorial';
 import {
   ReaderNotFound,
   ReaderScreen,
@@ -26,16 +27,18 @@ const READER_SCREEN_OPTIONS = { headerShown: false } as const;
  * The reader, `/reader/1` to `/reader/604`: the continuous scroll of the Quran, opened at that
  * page (D41). Any other address says the page was not found. `?follow=1&from=18:10` opens it
  * following a recitation from that verse (where `/voice-follow` leads); `&scenario=…` plays the
- * simulated recitation in development and test builds. It only composes: the hooks build the
+ * simulated recitation in development and test builds; `?memorial=<id>` dedicates the reading to the
+ * person of that khatma (D59). It only composes: the hooks build the
  * model, load the texts and follow the voice; the screen shows it.
  */
 export default function ReaderRoute() {
-  const { page, follow, from, scenario, via } = useLocalSearchParams<{
+  const { page, follow, from, scenario, via, memorial } = useLocalSearchParams<{
     page: string;
     follow?: string;
     from?: string;
     scenario?: string;
     via?: string;
+    memorial?: string;
   }>();
   const navigation = useReaderNavigation();
   const hasFinishedIntroduction = useAppStore((state) => state.settings.onboardingCompleted);
@@ -54,6 +57,7 @@ export default function ReaderRoute() {
       }
       scenario={scenario}
       isAfterPassage={via === PASSAGE_VIA}
+      memorialId={memorial}
     />
   );
 }
@@ -74,7 +78,10 @@ function OpenReader({
   followFrom,
   scenario,
   isAfterPassage,
+  memorialId,
 }: {
+  /** Opened from a khatma read for someone (`?memorial=<id>`, D59): a dedicated reading. */
+  memorialId: string | undefined;
   initialPage: number;
   /** Opened by "Lire et arroser": the page has risen from the button, the text rises now. */
   isAfterPassage: boolean;
@@ -84,7 +91,8 @@ function OpenReader({
   /** Development and test builds: the simulated recitation to follow (speech-engine-door). */
   scenario: string | undefined;
 }) {
-  const { model, actions } = useReader(initialPage);
+  const dedicated = useMemorialReading(memorialId);
+  const { model, actions } = useReader(initialPage, { onPageCounted: dedicated.onPageCounted });
   const pageStops = useBackdropGradient('readerPage');
   const paper = pageStops[pageStops.length - 1]?.[1] ?? 'transparent';
   const fontStatus = useScriptFont(model.script);
@@ -115,6 +123,7 @@ function OpenReader({
           openContents={navigation.openContents}
           close={navigation.close}
           follow={follow}
+          dedication={dedicated.dedication}
         />
       </PassageEntrance>
     </>

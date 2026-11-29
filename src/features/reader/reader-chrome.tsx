@@ -119,7 +119,12 @@ export interface ReaderTopBarProps {
   onBack: () => void;
   onToggleBookmark: () => void;
   onToggleTextSize: () => void;
+  /** « Pour Abdallah »: a dedicated reading (D59) names its person under the surah. */
+  dedication?: string;
 }
+
+/** The emblem of a dedicated reading (« Lire pour un défunt »: the mockup's drop). */
+const DEDICATION_SYMBOL: IconSymbol = { ios: 'drop', android: 'water_drop' };
 
 /**
  * The reader's top controls (maquette-wow, shots 14 to 16): on the leading edge the back button;
@@ -142,6 +147,7 @@ export function ReaderTopBar({
   onBack,
   onToggleBookmark,
   onToggleTextSize,
+  dedication,
 }: ReaderTopBarProps) {
   const { t } = useTranslation('reader');
   const name = surahDisplayName(surah);
@@ -163,15 +169,28 @@ export function ReaderTopBar({
           <View
             accessible
             accessibilityRole="header"
-            accessibilityLabel={t('bar.titleSpoken', { surah: name, juz, hizb, page })}
+            accessibilityLabel={
+              dedication === undefined
+                ? t('bar.titleSpoken', { surah: name, juz, hizb, page })
+                : `${t('bar.titleSpoken', { surah: name, juz, hizb, page })}. ${dedication}`
+            }
             style={styles.titleText}
           >
             <AppText variant="pillTitle" color="ink" align="center" numberOfLines={1}>
               {name}
             </AppText>
-            <AppText variant="footnote" color="inkSecondary" align="center" numberOfLines={1}>
-              {t('bar.page', { page })}
-            </AppText>
+            {dedication === undefined ? (
+              <AppText variant="footnote" color="inkSecondary" align="center" numberOfLines={1}>
+                {t('bar.page', { page })}
+              </AppText>
+            ) : (
+              <View style={styles.dedication} testID="reader-dedication">
+                <Icon symbol={DEDICATION_SYMBOL} textStyle="footnote" color="ornament" />
+                <AppText variant="footnote" color="ornament" numberOfLines={1}>
+                  {dedication}
+                </AppText>
+              </View>
+            )}
           </View>
         </ReaderGlass>
       </View>
@@ -432,6 +451,12 @@ export function ReaderBottomBar({
 }
 
 const styles = StyleSheet.create({
+  dedication: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: spacing.xs,
+  },
   topBar: {
     position: 'absolute',
     start: glassSideInset,

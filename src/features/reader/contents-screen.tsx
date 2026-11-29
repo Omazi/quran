@@ -45,6 +45,8 @@ export interface ContentsScreenProps {
   onRecognize?: () => void;
   /** The "Mémoriser" section (feature flag `memorize`), under the recognition card. */
   memorizeSection?: ReactNode;
+  /** « En mémoire »: the way into « Lire pour un défunt » (D59), after « Mémoriser ». */
+  memorialSection?: ReactNode;
 }
 
 /**
@@ -69,6 +71,7 @@ export function ContentsScreen({
   actions,
   onRecognize,
   memorizeSection,
+  memorialSection,
 }: ContentsScreenProps) {
   const { t } = useTranslation('reader');
   const viewOptions: readonly ReaderChoiceOption<ContentsView>[] = [
@@ -85,6 +88,7 @@ export function ContentsScreen({
         </AppText>
         {onRecognize === undefined ? null : <RecognizeCard onRecognize={onRecognize} />}
         {memorizeSection ?? null}
+        {memorialSection ?? null}
         <TodayCard
           today={model.today}
           resume={model.resume}
