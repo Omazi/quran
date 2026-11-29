@@ -139,6 +139,17 @@ describe('the sounds of the phone', () => {
     expect(module.createAudioPlayer).toHaveBeenCalledTimes(2);
   });
 
+  it('counts the players it holds, for the session journal (D66): none before, one per sound', async () => {
+    const { module } = fakeAudio();
+    const port = createExpoSounds({ loadAudio: () => module, loadFiles });
+    expect(port.playersAlive?.()).toBe(0);
+    await port.prepare(['drop', 'plop']);
+    await port.prepare(['drop']);
+    port.play('drop');
+    port.play('drop');
+    expect(port.playersAlive?.()).toBe(2);
+  });
+
   it('plays from the start, every time', async () => {
     const { module, players } = fakeAudio();
     const port = createExpoSounds({ loadAudio: () => module, loadFiles });

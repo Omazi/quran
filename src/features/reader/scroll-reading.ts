@@ -159,3 +159,43 @@ export function observeReading(
   counted.sort((first, second) => first - second);
   return { tracker: { last: observation, pages }, counted };
 }
+
+/** The page whose drop the scroll moves before it counts, and where it ends in the content. */
+export interface DropPage {
+  readonly page: number;
+  readonly end: number;
+}
+
+/** That page, with the height of the scroll on screen its end is measured against. */
+export interface DropPageOnScreen extends DropPage {
+  readonly viewportHeight: number;
+}
+
+/**
+ * The page that will count as soon as its end comes on screen (D65): its time is reached, its top
+ * was seen, its end not yet, and it is new to the khatma (`isNewPage`: a page the khatma already
+ * holds gets no drop). Its drop follows the scroll until then. A page flung past the edge (its end
+ * on screen but not "seen", rule 3) still waits while its end is on screen; once that end has left
+ * the top, it does not. The nearest such page; null when none.
+ */
+export function nextDropPage(
+  tracker: ReadingTracker,
+  viewport: Viewport,
+  extents: readonly SectionExtent[],
+  rules: ReadingRules,
+  isNewPage: (page: number) => boolean,
+): DropPage | null {
+  let next: DropPage | null = null;
+  for (const extent of extents) {
+    if (extent.bottom <= viewport.top) continue;
+    if (next !== null && extent.bottom >= next.end) continue;
+    const progress = progressOf(tracker, extent.page);
+    if (progress.counted || !progress.sawTop || progress.sawBottom) continue;
+    if (progress.creditedMs < rules.requiredSecondsOf(extent.page) * MILLISECONDS_PER_SECOND) {
+      continue;
+    }
+    if (!isNewPage(extent.page)) continue;
+    next = { page: extent.page, end: extent.bottom };
+  }
+  return next;
+}

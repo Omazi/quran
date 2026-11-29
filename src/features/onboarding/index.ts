@@ -3,6 +3,7 @@
  * the screen that shows them, and the hooks that build its model and load Al-Fatiha.
  */
 
+export { picturesMounted } from './intro-pictures';
 export { OnboardingScreen, type OnboardingScreenProps } from './onboarding-screen';
 export {
   ONBOARDING_PAGES,

@@ -335,3 +335,16 @@ describe('preparing the sounds', () => {
     await expect(service.prepare()).resolves.toBeUndefined();
   });
 });
+
+describe('the sound players alive, for the session journal (D66)', () => {
+  it('says what the sounds hold, and 0 when they cannot tell or fail to', () => {
+    const { service, sounds } = rig();
+    expect(service.soundPlayersAlive()).toBe(0);
+    sounds.playersAlive = jest.fn(() => 10);
+    expect(service.soundPlayersAlive()).toBe(10);
+    sounds.playersAlive = jest.fn(() => {
+      throw new Error('gone');
+    });
+    expect(service.soundPlayersAlive()).toBe(0);
+  });
+});

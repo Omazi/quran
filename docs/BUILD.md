@@ -100,7 +100,8 @@ Trois outils, dans `src/features/diagnostics` :
 - **Un journal de la session, pour les fermetures natives** (D52) : `Documents/last-session.json`,
   réécrit tout de suite à chaque écran, à chaque appel natif qui compte (contexte GL du jardin,
   capteur de mouvement, chargement du modèle vocal, GPU en retard), au passage en arrière-plan et
-  toutes les 10 s. Au lancement suivant, s'il dit encore « au premier plan » et qu'aucune erreur
+  toutes les 10 s (et, dans l'introduction, toutes les cinq pages où l'on s'arrête : les images
+  montées, ce qu'elles pèsent décodées et les lecteurs de sons vivants, D66). Au lancement suivant, s'il dit encore « au premier plan » et qu'aucune erreur
   JavaScript n'a été notée, la feuille vient quand même, avec la mention « App closed without a
   JavaScript error », l'heure où l'appli était encore en vie et la piste. Rien ne vient si l'appli
   a été fermée en arrière-plan (iOS le fait sans prévenir). **Le rapport d'iOS lui-même** est sur
@@ -113,7 +114,9 @@ Trois outils, dans `src/features/diagnostics` :
   `ios-check.yml`) : sur une installation neuve, la version de contrôle, lancée avec
   `-screenCheckGo onboarding -screenCheckAutoSwipe 1`, feuillette toute l'introduction seule
   (le code du pager que le doigt appelle, ressorts compris, d'abord calmement, puis assez vite pour
-  attraper une page encore en train de glisser), remplit l'appli, ouvre le proche de démonstration,
+  attraper une page encore en train de glisser, puis 30 coups rapides en arrière et en avant,
+  0,45 s d'écart, de la dernière page à la première : D66 ; le rapport donne le pic de mémoire
+  pendant ces coups), remplit l'appli, ouvre le proche de démonstration,
   zoome et fait tourner son jardin 3D par son contrôleur, appuie sur « Encourager » et fait défiler
   la page. Elle ne fait **pas** de toucher : les reconnaisseurs de gestes natifs ne sont pas
   exercés (le simulateur de GitHub n'a pas d'outil de toucher sans XCUITest ni `idb`). L'appli note

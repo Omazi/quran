@@ -1,8 +1,9 @@
 /**
  * What the first launch's stage holds in memory (docs/DECISIONS.md, D57). The owner's iPhone 13
  * closed on the introduction around its fifth page (TestFlight of 16b908f, no JavaScript error).
- * The stage draws pictures only (no GL, owner's decision): every garden picture is 1170 × 816,
- * about 3.8 MB once decoded, so the pictures mounted around the page shown are its memory.
+ * The stage draws pictures only (no GL, owner's decision): every garden picture of the
+ * introduction is 828 × 577 since D66 (1170 × 816 before), about 1.9 MB once decoded, so the
+ * pictures mounted around the page shown are its memory.
  */
 import { fireEvent, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
@@ -15,6 +16,7 @@ import { parseLocalDate } from '@/domain/shared/local-date';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
+import { INTRO_PICTURE_BYTES } from '../intro-pictures';
 import { OnboardingScreen } from '../onboarding-screen';
 import { ONBOARDING_PAGES, STORY_PAGES } from '../pages';
 import { firstDropPictures, holdsFirstDropPieces } from '../stage/first-drop-layers';
@@ -22,12 +24,13 @@ import { DECODES_AHEAD, mountedGardenPictures } from '../stage/garden-stage';
 import { storyStops } from '../story-track';
 import { useOnboarding } from '../use-onboarding';
 
-/** Decoded bytes of one garden picture (1170 × 816 × 4). */
-const PICTURE_BYTES = 1170 * 816 * 4;
+/** Decoded bytes of one garden picture of the introduction (828 × 577 × 4, D66). */
+const PICTURE_BYTES = INTRO_PICTURE_BYTES;
 /**
- * The most garden pictures mounted at once on a page one rests on: 17 (about 65 MB), on the
- * second page, where hizb 8, 20, 30 and 40 are all within two story pages. More would be a change
- * of the stage's memory to measure on a phone first.
+ * The most garden pictures mounted at once on a page one rests on: 17 (about 32 MB; 65 MB before
+ * D66), on the second page, where hizb 8, 20, 30 and 40 are all within two story pages. More
+ * would be a change of the stage's memory to measure on a phone first. Flicked forwards before
+ * the scene arrives, a walk can mount the whole growing garden, 21: fast-flick-stress.test.tsx.
  */
 const MAX_MOUNTED_PICTURES = 17;
 
@@ -58,11 +61,11 @@ describe('the first drop adds one picture to the first page, for the time of its
     expect(complete.has(firstDropPictures()[0] ?? -1)).toBe(true);
   });
 
-  it('keeps the first page far under the most the stage ever holds: 6 pictures, about 23 MB', () => {
+  it('keeps the first page far under the most the stage ever holds: 6 pictures, about 11 MB', () => {
     const whilePlaying = new Set([...firstPage, ...firstDropPictures()]);
     expect(whilePlaying.size).toBe(firstPage.size + 1);
     expect(whilePlaying.size).toBeLessThanOrEqual(6);
-    expect((whilePlaying.size * PICTURE_BYTES) / 1e6).toBeLessThan(24);
+    expect((whilePlaying.size * PICTURE_BYTES) / 1e6).toBeLessThan(12);
     expect(whilePlaying.size).toBeLessThan(MAX_MOUNTED_PICTURES);
   });
 

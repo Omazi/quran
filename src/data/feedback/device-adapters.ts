@@ -183,6 +183,10 @@ export function createExpoSounds({ loadAudio, loadFiles }: ExpoSoundsOptions): S
       }
     },
 
+    playersAlive() {
+      return players.size;
+    },
+
     play(sound) {
       const player = players.get(sound);
       if (player === undefined) return;

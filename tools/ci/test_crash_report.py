@@ -174,6 +174,35 @@ class MemoryTest(unittest.TestCase):
         self.assertIn("2026-11-25T18:00:03.500Z     330 MB", text)
         self.assertNotIn("garbage", text)
 
+    FLICKS = (
+        "2026-11-25T18:00:01.000Z pager: done, page 11 of 11 shown\n"
+        "2026-11-25T18:00:02.000Z pager: flicks start (30 back and forth, 450 ms apart), 13 pictures mounted (~25 MB)\n"
+        "2026-11-25T18:00:04.000Z pager: flicks done, page 1, 5 pictures mounted (~10 MB)\n"
+    )
+    FLICK_SAMPLES = (
+        "2026-11-25T18:00:01.500Z 204800 300\n"
+        "2026-11-25T18:00:02.500Z 204800 340\n"
+        "2026-11-25T18:00:03.000Z 204800 380\n"
+        "2026-11-25T18:00:03.800Z 204800 330\n"
+        "2026-11-25T18:00:04.500Z 204800 320\n"
+    )
+
+    def test_says_the_peak_during_the_fast_flicks_and_how_much_it_grew(self):
+        _, text = report.build_report(PROGRESS + self.FLICKS + DONE, None, [], None, True, None, self.FLICK_SAMPLES)
+        self.assertIn(
+            "fast flicks: peak 380 MB at 2026-11-25T18:00:03.000Z, from 300 MB at their start (+80 MB), "
+            "330 MB at their end",
+            text,
+        )
+
+    def test_says_when_the_fast_flicks_never_ended(self):
+        progress = PROGRESS + self.FLICKS.splitlines(keepends=True)[1]
+        _, text = report.build_report(progress, None, [], None, False, None, self.FLICK_SAMPLES)
+        self.assertIn("(+80 MB); they never ended", text)
+
+    def test_says_nothing_of_flicks_in_a_run_without_them(self):
+        self.assertNotIn("fast flicks", self.build(self.SAMPLES)[1])
+
     def test_says_when_memory_was_not_sampled(self):
         self.assertNotIn("Memory of the app", self.build(None)[1])
         self.assertIn("no sample", self.build("nothing here\n")[1])

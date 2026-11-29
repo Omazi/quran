@@ -20,6 +20,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import { useAnimatedRef, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { quranStructure } from '@/data/quran';
 import { splitVerseWords, type VerseRef } from '@/domain/quran';
@@ -30,6 +31,7 @@ import { followScrollOffset, type TrackWord, type VerseLook } from './follow-mod
 import { PageSectionView } from './page-section-view';
 import type { PagePhonetics } from './phonetic-blocks';
 import { scriptTextStyle } from './script-fonts';
+import { useListScrollOffset } from './list-scroll-offset';
 import { buildSectionBlocks } from './section-content';
 import type { SegmentExtent, Viewport } from './reading-place';
 import { pageSections, type PageSection } from './reading-sections';
@@ -111,6 +113,11 @@ export interface ReaderScrollProps {
    * screen, under the floating controls, and rests clear of them (layout.md › Visual hierarchy).
    */
   contentInset?: { readonly top: number; readonly bottom: number };
+  /**
+   * Kept at the scroll's offset on the UI thread, from the native scroll events (D65): the
+   * reader's drop follows it with no React render. Optional: the list keeps its own otherwise.
+   */
+  scrollOffset?: SharedValue<number>;
 }
 
 /**
@@ -140,11 +147,14 @@ export function ReaderScroll({
   landingVerse = null,
   onLanded,
   contentInset = NO_INSET,
+  scrollOffset,
 }: ReaderScrollProps) {
   const sections = sectionsOfTheMushaf();
   const [firstPage, setFirstPage] = useState(initialPage);
   const data = useMemo(() => sections.slice(firstPage - 1), [firstPage, sections]);
-  const list = useRef<FlatList<PageSection>>(null);
+  const list = useAnimatedRef<FlatList<PageSection>>();
+  const ownOffset = useSharedValue(0);
+  useListScrollOffset(list, scrollOffset ?? ownOffset);
 
   const cells = useRef(new Map<number, LayoutRectangle>());
   const segments = useRef(
@@ -284,7 +294,7 @@ export function ReaderScroll({
     hasLanded.current = true;
     list.current?.scrollToOffset({ offset, animated: false });
     onLanded?.();
-  }, [followLayouts, followOffsetOf, followTarget, landing, onLanded]);
+  }, [followLayouts, followOffsetOf, followTarget, landing, list, onLanded]);
 
   // While a voice is followed, the line of the current word stays at the reading line (spec 3b).
   useEffect(() => {
@@ -300,7 +310,7 @@ export function ReaderScroll({
     if (offset === null || offset === followedOffset.current) return;
     followedOffset.current = offset;
     list.current?.scrollToOffset({ offset, animated: !isMotionReduced });
-  }, [followLayouts, followOffsetOf, followTarget, isMotionReduced, landing]);
+  }, [followLayouts, followOffsetOf, followTarget, isMotionReduced, landing, list]);
 
   const addPagesAbove = useCallback(() => {
     setFirstPage((current) => Math.max(1, current - READER_CONFIG.list.pagesAddedAbove));

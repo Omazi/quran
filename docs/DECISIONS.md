@@ -2033,3 +2033,153 @@ Metal (attention flash si `flash_attn_ext`) ; un **JetsamEvent** à la même heu
 _Changerait si_ le rapport d'iOS montre une autre cause ; si une version de contrôle sur l'iPhone
 montre l'attention flash sûre sur Metal (la remettre, une ligne : 60 Mo de moins) ; si la reprise
 de la session après le micro fait taire des sons (alors reprendre plus tôt).
+
+## D65 — Lecteur : la goutte suit le doigt, puis la gravité finit sa chute
+
+Décidé le 29 novembre 2026 par le propriétaire. Branche `work/drop-scroll`. Complète D41 (défilement
+continu, règle des pages), D61 et la goutte du lecteur (maquette-wow, images 21 et 22 ; chute
+ralentie le 28 novembre). **La goutte d'Accueil ne change pas** (elle ne suit pas le doigt).
+
+**Ce qui change**
+
+1. **Avant que la page compte, le doigt mène la goutte** (`drop-scroll.ts`, fonctions pures testées ;
+   `scroll-drop-overlay.tsx`). La page « en attente » est celle qui comptera dès que sa fin arrivera
+   à l'écran : son temps atteint, son haut vu, sa fin pas encore, et nouvelle pour la khatma
+   (`nextDropPage`). Pendant le dernier quart d'écran avant que sa fin arrive en bas, la position du
+   défilement seule fait la goutte : elle perle au bout du fil de la page (première moitié du
+   chemin, de 20 % à 100 % de sa taille), puis glisse vers la pastille (40 % de sa chute au seuil).
+   Revenir en arrière la fait remonter, puis la rétrécit. Aucune courbe, aucune durée : la goutte est
+   le doigt (`gestures › Track phase`). Elle ne s'étire pas tant que le doigt la tient. Tant que la
+   pastille n'est pas là, elle vise **le compteur du jour** (« 3 /5 », en bas à gauche), juste sous
+   l'endroit où l'anneau de la pastille viendra ; quand l'anneau apparaît, la visée glisse vers lui
+   (ressort amorti, 0,4 s). Viser le milieu de l'écran la faisait repartir en arrière (vu sur les
+   images de l'export).
+2. **Au seuil, la page compte** (la règle de D41 ne change pas : temps, haut et bas vus, pas de
+   lancer trop rapide). La goutte part **d'où elle est, à la vitesse qu'elle avait** (vitesse lissée
+   sur 48 ms, oubliée si le défilement s'est arrêté depuis plus de 100 ms, au plus deux fois la
+   vitesse d'arrivée de la chute) et la gravité de la chute existante la finit : environ 0,8 s depuis
+   le repos pour les 60 % qui restent, moins si le doigt allait vite. Étirement, éclaboussure, son et
+   vibration de l'arrivée sont ceux d'avant, sur la même image que l'arrivée. Le compteur passe alors
+   de 4 à 5 et la pastille dit ce qui a grandi.
+3. **Lancer rapide** : passé le bord sans que la page ait compté (lancer au-delà de 1,5 écran par
+   seconde), la goutte continue avec une résistance croissante, sans dépasser la moitié de ce qui
+   reste ; si la page compte quand le défilement ralentit, elle part de là. Si la fin de la page sort
+   par le haut sans qu'elle compte, la goutte rétrécit et s'efface en 200 ms (ease-out fort).
+4. **Une goutte par page qui compte** : chaque page a la sienne ; deux gouttes peuvent tomber à la
+   fois (deux emplacements), la pastille va du premier compte au dernier, le compteur avance d'une
+   page à chaque arrivée. Une page déjà lue n'a pas de goutte. La lecture suivie à la voix garde une
+   goutte pour les pages qu'un verset termine ensemble (elles tomberaient l'une sur l'autre).
+5. **Réduire les animations** : pas de goutte, ni suivie ni minutée ; la pastille dit tout de suite
+   ce qui a été reçu, et **le nombre du compteur change en fondu** (420 ms, sans mouvement).
+6. **Les pages comptées sans défilement** (le temps atteint alors que la fin est déjà vue, la voix)
+   gardent la goutte minutée d'avant, depuis la fin de leur page.
+
+**Comment** : le décalage du défilement arrive au fil de l'interface par les événements natifs
+(`useScrollOffset` de Reanimated, `list-scroll-offset.ts`) ; la page en attente passe à l'écran
+seulement quand elle change. Aucun rendu React par événement de défilement ni par image ; rien ne
+tourne quand rien ne bouge. **Mémoire (D52, D57)** : aucune vue GL, aucune image, aucun rappel
+d'image permanent ; 30 images par seconde au repos inchangées.
+
+**Vérifié** : tests purs (progression, pose, retour, résistance, chemin identique à la chute
+minutée, plan de gravité, vitesse, page en attente) ; test de l'écran (la goutte suit le défilement
+et y revient, rien ne compte avant le seuil, le relais part du même point, la chute s'accélère,
+arrivée avant une seconde, compteur et son ; pas de goutte pour une page déjà lue ; aucune goutte
+avec « réduire les animations ») ; images de l'export web dans `/home/claude/gen/goutte-scroll/`.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (D24). La sensation au doigt (la part du chemin, la
+résistance, la vitesse transmise) se règle sur le téléphone ; les valeurs sont dans
+`READER_CONFIG.drop.scroll`. Le Chromium de l'export n'a pas le défilement inertiel d'iOS.
+
+_Changerait si_ le propriétaire veut voir la pastille dès que la goutte perle (aujourd'hui elle
+apparaît au seuil, quand la page compte : sinon elle viendrait et repartirait quand on remonte), ou
+une goutte qui va plus loin avec le doigt.
+
+## D66 — Fermeture en feuilletant vite l'introduction : des images à sa taille, le cache vidé en la quittant, la mémoire au journal et en CI
+
+Décidé le 29 novembre 2026 (développeur, branche `work/onboarding-stress`), après une fermeture de
+la version TestFlight de `31c4f54` (qui a déjà D57) sur l'iPhone 13 du propriétaire (4 Go, iOS
+26.7.1), sur `/onboarding`, sans erreur JavaScript (journal D52) : 5 glissements à 09:37:54–
+09:38:05, l'appli en arrière-plan 15 minutes (09:38:07 → 09:53:41), puis **25 glissements en 19 s**
+(09:53:42 → 09:54:00, souvent 0,4 à 0,6 s d'écart : des allers et retours rapides), dernier signe
+de vie à 09:54:00.896. Les gestes ne réécrivent pas le journal (seuls l'écran, les appels natifs,
+l'état de l'appli et le battement de 10 s le font) : l'appli est morte **entre 0,9 et ~11 s** après
+le dernier geste, pas forcément « dans la seconde ». **Aucun rapport d'iOS (.ips, JetsamEvent) n'a
+été lu : la cause n'est pas prouvée.** Complète D57 (point 4).
+
+**Mesuré** (Jest, le vrai écran : l'horloge de l'histoire, la scène, les sons ; 50 coups rapides,
+0,45 s d'écart, trois pages en avant et deux en arrière sur tout le parcours,
+`fast-flick-stress.test.tsx`)
+
+1. **Les images grandissent avec la marche rapide.** 21 images distinctes montées à la fois
+   (1170 × 816, 3,8 Mo décodées chacune : **80 Mo**) : tout le jardin qui pousse, quand une page est
+   choisie avant que la scène soit arrivée à la précédente (le test de D57 bornait le repos et une
+   marche d'une page à la suivante à 17, pas une marche relancée en route). Et **31 images
+   distinctes montrées (118 Mo) dès les dix premiers coups**.
+2. **Elles restent toutes décodées.** Lu dans expo-image 58 (`ImageView.swift`) : pour un fichier de
+   l'appli dans une version publiée, l'adresse est le chemin complet dans le paquet, que
+   `UIImage(named:)` ne trouve pas (`localAssetName` en fait `var/containers/…`) ; l'image passe donc
+   par SDWebImage, avec `cachePolicy="memory"`, dans le cache mémoire partagé, **sans limite de
+   taille par défaut** (l'appli n'appelle pas `Image.configureCache`), vidé seulement sur un
+   avertissement mémoire d'iOS. (D57 disait `UIImage(named:)` ; dans les deux cas, un cache de tout
+   le processus qui garde chaque image décodée tant que l'appli vit.) Pas vérifié sur l'iPhone.
+3. **Rien d'autre ne fuit.** Rappels d'image (`useFrameCallback`) : 3 vivants au repos, 4 au plus,
+   revenus à 3 (réinscrits ~3,5 fois par geste quand la scène se redessine : du travail, pas une
+   fuite). Minuteries : revenues au départ (jusqu'à ~500 travaux en attente pour le fil de
+   l'interface juste après un rendu, sans croissance). **Lecteurs de sons : les 10 de la palette,
+   créés une fois pour toute l'appli, aucun par page** (pas de lecteur expo-audio par page posée).
+   Sons et vibrations : un son de page et un « tic » par page où l'on s'arrête (le délai de 150 ms
+   existait déjà), plus ceux de la première goutte, une fois. Pas de GL dans l'introduction ; rien
+   de propre à l'audio après 15 minutes en arrière-plan n'a été trouvé (expo-audio met ses lecteurs
+   en pause au départ et les reprend au retour).
+
+**Confiance** : moyenne-faible. Les images sont ce qui grandit, et elles grandissent exactement
+quand on feuillette vite ; mais ~120 Mo d'images ne suffisent probablement pas seuls à atteindre
+la limite d'iOS pour une appli de premier plan sur 4 Go, et le reste de l'empreinte n'est pas
+mesuré sur le téléphone.
+
+**Décisions**
+
+1. **Les images de l'introduction à la taille où elle les montre** : 828 × 577 (deux pixels par
+   point d'un jardin de 414 points, les mêmes proportions), **1,9 Mo décodées au lieu de 3,8**.
+   `tools/garden-pictures/intro-pictures.py` fait les 35 images (jardins de l'histoire et leur eau,
+   ce qui pousse, la sécheresse, l'aperçu de l'objectif, les jardins des trois proches, le mirage de
+   la première goutte ; 1,4 Mo dans l'appli) et `intro-pictures.generated.ts`. L'accueil et les
+   jardins gardent les images en taille réelle. **Rendu** : sur un écran 3x, le jardin (1240 px)
+   était déjà agrandi 1,06 fois, il l'est 1,5 fois : un peu plus doux, **à montrer au
+   propriétaire** ; une ligne pour revenir (`WIDTH` dans l'outil, puis le relancer). Mesuré après :
+   21 images montées = **40 Mo** (80 avant), 31 montrées = **59 Mo** (118).
+2. **Le cache mémoire d'expo-image est vidé quand l'introduction se démonte**
+   (`Image.clearMemoryCache`) : l'accueil et son jardin 3D ne partent pas avec ~60 Mo d'images de
+   l'introduction ; ses propres images sont décodées de nouveau en se montrant.
+3. **La mémoire au journal** (D52) : toutes les cinq pages où l'on s'arrête, une ligne écrite tout
+   de suite, « intro: settle N on page P, X pictures mounted (~Y MB decoded), Z sound players »
+   (`intro-journal.ts`). Une ligne sur cinq laisse la place aux gestes dans les 30 lignes.
+4. **La chasse au plantage feuillette vite** : après la marche calme jusqu'à la dernière page, 30
+   coups rapides, 0,45 s d'écart, deux pages en arrière et une en avant, jusqu'à la première
+   (`flickPlan`). Le rapport donne le pic de mémoire pendant ces coups, d'où il part et où il
+   finit (« fast flicks: peak … »). Toujours sans vrai toucher (les reconnaisseurs natifs ne sont
+   pas exercés) et avec la mémoire du GPU du Mac.
+
+**Pas changé** : la portée des images montées pendant une marche (essayé : ne garder que celles de
+l'endroit où est la scène à sa nouvelle page au lieu de l'union des marches relancées ; le pic n'a
+pas bougé, c'est une seule marche qui monte tout le jardin qui pousse : annulé) ; les sons et les
+vibrations (déjà un seul par page posée) ; la réinscription des rappels d'image.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur ici (D24). Jest compte les
+vues et lit la taille des fichiers, pas la mémoire d'iOS.
+
+**Ce que le rapport d'iOS dira** (Réglages › Confidentialité et sécurité › Analyses et
+améliorations › Données d'analyse, vers 09:54) : un **`JetsamEvent-….ips`** où Jannatuk est le
+`largestProcess` avec la raison `per-process-limit` (et ses `rpages`, la mémoire qu'il avait)
+confirmerait la mémoire de l'appli ; la raison `vm-pageshortage` dirait une mémoire manquante pour
+tout le téléphone (d'autres applis pendant les 15 minutes), moins notre faute. Un
+**`Jannatuk-….ips`** dirait autre chose : `EXC_BAD_ACCESS` dans SDWebImage ou ImageIO (décodages
+simultanés pendant les coups), `com.apple.coreaudio.avfaudio` ou un fil d'expo-audio (le son
+d'une page après la reprise de la session), Hermes ou le fil de l'interface de Reanimated
+(worklets), ou `0x8badf00d` (fil principal bloqué). Le journal de la prochaine fermeture dira de
+lui-même combien d'images étaient montées.
+
+_Changerait si_ le rapport d'iOS montre une autre cause ; si le propriétaire trouve le jardin de
+l'introduction trop doux (revenir à 1170, ou 3x d'un jardin plus petit) ; si le journal montre
+encore la mémoire grimper (alors borner le cache, `Image.configureCache({ maxMemoryCost })`, ou ne
+monter qu'une fenêtre glissante de la marche).

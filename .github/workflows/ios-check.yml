@@ -272,7 +272,8 @@ jobs:
           ) &
           SAMPLER=$!
           FINISHED=no
-          # The swipes take about 40 seconds, the friend's page about a minute more, and the first
+          # The swipes take about 40 seconds, then 30 fast flicks back and forth (D66) about 20 more,
+          # whose memory peak the report gives; the friend's page about a minute more, and the first
           # start of the app can take a while: wait up to 6 minutes, stop as soon as it ends or dies.
           for i in $(seq 1 72); do
             sleep 5

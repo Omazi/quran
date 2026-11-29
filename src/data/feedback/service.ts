@@ -32,6 +32,8 @@ export interface SoundsPort {
   pauseSession?(): Promise<void>;
   /** Takes the session back once the microphone let it go (after `configureSession`). Optional. */
   resumeSession?(): Promise<void>;
+  /** How many sound players exist now, for the session journal (D66). Optional. */
+  playersAlive?(): number;
 }
 
 /** What the person chose (settings "Sons" and "Vibrations"). */
@@ -69,6 +71,11 @@ export interface FeedbackService {
   configure(preferences: FeedbackPreferences): void;
   /** Sets the audio session and loads the sounds. Safe to call again: it runs once. */
   prepare(): Promise<void>;
+  /**
+   * How many sound players exist now (one per sound of the palette, made once by `prepare`), for
+   * the session journal (D66). Never throws.
+   */
+  soundPlayersAlive(): number;
 }
 
 export const DEFAULT_FEEDBACK_PREFERENCES: FeedbackPreferences = {
@@ -180,6 +187,14 @@ export function createFeedbackService({
 
     configure(next) {
       current = next;
+    },
+
+    soundPlayersAlive() {
+      try {
+        return sounds.playersAlive?.() ?? 0;
+      } catch {
+        return 0;
+      }
     },
 
     prepare() {

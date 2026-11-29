@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { memo, useId, useMemo } from 'react';
 import { StyleSheet, View, useColorScheme } from 'react-native';
 import Animated, {
@@ -8,7 +7,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { GARDEN_PICTURE_PIXELS, baseAsset } from '@/features/garden';
+import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
 import {
   Icon,
   SkyGradient,
@@ -41,10 +40,12 @@ import {
   sproutLook,
   type InkSignKind,
 } from '../first-drop';
+import { introBase } from '../intro-pictures';
 import type { FirstDropLayout, StageLayout } from '../stage-layout';
 import { parallaxShift } from '../story-clock';
 import { smooth } from '../story-math';
 import type { FirstDrop } from '../use-first-drop';
+import { IntroPicture } from './intro-picture';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const DROP_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
@@ -53,10 +54,11 @@ const MIRAGE_PICTURE = 'h60-f0';
 
 /**
  * The pictures the first drop adds to the stage while it plays: one, the complete garden of the
- * mirage (1170 × 816, about 3.8 MB decoded), let go when the moment is over (D57).
+ * mirage (at the introduction's size, 828 × 577, about 1.9 MB decoded: D66), let go when the
+ * moment is over (D57).
  */
 export function firstDropPictures(): number[] {
-  const asset = baseAsset(MIRAGE_PICTURE);
+  const asset = introBase(MIRAGE_PICTURE);
   return asset === undefined ? [] : [asset];
 }
 
@@ -649,7 +651,7 @@ export function ImpactLight({
   const full = FIRST_DROP.ringFrom + FIRST_DROP.ringReach;
   const rx = FOUNTAIN.rx * kx * full;
   const squash = (FOUNTAIN.ry * ky) / (FOUNTAIN.rx * kx);
-  const picture = baseAsset(MIRAGE_PICTURE);
+  const picture = introBase(MIRAGE_PICTURE);
   const mask = useAnimatedStyle(() => {
     const look = mirageLook(t.get(), plan, skip.get());
     const scale = Math.max(0.02, look.scale / full);
@@ -684,16 +686,7 @@ export function ImpactLight({
             inner,
           ]}
         >
-          {picture === undefined ? null : (
-            <Image
-              source={picture}
-              style={StyleSheet.absoluteFill}
-              contentFit="fill"
-              accessible={false}
-              cachePolicy="memory"
-              transition={null}
-            />
-          )}
+          {picture === undefined ? null : <IntroPicture asset={picture} />}
         </Animated.View>
         {/* The gold of the light the garden is seen in. */}
         <View
