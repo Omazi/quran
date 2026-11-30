@@ -47,10 +47,16 @@ export {
   type GlideDropListener,
 } from './garden3d/garden-surface';
 export { type ProjectedPoint } from './garden3d/project-point';
-export { GARDEN_HOLD, type GardenHold } from './garden3d/use-garden-gestures';
+export { GARDEN_HOLD, type GardenHold, type GardenPull } from './garden3d/use-garden-gestures';
 export { islandPictureWidth, type StageRoom } from './garden3d/stage-frame';
 export { SkyLights, type SkyLightsProps } from './sky/sky-lights';
-export { skyBodiesOf, type SunBody } from './sky/sky-bodies';
+export {
+  SKY_BODIES,
+  loweredSunY,
+  skyBodiesOf,
+  type SkyBodiesOptions,
+  type SunBody,
+} from './sky/sky-bodies';
 export {
   chromeAppearanceOf,
   hourOfDay,

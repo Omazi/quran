@@ -184,6 +184,7 @@ export class GardenSurface {
   private lifeTime = 0;
   private sky: SkyState | null = null;
   private life: GardenLife | null = null;
+  private showsPlan = false;
   private glide: Glide | null = null;
   /** The latest tilt measured by the phone, or null without a sensor; and the filtered tilt. */
   private tiltSample: Tilt | null = null;
@@ -325,6 +326,16 @@ export class GardenSurface {
     this.engine?.three.setLife(life);
   }
 
+  /** The gold plan of day one on the bare earth (rapport 4.5): drawn at the next frame. */
+  setPlan(isShown: boolean): void {
+    if (this.showsPlan === isShown) return;
+    this.showsPlan = isShown;
+    const engine = this.engine;
+    if (engine === null) return;
+    engine.three.setPlan(isShown);
+    this.draw();
+  }
+
   /**
    * The home callout (design B): told, after a frame is drawn, where the growing plant and the
    * fountain stand, only when one of them moved (the camera, the frame, the view, the plant). The
@@ -426,6 +437,7 @@ export class GardenSurface {
       three.setLiving(isLiving);
       if (isLiving && this.sky !== null) three.setSky(this.sky);
       if (isLiving && this.life !== null) three.setLife(this.life);
+      three.setPlan(this.showsPlan);
       this.engine = { gl, renderer, three, drawFrame: modules.renderer.drawFrame };
       this.tellView();
       // Ready is told by the first frame that really draws, now or when the view has its size.

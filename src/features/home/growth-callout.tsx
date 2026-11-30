@@ -271,16 +271,18 @@ export function GrowthCallout({
 
   const text = (
     <View style={[styles.text, { direction: getWritingDirection() }]}>
-      <AppText variant="footnoteEmphasized" color="heading" numberOfLines={2}>
+      {/* The mockup's sizes (rapport 4.1, `.callout`: subhead emphasized, then footnote), which
+          replace the smaller pair of design B (deviation 236). */}
+      <AppText variant="subhead" emphasized color="heading" numberOfLines={2}>
         {content.title}
       </AppText>
       {content.detail === null ? null : (
-        <AppText variant="caption" color="muted" numberOfLines={2}>
+        <AppText variant="footnote" color="muted" numberOfLines={2}>
           {content.detail}
         </AppText>
       )}
       {content.note === null ? null : (
-        <AppText variant="caption" color="muted" numberOfLines={2} testID="home-callout-note">
+        <AppText variant="footnote" color="muted" numberOfLines={2} testID="home-callout-note">
           {content.note}
         </AppText>
       )}

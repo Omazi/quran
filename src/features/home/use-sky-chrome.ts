@@ -41,6 +41,12 @@ export interface SkyChrome {
    * of noon (SKILLS.md, deviation of the home garden).
    */
   readonly headerVeil: number;
+  /**
+   * Opacity of the veil at the foot of the screen, under « Aujourd’hui », its gauge and the two
+   * buttons, which lie on the sky without glass (rapport ui-complet 4.1): 0 unless the sky of the
+   * hour needs it for the words to be read.
+   */
+  readonly footVeil: number;
   /** Opacity of the glass's tint where the app draws it: chips, and the panel. */
   readonly chipVeil: number;
   readonly panelVeil: number;
@@ -69,8 +75,19 @@ export function chromeOf(hourSky: SkyState, device: Appearance): SkyChrome {
     headerVeil: veilOpacityFor(
       header,
       colors.glassVeil,
-      [text(colors.heading), { color: colors.heading, minimum: LARGE_TEXT_CONTRAST }],
+      // The drought's line takes the thirst's ink (rendu 4.7): it must read too.
+      [
+        text(colors.heading),
+        text(colors.thirst),
+        { color: colors.heading, minimum: LARGE_TEXT_CONTRAST },
+      ],
       glassVeilMinimum.header[appearance],
+    ),
+    footVeil: veilOpacityFor(
+      behind.panel,
+      colors.glassVeil,
+      [text(colors.heading)],
+      glassVeilMinimum.foot[appearance],
     ),
     chipVeil: veilOpacityFor(
       behind.header,

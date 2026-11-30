@@ -5,7 +5,13 @@
  * least opacity of the tint that lets every word reach its contrast out.
  */
 
-import { mixHex, relativeLuminance, skyBodiesOf, type SkyState } from '@/features/garden';
+import {
+  SKY_BODIES,
+  mixHex,
+  relativeLuminance,
+  skyBodiesOf,
+  type SkyState,
+} from '@/features/garden';
 import { skyLights, skyLightShapes } from '@/ui/sky-tokens';
 
 /** A colour of words and the contrast it needs (4.5 for text, 3 for large text). */
@@ -75,6 +81,24 @@ export const TITLE_REGION = {
   bottom: 150,
 } as const;
 
+/**
+ * How far under the header the sun's centre stays (rapport ui-complet 4.1 to 4.11, « le soleil
+ * hors du titre »): the radius of its bright core and inner glow, out to the ring where the halo
+ * has faded to its soft tint (`skyLightShapes.sun`, the stop at 26 %). Beyond it only the faint
+ * tint reaches the words, and the veil behind them is made thick enough for it (`chromeOf`).
+ */
+export function sunClearance(): number {
+  const stops = skyLightShapes.sun;
+  const soft = stops[stops.length - 2];
+  const halfDiagonal = (SKY_BODIES.sun.size / 2) * Math.SQRT2;
+  return (soft?.at ?? 0) * halfDiagonal;
+}
+
+/** The highest the home sun climbs: under the header's bottom (title and friend line), cleared. */
+export function homeSunApex(headerBottom: number): number {
+  return headerBottom + sunClearance();
+}
+
 /** The halo's opacity `distance` points from the sun's centre (the gradient of `SkyLights`). */
 function haloAlphaAt(distance: number, radius: number): { alpha: number; isCore: boolean } {
   const stops = skyLightShapes.sun;
@@ -102,7 +126,9 @@ function haloAlphaAt(distance: number, radius: number): { alpha: number; isCore:
  */
 export function sunHaloBehindTitle(sky: SkyState): string | null {
   const { view, left, right, top, bottom } = TITLE_REGION;
-  const { sun } = skyBodiesOf(sky, view);
+  // The sun is kept under the header (`homeSunApex`); here under the title alone, which puts it
+  // higher than the friend line would: the veil this asks for is never too thin.
+  const { sun } = skyBodiesOf(sky, view, { sunApex: homeSunApex(bottom) });
   if (sun === null) return null;
   const nearestX = Math.min(Math.max(sun.center.x, left), right);
   const nearestY = Math.min(Math.max(sun.center.y, top), bottom);

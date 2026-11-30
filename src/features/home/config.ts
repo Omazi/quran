@@ -23,6 +23,14 @@ export const HOME_SYMBOLS = {
   /** The person, before an account gives an initial. */
   person: { ios: 'person.fill', android: 'person' },
   share: { ios: 'square.and.arrow.up', android: 'ios_share' },
+  /**
+   * The friend line leads to their garden: `chevron.forward`, which the system mirrors in a
+   * right-to-left language (right-to-left.md › Icons; sf-symbols.md › Directional symbols).
+   */
+  chevron: { ios: 'chevron.forward', android: 'chevron_right' },
+  /** Contempler: leave it (the system's close), and the tip's hand (4.12). */
+  close: { ios: 'xmark', android: 'close' },
+  hold: { ios: 'hand.tap', android: 'touch_app' },
 } as const satisfies Record<string, IconSymbol>;
 
 const TREE: IconSymbol = { ios: 'tree.fill', android: 'park' };
@@ -94,6 +102,26 @@ export const CONTEMPLATE_MOTION = {
   markSize: 46,
   whenOpacity: 0.82,
   drawer: motion.curves.sheet,
+  /**
+   * Pulling the contemplated garden down (rendu 4.17; gestures skill: 1:1, release by distance or
+   * speed): released beyond `leaveAt` points, or faster than `leaveSpeed` points a second, it leaves;
+   * otherwise it comes back on the sheet's spring. It shrinks to `shrinkTo` over `shrinkOver` points.
+   */
+  pull: { leaveAt: 120, leaveSpeed: 800, shrinkTo: 0.86, shrinkOver: 360 },
+  /** The ring under the holding finger (rendu 4.13) fades this fast once let go or held. */
+  ringFadeMs: 160,
+} as const;
+
+/**
+ * The tip « Appuie longuement sur ton jardin pour le contempler » (rendu 4.12; offering-help.md ›
+ * Creating tips: short, once, only for those who have not used the feature): it shows once, after
+ * the garden has settled `delayMs`, for `visibleMs`, then never again; contemplating or a touch on
+ * it retires it at once. It enters as the callout does.
+ */
+export const CONTEMPLATE_TIP = {
+  storageKey: 'home-contemplate-tip-seen',
+  delayMs: 1200,
+  visibleMs: 8000,
 } as const;
 
 /**

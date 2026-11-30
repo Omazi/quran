@@ -11,13 +11,15 @@ import { insidePath, starPath } from './rosette-geometry';
  * gold and the action green, as the listening page draws it by day. `onAction`: on the deep green
  * of the card "Quel est ce passage ?": the same three lines in pale water, pale gold and white.
  */
-export type RosetteMarkTone = 'tonal' | 'onAction';
+export type RosetteMarkTone = 'tonal' | 'onAction' | 'ink';
 
 const TONES: Readonly<
   Record<RosetteMarkTone, { outer: ColorRole; inside: ColorRole; heart: ColorRole }>
 > = {
   tonal: { outer: 'water', inside: 'ornamentLine', heart: 'actionTint' },
   onAction: { outer: 'onActionRosette', inside: 'onActionRosetteGold', heart: 'onAction' },
+  /** In the ink of its words, on the home's glass button (rapport ui-complet 4.1). */
+  ink: { outer: 'heading', inside: 'heading', heart: 'heading' },
 };
 
 export interface RosetteMarkProps {

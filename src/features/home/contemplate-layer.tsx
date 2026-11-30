@@ -1,25 +1,50 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { GARDEN_HOLD, type GardenControls, type GardenHold } from '@/features/garden';
+import {
+  GARDEN_HOLD,
+  type GardenControls,
+  type GardenHold,
+  type GardenPull,
+} from '@/features/garden';
 import { playHaptic } from '@/features/feedback';
 import { useGenderedTranslation } from '@/features/gender';
 import { BrandMark } from '@/features/launch';
-import { AppearanceScope, AppText, motion, spacing, useSafeInsets } from '@/ui';
+import {
+  ActionButton,
+  AppearanceScope,
+  AppText,
+  GlassRoundButton,
+  layout,
+  motion,
+  spacing,
+  springConfig,
+  useSafeInsets,
+} from '@/ui';
 
-import { CONTEMPLATE_MOTION } from './config';
+import { CONTEMPLATE_MOTION, HOME_SYMBOLS } from './config';
 import { setContemplating, signatureKey } from './contemplation';
 
 const DRAWER = Easing.bezier(...CONTEMPLATE_MOTION.drawer);
 const EASE_OUT = Easing.bezier(...motion.curves.out);
+const SHEET_SPRING = springConfig(motion.springs.sheet);
+
+/** The ring under the holding finger (rendu 4.13): where, how far closed, how visible. */
+export interface HoldRingValues {
+  readonly x: SharedValue<number>;
+  readonly y: SharedValue<number>;
+  readonly progress: SharedValue<number>;
+  readonly opacity: SharedValue<number>;
+}
 
 export interface Contemplation {
   /** 1: the interface is there; 0: it has left (`chromeStyle` reads it). */
@@ -31,6 +56,11 @@ export interface Contemplation {
   readonly hold: GardenHold;
   readonly enter: () => void;
   readonly leave: () => void;
+  /** Contemplated, a pull down leaves (rendu 4.17): the garden's gesture reads it. */
+  readonly pull: GardenPull;
+  /** How far down the contemplated garden is pulled, in points (0 at rest). */
+  readonly pulled: SharedValue<number>;
+  readonly ring: HoldRingValues;
 }
 
 /**
@@ -54,6 +84,19 @@ export function useContemplation(
   const [isOn, setOn] = useState(false);
   const isHeld = useRef(false);
   const isOnRef = useRef(false);
+  const pulled = useSharedValue(0);
+  const ringX = useSharedValue(0);
+  const ringY = useSharedValue(0);
+  const ringProgress = useSharedValue(0);
+  const ringOpacity = useSharedValue(0);
+  const ring = useMemo<HoldRingValues>(
+    () => ({ x: ringX, y: ringY, progress: ringProgress, opacity: ringOpacity }),
+    [ringX, ringY, ringProgress, ringOpacity],
+  );
+  const hideRing = useCallback(
+    () => ringOpacity.set(withTiming(0, { duration: CONTEMPLATE_MOTION.ringFadeMs })),
+    [ringOpacity],
+  );
 
   const enter = useCallback(() => {
     if (isOnRef.current) return;
@@ -93,9 +136,20 @@ export function useContemplation(
 
   const hold = useMemo<GardenHold>(
     () => ({
-      onPressIn: () => {
+      onPressIn: (point) => {
         isHeld.current = false;
-        if (isOnRef.current || isMotionReduced) return;
+        if (isOnRef.current) return;
+        // Under the finger, a ring closes in the time of the hold (rendu 4.13): one sees that
+        // holding does something, and how long. With Reduce Motion it is drawn closed, still.
+        ringX.set(point.x);
+        ringY.set(point.y);
+        ringOpacity.set(1);
+        ringProgress.set(
+          isMotionReduced
+            ? 1
+            : withTiming(1, { duration: GARDEN_HOLD.minDurationMs, easing: Easing.linear }),
+        );
+        if (isMotionReduced) return;
         chrome.set(
           withTiming(CONTEMPLATE_MOTION.holdFadeTo, {
             duration: GARDEN_HOLD.minDurationMs,
@@ -105,9 +159,12 @@ export function useContemplation(
       },
       onHold: () => {
         isHeld.current = true;
+        hideRing();
         enter();
       },
       onRelease: () => {
+        hideRing();
+        ringProgress.set(0);
         if (isHeld.current || isOnRef.current) return;
         chrome.set(
           withTiming(1, {
@@ -117,10 +174,24 @@ export function useContemplation(
         );
       },
     }),
-    [chrome, enter, isMotionReduced],
+    [chrome, enter, hideRing, isMotionReduced, ringOpacity, ringProgress, ringX, ringY],
   );
 
-  return { chrome, aside, isOn, hold, enter, leave };
+  const pull = useMemo<GardenPull>(
+    () => ({
+      isActive: () => isOnRef.current,
+      // The garden follows the finger 1:1, with no animation in between (gestures skill).
+      onMove: (down) => pulled.set(down),
+      onEnd: (down, speedDown, isCanceled) => {
+        const { leaveAt, leaveSpeed } = CONTEMPLATE_MOTION.pull;
+        if (!isCanceled && (down > leaveAt || speedDown > leaveSpeed)) leave();
+        pulled.set(withSpring(0, { ...SHEET_SPRING, velocity: speedDown }));
+      },
+    }),
+    [leave, pulled],
+  );
+
+  return { chrome, aside, isOn, hold, enter, leave, pull, pulled, ring };
 }
 
 export interface ContemplateLayerProps {
@@ -135,6 +206,10 @@ export interface ContemplateLayerProps {
   readonly inkAppearance: 'light' | 'dark';
   readonly isMotionReduced: boolean;
   readonly onLeave: () => void;
+  /** « Partager »: the signed picture, then the system's share sheet (rendu 4.19). */
+  readonly onShare: () => void;
+  /** A share is under way: the button waits (buttons.md › Mobile: an activity indicator). */
+  readonly isSharing: boolean;
   /** Told where the signature's top is, in points from the top of the screen, once laid out. */
   readonly onSignatureTop?: (top: number) => void;
 }
@@ -153,6 +228,8 @@ export function ContemplateLayer({
   inkAppearance,
   isMotionReduced,
   onLeave,
+  onShare,
+  isSharing,
   onSignatureTop,
 }: ContemplateLayerProps) {
   const { t } = useGenderedTranslation('home');
@@ -191,18 +268,36 @@ export function ContemplateLayer({
   }));
   const signature = signatureKey(name);
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={isOn ? 'auto' : 'none'}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {isOn ? (
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={onLeave}
-          accessibilityRole="button"
-          accessibilityLabel={t('contemplate.leave')}
-          accessibilityHint={t('contemplate.hint')}
+        // The garden keeps its gestures (turn, pinch, pull down to leave): only the two controls
+        // take touches (rendu 4.15). For VoiceOver this is a modal view, which the escape gesture
+        // leaves (voiceover.md › Navigation).
+        <View
+          style={[styles.controls, { paddingTop: insets.top + spacing.sm }]}
+          pointerEvents="box-none"
           accessibilityViewIsModal
           onAccessibilityEscape={onLeave}
-          testID="home-contemplate-leave"
-        />
+          testID="home-contemplate-controls"
+        >
+          <GlassRoundButton
+            symbol={HOME_SYMBOLS.close}
+            label={t('contemplate.close')}
+            onPress={onLeave}
+            testID="home-contemplate-leave"
+          />
+          <ActionButton
+            variant="glass"
+            isCompact
+            fullWidth={false}
+            label={t('contemplate.share')}
+            accessibilityLabel={t('contemplate.shareLabel')}
+            symbol={HOME_SYMBOLS.share}
+            onPress={onShare}
+            isLoading={isSharing}
+            testID="home-contemplate-share"
+          />
+        </View>
       ) : null}
       {!isDrawn ? null : (
         <Animated.View
@@ -237,4 +332,14 @@ const styles = StyleSheet.create({
     rowGap: spacing.xs,
   },
   when: { opacity: CONTEMPLATE_MOTION.whenOpacity },
+  controls: {
+    position: 'absolute',
+    top: 0,
+    start: 0,
+    end: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: layout.screenMargin,
+  },
 });

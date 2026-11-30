@@ -84,8 +84,13 @@ export function calloutContentOf(
           hizb: hizb.inProgress,
           pages: home('growing.pages', { count: pages.read, total: pages.total }),
         });
-  // The reading's effect, said once while the garden is new: what a page does here.
-  const note = hizb.completed === 0 && !isThirsty ? home('growing.effect') : null;
+  // The reading's effect, said once while the garden is new: what a page does here. On the bare
+  // earth, before the first page, what that first page will do (rendu 4.5).
+  const isBare = hizb.completed === 0 && pages !== null && pages.read === 0;
+  const note =
+    hizb.completed === 0 && !isThirsty
+      ? home(isBare ? 'growing.firstPage' : 'growing.effect')
+      : null;
   return {
     title,
     detail,

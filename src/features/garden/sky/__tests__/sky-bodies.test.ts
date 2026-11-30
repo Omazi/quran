@@ -1,4 +1,4 @@
-import { skyBodiesOf, SKY_BODIES } from '../sky-bodies';
+import { loweredSunY, skyBodiesOf, SKY_BODIES } from '../sky-bodies';
 import { skyStateAt } from '../sky-state';
 
 const VIEW = { width: 390, height: 844 };
@@ -40,5 +40,37 @@ describe('skyBodiesOf: the sun and the moon follow the hour (maquette-wow, js/sk
     // 4:00: the sun is not up yet; just before 19:30 the moon is not up yet.
     expect(skyBodiesOf(skyStateAt(4), VIEW).sun).toBeNull();
     expect(skyBodiesOf(skyStateAt(13), VIEW).moon).toBeNull();
+  });
+});
+
+describe('the home sun kept out of the title (rapport ui-complet 4.1 to 4.11)', () => {
+  const APEX = 260;
+
+  it('never climbs above the line it is given, at any hour of the day', () => {
+    for (let hour = 6; hour <= 19; hour += 0.25) {
+      const sun = skyBodiesOf(skyStateAt(hour), VIEW, { sunApex: APEX }).sun;
+      if (sun !== null) expect(sun.center.y).toBeGreaterThanOrEqual(APEX - 1e-6);
+    }
+  });
+
+  it('reaches that line at noon, and rises and sets on the same horizon', () => {
+    const noon = skyStateAt(12.5);
+    expect(loweredSunY(noon.sun.y, VIEW.height, APEX)).toBeCloseTo(APEX, 0);
+    const dawn = skyStateAt(6);
+    expect(loweredSunY(dawn.sun.y, VIEW.height, APEX)).toBeCloseTo(dawn.sun.y * VIEW.height, 5);
+  });
+
+  it('keeps the arc smooth: the sun goes up all morning and down all afternoon', () => {
+    let last = Infinity;
+    for (let hour = 6; hour <= 12.5; hour += 0.5) {
+      const y = loweredSunY(skyStateAt(hour).sun.y, VIEW.height, APEX);
+      expect(y).toBeLessThanOrEqual(last + 1e-6);
+      last = y;
+    }
+  });
+
+  it('changes nothing without a line', () => {
+    const sky = skyStateAt(13);
+    expect(skyBodiesOf(sky, VIEW).sun?.center.y).toBeCloseTo(sky.sun.y * VIEW.height, 5);
   });
 });

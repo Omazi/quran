@@ -24,10 +24,12 @@ const stage = (count: number, water: 0 | 1 | 2, foliage: 0 | 1 | 2 | 3): GardenS
 function meshes(scene: THREE.Scene): THREE.Mesh[] {
   const found: THREE.Mesh[] = [];
   const life = scene.getObjectByName('garden-life');
+  // The gold plan of day one is the app's drawing, not a mesh of the model.
+  const plan = scene.getObjectByName('garden-plan');
   scene.traverse((object) => {
     let inLife = false;
     object.traverseAncestors((ancestor) => {
-      if (ancestor === life) inLife = true;
+      if (ancestor === life || ancestor === plan) inLife = true;
     });
     if (object instanceof THREE.Mesh && object !== life && !inLife) found.push(object);
   });
@@ -496,5 +498,18 @@ describe('letting the scene go frees its GPU memory', () => {
     (sun as unknown as THREE.DirectionalLight).shadow.map = map;
     garden.dispose();
     expect(disposed).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the gold plan of day one only when asked (rendu 4.5)', () => {
+    const garden = buildGardenThree(MODEL);
+    const plan = garden.scene.getObjectByName('garden-plan');
+    expect(plan?.visible).toBe(false);
+    garden.setPlan(true);
+    expect(plan?.visible).toBe(true);
+    // Six loops, each a soft strip under a fine one.
+    expect(plan?.children).toHaveLength(12);
+    garden.setPlan(false);
+    expect(plan?.visible).toBe(false);
+    garden.dispose();
   });
 });

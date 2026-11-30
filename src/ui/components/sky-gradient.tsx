@@ -37,17 +37,19 @@ export function SkyGradient({ top, mid, low, bottom, style }: SkyGradientProps) 
 
 export interface ScrollEdgeVeilProps {
   appearance: 'light' | 'dark';
-  /** The opacity of the veil at the top; 0 draws nothing. */
+  /** The opacity of the veil at its edge; 0 draws nothing. */
   opacity: number;
+  /** The edge it lies on: the top (the title, by default) or the bottom (the home's actions). */
+  edge?: 'top' | 'bottom';
   style?: StyleProp<ViewStyle>;
 }
 
 /**
  * A soft veil of the glass's tint at the top of the screen, fading to nothing, behind the status
- * bar and the title: the scroll edge effect of status-bars.md › Best practices, made only as thick
+ * bar and the title (or at its foot, under the home's actions): the scroll edge effect of status-bars.md › Best practices, made only as thick
  * as the sky of the hour needs for the words on it to be read.
  */
-export function ScrollEdgeVeil({ appearance, opacity, style }: ScrollEdgeVeilProps) {
+export function ScrollEdgeVeil({ appearance, opacity, edge = 'top', style }: ScrollEdgeVeilProps) {
   const colors = useColorValues(appearance);
   if (opacity <= 0) return null;
   const solid = veilColor(colors.glassVeil, opacity);
@@ -59,7 +61,9 @@ export function ScrollEdgeVeil({ appearance, opacity, style }: ScrollEdgeVeilPro
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={[
-        { backgroundImage: `linear-gradient(180deg, ${solid} 0%, ${solid} 62%, ${clear} 100%)` },
+        {
+          backgroundImage: `linear-gradient(${edge === 'top' ? 180 : 0}deg, ${solid} 0%, ${solid} 62%, ${clear} 100%)`,
+        },
         style,
       ]}
     />
