@@ -99,7 +99,7 @@ function ResumeCard({ resume, onPress }: { resume: ContentsModel['resume']; onPr
     >
       <View style={styles.resume}>
         <View style={styles.resumeWords}>
-          <AppText variant="callout" numberOfLines={1}>
+          <AppText variant="calloutEmphasized" numberOfLines={1}>
             {name}
           </AppText>
           <AppText variant="footnote" color="muted">

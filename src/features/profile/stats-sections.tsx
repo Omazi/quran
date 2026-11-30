@@ -433,7 +433,7 @@ function Khatmas({
                   </ProgressRing>
                 )}
                 <View style={styles.khatmaWords}>
-                  <AppText variant="callout">{title}</AppText>
+                  <AppText variant="calloutEmphasized">{title}</AppText>
                   <AppText variant="footnote" color="muted">
                     {detail}
                   </AppText>

@@ -302,8 +302,8 @@ function BadgeEntrance({
             width: haloSize,
             height: haloSize,
             borderRadius: haloSize / 2,
-            backgroundColor: values.goldLight,
-            boxShadow: `0 0 ${Math.round(size * 0.25)}px ${Math.round(size * 0.12)}px ${values.goldLight}`,
+            backgroundColor: values.goldA,
+            boxShadow: `0 0 ${Math.round(size * 0.25)}px ${Math.round(size * 0.12)}px ${values.goldA}`,
           },
           haloStyle,
         ]}
@@ -358,7 +358,7 @@ function Petal({
       ],
     };
   });
-  const colour = petal.delay % 2 === 0 ? values.avatarRose : values.goldLight;
+  const colour = petal.delay % 2 === 0 ? values.avatarRose : values.goldA;
   return (
     <Animated.View
       style={[

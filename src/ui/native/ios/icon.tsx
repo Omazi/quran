@@ -14,13 +14,18 @@ import { SwiftUIHost } from './swiftui-host';
 /** SwiftUI's name of each font weight of the text styles. */
 const SWIFTUI_WEIGHT = {
   '400': 'regular',
+  '500': 'medium',
   '600': 'semibold',
   '700': 'bold',
 } as const satisfies Record<FontWeightToken, string>;
 
-/** SwiftUI spells Title 1 `title`; React Native spells it `title1`. */
-function swiftUITextStyle<Style extends string>(style: Style): Exclude<Style, 'title1'> | 'title' {
-  return style === 'title1' ? 'title' : (style as Exclude<Style, 'title1'>);
+/** SwiftUI spells Title 1 `title` and Caption 1 `caption`; React Native, `title1` and `caption1`. */
+function swiftUITextStyle<Style extends string>(
+  style: Style,
+): Exclude<Style, 'title1' | 'caption1'> | 'title' | 'caption' {
+  if (style === 'title1') return 'title';
+  if (style === 'caption1') return 'caption';
+  return style as Exclude<Style, 'title1' | 'caption1'>;
 }
 
 /**

@@ -177,9 +177,9 @@ function Glow({ unit }: { unit: number }) {
             r={diameter / 2}
             gradientUnits="userSpaceOnUse"
           >
-            <Stop offset="0" stopColor={colors.goldLight} stopOpacity={0.55} />
-            <Stop offset="0.55" stopColor={colors.goldLight} stopOpacity={0.18} />
-            <Stop offset="1" stopColor={colors.goldLight} stopOpacity={0} />
+            <Stop offset="0" stopColor={colors.goldA} stopOpacity={0.55} />
+            <Stop offset="0.55" stopColor={colors.goldA} stopOpacity={0.18} />
+            <Stop offset="1" stopColor={colors.goldA} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Circle cx={diameter / 2} cy={diameter / 2} r={diameter / 2} fill="url(#share-glow)" />

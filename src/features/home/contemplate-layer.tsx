@@ -13,13 +13,13 @@ import { GARDEN_HOLD, type GardenControls, type GardenHold } from '@/features/ga
 import { playHaptic } from '@/features/feedback';
 import { useGenderedTranslation } from '@/features/gender';
 import { BrandMark } from '@/features/launch';
-import { AppearanceScope, AppText, spacing, useSafeInsets } from '@/ui';
+import { AppearanceScope, AppText, motion, spacing, useSafeInsets } from '@/ui';
 
 import { CONTEMPLATE_MOTION } from './config';
 import { setContemplating, signatureKey } from './contemplation';
 
 const DRAWER = Easing.bezier(...CONTEMPLATE_MOTION.drawer);
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_OUT = Easing.bezier(...motion.curves.out);
 
 export interface Contemplation {
   /** 1: the interface is there; 0: it has left (`chromeStyle` reads it). */

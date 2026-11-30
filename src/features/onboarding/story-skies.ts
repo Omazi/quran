@@ -11,7 +11,7 @@
  * the third sky to the fourth): opacity only, on the UI thread.
  */
 
-import type { StorySkyName } from '@/ui';
+import { motion, type StorySkyName } from '@/ui';
 
 import { clamp, mix } from './story-math';
 
@@ -35,7 +35,7 @@ export const SKY_MOTION = {
   /** With Reduce Motion the crossfade stays (it moves nothing), shorter. */
   reducedFadeMs: 600,
   /** The strong ease-in-out of the animate skill: cubic-bezier(0.77, 0, 0.175, 1). */
-  curve: [0.77, 0, 0.175, 1] as const,
+  curve: motion.curves.inOut,
 } as const;
 
 /** The place of a page's sky among the layers: its own for the story's pages, the last after. */

@@ -34,7 +34,7 @@ export function LevelChip({ level, styleId, testID }: LevelChipProps) {
       <Svg width={STAR_SIZE} height={STAR_SIZE} viewBox={`0 0 ${BADGE_BOX} ${BADGE_BOX}`}>
         <Polygon
           points={starPoints(BADGE_BOX / 2, 44)}
-          fill={values.goldLight}
+          fill={values.goldA}
           stroke={values.goldDeep}
           strokeWidth={8}
           strokeLinejoin="round"

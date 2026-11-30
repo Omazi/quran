@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet } from 'react-native';
 
-import { useReducedMotion } from '@/ui';
+import { motion, useReducedMotion } from '@/ui';
 
 import { GARDEN_PICTURE_SIZE } from './config';
 import type { GardenSpriteArt } from './garden-art';
@@ -22,7 +22,7 @@ export interface GrowingSpriteProps {
  * curve `cubic-bezier(0.23, 1, 0.32, 1)`.
  */
 const STEP_MS = 450;
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_OUT = Easing.bezier(...motion.curves.out);
 
 /**
  * The element of the hizb in progress on the picture fallback (no GL), from its first counted

@@ -19,127 +19,154 @@ export interface ColorPair {
 }
 
 /**
- * The colours that belong to the app. One colour, one meaning (color.md › Best practices).
- * `onAccent` is the label drawn on an accent background, `ink` the text drawn on `paper`.
+ * The colour roles of the design system (D74, the complete redesign validated on 29 November 2026:
+ * /home/claude/gen/ui-complet, `design-system.jpg` and `prototype/css/tokens.css`). Three grounds,
+ * one water: every screen is on the sky (the garden is there), on paper (one reads, one chooses) or
+ * in the deep water (the app listens); every progress is water; one green acts; gold is ink and
+ * reward, never a button. One role, one value (color.md › Best practices: use colour consistently),
+ * a light and a dark value each (dark-mode.md › Dark Mode colors: the warm dusk the owner chose).
+ * 51 roles, where the palette had 165. Text roles keep 4.5:1 on the grounds they are drawn on
+ * (accessibility.md › Vision), checked in `palette.test.ts`.
  */
-export const appColors = {
-  /** Water: the main action of a screen, the selected tab, "watered". */
-  accent: { light: '#0E6B78', dark: '#5CC8D6' },
-  onAccent: { light: '#FFFFFF', dark: '#000000' },
-  /** The garden when it is well, in content only. */
-  growth: { light: '#1F6B4A', dark: '#63C794' },
-  /** The mushaf page, and nothing else. */
+export const colorRoles = {
+  // --- Grounds ---------------------------------------------------------------------------------
+  /** The page under the cards (Papier). */
+  canvas: { light: '#F4F0E6', dark: '#141615' },
+  /** The reading surface: the mushaf page, a verse card. */
   paper: { light: '#FBF7EC', dark: '#1B1915' },
-  ink: { light: '#1C1C1E', dark: '#EFE8D8' },
-  /**
-   * Secondary text on `paper` (the reader's "Juz · Hizb · Page" line): ink at 65 % over paper,
-   * 5.13:1 and 6.73:1, where the system's secondary label reaches only 3.35:1 on paper
-   * (accessibility.md › Vision: 4.5:1 for text up to 17 points).
-   */
-  inkSecondary: { light: '#6A6966', dark: '#A5A094' },
-  /** Ornaments of the mushaf, in content only. */
-  ornament: { light: '#8F611A', dark: '#D9A441' },
-  /**
-   * The lines of an ornament drawn thin, never a word or an icon: the gold of the validated
-   * listening rosette, #CE9A3C by day (2.36:1 on paper, a decoration that carries no
-   * information). At night it is the night ornament. Approved by the owner with D27 and D29.
-   */
-  ornamentLine: { light: '#CE9A3C', dark: '#D9A441' },
-  /**
-   * Water at its high-contrast value in both appearances, whatever the contrast setting: the
-   * star at the heart of the listening rosette (D29). Equal to `highContrastAppColors.accent`.
-   */
-  accentStrong: { light: '#0A4F59', dark: '#8FE0EA' },
-} as const satisfies Record<string, ColorPair>;
-
-/**
- * The one palette of the app, after the validated mockups (docs/design/accueil.png, soif.png,
- * mort.png, nouveau.png, khatm.png, mushaf.png, visite.png, bienvenue.png, voix.png). Owner's rule
- * of 25 November 2026 (D39): the mockups are the visual reference, and where they differ from
- * Apple's guidelines or the charter, the difference is listed for the owner (SKILLS.md). Values
- * are sampled from the mockups; a text colour is darkened from its sample only when the sample
- * misses 4.5:1 on the surface it sits on (accessibility.md › Vision), its sample noted beside it.
- *
- * One role, one value: the home screen, the Quran tab, the reader, the Proches tab and the
- * voice-following view used to keep their own palettes, which gave the same role slightly
- * different values (three page grounds, three greys of dots, two hairlines). They were merged
- * here on 25 November 2026. The night values are the "dusk" the owner chose: a warm dark sky,
- * warm dark cards (dark-mode.md › Dark Mode colors: dimmer backgrounds, brighter foregrounds).
- */
-export const palette = {
-  // --- Grounds and surfaces ------------------------------------------------------------------
-  /** The page under the cards of every tab (accueil.png #F3F1EC). */
-  canvas: { light: '#F3F1EC', dark: '#151716' },
-  /** The top of the sky over a page, which fades into `canvas` (accueil.png, visite.png, y = 0). */
-  skyTop: { light: '#FBE3C6', dark: '#2A2219' },
-  /** The warm ground around the mushaf page, in the reader and while following the voice (mushaf.png). */
-  pageGround: { light: '#F3EFE4', dark: '#151716' },
-  /** A card, a round button over the page, the watered pill: white by day (accueil.png). */
-  surface: { light: '#FFFFFF', dark: '#222725' },
-  /** The cream card inside a card ("Al-Kahf · Reprendre page 293"; the verse card of nouveau.png). */
-  surfaceInset: { light: '#FBF7EC', dark: '#272319' },
-  surfaceInsetBorder: { light: '#EFE4C8', dark: '#3B3425' },
-  /**
-   * "Comprendre ce passage" (D56, maquette du 28 novembre 2026): the sheet that rises under the
-   * passage found, white over the listening paper by day (the app's raised card; SKILLS.md,
-   * deviation 203), the mockup's warm night sheet (`--sheet` #24201A) at night.
-   */
-  understandSheet: { light: '#FFFFFF', dark: '#24201A' },
-  /** A choice of that sheet ("Pourquoi elle est descendue"): the cream of a card in a card by
-   * day, the mockup's night card (`--card`, white at 4.5 % over the sheet) at night. */
-  understandChoice: { light: '#FBF7EC', dark: '#2B2721' },
-  /** The mockup's thin gold edge of those choices and cards (`--card-edge`). */
-  understandChoiceEdge: { light: 'rgba(143, 97, 26, 0.16)', dark: 'rgba(217, 164, 65, 0.16)' },
-  /** The mockup's hairlines (`--hair`): between the facts, around a choice still in review. */
-  understandHairline: { light: 'rgba(28, 28, 30, 0.1)', dark: 'rgba(239, 232, 216, 0.1)' },
-  /** A text field inside a card (visite.png): the page's ground, set in the white. */
-  field: { light: '#F3F1EC', dark: '#2C322F' },
-  /** Track of a segmented choice and of the search field on the page (mushaf.png, "Uthmani | Simple"). */
-  track: { light: '#EBE8E1', dark: '#0F1110' },
-  /** Hairline between two rows of a card. */
-  divider: { light: '#EFEAE0', dark: '#333836' },
-  /** The thin border of an outlined button ("Continuer avec Google", bienvenue.png). */
-  outline: { light: '#D9DCD8', dark: '#3D4441' },
-  /** The pill of the streak over the gradient: near white (#FEFAF5). */
-  pillSurface: { light: '#FEFAF5', dark: '#262824' },
-  /** The bottom bar under the mushaf page (mushaf.png #F9F7EE) and its top hairline. */
-  bar: { light: '#F9F7EE', dark: '#1B1E1D' },
-  barEdge: { light: '#E2DFD8', dark: '#333836' },
-  /** Colour of the soft shadows drawn with React Native's shadow props (the page, round buttons). */
-  shadow: { light: '#50391A', dark: '#000000' },
-  /** What dims the screen behind a sheet (nouveau.png). */
-  scrim: { light: 'rgba(58, 48, 32, 0.42)', dark: 'rgba(0, 0, 0, 0.6)' },
-
-  // --- Words ---------------------------------------------------------------------------------
-  /** The serif titles ("Ton jardin", "Jardins voisins", "Proches"): green-black #1D2A23. */
-  heading: { light: '#1D2A23', dark: '#F1EADB' },
-  /** Secondary text, sampled #6D7771 (4.11:1 on the canvas), darkened to 5.05:1. */
-  muted: { light: '#5F6963', dark: '#A9B1AC' },
-  /**
-   * The date above the title, sampled #8A7B66 (3.38:1 on the gradient), darkened to pass 4.5:1 on
-   * every gradient it sits on, the dust of mort.png included (5.18:1).
-   */
-  dateLabel: { light: '#5C5245', dark: '#B4A893' },
-  /** Removing and blocking, in words: 5.44:1 on a card, 5.43:1 at night (the system red is 3.55:1). */
-  destructiveText: { light: '#C0392B', dark: '#FF6B5E' },
-
-  // --- Action: forest green, the app's one action colour (owner, 25 November 2026) -----------
-  /**
-   * Every prominent button: "Lire et arroser", "Nouvelle khatma", "Lire avec elle", the reader's
-   * microphone, and the system's prominent button. The label on it, `onAction`: 7.85:1 by day,
-   * 5.18:1 at night.
-   */
+  /** A card, a group of rows. */
+  card: { light: '#FFFFFF', dark: '#202423' },
+  /** A field, a track, a well inside a card. */
+  inset: { light: '#F1ECDF', dark: '#2A2F2D' },
+  /** The deep water: the app listens (launch, first night, listening). Always dark. */
+  deep: { light: '#0B3C44', dark: '#0B3C44' },
+  deep2: { light: '#072C33', dark: '#072C33' },
+  // --- Words -----------------------------------------------------------------------------------
+  /** Titles and text: green-black. */
+  ink: { light: '#1D2A23', dark: '#F1EADB' },
+  /** Secondary text: 5.6:1 on canvas. */
+  ink2: { light: '#56615B', dark: '#A9B1AC' },
+  /** Decoration and disabled glyphs: never a sentence. */
+  ink3: { light: '#8C948F', dark: '#6E7672' },
+  /** Words on the deep water. */
+  onDeep: { light: '#F6FBF9', dark: '#F6FBF9' },
+  /** Secondary words on the deep water: 8.6:1. */
+  onDeep2: { light: '#BFD6D3', dark: '#BFD6D3' },
+  // --- Action: one forest green, one filled button per screen ------------------------------
   action: { light: '#1F5C45', dark: '#2E7A5B' },
   onAction: { light: '#FFFFFF', dark: '#FFFFFF' },
+  /** Green words and symbols. */
+  actionInk: { light: '#1F5C45', dark: '#7FCCA6' },
+  /** The quiet button. */
+  actionTonal: { light: '#E2ECE5', dark: '#213A30' },
+  /** The filled button while pressed. */
+  actionPress: { light: '#17493A', dark: '#256349' },
+  // --- Water: the progress of reading, and only that ---------------------------------------
+  /** Water in words: 5.2:1 on canvas. */
+  water: { light: '#17606F', dark: '#6CCAD8' },
+  /** Water as a shape (the gauge's fill). */
+  waterFill: { light: '#3FA7B5', dark: '#4FB8C6' },
+  /** The lit lip of the water. */
+  waterLight: { light: '#8BE3EE', dark: '#8BE3EE' },
+  /** The empty channel. */
+  waterTrack: { light: 'rgba(29, 107, 123, 0.16)', dark: 'rgba(108, 202, 216, 0.18)' },
+  // --- Gold: ink and reward, never a button -------------------------------------------------
+  /** Gold words on paper: 5.3:1. */
+  goldInk: { light: '#86590F', dark: '#D9A441' },
+  /** Ornament lines: a decoration that carries no information. */
+  goldLine: { light: '#CE9A3C', dark: '#D9A441' },
+  /** Gold ink on the night and on the deep water. */
+  goldLight: { light: '#F3DCA2', dark: '#F3DCA2' },
+  /** The three golds of the medallion, light to deep. */
+  goldA: { light: '#F1D388', dark: '#F1D388' },
+  goldB: { light: '#C7A05A', dark: '#C7A05A' },
+  goldC: { light: '#9D7526', dark: '#9D7526' },
+  // --- States ----------------------------------------------------------------------------------
+  /** Drought, in words. */
+  thirst: { light: '#7F4D18', dark: '#E8B27A' },
+  thirstFill: { light: '#FBEBD3', dark: '#33261A' },
+  /** Error, removal. */
+  danger: { light: '#A8322A', dark: '#FF9C8F' },
+  dangerFill: { light: 'rgba(168, 50, 42, 0.08)', dark: 'rgba(255, 156, 143, 0.10)' },
+  /** Success. */
+  ok: { light: '#1F6B4A', dark: '#63C794' },
+  // --- Lines and veils -----------------------------------------------------------------------
+  hairline: { light: 'rgba(29, 42, 35, 0.10)', dark: 'rgba(241, 234, 219, 0.11)' },
+  hairlineStrong: { light: 'rgba(29, 42, 35, 0.18)', dark: 'rgba(241, 234, 219, 0.2)' },
+  scrim: { light: 'rgba(22, 28, 24, 0.38)', dark: 'rgba(0, 0, 0, 0.56)' },
+  // --- Glass: the navigation layer only (liquid-glass.md › Review checklist) ----------------
+  /** Bars, the garden's bubble, the mini player. */
+  glass: { light: 'rgba(255, 253, 248, 0.74)', dark: 'rgba(26, 28, 34, 0.66)' },
+  glassStrong: { light: 'rgba(255, 253, 248, 0.88)', dark: 'rgba(26, 28, 34, 0.86)' },
+  glassEdge: { light: 'rgba(255, 255, 255, 0.75)', dark: 'rgba(255, 255, 255, 0.16)' },
+  /** Words on the glass. */
+  glassInk: { light: '#1D2A23', dark: '#F1EADB' },
+  glassInk2: { light: '#4A554F', dark: '#B9C0BB' },
+  /** A well on the glass: a field, a round button. */
+  glassWell: { light: 'rgba(29, 42, 35, 0.07)', dark: 'rgba(241, 234, 219, 0.09)' },
+  // --- People ----------------------------------------------------------------------------------
+  /** The person's own colour. */
+  avatar1: { light: '#32785D', dark: '#32785D' },
+  avatar2: { light: '#7C5CD6', dark: '#7C5CD6' },
+  avatar3: { light: '#A05F0C', dark: '#A05F0C' },
+  avatar4: { light: '#2A72B0', dark: '#2A72B0' },
+  avatar5: { light: '#B84C73', dark: '#B84C73' },
+  // --- Reading aids ----------------------------------------------------------------------------
+  /** Behind the word being recited. */
+  followNow: { light: '#EAD8B2', dark: '#4D3F22' },
+  /** The word to say again, and behind it. */
+  followMiss: { light: '#B02A22', dark: '#FF8F87' },
+  followMissFill: { light: '#F8DEDC', dark: '#4A2522' },
+  /** Words still to come. */
+  followNext: { light: '#B4B1AA', dark: '#5F5B53' },
+  /** The phonetic line, and its sounds to take care of. */
+  phon: { light: '#45504A', dark: '#C9C2B2' },
+  phonHard: { light: '#7C5109', dark: '#DCAE55' },
+} as const satisfies Record<string, ColorPair>;
+
+export type ColorRoleName = keyof typeof colorRoles;
+
+/**
+ * The roles that change over the night sky and over the deep water (design-system.jpg, the
+ * columns "Sur le ciel de nuit" and "Sur l'eau profonde"). A role not listed keeps its value.
+ */
+export const onNightSkyColors = {
+  ink: '#FFFFFF',
+  ink2: '#EDF0F6',
+  glass: 'rgba(22, 24, 38, 0.6)',
+  glassInk: '#F4F1E6',
+  action: '#2E7A5B',
+  actionInk: '#8FD9B4',
+  water: '#7FD6E2',
+  actionTonal: 'rgba(255, 255, 255, 0.14)',
+} as const satisfies Partial<Record<ColorRoleName, string>>;
+
+export const onDeepColors = {
+  ink: '#F6FBF9',
+  ink2: '#BFD6D3',
+  glass: 'rgba(255, 255, 255, 0.1)',
+  glassInk: '#F6FBF9',
+  actionInk: '#9BE3C0',
+  canvas: '#0B3C44',
+  goldInk: '#F3DCA2',
+} as const satisfies Partial<Record<ColorRoleName, string>>;
+
+/**
+ * Values that belong to one scene or one brand, not to a role: the sun and the sky of a screen,
+ * the first launch's night page, the medallions, the listening bar, Google's and Apple's sign-in
+ * buttons. The redesign leaves them outside the 51 roles too (rapport, section 4: « une soixantaine
+ * de valeurs de décor »); each is to be folded into a role, or kept as a picture's value, when its
+ * screen is rebuilt. This list only shrinks (`token-guard.test.ts`).
+ */
+export const decorColors = {
+  /** The top of the sky over a page, which fades into `canvas` (accueil.png, visite.png, y = 0). */
+  skyTop: { light: '#FBE3C6', dark: '#2A2219' },
+  /** Colour of the soft shadows drawn with React Native's shadow props (the page, round buttons). */
+  shadow: { light: '#50391A', dark: '#000000' },
   /**
-   * The home's "Lire et arroser", which is also the day's gauge (award review, v3, approved on
-   * 28 November 2026; plan 1.1): its dry part is the action green darkened by 20 % by day and by
-   * 38 % at night (`color-mix(var(--action) 80 %, #06140f)`), the water that fills it `#1F7A86`,
-   * drawn as a light-to-deep gradient. White on them, computed: 9.57:1 and 8.88:1 on the dry part,
-   * 5.02:1 on the water, 4.55:1 at its lightest top edge (4.5:1 needed). The level itself is only
-   * about 2:1 against the dry part: it is never the only carrier, the count "5/8" says it in text.
+   * The home's water button (v3 `.water-cta`), half water: until the day's gauge and the button
+   * part (redesign, chapter 4).
    */
-  actionDry: { light: '#1A4E3A', dark: '#1F533E' },
   actionWater: { light: '#1F7A86', dark: '#1F7A86' },
   actionWaterTop: { light: '#2A818C', dark: '#2A818C' },
   actionWaterDeep: { light: '#1B6D79', dark: '#1B6D79' },
@@ -148,84 +175,19 @@ export const palette = {
   skyCardRimCurrent: { light: 'rgba(255, 255, 255, 0.6)', dark: 'rgba(255, 255, 255, 0.6)' },
   /** The light on the lip of that water (the mockup's white at 32 %). */
   actionWaterLip: { light: 'rgba(255, 255, 255, 0.32)', dark: 'rgba(255, 255, 255, 0.32)' },
-  /** Green words and symbols: "Tout voir", the leaf, the filled dots, a link button. */
-  actionTint: { light: '#1F5C45', dark: '#7FCCA6' },
-  /** The quiet button ("Partager", "Encourager"): pale green #E6EFE9, label `actionTint`. */
-  actionTonal: { light: '#E6EFE9', dark: '#213A30' },
   /** The black capsule of "Continuer avec Apple" (bienvenue.png), white at night, and its label. */
   contrastButton: { light: '#000000', dark: '#FFFFFF' },
   onContrastButton: { light: '#FFFFFF', dark: '#000000' },
-
-  // --- Water: only where it means water --------------------------------------------------------
-  /** Water in words: "Arrosage du jour", "Arrosé depuis 12 j"; sampled #2B7F93 (3.81:1 on the gradient), darkened to 4.76:1. */
-  water: { light: '#236F80', dark: '#6CCAD8' },
-  /** Water as a shape: the ring of the day, the drop (#3FA7B5). A graphic beside words. */
-  waterFill: { light: '#3FA7B5', dark: '#4FB8C6' },
-  /** Behind water: the track of the ring, the tile of a drop (#E3F1F3). */
-  waterTrack: { light: '#E3F1F3', dark: '#1D3439' },
-
-  // --- The garden's states -------------------------------------------------------------------
-  /** A step not reached yet in a row of dots (#D1D8D4). */
-  dotEmpty: { light: '#D1D8D4', dark: '#3A403D' },
-  /** Thirst (soif.png): the banner, its title, its text, its symbol. */
-  thirstSurface: { light: '#FBEBD3', dark: '#33261A' },
-  thirst: { light: '#7A4A16', dark: '#F2C58A' },
-  /** Sampled #906536 (4.37:1 on the banner), darkened to 5.21:1. */
-  thirstSecondary: { light: '#84592A', dark: '#D9B58A' },
   thirstIcon: { light: '#C98A3A', dark: '#E6A957' },
-  /** "À sec depuis 3 j": sampled #A0662A (3.81:1 on the gradient), darkened to 5.18:1. */
-  drought: { light: '#85531F', dark: '#E8B27A' },
-  /** The dry earth (mort.png): its title #3E3A33 and its text, sampled #6E685D (4.15:1), darkened to 5.05:1. */
-  earth: { light: '#3E3A33', dark: '#E6E0D6' },
-  earthSecondary: { light: '#615B51', dark: '#B3AA9C' },
-
-  // --- People --------------------------------------------------------------------------------
-  /** The avatar of the person, #32785D. */
-  avatarSelf: { light: '#32785D', dark: '#2E7A5B' },
-  /**
-   * Friends' avatars (accueil.png: violet, ochre, blue; then green and rose), the same at night.
-   * They only decorate a name written beside them. The initial on them is `onAction`, white.
-   */
-  avatarViolet: { light: '#7C5CD6', dark: '#7C5CD6' },
-  avatarOchre: { light: '#D08A2E', dark: '#D08A2E' },
-  avatarBlue: { light: '#2F80C2', dark: '#2F80C2' },
-  avatarGreen: { light: '#3E8E6A', dark: '#3E8E6A' },
-  avatarRose: { light: '#C4577E', dark: '#C4577E' },
 
   // --- The mushaf page's frame (mushaf.png) ---------------------------------------------------
   /** The double frame of the page: its outer rule, its inner rule, the band between them. */
   frameOuter: { light: '#E5CEA0', dark: '#7A6234' },
   frameInner: { light: '#EBDAB5', dark: '#5C4C2E' },
   frameBand: { light: '#F2EAD6', dark: '#2A251C' },
-  /** The gold of the medallions, the corner points and the cartouche, top to bottom. */
-  gold: { light: '#C7A05A', dark: '#B8934A' },
-  goldLight: { light: '#F1D388', dark: '#D9B86E' },
-  goldDeep: { light: '#9D7526', dark: '#8A6A2E' },
-
-  // --- Following the voice (voix.png); the recognition rosette keeps the charter (D27, D29) ---
-  /** The two gold rules of the followed page's frame. */
-  followFrame: { light: '#D8BC82', dark: '#8C6F35' },
-  /** The word to read again: red ink in a rose pill. */
-  followRereadInk: { light: '#B02A22', dark: '#FF8F87' },
-  followRereadBack: { light: '#F8DEDC', dark: '#4A2522' },
-  /**
-   * The words not yet recited: ink at 32 % over the paper (voix.png draws them faint). Full ink
-   * when the person asks for more contrast (`useUpcomingInk`).
-   */
-  followUpcomingInk: { light: '#B4B1AA', dark: '#5F5B53' },
-  /** The word just recited. */
-  followCurrentBack: { light: '#EAD8B2', dark: '#4D3F22' },
-  /**
-   * The phonetics under a verse (D58, maquette phonétique `--ph-ink`): quieter than the Arabic,
-   * darker than the secondary ink so a line of small Latin text still reads at a glance.
-   */
-  phoneticInk: { light: '#45504A', dark: '#C9C2B2' },
-  /** The sounds French and English lack (ḥ ṣ ḍ ṭ ẓ ‘), in colour (`--ph-hard`): a gold. */
-  phoneticHard: { light: '#96651A', dark: '#DCAE55' },
   /** The listening bar at the bottom: a green from its start to its end, and what it carries. */
   followBarStart: { light: '#19715D', dark: '#155E4E' },
   followBarEnd: { light: '#0B4A3D', dark: '#08362D' },
-  onFollowBar: { light: '#FFFFFF', dark: '#FFFFFF' },
   onFollowBarSecondary: { light: '#E4EFEB', dark: '#D6E6E1' },
   /**
    * The recognition story of the first launch (maquette-wow MOTION-SPEC.md §3): the button's
@@ -234,10 +196,6 @@ export const palette = {
   tapRing: { light: '#8FE0EAB3', dark: '#8FE0EAB3' },
   tapFinger: { light: '#FFFFFFD9', dark: '#FFFFFFD9' },
   followBarControl: { light: '#FFFFFF2E', dark: '#FFFFFF29' },
-
-  // --- The reader's glass and water thread (maquette-wow, 27 November 2026, shots 14-16, 20-22) ---
-  /** The track of a segmented choice on the glass: ink at 8 % (`.seg`). */
-  glassTrack: { light: 'rgba(28, 28, 30, 0.08)', dark: 'rgba(239, 232, 216, 0.08)' },
   /** The chosen segment on that track: white by day, a lighter glass at night (`.seg-thumb`). */
   glassThumb: { light: '#FFFFFF', dark: 'rgba(255, 255, 255, 0.14)' },
   /**
@@ -245,29 +203,14 @@ export const palette = {
    * 2026: a white thread from the plant to the glass). A decoration beside the words, never a word.
    */
   calloutLeader: { light: '#FFFFFF', dark: 'rgba(255, 255, 255, 0.86)' },
-  /** The water thread of a page in the margin, before it fills: ink at 7 % (`.thread`). */
-  threadTrack: { light: 'rgba(28, 28, 30, 0.07)', dark: 'rgba(239, 232, 216, 0.07)' },
-  /** The light that runs down a filling thread (`.thread .fill::before`, #8BE3EE). */
-  waterHighlight: { light: '#8BE3EE', dark: '#8BE3EE' },
   /** The glow around the bead of water and the falling drop (`.bead`, rgba(79, 184, 198, .7)). */
   waterGlow: { light: 'rgba(79, 184, 198, 0.7)', dark: 'rgba(79, 184, 198, 0.7)' },
 
   // --- The launch (the app icon's layers; app.json's expo-splash-screen colours) --------------
   /** The deep water behind the mark, a step deeper at night: `app.json` has the same two values. */
   launchWater: { light: '#0B3C44', dark: '#072C33' },
-  /** The calligraphic word, the drops and the leaf of the mark, the same in both appearances. */
-  launchWord: { light: '#F6FBF9', dark: '#F6FBF9' },
   launchDrops: { light: '#8FE0EA', dark: '#8FE0EA' },
   launchLeaf: { light: '#8FDB6B', dark: '#8FDB6B' },
-
-  // --- The first drop (first launch, page 1; docs/DECISIONS.md, D61) --------------------------
-  /**
-   * The gold ink the basmala is written in on the night of the first page, and keeps on the dawn
-   * that follows (maquette « La première goutte », `--gold`): 8.9:1 on the launch's water, 4.7:1 at
-   * least on the dawn where the line sits (`__tests__/story-skies.test.ts`). The same in both
-   * appearances: it is ink on a night and on a dawn, never on paper.
-   */
-  goldInk: { light: '#F3DCA2', dark: '#F3DCA2' },
   /** The light at the nib while the ink is fresh, and the ring of light the first drop sends. */
   dawnLight: { light: '#FFF0C8', dark: '#FFF0C8' },
   /** The plan of the garden traced on the bare earth (`#plan`), and the tint of the mirage. */
@@ -283,13 +226,6 @@ export const palette = {
    */
   skyBody: { light: '#2A362F', dark: '#CDD3CF' },
 
-  // --- The first launch (docs/design/premier-lancement-prototype.html) -----------------------
-  /**
-   * The page dots of the first launch (docs/design/premier-lancement-prototype.html, `.pc`): the
-   * other pages' dots (ink at 22 %), the current one, and the translucent capsule under them where
-   * the system's glass is not available. At night, and over the deep green of the listening page,
-   * the prototype's light values.
-   */
   // --- The glass over the home garden (maquette-wow, `.glass`, validated 27 November 2026) ---
   /**
    * The tint of the glass drawn by the app where the system's Liquid Glass is not available: warm
@@ -299,16 +235,15 @@ export const palette = {
   glassVeil: { light: '#FFFDF8', dark: '#181920' },
   /** The glass with Reduce Transparency on: opaque (liquid-glass.md › Review checklist, 5). */
   glassOpaque: { light: '#F7F4EE', dark: '#1E2027' },
-  /** The bright rim of the glass, and the light on its upper edge (the mockup's `::after`, `::before`). */
-  glassEdge: { light: 'rgba(255, 255, 255, 0.7)', dark: 'rgba(255, 255, 255, 0.22)' },
   glassHighlight: { light: 'rgba(255, 255, 255, 0.55)', dark: 'rgba(255, 255, 255, 0.16)' },
-  /** The hairline between two rows on the glass: the ink at 9 %. */
-  glassDivider: { light: 'rgba(29, 42, 35, 0.09)', dark: 'rgba(241, 234, 219, 0.09)' },
   /** The quiet button on the glass ("Reconnaître", `.btn.glassy`): more glass. */
   glassTonal: { light: 'rgba(255, 255, 255, 0.55)', dark: 'rgba(255, 255, 255, 0.12)' },
-
+  /**
+   * The page dots of the first launch (`.pc`): the other pages' dots (ink at 22 %) and the
+   * translucent capsule under them where the system's glass is not available. The current dot is
+   * `ink`.
+   */
   pageDot: { light: 'rgba(29, 42, 35, 0.22)', dark: 'rgba(255, 255, 255, 0.35)' },
-  pageDotCurrent: { light: '#1D2A23', dark: '#FFFFFF' },
   pageDotsSurface: { light: 'rgba(255, 255, 255, 0.55)', dark: 'rgba(255, 255, 255, 0.14)' },
   pageDotsEdge: { light: 'rgba(255, 255, 255, 0.9)', dark: 'rgba(255, 255, 255, 0.22)' },
   /**
@@ -351,14 +286,6 @@ export const palette = {
    */
   notificationSurface: { light: 'rgba(255, 255, 255, 0.72)', dark: 'rgba(44, 48, 46, 0.78)' },
   notificationEdge: { light: 'rgba(255, 255, 255, 0.9)', dark: 'rgba(255, 255, 255, 0.12)' },
-
-  // --- The first launch, "voix" direction (docs/design/premier-lancement-voix/index.html) ------
-  /**
-   * The thread of the voice under the garden (the prototype's canvas): water at its centre, gold
-   * at its ends, grey when the garden is dry. A decoration beside the words, never a word.
-   */
-  voiceWater: { light: '#0E6B78', dark: '#5CC8D6' },
-  voiceGold: { light: '#CE9A3C', dark: '#D9A441' },
   voiceGrey: { light: '#A8A094', dark: '#6E675D' },
   /** The soft light behind the garden (`.sun`), and the water light of the dusk sky (`.dusk-glow`). */
   storyGlow: { light: 'rgba(255, 250, 240, 0.75)', dark: 'rgba(255, 236, 210, 0.07)' },
@@ -376,11 +303,6 @@ export const palette = {
   nightPageInk: { light: '#EFE8D8', dark: '#EFE8D8' },
   nightPageCurrent: { light: '#F6DFA4', dark: '#F6DFA4' },
   nightPageReread: { light: '#FF7B72', dark: '#FF7B72' },
-  /**
-   * The pill under the word being recited, under the garden (`.pill`): its gold, drawn at
-   * `voiceStoryLayout.versePillOpacity` (it is made of three pieces under one opacity).
-   */
-  versePill: { light: '#CE9A3C', dark: '#D9A441' },
   nightPillRead: { light: 'rgba(217, 164, 65, 0.26)', dark: 'rgba(217, 164, 65, 0.26)' },
   nightPillReread: { light: 'rgba(255, 95, 85, 0.16)', dark: 'rgba(255, 95, 85, 0.16)' },
   nightPillRereadEdge: { light: 'rgba(255, 123, 114, 0.9)', dark: 'rgba(255, 123, 114, 0.9)' },
@@ -394,23 +316,7 @@ export const palette = {
   crack: { light: 'rgba(88, 58, 32, 0.5)', dark: 'rgba(88, 58, 32, 0.5)' },
   revivalRing: { light: '#DFFBFF', dark: '#DFFBFF' },
   revivalRingSoft: { light: '#8FE0EA', dark: '#8FE0EA' },
-
-  // --- The account (docs/design/compte, validated with the owner's decisions of 28 Nov 2026) ---
-  /**
-   * The one new colour of the account mockup: an error said in words under its field (`--error`).
-   * 6.27:1 on the cream glass by day, 8.6:1 on the dark glass at night. Always with a symbol
-   * and words (accessibility.md › Vision).
-   */
-  accountError: { light: '#A8322A', dark: '#FF9C8F' },
-  /** Behind the "no network" box (`--error-fill`): the error at 7 to 9 %. */
-  accountErrorFill: { light: 'rgba(168, 50, 42, 0.07)', dark: 'rgba(255, 156, 143, 0.09)' },
-  /** A field, the back button and the tonal button on the glass (`--fill`, `--fill-edge`). */
-  glassField: { light: 'rgba(29, 42, 35, 0.06)', dark: 'rgba(241, 234, 219, 0.07)' },
-  glassFieldEdge: { light: 'rgba(29, 42, 35, 0.11)', dark: 'rgba(241, 234, 219, 0.13)' },
-  /** The password gauge (`.meter`): its empty bars, then weak (`accountError`), fair, strong. */
-  meterOff: { light: 'rgba(29, 42, 35, 0.12)', dark: 'rgba(241, 234, 219, 0.14)' },
   meterFair: { light: '#B7791F', dark: '#E8B65C' },
-  meterStrong: { light: '#2F7D55', dark: '#7FCCA6' },
   /**
    * "Continuer avec Google" as Google's branding asks: white with a grey border by day, its dark
    * theme at night (#131314, border #8E918F, label #E3E3E3).
@@ -427,11 +333,198 @@ export const palette = {
   memorialDoneBottom: { light: 'rgba(232, 199, 132, 0.55)', dark: 'rgba(217, 164, 65, 0.2)' },
   memorialDoneEdge: { light: 'rgba(206, 154, 60, 0.45)', dark: 'rgba(217, 164, 65, 0.45)' },
   memorialDoneInk: { light: '#6E4A12', dark: '#F6E2B8' },
-  memorialCheck: { light: '#8F611A', dark: '#F1D18E' },
   memorialFreeEdge: { light: 'rgba(29, 42, 35, 0.3)', dark: 'rgba(241, 234, 219, 0.32)' },
   memorialMine: { light: 'rgba(31, 92, 69, 0.12)', dark: 'rgba(127, 204, 166, 0.14)' },
-  /** The text under a verse on the dawn sky (`.sub` of the intro, 4E4A4F): 7.9:1 on its peach. */
+  /**
+   * Secondary words over the sky of a garden (the date, the earth's line) and over the memorial
+   * card: warmer and deeper than `ink2`, which misses 4.5:1 on the dead garden's sky and on the
+   * memorial card's gradient (`mockup-pieces.test.tsx`). To fold into a role with the veil under
+   * the titles, set hour by hour (redesign, section 4).
+   */
+  dateLabel: { light: '#5C5245', dark: '#B4A893' },
+  earthSecondary: { light: '#615B51', dark: '#B3AA9C' },
   memorialSoftInk: { light: '#4E4A4F', dark: '#D6D0C6' },
+} as const satisfies Record<string, ColorPair>;
+
+export type DecorColorName = keyof typeof decorColors;
+
+/**
+ * The names the palette had before D74, each pointing at the role that replaces it. They keep the
+ * screens compiling while they move to the role names; a migrated name leaves this list
+ * (`token-guard.test.ts` holds its length to a ceiling that only goes down).
+ */
+export const deprecatedColorAliases = {
+  /** @deprecated D74: use `canvas`. */
+  pageGround: 'canvas',
+  /** @deprecated D74: use `card`. */
+  surface: 'card',
+  /** @deprecated D74: use `paper`. */
+  surfaceInset: 'paper',
+  /** @deprecated D74: use `hairline`. */
+  surfaceInsetBorder: 'hairline',
+  /** @deprecated D74: use `card`. */
+  understandSheet: 'card',
+  /** @deprecated D74: use `paper`. */
+  understandChoice: 'paper',
+  /** @deprecated D74: use `hairline`. */
+  understandChoiceEdge: 'hairline',
+  /** @deprecated D74: use `hairline`. */
+  understandHairline: 'hairline',
+  /** @deprecated D74: use `inset`. */
+  field: 'inset',
+  /** @deprecated D74: use `inset`. */
+  track: 'inset',
+  /** @deprecated D74: use `hairline`. */
+  divider: 'hairline',
+  /** @deprecated D74: use `hairlineStrong`. */
+  outline: 'hairlineStrong',
+  /** @deprecated D74: use `card`. */
+  pillSurface: 'card',
+  /** @deprecated D74: use `paper`. */
+  bar: 'paper',
+  /** @deprecated D74: use `hairline`. */
+  barEdge: 'hairline',
+  /** @deprecated D74: use `ink`. */
+  heading: 'ink',
+  /** @deprecated D74: use `ink2`. */
+  muted: 'ink2',
+  /** @deprecated D74: use `danger`. */
+  destructiveText: 'danger',
+  /** @deprecated D74: use `actionPress`. */
+  actionDry: 'actionPress',
+  /** @deprecated D74: use `actionInk`. */
+  actionTint: 'actionInk',
+  /** @deprecated D74: use `hairlineStrong`. */
+  dotEmpty: 'hairlineStrong',
+  /** @deprecated D74: use `thirstFill`. */
+  thirstSurface: 'thirstFill',
+  /** @deprecated D74: use `thirst`. */
+  thirstSecondary: 'thirst',
+  /** @deprecated D74: use `thirst`. */
+  drought: 'thirst',
+  /** @deprecated D74: use `ink`. */
+  earth: 'ink',
+  /** @deprecated D74: use `avatar1`. */
+  avatarSelf: 'avatar1',
+  /** @deprecated D74: use `avatar2`. */
+  avatarViolet: 'avatar2',
+  /** @deprecated D74: use `avatar3`. */
+  avatarOchre: 'avatar3',
+  /** @deprecated D74: use `avatar4`. */
+  avatarBlue: 'avatar4',
+  /** @deprecated D74: use `avatar1`. */
+  avatarGreen: 'avatar1',
+  /** @deprecated D74: use `avatar5`. */
+  avatarRose: 'avatar5',
+  /** @deprecated D74: use `goldB`. */
+  gold: 'goldB',
+  /** @deprecated D74: use `goldC`. */
+  goldDeep: 'goldC',
+  /** @deprecated D74: use `goldLine`. */
+  followFrame: 'goldLine',
+  /** @deprecated D74: use `followMiss`. */
+  followRereadInk: 'followMiss',
+  /** @deprecated D74: use `followMissFill`. */
+  followRereadBack: 'followMissFill',
+  /** @deprecated D74: use `followNext`. */
+  followUpcomingInk: 'followNext',
+  /** @deprecated D74: use `followNow`. */
+  followCurrentBack: 'followNow',
+  /** @deprecated D74: use `phon`. */
+  phoneticInk: 'phon',
+  /** @deprecated D74: use `phonHard`. */
+  phoneticHard: 'phonHard',
+  /** @deprecated D74: use `onAction`. */
+  onFollowBar: 'onAction',
+  /** @deprecated D74: use `glassWell`. */
+  glassTrack: 'glassWell',
+  /** @deprecated D74: use `glassWell`. */
+  threadTrack: 'glassWell',
+  /** @deprecated D74: use `waterLight`. */
+  waterHighlight: 'waterLight',
+  /** @deprecated D74: use `onDeep`. */
+  launchWord: 'onDeep',
+  /** @deprecated D74: use `hairline`. */
+  glassDivider: 'hairline',
+  /** @deprecated D74: use `ink`. */
+  pageDotCurrent: 'ink',
+  /** @deprecated D74: use `water`. */
+  voiceWater: 'water',
+  /** @deprecated D74: use `goldLine`. */
+  voiceGold: 'goldLine',
+  /** @deprecated D74: use `goldLine`. */
+  versePill: 'goldLine',
+  /** @deprecated D74: use `danger`. */
+  accountError: 'danger',
+  /** @deprecated D74: use `dangerFill`. */
+  accountErrorFill: 'dangerFill',
+  /** @deprecated D74: use `glassWell`. */
+  glassField: 'glassWell',
+  /** @deprecated D74: use `hairline`. */
+  glassFieldEdge: 'hairline',
+  /** @deprecated D74: use `hairline`. */
+  meterOff: 'hairline',
+  /** @deprecated D74: use `ok`. */
+  meterStrong: 'ok',
+  /** @deprecated D74: use `goldInk`. */
+  memorialCheck: 'goldInk',
+  // The app colours of the first charter (`appColors`).
+  /** @deprecated D74: use `water` (water is progress; the one action colour is `action`). */
+  accent: 'water',
+  /** @deprecated D74: use `ok`. */
+  growth: 'ok',
+  /** @deprecated D74: use `ink2`. */
+  inkSecondary: 'ink2',
+  /** @deprecated D74: use `goldInk`. */
+  ornament: 'goldInk',
+  /** @deprecated D74: use `goldLine`. */
+  ornamentLine: 'goldLine',
+} as const satisfies Record<string, ColorRoleName>;
+
+export type DeprecatedColorAlias = keyof typeof deprecatedColorAliases;
+
+type ResolvedAliases<Aliases extends Record<string, ColorRoleName>> = {
+  readonly [Name in keyof Aliases]: (typeof colorRoles)[Aliases[Name]];
+};
+
+function resolveAliases<Aliases extends Record<string, ColorRoleName>>(
+  aliases: Aliases,
+): ResolvedAliases<Aliases> {
+  const entries = Object.entries(aliases).map(([name, role]) => [name, colorRoles[role]]);
+  return Object.fromEntries(entries) as ResolvedAliases<Aliases>;
+}
+
+const resolvedAliases = resolveAliases(deprecatedColorAliases);
+
+/**
+ * Every colour a feature can name, through `useColors()`: the 51 roles, the decor values, and the
+ * deprecated names of before D74 (same value as their role).
+ */
+export const palette = {
+  ...colorRoles,
+  ...decorColors,
+  ...resolvedAliases,
+} as const;
+
+/**
+ * The colours of the first charter, by their old names. Kept for the code that still reads them;
+ * `onAccent` and `accentStrong` are values of their own (the label on the water's chip, the star of
+ * the listening rosette, D29).
+ */
+export const appColors = {
+  accent: resolvedAliases.accent,
+  onAccent: { light: '#FFFFFF', dark: '#000000' },
+  growth: resolvedAliases.growth,
+  paper: colorRoles.paper,
+  ink: colorRoles.ink,
+  inkSecondary: resolvedAliases.inkSecondary,
+  ornament: resolvedAliases.ornament,
+  ornamentLine: resolvedAliases.ornamentLine,
+  /**
+   * Water at its high-contrast value in both appearances, whatever the contrast setting: the
+   * star at the heart of the listening rosette (D29).
+   */
+  accentStrong: { light: '#0A4F59', dark: '#8FE0EA' },
 } as const satisfies Record<string, ColorPair>;
 
 /**
@@ -440,26 +533,60 @@ export const palette = {
  */
 export const droughtLeafColors = ['#C9A13B', '#B5652E', '#9E7A3A', '#D68634', '#8F843E'] as const;
 
-/** High-contrast values of the palette's words and actions (color.md › Best practices). */
-export const highContrastPalette = {
-  muted: { light: '#454D48', dark: '#CDD3CF' },
+/**
+ * High-contrast values of the roles that carry words and actions (color.md › Best practices: a
+ * value for Increase Contrast for each custom colour that carries meaning).
+ */
+export const highContrastRoles = {
+  ink2: { light: '#454D48', dark: '#CDD3CF' },
   action: { light: '#16443A', dark: '#1F5A43' },
-  actionTint: { light: '#16443A', dark: '#A6E0C2' },
+  actionInk: { light: '#16443A', dark: '#A6E0C2' },
   water: { light: '#18525F', dark: '#9BE0EA' },
-  drought: { light: '#663E14', dark: '#F5CB9E' },
-  thirstSecondary: { light: '#663E14', dark: '#ECCDA8' },
-} as const satisfies Partial<Record<keyof typeof palette, ColorPair>>;
+  thirst: { light: '#663E14', dark: '#F5CB9E' },
+  ok: { light: '#164F36', dark: '#8FE0B4' },
+  goldInk: { light: '#6A470F', dark: '#EBC272' },
+  /** A line asked to stand out takes the gold of words. */
+  goldLine: { light: '#6A470F', dark: '#EBC272' },
+} as const satisfies Partial<Record<ColorRoleName, ColorPair>>;
+
+/** The role a palette name stands for: itself, or the role its deprecated alias points at. */
+export function roleOf(name: string): string {
+  return (deprecatedColorAliases as Readonly<Record<string, string>>)[name] ?? name;
+}
+
+/** The high-contrast value of any palette or app colour name, through its role. */
+export function highContrastOf(name: string): ColorPair | undefined {
+  return (highContrastRoles as Readonly<Record<string, ColorPair>>)[roleOf(name)];
+}
+
+type HighContrastAliases = {
+  readonly [
+    Name in keyof typeof deprecatedColorAliases as (typeof deprecatedColorAliases)[Name] extends keyof typeof highContrastRoles
+      ? Name
+      : never
+  ]: ColorPair;
+};
+
+/** High-contrast values by palette name: the roles', and their deprecated aliases'. */
+export const highContrastPalette = {
+  ...highContrastRoles,
+  ...(Object.fromEntries(
+    Object.keys(deprecatedColorAliases)
+      .map((name) => [name, highContrastOf(name)] as const)
+      .filter((entry): entry is readonly [string, ColorPair] => entry[1] !== undefined),
+  ) as HighContrastAliases),
+};
 
 /** The avatar colours of friends, in the order they are given. */
 export const avatarRoles = [
-  'avatarViolet',
-  'avatarOchre',
-  'avatarBlue',
-  'avatarGreen',
-  'avatarRose',
-] as const satisfies readonly (keyof typeof palette)[];
+  'avatar2',
+  'avatar3',
+  'avatar4',
+  'avatar1',
+  'avatar5',
+] as const satisfies readonly ColorRoleName[];
 
-/** How many colours a friend's avatar can take (`Avatar`, `DottedProgress`). */
+/** How many colours a friend's avatar can take (`Avatar`). */
 export const avatarColorCount = avatarRoles.length;
 
 /** One stop of a gradient: where it sits, from 0 (top) to 1 (bottom), and its colour. */
@@ -916,18 +1043,12 @@ export const launchMarkWidth = 180;
  */
 export const qrCodeColors = { module: '#000000', ground: '#FFFFFF' } as const;
 
-/**
- * The values some app colours take when the person asks the device for more contrast (charter,
- * "Contraste élevé"; color.md › Best practices asks for one per custom colour). The colours the
- * charter does not list keep their standard value: `onAccent` on the stronger accent, and ink on
- * paper, are already far above the minimum.
- */
+/** High-contrast values of the first charter's colours, by their old names (through their roles). */
 export const highContrastAppColors = {
-  accent: { light: '#0A4F59', dark: '#8FE0EA' },
-  growth: { light: '#164F36', dark: '#8FE0B4' },
-  ornament: { light: '#6A470F', dark: '#EBC272' },
-  /** The ornament's own row of the charter: a line asked to stand out takes the same values. */
-  ornamentLine: { light: '#6A470F', dark: '#EBC272' },
+  accent: highContrastPalette.accent,
+  growth: highContrastPalette.growth,
+  ornament: highContrastPalette.ornament,
+  ornamentLine: highContrastPalette.ornamentLine,
 } as const satisfies Partial<Record<keyof typeof appColors, ColorPair>>;
 
 /**
@@ -1051,6 +1172,31 @@ export type IconColorRole = Exclude<
   | 'actionWaterLip'
   | 'skyCardRim'
   | 'skyCardRimCurrent'
+  // The surfaces, lines and shapes of the D74 roles.
+  | 'card'
+  | 'inset'
+  | 'deep'
+  | 'deep2'
+  | 'actionPress'
+  | 'waterLight'
+  | 'goldLine'
+  | 'goldA'
+  | 'goldB'
+  | 'goldC'
+  | 'thirstFill'
+  | 'dangerFill'
+  | 'hairline'
+  | 'hairlineStrong'
+  | 'glass'
+  | 'glassStrong'
+  | 'glassWell'
+  | 'followNow'
+  | 'followMissFill'
+  | 'avatar1'
+  | 'avatar2'
+  | 'avatar3'
+  | 'avatar4'
+  | 'avatar5'
 >;
 
 /**
@@ -1059,7 +1205,7 @@ export type IconColorRole = Exclude<
  */
 export type TextColorRole = Exclude<
   IconColorRole,
-  'warning' | 'waterFill' | 'thirstIcon' | 'orbRays'
+  'warning' | 'waterFill' | 'thirstIcon' | 'orbRays' | 'ink3'
 >;
 
 /**
@@ -1138,10 +1284,10 @@ export const fontFamily = {
 } as const;
 
 /**
- * Regular, semibold and bold only: light weights are hard to read at small sizes
+ * Regular, medium (the caption), semibold and bold only: light weights are hard to read at small sizes
  * (typography.md › Ensuring legibility).
  */
-export type FontWeightToken = '400' | '600' | '700';
+export type FontWeightToken = '400' | '500' | '600' | '700';
 
 export interface TextStyleToken {
   /** Omitted for San Francisco, the platform font. */
@@ -1150,61 +1296,108 @@ export interface TextStyleToken {
   readonly fontSize: number;
   readonly lineHeight: number;
   readonly fontWeight: FontWeightToken;
+  /**
+   * Tracking in points, for the bundled title font only: the larger the text, the tighter
+   * (typography.md › Specifications › Tracking values). San Francisco applies its own tracking table. Never applied to
+   * Arabic, whose letters join (`AppText` drops it in Arabic).
+   */
+  readonly letterSpacing?: number;
+}
+
+/** A tracking given in em, as the design system writes it, in points for a size. */
+function tracking(fontSize: number, em: number): number {
+  return Math.round(fontSize * em * 100) / 100;
 }
 
 /**
- * Apple's text styles kept by the charter, at the default ("Large") text size
- * (typography.md › Specifications). At most four per screen.
+ * The twelve text styles of the design system (D74, design-system.jpg « La typographie »): Fraunces
+ * for the four titles, San Francisco for the rest, each with its size, leading, weight and
+ * tracking at the default ("Large") text size (typography.md › Specifications). Every style
+ * follows Dynamic Type through its Apple ramp (`appleTextStyles`), except `tab`: a bar does not
+ * grow, the system's Large Content Viewer takes over (typography.md › Supporting Dynamic Type).
+ * Emphasis is the style at semibold (`AppText`'s `emphasized`), not another style.
+ */
+const designTextStyles = {
+  /** The one word a moment says ("Khatma terminée", "Prêt quand tu l'es"). */
+  display: {
+    fontFamily: fontFamily.display,
+    fontSize: 40,
+    lineHeight: 44,
+    fontWeight: '600',
+    letterSpacing: tracking(40, -0.022),
+  },
+  /** Screen title ("Ton jardin"). */
+  largeTitle: {
+    fontFamily: fontFamily.display,
+    fontSize: 34,
+    lineHeight: 40,
+    fontWeight: '600',
+    letterSpacing: tracking(34, -0.02),
+  },
+  /** The message of a screen or of a sheet ("Ton jardin est prêt."). */
+  title1: {
+    fontFamily: fontFamily.display,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '600',
+    letterSpacing: tracking(28, -0.016),
+  },
+  /** Title of a page or of a group ("Ses jardins"). */
+  title2: {
+    fontFamily: fontFamily.display,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '600',
+    letterSpacing: tracking(22, -0.01),
+  },
+  /** A figure read first ("16 837 versets lus"), the value of a card. */
+  title3: { fontSize: 20, lineHeight: 25, fontWeight: '600' },
+  /** Important label, the label of a button ("Lire et arroser"). */
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  body: { fontSize: 17, lineHeight: 23, fontWeight: '400' },
+  callout: { fontSize: 16, lineHeight: 21, fontWeight: '400' },
+  /** Secondary text ("Hizb 25 : 3 pages sur 10"). */
+  subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
+  /** Notes ("Dimanche 29 novembre"). */
+  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  /** The smallest words read ("pages du jour"): medium. */
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  /** The labels of a tab bar: 11 points, fixed. */
+  tab: { fontSize: 11, lineHeight: 13, fontWeight: '500' },
+} as const satisfies Record<string, TextStyleToken>;
+
+export type DesignTextStyleName = keyof typeof designTextStyles;
+
+/** The names of the twelve styles, in the design system's order. */
+export const designTextStyleNames = Object.keys(designTextStyles) as DesignTextStyleName[];
+
+/** A style at semibold: the design system's `.em`, for a short phrase that leads. */
+function emphasized<Style extends TextStyleToken>(style: Style): Style & { fontWeight: '600' } {
+  return { ...style, fontWeight: '600' };
+}
+
+/**
+ * The twelve styles, and the names used before D74, each pointing at the style that replaces it
+ * (with emphasis where it had it). A migrated name leaves this list.
  */
 export const textStyles = {
-  /** Screen title. */
-  largeTitle: { fontFamily: fontFamily.display, fontSize: 34, lineHeight: 41, fontWeight: '600' },
-  /**
-   * The one word an immersive screen says ("À l'écoute…"): 36 points in regular weight, as in
-   * the prototype the owner validated (D27, D29). Scales as a large title.
-   */
-  displayTitle: { fontFamily: fontFamily.serif, fontSize: 36, lineHeight: 40, fontWeight: '400' },
-  /**
-   * A title that is the message of a screen or of a sheet ("Ton jardin est complet", "Deux
-   * sources jaillissent dans ton jardin"): Title 1, serif, as in the validated mockups.
-   */
-  title1: { fontFamily: fontFamily.display, fontSize: 28, lineHeight: 34, fontWeight: '600' },
-  /** Title of an onboarding page or of a group. */
-  title2: { fontFamily: fontFamily.display, fontSize: 22, lineHeight: 28, fontWeight: '600' },
-  /** A figure that is read first: the numbers of a completed khatma ("604 pages"). */
-  figure: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  /** The value of a card ("5 pages sur 8"): Title 3, emphasized. */
-  title3: { fontSize: 20, lineHeight: 25, fontWeight: '700' },
-  /** Important label. */
-  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
-  body: { fontSize: 17, lineHeight: 22, fontWeight: '400' },
-  /** A name in a card ("Al-Kahf", a friend's name): Callout, emphasized. */
-  callout: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
-  /**
-   * The title in a glass pill over the reader ("Al-Kahf", maquette-wow `.rd-title .t-s`): the
-   * titles' serif at the size of Callout, so that it fits the 44-point pill.
-   */
+  ...designTextStyles,
+  /** @deprecated D74: use `display` (was the system serif at 36, regular). */
+  displayTitle: designTextStyles.display,
+  /** @deprecated D74: use `title3` (was 24 bold). */
+  figure: designTextStyles.title3,
+  /** @deprecated D74: use `headline` (was Fraunces at 16). Kept as it was until the reader's pill is rebuilt. */
   pillTitle: { fontFamily: fontFamily.display, fontSize: 16, lineHeight: 20, fontWeight: '600' },
-  /** Secondary text. */
-  subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
-  /** A short label that leads ("Arrosage du jour", "24 hizb sur 60"): Subheadline, emphasized. */
-  subheadEmphasized: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
-  /** Notes and captions. */
-  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  /**
-   * A short label over a value in the home panel ("Arrosage du jour", maquette-wow `.lbl`: 13
-   * points, semibold): Footnote, emphasized.
-   */
-  footnoteEmphasized: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  /**
-   * The name of the person read for, over their garden (lire-pour-un-defunt `.lt` at 40 on 46):
-   * the titles' serif, a step above Large Title. Scales as a large title.
-   */
-  memorialName: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 46, fontWeight: '600' },
-  /** The number of a juz in its cell (lire-pour-un-defunt `.tile .n`: 21 points, semibold). */
-  cellNumber: { fontSize: 21, lineHeight: 26, fontWeight: '600' },
-  /** The word under it ("Libre", `.tile .st`: 11 points), Caption 2: the smallest size allowed. */
-  caption: { fontSize: 11, lineHeight: 13, fontWeight: '400' },
+  /** @deprecated D74: use `subhead` with `emphasized`. */
+  subheadEmphasized: emphasized(designTextStyles.subhead),
+  /** @deprecated D74: use `footnote` with `emphasized`. */
+  footnoteEmphasized: emphasized(designTextStyles.footnote),
+  /** @deprecated D74: use `callout` with `emphasized` (the old callout was semibold). */
+  calloutEmphasized: emphasized(designTextStyles.callout),
+  /** @deprecated D74: use `display` (was 40 on 46). */
+  memorialName: designTextStyles.display,
+  /** @deprecated D74: use `title3` (was 21 on 26). */
+  cellNumber: designTextStyles.title3,
 } as const satisfies Record<string, TextStyleToken>;
 
 export type TextStyleName = keyof typeof textStyles;
@@ -1217,24 +1410,30 @@ export type AppleTextStyle = NonNullable<TextProps['dynamicTypeRamp']>;
  * (a large title grows less than a footnote), not by one factor for all styles.
  */
 export const appleTextStyles = {
+  display: 'largeTitle',
   largeTitle: 'largeTitle',
-  displayTitle: 'largeTitle',
   title1: 'title1',
   title2: 'title2',
-  figure: 'title2',
   title3: 'title3',
   headline: 'headline',
   body: 'body',
   callout: 'callout',
-  pillTitle: 'callout',
   subhead: 'subheadline',
-  subheadEmphasized: 'subheadline',
   footnote: 'footnote',
+  caption: 'caption1',
+  tab: 'caption2',
+  displayTitle: 'largeTitle',
+  figure: 'title3',
+  pillTitle: 'callout',
+  subheadEmphasized: 'subheadline',
   footnoteEmphasized: 'footnote',
+  calloutEmphasized: 'callout',
   memorialName: 'largeTitle',
   cellNumber: 'title3',
-  caption: 'caption2',
 } as const satisfies Record<TextStyleName, AppleTextStyle>;
+
+/** Styles whose size never follows Dynamic Type (`tab`). */
+export const fixedSizeTextStyles: ReadonlySet<TextStyleName> = new Set(['tab']);
 
 export interface QuranTextStyleToken {
   readonly fontFamily: string;
@@ -1308,9 +1507,21 @@ export const MINIMUM_FONT_SIZE = 11;
 // Spacing, shapes, targets
 // ---------------------------------------------------------------------------------------------
 
-/** The 8-point grid of the charter. */
+/**
+ * Space in 4-point steps on an 8-point grid (design-system.jpg, « L'espace »; layout.md ›
+ * Best practices: consistent spacing). `s1`…`s12` are the redesign's names (D74, `--s1`…`--s12`);
+ * `xs`…`xxl` are the names the code already uses, with the same values.
+ */
 export const spacing = {
   none: 0,
+  s1: 4,
+  s2: 8,
+  s3: 12,
+  s4: 16,
+  s5: 20,
+  s6: 24,
+  s8: 32,
+  s12: 48,
   xs: 4,
   sm: 8,
   md: 16,
@@ -1322,24 +1533,39 @@ export const spacing = {
 export type SpacingToken = keyof typeof spacing;
 
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  /** A card of the validated mockups (accueil.png: about 24 points). */
-  xl: 24,
-  /** The glass panel over the home garden (maquette-wow `.hm-panel`: 30 points). */
-  glassPanel: 30,
-  /** The home garden's dock, v3 (`.hm-panel { border-radius: 32px }`): one row and one button row. */
-  homeDock: 32,
-  /** A garden's card in "Mes jardins", v3 (`.gw-c`: 28 points). */
-  gardenCard: 28,
-  /** The one glass panel of the account flow (docs/design/compte `.panel`: 38 points). */
-  accountPanel: 38,
-  /** The callout pinned to the growing plant, home design B (the mockup's box: about 12 points). */
-  homeCallout: 12,
-  /** Half of any height: a capsule, a circle. */
+  /** A field, a chip, a small tile. */
+  s: 12,
+  /** A card. */
+  m: 20,
+  /** A sheet, a hero card. */
+  l: 28,
+  /** Half of any height: a capsule, a circle, a button. */
   full: 999,
+  /** @deprecated D74: use `s` (was 8). */
+  sm: 12,
+  /** @deprecated D74: use `s`. */
+  md: 12,
+  /** @deprecated D74: use `s` (was 16). */
+  lg: 12,
+  /** @deprecated D74: use `m` (was 24). */
+  xl: 20,
+  /** @deprecated D74: use `l` (was 30). */
+  glassPanel: 28,
+  /** @deprecated D74: use `l` (was 32). */
+  homeDock: 28,
+  /** @deprecated D74: use `l`. */
+  gardenCard: 28,
+  /** @deprecated D74: use `l` (was 38). */
+  accountPanel: 28,
+  /** @deprecated D74: use `s`. */
+  homeCallout: 12,
 } as const;
+
+/**
+ * The four radii of the design system (design-system.jpg, « Quatre rayons »: 12, 20, 28, capsule).
+ * Nested shapes: the inner radius is the outer one less the margin between them.
+ */
+export const RADII = [radius.s, radius.m, radius.l, radius.full] as const;
 
 /**
  * Sizes of the pieces of the validated mockups, measured on them at 1 point per pixel
@@ -1347,7 +1573,17 @@ export const radius = {
  * it holds text; the shapes keep their size.
  */
 export const pieceSizes = {
-  /** The bars of the day's watering on the home garden's glass (maquette-wow `.segs`: 6 high). */
+  /**
+   * The water gauge, the one progress of the design system (D74, `.water`): 6 points high, the
+   * lit lip of the water 1.5 points at the top of the fill; counted, 3 points between steps. A
+   * count longer than `gaugeMostSteps` is drawn continuous: its steps would be thinner than the
+   * gaps between them.
+   */
+  gaugeHeight: 6,
+  gaugeLip: 1.5,
+  gaugeStepGap: 3,
+  gaugeMostSteps: 12,
+  /** @deprecated D74: use `gaugeHeight`. */
   segmentHeight: 6,
   /** The ring of the day's watering. */
   ringLarge: 60,
@@ -1380,8 +1616,19 @@ export const pieceSizes = {
   /** A tile that holds a symbol: in a card, and at the top of a sheet. */
   tileMedium: 36,
   tileLarge: 72,
-  /** The main button: a capsule taller than the 44-point minimum. */
-  actionHeight: 52,
+  /**
+   * The main button (D74, design-system.jpg « Tailles des commandes »): 54 points high, the full
+   * width less the screen margins, at the bottom, one per screen (buttons.md › Mobile: above the
+   * 44-point minimum).
+   */
+  actionHeight: 54,
+  /** The compact button: the 44-point minimum. */
+  actionCompactHeight: 44,
+  /** A text field, and a row of a list: 52 points at least. */
+  fieldHeight: 52,
+  rowHeight: 52,
+  /** The round glass button (back, close, the actions at the top): 44 points (`GlassRoundButton`). */
+  roundButton: 44,
   /**
    * The home's water gauge button (v3, `.water-cta`): the wave on the water's edge (9 wide), how
    * far the edge stands back from the level so the wave sits on it (7), the drop to label gap (9).
@@ -1432,8 +1679,8 @@ export const pieceSizes = {
   recognizeHaloEnd: -46,
   /** A friend's card in the row of neighbouring gardens. */
   neighbourCardWidth: 140,
-  /** A sheet's corners (nouveau.png), and its margin from the screen's edges. */
-  sheetRadius: 32,
+  /** A sheet's corners: the sheet radius of the design system (D74; was 32). */
+  sheetRadius: radius.l,
   /**
    * "Comprendre ce passage" (D56, maquette du 28 novembre 2026): the surah's cartouche beside its
    * name (`.cart`, 104 x 60, the name at 24) and the smaller one atop a page (`.minihead .cart`,
@@ -1446,7 +1693,7 @@ export const pieceSizes = {
     innerRuleOpacity: 0.7,
   },
   choiceMinHeight: 102,
-  choiceRadius: 22,
+  choiceRadius: radius.m,
   /** The star's radius of that rosette (`.rz`, drawn with r = 34 in a 76 box). */
   inReviewRosette: 34,
   /** The measure of the sentence under it (`.empty p { max-width: 316px }`). */
@@ -1503,14 +1750,17 @@ export const layout = {
    * the friends chip (maquette-wow: down to 180 points), and its fade.
    */
   homeHeaderVeil: 240,
-  /** Margin between the screen edge and its content. */
-  screenMargin: spacing.md,
+  /**
+   * Margin between the screen edge and its content: 20 points, everywhere (D74, design-system.jpg
+   * « Marge d'écran : 20, partout »; was 16). Titles, cards and the main button share it.
+   */
+  screenMargin: spacing.s5,
   /**
    * Where the large title of a tab starts (Coran, Proches, Profil), as the validated mockup puts
    * all three (maquette-wow, `.tp-head`: 20 points from the edge, 12 under the status bar): its
    * distance to the leading edge, and to the safe area above it.
    */
-  tabTitle: { inset: spacing.md + spacing.xs, top: 12 },
+  tabTitle: { inset: spacing.s5, top: 12 },
   /** Space between two controls that have a bezel (accessibility.md › Mobility). */
   controlGap: 12,
   /**
@@ -1567,7 +1817,7 @@ export const readerShapes = {
   pillRowHeight: 32,
   /** The watered pill: its height at the default text size, and its fully rounded ends. */
   pillHeight: 30,
-  pillRadius: 15,
+  pillRadius: radius.full,
   /** The page frame: its distance to the screen edges, then its parts, from the outside in. */
   frameInset: 14,
   frameOuterRule: 2,
@@ -1656,6 +1906,79 @@ export const readerShapes = {
   shadowRadius: 10,
   shadowOffsetY: 2,
 } as const;
+
+/** A spring as the design system writes it: a damping ratio and a response, in seconds. */
+export interface SpringToken {
+  readonly dampingRatio: number;
+  readonly responseS: number;
+}
+
+/**
+ * Motion (D74, design-system.jpg « Le mouvement »): three curves, three springs, five durations,
+ * one gravity, in this one place. What follows the finger follows it 1:1 and can be caught at any
+ * moment; on release a spring takes the finger's speed (gestures › Interruptibility). Nothing
+ * loops. With Reduce Motion, slides become fades of 0.2 s (apple-design › Reduced motion &
+ * accessibility). Features name these; a value of their own is a listed exception.
+ */
+export const motion = {
+  curves: {
+    /** What enters and leaves, presses (animate › Easing: ease-out). */
+    out: [0.23, 1, 0.32, 1],
+    /** What moves or morphs on screen (animate › Easing: ease-in-out). */
+    inOut: [0.77, 0, 0.175, 1],
+    /** Sheets, pushed pages, the pager: iOS's own drawer curve, 0.5 s. */
+    sheet: [0.32, 0.72, 0, 1],
+  },
+  springs: {
+    /** The interface: critically damped, quick. */
+    interface: { dampingRatio: 1, responseS: 0.35 },
+    /** A sheet. */
+    sheet: { dampingRatio: 0.86, responseS: 0.5 },
+    /** After a fling: a little bounce, because the gesture carried momentum. */
+    fling: { dampingRatio: 0.8, responseS: 0.4 },
+  },
+  durationsMs: {
+    press: 120,
+    small: 200,
+    standard: 280,
+    sheet: 500,
+    /** The garden that grows. */
+    story: 2100,
+  },
+  /** Reduce Motion: a slide becomes a fade of this long. */
+  reducedFadeMs: 200,
+  /** The one gravity of what falls (the drop), in points per second squared. */
+  gravity: 600,
+  /** How long the drop hangs before it falls. */
+  dropHoldMs: 240,
+} as const satisfies {
+  curves: Record<string, readonly [number, number, number, number]>;
+  springs: Record<string, SpringToken>;
+  durationsMs: Record<string, number>;
+  reducedFadeMs: number;
+  gravity: number;
+  dropHoldMs: number;
+};
+
+export type MotionCurveName = keyof typeof motion.curves;
+export type MotionSpringName = keyof typeof motion.springs;
+
+/**
+ * A spring of the design system as Reanimated takes it (mass 1): stiffness (2π / response)² and
+ * damping 2 × ratio × 2π / response.
+ */
+export function springConfig(spring: SpringToken): {
+  mass: number;
+  stiffness: number;
+  damping: number;
+} {
+  const omega = (2 * Math.PI) / spring.responseS;
+  return {
+    mass: 1,
+    stiffness: Math.round(omega * omega * 100) / 100,
+    damping: Math.round(2 * spring.dampingRatio * omega * 100) / 100,
+  };
+}
 
 /** The simulated voice of the first launch's listening page (the rest is onboarding's config). */
 export const storyMotion = {
@@ -1812,7 +2135,7 @@ export const voiceStoryLayout = {
   /** The settings: choice buttons, their corners and gaps; the result and list cards. */
   choiceHeight: 54,
   choiceSmallHeight: 48,
-  choiceRadius: 18,
+  choiceRadius: radius.m,
   choiceGap: 10,
   choiceIconGap: 8,
   choicePadding: 12,
@@ -1822,12 +2145,12 @@ export const voiceStoryLayout = {
   panelGap: 14,
   notificationGap: 11,
   notificationPadding: 11,
-  cardRadius: 22,
+  cardRadius: radius.m,
   listRadius: 20,
   rowMinHeight: 50,
   notificationIcon: 38,
   notificationIconRadius: 9,
-  notificationRadius: 22,
+  notificationRadius: radius.m,
   rollHeight: 34,
   rollTravel: 14,
   finishHeight: 54,
@@ -1854,7 +2177,7 @@ export const voiceStoryLayout = {
   pagePadding: 18,
   pageBottomPad: 44,
   pagePillHeight: 36,
-  pagePillRadius: 10,
+  pagePillRadius: radius.s,
   pagePillPad: 6,
   /** The bar under the page (`.follow`): its height, side insets, how far it overlaps the page. */
   followHeight: 60,
@@ -1883,7 +2206,7 @@ export const voiceStoryLayout = {
   rosetteAboveCard: 26,
   listenLabelSize: 26,
   foundInset: 18,
-  foundRadius: 26,
+  foundRadius: radius.l,
   foundPadding: 16,
   foundAboveCopy: 30,
   foundRise: 46,
@@ -1894,7 +2217,7 @@ export const voiceStoryLayout = {
   /** The friends' page (`.friends`). */
   friendsInset: 20,
   friendsTopMin: 60,
-  friendCardRadius: 22,
+  friendCardRadius: radius.m,
   friendGardenHeight: 112,
   friendGardenRadius: 16,
   friendGardenScale: 1.5,

@@ -243,7 +243,7 @@ describe("a friend's page", () => {
     ]);
   });
 
-  it('says the hizb and the water as the visit does, with sixty dots for the hizb', async () => {
+  it('says the hizb and the water as the visit does, the sixty hizb as one water gauge (D74)', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendPage userId={DEMO_USERS.mustapha} goBack={jest.fn()} />));
@@ -251,7 +251,8 @@ describe("a friend's page", () => {
     expect(dots).toHaveProp('accessibilityRole', 'progressbar');
     expect(dots.props.accessibilityValue).toMatchObject({ min: 0, max: 60 });
     expect(screen.getByTestId('friend-summary')).toHaveTextContent(/^\d+ hizb sur 60, /);
-    expect(screen.getAllByTestId(/^friend-hizb-dot-/)).toHaveLength(60);
+    // Sixty steps are too many to count: the gauge is continuous, no dots.
+    expect(screen.queryAllByTestId(/^friend-hizb-(dot|step)-/)).toHaveLength(0);
   });
 
   it('opens the reader from its second button', async () => {

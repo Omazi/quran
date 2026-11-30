@@ -22,6 +22,7 @@ export { Screen, type ScreenBackground, type ScreenProps } from './components/sc
 export { useHighContrast, useReducedMotion, useReducedTransparency } from './device-settings';
 export { GlassSurface, type GlassSurfaceProps } from './components/glass-surface';
 export { SegmentProgress, type SegmentProgressProps } from './components/segment-progress';
+export { WaterGauge, type WaterGaugeProps, type WaterGaugeValue } from './components/water-gauge';
 export { WaterButton, waterLevel, type WaterButtonProps } from './components/water-button';
 export {
   ScrollEdgeVeil,
@@ -101,6 +102,15 @@ export {
   spacing,
   stateOpacity,
   storyMotion,
+  motion,
+  springConfig,
+  colorRoles,
+  onNightSkyColors,
+  onDeepColors,
+  RADII,
+  type ColorRoleName,
+  type MotionCurveName,
+  type MotionSpringName,
   voiceStoryLayout,
   voiceStoryDetails,
   voiceStoryShadows,
@@ -148,6 +158,9 @@ export {
 export { GlassSheetPanel, type GlassSheetPanelProps } from './components/glass-sheet-panel';
 export {
   GlassBackButton,
+  GlassCloseButton,
+  GlassRoundButton,
+  type GlassRoundButtonProps,
   GlassChip,
   GlassNotice,
   StrengthMeter,

@@ -79,7 +79,7 @@ export function ChoiceButton({
           <Icon symbol={symbol} color={isSelected ? 'onAction' : 'heading'} textStyle="subhead" />
         )}
         <AppText
-          variant={(isSmall ? 'subheadEmphasized' : 'callout') satisfies TextStyleName}
+          variant={(isSmall ? 'subheadEmphasized' : 'calloutEmphasized') satisfies TextStyleName}
           color={isSelected ? 'onAction' : 'heading'}
           numberOfLines={2}
           align="center"

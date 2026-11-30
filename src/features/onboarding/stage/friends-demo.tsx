@@ -183,7 +183,7 @@ export function FriendsDemo({
                 </View>
               </View>
               <View style={styles.shrink}>
-                <AppText variant="callout" color="heading">
+                <AppText variant="calloutEmphasized" color="heading">
                   {t('friends.khatma')}
                 </AppText>
                 <AppText variant="footnote" color="muted">

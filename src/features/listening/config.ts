@@ -1,3 +1,5 @@
+import { motion } from '@/ui';
+
 /**
  * Named settings of the listening screen.
  *
@@ -114,7 +116,7 @@ export const ROSETTE_MOTION = {
   notLiveOpacity: 0.35,
   /** That lighting up: a state change, a short ease-out (skill animate: 150–250 ms, strong ease-out). */
   liveFadeMs: 250,
-  liveFadeCurve: [0.23, 1, 0.32, 1] as const,
+  liveFadeCurve: motion.curves.out,
 } as const;
 
 /**
@@ -325,9 +327,9 @@ export const FOUND_MOTION = {
   reducedMs: 200,
   /** The longest the title and the buttons wait for the verse's text before they come anyway. */
   textWaitMs: 1200,
-  easeInOut: [0.77, 0, 0.175, 1] as const,
-  easeOut: [0.23, 1, 0.32, 1] as const,
-  drawer: [0.32, 0.72, 0, 1] as const,
+  easeInOut: motion.curves.inOut,
+  easeOut: motion.curves.out,
+  drawer: motion.curves.sheet,
 } as const;
 
 /**

@@ -13,14 +13,14 @@ import { useReducedMotion } from '../device-settings';
 import { getWritingDirection, ltrFigure, ltrFiguresRow } from '../direction';
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
-import { layout, pieceSizes, radius, spacing, stateOpacity } from '../tokens';
+import { layout, motion, pieceSizes, radius, spacing, stateOpacity } from '../tokens';
 import { useColors, useColorValues } from '../use-colors';
 import { AppText } from './app-text';
 import type { ActionButtonView } from './action-button';
 
 /** The level and the wave move like the mockup's `transition: transform .9s var(--ease-out)`. */
 const FILL_MS = 900;
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_OUT = Easing.bezier(...motion.curves.out);
 /** The wave answers a page that counted: wider, narrower, back (`@keyframes v3slosh`, 0.7 s). */
 const SLOSH = { wide: 2.2, narrow: 0.6, ms: 700 } as const;
 
@@ -182,7 +182,11 @@ export function WaterButton({
             importantForAccessibility="no"
             testID={testID === undefined ? undefined : `${testID}-count`}
           >
-            <AppText variant="callout" color="onAction" style={[styles.figures, ltrFigure]}>
+            <AppText
+              variant="calloutEmphasized"
+              color="onAction"
+              style={[styles.figures, ltrFigure]}
+            >
               {String(read)}
             </AppText>
             <AppText variant="footnote" color="onAction" style={[styles.figures, ltrFigure]}>

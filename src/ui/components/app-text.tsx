@@ -1,6 +1,15 @@
+import type { ReactNode } from 'react';
 import { Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
-import { appleTextStyles, textStyles, type TextColorRole, type TextStyleName } from '../tokens';
+import { getWritingDirection } from '../direction';
+import {
+  appleTextStyles,
+  emphasisWeight,
+  fixedSizeTextStyles,
+  textStyles,
+  type TextColorRole,
+  type TextStyleName,
+} from '../tokens';
 import { useColors } from '../use-colors';
 
 /** Alignment relative to the writing direction: `start` is the right edge in Arabic. */
@@ -14,8 +23,13 @@ export interface AppTextProps extends Omit<
   TextProps,
   'allowFontScaling' | 'dynamicTypeRamp' | 'maxFontSizeMultiplier' | 'style'
 > {
-  /** One of the charter's text styles. Defaults to body. */
+  /** One of the design system's text styles (D74). Defaults to body. */
   variant?: TextStyleName;
+  /**
+   * The style at semibold, for a short phrase that leads ("Arrosage du jour"): the design
+   * system's `.em`, not another style. Defaults to false.
+   */
+  emphasized?: boolean;
   /**
    * A colour role meant for text. Defaults to the primary label colour. Backgrounds, separators,
    * fills, `paper` and `warning` are refused: orange colours an icon, never a word.
@@ -32,25 +46,39 @@ const SYSTEM_FONT = { fontFamily: undefined };
 
 /** The title styles are headings for screen readers (voiceover.md › Navigation). */
 const HEADING_VARIANTS: ReadonlySet<TextStyleName> = new Set([
+  'display',
   'largeTitle',
   'displayTitle',
+  'memorialName',
   'title1',
   'title2',
 ]);
 
+const ARABIC_LETTER = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+
+/** Whether a text may be tracked: never in Arabic, whose letters join (typography.md › Specifications › Tracking values). */
+function canTrack(children: ReactNode): boolean {
+  if (getWritingDirection() === 'rtl') return false;
+  return !(typeof children === 'string' && ARABIC_LETTER.test(children));
+}
+
 /**
- * The text component of the interface: one variant per text style of the charter.
+ * The text component of the interface: one variant per text style of the design system.
  * Not for Quran text, which keeps its own fonts and is rendered as the data layer provides it.
  */
 export function AppText({
   variant = 'body',
+  emphasized = false,
   color = 'label',
   align = 'start',
   accessibilityRole,
   style,
+  children,
   ...rest
 }: AppTextProps) {
   const colors = useColors();
+  const token = textStyles[variant];
+  const isFixed = fixedSizeTextStyles.has(variant);
   return (
     <Text
       accessibilityRole={
@@ -58,7 +86,20 @@ export function AppText({
       }
       {...rest}
       dynamicTypeRamp={appleTextStyles[variant]}
-      style={[style, SYSTEM_FONT, textStyles[variant], { color: colors[color], textAlign: align }]}
-    />
+      // A tab label does not grow: the system's Large Content Viewer shows it instead.
+      allowFontScaling={!isFixed}
+      style={[
+        style,
+        SYSTEM_FONT,
+        token,
+        'letterSpacing' in token && !canTrack(children) ? NO_TRACKING : null,
+        emphasized ? { fontWeight: emphasisWeight } : null,
+        { color: colors[color], textAlign: align },
+      ]}
+    >
+      {children}
+    </Text>
   );
 }
+
+const NO_TRACKING = { letterSpacing: 0 };
