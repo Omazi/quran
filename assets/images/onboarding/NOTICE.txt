@@ -34,3 +34,19 @@ assets/images/garden/NOTICE.txt) and the four drought pictures above. They are o
 
 and carry the same provenance and licences as the pictures they are made from. The full-size
 drought pictures above stay as the sources: the app ships the copies.
+
+The gardens to come of the third page (gardens/, D81)
+------------------------------------------------------
+gardens/level-2.webp to gardens/level-7.webp are the complete gardens of levels 2 to 7 (60 hizb,
+their water flowing), as the app's own 3D scene draws them from the level gardens of garden v2
+(D46, D60; tools/garden-3d/render.py, then the flat background keyed out to transparency), made
+smaller (420 x 293, Lanczos, alpha premultiplied) with:
+
+    python3 -I tools/garden-pictures/gardens-to-come.py <folder of the renders>
+
+The renders are those of the « présentation v2 » mockup (30 November 2026), approved by the owner.
+Licences: those of the level gardens' models, as for the gardens to come of « Mes jardins »
+(assets/images/garden/mist/NOTICE.txt): Quaternius "Ultimate Stylized Nature Pack" and Kenney
+kits, CC0 1.0, and the objects generated with Higgsfield (fountains, pavilions, gates, lanterns,
+bridges: its terms leave the outputs and their commercial use to the user), as detailed in
+assets/models/garden/NOTICE.txt. three.js (MIT) draws them.
