@@ -6,7 +6,7 @@
  * Pure: a sky in, two lights out.
  */
 
-import type { SkyState } from './sky-state';
+import { SUN_ARC, type SkyState } from './sky-state';
 
 /** The mockup's sizes, in points: the sun's quad and the moon's (`.sky-sun`, `.sky-moon`). */
 export const SKY_BODIES = {
@@ -41,9 +41,36 @@ export interface SkyBodies {
   readonly moon: MoonBody | null;
 }
 
+export interface SkyBodiesOptions {
+  /**
+   * The highest the sun's centre may climb, in points from the top of the view: the home keeps it
+   * under its title and the friend line (rapport ui-complet 4.1 to 4.11: « le soleil hors du
+   * titre »). The arc is lowered, not cut: it rises from the same horizon, its top at this line,
+   * so the sun still crosses the sky smoothly with the hour. Absent: the mockup's arc.
+   */
+  readonly sunApex?: number;
+}
+
+/**
+ * The height of the sun's centre on an arc whose top is lowered to `apex` (points), from the
+ * mockup's arc (`sky.sun.y`, a share of the view's height). Pure.
+ */
+export function loweredSunY(sunY: number, height: number, apex: number | undefined): number {
+  const y = sunY * height;
+  if (apex === undefined) return y;
+  const horizon = SUN_ARC.horizon * height;
+  const top = SUN_ARC.top * height;
+  // Already below the line, or a horizon above it (a tiny view): the mockup's place.
+  if (apex <= top || horizon <= apex) return Math.max(y, Math.min(apex, horizon));
+  // The same share of the way up, on the shorter arc.
+  const rise = (horizon - y) / (horizon - top);
+  return horizon - rise * (horizon - apex);
+}
+
 export function skyBodiesOf(
   sky: SkyState,
   view: { readonly width: number; readonly height: number },
+  options: SkyBodiesOptions = {},
 ): SkyBodies {
   const sunOpacity = sky.sun.on * (1 - sky.night * SKY_BODIES.nightDim);
   const moonOpacity = sky.moon.on * sky.night;
@@ -51,7 +78,10 @@ export function skyBodiesOf(
     sun:
       sunOpacity > SKY_BODIES.minOpacity
         ? {
-            center: { x: sky.sun.x * view.width, y: sky.sun.y * view.height },
+            center: {
+              x: sky.sun.x * view.width,
+              y: loweredSunY(sky.sun.y, view.height, options.sunApex),
+            },
             size: SKY_BODIES.sun.size,
             opacity: sunOpacity,
             tint: sky.sunTint,

@@ -100,6 +100,7 @@ export {
   radius,
   readerShapes,
   shareCardShape,
+  gardenShareShape,
   spacing,
   stateOpacity,
   storyMotion,

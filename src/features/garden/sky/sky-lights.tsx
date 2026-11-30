@@ -10,6 +10,8 @@ import type { SkyState } from './sky-state';
 export interface SkyLightsProps {
   /** The sky of the hour (`skyStateAt`). */
   sky: SkyState;
+  /** The highest the sun's centre may climb, in points (`SkyBodiesOptions.sunApex`). */
+  sunApex?: number;
   testID?: string;
 }
 
@@ -20,9 +22,13 @@ export interface SkyLightsProps {
  * engine draws only what moves every frame (stars, clouds). Decoration: hidden from VoiceOver
  * (images.md › decorative images), and still with Reduce Motion (nothing here moves by itself).
  */
-export const SkyLights = memo(function SkyLights({ sky, testID = 'sky-lights' }: SkyLightsProps) {
+export const SkyLights = memo(function SkyLights({
+  sky,
+  sunApex,
+  testID = 'sky-lights',
+}: SkyLightsProps) {
   const view = useWindowDimensions();
-  const { sun, moon } = skyBodiesOf(sky, view);
+  const { sun, moon } = skyBodiesOf(sky, view, { sunApex });
   // One drawing over the whole screen: the sky's positions are physical (the sun rises on the
   // left of the mockup), they do not follow the writing direction.
   return (

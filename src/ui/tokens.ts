@@ -1039,6 +1039,8 @@ export const glassVeilMinimum = {
   chip: { light: 0.46, dark: 0.34 },
   panel: { light: 0.62, dark: 0.5 },
   header: { light: 0, dark: 0 },
+  /** The foot of the home screen, under the day's reading and the buttons (rapport 4.1). */
+  foot: { light: 0, dark: 0 },
   /** The one panel of the account flow (docs/design/compte `--panel`: .86 by day, .84 at night). */
   accountPanel: { light: 0.86, dark: 0.84 },
   /** « Lire pour un défunt »: its glass card (`.glass.thick`: .72 by day, .66 at night) and chip. */
@@ -1611,6 +1613,14 @@ export const pieceSizes = {
   calloutDot: 12,
   calloutDotCore: 6,
   calloutLeader: 1.5,
+  /**
+   * The home streak on glass, on the title's line (rapport ui-complet 4.1, `.hm-pill`: 32 high);
+   * its row keeps the 44-point target height around it.
+   */
+  streakPill: 32,
+  /** The ring that closes under the finger holding the home garden (4.13), and its line. */
+  holdRing: 64,
+  holdRingStroke: 3,
   /** The small ring of growth on the line under the garden (maquettes 2026-11-26, 1A: 40, 3.6). */
   ringSmall: 40,
   ringSmallStroke: 3.5,
@@ -2466,6 +2476,25 @@ export const shareCardShape = {
   footerGap: 24,
   /** Width of the row of figures. */
   figuresWidth: 800,
+} as const;
+
+/**
+ * The picture of a contemplated garden (rapport ui-complet 4.19, `.sh-card`): the same portrait
+ * 1080 × 1350 as a badge's card, the sky of the hour from top to bottom, the whole garden across,
+ * and its signature at the foot (the mark, whose garden, which hizb). In design units, one pixel
+ * of the picture each (`cardUnit`); never scaled by the text size: it is an image people post.
+ */
+export const gardenShareShape = {
+  gardenWidth: 940,
+  gardenTop: 230,
+  markSize: 150,
+  nameSize: 64,
+  nameLineHeight: 78,
+  hizbSize: 38,
+  hizbLineHeight: 48,
+  signatureBottom: 120,
+  signatureGap: 14,
+  sideInset: 72,
 } as const;
 
 // --- « La goutte d'encre », the launch of every opening (D76) -----------------------------------

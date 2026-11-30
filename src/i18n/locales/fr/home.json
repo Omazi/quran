@@ -12,7 +12,8 @@
     "ofHizb": "{{pages}} du hizb {{hizb}}",
     "lookHint": "Montre l’endroit dans le jardin",
     "hizbPages": "Hizb {{hizb}} : {{pages}}",
-    "effect": "Chaque page lue fait grandir ton jardin"
+    "effect": "Chaque page lue fait grandir ton jardin",
+    "firstPage": "Ta première page fait couler l’eau."
   },
   "progress": {
     "days_one": "{{count}} j",
@@ -22,10 +23,10 @@
     "dryCaption": "à sec",
     "wateredLabel_one": "Arrosé depuis {{count}} jour",
     "wateredLabel_other": "Arrosé depuis {{count}} jours",
-    "stillLabel_one": "Sans eau depuis {{count}} jour",
-    "stillLabel_other": "Sans eau depuis {{count}} jours",
-    "dryLabel_one": "À sec depuis {{count}} jour",
-    "dryLabel_other": "À sec depuis {{count}} jours"
+    "stillLabel_one": "{{count}} jour sans eau",
+    "stillLabel_other": "{{count}} jours sans eau",
+    "dryLabel_one": "{{count}} jour à sec",
+    "dryLabel_other": "{{count}} jours à sec"
   },
   "today": {
     "title": "Arrosage du jour",
@@ -122,13 +123,13 @@
   "neighbours": {
     "title": "Jardins voisins",
     "seeAll": "Tout voir",
-    "watered_one": "{{hizb}} hizb, {{count}} j d’arrosage",
-    "watered_other": "{{hizb}} hizb, {{count}} j d’arrosage",
-    "rested_one": "{{hizb}} hizb, arrosé il y a {{count}} j",
-    "rested_other": "{{hizb}} hizb, arrosé il y a {{count}} j",
-    "thirsty_one": "{{hizb}} hizb, a soif depuis {{count}} j",
-    "thirsty_other": "{{hizb}} hizb, a soif depuis {{count}} j",
-    "dry": "{{hizb}} hizb, jardin desséché",
+    "watered_one": "{{hizb}} hizb · {{count}} j de suite",
+    "watered_other": "{{hizb}} hizb · {{count}} j de suite",
+    "rested_one": "{{hizb}} hizb · arrosé il y a {{count}} j",
+    "rested_other": "{{hizb}} hizb · arrosé il y a {{count}} j",
+    "thirsty_one": "{{hizb}} hizb · a soif depuis {{count}} j",
+    "thirsty_other": "{{hizb}} hizb · a soif depuis {{count}} j",
+    "dry": "{{hizb}} hizb · jardin desséché",
     "complete": "Jardin complet",
     "new": "{{hizb}} hizb",
     "hidden": "Jardin masqué",
@@ -156,13 +157,22 @@
   },
   "contemplate": {
     "action": "Contempler le jardin",
-    "hint": "Touche l’écran pour revenir au jardin.",
+    "hint": "Glisse vers le bas ou touche Fermer pour revenir au jardin.",
     "leave": "Revenir au jardin",
-    "entered": "Le jardin seul. Touche l’écran pour revenir.",
+    "entered": "Le jardin seul. Le bouton Fermer ramène au jardin.",
     "mine": "Mon jardin",
     "named": "Le jardin de {{name}}",
     "namedElided": "Le jardin d’{{name}}",
-    "when": "Hizb {{hizb}}, le {{date}} à {{time}}"
+    "when": "Hizb {{hizb}}, le {{date}} à {{time}}",
+    "tip": "Appuie longuement sur ton jardin pour le contempler",
+    "close": "Fermer",
+    "share": "Partager",
+    "shareLabel": "Partager l’image de mon jardin",
+    "shareTitle": "Partager mon jardin",
+    "shareCardLabel": "{{name}}, hizb {{hizb}}",
+    "shareHizb": "Hizb {{hizb}}"
   },
-  "streakCaption": "d’arrosage"
+  "streakCaption": "d’arrosage",
+  "streakPill_one": "{{count}} jour de suite",
+  "streakPill_other": "{{count}} jours de suite"
 }

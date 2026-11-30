@@ -40,23 +40,29 @@ import { calloutContentOf } from './callout-content';
 import type { CalloutBounds } from './callout-placement';
 import { CONTEMPLATE_MOTION, HOME_MOTION } from './config';
 import { ContemplateLayer, useContemplation } from './contemplate-layer';
+import { ContemplateTip, useContemplateTip } from './contemplate-tip';
 import { signatureInkOf } from './contemplation';
 import { formatInlineDate, formatClockTime } from './format-date';
 import { playFeedback } from './feedback-events';
 import { FriendsChip } from './friends-chip';
 import { GardenPanel } from './garden-panel';
+import { useGardenShare } from './garden-share';
 import { GrowthCallout, useCalloutPlacement } from './growth-callout';
+import { HoldRing } from './hold-ring';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
 import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
 import { useHomePassage } from './transitions/use-home-passage';
+import { homeSunApex } from './sky-contrast';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
 import { skyClock, useSkyChrome, useSunNotice, type SkyChrome } from './use-sky-chrome';
 
 /** The scroll view's padding above the panel (`panelContent`). */
 const PANEL_INSET = spacing.sm;
+/** How far above the day's reading the foot veil starts to fade in. */
+const FOOT_VEIL_FADE = spacing.xxl * 2;
 
 /** The art of a level garden on the home screen (from `useGardenArt` in the route). */
 export interface HomeGardenArt {
@@ -69,7 +75,6 @@ export interface LivingHomeProps {
   actions: HomeActions;
   today: LocalDate;
   neighbours: NeighbourGardens;
-  avatarInitial: string | null;
   /** The screen is in front: the garden lives, and its growth plays, only then. */
   isFocused: boolean;
   /** Tests give a sky; the app follows the real local hour. */
@@ -101,7 +106,6 @@ export function LivingHome({
   actions,
   today,
   neighbours,
-  avatarInitial,
   isFocused,
   chrome: givenChrome,
   gardenArt,
@@ -149,7 +153,12 @@ export function LivingHome({
   );
   // « Contempler » (v3): hold the garden, nothing is left but the garden, the sky and a signature.
   const contemplation = useContemplation(controls, isMotionReduced, isFocused);
-  const { enter: contemplate, hold } = contemplation;
+  const { enter: contemplate, hold, pull, pulled, ring } = contemplation;
+  // Day one, before the first page: the plan in gold on the bare earth (rendu 4.5).
+  const showsPlan =
+    model.layout === 'growing' &&
+    model.hizb.completed === 0 &&
+    (model.growingPages?.read ?? 0) === 0;
   const contemplateAction = useMemo(
     () => ({ label: t('contemplate.action'), onActivate: contemplate }),
     [t, contemplate],
@@ -217,6 +226,8 @@ export function LivingHome({
       contemplateAction,
       onAnchors,
       contemplateRoom,
+      pull,
+      showsPlan,
     }),
     [
       sky,
@@ -230,6 +241,8 @@ export function LivingHome({
       contemplateAction,
       onAnchors,
       contemplateRoom,
+      pull,
+      showsPlan,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -261,18 +274,24 @@ export function LivingHome({
     ],
   }));
   const veilStyle = useAnimatedStyle(() => ({ opacity: shownChrome.get() }));
+  // Pulled down, the contemplated garden follows the finger and shrinks a little (rendu 4.17).
+  const gardenStyle = useAnimatedStyle(() => {
+    const { shrinkTo, shrinkOver } = CONTEMPLATE_MOTION.pull;
+    const share = Math.min(pulled.get() / shrinkOver, 1);
+    return {
+      transform: [{ translateY: pulled.get() }, { scale: 1 - (1 - shrinkTo) * share }],
+    };
+  });
   const dockStyle = useAnimatedStyle(() => ({
     opacity: shownChrome.get(),
     transform: [{ translateY: CONTEMPLATE_MOTION.bottomShift * aside.get() }],
   }));
   // The line above the title (v3): the drought, the real sun near sunrise and sunset, or the date.
-  const line = homeLineText(
-    homeLineOf(
-      { layout: model.layout, daysWithoutReading: model.drought?.daysWithoutReading ?? null },
-      sunNotice,
-    ),
-    t,
+  const homeLine = homeLineOf(
+    { layout: model.layout, daysWithoutReading: model.drought?.daysWithoutReading ?? null },
+    sunNotice,
   );
+  const line = homeLineText(homeLine, t);
   // The signature's ink is read on the foot of the sky, where it sits (`signatureInkOf`).
   const skyBottom = mixHex(sky.low, sky.mid, 0.25);
   const signatureInk = signatureInkOf(skyBottom, {
@@ -288,12 +307,38 @@ export function LivingHome({
       })
     : '';
   const chromeTouches = contemplation.isOn ? 'none' : 'box-none';
+  // « Appuie longuement… », once (rendu 4.12): not on day one, which has its own words.
+  const tip = useContemplateTip(
+    isFocused && model.layout === 'growing' && !showsPlan && headerBottom !== null,
+  );
+  const { retire: retireTip } = tip;
+  useEffect(() => {
+    if (contemplation.isOn) retireTip();
+  }, [contemplation.isOn, retireTip]);
+  const gardenShare = useGardenShare({ displayName: selfName });
+  const { share: shareGarden } = gardenShare;
+  const onShare = useCallback(
+    () =>
+      shareGarden({
+        garden: model.garden,
+        art: gardenArt?.art,
+        tint: gardenArt?.tint ?? null,
+        sky,
+        hizb: hizbShown,
+      }),
+    [shareGarden, model.garden, gardenArt, sky, hizbShown],
+  );
 
   return (
     <View style={styles.screen} testID="home">
       <SkyGradient top={sky.top} mid={sky.mid} low={sky.low} bottom={skyBottom} />
-      <SkyLights sky={sky} testID="home-sky-lights" />
-      <View style={StyleSheet.absoluteFill} testID="home-garden-layer">
+      {/* The sun stays under the title and the friend line (rapport 4.1 to 4.11). */}
+      <SkyLights
+        sky={sky}
+        sunApex={headerBottom === null ? undefined : homeSunApex(headerBottom)}
+        testID="home-sky-lights"
+      />
+      <Animated.View style={[StyleSheet.absoluteFill, gardenStyle]} testID="home-garden-layer">
         <GardenView3D
           state={model.garden}
           playsGrowth
@@ -304,11 +349,27 @@ export function LivingHome({
           hintPlacement="none"
           testID="home-garden-3d"
         />
-      </View>
+      </Animated.View>
+      <HoldRing ring={ring} />
       <AppearanceScope appearance={appearance}>
         <Animated.View style={[styles.veil, veilStyle]} pointerEvents="none">
           <ScrollEdgeVeil appearance={appearance} opacity={chrome.headerVeil} style={styles.fill} />
         </Animated.View>
+        {/* Under « Aujourd’hui » and the buttons, which lie on the sky without glass: only as
+            thick as the sky of the hour needs (status-bars.md › Best practices, the scroll edge). */}
+        {panelTop === null ? null : (
+          <Animated.View
+            style={[styles.footVeil, { top: panelTop - FOOT_VEIL_FADE }, veilStyle]}
+            pointerEvents="none"
+          >
+            <ScrollEdgeVeil
+              appearance={appearance}
+              opacity={chrome.footVeil}
+              edge="bottom"
+              style={styles.fill}
+            />
+          </Animated.View>
+        )}
         <SafeAreaView
           edges={['top', 'bottom', 'left', 'right']}
           style={StyleSheet.absoluteFill}
@@ -324,19 +385,13 @@ export function LivingHome({
             <HomeHeader
               today={today}
               line={line}
+              isDroughtLine={homeLine.kind === 'drought'}
               streakDays={model.streakDays}
-              avatarInitial={avatarInitial}
-              onOpenProfile={actions.openProfile}
               glass={{ appearance, veil: chrome.chipVeil }}
               datePreview={datePreview}
             />
             <View style={styles.friends} pointerEvents="box-none">
-              <FriendsChip
-                neighbours={neighbours}
-                appearance={appearance}
-                veil={chrome.chipVeil}
-                onOpenFriend={openFriend}
-              />
+              <FriendsChip neighbours={neighbours} onOpenFriend={openFriend} />
             </View>
           </Animated.View>
           {/* Read after the header and before « Lire et arroser » (voiceover.md › Navigation). */}
@@ -350,6 +405,15 @@ export function LivingHome({
             isMotionReduced={isMotionReduced}
             onLookAtGrowth={() => controls.current?.lookAtGrowth()}
           />
+          {tip.isShown && headerBottom !== null ? (
+            <ContemplateTip
+              top={headerBottom + spacing.sm}
+              appearance={appearance}
+              veil={chrome.chipVeil}
+              isMotionReduced={isMotionReduced}
+              onDismiss={retireTip}
+            />
+          ) : null}
           {/* The garden shows through here: only the callout is pinned over it. */}
           <View style={styles.room} pointerEvents="none" />
           <AnimatedScrollView
@@ -393,8 +457,11 @@ export function LivingHome({
           inkAppearance={signatureInk === colorValuesFor('light').heading ? 'light' : 'dark'}
           isMotionReduced={isMotionReduced}
           onLeave={contemplation.leave}
+          onShare={onShare}
+          isSharing={gardenShare.isBusy}
           onSignatureTop={setSignatureTop}
         />
+        {gardenShare.host}
         {passage.passage !== null ? (
           <PassageOverlay
             passage={passage.passage}
@@ -418,5 +485,6 @@ const styles = StyleSheet.create({
   friends: { paddingHorizontal: layout.screenMargin },
   room: { flex: 1, minHeight: spacing.none },
   panelScroll: { flexGrow: 0, flexShrink: 1 },
-  panelContent: { paddingHorizontal: spacing.sm + spacing.xs, paddingVertical: PANEL_INSET },
+  panelContent: { paddingVertical: PANEL_INSET },
+  footVeil: { position: 'absolute', bottom: 0, start: 0, end: 0 },
 });

@@ -50,7 +50,6 @@ export interface HomeScreenProps {
   actions: HomeActions;
   today: LocalDate;
   neighbours: NeighbourGardens;
-  avatarInitial: string | null;
   /** The person's name in the app, for the signature of a contemplated garden (v3). */
   selfName?: string | null;
   /** Tests give what the sun does near sunrise and sunset; the app reads the real sun. */
@@ -126,7 +125,6 @@ function HomeScreenBody(props: BodyProps) {
           actions={actions}
           today={props.today}
           neighbours={props.neighbours}
-          avatarInitial={props.avatarInitial}
           selfName={props.selfName ?? null}
           sunNotice={props.sunNotice}
           isFocused={props.isFocused ?? true}
@@ -222,7 +220,6 @@ function DeadHome({
   model,
   actions,
   today,
-  avatarInitial,
   isFocused = true,
   gardenArt,
   datePreview,
@@ -230,13 +227,7 @@ function DeadHome({
   return (
     <>
       <View style={styles.deadStage}>
-        <HomeHeader
-          today={today}
-          streakDays={model.streakDays}
-          avatarInitial={avatarInitial}
-          onOpenProfile={actions.openProfile}
-          datePreview={datePreview}
-        />
+        <HomeHeader today={today} streakDays={model.streakDays} datePreview={datePreview} />
         <View style={styles.deadEarth}>
           <GardenStage garden={model.garden} isActive={isFocused} gardenArt={gardenArt} />
         </View>
@@ -253,17 +244,11 @@ function DeadHome({
  * without blame and without "we", and a button lets the person try again (writing.md › Best
  * practices: clear next steps, and a button to take them).
  */
-function UnavailableHome({ actions, today, avatarInitial, datePreview }: BodyProps) {
+function UnavailableHome({ actions, today, datePreview }: BodyProps) {
   const { t } = useGenderedTranslation('home');
   return (
     <HomeFrame layout="growing" datePreview={datePreview}>
-      <HomeHeader
-        today={today}
-        streakDays={0}
-        avatarInitial={avatarInitial}
-        onOpenProfile={actions.openProfile}
-        datePreview={datePreview}
-      />
+      <HomeHeader today={today} streakDays={0} datePreview={datePreview} />
       <ContentUnavailable
         title={t('unavailable.title')}
         description={t('unavailable.description')}

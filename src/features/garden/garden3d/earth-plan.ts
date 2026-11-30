@@ -1,0 +1,88 @@
+/**
+ * The plan of the garden traced in gold on the bare earth of day one (rapport ui-complet 4.5,
+ * approved by the owner on 29 November 2026, answer 4): the plan the first drop draws in the
+ * introduction (`firstDropShapes`: four beds with round corners, the basin's two circles), kept on
+ * the home garden until the first page is read, so that one sees what will grow. Pure: shapes in
+ * the garden's own metres, on the ground, for the 3D garden (`buildEarthPlan`) and for the still
+ * picture (`projectGardenPoint`).
+ */
+
+import { firstDropShapes as F } from '@/ui/tokens';
+
+import { GARDEN_3D } from './config';
+
+/** A closed line on the ground: its points (x, z) in metres from the fountain. */
+export type PlanLoop = readonly (readonly [number, number])[];
+
+/**
+ * The introduction draws the plan on its picture's earth, 2 × `earthHalf` across; the 3D slab is
+ * 2 × `island.half`. The same plan, at the slab's size.
+ */
+const SCALE = GARDEN_3D.island.half / F.earthHalf;
+
+/** The points of a quarter circle (round corner of a bed), from `from` radians. */
+function corner(cx: number, cz: number, from: number): [number, number][] {
+  return Array.from({ length: 6 }, (_, k): [number, number] => {
+    const angle = from + (k / 5) * (Math.PI / 2);
+    return [cx + Math.cos(angle) * F.bedCorner, cz + Math.sin(angle) * F.bedCorner];
+  });
+}
+
+function circle(radius: number, count: number): [number, number][] {
+  return Array.from({ length: count }, (_, k): [number, number] => {
+    const angle = (k / count) * 2 * Math.PI;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  });
+}
+
+/** The six closed lines of the plan, in metres (the introduction's `gardenPlanLines`, in 3D). */
+export function earthPlanLoops(): PlanLoop[] {
+  const near = F.bedFrom + F.bedCorner;
+  const far = F.bedTo - F.bedCorner;
+  const loops: [number, number][][] = [];
+  for (const [sx, sz] of [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+  ] as const) {
+    loops.push(
+      [
+        ...corner(far, far, 0),
+        ...corner(near, far, Math.PI / 2),
+        ...corner(near, near, Math.PI),
+        ...corner(far, near, 1.5 * Math.PI),
+      ].map(([x, z]): [number, number] => [x * sx, z * sz]),
+    );
+  }
+  loops.push(circle(F.basinOuter, 40), circle(F.basinInner, 24));
+  return loops.map((loop) => loop.map(([x, z]) => [x * SCALE, z * SCALE] as const));
+}
+
+/**
+ * The ribbons of a loop, flat on the ground: two triangles per segment, `width` metres wide, as
+ * positions (x, y, z) for a non-indexed buffer. A line of GL is one pixel wide whatever is asked
+ * (WebGL's `lineWidth`), too thin to be seen on a phone: the plan is drawn as thin flat strips.
+ */
+export function ribbonPositions(loop: PlanLoop, width: number, height: number): Float32Array {
+  const half = width / 2;
+  const out: number[] = [];
+  loop.forEach((point, k) => {
+    const next = loop[(k + 1) % loop.length] ?? point;
+    const dx = next[0] - point[0];
+    const dz = next[1] - point[1];
+    const length = Math.hypot(dx, dz);
+    if (length === 0) return;
+    // The normal on the ground, and a little more length so that the corners close.
+    const nx = (-dz / length) * half;
+    const nz = (dx / length) * half;
+    const ex = (dx / length) * half;
+    const ez = (dz / length) * half;
+    const a = [point[0] - ex + nx, height, point[1] - ez + nz];
+    const b = [point[0] - ex - nx, height, point[1] - ez - nz];
+    const c = [next[0] + ex - nx, height, next[1] + ez - nz];
+    const d = [next[0] + ex + nx, height, next[1] + ez + nz];
+    out.push(...a, ...b, ...c, ...a, ...c, ...d);
+  });
+  return new Float32Array(out);
+}

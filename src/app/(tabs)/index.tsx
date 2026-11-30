@@ -27,17 +27,8 @@ function openListeningAfterPassage() {
 }
 
 export default function HomeRoute() {
-  const {
-    model,
-    today,
-    neighbours,
-    avatarInitial,
-    selfName,
-    arrival,
-    retry,
-    dismissArrival,
-    share,
-  } = useHomeScreen();
+  const { model, today, neighbours, selfName, arrival, retry, dismissArrival, share } =
+    useHomeScreen();
   const resumePage = useResumePage();
   // The tab stays mounted under the reader: the garden's growth plays when it is in front again.
   const isFocused = useIsFocused();
@@ -77,7 +68,6 @@ export default function HomeRoute() {
         actions={actions}
         today={today}
         neighbours={neighbours}
-        avatarInitial={avatarInitial}
         selfName={selfName}
         arrival={arrival}
         isFocused={isFocused}

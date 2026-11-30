@@ -9,6 +9,8 @@
 
 import * as THREE from 'three';
 
+import { palette } from '@/ui/tokens';
+
 import type { GardenStage } from '../garden-picture';
 import {
   cameraDirection,
@@ -19,6 +21,7 @@ import {
   type Orbit,
 } from './camera-rig';
 import { GARDEN_3D } from './config';
+import { earthPlanLoops, ribbonPositions } from './earth-plan';
 import type { GardenLife } from '../living/life-rules';
 import type { SkyState } from '../sky/sky-state';
 import { buildGrowthView, injectGrowth, type GrowthView, type GrowUniforms } from './growth-three';
@@ -76,6 +79,8 @@ export interface GardenThree {
   setSky(sky: SkyState): boolean;
   /** What lives in the garden (`gardenLifeOf`). */
   setLife(life: GardenLife): void;
+  /** The gold plan of day one on the bare earth (`earth-plan.ts`), shown or not. */
+  setPlan(isShown: boolean): void;
   /**
    * The phone's tilt (tilt.ts): the sun moves a little around its place of the hour, and the
    * glints on the water with it. Returns how far the sun moved since the shadows were last drawn,
@@ -277,6 +282,48 @@ function lerpedColor(from: number, to: number, amount: number): THREE.Color {
 }
 
 /** Builds the scene of a garden model. Throws if three.js cannot make it. */
+/**
+ * The gold plan on the bare earth (rapport 4.5): each loop of `earthPlanLoops` as a soft wide strip
+ * under a fine one, unlit, the gold of the introduction's plan (`planGold`), drawn over the earth.
+ */
+function buildEarthPlan(disposables: { dispose(): void }[]): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'garden-plan';
+  const { line, glow, glowOpacity, lineOpacity, height } = GARDEN_3D.earthPlan;
+  const gold = new THREE.Color(palette.planGold.light);
+  const material = (opacity: number) => {
+    const made = new THREE.MeshBasicMaterial({
+      color: gold,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    disposables.push(made);
+    return made;
+  };
+  const glowMaterial = material(glowOpacity);
+  const lineMaterial = material(lineOpacity);
+  for (const loop of earthPlanLoops()) {
+    for (const [width, made, lift] of [
+      [glow, glowMaterial, height],
+      [line, lineMaterial, height * 1.5],
+    ] as const) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(ribbonPositions(loop, width, lift), 3),
+      );
+      disposables.push(geometry);
+      const mesh = new THREE.Mesh(geometry, made);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 1;
+      group.add(mesh);
+    }
+  }
+  return group;
+}
+
 export function buildGardenThree(model: GardenModel): GardenThree {
   const scene = new THREE.Scene();
   const textures = model.textures.map(textureOf);
@@ -468,6 +515,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   life.group.visible = false;
   scene.add(life.group);
   const skyView = buildSkyView();
+  const plan = buildEarthPlan(disposables);
+  plan.visible = false;
+  scene.add(plan);
   let isLiving = false;
   let sunKey = '';
   const sunBase = new THREE.Vector3(...sunLight.position);
@@ -573,6 +623,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     },
     setLife(next) {
       life.setLife(next);
+    },
+    setPlan(isShown) {
+      plan.visible = isShown;
     },
     setView(width, height, pixelRatio) {
       skyView.setView(width, height, pixelRatio);

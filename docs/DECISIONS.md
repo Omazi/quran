@@ -2943,6 +2943,78 @@ _Changerait si_ le propriétaire préfère les jardins à venir « en mirages »
 maquette) ; si l'iPhone 13 saccade sur la page 3 (alors : les îles sans montée, en fondu) ; si la
 relecture de l'arabe change les textes.
 
+## D82 — Chapitre 4 de la refonte, « Accueil » : série nommée, ligne des proches, jauge du jour sur le ciel, deux boutons nommés, plan d'or du premier jour, contempler et partager
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/ui-home`), d'après la refonte
+approuvée par le propriétaire (`/home/claude/gen/ui-complet/rapport.md`, section 7, chapitre 4,
+écrans 4.1 à 4.19 ; rendus `04_4.*`) et ses douze réponses du 30 novembre (1 à 5, 7 à 9 et 11 :
+oui ; 6 : le genre à l'inscription et dans Réglages ; 10 : relecture de l'arabe plus tard ; 12 :
+écouter n'arrose pas). Le cadrage « l'île entière » (D75) n'est pas touché. Complète D62 et D67.
+
+**Ce qui change**
+
+1. **En-tête** (`home-header.tsx`) : la date seule sur sa ligne, puis « Ton jardin » et, sur la
+   même ligne, la série nommée en entier sur du verre, « 26 jours de suite » (`streakPill`, la
+   légende « d'arrosage » sous la pastille disparaît ; VoiceOver dit toujours « 26 jours
+   d'arrosage de suite »). En grand texte, la pastille passe sous le titre. **Le rond du profil
+   quitte le haut** (réponse 2) : l'onglet Profil existe ; `avatarInitial` est retiré de l'accueil.
+2. **La ligne des proches** (`friends-chip.tsx`) : visages, prénom en gras, « 42 hizb · 21 j de
+   suite », chevron, sur le ciel, sans capsule de verre ; une seule cible de 44 points. Écart à la
+   maquette : elle écrit « hizb 42 », or le nombre est celui des hizb terminés (`detail.hizb`) :
+   « 42 hizb » dit le vrai. « 21 j » est bien la série du proche (réponse 11).
+3. **Le soleil hors du titre** (`sky-bodies.ts`, `loweredSunY`) : l'arc du soleil garde son horizon
+   mais son sommet descend sous l'en-tête mesuré (titre et ligne des proches) plus le rayon de son
+   cœur lumineux (`homeSunApex`, environ 66 points). Le voile derrière le titre reste calculé à
+   chaque heure (contraste 4,5:1, D67) en supposant le soleil juste sous le titre (donc jamais trop
+   mince) ; l'encre de la sécheresse y est comptée. Le soleil garde cet arc en contemplation (pas de
+   saut quand l'en-tête part). La lumière du jardin 3D suit toujours le soleil de la maquette.
+4. **« Aujourd'hui »** (`garden-panel.tsx`) : le nom à gauche, « 3 pages sur 5 » à droite, la jauge
+   d'eau dessous, **sans verre** (`liquid-glass.md › Where the material belongs` ; l'écart 243 est
+   levé). Un voile au pied de l'écran, de la teinte du verre, n'apparaît que si le ciel de l'heure
+   l'exige pour lire (`footVeil`, minimum 0, comme celui du titre). `home-today-bar` et son libellé
+   VoiceOver ne changent pas.
+5. **Deux boutons** de 54 points : « Lire et arroser », vert plein ; « Reconnaître », capsule de
+   verre avec la rosette et son nom, à l'encre du verre (nouvelle variante `glassInk`, rosette
+   `ink`, mots en Subhead : écart 260). En grand texte, l'un sous l'autre, pleine largeur.
+6. **Sécheresse (4.7)** : la ligne au-dessus du titre dit la forme courte choisie par le
+   propriétaire, « 3 jours sans eau » (`progress.stillLabel`, et « 3 jours à sec » pour
+   `dryLabel`), dans l'encre de la soif ; le bouton dit « Lire une page » (réponse 3). Les noms des
+   clés ne changent pas (l'agent des widgets peut les lire).
+7. **Premier jour (4.5)** : sur la terre nue, avant la première page, le plan du jardin tracé à l'or
+   (les quatre planches et les deux cercles du bassin de l'introduction, `firstDropShapes`), dans
+   le jardin 3D (bandes plates non éclairées, `earth-plan.ts`, `setPlan`) et sur l'image fixe tant
+   que la 3D n'a pas dessiné (même projection, pas de saut). La bulle ajoute « Ta première page fait
+   couler l'eau. ». La pousse dessinée au centre de la maquette n'est pas faite : le point de la
+   bulle marque déjà l'endroit.
+8. **La bulle** reprend les tailles de la maquette (Subhead Emphasized, Footnote ; l'écart 236 est
+   remplacé).
+9. **Contempler** : un conseil, une seule fois (4.12 ; écart 258) ; sous le doigt qui tient, un
+   anneau se ferme dans le temps de l'appui (4.13 ; fermé d'un coup avec « Réduire les
+   animations ») ; en contemplation, deux commandes de verre, Fermer et Partager (4.15), et le jardin
+   garde ses gestes : tourner, pincer (4.18), **tirer vers le bas pour sortir** (4.17 : le jardin
+   suit le doigt 1:1 et rétrécit jusqu'à 86 % ; relâché au-delà de 120 points ou lancé à plus de
+   800 points par seconde, on sort ; sinon il revient sur le ressort « feuille »). Toucher n'importe
+   où ne fait plus sortir (le pincement serait impossible) : Fermer, tirer, ou le geste d'échappement
+   de VoiceOver.
+10. **Partager (4.19)** : l'image signée (1080 × 1350 : le ciel de l'heure, l'image fixe du jardin,
+    la marque, « Le jardin d'Omar », « Hizb 25 ») puis la feuille de partage du système. Le nom
+    suit la règle du badge (26 novembre) : demandé à chaque partage, absent par défaut. L'hôte de
+    capture est maintenant commun (`share-image-host.tsx`).
+
+**Questions au propriétaire** : la pousse du centre au premier jour (à faire en 3D ?) ; le conseil
+de contemplation montré dès le deuxième jour (et non le premier, qui a déjà sa phrase) ; « 42 hizb »
+au lieu de « hizb 42 » ; la question du nom avant de partager le jardin.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Vu dans l'export web
+(Chromium, SwiftShader, 393 × 852) : terre nue et plan d'or à 13 h (français et arabe), florissant à
+7 h 30 (avant l'aube de Paris), 13 h, 16 h 40 (coucher) et 22 h, sécheresse, ranimé, sombre, arabe et contemplation ; le web n'y met pas l'appli en
+miroir et dessine les onglets natifs en haut (cachés pour les photos). Restent à voir sur le
+téléphone : le verre du système, le tirer-vers-le-bas avec les gestes du jardin, l'anneau sous le
+doigt, la capture de l'image partagée (l'image fixe du jardin doit être décodée en 350 ms),
+VoiceOver, le chevron en arabe sur Android (pas retourné).
+
+_Changerait si_ le propriétaire veut la pousse au centre, ou le soleil plus haut en contemplation.
+
 ## D77 — Les badges d'un proche ouvrent ses jardins : « Ses jardins », la phrase dit à qui, un vide soigné
 
 Décidé le 30 novembre 2026 sur la règle du propriétaire : « Si je vais sur le profil d'un ami, je peux

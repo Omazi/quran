@@ -105,7 +105,6 @@ function propsOf(model: HomeModel, overrides: Partial<HomeScreenProps> = {}): Ho
     actions: actionsSpy(),
     today: TODAY,
     neighbours: SIGNED_OUT,
-    avatarInitial: null,
     arrival: null,
     // Noon by default: the tests do not depend on the hour they run at.
     chrome: chromeOf(skyStateAt(12.5), 'light'),
@@ -117,7 +116,8 @@ function propsOf(model: HomeModel, overrides: Partial<HomeScreenProps> = {}): Ho
 /** The name of the main button of each layout, in French. */
 const MAIN_ACTION: Readonly<Record<HomeReadyModel['layout'], string>> = {
   growing: 'Lire et arroser',
-  thirsty: 'Lui donner de l’eau',
+  // The exact effort, on one line (rendu 4.7, owner's answer 3).
+  thirsty: 'Lire une page',
   dead: 'Lire une page',
   complete: 'Nouvelle khatma',
 };
@@ -219,18 +219,18 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
 describe('HomeScreen, the living garden (maquette-wow, validated 27 November 2026) at hizb 24', () => {
   const model = MODELS.thriving;
 
-  it('has the date, the title, the streak on glass and the avatar that opens the profile', async () => {
+  it('has the date, the title and the streak named in full on glass; no profile circle (answer 2)', async () => {
     await showLanguage('fr');
-    const props = propsOf(model, { avatarInitial: 'O' });
-    await render(<HomeScreen {...props} />);
+    await render(<HomeScreen {...propsOf(model)} />);
     expect(screen.getByText(formatHeaderDate(TODAY, 'fr'))).toBeOnTheScreen();
     expect(formatHeaderDate(TODAY, 'fr')).toBe('Mardi 24 novembre');
-    // « 26 j » with the sign of water (v3), no flame.
+    // « 26 jours de suite » with the sign of water (rendu 4.1); VoiceOver says what they count.
     expect(
       screen.getByLabelText(`${model.streakDays} jours d’arrosage de suite`),
-    ).toHaveTextContent(`${model.streakDays}jd’arrosage`);
-    await fireEvent.press(screen.getByRole('button', { name: 'Profil' }));
-    expect(props.actions.openProfile).toHaveBeenCalledTimes(1);
+    ).toHaveTextContent(`${model.streakDays} jours de suite`);
+    // The Profil tab is there: the circle has left the top.
+    expect(screen.queryByRole('button', { name: 'Profil' })).toBeNull();
+    expect(screen.queryByTestId('home-profile')).toBeNull();
   });
 
   it('lays no word on the garden: its layer holds the 3D garden alone (owner, maquette-wow)', async () => {
@@ -312,10 +312,11 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const read = screen.getByRole('button', { name: 'Lire et arroser' });
     // The button says what it does, nothing else: no count, no water inside it.
     expect(read).toHaveTextContent(/^Lire et arroser$/);
-    // The day's count, named, apart from the hizb's (« Hizb 25 : … » in the callout).
+    // The day's count, named, apart from the hizb's (« Hizb 25 : … » in the callout): the name on
+    // the left, the count on the right, on the sky (rendu 4.1).
     expect(
       screen.getByTestId('home-today-text', { includeHiddenElements: true }),
-    ).toHaveTextContent('Aujourd’hui\u00a0: 3 pages sur 5');
+    ).toHaveTextContent('Aujourd’hui3 pages sur 5');
     const bar = screen.getByRole('progressbar', { name: 'Aujourd’hui' });
     expect(bar).toHaveProp('accessibilityValue', {
       min: 0,
@@ -325,7 +326,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     });
   });
 
-  it('offers "Reconnaître" beside "Lire et arroser" as a round rosette, and it opens the recognition', async () => {
+  it('offers "Reconnaître" beside "Lire et arroser" as a named glass capsule, and it opens the recognition', async () => {
     setDeviceConditions({ fontScale: 1 });
     await showLanguage('fr');
     const props = propsOf(model);
@@ -333,10 +334,8 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const colors = colorValuesFor('light');
     const read = screen.getByRole('button', { name: 'Lire et arroser' });
     const recognize = screen.getByRole('button', { name: 'Reconnaître un passage' });
-    // Its short name under the rosette (brief of 29 November 2026; v3 had the rosette alone).
-    expect(
-      screen.getByTestId('home-recognize-caption', { includeHiddenElements: true }),
-    ).toHaveTextContent('Reconnaître');
+    // Its name in the capsule beside its rosette (rendu 4.1, owner's answer 2).
+    expect(recognize).toHaveTextContent(/^Reconnaître$/);
     expect(touchTargetHeight(recognize)).toBeGreaterThanOrEqual(layout.touchTarget);
     // Style, not size, tells the main one: the filled green for reading, a plain glass for recognizing.
     expect(styleOf(recognize).backgroundColor).toBe(colors.glassTonal);
@@ -381,7 +380,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(screen.queryByTestId('home-friends-chip')).toBeNull();
   });
 
-  it("signed in, a chip under the title gives a friend's news and opens their garden", async () => {
+  it("signed in, the line under the title gives a friend's news and opens their garden", async () => {
     await showLanguage('fr');
     const neighbours: NeighbourGardens = {
       status: 'ready',
@@ -407,7 +406,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const props = propsOf(model, { neighbours });
     await render(<HomeScreen {...props} />);
     const chip = screen.getByRole('button', {
-      name: 'Proches\u00a0: Imane, Bilal. Chez Imane, 38 hizb, 21 j d’arrosage',
+      name: 'Proches\u00a0: Imane, Bilal. Imane, 38 hizb · 21 j de suite',
     });
     expect(chip).toHaveProp('accessibilityHint', 'Ouvre le jardin de Imane');
     await fireEvent.press(chip);
@@ -421,14 +420,16 @@ describe('HomeScreen, a thirsty garden (v3: the same places, other words, never 
     ['wilting', 6],
     ['dying', 10],
   ])(
-    '%s: the line above the title says how long, the button offers water',
+    '%s: the line above the title says how long, the button asks for one page',
     async (history, days) => {
       await showLanguage('fr');
       await render(<HomeScreen {...propsOf(MODELS[history])} />);
-      expect(screen.getByTestId('home-sky-line')).toHaveTextContent(
-        `Sans eau depuis ${days} jours`,
+      expect(screen.getByTestId('home-sky-line')).toHaveTextContent(`${days} jours sans eau`);
+      // The short form the owner chose, in the thirst's ink (rendu 4.7).
+      expect(styleOf(screen.getByTestId('home-sky-line')).color).toBe(
+        colorValuesFor('light').thirst,
       );
-      expect(screen.getByRole('button', { name: 'Lui donner de l’eau' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Lire une page' })).toBeOnTheScreen();
       const next = MODELS[history];
       if (next.status === 'ready' && next.garden.nextElement !== null) {
         // What grows waits for the person: « Le grenadier t’attend ».
@@ -638,5 +639,51 @@ describe('the sound of a screen that opens', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Reconnaître un passage' }));
     await waitFor(() => expect(actions.recognize).toHaveBeenCalledTimes(1));
     expect(jest.mocked(playFeedback).mock.calls.filter(([e]) => e === 'open')).toHaveLength(2);
+  });
+});
+
+describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
+  it('traces the plan of the garden in gold over the still picture, and says what the first page does', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS['bare-earth'])} />);
+    await fireEvent(screen.getByTestId('home-garden-3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+    });
+    expect(screen.getByTestId('garden-earth-plan', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('home-callout-note')).toHaveTextContent(
+      'Ta première page fait couler l’eau.',
+    );
+  });
+
+  it('keeps the plan off once a page is read', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS['first-pages'])} />);
+    await fireEvent(screen.getByTestId('home-garden-3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+    });
+    expect(screen.queryByTestId('garden-earth-plan', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe('HomeScreen, Contempler (rendus 4.13 to 4.19)', () => {
+  async function contemplate() {
+    await fireEvent(screen.getByTestId('home-garden-3d'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'contemplate' },
+    });
+  }
+
+  it('leaves two glass controls, Fermer and Partager, and the garden its gestures', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS.thriving)} />);
+    await contemplate();
+    const close = screen.getByRole('button', { name: 'Fermer' });
+    const share = screen.getByRole('button', { name: 'Partager l’image de mon jardin' });
+    expect(share).toHaveTextContent(/Partager/);
+    // The close button is the design system's round glass button, 44 points (tested in src/ui).
+    expect(touchTargetHeight(share)).toBeGreaterThanOrEqual(layout.touchTarget);
+    // No full-screen catcher any more: the controls' layer lets touches through to the garden.
+    expect(screen.getByTestId('home-contemplate-controls')).toHaveProp('pointerEvents', 'box-none');
+    await fireEvent.press(close);
+    expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
   });
 });

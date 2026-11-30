@@ -140,4 +140,11 @@ describe('calloutContentOf: what the callout says, the words of the card it repl
     // Past the first hizb, the callout keeps its two lines.
     expect(calloutContentOf(modelOf('thriving'), await translators()).note).toBeNull();
   });
+
+  it('on the bare earth, before the first page, says what that page will do (rendu 4.5)', async () => {
+    const content = calloutContentOf(modelOf('bare-earth'), await translators());
+    expect(content.detail).toBe('Hizb 1\u00a0: 0 page sur 11');
+    expect(content.note).toBe('Ta première page fait couler l’eau.');
+    expect(content.accessibilityLabel).toContain('Ta première page fait couler l’eau.');
+  });
 });

@@ -51,8 +51,8 @@ describe('homeLineText', () => {
   });
 
   it('says the drought without blame', () => {
-    expect(homeLineText({ kind: 'drought', days: 3 }, fr)).toBe('Sans eau depuis 3 jours');
-    expect(homeLineText({ kind: 'drought', days: 1 }, fr)).toBe('Sans eau depuis 1 jour');
+    expect(homeLineText({ kind: 'drought', days: 3 }, fr)).toBe('3 jours sans eau');
+    expect(homeLineText({ kind: 'drought', days: 1 }, fr)).toBe('1 jour sans eau');
   });
 
   it('gives nothing for the date: the header writes it', () => {

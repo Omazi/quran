@@ -145,6 +145,12 @@ export const GARDEN_3D = {
    * nearly clear decal, left out of the box so that the tips sit at the margin (point 4).
    * `turnSamples`: the angles the extent over a whole turn is taken at (point 5).
    */
+  /**
+   * The gold plan on the bare earth of day one (rapport 4.5, `earth-plan.ts`): its line and its soft
+   * glow, flat strips in metres (about 1.6 and 5 points at the home's frame), a few centimetres
+   * over the ground so that the earth never shows through.
+   */
+  earthPlan: { line: 0.08, glow: 0.26, glowOpacity: 0.22, lineOpacity: 0.9, height: 0.03 },
   island: {
     half: 9.04,
     bottom: -0.71,

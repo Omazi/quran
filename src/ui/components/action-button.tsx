@@ -27,7 +27,10 @@ export type ActionButtonView = ComponentRef<typeof View>;
  * ("Reconnaître" in the card "Quel est ce passage ?", maquettes 2026-11-26, 3A). `surface`: a
  * white capsule with a green symbol, on the cream of a field inside a card ("Partager" beside
  * "Mon code", maquettes 2026-11-26, "friends"). `glass`: the quiet action on the glass over the
- * home garden ("Reconnaître", maquette-wow `.btn.glassy`): more glass, a bright rim, green words.
+ * home garden (maquette-wow `.btn.glassy`): more glass, a bright rim, green words. `glassInk`: the
+ * same glass with the glass's own ink, for a quiet action beside the one green button over a
+ * colourful scene ("Reconnaître" on the home garden, rapport ui-complet 4.1; liquid-glass.md › Color
+ * on glass: labels stay monochrome over colourful content).
  * `google`: "Continuer avec Google" as Google's branding draws it, white by day and its dark theme
  * at night. `field`: the quiet button on the account panel (docs/design/compte `.btn.tonal`), the
  * fill of its fields with green words. `quiet`: grey words, for the way out ("Plus tard").
@@ -42,6 +45,7 @@ export type ActionButtonVariant =
   | 'onAction'
   | 'surface'
   | 'glass'
+  | 'glassInk'
   | 'google'
   | 'field'
   | 'quiet';
@@ -73,6 +77,12 @@ export interface ActionButtonProps {
    * minimum and the size of a subhead. Defaults to false.
    */
   isCompact?: boolean;
+  /**
+   * The quieter of two capsules sharing a row, at the same 54-point height (rapport ui-complet 4.1,
+   * `.hm-rec`): its words a size smaller and less air on its sides, so that the main action keeps
+   * the room (buttons.md › Style: style, not size, of the capsule; the height stays the row's).
+   */
+  isSnug?: boolean;
   disabled?: boolean;
   /**
    * A done state ("Encouragé aujourd'hui"): disabled, but drawn at full strength, because its
@@ -109,6 +119,7 @@ const LOOK: Readonly<
   onAction: { background: 'actionCapsule', foreground: 'onActionCapsule' },
   surface: { background: 'card', foreground: 'actionInk' },
   glass: { background: 'glassTonal', foreground: 'actionInk', border: 'glassEdge' },
+  glassInk: { background: 'glassTonal', foreground: 'heading', border: 'glassEdge' },
   google: { background: 'googleButton', foreground: 'onGoogleButton', border: 'googleOutline' },
   field: { background: 'glassWell', foreground: 'actionInk', border: 'hairline' },
   quiet: { foreground: 'ink2' },
@@ -140,6 +151,7 @@ export function ActionButton({
   fullWidth = true,
   grows = false,
   isCompact = false,
+  isSnug = false,
   disabled = false,
   isDone = false,
   isLoading = false,
@@ -177,6 +189,7 @@ export function ActionButton({
           // Sharing a row, a capsule keeps its label on one line as long as it can.
           grows && !isWords ? styles.capsuleInRow : null,
           isCompact && !isWords ? styles.compact : null,
+          isSnug && !isWords ? styles.snug : null,
           label === undefined ? styles.iconOnly : null,
           isCompact && label === undefined ? styles.compactIconOnly : null,
           look.background === undefined ? null : { backgroundColor: colors[look.background] },
@@ -191,7 +204,7 @@ export function ActionButton({
         {symbol === undefined || isLoading ? null : (
           <Icon
             symbol={symbol}
-            textStyle={isCompact ? 'subhead' : 'headline'}
+            textStyle={isCompact || isSnug ? 'subhead' : 'headline'}
             color={look.foreground}
           />
         )}
@@ -206,8 +219,8 @@ export function ActionButton({
         )}
         {label === undefined ? null : (
           <AppText
-            variant={isCompact ? 'subhead' : 'headline'}
-            emphasized={isCompact}
+            variant={isCompact || isSnug ? 'subhead' : 'headline'}
+            emphasized={isCompact || isSnug}
             color={look.foreground}
             align="center"
             style={styles.label}
@@ -238,6 +251,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   capsuleInRow: { paddingHorizontal: spacing.sm },
+  snug: { paddingHorizontal: spacing.md },
   compact: {
     minHeight: Math.max(layout.touchTarget, pieceSizes.actionCompactHeight),
     paddingHorizontal: spacing.md,

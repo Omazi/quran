@@ -59,6 +59,8 @@ const PHASES = { dawnFrom: 4.8, dayFrom: 7, sunsetFrom: 17.3, nightFrom: 19.8 } 
 
 /** In the mockup's day the sun crosses the sky from 6:00 to 19:00; the moon from 19:30 to 6:00. */
 const SUN = { rise: 6, span: 13, left: 0.08, width: 0.84, low: 0.8, arc: 0.72 } as const;
+/** The sun's arc, as shares of the view's height: its horizon, and its top at noon. */
+export const SUN_ARC = { horizon: SUN.low, top: SUN.low - SUN.arc } as const;
 /**
  * The mockup's day, as the real sun re-times it: its sun rises at 6:00 and sets at 19:00 (`SUN`),
  * its noon at 12:30 is the keyframe of noon. The mockup has no civil twilight of its own: half an

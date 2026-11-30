@@ -36,29 +36,31 @@ export function readLabelKey(
   layout: HomeReadyModel['layout'],
   pagesRead: number,
   goalPages: number,
-): 'actions.read' | 'actions.giveWater' | 'actions.continue' {
-  if (layout === 'thirsty') return 'actions.giveWater';
+): 'actions.read' | 'actions.readOnePage' | 'actions.continue' {
+  // In a drought the exact effort, which also fits on one line (rendu 4.7, owner's answer 3).
+  if (layout === 'thirsty') return 'actions.readOnePage';
   return goalPages > 0 && pagesRead >= goalPages ? 'actions.continue' : 'actions.read';
 }
 
 /**
- * The foot of the home garden, home design B (approved by the owner on 29 November 2026), made
- * plainer by his brief on the home's clarity (29 November 2026): what grows is the callout pinned
- * to the plant (`GrowthCallout`, « Hizb 1 : 2 pages sur 11 »); here, the day's reading on its own
- * glass row, named (« Aujourd’hui : 2 pages sur 7 » and one bar per page of the goal,
- * `WaterGauge`, D74), then the actions.
+ * The foot of the home garden (rapport ui-complet 4.1 to 4.9, approved by the owner on
+ * 29 November 2026): what grows is the callout pinned to the plant (`GrowthCallout`); here, the
+ * day's reading on the sky, named, then the two actions.
  *
- * - **« Lire et arroser »** is a plain filled button with its drop (`ActionButton`): the water that
- *   filled it and the line at its edge looked like a handle to drag; the day's count has its own
- *   place above (buttons.md › Best practices: a button says what it does; progress-indicators.md:
- *   a labelled indicator). It keeps its words: « Lui donner de l’eau » in a drought, « Continuer la
- *   lecture » once the goal is met (ux-writing › empathy).
- * - **« Reconnaître »** says its name under the round rosette, as a tab's label, secondary to the
- *   filled one (buttons.md › Style: one prominent action; the brief: a short label); in one
- *   column, at large text sizes, the name is inside its full-width capsule.
- * - The two buttons stack at large text sizes rather than cut a word (typography.md › Supporting
- *   Dynamic Type). A garden watered again after a drought says so once, on a glass row above
- *   (feedback.md › Best practices).
+ * - **« Aujourd’hui »** on the left, « 3 pages sur 5 » on the right, the water gauge under them
+ *   (`WaterGauge`, one step per page of the goal, D74). It is a readout of the content, not a
+ *   control: no glass under it (liquid-glass.md › Where the material belongs: never in the content
+ *   layer); the veil at the foot of the screen keeps it readable on every sky (`LivingHome`).
+ *   VoiceOver reads it once, as a progress bar named « Aujourd’hui » (progress-indicators.md ›
+ *   Best practices).
+ * - **« Lire et arroser »**, the one filled action with its drop (buttons.md › Style: one prominent
+ *   action). « Lire une page » in a drought, « Continuer la lecture » once the goal is met.
+ * - **« Reconnaître »**, a glass capsule with its rosette and its name, beside it (owner's answer 2;
+ *   buttons.md › Style: style, not size, tells the preferred one; buttons.md › Content: a short
+ *   label says more than the mark alone). Both are 54 points high.
+ * - The two buttons stack, each full width, at large text sizes rather than cut a word
+ *   (typography.md › Supporting Dynamic Type; rendu 4.1-lg). A garden watered again after a
+ *   drought says so once, on a glass row above (feedback.md › Best practices; rendu 4.9).
  */
 export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: GardenPanelProps) {
   const { t, i18n } = useGenderedTranslation('home');
@@ -83,22 +85,28 @@ export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: Ga
         </GlassSurface>
       ) : null}
       {today.goalPages > 0 ? (
-        <GlassSurface appearance={appearance} shape="dock" veil={veil} style={styles.notice}>
-          <View style={styles.todayInside} testID="home-today">
-            {/* Read once, by the bar below (its label and its value). */}
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <AppText variant="footnoteEmphasized" color="heading" testID="home-today-text">
-                {t('today.value', { pages: pagesToday })}
-              </AppText>
-            </View>
-            <WaterGauge
-              value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
-              accessibilityLabel={t('today.label')}
-              accessibilityValue={pagesToday}
-              testID="home-today-bar"
-            />
+        <View style={styles.today} testID="home-today">
+          {/* Read once, by the bar below (its label and its value). */}
+          <View
+            style={styles.todayRow}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            testID="home-today-text"
+          >
+            <AppText variant="subhead" emphasized color="heading" style={styles.todayLabel}>
+              {t('today.label')}
+            </AppText>
+            <AppText variant="subhead" color="heading">
+              {pagesToday}
+            </AppText>
           </View>
-        </GlassSurface>
+          <WaterGauge
+            value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
+            accessibilityLabel={t('today.label')}
+            accessibilityValue={pagesToday}
+            testID="home-today-bar"
+          />
+        </View>
       ) : null}
       <View style={[styles.actions, isSideBySide ? styles.actionRow : styles.actionColumn]}>
         <ActionButton
@@ -111,55 +119,31 @@ export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: Ga
           measureRef={readButton}
           testID="home-read"
         />
-        {isSideBySide ? (
-          // Its short name under the round rosette, as a tab's: the main button keeps its line.
-          <View style={styles.recognize}>
-            <ActionButton
-              variant="glass"
-              accessibilityLabel={t('actions.recognizeLabel')}
-              leading={<RosetteMark size={pieceSizes.markInRound} tone="tonal" />}
-              onPress={() => onRecognize(recognizeButton.current)}
-              measureRef={recognizeButton}
-              testID="home-recognize"
-            />
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <AppText variant="caption" color="heading" testID="home-recognize-caption">
-                {t('actions.recognize')}
-              </AppText>
-            </View>
-          </View>
-        ) : (
-          <ActionButton
-            variant="glass"
-            label={t('actions.recognize')}
-            accessibilityLabel={t('actions.recognizeLabel')}
-            leading={<RosetteMark size={pieceSizes.markInRound} tone="tonal" />}
-            onPress={() => onRecognize(recognizeButton.current)}
-            fullWidth
-            measureRef={recognizeButton}
-            testID="home-recognize"
-          />
-        )}
+        <ActionButton
+          variant="glassInk"
+          isSnug={isSideBySide}
+          label={t('actions.recognize')}
+          accessibilityLabel={t('actions.recognizeLabel')}
+          leading={<RosetteMark size={pieceSizes.markInButton} tone="ink" />}
+          onPress={() => onRecognize(recognizeButton.current)}
+          fullWidth={!isSideBySide}
+          measureRef={recognizeButton}
+          testID="home-recognize"
+        />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // The places of v3: the buttons stay where the dock held them (its sides and its foot).
-  inside: {
-    paddingHorizontal: layout.dock.sides,
-    paddingBottom: layout.dock.bottom,
-  },
+  // The screen's one margin (D74): the gauge and the buttons line up with the title.
+  inside: { paddingHorizontal: layout.screenMargin, paddingBottom: layout.controlGap },
   notice: { marginBottom: layout.controlGap },
-  todayInside: {
-    rowGap: spacing.sm,
-    paddingHorizontal: layout.dock.sides + spacing.xs,
-    paddingVertical: layout.controlGap,
-  },
   noticeInside: { paddingHorizontal: layout.dock.sides, paddingVertical: layout.dock.top },
+  today: { rowGap: spacing.sm, marginBottom: layout.controlGap + spacing.xs },
+  todayRow: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.md },
+  todayLabel: { flexGrow: 1, flexShrink: 1 },
   actions: { gap: layout.controlGap },
-  actionRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  recognize: { alignItems: 'center', rowGap: spacing.xs },
-  actionColumn: { flexDirection: 'column', alignItems: 'stretch' },
+  actionRow: { flexDirection: 'row', alignItems: 'center' },
+  actionColumn: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.sm },
 });

@@ -12,7 +12,8 @@
     "ofHizb": "{{pages}} of hizb {{hizb}}",
     "lookHint": "Shows the place in the garden",
     "hizbPages": "Hizb {{hizb}}: {{pages}}",
-    "effect": "Every page you read grows your garden"
+    "effect": "Every page you read grows your garden",
+    "firstPage": "Your first page sets the water flowing."
   },
   "progress": {
     "days_one": "{{count}} d",
@@ -22,10 +23,10 @@
     "dryCaption": "dry",
     "wateredLabel_one": "Watered for {{count}} day",
     "wateredLabel_other": "Watered for {{count}} days",
-    "stillLabel_one": "No water for {{count}} day",
-    "stillLabel_other": "No water for {{count}} days",
-    "dryLabel_one": "Dry for {{count}} day",
-    "dryLabel_other": "Dry for {{count}} days"
+    "stillLabel_one": "{{count}} day without water",
+    "stillLabel_other": "{{count}} days without water",
+    "dryLabel_one": "{{count}} day dry",
+    "dryLabel_other": "{{count}} days dry"
   },
   "today": {
     "title": "Today’s Watering",
@@ -122,13 +123,13 @@
   "neighbours": {
     "title": "Neighbouring Gardens",
     "seeAll": "See All",
-    "watered_one": "{{hizb}} hizb, {{count}}-day watering streak",
-    "watered_other": "{{hizb}} hizb, {{count}}-day watering streak",
-    "rested_one": "{{hizb}} hizb, watered {{count}} d ago",
-    "rested_other": "{{hizb}} hizb, watered {{count}} d ago",
-    "thirsty_one": "{{hizb}} hizb, thirsty for {{count}} d",
-    "thirsty_other": "{{hizb}} hizb, thirsty for {{count}} d",
-    "dry": "{{hizb}} hizb, garden dried up",
+    "watered_one": "{{hizb}} hizb · {{count}} d in a row",
+    "watered_other": "{{hizb}} hizb · {{count}} d in a row",
+    "rested_one": "{{hizb}} hizb · watered {{count}} d ago",
+    "rested_other": "{{hizb}} hizb · watered {{count}} d ago",
+    "thirsty_one": "{{hizb}} hizb · thirsty for {{count}} d",
+    "thirsty_other": "{{hizb}} hizb · thirsty for {{count}} d",
+    "dry": "{{hizb}} hizb · garden dried up",
     "complete": "Garden complete",
     "new": "{{hizb}} hizb",
     "hidden": "Garden hidden",
@@ -156,13 +157,22 @@
   },
   "contemplate": {
     "action": "Contemplate the garden",
-    "hint": "Tap the screen to come back to the garden.",
+    "hint": "Swipe down or tap Close to go back to the garden.",
     "leave": "Back to the garden",
-    "entered": "The garden alone. Tap the screen to come back.",
+    "entered": "The garden alone. The Close button brings you back.",
     "mine": "My garden",
     "named": "{{name}}’s garden",
     "namedElided": "{{name}}’s garden",
-    "when": "Hizb {{hizb}}, {{date}} at {{time}}"
+    "when": "Hizb {{hizb}}, {{date}} at {{time}}",
+    "tip": "Touch and hold your garden to contemplate it",
+    "close": "Close",
+    "share": "Share",
+    "shareLabel": "Share a picture of my garden",
+    "shareTitle": "Share my garden",
+    "shareCardLabel": "{{name}}, hizb {{hizb}}",
+    "shareHizb": "Hizb {{hizb}}"
   },
-  "streakCaption": "watering"
+  "streakCaption": "watering",
+  "streakPill_one": "{{count}} day in a row",
+  "streakPill_other": "{{count}} days in a row"
 }

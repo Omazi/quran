@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   useLongPressGesture,
   usePanGesture,
@@ -30,9 +31,22 @@ import type { OrbitController } from './orbit-controller';
  * `onHold` once held long enough without moving, `onRelease` when the finger leaves (held or not).
  */
 export interface GardenHold {
-  readonly onPressIn: () => void;
+  /** Where the finger landed, in points from the garden view's top left (the ring of 4.13). */
+  readonly onPressIn: (point: { readonly x: number; readonly y: number }) => void;
   readonly onHold: () => void;
   readonly onRelease: () => void;
+}
+
+/**
+ * Pulling the contemplated garden down to leave it (rapport ui-complet 4.17; gestures skill:
+ * the surface tracks the finger 1:1, the release decides with distance and speed). While
+ * `isActive()` (the garden is contemplated), a drag that starts downward more than sideways is a
+ * pull, not a turn: `onMove` with the distance down, `onEnd` with it and the speed down.
+ */
+export interface GardenPull {
+  readonly isActive: () => boolean;
+  readonly onMove: (down: number) => void;
+  readonly onEnd: (down: number, speedDown: number, isCanceled: boolean) => void;
 }
 
 /**
@@ -49,7 +63,10 @@ export function useGardenGestures(
   /** Full screen, nothing scrolls under the garden: a vertical drag tilts it at once. */
   ownsVerticalDrag = false,
   hold?: GardenHold,
+  pull?: GardenPull,
 ) {
+  // What the drag under way is: decided on its first move, while the garden is contemplated.
+  const dragKind = useRef<'turn' | 'pull' | 'undecided'>('turn');
   const pan = usePanGesture({
     testID: `${testID}-pan`,
     runOnJS: true,
@@ -66,9 +83,30 @@ export function useGardenGestures(
       noteGestureStart('garden-pan');
       controller.fingerDown();
     },
-    onActivate: () => controller.dragStart(),
-    onUpdate: (event) => controller.dragMove(event.translationX, event.translationY),
-    onDeactivate: (event) => controller.dragEnd(event.velocityX, event.canceled),
+    onActivate: () => {
+      if (pull?.isActive() === true) {
+        dragKind.current = 'undecided';
+        return;
+      }
+      dragKind.current = 'turn';
+      controller.dragStart();
+    },
+    onUpdate: (event) => {
+      if (dragKind.current === 'undecided') {
+        dragKind.current = event.translationY > Math.abs(event.translationX) ? 'pull' : 'turn';
+        if (dragKind.current === 'turn') controller.dragStart();
+      }
+      if (dragKind.current === 'pull') pull?.onMove(Math.max(0, event.translationY));
+      else controller.dragMove(event.translationX, event.translationY);
+    },
+    onDeactivate: (event) => {
+      if (dragKind.current === 'pull') {
+        pull?.onEnd(Math.max(0, event.translationY), event.velocityY, event.canceled);
+      } else if (dragKind.current === 'turn') {
+        controller.dragEnd(event.velocityX, event.canceled);
+      }
+      dragKind.current = 'turn';
+    },
   });
 
   const pinch = usePinchGesture({
@@ -100,7 +138,7 @@ export function useGardenGestures(
     enabled: isEnabled && hold !== undefined,
     minDuration: GARDEN_HOLD.minDurationMs,
     maxDistance: GARDEN_HOLD.maxDistance,
-    onBegin: () => hold?.onPressIn(),
+    onBegin: (event) => hold?.onPressIn({ x: event.x, y: event.y }),
     onActivate: () => hold?.onHold(),
     onFinalize: () => hold?.onRelease(),
   });

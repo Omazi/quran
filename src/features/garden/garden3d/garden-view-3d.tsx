@@ -33,10 +33,11 @@ import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
 import { DEFAULT_ORBIT } from './camera-rig';
 import { GARDEN_3D } from './config';
+import { EarthPlanPicture } from './earth-plan-picture';
 import { GardenSurface, type GardenAnchorListener, type GlideDropListener } from './garden-surface';
 import { projectGardenPoint } from './project-point';
 import { stageFrameFor, stagePictureRect, type StageRoom } from './stage-frame';
-import { useGardenGestures, type GardenHold } from './use-garden-gestures';
+import { useGardenGestures, type GardenHold, type GardenPull } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
 import { useGardenModel } from './use-garden-model';
 import { useGrowthPlayback } from './use-growth-playback';
@@ -80,6 +81,8 @@ export interface LivingGarden {
   readonly beforeGrow?: GlideDropListener;
   /** v3: holding the garden contemplates it (`useGardenGestures`). */
   readonly hold?: GardenHold;
+  /** Contemplated, a pull down leaves (`GardenPull`, rapport 4.17). */
+  readonly pull?: GardenPull;
   /**
    * v3: the same thing for VoiceOver and Switch Control, a named action on the garden
    * (gestures.md › Give people more than one way to interact): its label and what it does.
@@ -90,6 +93,11 @@ export interface LivingGarden {
    * camera, the frame or the plant moves them, so that the callout of what grows stays pinned.
    */
   readonly onAnchors?: GardenAnchorListener;
+  /**
+   * Day one, before the first page (rapport 4.5): the plan of the garden traced in gold on the bare
+   * earth, in the 3D garden and over the still picture alike.
+   */
+  readonly showsPlan?: boolean;
 }
 
 export interface GardenView3DProps {
@@ -303,6 +311,8 @@ export function GardenView3D({
   useEffect(() => {
     if (life !== undefined) surface.setLife(life);
   }, [life, surface]);
+  const showsPlan = living?.showsPlan === true;
+  useEffect(() => surface.setPlan(showsPlan), [showsPlan, surface]);
   // The frame of the garden for this view (« l'île entière »): the whole island in the room the
   // layout leaves it, or in its own view for a garden on its own (a friend's, a badge's, a band).
   // The still picture is laid in the same box, so that the 3D garden replaces it without a jump.
@@ -371,6 +381,7 @@ export function GardenView3D({
     testID,
     isLiving,
     living?.hold,
+    living?.pull,
   );
   const contemplateAction = living?.contemplateAction;
   const model = modelStatus.status === 'ready' ? modelStatus.model : null;
@@ -534,6 +545,9 @@ export function GardenView3D({
                 tint={tint}
               />
             )}
+            {stageFrame !== null && showsPlan && viewSize !== null ? (
+              <EarthPlanPicture frame={stageFrame.frame} view={viewSize} />
+            ) : null}
           </View>
         )}
         {shows3D ? (
