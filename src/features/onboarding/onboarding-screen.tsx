@@ -24,10 +24,11 @@ import {
 } from '@/ui';
 
 import { STORY_MOTION } from './config';
+import { MemorialGarden, MemorialPage } from './pages/memorial-page';
 import { ReadsArabicPage } from './pages/phonetics-page';
 import { GoalPage, RemindersPage, SetupPage } from './pages/settings-pages';
 import { PageCopy, sceneLabelKey } from './pages/page-copy';
-import type { PageProps } from './pages/page-props';
+import type { GardenBox, PageProps } from './pages/page-props';
 import { STORY_PAGES } from './pages';
 import { pageSlide, pinnedPosition } from './paging';
 import { previewStageOf } from './preview-stage';
@@ -48,7 +49,7 @@ import { RecognitionDemo } from './stage/recognition-demo';
 import { isNear, type StageProps } from './stage/stage-props';
 import { StageSky } from './stage/stage-sky';
 import { RELEASE_AFTER_MS, useLingering } from './stage/steady-layers';
-import { VoiceThread } from './stage/voice-thread';
+import { StoryParticles } from './stage/story-particles';
 import {
   firstDropLayout,
   recognitionPageLayout,
@@ -63,7 +64,7 @@ import {
 import { StoryOverlay } from './story-overlay';
 import type { VerseLines } from './story-clock';
 import { storyMarks } from './story-math';
-import { PAGE_SKIES, SKY_MOTION, isSkyTopDark, skyIndexOfPage } from './story-skies';
+import { DAY_SKY_PAGES, PAGE_SKIES, SKY_MOTION, isSkyTopDark, skyIndexOfPage } from './story-skies';
 import { storyStops } from './story-track';
 import { useFirstDrop, type FirstDrop } from './use-first-drop';
 import { useRunStageEngine, useStageEngine, type StageEngine } from './use-stage-engine';
@@ -142,7 +143,7 @@ export function OnboardingScreen({
   // the stack's own option: the StatusBar component had no effect on iOS (audit of 27 November
   // 2026, I3).
   const appearance = useAppearance();
-  const daySky = pageIndex < PAGE_SKIES.length ? PAGE_SKIES[pageIndex] : undefined;
+  const daySky = pageIndex < DAY_SKY_PAGES ? PAGE_SKIES[skyIndexOfPage(pageIndex)] : undefined;
   const isUnderDarkTop =
     (pages[pageIndex]?.sky.dusk ?? 0) > 0.5 ||
     (appearance === 'light' && daySky !== undefined && isSkyTopDark(daySky, appearance));
@@ -208,6 +209,20 @@ export function OnboardingScreen({
           }),
     [layout, measured.recognition, measured.card],
   );
+  // The room of the garden of « Lire pour un défunt », measured by its page (D81).
+  const [memorialBox, setMemorialBox] = useState<GardenBox | null>(null);
+  const onMemorialGarden = useCallback((box: GardenBox) => {
+    setMemorialBox((now) =>
+      now !== null &&
+      now.x === box.x &&
+      now.y === box.y &&
+      now.width === box.width &&
+      now.height === box.height
+        ? now
+        : box,
+    );
+  }, []);
+  const memorialIndex = pages.findIndex((page) => page.kind === 'memorial');
   // The first drop: decided on the page the introduction opens on, once.
   const [initialPage] = useState(pageIndex);
   const dropPlace = useMemo(() => (layout === null ? null : firstDropLayout(layout)), [layout]);
@@ -286,22 +301,35 @@ export function OnboardingScreen({
               model={model}
               actions={actions}
               onPanelHeight={onPanelHeight}
+              onMemorialGarden={onMemorialGarden}
               voice={voice}
               recognition={recognition}
               onCopyHeight={onCopyHeight}
             />
           )}
           renderOverlay={(position) => (
-            <StoryOverlay
-              pages={pages}
-              pageIndex={pageIndex}
-              position={position}
-              stops={stops}
-              layout={layout}
-              isReplay={model.isReplay}
-              firstDrop={firstDrop}
-              showPage={actions.showPage}
-            />
+            <>
+              {memorialIndex < 0 ? null : (
+                <MemorialGarden
+                  position={position}
+                  index={memorialIndex}
+                  pageIndex={pageIndex}
+                  box={memorialBox}
+                  layout={layout}
+                  reducedMotion={reducedMotion}
+                />
+              )}
+              <StoryOverlay
+                pages={pages}
+                pageIndex={pageIndex}
+                position={position}
+                stops={stops}
+                layout={layout}
+                isReplay={model.isReplay}
+                firstDrop={firstDrop}
+                showPage={actions.showPage}
+              />
+            </>
           )}
         />
       )}
@@ -416,7 +444,7 @@ function StoryStage({
   // plan on the earth stay with the first page.
   const hasMoment = holdsFirstDropPieces(firstDrop);
   const isNearFirstPage = pageIndex <= FIRST_PAGE_REACH;
-  // The friends' gardens (six pictures) stay a moment once their page is left: not torn down and
+  // The friends' gardens (three pictures) stay a moment once their page is left: not torn down and
   // mounted again at each flick that passes them (D69).
   const gardens = useMemo(() => stage.pages.map((page) => page.garden), [stage.pages]);
   const isFriendsMounted = useLingering(
@@ -462,7 +490,7 @@ function StoryStage({
           )}
         </PageSlide>
       ) : null}
-      <VoiceThread {...stage} followY={followY} />
+      <StoryParticles {...stage} />
       {pageIndex <= marks.voice ? (
         <RecitedVerse {...stage} fatiha={fatiha} verse={clock.verse} />
       ) : null}
@@ -492,8 +520,13 @@ function StoryStage({
       ) : null}
       {isFriendsMounted ? (
         <PageSlide {...stage} page={marks.friends}>
-          {/* The heart flies on the scene's clock, once the page is chosen: never with the finger. */}
-          {(held) => <FriendsDemo {...stage} position={held} heartPosition={stage.position} />}
+          {(held) => (
+            <FriendsDemo
+              {...stage}
+              position={held}
+              flowPage={model.pages.findIndex((page) => page.kind === 'friends')}
+            />
+          )}
         </PageSlide>
       ) : null}
     </>
@@ -556,6 +589,8 @@ function Page({
       return <RemindersPage {...pageProps} />;
     case 'phonetics':
       return <ReadsArabicPage {...pageProps} />;
+    case 'memorial':
+      return <MemorialPage {...pageProps} />;
     case 'voice':
       return <PageCopy {...pageProps} copyTop={voice.copyTop} onCopyHeight={onCopyHeight} />;
     case 'recognition':

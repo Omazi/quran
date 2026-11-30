@@ -31,6 +31,8 @@ export type StageGarden =
  */
 export type StageCaption =
   | { readonly kind: 'hizb'; readonly hizb: number }
+  /** The complete garden is the first of seven (D81): « Jardin 1 sur 7 ». */
+  | { readonly kind: 'garden'; readonly garden: number; readonly total: number }
   | { readonly kind: 'drought'; readonly days: number }
   | { readonly kind: 'revival' }
   | { readonly kind: 'preview' };
@@ -48,7 +50,18 @@ export interface StageSky {
 
 /** What a page holds besides its words: the story, a feature's demonstration, or a setting. */
 export type OnboardingPageKind =
-  'story' | 'voice' | 'recognition' | 'friends' | 'phonetics' | 'goal' | 'reminders' | 'setup';
+  | 'story'
+  | 'voice'
+  | 'recognition'
+  | 'friends'
+  | 'memorial'
+  | 'phonetics'
+  | 'goal'
+  | 'reminders'
+  | 'setup';
+
+/** The seven gardens of the app, one per khatma (D46): the complete one is the first. */
+export const GARDEN_COUNT = 7;
 
 export interface OnboardingPage {
   /** Unique name of the page, also the key of its words. */
@@ -135,7 +148,14 @@ const SIXTEEN: readonly OnboardingPage[] = [
   grow('hizb20', 'g20', 20, -1),
   grow('hizb30', 'g30', 30, 1),
   grow('hizb40', 'g40', 40, 3),
-  grow('hizb60', 'g60', 60, 5),
+  // The complete garden is the first of seven (D81): its caption says so.
+  page('hizb60', 'story', {
+    garden: 'g60',
+    caption: { kind: 'garden', garden: 1, total: GARDEN_COUNT },
+    sky: WARM,
+    voice: 1,
+    turn: 5,
+  }),
   // The drought dries the complete garden, as the prototype does; the voice fades with it.
   dry('thirsty', 'd3', 3, 0.4, 0.5, 4),
   dry('wilting', 'd6', 6, 0.65, 0.22, 3),
@@ -191,32 +211,43 @@ function stop(
 }
 
 /**
- * The eleven pages one turns: the ten of the award review, and « Tu lis l'arabe ? » before the
- * last (D58). The ten (award review v3, approved by the owner on 28 November 2026;
- * presentation-16-vs-10.md): the same story in the same order with the validated words. The pages
- * that said again what their neighbour said are no longer stops: while the finger turns the page,
- * the stage walks through them (hizb 30 and 40 on the way to 60; 3 and 10 days without reading on
- * the way to 6 and 14), and the caption counts with the finger. The goal and the reminder end on
- * one page, with « Créer mon jardin »; the two other reminders keep their defaults (on) and are in
- * Réglages (onboarding.md › Additional requests: "Postpone nonessential setup flows"). Still no
- * "Passer" (owner).
+ * The eleven pages one turns (D81, the owner's decisions of 30 November 2026 on the « présentation
+ * v2 » mockup, built on the ten of the award review v3 and « Tu lis l'arabe ? », D58): the same
+ * story, which now also teaches the seven gardens, the drought in one page, Mémoriser, the week of
+ * a group and the reading for a deceased.
+ *
+ * - The pages that said again what their neighbour said are not stops: while the finger turns the
+ *   page, the stage walks through them (hizb 30 and 40 on the way to 60; 3, 6 and 10 days without
+ *   reading on the way to 14: the drought is one page and dries by itself as it arrives), and the
+ *   caption counts with the scene.
+ * - Page 3 shows the complete garden as the first of seven, the six to come far behind it.
+ * - Page 8, the friends: two gardens side by side and the group's week. Page 9, new: « Lire pour un
+ *   défunt », its own dawn, over the friends' stage.
+ * - The goal and the reminder end on one page, with « Créer mon jardin »; the two other reminders
+ *   keep their defaults (on) and are in Réglages (onboarding.md › Additional requests: "Postpone
+ *   nonessential setup flows"). Still no "Passer" (owner).
  */
 export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
   stop('bareEarth'),
   // "Lis, et l'eau coule." over hizb 8, resting at hizb 20; its words join pages 2 and 3.
   stop('hizb20', { id: 'growing', title: 'pages.hizb8.title', text: 'pages.growing.text' }),
-  // The walls (30) and the gates (40) rise on the way to the complete garden.
-  stop('hizb60'),
-  // Three days without reading on the way to six; its words join pages 7 and 8.
-  stop('wilting', { id: 'drying', title: 'pages.thirsty.title', text: 'pages.drying.text' }),
-  // The trees lose their leaves (10 days) on the way to the dead earth (14).
-  stop('dead'),
+  // The walls (30) and the gates (40) rise on the way to the complete garden, the first of seven.
+  stop('hizb60', { id: 'gardens', title: 'pages.gardens.title', text: 'pages.gardens.text' }),
+  // 3, 6 and 10 days without reading on the way to the dead earth (14): one page (D81).
+  stop('dead', { id: 'drought', title: 'pages.drought.title', text: 'pages.drought.text' }),
   stop('revival'),
+  // The voice page names Mémoriser in its sentence (D81).
   stop('voice'),
   stop('recognition'),
   stop('friends'),
-  // « Tu lis l'arabe ? » (D58, maquette phonétique shot 06: the tenth of eleven dots): the
-  // phonetics the reader shows. Its own page over the friends' stage, before the last page.
+  // « Lire pour un défunt » (D81): its own dawn, a page over the friends' stage.
+  stop('friends', {
+    id: 'memorial',
+    kind: 'memorial',
+    title: 'pages.memorial.title',
+    text: 'pages.memorial.text',
+  }),
+  // « Tu lis l'arabe ? » (D58): the phonetics the reader shows, before the last page.
   stop('friends', {
     id: 'readsArabic',
     kind: 'phonetics',

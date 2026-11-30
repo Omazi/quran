@@ -18,7 +18,7 @@ import { pageFade, swipeHintNudge } from '../paging';
 import { indicatorTop } from '../stage-layout';
 import { copyTrail } from '../story-clock';
 import { introArrival, smooth } from '../story-math';
-import { PAGE_SKIES } from '../story-skies';
+import { DAY_SKY_PAGES } from '../story-skies';
 import type { PageProps } from './page-props';
 
 /**
@@ -49,7 +49,8 @@ export function PageCopy({
   const isDusk = page.sky.dusk > 0.5;
   // On a sky of the day the sentence takes a deeper ink than `muted`, which the rose of the dawn
   // and the blue of the morning wash out (story-skies.ts: 4.5:1 at least on every sky).
-  const isOnDaySky = index < PAGE_SKIES.length;
+  // The friends' page has its golden hour (D81): the same deeper ink.
+  const isOnDaySky = index < DAY_SKY_PAGES || page.kind === 'friends';
   const isRightToLeft = getWritingDirection() === 'rtl';
   // The title and the sentence trail their page a little, the sentence more: they come one after
   // the other and settle together, held by the finger (story-clock.ts, `copyTrail`).
@@ -226,6 +227,8 @@ export function sceneLabelKey(page: OnboardingPage): {
       return { key: 'scenes.recognition' };
     case 'friends':
       return { key: 'scenes.friends' };
+    case 'memorial':
+      return { key: 'scenes.memorial' };
     case 'phonetics':
       return { key: 'readsArabic.scene' };
     case 'goal':
@@ -240,6 +243,8 @@ export function sceneLabelKey(page: OnboardingPage): {
   switch (caption.kind) {
     case 'hizb':
       return { key: 'scenes.garden', values: { hizb: caption.hizb } };
+    case 'garden':
+      return { key: 'scenes.gardens', values: { garden: caption.garden, total: caption.total } };
     case 'drought':
       return { key: 'scenes.drought', values: { count: caption.days } };
     case 'revival':

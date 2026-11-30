@@ -274,18 +274,19 @@ describe('first launch', () => {
     }
     // Ten pages (v3): the pages rest on the maquette's stops; the states between them are crossed
     // while the finger turns the page.
-    expect(labels.slice(0, 6)).toEqual([
+    // The drought is one page and page 3 shows the seven gardens (D81).
+    expect(labels.slice(0, 5)).toEqual([
       'Jardin : terre nue',
       'Jardin au hizb 20',
-      'Jardin au hizb 60',
-      'Jardin après 6 jours sans lecture',
+      'Ton jardin complet. Derrière lui, six autres jardins à venir. Jardin 1 sur 7.',
       'Jardin après 14 jours sans lecture',
       'Jardin qui revit après une page',
     ]);
-    // The voice page comes before the recognition, then friends (the owner's chosen order).
-    expect(labels[6]).toMatch(/^Lecture à voix haute/);
-    expect(labels[7]).toMatch(/^Passage reconnu/);
-    expect(labels[8]).toMatch(/^Jardins de tes proches/);
+    // The voice page comes before the recognition, then friends and the deceased (D81).
+    expect(labels[5]).toMatch(/^Lecture à voix haute/);
+    expect(labels[6]).toMatch(/^Passage reconnu/);
+    expect(labels[7]).toMatch(/^Ton jardin et celui de Mostapha/);
+    expect(labels[8]).toMatch(/^Un jardin au nom d’un défunt/);
   });
 
   it('gives no way out of the introduction but its last page: no header, no back swipe', async () => {

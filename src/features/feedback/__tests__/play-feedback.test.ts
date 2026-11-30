@@ -65,7 +65,7 @@ describe('the demonstration haptics of the introduction', () => {
     playStageHaptic('found');
     expect(Haptics.notificationAsync).toHaveBeenLastCalledWith('success');
     jest.advanceTimersByTime(100);
-    playStageHaptic('heart');
+    playStageHaptic('tap');
     expect(Haptics.impactAsync).toHaveBeenLastCalledWith('light');
 
     deviceFeedback.configure({ soundsEnabled: true, hapticsEnabled: false });

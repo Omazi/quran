@@ -33,9 +33,10 @@ SIZES = {
     "390x844": {"width": 390, "height": 844, "top": 47, "bottom": 34},
     "430x932": {"width": 430, "height": 932, "top": 59, "bottom": 34},
 }
+# The eleven pages one turns (D81: src/features/onboarding/pages.ts, ONBOARDING_PAGES).
 PAGES = [
-    "bareEarth", "hizb8", "hizb20", "hizb30", "hizb40", "hizb60", "thirsty", "wilting", "dying",
-    "dead", "revival", "voice", "recognition", "friends", "goal", "reminders",
+    "bareEarth", "growing", "gardens", "drought", "revival", "voice", "recognition", "friends",
+    "memorial", "readsArabic", "setup",
 ]
 RECOGNITION = PAGES.index("recognition")
 # The recognition story's moments (recognition-story.ts), photographed one by one: each waits for
@@ -90,7 +91,8 @@ MEASURE = r"""
   }
   const CARDS = ['onboarding-mushaf', 'onboarding-follow-bar', 'onboarding-found-card',
     'onboarding-recognition-tap', 'onboarding-pager-indicator', 'onboarding-swipe-hint',
-    'onboarding-goal', 'onboarding-reminders', 'onboarding-finish'];
+    'onboarding-goal', 'onboarding-reminders', 'onboarding-finish', 'onboarding-friends-week',
+    'onboarding-memorial-parts'];
   const cards = [];
   for (const id of CARDS) {
     for (const el of document.querySelectorAll(`[data-testid="${id}"]`)) {

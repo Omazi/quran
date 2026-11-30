@@ -21,4 +21,14 @@ export interface PageProps {
   readonly actions: OnboardingActions;
   /** A settings panel's measured height: the page's layout keeps it on screen. */
   readonly onPanelHeight?: (kind: 'goal' | 'reminders', height: number) => void;
+  /** The room of the garden of « Lire pour un défunt », measured: the overlay draws it there. */
+  readonly onMemorialGarden?: (box: GardenBox) => void;
+}
+
+/** A box on the screen, in points. */
+export interface GardenBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
 }

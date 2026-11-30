@@ -40,11 +40,12 @@ QUALITY = 84
 
 # What the introduction shows (src/features/onboarding): the gardens of the story and their water
 # (stage/garden-stage.tsx), the preview of the chosen goal (preview-stage.ts: stages 0, 2, 5, 8,
-# 20, 30, 40 and 60), the three friends' gardens (stage/friends-demo.tsx) and the first drop's
+# 20, 30, 40 and 60), your garden on the loved ones' page (stage/friends-demo.tsx) and the first drop's
 # mirage (the complete garden, h60-f0).
 STORY = ("h00-f0", "h08-f0", "h20-f0", "h30-f0", "h40-f0", "h60-f0")
 PREVIEW_ONLY = ("h02-f0", "h05-f0")
-FRIENDS = (("h38-f0", "h38-f0-w2"), ("h52-f0", "h52-f0-w2"), ("h14-f1", "h14-f1-w1"))
+# Your garden on the loved ones' page (D81: the friend's is a garden to come, gardens-to-come.py).
+FRIENDS = (("h38-f0", "h38-f0-w2"),)
 BASES = STORY + PREVIEW_ONLY + tuple(base for base, _ in FRIENDS)
 WATERS = (
     tuple(f"{name}-w{level}" for name in STORY[1:] for level in (1, 2))

@@ -1,496 +1,370 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import {
   AppText,
   Avatar,
-  GradientBackdrop,
+  GlassSurface,
   Icon,
-  useColors,
+  getWritingDirection,
+  glassVeilMinimum,
+  introV2Shapes as V,
+  radius,
+  spacing,
+  useAppearance,
   useColorValues,
-  useElevation,
-  voiceStoryLayout as L,
-  voiceStoryDetails as D,
+  WaterGauge,
 } from '@/ui';
 
-import { STORY_MOTION } from '../config';
+import { INTRO_V2_MOTION } from '../config';
+import { gardenToCome } from '../gardens-to-come';
 import { introBase, introWater } from '../intro-pictures';
-import { clamp, heartPoint, heartProgress, presence, smooth } from '../story-math';
+import { friendsLayout, type PlacedPicture } from '../stage-layout';
+import { clamp, presence } from '../story-math';
 import { IntroPicture } from './intro-picture';
 import { isNear, type StageProps } from './stage-props';
 import { RELEASE_AFTER_MS, useLingering } from './steady-layers';
 
-/** The three friends of the prototype (D25), their garden's pictures and what they are doing. */
+/**
+ * The two gardens of the page (D81): yours, a level-1 garden of the introduction's own set, and
+ * Mostapha's, a garden of a later level (he is further along: the seven gardens again). Each with
+ * its run of days. Their pictures: three image views (six before D81).
+ */
 export const FRIENDS = [
-  { name: 'first', avatar: 0, base: 'h38-f0', water: 'h38-f0-w2', hizb: 38, isDry: false },
-  { name: 'second', avatar: 2, base: 'h52-f0', water: 'h52-f0-w2', hizb: 52, isDry: false },
-  { name: 'third', avatar: 1, base: 'h14-f1', water: 'h14-f1-w1', hizb: 14, isDry: true },
+  { name: 'you', avatar: 'self', base: 'h38-f0', water: 'h38-f0-w2', streak: 12 },
+  { name: 'first', avatar: 0, level: 3, streak: 21 },
 ] as const;
 
-/** The family khatma of the demonstration: juz 18 of 30, so its bar is 60 % full. */
-const KHATMA = { juz: 18, total: 30 } as const;
+/** The group's week of the demonstration: who read the most, your row marked. */
+const WEEK = [
+  { name: 'first', avatar: 0, pages: 41 },
+  { name: 'you', avatar: 'self', pages: 23 },
+  { name: 'second', avatar: 2, pages: 18 },
+] as const;
+
+/** Until the card and a chip are measured. */
+const CARD_ESTIMATE = 190;
+const CHIP_ESTIMATE = 40;
 
 /**
- * The friends' page (page 13 of the prototype): three friends' gardens, real pictures of the
- * garden, that arrive at three speeds with the finger, the one in the middle reciting; as the page
- * comes, a heart leaves her card and lands on the thirsty garden, whose words turn to
- * "Encouragée"; under them, a khatma read together. Decorative: the page describes it in words.
+ * « Lis avec tes proches. » (D81; présentation v2, page 8): your garden and a friend's side by side
+ * under the golden hour, each with its run of days (« 12 jours de suite »), the friend's with the
+ * heart of an encouragement; under them, the group's week, who read the most, your row marked and
+ * the card marked « Exemple » as in the Proches tab. No word « défi »: it shows. Decorative: the
+ * page describes it in words (`scenes.friends`).
  */
 export function FriendsDemo({
-  heartPosition,
+  flowPage,
   ...stage
 }: StageProps & {
   /**
-   * The pager's own position for the heart's flight, which plays as the page slides in; the rest
-   * of the demonstration reads `position`, held on its page while it slides (paging.ts).
+   * Its page among the pages one turns: « Lire pour un défunt » and « Tu lis l'arabe ? » stand at
+   * the same place of the story and cover it with their own sky; it is gone once they are shown.
    */
-  heartPosition?: StageProps['position'];
+  flowPage: number;
 }) {
-  const { position, layout, marks, pageIndex, reducedMotion } = stage;
-  const flight = heartPosition ?? position;
+  const { position, pager, layout, marks, pageIndex, reducedMotion } = stage;
   const { t } = useTranslation('onboarding');
-  const colors = useColors();
-  const values = useColorValues();
-  const shadow = useElevation('card');
-  const [height, setHeight] = useState(0);
-  const [cards, setCards] = useState<
-    readonly ({ x: number; y: number; width: number } | undefined)[]
-  >([]);
-  const top = Math.max(
-    layout.top + L.friendsTopMin,
-    (layout.top + L.previewTop + layout.copyTop) / 2 - height / 2 - L.friendsLift,
-  );
-  const onCardLayout = (index: number) => (event: LayoutChangeEvent) => {
-    const { x, y, width } = event.nativeEvent.layout;
-    setCards((current) => {
-      const next = [...current];
-      next[index] = { x, y, width };
-      return next;
-    });
-  };
+  const appearance = useAppearance();
+  const isRightToLeft = getWritingDirection() === 'rtl';
+  const [cardHeight, setCardHeight] = useState(CARD_ESTIMATE);
+  const [chipHeight, setChipHeight] = useState(CHIP_ESTIMATE);
+  const place = friendsLayout(layout, cardHeight, chipHeight, isRightToLeft);
   const whole = useAnimatedStyle(() => ({
-    opacity: height === 0 ? 0 : presence(position.get(), marks.friends),
+    opacity: presence(position.get(), marks.friends) * clamp(1 - Math.abs(pager.get() - flowPage)),
   }));
   // Its parent keeps it a moment once its page is left (D69): so does it.
   const isMounted = useLingering(isNear(pageIndex, marks.friends), RELEASE_AFTER_MS);
   if (!isMounted) return null;
-  const reciting = cards[1];
-  const thirsty = cards[2];
+  const name = (key: string) => (key === 'you' ? t('friends.you') : t(`friends.names.${key}`));
+  const onChip = (event: LayoutChangeEvent) => {
+    const height = Math.round(event.nativeEvent.layout.height);
+    if (height !== chipHeight) setChipHeight(height);
+  };
+  const onCard = (event: LayoutChangeEvent) => {
+    const height = Math.round(event.nativeEvent.layout.height);
+    if (height !== cardHeight) setCardHeight(height);
+  };
+  const [you, other] = FRIENDS;
+  return (
+    <Animated.View
+      style={[StyleSheet.absoluteFill, whole]}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="onboarding-friends"
+    >
+      <Garden box={place.you}>
+        <YourGarden base={you.base} water={you.water} />
+      </Garden>
+      <Garden box={place.other}>
+        <IntroPicture asset={gardenToCome(other.level)} />
+      </Garden>
+      <Chip
+        appearance={appearance}
+        centre={place.you.left + place.you.width / 2}
+        top={place.youChipTop}
+        width={layout.width}
+        initial={name(you.name).charAt(0)}
+        avatar={you.avatar}
+        name={name(you.name)}
+        line={t('friends.streak', { count: you.streak })}
+        onLayout={onChip}
+      />
+      <Chip
+        appearance={appearance}
+        centre={place.other.left + place.other.width / 2}
+        top={place.otherChipTop}
+        width={layout.width}
+        initial={name(other.name).charAt(0)}
+        avatar={other.avatar}
+        name={name(other.name)}
+        line={t('friends.streak', { count: other.streak })}
+        hasHeart
+      />
+      <View
+        style={[styles.week, { bottom: layout.height - place.weekBottom }]}
+        onLayout={onCard}
+        testID="onboarding-friends-week"
+      >
+        <GlassSurface
+          appearance={appearance}
+          shape="card"
+          veil={glassVeilMinimum.panel[appearance]}
+          style={styles.weekCard}
+        >
+          <View style={styles.weekHead}>
+            <AppText variant="subheadEmphasized" color="heading" style={styles.grow}>
+              {t('friends.week')}
+            </AppText>
+            <ExampleMark label={t('friends.example')} />
+          </View>
+          {WEEK.map((row, index) => (
+            <WeekRow
+              key={row.name}
+              index={index}
+              position={position}
+              friends={marks.friends}
+              reducedMotion={reducedMotion}
+              initial={name(row.name).charAt(0)}
+              avatar={row.avatar}
+              name={name(row.name)}
+              pages={t('friends.pages', { count: row.pages })}
+              share={row.pages / (WEEK[0]?.pages ?? row.pages)}
+              isYou={row.name === 'you'}
+            />
+          ))}
+        </GlassSurface>
+      </View>
+    </Animated.View>
+  );
+}
+
+function Garden({ box, children }: { box: PlacedPicture; children: React.ReactNode }) {
+  return (
+    <View
+      style={[
+        styles.garden,
+        { left: box.left, top: box.top, width: box.width, height: box.height },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+function YourGarden({ base, water }: { base: string; water: string }) {
+  // At the introduction's size (D66).
+  const dry = introBase(base);
+  const wet = introWater(water);
   return (
     <>
-      <Animated.View
-        style={[styles.friends, { top }, whole]}
-        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        testID="onboarding-friends"
-      >
-        {FRIENDS.map((friend, index) => (
-          <Moving
-            key={friend.name}
-            index={index}
-            position={position}
-            marks={marks}
-            reducedMotion={reducedMotion}
-            style={styles.card}
-            onLayout={onCardLayout(index)}
-          >
-            <View
-              style={[styles.cardInner, { backgroundColor: colors.surface, boxShadow: shadow }]}
-            >
-              <View style={styles.thumb}>
-                <GradientBackdrop
-                  name={friend.isDry ? 'thirsty' : 'growing'}
-                  style={StyleSheet.absoluteFill}
-                />
-                <FriendGarden base={friend.base} water={friend.water} />
-              </View>
-              <View style={styles.name}>
-                <Avatar
-                  content={{ initial: t(`friends.names.${friend.name}`).charAt(0) }}
-                  color={friend.avatar}
-                  size="small"
-                />
-                <AppText
-                  variant="subheadEmphasized"
-                  color="heading"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                  style={styles.shrink}
-                >
-                  {t(`friends.names.${friend.name}`)}
-                </AppText>
-              </View>
-              {index === 0 ? (
-                <AppText variant="footnote" color="muted" style={styles.status}>
-                  {t('friends.hizb', { count: friend.hizb })}
-                </AppText>
-              ) : index === 1 ? (
-                <View style={[styles.status, styles.live]}>
-                  <Equalizer color={values.water} reducedMotion={reducedMotion} />
-                  <AppText variant="footnote" color="water" style={styles.bold}>
-                    {t('friends.reciting')}
-                  </AppText>
-                </View>
-              ) : (
-                <Encouragement
-                  position={flight}
-                  marks={marks}
-                  thirsty={t('friends.thirsty', { count: friend.hizb })}
-                  encouraged={t('friends.encouraged')}
-                />
-              )}
-            </View>
-          </Moving>
-        ))}
-        <Moving
-          index={3}
-          position={position}
-          marks={marks}
-          reducedMotion={reducedMotion}
-          style={styles.khatma}
-        >
-          <View
-            style={[styles.khatmaInner, { backgroundColor: colors.surface, boxShadow: shadow }]}
-          >
-            <View style={styles.khatmaTop}>
-              <View style={styles.avatars}>
-                {FRIENDS.map((friend, index) => (
-                  <View key={friend.name} style={index > 0 && styles.overlap}>
-                    <Avatar
-                      content={{ initial: t(`friends.names.${friend.name}`).charAt(0) }}
-                      color={friend.avatar}
-                      size="small"
-                    />
-                  </View>
-                ))}
-                <View style={[styles.overlap, styles.you, { backgroundColor: colors.actionTonal }]}>
-                  <AppText variant="footnote" color="actionTint" style={styles.bold}>
-                    {t('friends.you')}
-                  </AppText>
-                </View>
-              </View>
-              <View style={styles.shrink}>
-                <AppText variant="calloutEmphasized" color="heading">
-                  {t('friends.khatma')}
-                </AppText>
-                <AppText variant="footnote" color="muted">
-                  {t('friends.juz', { juz: KHATMA.juz, total: KHATMA.total })}
-                </AppText>
-              </View>
-            </View>
-            <KhatmaBar position={position} marks={marks} reducedMotion={reducedMotion} />
-          </View>
-        </Moving>
-      </Animated.View>
-      {reciting !== undefined && thirsty !== undefined ? (
-        <Heart
-          position={flight}
-          marks={marks}
-          reducedMotion={reducedMotion}
-          start={[
-            L.friendsInset + reciting.x + reciting.width / 2,
-            top + reciting.y + L.heartStartDrop,
-          ]}
-          end={[
-            L.friendsInset + thirsty.x + thirsty.width - L.heartEndInset,
-            top + thirsty.y + L.heartEndDrop,
-          ]}
-        />
-      ) : null}
+      {dry === undefined ? null : <IntroPicture asset={dry} />}
+      {wet === undefined ? null : <IntroPicture asset={wet} />}
     </>
   );
 }
 
-function FriendGarden({ base, water }: { base: string; water: string }) {
-  // At the introduction's size (D66): a full-size picture decoded for a thumbnail was 3.8 MB.
-  const dry = introBase(base);
-  const wet = introWater(water);
-  return (
-    <View style={styles.thumbPicture}>
-      {dry === undefined ? null : <IntroPicture asset={dry} contentFit="contain" />}
-      {wet === undefined ? null : <IntroPicture asset={wet} contentFit="contain" />}
-    </View>
-  );
-}
-
-/** Each card arrives at its own speed and tilt with the finger (`friends`, `.fc`). */
-function Moving({
-  index,
-  position,
-  marks,
-  reducedMotion,
-  style,
+/** A garden's chip: on glass, its avatar, the name, the run of days (`.in-fr`). */
+function Chip({
+  appearance,
+  centre,
+  top,
+  width,
+  initial,
+  avatar,
+  name,
+  line,
+  hasHeart = false,
   onLayout,
-  children,
-}: Pick<StageProps, 'position' | 'marks' | 'reducedMotion'> & {
-  index: number;
-  style: object;
+}: {
+  appearance: 'light' | 'dark';
+  centre: number;
+  top: number;
+  width: number;
+  initial: string;
+  avatar: 'self' | number;
+  name: string;
+  line: string;
+  hasHeart?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
-  children: React.ReactNode;
-}) {
-  const m = STORY_MOTION;
-  const lift = index === 1 ? -L.friendMiddleLift : 0;
-  const look = useAnimatedStyle(() => {
-    const d = position.get() - marks.friends;
-    return {
-      transform: reducedMotion
-        ? [{ translateY: lift }]
-        : [
-            { translateY: lift - d * (m.cardTravel + index * m.cardTravelStep) },
-            { rotate: `${d * (Math.min(index, 2) - 1) * -m.cardTilt}deg` },
-          ],
-    };
-  });
-  return (
-    <Animated.View style={[style, look]} onLayout={onLayout}>
-      {children}
-    </Animated.View>
-  );
-}
-
-/** The thirsty friend's words: "14 hizb, a soif", then "Encouragée" once the heart has landed. */
-function Encouragement({
-  position,
-  marks,
-  thirsty,
-  encouraged,
-}: Pick<StageProps, 'position' | 'marks'> & { thirsty: string; encouraged: string }) {
-  // Once the heart has landed, the words change in a 250 ms crossfade (motion spec §10).
-  const amount = useSharedValue(0);
-  useAnimatedReaction(
-    () => {
-      const pos = position.get();
-      const progress = heartProgress(pos, marks.friends);
-      return progress >= STORY_MOTION.encouragedAt && presence(pos, marks.friends) > 0.3;
-    },
-    (landed, was) => {
-      if (landed === was) return;
-      amount.set(
-        withTiming(landed ? 1 : 0, {
-          duration: STORY_MOTION.encouragedFadeMs,
-          easing: Easing.inOut(Easing.ease),
-        }),
-      );
-    },
-  );
-  const before = useAnimatedStyle(() => ({ opacity: 1 - amount.get() }));
-  const after = useAnimatedStyle(() => ({ opacity: amount.get() }));
-  return (
-    <View style={styles.status}>
-      <Animated.View style={before}>
-        <AppText variant="footnote" color="muted" numberOfLines={1}>
-          {thirsty}
-        </AppText>
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, after]}>
-        <AppText variant="footnote" color="encouraged" numberOfLines={1} style={styles.bold}>
-          {encouraged}
-        </AppText>
-      </Animated.View>
-    </View>
-  );
-}
-
-/** The heart that flies from the friend who recites to the thirsty garden. */
-function Heart({
-  position,
-  marks,
-  reducedMotion,
-  start,
-  end,
-}: Pick<StageProps, 'position' | 'marks' | 'reducedMotion'> & {
-  start: readonly [number, number];
-  end: readonly [number, number];
 }) {
   const values = useColorValues();
-  const style = useAnimatedStyle(() => {
-    const pos = position.get();
-    const progress = heartProgress(pos, marks.friends);
-    const shown = presence(pos, marks.friends);
-    if (progress < 0 || shown <= 0.01) return { opacity: 0 };
-    const point = heartPoint(progress, start, end, L.heartArc, reducedMotion);
-    return {
-      opacity: shown * smooth(progress * 5),
-      transform: [
-        { translateX: point.x - L.heartSize / 2 },
-        { translateY: point.y - L.heartSize / 2 },
-        { scale: point.scale },
-        { rotate: `${point.rotate}deg` },
-      ],
-    };
+  // Centred under its garden, kept inside the screen's margins.
+  return (
+    <View
+      style={[styles.chipRow, { top, left: 0, width }]}
+      onLayout={onLayout}
+      pointerEvents="none"
+    >
+      <View style={{ transform: [{ translateX: centre - width / 2 }] }}>
+        <GlassSurface
+          appearance={appearance}
+          shape="capsule"
+          veil={glassVeilMinimum.chip[appearance]}
+        >
+          <View style={styles.chip}>
+            <Avatar content={{ initial }} color={avatar} size="small" />
+            <View>
+              <AppText variant="footnoteEmphasized" color="heading" numberOfLines={1}>
+                {name}
+              </AppText>
+              <AppText variant="caption" color="muted" numberOfLines={1}>
+                {line}
+              </AppText>
+            </View>
+            {hasHeart ? (
+              <Icon
+                symbol={{ ios: 'heart.fill', android: 'favorite' }}
+                tint={values.heart}
+                textStyle="footnote"
+              />
+            ) : null}
+          </View>
+        </GlassSurface>
+      </View>
+    </View>
+  );
+}
+
+/** « Exemple », as the Proches tab marks its demonstration. */
+function ExampleMark({ label }: { label: string }) {
+  const values = useColorValues();
+  return (
+    <View style={[styles.example, { backgroundColor: values.glassWell }]}>
+      <AppText variant="caption" color="muted">
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+/** A row of the week: the rank, the avatar, the name, the pages, and the pages as water. */
+function WeekRow({
+  index,
+  position,
+  friends,
+  reducedMotion,
+  initial,
+  avatar,
+  name,
+  pages,
+  share,
+  isYou,
+}: {
+  index: number;
+  position: SharedValue<number>;
+  friends: number;
+  reducedMotion: boolean;
+  initial: string;
+  avatar: 'self' | number;
+  name: string;
+  pages: string;
+  share: number;
+  isYou: boolean;
+}) {
+  const values = useColorValues();
+  const m = INTRO_V2_MOTION;
+  // The rows rise one after the other as the page comes (`v2row`); with Reduce Motion, they stay.
+  const rise = useAnimatedStyle(() => {
+    if (reducedMotion) return { transform: [{ translateY: 0 }] };
+    const shown = clamp(presence(position.get(), friends) * 1.4 - index * 0.15);
+    return { transform: [{ translateY: (1 - shown) * m.rowRise }] };
   });
   return (
     <Animated.View
-      style={[styles.heart, style]}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      style={[styles.row, isYou && { backgroundColor: values.glassWell }, rise]}
+      testID={isYou ? 'onboarding-friends-week-you' : undefined}
     >
-      <Icon
-        symbol={{ ios: 'heart.fill', android: 'favorite' }}
-        tint={values.heart}
-        textStyle="title1"
-      />
+      <AppText variant="footnoteEmphasized" color="muted" align="center" style={styles.rank}>
+        {String(index + 1)}
+      </AppText>
+      <Avatar content={{ initial }} color={avatar} size="small" />
+      <View style={styles.rowText}>
+        <View style={styles.rowTop}>
+          <AppText
+            variant="subheadEmphasized"
+            color="heading"
+            numberOfLines={1}
+            style={styles.grow}
+          >
+            {name}
+          </AppText>
+          <AppText variant="footnote" color="muted">
+            {pages}
+          </AppText>
+        </View>
+        <WaterGauge
+          value={{ kind: 'continuous', progress: share }}
+          accessibilityLabel={name}
+          accessibilityValue={pages}
+        />
+      </View>
     </Animated.View>
   );
 }
 
-/** The khatma's bar fills a little as the page arrives (`kbar`). */
-function KhatmaBar({
-  position,
-  marks,
-  reducedMotion,
-}: Pick<StageProps, 'position' | 'marks' | 'reducedMotion'>) {
-  const colors = useColors();
-  const m = STORY_MOTION;
-  const fill = useAnimatedStyle(() => {
-    const d = position.get() - marks.friends;
-    const growth = reducedMotion
-      ? 1
-      : m.khatmaFloor + (1 - m.khatmaFloor) * smooth(1 - Math.abs(d) * m.khatmaRate);
-    return { transform: [{ scaleX: m.khatmaShare * growth }] };
-  });
-  return (
-    <View style={[styles.bar, { backgroundColor: colors.track }]}>
-      <Animated.View style={[styles.barFill, { backgroundColor: colors.action }, fill]} />
-    </View>
-  );
-}
-
-/** The four bars beside "Récite", swaying like a voice (`.mini`); still with "reduce motion". */
-function Equalizer({ color, reducedMotion }: { color: string; reducedMotion: boolean }) {
-  const time = useSharedValue(0);
-  useEffect(() => {
-    if (reducedMotion) return;
-    time.set(
-      withRepeat(
-        withTiming(1, { duration: STORY_MOTION.equalizerMs, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true,
-      ),
-    );
-  }, [reducedMotion, time]);
-  return (
-    <View style={styles.equalizer}>
-      {STORY_MOTION.equalizerPhases.map((offset) => (
-        <EqualizerBar key={offset} offset={offset} time={time} color={color} />
-      ))}
-    </View>
-  );
-}
-
-function EqualizerBar({
-  offset,
-  time,
-  color,
-}: {
-  offset: number;
-  time: SharedValue<number>;
-  color: string;
-}) {
-  const style = useAnimatedStyle(() => {
-    const phase = (time.get() + offset) % 1;
-    const floor = STORY_MOTION.equalizerFloor;
-    return { transform: [{ scaleY: floor + (1 - floor) * clamp(Math.sin(Math.PI * phase)) }] };
-  });
-  return <Animated.View style={[styles.equalizerBar, { backgroundColor: color }, style]} />;
-}
-
 const styles = StyleSheet.create({
-  friends: {
-    position: 'absolute',
-    start: L.friendsInset,
-    end: L.friendsInset,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: L.friendsGap,
-  },
-  card: { flex: 1, minWidth: 0 },
-  cardInner: {
-    borderRadius: L.friendCardRadius,
-    padding: D.friendCardPadding,
-    paddingBottom: D.friendCardPaddingBottom,
-  },
-  thumb: { height: L.friendGardenHeight, borderRadius: L.friendGardenRadius, overflow: 'hidden' },
-  thumbPicture: {
-    position: 'absolute',
-    start: D.friendGardenOverflow,
-    end: D.friendGardenOverflow,
-    top: 0,
-    bottom: 0,
-    transform: [{ translateY: D.friendGardenShift }],
-  },
-  name: {
+  garden: { position: 'absolute' },
+  chipRow: { position: 'absolute', alignItems: 'center' },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: D.friendNameGap,
-    marginTop: D.friendNameTop,
-    marginHorizontal: D.hairGap,
+    gap: spacing.s2,
+    paddingVertical: spacing.s1,
+    paddingStart: spacing.s1,
+    paddingEnd: spacing.s3,
   },
-  shrink: { flexShrink: 1 },
-  status: {
-    marginTop: D.hairGap,
-    marginHorizontal: D.friendStatusInset,
-    minHeight: D.friendStatusMinHeight,
+  week: { position: 'absolute', start: spacing.s5, end: spacing.s5 },
+  weekCard: {
+    paddingTop: V.weekPaddingTop,
+    paddingHorizontal: V.weekPaddingHorizontal,
+    paddingBottom: V.weekPaddingBottom,
   },
-  live: { flexDirection: 'row', alignItems: 'center', gap: D.friendLiveGap },
-  bold: { fontWeight: '600' },
-  khatma: { flexBasis: '100%', marginTop: D.khatmaTop },
-  khatmaInner: {
-    borderRadius: L.friendCardRadius,
-    paddingVertical: D.khatmaPaddingVertical,
-    paddingHorizontal: L.cardPadding,
-    gap: L.choiceGap,
-  },
-  khatmaTop: { flexDirection: 'row', alignItems: 'center', gap: D.khatmaGap },
-  avatars: { flexDirection: 'row', alignItems: 'center' },
-  overlap: { marginStart: D.avatarOverlap },
-  you: {
-    height: D.youHeight,
-    minWidth: D.youMinWidth,
-    paddingHorizontal: D.youPadding,
-    borderRadius: D.youHeight / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bar: { height: L.khatmaBarHeight, borderRadius: L.khatmaBarHeight / 2, overflow: 'hidden' },
-  barFill: {
-    height: '100%',
-    width: '100%',
-    borderRadius: L.khatmaBarHeight / 2,
-    transformOrigin: 'left',
-  },
-  heart: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: L.heartSize,
-    height: L.heartSize,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  equalizer: {
+  weekHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: D.hairGap,
-    height: D.equalizerHeight,
+    paddingHorizontal: spacing.s1,
+    paddingBottom: spacing.s1,
   },
-  equalizerBar: {
-    width: D.equalizerBar,
-    height: D.equalizerHeight,
-    borderRadius: D.equalizerBar / 2,
+  grow: { flex: 1, minWidth: 0 },
+  example: {
+    paddingHorizontal: spacing.s2,
+    paddingVertical: spacing.s1 / 2,
+    borderRadius: radius.s,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: V.weekRowGap,
+    minHeight: V.weekRow,
+    paddingVertical: spacing.s1,
+    paddingHorizontal: spacing.s1,
+    borderRadius: radius.s,
+  },
+  rank: { width: V.weekRankWidth },
+  rowText: { flex: 1, minWidth: 0, gap: spacing.s1 },
+  rowTop: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s2 },
 });

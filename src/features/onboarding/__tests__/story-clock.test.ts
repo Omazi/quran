@@ -211,15 +211,16 @@ describe('pages flicked past are not played: only the page one stops on has its 
       const drying = state.value >= (STOPS[2] ?? 0) - 1e-9;
       expect(begun || drying).toBe(true);
     }
-    // Out in 160 ms at most, back in 220 ms, then the drying at its own pace: about a second.
+    // Out in 160 ms at most, back in 220 ms, then the drying at its own pace: four pages of the
+    // story since the drought is one page (D81), 0.8 + 4 × 0.15 = 1.4 s.
     const out = third.findIndex((state) => state.veil === 0);
     expect(out * FRAME).toBeLessThan(0.18);
     const back = third.findIndex((state, k) => k > out && state.veil === 1);
     expect((back - out) * FRAME).toBeCloseTo(STORY_MOTION.sceneFadeInS, 1);
     expect(last(third)).toMatchObject({ value: STOPS[3], velocity: 0, veil: 1 });
     const arrived = third.findIndex((state) => state.value === STOPS[3]);
-    expect((arrived - out) * FRAME).toBeGreaterThan(0.9);
-    expect((arrived - out) * FRAME).toBeLessThan(1.3);
+    expect((arrived - out) * FRAME).toBeGreaterThan(1.2);
+    expect((arrived - out) * FRAME).toBeLessThan(1.6);
   });
 
   it('never changes what shows in one frame: the veil moves by a frame’s share, the scene by a step', () => {
@@ -286,7 +287,7 @@ describe('under the finger the world only hints: the growth is not read from the
       expect(turns[k] as number).toBeGreaterThan(turns[k - 1] as number);
     }
     // The garden leaves with the page of the revival, under the finger.
-    const leaving = [5, 5.2, 5.4, 5.6].map(
+    const leaving = [4, 4.2, 4.4, 4.6].map(
       (pager) =>
         gardenLook(storyPositionAt(pager, STOPS), STORY_PAGES, MARKS, preview, false).opacity,
     );

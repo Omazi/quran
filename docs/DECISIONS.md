@@ -2866,6 +2866,83 @@ mot comme mot libre puis « الحكيم » pour 14, moins que les 15 d'écart d
 _Changerait si_ la CI ou le TestFlight montrent encore un faux du contrôle (journal « answer by the
 check ») : alors exiger au moins un autre passage relu avant d'annoncer, à mesurer d'abord.
 
+## D81 — La présentation v2 : sept jardins, la sécheresse en une page, Mémoriser, la semaine du groupe, « Lire pour un défunt » ; les chapitres 1 et 2 de la refonte
+
+Décidé le 30 novembre 2026 par le propriétaire, sur la maquette « présentation v2 »
+(`gen/presentation-v2/` : `recommandation.md`, `index.html`, `renders/`, `planche-fr.jpg`) et sur les
+chapitres 1 et 2 de la refonte complète (`gen/ui-complet/rapport.md` § 7, rendus `01_1.*`, `02_2.*`).
+Branche `work/ui-intro`. Modifie D58 (onze pages) et le choix du 28 novembre (pages « soif » et
+« terre morte » séparées) ; lève, pour la présentation seulement, la surprise des jardins à venir
+de D46 (les six jardins se voient au loin, en couleurs, sans nom : réponse du propriétaire à la
+question 1 de la maquette).
+
+**Les onze pages** (`pages.ts`, `ONBOARDING_PAGES`) : 1 terre nue ; 2 « Lis, et l'eau coule. » ;
+3 **« Une khatma, un nouveau jardin. »** (étiquette « Jardin 1 sur 7 ») ; 4 **« Si tu arrêtes de
+lire, il se dessèche. »** (une seule page : la scène passe toute seule par 3, 6, 10 puis 14 jours en
+arrivant, 1,4 s ; son ciel va de l'après-midi à la cendre en passant par la soif,
+`PAGE_SKY_PLACES`) ; 5 revivre ; 6 la voix, dont la phrase nomme **Mémoriser** (jamais « Le prof ») ;
+7 reconnaître ; 8 **« Lis avec tes proches. »** (ton jardin et celui de Mostapha côte à côte, « 12 /
+21 jours de suite », la semaine du groupe marquée « Exemple » ; la khatma en famille sort de la
+présentation) ; 9 **« Lire pour un défunt. »** (nouvelle : l'aube du défunt, 2:156 en extrait lu
+dans les données, une khatma en 30 parts lue / prise / libre marquée « Exemple », aucun prénom) ;
+10 « Tu lis l'arabe ? » ; 11 l'objectif. L'histoire de la scène garde ses seize pages.
+`tools/ci/screens.py` reste à 11 pages.
+
+**Les chapitres 1 et 2 de la refonte** : la marque calligraphiée (`BrandMark`, le contour de
+l'icône) remplace le mot « Jannatuk » en haut des pages ; la ligne récitée passe sous la marque,
+au-dessus du jardin, en pleine encre (le mot lu garde la pastille d'or ; plus de mot à 50 %) ; le fil
+de trente-six barres (l'égaliseur) disparaît ; une goutte à la fois tombe de la ligne dans le jardin
+pendant qu'il pousse sous le doigt (`stage/story-particles.tsx`) ; les pages 6 et 7 passent sur
+l'eau profonde du lancement (`dusk`, `duskTail`) ; la page 8 sous l'heure dorée (`togetherSky`) ;
+la page 11 : la durée devient le contrôle segmenté du système (`SegmentedChoice`, deux par deux au-
+dessus de 130 % de texte), les moments des boutons cerclés d'encre, un seul vert (« Créer mon
+jardin »).
+
+**Page 3 et la mémoire (D66, D69, D71, D75).** Les jardins 2 à 7 ne sont pas dans l'appli (D46) :
+six petites images des jardins terminés (420 × 293, 0,49 Mo décodées chacune, 2,95 Mo les six ;
+`tools/garden-pictures/gardens-to-come.py`, `assets/images/onboarding/gardens/`, provenance et
+licences dans `assets/images/onboarding/NOTICE.txt` : rendus de la scène de l'appli, modèles CC0
+et objets Higgsfield). Elles sont des couches du jardin (`isle:2` à `isle:7`) : montées par la
+même file que les autres, trois vues au plus par trame, gardées une seconde après le repos ; voulues
+seulement quand la scène se pose autour du jardin complet, jamais sur une marche qui le traverse
+(la marche du jardin qui pousse monte déjà le plus d'images). Au repos sur la page 3 : 14 images
+distinctes (17 au plus). Elles sont hors du plan du jardin, qui reste seul dans le sien (photos
+iOS du 27 novembre). Le recul de la caméra est une transformation du jardin sous le doigt, comme
+son tour ; les jardins apparaissent du plus proche au plus lointain une fois la scène arrivée
+(0,2 s puis 0,7 s, 90 ms d'écart) ; avec « Réduire les animations », un fondu, rien ne monte, le
+recul se pose au milieu du geste (écart 256). Écarts aux règles d'Apple inscrits : 254 à 257
+(`docs/design/SKILLS.md`). Chaque île reste entière dans l'écran (plus étroite que le jardin
+de l'histoire, centrée). Aucun worklet ne lit une valeur capturée dans un paramètre par défaut
+(D71). Page 8 : trois vues d'image au lieu de six. Page 9 : son jardin est dessiné par la surcouche
+du pageur (`MemorialGarden`), pas par la page : une page n'est montée qu'à côté de celle qu'on
+voit, et ses deux images étaient montées puis lâchées à chaque coup (vu par `flick-churn`).
+Le cœur qui volait vers le jardin assoiffé et sa vibration sont partis avec l'ancienne page 8.
+
+**Vérifié** : `tsc`, `lint`, `prettier`, les tests de `src/features/onboarding`, `src/features/launch`,
+`src/ui` (Jest, un seul processus) dont les feuilletages rapides (50 coups, 30 coups de la CI, la
+chasse sur le runtime UI des tests), le contraste des ciels (`story-skies.test.ts` : la ligne récitée
+de 5,6 à 13,9 pour 1 ; l'heure dorée : titre et phrase à 4,5 au moins, la marque, un graphisme, à
+3 au moins), et l'export web photographié page par page (390 × 844, clair, sombre, arabe, aucun
+chevauchement mesuré, aucune erreur).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24) ; l'export web ne met
+pas l'arabe de droite à gauche (le miroir de la page 3 et de la page 8 n'est vu qu'en test) ; le grand
+texte n'est pas photographié ; l'arabe des pages 3, 4, 6, 8 et 9 est celui de la maquette, **à relire
+par quelqu'un dont c'est la langue** ; l'anglais est écrit par le développeur. Les fonctions annoncées
+(Mémoriser, les groupes, « Lire pour un défunt ») ne sont pas vérifiées de bout en bout sur un
+téléphone : à confirmer avant le TestFlight (règle du propriétaire : pas de fonction pas finie).
+
+**Pas fait de la refonte** : le passage reconnu « écrit à l'or sous la rosace, sans fiche » (page 7
+garde sa fiche) ; l'étiquette au-dessus du jardin reste une pastille opaque, pas du verre (onze
+étiquettes en verre natif montées en permanence sur la page où l'appli se fermait : refusé pour la
+mémoire et le risque, et `liquid-glass.md › Use Liquid Glass effects sparingly` va dans ce sens : un
+écart à la maquette, pas aux règles d'Apple) ; la terre de nuit avec relief de la page 1 (la goutte de D61 ne
+change pas).
+
+_Changerait si_ le propriétaire préfère les jardins à venir « en mirages » (une variante de la
+maquette) ; si l'iPhone 13 saccade sur la page 3 (alors : les îles sans montée, en fondu) ; si la
+relecture de l'arabe change les textes.
+
 ## D77 — Les badges d'un proche ouvrent ses jardins : « Ses jardins », la phrase dit à qui, un vide soigné
 
 Décidé le 30 novembre 2026 sur la règle du propriétaire : « Si je vais sur le profil d'un ami, je peux

@@ -17,8 +17,10 @@
     "revival": "Jardin qui revit après une page",
     "voice": "Lecture à voix haute : une page du mushaf, Al-Fâtiha, dont les mots s’allument un à un ; un mot mal lu passe en rouge, puis il est relu",
     "recognition": "Passage reconnu à l’écoute : Al-Kahf, verset 10, page 294",
-    "friends": "Jardins de tes proches : Mostapha, 38 hizb ; Taghread récite ; Sarah, 14 hizb, son jardin a soif et reçoit un encouragement. Une khatma en famille, juz 18 sur 30",
-    "preview": "Ton jardin dans un mois, au hizb {{hizb}}"
+    "friends": "Ton jardin et celui de Mostapha, côte à côte. Exemple de groupe : Famille, cette semaine. Mostapha 41 pages, toi 23, Taghread 18.",
+    "preview": "Ton jardin dans un mois, au hizb {{hizb}}",
+    "gardens": "Ton jardin complet. Derrière lui, six autres jardins à venir. Jardin {{garden}} sur {{total}}.",
+    "memorial": "Un jardin au nom d’un défunt. Exemple de khatma partagée : 5 juz lus, 11 pris par des proches, 14 libres."
   },
   "pages": {
     "bareEarth": {
@@ -67,15 +69,15 @@
     },
     "voice": {
       "title": "Lis à voix haute, l’appli te suit.",
-      "text": "Chaque mot s’allume quand tu le récites. Un mot mal lu passe en rouge, pour que tu le reprennes."
+      "text": "Chaque mot s’allume quand tu le récites ; un mot mal lu passe en rouge. Pour apprendre une sourate, ouvre Mémoriser : l’appli te la fait réciter, verset après verset."
     },
     "recognition": {
       "title": "D’où vient ce passage ?",
       "text": "Tu entends une récitation ? Fais-la écouter : l’appli te dit la sourate et le verset."
     },
     "friends": {
-      "title": "Avec tes proches.",
-      "text": "Visite leurs jardins, encouragez-vous, et lisez une khatma à plusieurs."
+      "title": "Lis avec tes proches.",
+      "text": "Vos jardins côte à côte. Encouragez-vous, créez un groupe, et voyez chaque semaine qui a lu le plus."
     },
     "goal": {
       "title": "Ton objectif du jour.",
@@ -98,6 +100,18 @@
     "readsArabic": {
       "title": "Tu lis l’arabe ?",
       "text": "La phonétique écrit les sons du Coran en lettres latines, pour t’aider à les prononcer."
+    },
+    "gardens": {
+      "title": "Une khatma, un nouveau jardin.",
+      "text": "Soixante hizb, et celui-ci est complet. Tu gardes son badge, puis le suivant commence. Il y en a sept."
+    },
+    "drought": {
+      "title": "Si tu arrêtes de lire, il se dessèche.",
+      "text": "L’eau part d’abord, puis les feuilles. Deux semaines sans lecture, et il ne reste que la terre."
+    },
+    "memorial": {
+      "title": "Lire pour un défunt.",
+      "text": "Un jardin à son nom, une khatma que ses proches se partagent en 30 parts, et des douas du Coran."
     }
   },
   "hint": "Glisse pour tourner la page",
@@ -106,7 +120,8 @@
     "drought_one": "{{count}} jour sans lecture",
     "drought_other": "{{count}} jours sans lecture",
     "revival": "Tu reprends ta lecture",
-    "preview": "Dans un mois : {{hizb}} hizb"
+    "preview": "Dans un mois : {{hizb}} hizb",
+    "garden": "Jardin {{garden}} sur {{total}}"
   },
   "recitation": {
     "listening": "J’écoute",
@@ -140,7 +155,13 @@
     "encouraged": "Encouragée",
     "khatma": "Khatma en famille",
     "juz": "Juz {{juz}} sur {{total}}",
-    "you": "Toi"
+    "you": "Toi",
+    "streak_one": "{{count}} jour de suite",
+    "streak_other": "{{count}} jours de suite",
+    "week": "Famille, cette semaine",
+    "example": "Exemple",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages"
   },
   "goal": {
     "label": "Finir le Coran en",
@@ -202,5 +223,12 @@
     },
     "foot": "Tu pourras changer à tout moment : menu Tт du lecteur, ou Réglages.",
     "scene": "Aperçu : la basmala en arabe, et sa phonétique dessous"
+  },
+  "memorial": {
+    "parts": "Une khatma en 30 parts",
+    "done": "Lu",
+    "taken": "Pris par un proche",
+    "free": "Libre",
+    "example": "Exemple"
   }
 }

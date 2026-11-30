@@ -17,8 +17,10 @@
     "revival": "Garden coming back to life after one page",
     "voice": "Reading aloud: a page of the mushaf, Al-Fatiha, whose words light up one by one; a word read wrong turns red, then it is read again",
     "recognition": "Passage recognised by listening: Al-Kahf, verse 10, page 294",
-    "friends": "Your loved ones' gardens: Mostapha, 38 hizb; Taghread is reciting; Sarah, 14 hizb, her garden is thirsty and gets encouragement. A family khatma, juz 18 of 30",
-    "preview": "Your garden in a month, at hizb {{hizb}}"
+    "friends": "Your garden and Mostapha’s, side by side. Example of a group: Family, this week. Mostapha 41 pages, you 23, Taghread 18.",
+    "preview": "Your garden in a month, at hizb {{hizb}}",
+    "gardens": "Your complete garden. Behind it, six more gardens to come. Garden {{garden}} of {{total}}.",
+    "memorial": "A garden in the name of someone who has passed. Example of a shared khatma: 5 juz read, 11 taken by loved ones, 14 free."
   },
   "pages": {
     "bareEarth": {
@@ -67,15 +69,15 @@
     },
     "voice": {
       "title": "Read aloud, the app follows you.",
-      "text": "Each word lights up as you recite it. A word read wrong turns red, so you can read it again."
+      "text": "Each word lights up as you recite it; a word read wrong turns red. To learn a surah, open Memorize: the app has you recite it, verse after verse."
     },
     "recognition": {
       "title": "Where is this passage from?",
       "text": "Hearing a recitation? Let the app listen: it tells you the surah and the verse."
     },
     "friends": {
-      "title": "With your loved ones.",
-      "text": "Visit their gardens, encourage each other, and read a khatma together."
+      "title": "Read with your loved ones.",
+      "text": "Your gardens side by side. Encourage each other, create a group, and see each week who read the most."
     },
     "goal": {
       "title": "Your daily goal.",
@@ -98,6 +100,18 @@
     "readsArabic": {
       "title": "Do you read Arabic?",
       "text": "Phonetics write the sounds of the Quran in Latin letters, to help you say them."
+    },
+    "gardens": {
+      "title": "One khatma, a new garden.",
+      "text": "Sixty hizb, and this one is complete. You keep its badge, then the next one begins. There are seven."
+    },
+    "drought": {
+      "title": "If you stop reading, it dries up.",
+      "text": "First the water goes, then the leaves. Two weeks without reading, and only the earth is left."
+    },
+    "memorial": {
+      "title": "Read for someone who has passed.",
+      "text": "A garden in their name, a khatma their loved ones share in 30 parts, and duas from the Quran."
     }
   },
   "hint": "Swipe to turn the page",
@@ -106,7 +120,8 @@
     "drought_one": "{{count}} day without reading",
     "drought_other": "{{count}} days without reading",
     "revival": "You start reading again",
-    "preview": "In a month: {{hizb}} hizb"
+    "preview": "In a month: {{hizb}} hizb",
+    "garden": "Garden {{garden}} of {{total}}"
   },
   "recitation": {
     "listening": "Listening",
@@ -140,7 +155,13 @@
     "encouraged": "Encouraged",
     "khatma": "Family khatma",
     "juz": "Juz {{juz}} of {{total}}",
-    "you": "You"
+    "you": "You",
+    "streak_one": "{{count}} day in a row",
+    "streak_other": "{{count}} days in a row",
+    "week": "Family, this week",
+    "example": "Example",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages"
   },
   "goal": {
     "label": "Finish the Quran in",
@@ -202,5 +223,12 @@
     },
     "foot": "You can change this any time: the Tт menu of the reader, or Settings.",
     "scene": "Preview: the basmala in Arabic, its phonetics underneath"
+  },
+  "memorial": {
+    "parts": "A khatma in 30 parts",
+    "done": "Read",
+    "taken": "Taken by a loved one",
+    "free": "Free",
+    "example": "Example"
   }
 }
