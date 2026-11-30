@@ -21,11 +21,13 @@ export interface VerseWordsProps {
 }
 
 /**
- * The words of a verse inside its paragraph. While a voice is followed (voix.png), the word just
- * recited lies on light gold and the word to read again is red on rose; the word whose phonetics
- * are open lies on the same gold (D58). The words are the verse's own, split at its single spaces
- * and joined by them again, so the text stays the data's. Nothing to light and nothing to tap:
- * the verse in one piece.
+ * The words of a verse inside its paragraph. While a voice is followed (ui-award « La voix », D91):
+ * the words said turn green, as the garden does (`followSaid`); the word listened for lies in a pool
+ * of light (`followNow`, its ink `followNowInk`); the word to say again is red on rose and always
+ * underlined, never the colour alone (`followMiss`, accessibility.md › Vision: colour is not the
+ * only sign). The word whose phonetics are open lies in the same light (D58). The words are the
+ * verse's own, split at its single spaces and joined by them again, so the text stays the data's.
+ * Nothing to light and nothing to tap: the verse in one piece.
  */
 export function VerseWords({
   text,
@@ -39,12 +41,20 @@ export function VerseWords({
   const values = useColorValues();
   const styleOf = (wordLook: WordLook): TextStyle | undefined => {
     switch (wordLook) {
+      case 'read':
+        return { color: values.followSaid };
       case 'current':
-        return { backgroundColor: values.followCurrentBack };
+        return { color: values.followNowInk, backgroundColor: values.followNow };
       case 'reread':
-        return { color: values.followRereadInk, backgroundColor: values.followRereadBack };
+        return {
+          color: values.followMiss,
+          backgroundColor: values.followMissFill,
+          textDecorationLine: 'underline',
+          textDecorationStyle: 'dotted',
+          textDecorationColor: values.followMiss,
+        };
       case 'upcoming':
-        return fadesUpcoming ? { color: values.followUpcomingInk } : undefined;
+        return fadesUpcoming ? { color: values.followNext } : undefined;
       default:
         return undefined;
     }
@@ -69,7 +79,7 @@ export function VerseWords({
             style={[
               look?.kind === 'words' ? styleOf(look.looks[index] ?? 'upcoming') : undefined,
               look?.kind === 'verse' ? styleOf(look.look) : undefined,
-              selectedWord === index ? { backgroundColor: values.followCurrentBack } : undefined,
+              selectedWord === index ? { backgroundColor: values.followNow } : undefined,
             ]}
           >
             {shown(word)}

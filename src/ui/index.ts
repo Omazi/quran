@@ -123,6 +123,7 @@ export {
   type GlassTone,
   type BackdropName,
   type PaletteRole,
+  quranTextStyles,
   type QuranTextStyleName,
   type AppColorRole,
   type ColorRole,

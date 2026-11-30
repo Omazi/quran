@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -9,7 +9,7 @@ import {
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion, cubicBezier } from 'react-native-reanimated';
 
 import { useGenderedTranslation } from '@/features/gender';
 import {
@@ -18,11 +18,13 @@ import {
   ProgressRing,
   getWritingDirection,
   layout,
+  motion,
   readerShapes,
   spacing,
   stateOpacity,
   useColors,
   useElevation,
+  useReducedMotion,
   type IconSymbol,
   ltrFigure,
 } from '@/ui';
@@ -44,9 +46,34 @@ const TEXT_SMALLER_SYMBOL: IconSymbol = {
 const TEXT_LARGER_SYMBOL: IconSymbol = { ios: 'textformat.size.larger', android: 'text_increase' };
 const WATER_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
 
-const { glassControl, glassBarHeight, glassBarPadding, glassSideInset, sizeTrackWidth, sizeThumb } =
-  readerShapes;
-const CAPSULE = glassControl / 2;
+const {
+  glassControl,
+  glassBarHeight,
+  glassBarPadding,
+  glassBarButton,
+  glassSideInset,
+  sizeTrackWidth,
+  sizeThumb,
+  barsAway,
+} = readerShapes;
+const CAPSULE = glassBarButton / 2;
+const STEP_ASIDE_EASING = cubicBezier(...motion.curves.out);
+
+/**
+ * The controls step aside while the page is read, and come back (ui-award `reader-immersed`:
+ * « opacity 0, translateY(away) »): they fade and slide a few points toward their edge, on the
+ * interface's ease-out (animate › Easing and duration). With Reduce Motion they only fade
+ * (motion.md › Make motion optional; apple-design › Reduced motion: a fade, not a move).
+ */
+function stepAside(isVisible: boolean, away: number, isMotionReduced: boolean) {
+  return {
+    opacity: isVisible ? 1 : 0,
+    transform: [{ translateY: isVisible || isMotionReduced ? 0 : away }],
+    transitionProperty: ['opacity', 'transform'] as ('opacity' | 'transform')[],
+    transitionDuration: isMotionReduced ? motion.reducedFadeMs : motion.durationsMs.standard,
+    transitionTimingFunction: STEP_ASIDE_EASING,
+  };
+}
 
 /** Hidden controls keep their place and leave VoiceOver (going-full-screen.md › Best practices). */
 function visibility(isVisible: boolean) {
@@ -151,12 +178,13 @@ export function ReaderTopBar({
   dedication,
 }: ReaderTopBarProps) {
   const { t } = useTranslation('reader');
+  const isMotionReduced = useReducedMotion();
   const name = surahDisplayName(surah);
   return (
-    <View
+    <Animated.View
       testID="reader-header"
       {...visibility(isVisible)}
-      style={[styles.topBar, { top }, !isVisible && styles.hidden]}
+      style={[styles.topBar, { top }, stepAside(isVisible, -barsAway, isMotionReduced)]}
     >
       <GlassButton
         symbol={BACK_SYMBOL}
@@ -216,7 +244,7 @@ export function ReaderTopBar({
           testID="reader-text-size"
         />
       </ReaderGlass>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -231,6 +259,11 @@ export interface TextSizeRowProps {
   onChooseStep: (step: number) => void;
   /** Where the text size stands, for VoiceOver ("Taille 2 sur 5"). */
   value: string;
+  /**
+   * The track takes the row's width, filled with green up to the thumb (ui-award `reader-aa`,
+   * the « Affichage » sheet, D91); otherwise the short track of the floating panel.
+   */
+  isWide?: boolean;
 }
 
 /**
@@ -251,14 +284,18 @@ export function TextSizeRow({
   onEnlargeText,
   onChooseStep,
   value,
+  isWide = false,
 }: TextSizeRowProps) {
   const { t } = useTranslation('reader');
   const colors = useColors();
   const thumbShadow = useElevation('thumb');
+  const [measuredWidth, setMeasuredWidth] = useState<number>(sizeTrackWidth);
+  const trackWidth = isWide ? measuredWidth : sizeTrackWidth;
   const last = Math.max(1, stepCount - 1);
   const isRightToLeft = getWritingDirection() === 'rtl';
+  const thumbStart = (step / last) * (trackWidth - sizeThumb);
   const choose = (event: GestureResponderEvent) => {
-    const share = Math.min(1, Math.max(0, event.nativeEvent.locationX / sizeTrackWidth));
+    const share = Math.min(1, Math.max(0, event.nativeEvent.locationX / trackWidth));
     // The smallest size is on the leading side: the right in Arabic (sliders.md › Use familiar
     // slider directions; right-to-left.md › Flip controls that show progress).
     onChooseStep(Math.round((isRightToLeft ? 1 - share : share) * last));
@@ -281,16 +318,25 @@ export function TextSizeRow({
         onResponderGrant={choose}
         onResponderMove={choose}
         testID="reader-text-size-track"
-        style={styles.trackRoom}
+        onLayout={isWide ? (event) => setMeasuredWidth(event.nativeEvent.layout.width) : undefined}
+        style={[styles.trackRoom, isWide && styles.trackRoomWide]}
       >
         <View style={[styles.track, { backgroundColor: colors.glassTrack }]} />
+        {isWide ? (
+          <View
+            style={[
+              styles.trackFill,
+              { backgroundColor: colors.action, width: thumbStart + sizeThumb / 2 },
+            ]}
+          />
+        ) : null}
         <View
           style={[
             styles.thumb,
             {
               backgroundColor: colors.glassThumb,
               boxShadow: thumbShadow,
-              start: (step / last) * (sizeTrackWidth - sizeThumb),
+              start: thumbStart,
             },
           ]}
         />
@@ -391,11 +437,11 @@ export function ReaderBottomBar({
   // With very large text the counter takes its own row above the two buttons: nothing is cut.
   const isTextLarge = useWindowDimensions().fontScale >= READER_CONFIG.stackBarFontScale;
   return (
-    <View
+    <Animated.View
       testID="reader-bottom-bar"
       {...visibility(isVisible)}
       onLayout={onLayout}
-      style={[styles.bottomRoom, { bottom }, !isVisible && styles.hidden]}
+      style={[styles.bottomRoom, { bottom }, stepAside(isVisible, barsAway, isMotionReduced)]}
     >
       <ReaderGlass style={[styles.bottomBar, isTextLarge && styles.bottomBarStacked]}>
         <View
@@ -478,7 +524,7 @@ export function ReaderBottomBar({
           testID="reader-listen"
         />
       </ReaderGlass>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -542,7 +588,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  hidden: { opacity: 0 },
   // The title stays in the middle of the screen whatever the widths of the two edges.
   titleRoom: {
     ...StyleSheet.absoluteFill,
@@ -570,7 +615,14 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: stateOpacity.disabled },
   trackRoom: { width: sizeTrackWidth, height: layout.touchTarget, justifyContent: 'center' },
+  trackRoomWide: { flex: 1, width: undefined },
   track: { height: spacing.xs, borderRadius: spacing.xs / 2 },
+  trackFill: {
+    position: 'absolute',
+    start: 0,
+    height: spacing.xs,
+    borderRadius: spacing.xs / 2,
+  },
   thumb: {
     position: 'absolute',
     width: sizeThumb,
@@ -605,8 +657,8 @@ const styles = StyleSheet.create({
   figures: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s1 },
   barButton: {
     flexShrink: 0,
-    minHeight: glassControl,
-    minWidth: glassControl,
+    minHeight: glassBarButton,
+    minWidth: glassBarButton,
     borderRadius: CAPSULE,
     flexDirection: 'row',
     alignItems: 'center',

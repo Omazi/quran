@@ -39,6 +39,8 @@ const IDLE: RecitationFollow = {
   failure: null,
   start: jest.fn(),
   stop: jest.fn(),
+  recap: null,
+  dismissRecap: jest.fn(),
 };
 
 function Reader({ page, follow }: { page: number; follow: RecitationFollow }) {
@@ -237,18 +239,28 @@ describe('the sheet of a tapped word', () => {
   });
 });
 
-describe('the Tт panel', () => {
-  it('offers the three displays, the tap on a word, the colours and the text size', async () => {
-    const store = await openReader({});
+describe('the « Affichage » sheet (D91)', () => {
+  it('offers the script, the size and the phonetics: none, on tap, under each verse, alone', async () => {
+    const store = await openReader({ phoneticDisplay: 'arabic', phoneticWordTap: false });
     await fireEvent.press(screen.getByTestId('reader-text-size'));
-    expect(screen.getByRole('radio', { name: /^Arabe, Le mushaf/ })).toBeChecked();
-    await fireEvent.press(screen.getByTestId('reader-display-phonetic'));
-    expect(store.getState().settings.phoneticDisplay).toBe('phonetic');
-    await fireEvent(screen.getByTestId('reader-phonetic-word-tap'), 'valueChange', true);
+    expect(screen.getByRole('header', { name: 'Affichage' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Aucune' })).toBeChecked();
+    // No colours to choose while no phonetics are shown.
+    expect(screen.queryByTestId('reader-phonetic-colours')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Au toucher' }));
+    expect(store.getState().settings.phoneticDisplay).toBe('arabic');
     expect(store.getState().settings.phoneticWordTap).toBe(true);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sous chaque verset' }));
+    expect(store.getState().settings.phoneticDisplay).toBe('arabic-phonetic');
+    await fireEvent.press(screen.getByTestId('reader-display-only'));
+    expect(store.getState().settings.phoneticDisplay).toBe('phonetic');
     await fireEvent(screen.getByTestId('reader-phonetic-colours'), 'valueChange', false);
     expect(store.getState().settings.phoneticColours).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Aucune' }));
+    expect(store.getState().settings.phoneticDisplay).toBe('arabic');
+    expect(store.getState().settings.phoneticWordTap).toBe(false);
     expect(screen.getByTestId('reader-text-larger')).toBeOnTheScreen();
+    expect(screen.getByText('L’écran reste allumé pendant la lecture.')).toBeOnTheScreen();
   });
 });
 

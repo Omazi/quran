@@ -46,10 +46,12 @@ export interface FollowBarProps {
 }
 
 /**
- * The listening bar of voix.png, floating at the bottom of the page: a meter that moves with the
- * voice, "J'écoute", then the word to read again, in the Quran's script, when there is one, and
- * a round stop button. The meter is an ornament; the bar's words say the state, and VoiceOver
- * hears the word to read again as one sentence.
+ * The listening bar (ui-award « La voix », D91), floating at the bottom of the page: a meter that
+ * moves with the voice, "J'écoute" and what is followed, and a round stop button. When a word must
+ * be said again the bar turns dark red and names it: « Relis ce mot », then the word in the Quran's
+ * script, in gold, and it waits (feedback.md › Best practices: the state change is said in words,
+ * the colour only doubles it). The meter is an ornament; VoiceOver hears the word to read again
+ * as one sentence.
  */
 export function FollowBar({
   subscribeToLevel,
@@ -66,15 +68,29 @@ export function FollowBar({
     listeningShape.barWordSize,
     listeningShape.barWordSize * listeningShape.followLineHeightEm,
   );
-  const title = isHearing ? t('follow.hearing') : t('follow.title');
+  const isWaiting = rereadWord !== null;
+  const title = isWaiting
+    ? t('follow.announcement')
+    : isHearing
+      ? t('follow.hearing')
+      : t('follow.title');
   const heard = heardWords.join(' ');
+  // Vertical, as the mockup's `.listenbar` and `.listenbar.warn` (top to bottom).
+  const [from, to] = isWaiting
+    ? [colors.followMissBar, colors.followMissBarDeep]
+    : [colors.followBarStart, colors.followBarEnd];
   return (
     <View style={[styles.bar, { shadowColor: colors.shadow }]} testID="follow-bar">
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+      <Svg
+        width="100%"
+        height="100%"
+        style={StyleSheet.absoluteFill}
+        testID={isWaiting ? 'follow-bar-waiting' : 'follow-bar-listening'}
+      >
         <Defs>
-          <LinearGradient id="follow-bar" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.followBarStart} />
-            <Stop offset="1" stopColor={colors.followBarEnd} />
+          <LinearGradient id="follow-bar" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
           </LinearGradient>
         </Defs>
         <Rect
@@ -122,17 +138,17 @@ export function FollowBar({
             >
               {heard}
             </Text>
-          ) : (
+          ) : rereadWord === null ? (
             <SceneText variant="footnote" color={colors.onFollowBarSecondary} numberOfLines={1}>
-              {rereadWord === null ? t('follow.following') : t('follow.reread')}
+              {t('follow.following')}
             </SceneText>
-          )}
+          ) : null}
           {rereadWord === null ? null : (
             // The word as the data writes it, in the Quran font (through quranDisplayText, D53),
-            // right to left.
+            // right to left, in the gold of words on a dark ground.
             <Text
               accessibilityLanguage="ar"
-              style={[styles.quranWord, wordRoom, { color: colors.onFollowBarSecondary }]}
+              style={[styles.quranWord, wordRoom, { color: colors.goldLight }]}
               testID="follow-reread-word"
             >
               {quranDisplayText(rereadWord)}

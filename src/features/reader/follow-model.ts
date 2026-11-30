@@ -162,3 +162,39 @@ export function followStartVerse(page: number, surah: number): VerseRef {
   if (surah > first.surah && surah <= last.surah) return { surah, verse: 1 };
   return first;
 }
+
+/** What a recitation leaves once it ends (D91, ui-award « Récitation terminée »). */
+export interface RecitationRecap {
+  /** The words recited right: every word passed, less the words to say again. */
+  readonly wordsSaid: number;
+  /** The words that had to be said again, in reading order, each once. */
+  readonly toReview: readonly TrackWord[];
+  /** How long the microphone listened, in whole minutes, at least one. */
+  readonly minutes: number;
+}
+
+const MINUTE_MS = 60_000;
+
+/**
+ * The recap of a recitation: null when no word was recited (a start, then nothing heard). A word
+ * once marked to say again stays to review even if it was then said right: the recap is where it
+ * can be practised. `missed` holds track indexes, in the order they were marked.
+ */
+export function recitationRecap(
+  track: readonly TrackWord[],
+  state: Pick<FollowState, 'next'>,
+  missed: Iterable<number>,
+  listenedMs: number,
+): RecitationRecap | null {
+  const passed = Math.min(state.next, track.length);
+  if (passed <= 0) return null;
+  const indexes = [...new Set(missed)]
+    .filter((index) => index >= 0 && index < track.length)
+    .sort((a, b) => a - b);
+  const missedPassed = indexes.filter((index) => index < passed).length;
+  return {
+    wordsSaid: passed - missedPassed,
+    toReview: indexes.map((index) => track[index]!),
+    minutes: Math.max(1, Math.round(Math.max(0, listenedMs) / MINUTE_MS)),
+  };
+}

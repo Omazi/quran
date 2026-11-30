@@ -243,5 +243,36 @@
       "open-yeh": "The yā is said, with its vowel a, before “Allāh”.",
       "two-readings": "Ḥafṣ reads this word two ways; the mushaf writes the more common one."
     }
+  },
+  "recap": {
+    "title": "Recitation Complete",
+    "wordsSaid_one": "word recited",
+    "wordsSaid_other": "words recited",
+    "toReview": "to review",
+    "minutes_one": "minute",
+    "minutes_other": "minutes",
+    "listTitle": "To Review",
+    "none": "No word to review: every word was said.",
+    "review_one": "Review This Word",
+    "review_other": "Review These Words",
+    "done": "Done",
+    "spoken": "{{said}}, {{review}}, {{minutes}}",
+    "saidSpoken_one": "{{count}} word recited",
+    "saidSpoken_other": "{{count}} words recited",
+    "reviewSpoken_one": "{{count}} to review",
+    "reviewSpoken_other": "{{count}} to review",
+    "minutesSpoken_one": "in {{count}} minute",
+    "minutesSpoken_other": "in {{count}} minutes",
+    "wordSpoken": "Word to review: {{word}}"
+  },
+  "display": {
+    "title": "Display",
+    "phonetics": "Phonetics",
+    "none": "None",
+    "onTap": "On Tap",
+    "underVerse": "Under Each Verse",
+    "only": "Phonetics Only",
+    "awake": "The screen stays on while you read.",
+    "close": "Close"
   }
 }

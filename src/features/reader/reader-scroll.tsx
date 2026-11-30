@@ -92,6 +92,8 @@ export interface ReaderScrollProps {
   textOf: (ref: VerseRef) => string;
   onObserve: (viewport: Viewport, extents: MeasuredExtents) => void;
   onTap: () => void;
+  /** The person starts dragging the page: the reader hides its controls (D91). */
+  onDragStart?: () => void;
   accessibilityLabel: string;
   /** While a recitation is followed: how each verse looks (see `PageSectionView`). */
   lookOfVerse?: ((ref: VerseRef, wordCount: number) => VerseLook | null) | null;
@@ -139,6 +141,7 @@ export function ReaderScroll({
   textOf,
   onObserve,
   onTap,
+  onDragStart,
   accessibilityLabel,
   lookOfVerse = null,
   followTarget = null,
@@ -389,6 +392,7 @@ export function ReaderScroll({
         windowSize={READER_CONFIG.list.windowSize}
         maintainVisibleContentPosition={MAINTAIN_POSITION}
         onScroll={onScroll}
+        onScrollBeginDrag={onDragStart}
         scrollEventThrottle={SCROLL_EVENT_INTERVAL_MS}
         onLayout={onLayout}
         removeClippedSubviews={Platform.OS === 'android'}

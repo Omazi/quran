@@ -243,5 +243,36 @@
       "open-yeh": "Le yâ se dit, avec sa voyelle a, avant « Allâh ».",
       "two-readings": "Ḥafṣ lit ce mot de deux façons ; le mushaf écrit la plus courante."
     }
+  },
+  "recap": {
+    "title": "Récitation terminée",
+    "wordsSaid_one": "mot récité",
+    "wordsSaid_other": "mots récités",
+    "toReview": "à revoir",
+    "minutes_one": "minute",
+    "minutes_other": "minutes",
+    "listTitle": "À revoir",
+    "none": "Aucun mot à revoir : chaque mot a été dit.",
+    "review_one": "Revoir ce mot",
+    "review_other": "Revoir ces mots",
+    "done": "Terminé",
+    "spoken": "{{said}}, {{review}}, {{minutes}}",
+    "saidSpoken_one": "{{count}} mot récité",
+    "saidSpoken_other": "{{count}} mots récités",
+    "reviewSpoken_one": "{{count}} à revoir",
+    "reviewSpoken_other": "{{count}} à revoir",
+    "minutesSpoken_one": "en {{count}} minute",
+    "minutesSpoken_other": "en {{count}} minutes",
+    "wordSpoken": "Mot à revoir : {{word}}"
+  },
+  "display": {
+    "title": "Affichage",
+    "phonetics": "Phonétique",
+    "none": "Aucune",
+    "onTap": "Au toucher",
+    "underVerse": "Sous chaque verset",
+    "only": "Phonétique seule",
+    "awake": "L’écran reste allumé pendant la lecture.",
+    "close": "Fermer"
   }
 }

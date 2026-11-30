@@ -18,6 +18,7 @@ import {
   ProgressIndicator,
   Screen,
   layout,
+  ltrFigure,
   readerShapes,
   spacing,
   textStyles,
@@ -47,6 +48,7 @@ import { latinMemory } from './phonetics';
 import { ReaderBottomBar, ReaderTopBar } from './reader-chrome';
 import { dropStartY, readerGeometry, type ReaderGeometry } from './reader-geometry';
 import { ReaderScroll } from './reader-scroll';
+import { RecitationRecapSheet } from './recitation-recap-sheet';
 import { ScrollDropOverlay } from './scroll-drop-overlay';
 import { ThreadStoreContext } from './thread-store';
 import { useDropMoment } from './use-drop-moment';
@@ -169,6 +171,7 @@ function ReaderPage({
     [height, insets],
   );
   const [isTextSizeOpen, setTextSizeOpen] = useState(false);
+  const closeTextSize = useCallback(() => setTextSizeOpen(false), []);
   const [ringX, setRingX] = useState<number | null>(null);
   const [counterX, setCounterX] = useState<number | null>(null);
   const isFollowing = follow.status === 'starting' || follow.status === 'following';
@@ -260,7 +263,16 @@ function ReaderPage({
     if (spoken !== null) AccessibilityInfo.announceForAccessibility(spoken);
   }, [spoken]);
 
-  const { toggleBars } = actions;
+  const { toggleBars, hideBars } = actions;
+  // Dragging the page hides the controls (D91), unless a voice is followed (its bar stays) or a
+  // phonetics sheet is open over the page.
+  const onDragStart = isFollowing || shownWord !== null ? undefined : hideBars;
+  const { recap, dismissRecap } = follow;
+  const reviewAgain = useCallback(() => {
+    const first = recap?.toReview[0];
+    dismissRecap();
+    if (first !== undefined) follow.start({ surah: first.surah, verse: first.verse });
+  }, [dismissRecap, follow, recap]);
   const onTapText = useCallback(() => {
     if (shownWord !== null) setSelectedWord(null);
     else if (isTextSizeOpen) setTextSizeOpen(false);
@@ -317,6 +329,7 @@ function ReaderPage({
               textOf={texts.textOf}
               onObserve={actions.observe}
               onTap={onTapText}
+              onDragStart={onDragStart}
               accessibilityLabel={t('page.scroll')}
               lookOfVerse={lookOfVerse}
               phonetics={pagePhonetics}
@@ -345,7 +358,7 @@ function ReaderPage({
         onToggleTextSize={() => setTextSizeOpen((open) => !open)}
         dedication={dedication}
       />
-      {isTextSizeOpen && model.barsVisible ? (
+      {isTextSizeOpen ? (
         <DisplayPanel
           script={model.script}
           onChooseScript={actions.chooseScript}
@@ -366,8 +379,7 @@ function ReaderPage({
             step: model.textSizeStep + 1,
             count: READER_CONFIG.textSizeScales.length,
           })}
-          top={geometry.topBarBottom + spacing.sm}
-          isMotionReduced={isMotionReduced}
+          onClose={closeTextSize}
         />
       ) : null}
       {notice !== null ? (
@@ -441,6 +453,21 @@ function ReaderPage({
           onCounterCenter={setCounterX}
         />
       )}
+      {!model.barsVisible && !isFollowing && isTextShown ? (
+        // With the controls away, the page number alone stays (ui-award `reader-immersed`).
+        <View
+          pointerEvents="none"
+          style={[styles.pageNumber, { bottom: geometry.bottomBarOffset }]}
+          testID="reader-page-number"
+        >
+          <AppText variant="caption" color="ink2" align="center" style={ltrFigure}>
+            {model.page}
+          </AppText>
+        </View>
+      ) : null}
+      {recap !== null && !isFollowing ? (
+        <RecitationRecapSheet recap={recap} onReview={reviewAgain} onDone={dismissRecap} />
+      ) : null}
       {shownWord !== null && uthmaniTextOf !== null ? (
         <WordSheet
           word={shownWord}
@@ -649,5 +676,6 @@ const styles = StyleSheet.create({
     end: layout.screenMargin,
   },
   centred: { flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin },
+  pageNumber: { position: 'absolute', start: 0, end: 0 },
   action: { paddingHorizontal: layout.screenMargin, paddingVertical: spacing.md },
 });

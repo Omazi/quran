@@ -25,8 +25,8 @@ export interface ColorPair {
  * in the deep water (the app listens); every progress is water; one green acts; gold is ink and
  * reward, never a button. One role, one value (color.md › Best practices: use colour consistently),
  * a light and a dark value each (dark-mode.md › Dark Mode colors: the warm dusk the owner chose).
- * 56 roles (51 of D74, five of D88: the thread's glow and notches, the glass's lit rim, the word
- * said and the ink of the word awaited), where the palette had 165. Text roles keep 4.5:1 on the grounds they are drawn on
+ * 58 roles (51 of D74, five of D88: the thread's glow and notches, the glass's lit rim, the word
+ * said and the ink of the word awaited; two of D91: the listening bar's dark red), where the palette had 165. Text roles keep 4.5:1 on the grounds they are drawn on
  * (accessibility.md › Vision), checked in `palette.test.ts`.
  */
 export const colorRoles = {
@@ -143,6 +143,12 @@ export const colorRoles = {
   followMissFill: { light: '#F8DEDC', dark: '#4A2522' },
   /** Words still to come. */
   followNext: { light: '#B4B1AA', dark: '#5F5B53' },
+  /**
+   * The listening bar while a word waits to be said again (ui-award `.listenbar.warn`): a dark
+   * red, from its top to its bottom. White words on it (7.9:1); the word itself in `goldLight`.
+   */
+  followMissBar: { light: '#8E3229', dark: '#7E2B24' },
+  followMissBarDeep: { light: '#6B211B', dark: '#5C1C17' },
   /** The phonetic line, and its sounds to take care of. */
   phon: { light: '#45504A', dark: '#C9C2B2' },
   phonHard: { light: '#7C5109', dark: '#DCAE55' },
@@ -1287,6 +1293,8 @@ export type IconColorRole = Exclude<
   | 'glassWell'
   | 'followNow'
   | 'followMissFill'
+  | 'followMissBar'
+  | 'followMissBarDeep'
   | 'avatar1'
   | 'avatar2'
   | 'avatar3'
@@ -1584,6 +1592,8 @@ export const quranTextStyles = {
    */
   blessing: { fontFamily: fontFamily.quran, fontSize: 22, lineHeight: 33, ramp: 'title2' },
   memorialVerse: { fontFamily: fontFamily.quran, fontSize: 26, lineHeight: 48, ramp: 'title1' },
+  /** A word to say again, alone in its chip, on the recap of a recitation (ui-award `.words-again`). */
+  reviewWord: { fontFamily: fontFamily.quran, fontSize: 24, lineHeight: 44, ramp: 'title2' },
   /** The verse of the presentation of « Lire pour un défunt », in gold over the dawn. */
   memorialIntroVerse: {
     fontFamily: fontFamily.quran,
@@ -1994,8 +2004,15 @@ export const readerShapes = {
    * inside, its microphone 44; their distance to the screen's sides and the gap between them.
    */
   glassControl: 44,
-  glassBarHeight: 56,
-  glassBarPadding: 6,
+  /**
+   * The bottom bar of the award redesign (ui-award `.readbar`, D91): 64 points, 8 inside, its two
+   * named capsules 48 (more than the 44 of a touch), on one line at the default text size.
+   */
+  glassBarHeight: 64,
+  glassBarPadding: 8,
+  glassBarButton: 48,
+  /** How far the controls slide toward their edge as they step aside while the page is read. */
+  barsAway: 12,
   glassSegmentPadding: 3,
   glassSideInset: 14,
   /** Below the status bar, the top controls start this far down (the mockup's 56 - 47). */

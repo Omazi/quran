@@ -25,7 +25,8 @@ export const READER_CONFIG = Object.freeze({
     reducedMotionSteps: 3,
     flowMs: 1600,
     flowOpacity: 0.8,
-    doneOpacity: 0.45,
+    /** A page counted keeps its water in sight, calmer (D91: the thread stays visible). */
+    doneOpacity: 0.6,
   },
 
   /**

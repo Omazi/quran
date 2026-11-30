@@ -36,8 +36,8 @@ const FLOW_PASSES = 2;
 export function PageThreadView({ page }: { page: number }) {
   const state = useThreadState(page);
   const colors = useColors();
-  // A shadow takes a plain colour.
-  const { waterGlow } = useColorValues();
+  // A shadow and a gradient take plain colours.
+  const { waterGlow, waterFill, waterLight } = useColorValues();
   const isMotionReduced = useReducedMotion();
   const [height, setHeight] = useState(0);
   const target = state === null ? 0 : drawnThreadShare(state, isMotionReduced);
@@ -88,13 +88,18 @@ export function PageThreadView({ page }: { page: number }) {
       importantForAccessibility="no-hide-descendants"
       onLayout={(event: LayoutChangeEvent) => setHeight(event.nativeEvent.layout.height)}
       testID={`page-thread-${page}`}
-      style={[styles.thread, !isDone && { backgroundColor: colors.threadTrack }]}
+      style={[styles.thread, !isDone && { backgroundColor: colors.waterTrack }]}
     >
       <Animated.View
         testID={`page-thread-${page}-fill`}
         style={[
           styles.fill,
-          { backgroundColor: colors.waterFill },
+          // The water lit toward its end, glowing (ui-award `.vfil i`, D91): seen in the margin.
+          {
+            backgroundColor: waterFill,
+            backgroundImage: `linear-gradient(180deg, ${waterFill}, ${waterLight})`,
+            boxShadow: `0px 0px ${threadBead}px ${waterGlow}`,
+          },
           isDone && styles.done,
           // With Reduce Motion the share is drawn as it is, without a measured height to follow.
           isMotionReduced ? { height: `${target * 100}%` } : fillStyle,
