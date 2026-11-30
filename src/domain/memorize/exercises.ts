@@ -6,6 +6,7 @@
  * exercises cut, hide and shuffle words and verses, they never write any.
  */
 import {
+  RECOGNITION_CONFIG,
   isClearlyOtherWord,
   isOpeningFormulaWord,
   isSameWordHeard,
@@ -55,6 +56,15 @@ export interface WhichVerseExercise {
 }
 
 export type SpokenVerdict = 'right' | 'wrong' | 'unsure';
+
+export interface SpokenJudgeOptions {
+  /**
+   * True when a heard word is one word of the Quran (`isQuranWord` of the data layer): only such a
+   * word is evidence of a wrong answer (D78, the rule of the recital, D70). Without it, every word
+   * is taken as one.
+   */
+  readonly isQuranWord?: (word: string) => boolean;
+}
 
 function wordsOfVerse(surah: SurahText, verse: number): string[] {
   if (!Number.isInteger(verse) || verse < 1 || verse > surah.verses.length) {
@@ -187,14 +197,16 @@ export function buildContinuationExercise(
 /**
  * What the words said aloud tell about a continuation. "Right" as soon as every word of the
  * rest was heard in order (the beginning may be said again first). "Wrong" only on evidence:
- * at least `wrongWordsForMistake` words heard that are clearly none of the rest, and not one
- * word of the rest. Anything else is "unsure": the choices are offered instead of a verdict,
+ * at least `wrongWordsForMistake` words heard that are clearly none of the rest, words of the
+ * Quran of at least `minEvidenceLetters` letters (D78), and not one word of the rest. Anything else is "unsure": the choices are offered instead of a verdict,
  * because a right answer refused is worse than a wrong one let through.
  */
 export function judgeSpokenContinuation(
   verse: { readonly shown: readonly string[]; readonly rest: readonly string[] },
   heard: readonly string[],
+  options: SpokenJudgeOptions = {},
 ): SpokenVerdict {
+  const isQuranWord = options.isQuranWord ?? (() => true);
   const words = heard.filter((word) => normalizeArabic(word).length > 0);
   let found = 0;
   for (const word of words) {
@@ -208,6 +220,10 @@ export function judgeSpokenContinuation(
     (word) =>
       !verse.shown.some((shownWord) => isSameWordHeard(word, shownWord)) &&
       !isOpeningFormulaWord(word) &&
+      // The evidence of the recital (D70): the engine makes words up from what it hears badly,
+      // and writes short words for a word cut off. Neither proves a wrong answer.
+      letterCount(word) >= RECOGNITION_CONFIG.minEvidenceLetters &&
+      isQuranWord(word) &&
       verse.rest.every((expected) => isClearlyOtherWord(word, expected)),
   );
   return clearlyOther.length >= MEMORIZE_CONFIG.wrongWordsForMistake ? 'wrong' : 'unsure';

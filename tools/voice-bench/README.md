@@ -154,6 +154,26 @@ npx jest tools/voice-bench/proof-slow --runInBand -t replays    # ou -t "every c
 Les textes du simulateur ne se rejouent pas ici : sa tranche « générique » de whisper.cpp calcule
 autrement (même compilée « générique » ici, la lecture de 7,1 s de faraj-15 diffère).
 
+## Le Prof, « Dire la suite » (D78)
+
+`prof-speed.test.ts` mesure le temps entre la fin de la suite dite et le verdict, et la justesse du
+verdict : pour chaque verset des enregistrements du banc du suivi (`refs.json`), le vrai exercice
+(`buildContinuationExercise`), le son des mots demandés coupé aux temps DTW après 0,6 s de calme,
+le vrai moteur en mode suivi sur l'horloge simulée, et la logique de l'écran
+(`listenForSpokenAnswer`) d'avant D78 et d'après. Variantes : `answer` (les mots demandés),
+`verse` (on lit jusqu'au bout du verset), `wrong` (les mots d'un autre verset : jamais « juste »).
+
+```bash
+WHISPER_DRIVER_FLASH_ATTN=1 PROF_BENCH_JOBS=<jobs.jsonl> PROF_BENCH_WORK=<travail> \
+PROF_BENCH_SPEED=iphone PROF_BENCH_CONDS=clean,phone8k,phone-native PROF_BENCH_VERSES=1 \
+npx jest tools/voice-bench/prof-speed --runInBand      # PROF_BENCH_SPEED=slow : 3 s par lecture
+```
+
+`<travail>` contient `whisper-driver`, `model.bin`, `refs.json`. Variables : `PROF_BENCH_FILTER`,
+`PROF_BENCH_VARIANTS`, `PROF_BENCH_TAG`, `PROF_BENCH_THREADS` (1 sur une machine chargée),
+`PROF_BENCH_TRACE=<cas>` (tout ce que le moteur dit), `PROF_BENCH_RESCORE=1` (verdicts recalculés
+depuis les mots gardés, avec les règles du code actuel).
+
 ## Ce qu'on compte
 
 - **top-1** : le premier passage annoncé (comme l'écran, au premier `found`) touche les versets

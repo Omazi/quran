@@ -151,6 +151,34 @@ describe('the continuation said aloud', () => {
   it('is unsure with nothing heard', () => {
     expect(judgeSpokenContinuation({ shown, rest }, [])).toBe('unsure');
   });
+
+  describe('a wrong answer needs words of the Quran as evidence (D70, D78)', () => {
+    const verse73 = { shown: verseWords(73, 1).slice(0, 1), rest: verseWords(73, 1).slice(1) };
+    const quranWords = new Set(normalizeArabic(verseWords(1, 5).join(' ')));
+    const isQuranWord = (word: string) => quranWords.has(normalizeArabic(word).join(' '));
+
+    it('words the engine made up from what it misheard prove nothing: unsure, not wrong', () => {
+      // Heard on the bench for « ٱلۡمُزَّمِّلُ » (alafasy 73:1, start of the audio clipped).
+      expect(judgeSpokenContinuation(verse73, ['مُزًّى', 'مِنْهُ'], { isQuranWord })).toBe('unsure');
+      // Heard for 83:1 on a telephone (faraj-210): « مِنْهُ قَرِّحِينَ ».
+      expect(judgeSpokenContinuation(verse73, ['مِنْهُ', 'قَرِّحِينَ'], { isQuranWord })).toBe('unsure');
+    });
+
+    it('words of the Quran from another verse are still wrong', () => {
+      const heard = normalizeArabic(verseWords(1, 5).join(' '));
+      expect(judgeSpokenContinuation({ shown, rest }, heard, { isQuranWord })).toBe('wrong');
+    });
+
+    it('a word of the Quran under three letters proves nothing', () => {
+      const short = (word: string) =>
+        normalizeArabic(word).join('').length < 3 || isQuranWord(word);
+      expect(judgeSpokenContinuation(verse73, ['لن', 'كم'], { isQuranWord: short })).toBe('unsure');
+    });
+
+    it('without the book of Quran words, every long enough word counts, as before', () => {
+      expect(judgeSpokenContinuation(verse73, ['قَرِّحِينَ', 'صَحَائِفَ'])).toBe('wrong');
+    });
+  });
 });
 
 describe('which verse comes next', () => {

@@ -193,6 +193,26 @@ describe('« Dire la suite » never goes dead (device report, iPhone 13, 28 Nove
     expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
   });
 
+  it('says « Juste » as soon as the words said make the answer right, without waiting for a silence (D78)', async () => {
+    jest.useFakeTimers();
+    const voice = slowEngine();
+    const texts = textsOf(1);
+    const [first] = buildRound('continue', texts.uthmani, 31, texts.elsewhere);
+    if (first?.kind !== 'continuation') throw new Error('a continuation was expected');
+    const said = (texts.heardVerses[first.verse - 1] ?? []).slice(
+      first.shown.length,
+      first.shown.length + first.rest.length,
+    );
+    await continueRound(() => voice.engine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Dire la suite' }));
+    await play(0);
+    await act(async () => voice.modelLoaded());
+    await play(0);
+    await act(async () => voice.say(said));
+    expect(screen.getByText('Juste')).toBeOnTheScreen();
+    expect(voice.engine.stop).toHaveBeenCalled();
+  });
+
   it('choosing among the answers while it listens closes the microphone', async () => {
     jest.useFakeTimers();
     const voice = slowEngine();

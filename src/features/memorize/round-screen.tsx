@@ -7,6 +7,7 @@ import {
   type MemorizeStep,
   type SpokenVerdict,
 } from '@/domain/memorize';
+import { isQuranWord } from '@/data/quran';
 import { useGenderedTranslation } from '@/features/gender';
 import { playHaptic } from '@/features/feedback';
 import {
@@ -102,13 +103,16 @@ export function RoundScreen({
         setShowChoices(true);
         return;
       }
-      const verdict: SpokenVerdict = judgeSpokenContinuation(exercise, heard);
+      const verdict: SpokenVerdict = judgeSpokenContinuation(exercise, heard, { isQuranWord });
       if (verdict === 'right') solve(true);
       else {
         setNote(verdict === 'wrong' ? t('round.wrong') : t('continue.unsure'));
         setShowChoices(true);
       }
     },
+    // Right as soon as the words make it right (D78): right stays right as words are added.
+    (heard) =>
+      exercise?.kind === 'continuation' && judgeSpokenContinuation(exercise, heard) === 'right',
   );
 
   function next() {

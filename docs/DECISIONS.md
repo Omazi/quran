@@ -2863,3 +2863,98 @@ mot comme mot libre puis « الحكيم » pour 14, moins que les 15 d'écart d
 
 _Changerait si_ la CI ou le TestFlight montrent encore un faux du contrôle (journal « answer by the
 check ») : alors exiger au moins un autre passage relu avant d'annoncer, à mesurer d'abord.
+
+## D78 — Le prof, « Dire la suite » : le verdict dès que les mots sont justes, et plus jamais jugé pendant que la personne parle
+
+Décidé le 30 novembre 2026 (développeur, branche `work/prof-speed`), après le TestFlight du
+propriétaire (build de `3ade4b9`) : « Pour le professeur, quand je lis le verset pour le
+compléter, je pense qu'il prend du temps pour dire si c'est bon ou pas. » (D74 à D77 sont pris par
+d'autres branches.)
+
+**Où partait le temps** (avant, du dernier mot dit au verdict ; iPhone simulé : une lecture de
+Whisper = 0,35 s + 20 ms par mot, une estimation) :
+
+| Étape                                                                          | Coût                                |
+| ------------------------------------------------------------------------------ | ----------------------------------- |
+| le moteur attend 0,7 s de silence pour fermer la phrase (`phraseEndSilenceMs`) | 0,7 s                               |
+| une lecture en cours finit, puis la lecture de fermeture (sauf si réutilisée)  | 0 à 0,9 s (iPhone) ; 3 à 6 s (lent) |
+| l'écran attend encore **1,6 s** sans nouveau mot (`spokenAnswerSilenceMs`)     | 1,6 s                               |
+| « Juste » s'affiche (aucune animation avant)                                   | 0                                   |
+| **total mesuré, réponses jugées justes**                                       | **médiane 2,3 s, p90 2,7 s**        |
+
+Pas en cause : le temps minimal d'écoute (il n'y en a pas), l'accord de deux lectures de D68/D70
+(il ne retarde que les mots du milieu ; les derniers sont donnés à la fermeture), le contrôle par le
+son (pas utilisé ici). Le 1,1 s qui suit (`nextExerciseDelayMs`) vient après le verdict.
+
+**Trouvé en plus, et plus grave** : les 1,6 s comptaient depuis le dernier mot **donné**, pas depuis
+la voix. Quand les premiers mots étaient confirmés tôt (deux lectures d'accord) et que la personne
+parlait encore, ou que la lecture de fermeture durait plus de 1,6 s (téléphone lent), l'écran
+jugeait **pendant qu'elle parlait**, sur une réponse coupée : « Je n'ai pas bien entendu » sur une
+réponse juste (5 réponses justes sur 32 au banc propre, 4 sur 16 en lent), et la limite de 8 s du
+premier mot pouvait couper une personne qui parlait encore sans mot donné (lent).
+
+**Décisions** (`features/memorize/spoken-answer-listening.ts`, branché par `use-spoken-answer.ts`) :
+
+1. **Juste dès que les mots confirmés sont justes**, sans attendre de silence. Sûr par
+   construction : « juste » cherche les mots attendus dans l'ordre, des mots ajoutés ne peuvent pas
+   le défaire, et un mot donné est définitif. Même pendant que la personne continue le verset.
+2. **La voix s'est tue et les mots pas encore sûrs de la dernière lecture sont justes** : le moteur
+   est prié de finir (`SpeechEngine.finish`, D72 : le micro se ferme, ce qu'il tient est lu, ses
+   derniers mots sont donnés), au lieu d'attendre ses 0,7 s. Le verdict vient **toujours des mots
+   définitifs** : rien n'est montré avant (pas de « juste » puis « faux »). Jamais pendant qu'une
+   voix est entendue (la personne peut être au milieu du dernier mot).
+3. **Faux ou pas sûr** : jugé après `spokenAnswerSilenceMs` (1,6 s) de silence **depuis la voix**,
+   et seulement quand le moteur n'a plus rien à lire (aucune lecture en cours, aucun mot en
+   attente). Une voix qui revient relance le silence.
+4. **Rien entendu** : 8 s, mais jamais pendant qu'une voix est entendue ou lue ; une toux sans mot
+   ne termine pas l'écoute avant les 8 s.
+5. **Un mot inventé ne prouve pas une mauvaise réponse** (`judgeSpokenContinuation`, option
+   `isQuranWord`) : comme pour le rouge de la récitation (D70), seul un mot du Coran d'au moins
+   3 lettres compte comme preuve. Nécessaire parce que l'écran attend maintenant la réponse
+   entière : au téléphone, « مِنْهُ قَرِّحِينَ » entendu pour 83:1 aurait donné « faux ».
+   Un moteur qui ne dit pas ce qu'il fait (sans `onActivity`, la simulation) garde l'ancienne
+   règle, sauf le point 1.
+
+**Mesuré** (`tools/voice-bench/prof-speed.test.ts`, nouveau : les vrais exercices de l'appli sur
+les versets des enregistrements du banc du suivi, le son des mots demandés coupé aux temps DTW, le
+vrai moteur en mode suivi, la vraie logique de l'écran avant et après, whisper.cpp de l'appli,
+attention flash pour le temps de calcul ; « attendre » = du bout du dernier mot demandé au
+verdict) :
+
+| iPhone simulé (0,35 s + 20 ms/mot)  | Avant : justes / pas sûr / faux | Après                  | Attente des réponses jugées justes, avant → après (médiane / p90) |
+| ----------------------------------- | ------------------------------- | ---------------------- | ----------------------------------------------------------------- |
+| propre, récitants pros (32)         | 13 / 18 / **1**                 | **18** / 14 / **0**    | 2,34 / 2,70 s → **0,68 / 0,97 s**                                 |
+| bande téléphone 8 kHz, pros (6)     | 3 / 3 / 0                       | 3 / 3 / 0              | 2,70 / 2,72 s → **0,80 / 0,82 s**                                 |
+| téléphone, lecteurs ordinaires (15) | 11 / 3 / **1**                  | 11 / 4 / **0**         | 1,62 / 2,35 s → **0,02 / 0,74 s**                                 |
+| ensemble (53)                       | 27 / 24 / 2                     | **32** / 21 / **0**    | 2,28 / 2,70 s → **0,58 / 0,90 s**                                 |
+| mauvais verset dit (49)             | 0 jugé juste ; 20 faux          | 0 jugé juste ; 27 faux | faux/pas sûr : 1,9 s au lieu de 2,3 s (médiane)                   |
+
+| Lent (3 s par lecture, simulateur de la CI) | Avant        | Après           | Attente des justes (médiane / p90)                               |
+| ------------------------------------------- | ------------ | --------------- | ---------------------------------------------------------------- |
+| bonne suite dite (30)                       | 11 / 19 / 0  | **18** / 12 / 0 | 5,43 / 5,67 s → **4,53 / 6,11 s** (mêmes 11 cas : 4,43 / 4,67 s) |
+| mauvais verset dit (28)                     | 0 jugé juste | 0 jugé juste    | —                                                                |
+
+Chez les lecteurs ordinaires, la fin DTW du mot est imprécise au téléphone (0,02 s de médiane : la
+fin est sans doute notée tard). « Pas sûr » sur une bonne suite vient surtout du banc (le son coupé au temps DTW perd souvent le
+début du premier mot, et les lecteurs ordinaires lisent en Qalun) : les mêmes cas, avant et après.
+« Le verset continué » (6 cas : la personne lit jusqu'à la fin du verset) : 1 juste avant, 4 après.
+Une lecture sur cet ordinateur : médiane 9,2 s (machine partagée et chargée, deux cœurs, attention
+flash ; D63 : 2,3 s avec flash, 6 s sans, machine calme) ; les attentes ci-dessus sont celles de
+l'horloge simulée.
+
+Rien de partagé avec le suivi ni la recherche n'a changé (`whisper-speech-engine.ts`,
+`transcript.ts`, le contrôle par le son, les règles du Prof en récitation) : la reconnaissance
+(208 extraits, 89,4 %, 0 faux) et les faux rouges de D70 ne peuvent pas bouger ; ils n'ont pas été
+remesurés. Le banc (`bench-support.ts`) gagne seulement une option `observe`.
+
+**Pas vérifié** : rien sur un iPhone (D24) ; la vitesse réelle de Whisper sur le téléphone du
+propriétaire (ligne « Vitesse de Whisper » du diagnostic, D72) décide si l'attente est plutôt
+0,6 s ou plutôt 4,5 s ; le banc coupe des enregistrements, il n'a ni vraies personnes qui
+cherchent la suite, ni pauses au milieu d'une réponse ; la vibration « succès » d'une bonne réponse
+dite à voix haute part pendant que le micro se ferme et est sans doute tue (la suppression
+« microphone » de `silenceWhileListening` n'est levée qu'après `stop`) : lu dans le code, pas
+observé.
+
+_Changerait si_ le diagnostic montre une lecture lente sur iPhone (> 1 s) : alors seule une lecture
+plus courte aide (D72) ; ou si des personnes se font couper en hésitant au milieu d'une réponse
+(allonger le point 3, jamais le point 1).
