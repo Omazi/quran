@@ -26,7 +26,7 @@ jest.mock('@/features/feedback', () => ({
 
 const TODAY = parseLocalDate('2026-11-25');
 const WINDOW = { x: 0, y: 0, width: 390, height: 844 };
-const DEAD = ONBOARDING_PAGES.findIndex((page) => page.id === 'dead');
+const DEAD = ONBOARDING_PAGES.findIndex((page) => page.id === 'drought');
 
 let fatiha: MushafPage;
 beforeAll(async () => {

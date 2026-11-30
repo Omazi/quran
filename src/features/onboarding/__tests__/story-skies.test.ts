@@ -3,7 +3,14 @@
  * and the contrast of every word set on every sky, by day and at night (accessibility.md › Vision:
  * 4.5:1 for text).
  */
-import { colorValuesFor, storySkies, STORY_SKY_STOPS, voiceStoryLayout as L } from '@/ui';
+import {
+  colorValuesFor,
+  storySkies,
+  STORY_SKY_STOPS,
+  togetherSky,
+  voiceStoryLayout as L,
+  type StorySky,
+} from '@/ui';
 import { contrastRatio } from '@/ui/test-support/contrast';
 import { contrastThresholds, palette } from '@/ui/tokens';
 
@@ -11,6 +18,7 @@ import { FIRST_DROP } from '../first-drop';
 import { ONBOARDING_PAGES } from '../pages';
 import { firstDropLayout, stageLayout } from '../stage-layout';
 import {
+  DAY_SKY_PAGES,
   PAGE_SKIES,
   SKY_MOTION,
   SKY_TEXT_BANDS,
@@ -23,7 +31,7 @@ import {
 type Appearance = 'light' | 'dark';
 
 /** The colour of a sky at a share of the screen's height: its gradient, as `SkyGradient` draws it. */
-function skyColorAt(sky: (typeof storySkies)[keyof typeof storySkies][Appearance], at: number) {
+function skyColorAt(sky: StorySky, at: number) {
   const colors = [sky.top, sky.mid, sky.low, sky.bottom];
   const channel = (hex: string, index: number) =>
     Number.parseInt(hex.slice(1 + 2 * index, 3 + 2 * index), 16);
@@ -44,31 +52,28 @@ function skyColorAt(sky: (typeof storySkies)[keyof typeof storySkies][Appearance
 }
 
 /** The least contrast of an ink over a band of a sky: its two ends and every stop inside it. */
-function leastContrast(
-  ink: string,
-  sky: (typeof storySkies)[keyof typeof storySkies][Appearance],
-  band: readonly [number, number],
-): number {
+function leastContrast(ink: string, sky: StorySky, band: readonly [number, number]): number {
   const places = [band[0], band[1], ...STORY_SKY_STOPS.filter((s) => s > band[0] && s < band[1])];
   return Math.min(...places.map((at) => contrastRatio(ink, skyColorAt(sky, at))));
 }
 
 describe('which page has which sky', () => {
-  it('gives the six pages of the garden their sky, in the order of a day', () => {
-    expect(ONBOARDING_PAGES.slice(0, 6).map((page) => page.id)).toEqual([
+  it('gives the five pages of the garden their sky, in the order of a day (D81)', () => {
+    expect(ONBOARDING_PAGES.slice(0, 5).map((page) => page.id)).toEqual([
       'bareEarth',
       'growing',
-      'hizb60',
-      'drying',
-      'dead',
+      'gardens',
+      'drought',
       'revival',
     ]);
     expect(PAGE_SKIES).toEqual(['dawn', 'morning', 'afternoon', 'thirst', 'ash', 'dawnAgain']);
-    expect([0, 1, 2, 3, 4, 5].map(skyIndexOfPage)).toEqual([0, 1, 2, 3, 4, 5]);
+    // The drought is one page: its sky walks from the afternoon through the thirst to the ash.
+    expect([0, 1, 2, 3, 4].map(skyIndexOfPage)).toEqual([0, 1, 2, 4, 5]);
+    expect(DAY_SKY_PAGES).toBe(5);
   });
 
   it('keeps the last sky under the pages that follow (their night and their paper cover it)', () => {
-    expect([6, 7, 8, 9, 10].map(skyIndexOfPage)).toEqual([5, 5, 5, 5, 5]);
+    expect([5, 6, 7, 8, 9, 10].map(skyIndexOfPage)).toEqual([5, 5, 5, 5, 5, 5]);
     // Past either end of the pager (its rubber band): the first and the last sky.
     expect(skyIndexOfPage(-0.4)).toBe(0);
   });
@@ -198,21 +203,22 @@ describe('the contrast of the words on every sky', () => {
 
   /**
    * The least contrast of each ink over its band, sky by sky (docs/DECISIONS.md, D61, has the same
-   * table): appearance, sky, the app's name, the recited line, the title, the sentence, the hint.
+   * table; the recited line under the mark since D81): appearance, sky, the app's name, the recited
+   * line, the title, the sentence, the hint.
    */
   const MEASURED = [
     'light | dawn | 7.1 | — | 5.3 | 4.9 | 6.4',
-    'light | morning | 6.5 | 11.1 | 11.7 | 10.0 | 12.1',
-    'light | afternoon | 5.2 | 9.7 | 10.6 | 9.2 | 11.3',
-    'light | thirst | 6.6 | 9.6 | 10.4 | 9.0 | 11.2',
-    'light | ash | 7.3 | 9.7 | 10.4 | 8.9 | 11.1',
-    'light | dawnAgain | 5.2 | 9.7 | 10.8 | 9.4 | 11.5',
+    'light | morning | 6.5 | 6.9 | 11.7 | 10.0 | 12.1',
+    'light | afternoon | 5.2 | 5.6 | 10.6 | 9.2 | 11.3',
+    'light | thirst | 6.6 | 6.8 | 10.4 | 9.0 | 11.2',
+    'light | ash | 7.3 | 7.5 | 10.4 | 8.9 | 11.1',
+    'light | dawnAgain | 5.2 | 5.6 | 10.8 | 9.4 | 11.5',
     'dark | dawn | 16.1 | — | 8.0 | 6.3 | 8.1',
-    'dark | morning | 14.0 | 8.9 | 8.2 | 6.4 | 8.3',
-    'dark | afternoon | 14.2 | 8.5 | 7.5 | 5.9 | 7.6',
-    'dark | thirst | 14.4 | 10.7 | 10.2 | 8.0 | 10.2',
-    'dark | ash | 16.7 | 12.9 | 12.6 | 9.9 | 12.6',
-    'dark | dawnAgain | 14.2 | 7.9 | 6.9 | 5.4 | 7.0',
+    'dark | morning | 14.0 | 11.4 | 8.2 | 6.4 | 8.3',
+    'dark | afternoon | 14.2 | 11.5 | 7.5 | 5.9 | 7.6',
+    'dark | thirst | 14.4 | 11.8 | 10.2 | 8.0 | 10.2',
+    'dark | ash | 16.7 | 13.9 | 12.6 | 9.9 | 12.6',
+    'dark | dawnAgain | 14.2 | 11.3 | 6.9 | 5.4 | 7.0',
   ];
 
   it('measures what the decision record says, sky by sky', () => {
@@ -233,4 +239,25 @@ describe('the contrast of the words on every sky', () => {
     });
     expect(table).toEqual(MEASURED);
   });
+});
+
+describe('the golden hour of « Lis avec tes proches » (D81)', () => {
+  it.each(['light', 'dark'] as const)(
+    'holds the title and the sentence at 4.5:1 or more, the mark (a graphic) at 3:1 (%s)',
+    (appearance) => {
+      const sky = togetherSky[appearance];
+      const colors = colorValuesFor(appearance);
+      expect(leastContrast(colors.heading, sky, SKY_TEXT_BANDS.title)).toBeGreaterThanOrEqual(
+        contrastThresholds.text,
+      );
+      expect(leastContrast(colors.skyBody, sky, SKY_TEXT_BANDS.sentence)).toBeGreaterThanOrEqual(
+        contrastThresholds.text,
+      );
+      // The mark is the icon's calligraphy, a graphic named for VoiceOver (accessibility.md ›
+      // Color and effects: 3:1 for graphics and large text).
+      expect(leastContrast(colors.heading, sky, SKY_TEXT_BANDS.name)).toBeGreaterThanOrEqual(
+        contrastThresholds.largeTextAndGraphics,
+      );
+    },
+  );
 });

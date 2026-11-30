@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { GOAL_KINDS, READING_MOMENTS, type ReadingMoment } from '@/domain/goal-plan';
@@ -9,6 +9,7 @@ import type { LocalDate } from '@/domain/shared/local-date';
 import {
   ActionButton,
   AppText,
+  SegmentedChoice,
   useColors,
   useElevation,
   voiceStoryLayout as L,
@@ -19,6 +20,9 @@ import { pageFade } from '../paging';
 import { SceneDescription } from './page-copy';
 import type { PageProps } from './page-props';
 import { ChoiceButton, ChoiceGrid, RollingText, SettingsCard, SwitchLine } from './settings-parts';
+
+/** Up to this text size the duration is a segmented control; above it, choices two by two. */
+const SEGMENTS_UP_TO = 1.3;
 
 /** The app's icon, as the notification shows it. */
 const APP_ICON: number = require('../../../../assets/images/icon.png');
@@ -160,9 +164,11 @@ function PlanResult({ model, reducedMotion }: Pick<PageProps, 'model' | 'reduced
 }
 
 /**
- * The last page of the ten (award review v3, approved by the owner on 28 November 2026;
- * maquette `.o-setup`): « Finir le Coran en » and its four choices, the two figures they give,
- * « Me le rappeler » and its four moments, then « Créer mon jardin ». The decision and the button
+ * The last page (award review v3, approved by the owner on 28 November 2026; redrawn by D81 after
+ * ui-complet 2.11: « deux choix (une durée, un moment) au lieu de huit boutons ; un seul bouton
+ * vert »): « Finir le Coran en » as one segmented control, the two figures it gives, « Me le
+ * rappeler » and its four moments as outlined toggles (the chosen one outlined in ink, not
+ * filled: the one green is the button), then « Créer mon jardin ». The decision and the button
  * on one page: one chooses, sees what it gives, and creates the garden. The Friday and thirsty
  * garden reminders keep their defaults (on) and are set in Réglages (onboarding.md › Additional
  * requests: "Postpone nonessential setup flows... Provide reasonable default settings"). Each
@@ -172,6 +178,7 @@ function PlanResult({ model, reducedMotion }: Pick<PageProps, 'model' | 'reduced
 export function SetupPage(props: PageProps) {
   const { page, layout, model, actions, reducedMotion, sceneLabel } = props;
   const { t } = useTranslation('onboarding');
+  const { fontScale } = useWindowDimensions();
   const style = usePanelStyle(props);
   return (
     <>
@@ -191,18 +198,35 @@ export function SetupPage(props: PageProps) {
           {t('goal.label')}
         </AppText>
         <View style={styles.captioned}>
-          <ChoiceGrid label={t('goal.label')}>
-            {GOAL_KINDS.map((goal) => (
-              <ChoiceButton
-                key={goal}
-                label={t(`goal.options.${goal}`)}
-                isSelected={model.goal === goal}
-                onPress={() => actions.chooseGoal(goal)}
-                isSmall
-                testID={`onboarding-goal-${goal}`}
-              />
-            ))}
-          </ChoiceGrid>
+          {/* One choice, a duration: the system's segmented control (segmented-controls.md ›
+              Best practices: closely related choices, four segments on iPhone); in the larger
+              text sizes its words would be cut, so the choices stay two by two. */}
+          {fontScale > SEGMENTS_UP_TO ? (
+            <ChoiceGrid label={t('goal.label')}>
+              {GOAL_KINDS.map((goal) => (
+                <ChoiceButton
+                  key={goal}
+                  label={t(`goal.options.${goal}`)}
+                  isSelected={model.goal === goal}
+                  onPress={() => actions.chooseGoal(goal)}
+                  isSmall
+                  tone="outline"
+                  testID={`onboarding-goal-${goal}`}
+                />
+              ))}
+            </ChoiceGrid>
+          ) : (
+            <SegmentedChoice
+              label={t('goal.label')}
+              options={GOAL_KINDS.map((goal) => ({
+                value: goal,
+                label: t(`goal.options.${goal}`),
+              }))}
+              value={model.goal}
+              onChange={actions.chooseGoal}
+              testID="onboarding-goal"
+            />
+          )}
         </View>
         <View style={styles.block}>
           <PlanResult model={model} reducedMotion={reducedMotion} />
@@ -220,6 +244,7 @@ export function SetupPage(props: PageProps) {
                 isSelected={model.moment === item}
                 onPress={() => actions.chooseMoment(item)}
                 isSmall
+                tone="outline"
                 testID={`onboarding-moment-${item}`}
               />
             ))}

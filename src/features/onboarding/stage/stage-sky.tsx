@@ -9,6 +9,7 @@ import {
   getWritingDirection,
   storySkies,
   storySkyGlow,
+  togetherSky,
   useAppearance,
   useColorValues,
   voiceStoryLayout as L,
@@ -18,7 +19,7 @@ import {
 
 import { STORY_MOTION } from '../config';
 import { parallaxShift } from '../story-clock';
-import { gardenPresence, nightLook, smooth } from '../story-math';
+import { clamp, gardenPresence, nightLook, smooth } from '../story-math';
 import { PAGE_SKIES, skyLayerOpacity, skyValueAt } from '../story-skies';
 import type { StageProps } from './stage-props';
 
@@ -60,6 +61,15 @@ export function StageSky({
   const plain = useAnimatedStyle(() => ({
     opacity: position.get() >= marks.recognition ? 1 : 0,
   }));
+  // Over it, the golden hour of « Lis avec tes proches » (D81): whole on its page, gone on the way
+  // to the goal's paper; the night curtain uncovers it as the page comes.
+  const together = useAnimatedStyle(() => {
+    const pos = position.get();
+    return {
+      opacity: pos >= marks.recognition ? clamp(1 - Math.abs(pos - marks.friends)) : 0,
+    };
+  });
+  const togetherColors = togetherSky[useAppearance()];
   const glow = useAnimatedStyle(() => {
     const pos = position.get();
     const night = nightLook(pos, marks).night;
@@ -93,6 +103,9 @@ export function StageSky({
         <DaySky key={name} name={name} layer={layer} sky={sky} />
       ))}
       <SkyLayer name="together" style={plain} />
+      <Animated.View style={[StyleSheet.absoluteFill, together]} testID="onboarding-sky-together">
+        <SkyGradient {...togetherColors} />
+      </Animated.View>
       <Animated.View
         style={[styles.curtain, { height: reducedMotion ? layout.height : curtainHeight }, curtain]}
         testID="onboarding-night"

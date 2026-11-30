@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import Animated, {
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
@@ -16,6 +18,7 @@ import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
 import {
   AppText,
   getWritingDirection,
+  introV2Shapes as V,
   radius,
   useColorValues,
   useColors,
@@ -23,12 +26,14 @@ import {
   voiceStoryLayout as L,
 } from '@/ui';
 
-import { FOUNTAIN, REVIVAL_ELLIPSE, STORY_MOTION } from '../config';
+import { FOUNTAIN, INTRO_V2_MOTION, REVIVAL_ELLIPSE, STORY_MOTION } from '../config';
 import { DROUGHT_PICTURES } from '../drought-pictures';
 import { earthAt, turnAt } from '../first-drop';
+import { gardenToCome } from '../gardens-to-come';
 import { introBase, introRise, introWater } from '../intro-pictures';
 import type { PreviewStage } from '../preview-stage';
 import { GROWS_FROM, type StageCaption, type StageGarden } from '../pages';
+import { archipelagoLayout, type ArchipelagoLayout } from '../stage-layout';
 import { gardenScene, parallaxShift } from '../story-clock';
 import {
   captionOpacity,
@@ -36,6 +41,9 @@ import {
   gardenLook,
   gardenPresence,
   revivalLook,
+  clamp,
+  easeOut,
+  smooth,
   springT,
   waterFlow,
 } from '../story-math';
@@ -86,6 +94,13 @@ const RISE_HIZB: Readonly<Partial<Record<StageGarden, number>>> = {
 
 /** The layers of the garden, bottom to top: each new stage lies over the one it grows from. */
 const LAYER_ORDER = [
+  // The six gardens to come of page 3 (D81): drawn behind the garden, outside its box.
+  'isle:2',
+  'isle:3',
+  'isle:4',
+  'isle:5',
+  'isle:6',
+  'isle:7',
   'g0',
   'rise:g8',
   'g8',
@@ -106,6 +121,31 @@ const LAYER_ORDER = [
 ] as const;
 
 type LayerKey = (typeof LAYER_ORDER)[number];
+
+/** The six gardens to come, levels 2 to 7 (D81). */
+const ISLE_KEYS = LAYER_ORDER.filter((key) => key.startsWith('isle:'));
+
+function isIsle(key: LayerKey): boolean {
+  return key.startsWith('isle:');
+}
+
+/**
+ * The gardens to come are wanted while the scene rests around the complete garden (its page and
+ * its two neighbours), not on a walk that passes it: a walk through the growing garden already
+ * mounts the most pictures the stage ever holds (D66). Left behind, they stay mounted out of sight
+ * until the pages rest (D69).
+ */
+function addIsles(
+  keys: Set<LayerKey>,
+  gardens: readonly (StageGarden | null)[],
+  from: number,
+  to: number,
+) {
+  const complete = gardens.indexOf('g60');
+  if (complete >= 0 && from <= complete && complete <= to && to - from <= 2) {
+    for (const key of ISLE_KEYS) keys.add(key);
+  }
+}
 
 /** The picture of the preview garden at a stage: the garden with its water flowing. */
 function previewPictures(stage: PreviewStage): StagePictures {
@@ -156,6 +196,7 @@ export function layersOfSpan(
     }
   }
   if (keys.has('d14') && keys.has('g60')) keys.add('revival');
+  addIsles(keys, gardens, from, to);
   return keys;
 }
 
@@ -176,7 +217,7 @@ export const KEPT_PICTURES = 21;
  * The pictures of the stage that are not the story's garden: the friends' three gardens and their
  * water, and the goal's garden fading over the one before (two stacks of two).
  */
-const OTHER_PICTURES = { friends: 6, preview: 4 } as const;
+const OTHER_PICTURES = { friends: 3, preview: 4 } as const;
 
 /**
  * Whether the friends' gardens and the garden of the goal may stay mounted past their pages (D69):
@@ -208,6 +249,8 @@ function layerPages(gardens: readonly (StageGarden | null)[]): Map<LayerKey, num
   });
   const revival = gardens.lastIndexOf('g60');
   if (revival >= 0) add('revival', revival);
+  const complete = gardens.indexOf('g60');
+  if (complete >= 0) for (const key of ISLE_KEYS) add(key, complete);
   return pages;
 }
 
@@ -248,6 +291,7 @@ const DECODED_REACH = 3;
 /** The picture files of a layer of the story (the rise pictures and the three of a garden). */
 function layerAssets(key: LayerKey): number[] {
   if (key === 'preview') return [];
+  if (isIsle(key)) return [gardenToCome(Number(key.slice('isle:'.length)))];
   if (key === 'revival') return layerAssets('g60');
   if (key.startsWith('rise:')) {
     const hizb = RISE_HIZB[key.slice('rise:'.length) as StageGarden];
@@ -391,6 +435,14 @@ export function GardenStage(props: GardenStageProps) {
   useDecodedAhead(gardens, pageIndex);
   const box = layout.garden;
   const isRightToLeft = getWritingDirection() === 'rtl';
+  // Page 3 (D81): the camera steps back, the gardens to come stand behind the complete one.
+  const archipelago = useMemo(
+    () => archipelagoLayout(layout, isRightToLeft),
+    [layout, isRightToLeft],
+  );
+  const { complete } = marks;
+  // Opened on page 3 (the screen check, Réglages › Présentation on that page): already there.
+  const [startsArrived] = useState(pageIndex === complete);
   // What the pictures show: the scene, held on the revival while the garden is away.
   const shown = useDerivedValue(() => gardenScene(position.get(), linked.get(), marks));
   const look = useAnimatedStyle(() => {
@@ -415,26 +467,37 @@ export function GardenStage(props: GardenStageProps) {
     const turn =
       garden.turn *
       (firstDrop.plays ? turnAt(firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get()) : 1);
-    const translateY = garden.translateY + (1 - arrival) * L.introGardenRise;
-    const scale = garden.scale * (L.introGardenScale + (1 - L.introGardenScale) * arrival);
+    // How far the camera has stepped back for the gardens to come (D81), under the finger like
+    // its turn: whole on page 3, none a page of the story away. With Reduce Motion it is set at
+    // the middle of the turn, while the words cross-fade (no travel).
+    const back = steppedBack(linked.get(), complete, reducedMotion);
+    const translateY =
+      garden.translateY + (1 - arrival) * L.introGardenRise + back * archipelago.main.dy;
+    const scale =
+      garden.scale *
+      (L.introGardenScale + (1 - L.introGardenScale) * arrival) *
+      (1 + (archipelago.main.scale - 1) * back);
+    const shiftX = back * archipelago.main.dx;
     // Out of sight for the instant the scene is set on a far page's state (story-clock.ts).
     const opacity = garden.opacity * arrival * earth * veil.get();
     // A 3D transform makes the picture's mask expensive: dropped when the camera is straight
     // (the revival, the only page that masks the garden, is straight; motion spec §0.7).
     // Still with "reduce motion": no drift, and no transform for it.
     if (reducedMotion) {
-      return { opacity, transform: [{ translateY }, { scale }] };
+      return shiftX === 0
+        ? { opacity, transform: [{ translateY }, { scale }] }
+        : { opacity, transform: [{ translateX: shiftX }, { translateY }, { scale }] };
     }
     if (Math.abs(turn) < 0.01) {
       return {
         opacity,
-        transform: [{ translateX }, { translateY }, { scale }],
+        transform: [{ translateX: translateX + shiftX }, { translateY }, { scale }],
       };
     }
     return {
       opacity,
       transform: [
-        { translateX },
+        { translateX: translateX + shiftX },
         { translateY },
         { scale },
         { perspective: STORY_MOTION.perspective },
@@ -443,48 +506,240 @@ export function GardenStage(props: GardenStageProps) {
     };
   });
   return (
-    // A plane for the garden alone. On iOS, a view turned in 3D shares the depth of its siblings:
-    // on the side the garden turns away from, the sky was drawn over the garden and over its
-    // siblings, even those far from it (iOS photos of 27 November 2026, pages 1 to 9: half a
-    // garden, "atuk" or "Jann", the caption and the verse cut at the garden's axis).
-    // A parent that is really drawn (`collapsable={false}`) flattens its only child into itself.
-    <View
-      style={StyleSheet.absoluteFill}
-      collapsable={false}
-      pointerEvents="none"
-      testID="onboarding-garden-plane"
-    >
-      <Animated.View
-        style={[
-          styles.garden,
-          { left: box.left, top: box.top, width: box.width, height: box.height },
-          look,
-        ]}
+    <>
+      {/* The gardens to come stand behind the garden, outside its plane (it must stay alone). */}
+      <Archipelago
+        mounted={ISLE_KEYS.filter((key) => mounted.has(key))}
+        archipelago={archipelago}
+        position={position}
+        linked={linked}
+        pager={pager}
+        veil={veil}
+        complete={complete}
+        width={layout.width}
+        height={layout.height}
+        startsArrived={startsArrived}
+        reducedMotion={reducedMotion}
+      />
+      {/* A plane for the garden alone. On iOS, a view turned in 3D shares the depth of its
+          siblings: on the side the garden turns away from, the sky was drawn over the garden and
+          over its siblings, even those far from it (iOS photos of 27 November 2026, pages 1 to 9:
+          half a garden, "atuk" or "Jann", the caption and the verse cut at the garden's axis). A
+          parent that is really drawn (`collapsable={false}`) flattens its only child into it. */}
+      <View
+        style={StyleSheet.absoluteFill}
+        collapsable={false}
         pointerEvents="none"
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        testID="onboarding-garden"
+        testID="onboarding-garden-plane"
       >
-        {LAYER_ORDER.filter((key) => mounted.has(key) || key === 'preview').map((key) => (
-          <GardenLayer
-            key={key}
-            layer={key}
-            box={box}
-            gardens={gardens}
-            position={shown}
-            level={engine.level}
-            reducedMotion={reducedMotion}
-            previewStage={previewStage}
-            showPreview={showPreview}
+        <Animated.View
+          style={[
+            styles.garden,
+            { left: box.left, top: box.top, width: box.width, height: box.height },
+            look,
+          ]}
+          pointerEvents="none"
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          testID="onboarding-garden"
+        >
+          {LAYER_ORDER.filter((key) => !isIsle(key) && (mounted.has(key) || key === 'preview')).map(
+            (key) => (
+              <GardenLayer
+                key={key}
+                layer={key}
+                box={box}
+                gardens={gardens}
+                position={shown}
+                level={engine.level}
+                reducedMotion={reducedMotion}
+                previewStage={previewStage}
+                showPreview={showPreview}
+              />
+            ),
+          )}
+          {mounted.has('revival') && !reducedMotion ? (
+            <RevivalRings gardens={gardens} position={shown} box={box} />
+          ) : null}
+          {renderOnEarth?.(shown)}
+        </Animated.View>
+      </View>
+    </>
+  );
+}
+
+/**
+ * How far the camera has stepped back for the gardens to come (D81), from where the pages are:
+ * whole on page 3, none a page of the story away. With Reduce Motion it is set at the middle of
+ * the turn, while the words cross-fade (no travel).
+ */
+function steppedBack(linked: number, complete: number, reducedMotion: boolean): number {
+  'worklet';
+  const away = Math.abs(linked - complete);
+  return reducedMotion ? (away < 0.5 ? 1 : 0) : smooth(1 - away);
+}
+
+/**
+ * Page 3, « Une khatma, un nouveau jardin. » (D81; présentation v2): the six gardens to come, in
+ * their own colours, far behind the complete one, paler the further they are, and a dotted path
+ * between them. Once the scene has arrived on the complete garden they appear from the nearest
+ * to the farthest (`INTRO_V2_MOTION`); they leave as the camera comes back, under the finger.
+ * Mounted a few per frame with the garden's layers (D69). Decorative: the page says it in words.
+ */
+function Archipelago({
+  mounted,
+  archipelago,
+  position,
+  linked,
+  pager,
+  veil,
+  complete,
+  width,
+  height,
+  startsArrived,
+  reducedMotion,
+}: {
+  mounted: readonly LayerKey[];
+  archipelago: ArchipelagoLayout;
+  position: SharedValue<number>;
+  linked: SharedValue<number>;
+  pager: SharedValue<number>;
+  veil: SharedValue<number>;
+  complete: number;
+  width: number;
+  height: number;
+  startsArrived: boolean;
+  reducedMotion: boolean;
+}) {
+  const values = useColorValues();
+  const isRightToLeft = getWritingDirection() === 'rtl';
+  const m = INTRO_V2_MOTION;
+  const total = m.islesDelayMs + m.isleMs + (ISLE_KEYS.length - 1) * m.isleStaggerMs;
+  const appear = useSharedValue(startsArrived ? 1 : 0);
+  useAnimatedReaction(
+    () => Math.abs(position.get() - complete) < m.arrivedWithin,
+    (arrived, was) => {
+      if (was === null || arrived === was) return;
+      if (!arrived) {
+        appear.set(0);
+        return;
+      }
+      appear.set(
+        withTiming(1, {
+          duration: reducedMotion ? m.reducedFadeMs : total,
+          easing: Easing.linear,
+        }),
+      );
+    },
+  );
+  const trail = useAnimatedStyle(() => ({
+    opacity:
+      clamp(appear.get() * 2 - 1) *
+      steppedBack(linked.get(), complete, reducedMotion) *
+      veil.get() *
+      V.trailOpacity,
+  }));
+  const drift = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: parallaxShift(
+          pager.get(),
+          STORY_MOTION.gardenDepth,
+          width,
+          isRightToLeft,
+          reducedMotion,
+        ),
+      },
+    ],
+  }));
+  if (mounted.length === 0) return null;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, drift]} testID="onboarding-gardens-to-come">
+      <Animated.View style={[StyleSheet.absoluteFill, trail]}>
+        <Svg width={width} height={height}>
+          <Path
+            d={archipelago.trail}
+            fill="none"
+            stroke={values.goldLight}
+            strokeWidth={V.trailWidth}
+            strokeLinecap="round"
+            strokeDasharray={[V.trailDash, V.trailGap]}
           />
-        ))}
-        {mounted.has('revival') && !reducedMotion ? (
-          <RevivalRings gardens={gardens} position={shown} box={box} />
-        ) : null}
-        {renderOnEarth?.(shown)}
+        </Svg>
       </Animated.View>
-    </View>
+      {/* The farthest first, so that the nearer ones lie over them. */}
+      {[...mounted].reverse().map((key) => {
+        const index = ISLE_KEYS.indexOf(key);
+        const place = archipelago.isles[index];
+        if (place === undefined) return null;
+        return (
+          <Isle
+            key={key}
+            asset={gardenToCome(Number(key.slice('isle:'.length)))}
+            index={index}
+            place={place}
+            appear={appear}
+            total={total}
+            linked={linked}
+            veil={veil}
+            complete={complete}
+            reducedMotion={reducedMotion}
+          />
+        );
+      })}
+    </Animated.View>
+  );
+}
+
+function Isle({
+  asset,
+  index,
+  place,
+  appear,
+  total,
+  linked,
+  veil,
+  complete,
+  reducedMotion,
+}: {
+  asset: number;
+  index: number;
+  place: ArchipelagoLayout['isles'][number];
+  appear: SharedValue<number>;
+  total: number;
+  linked: SharedValue<number>;
+  veil: SharedValue<number>;
+  complete: number;
+  reducedMotion: boolean;
+}) {
+  const m = INTRO_V2_MOTION;
+  const style = useAnimatedStyle(() => {
+    const shown = reducedMotion
+      ? appear.get()
+      : easeOut(
+          clamp((appear.get() * total - m.islesDelayMs - index * m.isleStaggerMs) / m.isleMs),
+        );
+    return {
+      opacity:
+        shown *
+        steppedBack(linked.get(), complete, reducedMotion) *
+        veil.get() *
+        (1 - place.far * V.isleFade),
+      transform: [{ translateY: reducedMotion ? 0 : (1 - shown) * V.isleRise }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[
+        styles.isle,
+        { left: place.left, top: place.top, width: place.width, height: place.height },
+        style,
+      ]}
+      testID={`onboarding-garden-to-come-${index + 2}`}
+    >
+      <IntroPicture asset={asset} />
+    </Animated.View>
   );
 }
 
@@ -839,6 +1094,8 @@ function captionWords(
   switch (caption.kind) {
     case 'hizb':
       return t('captions.hizb', { hizb: caption.hizb });
+    case 'garden':
+      return t('captions.garden', { garden: caption.garden, total: caption.total });
     case 'drought':
       return t('captions.drought', { count: caption.days });
     case 'revival':
@@ -899,6 +1156,7 @@ const styles = StyleSheet.create({
   garden: { position: 'absolute', transformOrigin: 'top' },
   fromGround: { transformOrigin: 'bottom' },
   revivalMask: { position: 'absolute', overflow: 'hidden' },
+  isle: { position: 'absolute' },
   ring: { position: 'absolute' },
   caption: {
     position: 'absolute',

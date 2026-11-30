@@ -167,11 +167,11 @@ export const STORY_MOTION = {
   /** A line comes up 8 points as it arrives (and none with "reduce motion"). */
   lineDrift: 8,
   /**
-   * A word not read yet: half as bright as a word read (owner's iPhone, 28 November 2026: at 26 %
-   * the line of the first page could not be read on the night sky; at 50 % it stands at 5:1 there
-   * and a word read is still twice as bright).
+   * A word not read yet: in full ink, like a word read (D81; ui-complet chapter 2, change 2: « le
+   * verset reste en pleine encre ; le mot lu est surligné d'or », no more grey on grey). It was
+   * half as bright (owner's iPhone, 28 November 2026); the gold pill alone says where the voice is.
    */
-  wordFloor: 0.5,
+  wordFloor: 1,
   /** The line leaves upwards after the revival, 40 points per page. */
   lineLeaveTravel: 40,
   /** The pill moves to the next word over the last 45 % of the current one. */
@@ -307,4 +307,28 @@ export const REVIVAL_ELLIPSE = {
   ryShare: 0.408,
   cxShare: 0.499,
   cyShare: 0.509,
+} as const;
+
+/**
+ * The moments the « présentation v2 » adds (D81; its `css/v2.css`, played once when a page
+ * arrives, none with Reduce Motion), in milliseconds.
+ *
+ * Page 3: as the finger brings it, the camera steps back (the complete garden shrinks to its place
+ * in front, a transform of the garden under the finger, like its turn); once the scene has arrived,
+ * the six gardens to come appear from the nearest to the farthest, each rising 14 points in
+ * 0.7 s, 90 ms apart, after 0.2 s, on the strong ease-out (animate skill › Easing: what enters).
+ * Page 8: the week's rows rise 8 points in 0.48 s, 80 ms apart. With Reduce Motion they fade in.
+ */
+export const INTRO_V2_MOTION = {
+  islesDelayMs: 200,
+  isleMs: 700,
+  isleStaggerMs: 90,
+  /** The scene is on the complete garden: within this much of its page of the story. */
+  arrivedWithin: 0.02,
+  /** With Reduce Motion: a crossfade, nothing rises. */
+  reducedFadeMs: 300,
+  rowMs: 480,
+  rowStaggerMs: 80,
+  rowRise: 8,
+  curve: motion.curves.out,
 } as const;

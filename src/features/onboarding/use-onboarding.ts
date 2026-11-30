@@ -207,7 +207,8 @@ export function useOnboarding({
         // The water comes back to the dead garden: the splash of the validated mockup (« l’eau
         // revient »). Any other page: the lightest sound of the palette and a light tick as it
         // settles (playing-haptics.md › Selection). Audit of 27 November 2026, M2.
-        const isRevival = pages[pageIndex]?.id === 'dead' && pages[next]?.id === 'revival';
+        // The dead earth (14 days, the drought page since D81) to the revival.
+        const isRevival = pages[pageIndex]?.garden === 'd14' && pages[next]?.id === 'revival';
         playWhenSettled(isRevival ? 'splash' : 'page', next);
       },
       chooseGoal: (next) => {

@@ -36,6 +36,7 @@ export function ChoiceButton({
   isSelected,
   onPress,
   isSmall = false,
+  tone = 'action',
   testID,
 }: {
   label: string;
@@ -43,10 +44,17 @@ export function ChoiceButton({
   isSelected: boolean;
   onPress: () => void;
   isSmall?: boolean;
+  /**
+   * `action`: filled with the action green once chosen. `outline`: on the page's tonal fill,
+   * outlined in ink once chosen, its words unchanged (D81: one green per page, the button).
+   */
+  tone?: 'action' | 'outline';
   testID?: string;
 }) {
   const colors = useColors();
   const shadow = useElevation('card');
+  const isOutline = tone === 'outline';
+  const isFilled = isSelected && !isOutline;
   const pressed = useSharedValue(0);
   const press = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - (1 - STORY_MOTION.pressScale) * pressed.get() }],
@@ -69,18 +77,26 @@ export function ChoiceButton({
           styles.choice,
           {
             minHeight: isSmall ? L.choiceSmallHeight : L.choiceHeight,
-            backgroundColor: isSelected ? colors.action : colors.surface,
-            boxShadow: shadow,
+            ...(isOutline
+              ? {
+                  backgroundColor: isSelected ? colors.surface : colors.inset,
+                  borderColor: isSelected ? colors.heading : colors.inset,
+                  borderWidth: L.choiceOutline,
+                }
+              : {
+                  backgroundColor: isSelected ? colors.action : colors.surface,
+                  boxShadow: shadow,
+                }),
           },
           press,
         ]}
       >
         {symbol === undefined ? null : (
-          <Icon symbol={symbol} color={isSelected ? 'onAction' : 'heading'} textStyle="subhead" />
+          <Icon symbol={symbol} color={isFilled ? 'onAction' : 'heading'} textStyle="subhead" />
         )}
         <AppText
           variant={(isSmall ? 'subheadEmphasized' : 'calloutEmphasized') satisfies TextStyleName}
-          color={isSelected ? 'onAction' : 'heading'}
+          color={isFilled ? 'onAction' : 'heading'}
           numberOfLines={2}
           align="center"
         >

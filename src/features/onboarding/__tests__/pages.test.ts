@@ -15,13 +15,13 @@ describe('the eleven pages one turns (v3, and « Tu lis l’arabe ? » of D58)',
     expect(ONBOARDING_PAGES.map((page) => page.id)).toEqual([
       'bareEarth',
       'growing',
-      'hizb60',
-      'drying',
-      'dead',
+      'gardens',
+      'drought',
       'revival',
       'voice',
       'recognition',
       'friends',
+      'memorial',
       'readsArabic',
       'setup',
     ]);
@@ -33,41 +33,69 @@ describe('the eleven pages one turns (v3, and « Tu lis l’arabe ? » of D58)',
     expect(ONBOARDING_PAGES.map((page) => translate(page.title))).toEqual([
       'Une terre nue.',
       'Lis, et l’eau coule.',
-      'Ton jardin est complet.',
-      'Si tu arrêtes de lire, il\u00a0a\u00a0soif.',
-      'Et il redevient une terre morte.',
+      'Une khatma, un nouveau jardin.',
+      'Si tu arrêtes de lire, il se dessèche.',
       'Une page suffit pour le faire revivre.',
       'Lis à voix haute, l’appli te suit.',
       'D’où vient ce passage ?',
-      'Avec tes proches.',
+      'Lis avec tes proches.',
+      'Lire pour un défunt.',
       'Tu lis l’arabe ?',
       'Ton objectif du jour.',
     ]);
     expect(translate('pages.growing.text')).toBe(
       'Chaque nouvelle page que tu lis arrose ton jardin. Un arbre, des fleurs, une fontaine\u00a0: chaque hizb terminé ajoute quelque\u00a0chose.',
     );
-    expect(translate('pages.drying.text')).toBe(
-      'L’eau ne coule plus. L’herbe jaunit, les arbres prennent leurs couleurs d’automne.',
+    // D81: the seven gardens, the drought in one page, Mémoriser named where the voice is.
+    expect(translate('pages.gardens.text')).toBe(
+      'Soixante hizb, et celui-ci est complet. Tu gardes son badge, puis le suivant commence. Il y en a sept.',
     );
+    expect(translate('pages.drought.text')).toBe(
+      'L’eau part d’abord, puis les feuilles. Deux semaines sans lecture, et il ne reste que la terre.',
+    );
+    expect(translate('pages.voice.text')).toContain('ouvre Mémoriser');
+    expect(translate('pages.voice.text')).not.toContain('Le prof');
     expect(translate('pages.setup.text')).toBe(
       'C’est toi qui décides. Tu pourras tout changer quand tu veux.',
     );
   });
 
-  it('rests on the gardens of hizb 20 and 6 days, as the maquette’s stops', () => {
+  it('rests on the gardens of hizb 20, the complete garden and the dead earth (D81)', () => {
     expect(ONBOARDING_PAGES.map((page) => page.garden)).toEqual([
       'g0',
       'g20',
       'g60',
-      'd6',
       'd14',
       'g60',
       null,
       null,
       null,
       null,
+      null,
       'preview',
     ]);
+  });
+
+  it('dries the garden in one page: 3, 6 and 10 days are walked through on the way to 14 (D81)', () => {
+    const stops = ONBOARDING_PAGES.map((page) => page.storyAt);
+    const drought = ONBOARDING_PAGES.findIndex((page) => page.id === 'drought');
+    const between = STORY_PAGES.slice((stops[drought - 1] ?? 0) + 1, stops[drought]).map(
+      (page) => page.caption,
+    );
+    expect(between).toEqual([
+      { kind: 'drought', days: 3 },
+      { kind: 'drought', days: 6 },
+      { kind: 'drought', days: 10 },
+    ]);
+  });
+
+  it('says the complete garden is the first of seven, and adds the page for a deceased (D81)', () => {
+    const gardens = ONBOARDING_PAGES.find((page) => page.id === 'gardens');
+    expect(gardens?.caption).toEqual({ kind: 'garden', garden: 1, total: 7 });
+    expect(ONBOARDING_PAGES.find((page) => page.id === 'memorial')?.kind).toBe('memorial');
+    expect(translate('captions.garden').replace('{{garden}}', '1').replace('{{total}}', '7')).toBe(
+      'Jardin 1 sur 7',
+    );
   });
 });
 
@@ -110,7 +138,7 @@ describe('the story of the stage (the sixteen pages of the "voix" prototype)', (
       'Une page suffit pour le faire revivre.',
       'Lis à voix haute, l’appli te suit.',
       'D’où vient ce passage ?',
-      'Avec tes proches.',
+      'Lis avec tes proches.',
       'Ton objectif du jour.',
       'Tes rappels.',
     ]);
@@ -118,8 +146,9 @@ describe('the story of the stage (the sixteen pages of the "voix" prototype)', (
     expect(translate('pages.wilting.text')).toBe(
       'L’herbe jaunit, les arbres prennent leurs couleurs d’automne, les canaux sont à sec.',
     );
+    // D81: the voice page also names Mémoriser.
     expect(translate('pages.voice.text')).toBe(
-      'Chaque mot s’allume quand tu le récites. Un mot mal lu passe en rouge, pour que tu le reprennes.',
+      'Chaque mot s’allume quand tu le récites\u00a0; un mot mal lu passe en rouge. Pour apprendre une sourate, ouvre Mémoriser\u00a0: l’appli te la fait réciter, verset après verset.',
     );
     // The pages turn sideways now (owner, 27 November 2026; maquette-wow `.o-hint`).
     expect(translate('hint')).toBe('Glisse pour tourner la page');

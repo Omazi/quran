@@ -7,10 +7,10 @@ import { noteWorkletError } from '@/ui';
 import { STORY_MOTION } from './config';
 import { RECOGNITION_STORY, storyEventsBetween } from './recognition-story';
 import { turnsRed, type Recitation } from './recitation';
-import { clamp, heartProgress, mix, pageValue, voiceLevel, type StoryMarks } from './story-math';
+import { clamp, mix, pageValue, voiceLevel, type StoryMarks } from './story-math';
 
 /** The three haptics of the demonstrations (motion spec §13), played on the JavaScript side. */
-export type StageHaptic = 'wrong-word' | 'tap' | 'found' | 'heart';
+export type StageHaptic = 'wrong-word' | 'tap' | 'found';
 
 export function playStageHaptic(kind: StageHaptic): void {
   switch (kind) {
@@ -22,9 +22,6 @@ export function playStageHaptic(kind: StageHaptic): void {
       return;
     case 'found':
       playHaptic('success');
-      return;
-    case 'heart':
-      playHaptic('light');
   }
 }
 
@@ -104,7 +101,6 @@ export function useRunStageEngine(
   const recitationStart = useSharedValue(-1);
   const recognitionStart = useSharedValue(-1);
   const lastWord = useSharedValue(-1);
-  const lastHeart = useSharedValue(-1);
 
   const step = (timeSincePreviousFrame: number | null) => {
     'worklet';
@@ -187,18 +183,8 @@ export function useRunStageEngine(
       recognitionMs.set(-1);
     }
 
-    // The heart lands on the thirsty friend's card, going forwards (motion spec §10), when the
-    // friends page is the one chosen.
-    const heart = heartProgress(pos, marks.friends);
-    if (
-      chosen === marks.friends &&
-      heart >= m.encouragedAt &&
-      lastHeart.get() < m.encouragedAt &&
-      lastHeart.get() >= 0
-    ) {
-      scheduleOnRN(playStageHaptic, 'heart');
-    }
-    lastHeart.set(heart);
+    // No heart flies on the loved ones' page since D81 (two gardens and the group's week): no
+    // haptic there.
 
     // The pulse decays, the level follows it: quick up, slower down (`vTarget`, `vLevel`).
     pulse.set(pulse.get() * Math.pow(m.pulseDecayPerFrame, dt * 60));

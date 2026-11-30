@@ -22,8 +22,6 @@ export const INTRO_BASE_ASSETS: Readonly<Record<string, PictureAsset>> = {
   'h02-f0': require('../../../assets/images/onboarding/garden/h02-f0.webp'),
   'h05-f0': require('../../../assets/images/onboarding/garden/h05-f0.webp'),
   'h38-f0': require('../../../assets/images/onboarding/garden/h38-f0.webp'),
-  'h52-f0': require('../../../assets/images/onboarding/garden/h52-f0.webp'),
-  'h14-f1': require('../../../assets/images/onboarding/garden/h14-f1.webp'),
 };
 
 /** Their water, by the set's names (`hNN-fF-wW`). */
@@ -41,8 +39,6 @@ export const INTRO_WATER_ASSETS: Readonly<Record<string, PictureAsset>> = {
   'h02-f0-w2': require('../../../assets/images/onboarding/garden/h02-f0-w2.webp'),
   'h05-f0-w2': require('../../../assets/images/onboarding/garden/h05-f0-w2.webp'),
   'h38-f0-w2': require('../../../assets/images/onboarding/garden/h38-f0-w2.webp'),
-  'h52-f0-w2': require('../../../assets/images/onboarding/garden/h52-f0-w2.webp'),
-  'h14-f1-w1': require('../../../assets/images/onboarding/garden/h14-f1-w1.webp'),
 };
 
 /** What each stage of the story adds to the one before it (rise-layers.py), by hizb. */

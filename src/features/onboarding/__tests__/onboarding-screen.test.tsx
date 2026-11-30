@@ -13,6 +13,7 @@ import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { OnboardingScreen } from '../onboarding-screen';
+import { archipelagoLayout, stageLayout } from '../stage-layout';
 import { ONBOARDING_PAGES } from '../pages';
 import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
 
@@ -118,7 +119,7 @@ describe('the first launch, "voix" direction', () => {
   });
 
   it('describes each feature page in words for screen readers', async () => {
-    await open({ page: 6 });
+    await open({ page: 5 });
     expect(
       screen.getByRole('header', { name: 'Lis à voix haute, l’appli te suit.' }),
     ).toBeOnTheScreen();
@@ -130,7 +131,11 @@ describe('the first launch, "voix" direction', () => {
       screen.getByRole('image', { name: /^Passage reconnu à l’écoute : Al-Kahf/ }),
     ).toBeOnTheScreen();
     await stepTo(1);
-    expect(screen.getByRole('image', { name: /^Jardins de tes proches/ })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('image', { name: /^Ton jardin et celui de Mostapha, côte à côte/ }),
+    ).toBeOnTheScreen();
+    await stepTo(1);
+    expect(screen.getByRole('image', { name: /^Un jardin au nom d’un défunt/ })).toBeOnTheScreen();
   });
 
   it('shows what the goal means, live, from the goal-plan domain', async () => {
@@ -230,10 +235,10 @@ describe('the first launch, "voix" direction', () => {
   });
 
   it('turns the garden a few degrees per page without reduce motion', async () => {
-    // The third page (the first page arrives by its own moment, the first drop: D61).
-    await open({ page: 2 });
+    // The second page (the first page arrives by its own moment, the first drop: D61).
+    await open({ page: 1 });
     // At the first frame (the frame clock does not run here) the garden is at the start of its
-    // arrival: 14 points low, at 97 % (motion spec §2), and already turned 5°; in place sideways
+    // arrival: 14 points low, at 97 % (motion spec §2), and already turned −1°; in place sideways
     // (its drift as the pages pass is nothing on a page at rest).
     expect(screen.getByTestId('onboarding-garden', { includeHiddenElements: true })).toHaveStyle({
       transform: [
@@ -241,9 +246,33 @@ describe('the first launch, "voix" direction', () => {
         { translateY: 14 },
         { scale: 0.97 },
         { perspective: 1400 },
+        { rotateY: '-1deg' },
+      ],
+    });
+  });
+
+  it('steps the camera back on page 3 for the gardens to come, behind the garden’s plane (D81)', async () => {
+    await open({ page: 2 });
+    const back = archipelagoLayout(stageLayout({ ...WINDOW, top: 0, bottom: 0 }), false).main;
+    expect(back.scale).toBeLessThan(0.9);
+    expect(back.dy).toBeGreaterThan(0);
+    expect(screen.getByTestId('onboarding-garden', { includeHiddenElements: true })).toHaveStyle({
+      transform: [
+        { translateX: back.dx },
+        { translateY: 14 + back.dy },
+        { scale: 0.97 * (1 + (back.scale - 1) * 1) },
+        { perspective: 1400 },
         { rotateY: '5deg' },
       ],
     });
+    // The six gardens to come, mounted a few a frame (D69), never inside the garden's plane.
+    const gardens = screen.getByTestId('onboarding-gardens-to-come', {
+      includeHiddenElements: true,
+    });
+    const plane = screen.getByTestId('onboarding-garden-plane', { includeHiddenElements: true });
+    expect(plane.children).toHaveLength(1);
+    expect(gardens.parent).not.toBe(plane);
+    expect(screen.getByText('Jardin 1 sur 7', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('turns the garden alone in a plane of its own (iOS photos of 27 November 2026)', async () => {
@@ -264,9 +293,9 @@ describe('the first launch, "voix" direction', () => {
   // the CI screen check of 6f46ea0 showed the stage's views (garden, name, caption, verse, dots)
   // losing the side the garden turns away from on every turned page, whole on the straight ones.
   // Any view turned in 3D must be alone in a flat native view; none may sit among the others.
-  // Pages 2, 3 and 4 of ten rest on the story's -1°, +5° and +3° (v3). The first page opens
-  // straight, on its first drop (first-drop-screen.test.tsx).
-  it.each([1, 2, 3])('turns nothing in 3D among other views (page %i)', async (page) => {
+  // Pages 2 and 3 rest on the story's -1° and +5°; the drought (page 4, D81) rests straight on
+  // the dead earth. The first page opens straight, on its first drop (first-drop-screen.test.tsx).
+  it.each([1, 2])('turns nothing in 3D among other views (page %i)', async (page) => {
     await open({ page });
     const turned = hostNodes(screen.getByTestId('onboarding')).filter(isTurnedIn3D);
     expect(turned.map((node) => node.props.testID)).toContain('onboarding-garden');

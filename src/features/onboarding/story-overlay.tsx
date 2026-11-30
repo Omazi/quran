@@ -11,7 +11,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { AppText, useAppearance, useColorValues, voiceStoryLayout as L } from '@/ui';
+import { BrandMark } from '@/features/launch';
+import { useAppearance, useColorValues, voiceStoryLayout as L } from '@/ui';
 
 import { STORY_PAGES, type OnboardingPage } from './pages';
 import { indicatorTop, type StageLayout } from './stage-layout';
@@ -19,7 +20,7 @@ import { STORY_MOTION } from './config';
 import { wordsArrival } from './first-drop';
 import { indicatorDotWidth } from './paging';
 import { isNameOnNight, nightLook, storyMarks } from './story-math';
-import { PAGE_SKIES, isSkyTopDark, skyIndexOfPage } from './story-skies';
+import { DAY_SKY_PAGES, PAGE_SKIES, isSkyTopDark, skyIndexOfPage } from './story-skies';
 import { storyPositionAt } from './story-track';
 import type { FirstDrop } from './use-first-drop';
 
@@ -73,7 +74,7 @@ export function StoryOverlay({
     const page = Math.round(at);
     return (
       isNameOnNight(storyPositionAt(at, stops)) ||
-      (page < darkTops.length && (darkTops[skyIndexOfPage(page)] ?? false))
+      (page < DAY_SKY_PAGES && (darkTops[skyIndexOfPage(page)] ?? false))
     );
   };
   // Light from the first frame where the page shown asks for it (the night of the first page).
@@ -99,6 +100,7 @@ export function StoryOverlay({
         ? wordsArrival('dots', firstDrop.t.get(), firstDrop.plan, firstDrop.skip.get())
         : 1),
   }));
+  const inks = useColorValues();
   const dark = useAnimatedStyle(() => ({ opacity: 1 - nameNight.get() }));
   const light = useAnimatedStyle(() => ({ opacity: nameNight.get() }));
   return (
@@ -107,21 +109,18 @@ export function StoryOverlay({
         <View
           style={[styles.brand, { top: layout.brandTop }]}
           pointerEvents="none"
+          accessible
+          accessibilityRole="text"
+          accessibilityLabel={t('common:appName')}
           testID="onboarding-brand"
         >
+          {/* The icon's calligraphy, not the word (D81; ui-complet chapter 1, change 1): dark on a
+              sky of the day, light on the night and on a sky whose top is dark. */}
           <Animated.View style={dark}>
-            <AppText variant="title2" color="heading" align="center" accessibilityRole="text">
-              {t('common:appName')}
-            </AppText>
+            <BrandMark size={L.brandHeight} ink={inks.heading} />
           </Animated.View>
-          <Animated.View
-            style={[StyleSheet.absoluteFill, light]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <AppText variant="title2" color="onAction" align="center">
-              {t('common:appName')}
-            </AppText>
+          <Animated.View style={[styles.brandLight, light]}>
+            <BrandMark size={L.brandHeight} ink={inks.onAction} />
           </Animated.View>
         </View>
       )}
@@ -183,7 +182,8 @@ function Dot({
 }
 
 const styles = StyleSheet.create({
-  brand: { position: 'absolute', start: 0, end: 0 },
+  brand: { position: 'absolute', start: 0, end: 0, alignItems: 'center' },
+  brandLight: { position: 'absolute', top: 0 },
   // A row in the reading direction: the first page's dot at the start edge.
   dots: {
     position: 'absolute',

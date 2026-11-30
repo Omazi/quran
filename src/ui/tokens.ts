@@ -699,39 +699,41 @@ export const backdropGradients = {
     ],
   },
   /**
-   * The dusk of the voice and listening pages of the first launch (the prototype's `.sky.dusk`, a
-   * radial light centred a third of the way down): its vertical section, the same at night.
+   * The night of the voice and listening pages of the first launch: since D81 the deep water of the
+   * launch (`deep` to `deep2`, ui-complet chapter 2, change 4: « pages 7 et 8 sur l'eau profonde du
+   * lancement »), a little lighter a third of the way down, where the light of the prototype's
+   * `.sky.dusk` was; the same at night.
    */
   dusk: {
     light: [
-      [0, '#1D1A16'],
-      [0.34, '#2A251F'],
-      [0.7, '#12100D'],
-      [1, '#0A0907'],
+      [0, '#0B3C44'],
+      [0.34, '#0E4750'],
+      [0.7, '#093640'],
+      [1, '#072C33'],
     ],
     dark: [
-      [0, '#1D1A16'],
-      [0.34, '#2A251F'],
-      [0.7, '#12100D'],
-      [1, '#0A0907'],
+      [0, '#0B3C44'],
+      [0.34, '#0E4750'],
+      [0.7, '#093640'],
+      [1, '#072C33'],
     ],
   },
   /**
-   * The tail of the night curtain of the first launch (motion spec §4): under the dusk, half a
-   * screen that fades the night into the sky it uncovers, the same in both appearances.
+   * The tail of the night curtain of the first launch (motion spec §4): under the deep water, half
+   * a screen that fades it into the sky it uncovers, the same in both appearances.
    */
   duskTail: {
     light: [
-      [0, 'rgba(10, 9, 7, 1)'],
-      [0.3, 'rgba(10, 9, 7, 0.82)'],
-      [0.68, 'rgba(10, 9, 7, 0.35)'],
-      [1, 'rgba(10, 9, 7, 0)'],
+      [0, 'rgba(7, 44, 51, 1)'],
+      [0.3, 'rgba(7, 44, 51, 0.82)'],
+      [0.68, 'rgba(7, 44, 51, 0.35)'],
+      [1, 'rgba(7, 44, 51, 0)'],
     ],
     dark: [
-      [0, 'rgba(10, 9, 7, 1)'],
-      [0.3, 'rgba(10, 9, 7, 0.82)'],
-      [0.68, 'rgba(10, 9, 7, 0.35)'],
-      [1, 'rgba(10, 9, 7, 0)'],
+      [0, 'rgba(7, 44, 51, 1)'],
+      [0.3, 'rgba(7, 44, 51, 0.82)'],
+      [0.68, 'rgba(7, 44, 51, 0.35)'],
+      [1, 'rgba(7, 44, 51, 0)'],
     ],
   },
   /**
@@ -845,6 +847,17 @@ export const storySkies = {
 } as const satisfies Record<string, Record<'light' | 'dark', StorySky>>;
 
 export type StorySkyName = keyof typeof storySkies;
+
+/**
+ * The sky of the first launch's page « Lis avec tes proches » (D81; présentation v2, page 8; ui-
+ * complet 2.9: « trois jardins sous un ciel », the friends' gardens on a sky instead of white
+ * cards): by day the home sky's golden hour (`skyKeyframes` at 17:36), at night (the dark
+ * appearance) the home sky's night. Its bottom repeats its low colour.
+ */
+export const togetherSky = {
+  light: { top: '#6B82B8', mid: '#E6B790', low: '#FFDAA2', bottom: '#FFDAA2' },
+  dark: { top: '#0A0F24', mid: '#151B3B', low: '#2A2B4C', bottom: '#2A2B4C' },
+} as const satisfies Record<'light' | 'dark', StorySky>;
 
 /** Where the stops of a sky's gradient are, top to bottom (`SkyGradient`). */
 export const STORY_SKY_STOPS = [0, 0.46, 0.82, 1] as const;
@@ -2076,8 +2089,18 @@ export const voiceStoryLayout = {
   hintAboveIndicator: 14,
   hintHeight: 32,
   hintNudge: 6,
-  /** The app's name at the top: its line (title 2), for what must stay under it. */
-  brandHeight: 30,
+  /**
+   * The app's mark at the top (D81: the calligraphy of the icon, `BrandMark`, instead of the word
+   * « Jannatuk »; ui-complet chapter 1, change 1): its square, for what must stay under it.
+   */
+  brandHeight: 36,
+  /** The recited line right under the mark (ui-complet chapter 2, change 1), then the garden. */
+  verseBelowBrand: 0,
+  gardenBelowVerse: 4,
+  /** The words: at least this far under the garden (the thread no longer sits between them). */
+  copyBelowGarden: 24,
+  /** And never above 66 % of the height: their band of sky (`SKY_TEXT_BANDS`). */
+  copyTopShare: 0.66,
   /**
    * The voice page, stacked so that nothing covers anything (owner, 27 November 2026): the mushaf
    * page, 12 pt, the listening pill on its own line, 20 pt, the words, 16 pt, the indicator. The
@@ -2135,6 +2158,8 @@ export const voiceStoryLayout = {
   /** The settings: choice buttons, their corners and gaps; the result and list cards. */
   choiceHeight: 54,
   choiceSmallHeight: 48,
+  /** The outline of a chosen toggle on the last page (D81: outlined in ink, not filled). */
+  choiceOutline: 1.5,
   choiceRadius: radius.m,
   choiceGap: 10,
   choiceIconGap: 8,
@@ -2246,6 +2271,65 @@ export const voiceStoryLayout = {
   dropletBox: 6,
   leafBox: 12,
   dropletRise: 10,
+} as const;
+
+/**
+ * What the « présentation v2 » adds to the first launch (D81, approved by the owner on 30 November
+ * 2026), measured on its mockup at 393 points wide (`js/s-intro-v2.js`, `css/v2.css`): the six
+ * gardens to come of page 3, the two gardens and the group's week of page 8, the shared khatma of
+ * page 9. Positions are the mockup's, in its points; the screen scales them to the phone.
+ */
+export const introV2Shapes = {
+  /** The mockup's width, and the width of a story garden in it (`gdn` 368). */
+  mockWidth: 393,
+  storyGardenWidth: 368,
+  /** Page 3: the complete garden in front, 300 points wide, 12 to the start, its top at 392. */
+  mainWidth: 300,
+  mainShift: -12,
+  mainTop: 392,
+  /** The gardens to come, levels 2 to 7: centre from the middle, top and width (`ISLES`). */
+  isles: [
+    { x: 104, top: 318, width: 150 },
+    { x: -86, top: 272, width: 124 },
+    { x: 66, top: 232, width: 104 },
+    { x: -48, top: 204, width: 84 },
+    { x: 84, top: 182, width: 68 },
+    { x: 18, top: 166, width: 54 },
+  ],
+  /** The highest stays this far under the recited line, the front garden this far above the words. */
+  islesBelowVerse: 8,
+  mainAboveCopy: 12,
+  /** The further a garden, the paler: up to 26 % lighter (`.v2-isle.shown`). */
+  isleFade: 0.26,
+  /** Each rises 14 points as it appears (`v2rise`). */
+  isleRise: 14,
+  /** The dotted path between them (`.v2-trail`): its line, its dash and gap, its opacity. */
+  trailWidth: 1.6,
+  trailDash: 1,
+  trailGap: 7,
+  trailOpacity: 0.9,
+  /** Page 8: your garden and a friend's (`A`, `B`): centre from the middle, top, width. */
+  friendYou: { x: -74, top: 0, width: 212 },
+  friendOther: { x: 86, top: 76, width: 186 },
+  /** From your garden's top to the bottom of the friend's (76 + 186 / 1.434), chips apart. */
+  friendsHeight: 206,
+  /** A garden's chip hangs this far under the garden's picture. */
+  chipBelowGarden: 2,
+  /** The week's card: above the words, its rows (`.v2-week`, `.v2-rk`). */
+  weekAboveCopy: 22,
+  weekRow: 44,
+  weekPaddingTop: 12,
+  weekPaddingHorizontal: 10,
+  weekPaddingBottom: 8,
+  weekRankWidth: 12,
+  weekRowGap: 10,
+  /** Page 9: the garden's share of the width (smaller in large text), the grid of 30 parts. */
+  memorialGardenShare: 0.74,
+  memorialGardenShareLarge: 0.54,
+  partsColumns: 10,
+  partsGap: 5,
+  partsPadding: 14,
+  partsKey: 11,
 } as const;
 
 /**

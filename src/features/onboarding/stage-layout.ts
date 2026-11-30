@@ -5,7 +5,12 @@
  */
 
 import { GARDEN_PICTURE_PIXELS, islandPictureWidth } from '@/features/garden';
-import { firstDropShapes as F, voiceStoryDetails as D, voiceStoryLayout as L } from '@/ui';
+import {
+  firstDropShapes as F,
+  introV2Shapes as V,
+  voiceStoryDetails as D,
+  voiceStoryLayout as L,
+} from '@/ui';
 
 import { BASMALA_INK } from './basmala-ink';
 import { EARTH_TOP, FOUNTAIN } from './config';
@@ -62,16 +67,27 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
   // closer than 16 points to an edge (« l'île entière », D75): narrower, it is centred in the slot,
   // and the words under it stay where the prototype puts them, on their band of sky.
   const slotHeight = Math.min((W * L.gardenWidthShare) / PICTURE_RATIO, H * L.gardenHeightShare);
-  const slotTop = top + Math.max(L.gardenTopMin, H * L.gardenTopShare);
+  // The recited line is under the mark, above the garden (D81; ui-complet chapter 2): the garden
+  // starts under it, never higher than the prototype's slot.
+  const verseTop = top + L.brandTop + L.brandHeight + L.verseBelowBrand;
+  const slotTop = Math.max(
+    top + Math.max(L.gardenTopMin, H * L.gardenTopShare),
+    verseTop + L.verseLineHeight + L.gardenBelowVerse,
+  );
   const gardenHeight = Math.min(
     slotHeight,
     islandPictureWidth(W, GARDEN_PICTURE_PIXELS.width) / PICTURE_RATIO,
   );
   const gardenWidth = gardenHeight * PICTURE_RATIO;
   const gardenTop = slotTop + (slotHeight - gardenHeight) / 2;
-  const verseTop = slotTop + slotHeight + Math.max(L.verseGapMin, H * L.verseGapShare);
-  const waveY = verseTop + L.verseLineHeight + Math.max(L.waveGapMin, H * L.waveGapShare);
-  const copyTop = Math.max(waveY + L.copyBelowWave, H - L.copyFromBottom - bottom);
+  // The thread of the voice no longer runs under the garden on the story's pages (ui-complet
+  // chapter 2: no equaliser); its line is where it starts on the way into the voice page's bar.
+  const waveY = slotTop + slotHeight + Math.max(L.waveGapMin, H * L.waveGapShare);
+  const copyTop = Math.max(
+    slotTop + slotHeight + L.copyBelowGarden,
+    H - L.copyFromBottom - bottom,
+    H * L.copyTopShare,
+  );
   const previewTop = top + L.previewTop;
   const goalScale = Math.min(L.goalPreviewMax, (H * L.goalPreviewShare) / gardenHeight);
   const remindersScale = Math.min(
@@ -313,5 +329,134 @@ export function firstDropLayout(stage: StageLayout): FirstDropLayout {
     impactX,
     impactY,
     fall: impactY - dropY,
+  };
+}
+
+/** A picture placed on the screen, in points. */
+export interface PlacedPicture {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface ArchipelagoLayout {
+  /**
+   * The complete garden in front, as a transform of its story box (its origin is its top centre):
+   * its scale, and how far its top centre moves.
+   */
+  readonly main: { readonly scale: number; readonly dx: number; readonly dy: number };
+  /** The gardens to come, levels 2 to 7, nearest first, and how far each one is (0 to 1). */
+  readonly isles: readonly (PlacedPicture & { readonly far: number })[];
+  /** The dotted path from the front garden through the six, as an SVG path. */
+  readonly trail: string;
+}
+
+/**
+ * Page 3, « Une khatma, un nouveau jardin. » (D81): the mockup's composition (`introV2Shapes`),
+ * scaled to fit between the recited line and the words. The front garden is the story's garden
+ * stepped back: its box scaled about its top centre. In right to left the path is mirrored, so the
+ * caption keeps its clear corner. The whole of each island stays on the screen (D75): every
+ * garden is narrower than the story's, centred well inside the width.
+ */
+export function archipelagoLayout(stage: StageLayout, isRightToLeft: boolean): ArchipelagoLayout {
+  const box = stage.garden;
+  const unit = box.width / V.storyGardenWidth;
+  const mockTop = Math.min(...V.isles.map((isle) => isle.top));
+  const mockBottom = V.mainTop + V.mainWidth / PICTURE_RATIO;
+  const top = stage.verseTop + L.verseLineHeight + V.islesBelowVerse;
+  const bottom = stage.copyTop - V.mainAboveCopy;
+  const fit = Math.min(1, (bottom - top) / ((mockBottom - mockTop) * unit));
+  const k = unit * fit;
+  const side = isRightToLeft ? -1 : 1;
+  const centre = stage.width / 2;
+  const mainScale = (V.mainWidth / V.storyGardenWidth) * fit;
+  const mainTop = bottom - (V.mainWidth / PICTURE_RATIO) * k;
+  const mapX = (x: number) => centre + side * x * k;
+  const mapY = (y: number) => mainTop + (y - V.mainTop) * k;
+  const isles = V.isles.map((isle, index) => {
+    const width = isle.width * k;
+    return {
+      left: mapX(isle.x) - width / 2,
+      top: mapY(isle.top),
+      width,
+      height: width / PICTURE_RATIO,
+      far: index / (V.isles.length - 1),
+    };
+  });
+  // The path joins the islands' middles (the mockup's `cy`: half the earth's height down).
+  const middle = (mockTopOf: number, width: number) => mockTopOf + (width / PICTURE_RATIO) * 0.52;
+  const points = [
+    [V.mainShift, middle(V.mainTop, V.mainWidth) - 40] as const,
+    ...V.isles.map((isle) => [isle.x, middle(isle.top, isle.width)] as const),
+  ].map(([x, y]) => [mapX(x), mapY(y)] as const);
+  let trail = `M${points[0]?.[0].toFixed(1)} ${points[0]?.[1].toFixed(1)}`;
+  for (let k2 = 1; k2 < points.length; k2 += 1) {
+    const a = points[k2 - 1];
+    const b = points[k2];
+    if (a === undefined || b === undefined) continue;
+    const cx = a[0] + (b[0] - a[0]) * 0.2;
+    const cy = b[1] + (a[1] - b[1]) * 0.15;
+    trail += ` Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  return {
+    main: {
+      scale: mainScale,
+      dx: mapX(V.mainShift) - (box.left + box.width / 2),
+      dy: mainTop - box.top,
+    },
+    isles,
+    trail,
+  };
+}
+
+export interface FriendsLayout {
+  readonly you: PlacedPicture;
+  readonly other: PlacedPicture;
+  /** The top of each garden's chip, under its picture. */
+  readonly youChipTop: number;
+  readonly otherChipTop: number;
+  /** The bottom of the week's card (its top follows its measured height). */
+  readonly weekBottom: number;
+}
+
+/**
+ * Page 8, « Lis avec tes proches. » (D81): two gardens side by side, yours and a friend's, each
+ * with its chip under it, then the group's week above the words. The gardens fit the room left
+ * between the mark and the card (`cardHeight`, measured): they give way when the text grows.
+ */
+export function friendsLayout(
+  stage: StageLayout,
+  cardHeight: number,
+  chipHeight: number,
+  isRightToLeft: boolean,
+): FriendsLayout {
+  const weekBottom = stage.copyTop - V.weekAboveCopy;
+  const roomTop = stage.brandTop + L.brandHeight + V.islesBelowVerse;
+  const roomBottom = weekBottom - cardHeight - V.islesBelowVerse;
+  const scale = Math.max(
+    0,
+    Math.min(stage.width / V.mockWidth, (roomBottom - roomTop - chipHeight) / V.friendsHeight),
+  );
+  const span = V.friendsHeight * scale + chipHeight;
+  const top = roomTop + Math.max(0, (roomBottom - roomTop - span) / 2);
+  const side = isRightToLeft ? -1 : 1;
+  const place = (shape: { x: number; top: number; width: number }): PlacedPicture => {
+    const width = shape.width * scale;
+    return {
+      left: stage.width / 2 + side * shape.x * scale - width / 2,
+      top: top + shape.top * scale,
+      width,
+      height: width / PICTURE_RATIO,
+    };
+  };
+  const you = place(V.friendYou);
+  const other = place(V.friendOther);
+  return {
+    you,
+    other,
+    youChipTop: you.top + you.height + V.chipBelowGarden,
+    otherChipTop: other.top + other.height + V.chipBelowGarden,
+    weekBottom,
   };
 }

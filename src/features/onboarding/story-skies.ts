@@ -15,7 +15,10 @@ import { motion, type StorySkyName } from '@/ui';
 
 import { clamp, mix } from './story-math';
 
-/** The sky of each page of the flow, from the first; the pages after them keep the last. */
+/**
+ * The skies of the day, as layers in the order of the day: dawn, morning, golden afternoon, the
+ * grey of the thirst, the ash of the dead earth, and the dawn again.
+ */
 export const PAGE_SKIES: readonly StorySkyName[] = [
   'dawn',
   'morning',
@@ -24,6 +27,17 @@ export const PAGE_SKIES: readonly StorySkyName[] = [
   'ash',
   'dawnAgain',
 ];
+
+/**
+ * The place among those layers of each page of the flow that has a sky of the day (D81: the
+ * drought is one page). The fourth page, « Si tu arrêtes de lire, il se dessèche », rests on the
+ * ash: chosen, its sky walks from the afternoon through the thirst to the ash in one crossfade,
+ * as the garden dries 3, 6, 10 then 14 days. The pages after them keep the last.
+ */
+export const PAGE_SKY_PLACES: readonly number[] = [0, 1, 2, 4, 5];
+
+/** How many pages of the flow, from the first, stand under a sky of the day. */
+export const DAY_SKY_PAGES = PAGE_SKY_PLACES.length;
 
 export const SKY_MOTION = {
   /**
@@ -41,7 +55,8 @@ export const SKY_MOTION = {
 /** The place of a page's sky among the layers: its own for the story's pages, the last after. */
 export function skyIndexOfPage(page: number): number {
   'worklet';
-  return Math.max(0, Math.min(PAGE_SKIES.length - 1, Math.round(page)));
+  const index = Math.max(0, Math.min(PAGE_SKY_PLACES.length - 1, Math.round(page)));
+  return PAGE_SKY_PLACES[index] ?? PAGE_SKIES.length - 1;
 }
 
 /**
@@ -83,8 +98,8 @@ export const SKY_TEXT_BANDS = {
   name: [0.01, 0.12],
   /** The basmala written in gold on the first page. */
   basmala: [0.06, 0.22],
-  /** The recited line under the garden (pages 2 to 6). */
-  line: [0.49, 0.64],
+  /** The recited line under the mark, above the garden (pages 2 to 5; D81). */
+  line: [0.06, 0.18],
   /** The title and its sentence. */
   title: [0.66, 0.86],
   sentence: [0.7, 0.93],

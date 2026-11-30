@@ -14,6 +14,7 @@ import {
   picturesMounted,
 } from '../intro-pictures';
 import { PREVIEW_STAGES } from '../preview-stage';
+import { gardenToCome } from '../gardens-to-come';
 import { FRIENDS } from '../stage/friends-demo';
 
 // The project compiles without Node's type definitions: the functions needed are typed here.
@@ -54,7 +55,7 @@ describe('the introduction’s own pictures', () => {
 
   it('are all of that size, every file written by the tool', () => {
     const files = readdirSync(FOLDER).filter((name) => name.endsWith('.webp'));
-    expect(files).toHaveLength(35);
+    expect(files).toHaveLength(31);
     for (const file of files) expect(canvasOf(file)).toEqual(INTRO_PICTURE_PIXELS);
   });
 
@@ -74,10 +75,14 @@ describe('the introduction’s own pictures', () => {
       expect(introBase(base)).toBeDefined();
       if (stage > 0) expect(introWater(`${base}-w2`)).toBeDefined();
     }
-    for (const friend of FRIENDS) {
-      expect(introBase(friend.base)).toBeDefined();
-      expect(introWater(friend.water)).toBeDefined();
-    }
+    // The two gardens of the loved ones' page (D81): yours from this set, the friend's a garden
+    // to come (gardens-to-come.ts); and the garden in their name of « Lire pour un défunt ».
+    const [you, friend] = FRIENDS;
+    expect(introBase(you.base)).toBeDefined();
+    expect(introWater(you.water)).toBeDefined();
+    expect(gardenToCome(friend.level)).toBeDefined();
+    expect(introBase('h20-f0')).toBeDefined();
+    expect(introWater('h20-f0-w2')).toBeDefined();
   });
 });
 
