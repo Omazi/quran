@@ -429,6 +429,10 @@ describe('the microphone follows the recitation (voix.png)', () => {
     expect(within(recap).getByTestId('reader-recap-figures').props.accessibilityLabel).toBe(
       '1 mot récité, 1 à revoir, en 1 minute',
     );
+    // The count to review is red (a dynamic colour with its Increase Contrast values).
+    expect(styleOf(within(recap).getByTestId('reader-recap-review-count'))).toMatchObject({
+      color: { dynamic: { light: palette.followMiss.light } },
+    });
     const verse = (await quranRepository.getVerse('18:10')).text;
     expect(within(recap).getByTestId('reader-recap-word-18:10:1')).toHaveTextContent(
       quranDisplayText(splitVerseWords(verse)[1]!),

@@ -146,14 +146,12 @@ function Figure({
   tone?: 'ink' | 'miss';
   testID?: string;
 }) {
-  const values = useColorValues();
   return (
     <View style={styles.figure}>
       <AppText
         variant="title1"
         align="center"
-        style={tone === 'miss' ? { color: values.followMiss } : undefined}
-        color="heading"
+        color={tone === 'miss' ? 'followMiss' : 'heading'}
         testID={testID}
       >
         {value}
