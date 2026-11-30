@@ -67,6 +67,15 @@ export const GARDEN_3D = {
    */
   zoom: { min: 1, max: 2, overshoot: 1.12, doubleTap: 1.8 },
   /**
+   * The close-ups keep the closeness they had before « l'île entière » (coordinator's decision of
+   * 30 November 2026): the frame at rest used to span `home` widths of the view for the home garden
+   * (v3) and `ownView` (the picture's box across the view) for a garden in its own view. The pinch
+   * maximum, the double tap, the return glide and the look at the plant are multiplied by how much
+   * smaller the island's frame is than that (`closeUpOf`), so a close-up looks as before while the
+   * rest stays the whole island.
+   */
+  closeUp: { home: 1.46, ownView: 1 },
+  /**
    * How much of the room a zoomed view has to move in, once zoomed: the garden's centre never
    * gets close to the edge of the view, which would leave the view on the cut.
    */

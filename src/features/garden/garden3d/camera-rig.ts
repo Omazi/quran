@@ -71,6 +71,17 @@ export function fadesAtEdges(anchor: FrameAnchor): boolean {
   return true;
 }
 
+/**
+ * How much the close-up zooms are multiplied by for this frame (`GARDEN_3D.closeUp`): the frame
+ * the previous build rested on over the island's frame, never less than 1.
+ */
+export function closeUpOf(anchor: FrameAnchor): number {
+  if (typeof anchor !== 'object') return 1;
+  const { home, ownView } = GARDEN_3D.closeUp;
+  const before = anchor.fades === true ? ownView : home;
+  return Math.max(1, before / anchor.widthShare);
+}
+
 export interface Frustum {
   readonly left: number;
   readonly right: number;
@@ -231,15 +242,18 @@ export function viewOffset(
 /**
  * The orbit after a pinch of `scale` from `start`. `focalStart` is where the fingers met, and
  * `focalNow` where they are, in metres from the centre of the start frame: the point that was
- * between the fingers stays between them. Resistance past the zoom limits.
+ * between the fingers stays between them. Resistance past the zoom limits; `closeUp` multiplies
+ * the maximum (`closeUpOf`).
  */
 export function orbitAfterPinch(
   start: Orbit,
   scale: number,
   focalStart: { x: number; y: number },
   focalNow: { x: number; y: number } = focalStart,
+  closeUp = 1,
 ): Orbit {
-  const { min, max, overshoot } = GARDEN_3D.zoom;
+  const { min, overshoot } = GARDEN_3D.zoom;
+  const max = GARDEN_3D.zoom.max * closeUp;
   // The resistance works on ratios: a zoom twice past the limit feels the same in and out. A start
   // already past a limit (caught during its spring back) is first undone, so nothing jumps.
   const logMin = Math.log(min);
@@ -293,13 +307,16 @@ function clampPan(orbit: Orbit): Orbit {
   };
 }
 
-/** The same orbit, inside every limit. The azimuth is free: the garden turns all the way. */
-export function clampOrbit(orbit: Orbit): Orbit {
+/**
+ * The same orbit, inside every limit. The azimuth is free: the garden turns all the way.
+ * `closeUp` multiplies the zoom's maximum (`closeUpOf`).
+ */
+export function clampOrbit(orbit: Orbit, closeUp = 1): Orbit {
   const { elevation, zoom } = GARDEN_3D;
   return clampPan({
     ...orbit,
     elevation: clamp(orbit.elevation, elevation.min, elevation.max),
-    zoom: clamp(orbit.zoom, zoom.min, zoom.max),
+    zoom: clamp(orbit.zoom, zoom.min, zoom.max * closeUp),
   });
 }
 

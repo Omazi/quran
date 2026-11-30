@@ -12,7 +12,13 @@ import type { GrowthSegment } from '../growth-motion';
 import type { GardenLife } from '../living/life-rules';
 import { nextTilt, RESTING_TILT, type Tilt, type TiltState } from '../living/tilt';
 import type { SkyState } from '../sky/sky-state';
-import { MOCKUP_STAGE, type FrameAnchor, type Orbit, type StageFrame } from './camera-rig';
+import {
+  closeUpOf,
+  MOCKUP_STAGE,
+  type FrameAnchor,
+  type Orbit,
+  type StageFrame,
+} from './camera-rig';
 import { GARDEN_3D, HOME_PASSAGE } from './config';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
@@ -489,7 +495,13 @@ export class GardenSurface {
     const glide: Glide = { from, segments, phase: 'to', holdFrame: null };
     this.glide = glide;
     this.onGlideChange?.(true);
-    const target = focusOrbit(from, focus, this.size.width / this.size.height, this.anchor);
+    const target = focusOrbit(
+      from,
+      focus,
+      this.size.width / this.size.height,
+      this.anchor,
+      GARDEN_3D.glide.zoom * closeUpOf(this.anchor),
+    );
     const { toMs, easeInOut } = GARDEN_3D.glide;
     this.controller.glideTo(target, toMs, easeInOut, () => this.growDuringGlide(glide));
   }
@@ -620,7 +632,13 @@ export class GardenSurface {
     this.lookingFrom = this.controller.orbit;
     this.onGlideChange?.(true);
     const aspect = this.size.width / this.size.height;
-    const target = focusOrbit(this.controller.orbit, focus, aspect, this.anchor, look.zoom);
+    const target = focusOrbit(
+      this.controller.orbit,
+      focus,
+      aspect,
+      this.anchor,
+      look.zoom * closeUpOf(this.anchor),
+    );
     this.controller.glideTo(target, look.toMs, easeInOut);
     this.engine?.three.rippleAtGrowth(this.lifeTime);
   }

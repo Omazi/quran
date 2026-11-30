@@ -8,6 +8,7 @@
 import {
   approachOrbit,
   clampOrbit,
+  closeUpOf,
   decayVelocity,
   DEFAULT_ORBIT,
   isOrbitDefault,
@@ -136,6 +137,11 @@ export class OrbitController {
     return this.options.anchor?.() ?? 'bottom';
   }
 
+  /** How much closer the close-ups go on this frame (`closeUpOf`). */
+  private get closeUp(): number {
+    return closeUpOf(this.anchor);
+  }
+
   /** The view has an area: points can be turned into metres. */
   private get hasSize(): boolean {
     const { width, height } = this.options.size();
@@ -246,7 +252,7 @@ export class OrbitController {
     this.isDragging = false;
     // Fingers still pinch (the second finger cancels the one-finger drag): the pinch releases.
     if (this.isPinching) return;
-    const inside = clampOrbit(this.orbit);
+    const inside = clampOrbit(this.orbit, this.closeUp);
     if (this.options.isMotionReduced() || isCanceled || !this.hasSize) {
       this.goTo(inside);
       return;
@@ -278,7 +284,7 @@ export class OrbitController {
     // A scale of 0 or less has no logarithm: the zoom would become NaN.
     if (!this.isPinching || !Number.isFinite(scale) || scale <= 0) return;
     const focalNow = this.offsetOf(this.pinchBase, focal);
-    const zoomed = orbitAfterPinch(this.pinchBase, scale, this.focalStart, focalNow);
+    const zoomed = orbitAfterPinch(this.pinchBase, scale, this.focalStart, focalNow, this.closeUp);
     this.set({ ...this.orbit, zoom: zoomed.zoom, panX: zoomed.panX, panY: zoomed.panY });
   }
 
@@ -287,7 +293,7 @@ export class OrbitController {
     this.isPinching = false;
     // A finger still turns the garden: its release comes when it lifts.
     if (this.isDragging) return;
-    this.goTo(clampOrbit(this.orbit));
+    this.goTo(clampOrbit(this.orbit, this.closeUp));
   }
 
   // Double tap, VoiceOver ----------------------------------------------------------------------
@@ -300,14 +306,22 @@ export class OrbitController {
       return;
     }
     const focal = this.offsetOf(DEFAULT_ORBIT, point);
-    this.goTo(clampOrbit(orbitAfterPinch(DEFAULT_ORBIT, GARDEN_3D.zoom.doubleTap, focal)));
+    const closeUp = this.closeUp;
+    const zoomed = orbitAfterPinch(
+      DEFAULT_ORBIT,
+      GARDEN_3D.zoom.doubleTap * closeUp,
+      focal,
+      focal,
+      closeUp,
+    );
+    this.goTo(clampOrbit(zoomed, closeUp));
   }
 
   /** Turns by `angle` from where the view is going, so that two quick actions add up. */
   turnBy(angle: number): void {
     if (this.isDisposed || !Number.isFinite(angle)) return;
     const from = this.motion?.kind === 'settle' ? this.motion.target : this.orbit;
-    this.goTo(clampOrbit({ ...from, azimuth: from.azimuth + angle }));
+    this.goTo(clampOrbit({ ...from, azimuth: from.azimuth + angle }, this.closeUp));
   }
 
   reset(): void {
@@ -349,11 +363,15 @@ export class OrbitController {
     if (motion.kind === 'spin') {
       // The tilt glides back inside its limits while the garden turns on.
       const azimuth = this.orbit.azimuth;
-      const settled = approachOrbit(this.orbit, { ...clampOrbit(this.orbit), azimuth }, elapsed);
+      const settled = approachOrbit(
+        this.orbit,
+        { ...clampOrbit(this.orbit, this.closeUp), azimuth },
+        elapsed,
+      );
       this.orbit = { ...settled, azimuth: azimuth + motion.velocity * elapsed };
       motion.velocity = decayVelocity(motion.velocity, elapsed);
       if (!isSpinning(motion.velocity))
-        this.motion = { kind: 'settle', target: clampOrbit(this.orbit) };
+        this.motion = { kind: 'settle', target: clampOrbit(this.orbit, this.closeUp) };
     } else if (motion.kind === 'tween') {
       const t = Math.min(1, Math.max(0, (time - motion.start) / motion.durationMs));
       this.orbit = interpolateOrbit(motion.from, motion.to, t, motion.curve);

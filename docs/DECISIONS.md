@@ -2918,10 +2918,17 @@ a pas d'ombre portée sous l'île dans l'app (pas de sol sous le socle).
 
 **Non vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur ici. Les jardins des autres
 niveaux (téléchargés, D46) ne sont pas dans le dépôt : le test ne lit que le niveau 1 ; un arbre
-plus haut que 4,1 m dans un autre niveau dépasserait la boîte. Les zooms de la glissade de retour
-(×1,9) et du regard sur la plante (×2,1), et le zoom maximal (×2), partent désormais d'un cadre
-plus petit : la plante est vue moins près qu'avant (environ 1,6 fois). Non changé, à confirmer
-avec le propriétaire.
+plus haut que 4,1 m dans un autre niveau dépasserait la boîte.
 
-_Changerait si_ le propriétaire veut l'ombre comptée, ou garder la même proximité qu'avant pour la
-glissade et le zoom maximal.
+**Les gros plans aussi près qu'avant** (décision du coordinateur, même jour) : le zoom maximal du
+pincement (×2), le double toucher (×1,8), la glissade de retour (×1,9) et le regard sur la plante
+(×2,1) sont multipliés par l'écart entre l'ancien cadre de repos et celui de l'île
+(`closeUpOf` : 1,46 écran pour l'accueil, v3, ou la largeur de la vue pour un jardin seul, divisé
+par la part de l'écran du cadre de l'île ; jamais moins de 1). Ce facteur est calculé pour chaque
+cadre, il n'est écrit nulle part en dur : environ 1,55 sur l'iPhone 16. Le repos et le minimum
+restent l'île entière. Test : au pincement le plus fort, les mètres par point de l'accueil sont
+ceux de la version précédente à moins de 5 % près ; le déplacement à deux doigts et la rotation
+après ce zoom marchent toujours (`orbit-controller.test.ts`).
+
+_Changerait si_ le propriétaire veut l'ombre comptée (elle ne l'est pas, choix confirmé par le
+coordinateur).

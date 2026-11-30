@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 
 import { plantKey } from '../../growth-motion';
 import { skyStateAt } from '../../sky/sky-state';
-import { DEFAULT_ORBIT, type StageFrame } from '../camera-rig';
+import { closeUpOf, DEFAULT_ORBIT, type StageFrame } from '../camera-rig';
 import { GARDEN_3D, HOME_PASSAGE } from '../config';
 import { readGardenModel } from '../garden-model';
 import { GardenSurface, type GardenSurfaceOptions } from '../garden-surface';
@@ -195,6 +195,27 @@ describe('the return glide, when the garden grew (owner, 27 November 2026)', () 
     still.view.playGrowth(SEGMENTS);
     expect(still.view.isGliding).toBe(false);
     expect(still.onGrow).not.toHaveBeenCalled();
+  });
+});
+
+describe('the glide and the look go as close as before « l’île entière » (coordinator)', () => {
+  const size = { width: 393, height: 852 };
+  const home = stageFrameFor(size, { top: 154, bottom: 636 });
+
+  it('scales the return glide’s zoom by how much smaller the island’s frame is', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(home);
+    view.playGrowth(SEGMENTS);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.zoom * closeUpOf(home), 3);
+  });
+
+  it('scales the look at the plant the same way', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(home);
+    view.lookAtGrowth();
+    frames.advance(GARDEN_3D.glide.look.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.look.zoom * closeUpOf(home), 3);
   });
 });
 
