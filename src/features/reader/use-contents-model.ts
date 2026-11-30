@@ -19,12 +19,12 @@ import { READER_CONFIG } from './config';
 import { pageSurah } from './page-surah';
 import { useResumePage } from './use-resume-page';
 
-/** The two lists the segmented choice switches between (spec 1). */
-export type ContentsView = 'surahs' | 'juz';
+/** The three lists the segmented choice switches between (refonte 6.1). */
+export type ContentsView = 'surahs' | 'juz' | 'bookmarks';
 
 export interface ContentsModel {
-  /** The page to resume and the surah it is named after (`pageSurah`). */
-  readonly resume: { readonly page: number; readonly surah: number };
+  /** The page to resume, the surah it is named after (`pageSurah`) and its hizb. */
+  readonly resume: { readonly page: number; readonly surah: number; readonly hizb: number };
   /** Today's new pages toward the daily goal: the water given today, shown under "Reprendre". */
   readonly today: TodayProgress;
   readonly view: ContentsView;
@@ -92,7 +92,11 @@ export function useContentsModel(
   const bookmarks = useMemo(() => bookmarkedPages.map(placeOf), [bookmarkedPages]);
   return {
     model: {
-      resume: { page: resumePage, surah: pageSurah(quranStructure, resumePage) },
+      resume: {
+        page: resumePage,
+        surah: pageSurah(quranStructure, resumePage),
+        hizb: quranStructure.hizbOfPage(resumePage),
+      },
       today,
       view,
       query,

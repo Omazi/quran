@@ -3,7 +3,8 @@
     "title": "Memorize",
     "text": "Learn a surah by heart, step by step, until you can recite it from memory.",
     "action": "Choose a surah",
-    "resume": "Resume {{name}}"
+    "resume": "Resume {{name}}",
+    "shortcut": "Memorize"
   },
   "pick": {
     "title": "Learn by heart",

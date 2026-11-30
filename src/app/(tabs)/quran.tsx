@@ -2,11 +2,11 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useOpenRecognition, usePreloadVoiceModel } from '@/features/listening';
-import { MemorialEntry } from '@/features/memorial';
-import { MemorizeSection, isMemorizeEnabled } from '@/features/memorize';
+import { MemorialEntry, MemorialShortcut } from '@/features/memorial';
+import { MemorizeShortcut, isMemorizeEnabled } from '@/features/memorize';
 import { ContentsScreen, useContentsModel } from '@/features/reader';
 
-/** The Quran tab: the table of contents. It only composes. */
+/** The Quran tab: the table of contents and its three shortcuts. It only composes. */
 export default function QuranRoute() {
   const router = useRouter();
   const openPage = useCallback((page: number) => router.push(`/reader/${page}`), [router]);
@@ -21,20 +21,13 @@ export default function QuranRoute() {
       model={model}
       actions={actions}
       onRecognize={openRecognition}
-      memorizeSection={
+      memorizeShortcut={
         isMemorizeEnabled() ? (
-          <MemorizeSection
-            onOpen={() => router.push('/memorize')}
-            onResume={(surah) => router.push(`/memorize/${surah}`)}
-          />
+          <MemorizeShortcut onOpen={() => router.push('/memorize')} />
         ) : undefined
       }
-      memorialSection={
-        <MemorialEntry
-          onStart={() => router.push('/memorial')}
-          onOpen={(id) => router.push(`/memorial/${id}`)}
-        />
-      }
+      memorialShortcut={<MemorialShortcut onStart={() => router.push('/memorial')} />}
+      memorialSection={<MemorialEntry onOpen={(id) => router.push(`/memorial/${id}`)} />}
     />
   );
 }

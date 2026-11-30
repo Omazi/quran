@@ -1,18 +1,19 @@
 /**
- * The Quran tab (docs/specs/reader.md, section 1): the page to resume, a page by its number, the
- * 114 surahs and the 30 juz with their hizb, in French and in Arabic, light and dark.
+ * The Quran tab (refonte 6.1, 13.8 and 13.9; docs/specs/reader.md, section 1): the search, the
+ * page to resume, three shortcuts, then the 114 surahs, the 30 juz with their hizb or the
+ * bookmarks, in French and in Arabic, light and dark.
  */
 
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { EMPTY_JOURNAL, recordPageRead } from '@/domain/khatm';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import { deviceLocalDate } from '@/features/home';
 import { SCREEN_CONDITIONS, showLanguage } from '@/features/garden/test-support/screen-conditions';
+import { MemorizeShortcut } from '@/features/memorize';
 import { AppStoreProvider, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
-import { fontFamily, layout, radius } from '@/ui';
+import { fontFamily, layout, pieceSizes, radius } from '@/ui';
 import {
   directionDependentStyles,
   offsetInScreen,
@@ -24,19 +25,26 @@ import {
 } from '@/ui/test-support/environment';
 import { appColors, palette, textStyles } from '@/ui/tokens';
 
-import { SkyBand } from '../contents-parts';
 import { ContentsScreen } from '../contents-screen';
 import { useContentsModel } from '../use-contents-model';
 
 const openPage = jest.fn();
 const openRecognition = jest.fn();
+const openMemorize = jest.fn();
 
 function Contents() {
   const { model, actions } = useContentsModel(openPage);
-  return <ContentsScreen model={model} actions={actions} onRecognize={openRecognition} />;
+  return (
+    <ContentsScreen
+      model={model}
+      actions={actions}
+      onRecognize={openRecognition}
+      memorizeShortcut={<MemorizeShortcut onOpen={openMemorize} />}
+    />
+  );
 }
 
-function ContentsWithoutRecognition() {
+function ContentsWithoutShortcuts() {
   const { model, actions } = useContentsModel(openPage);
   return <ContentsScreen model={model} actions={actions} />;
 }
@@ -49,127 +57,94 @@ async function renderContents(store: AppStore = createTestAppStore()) {
   );
 }
 
+/** The order in which the elements of these test IDs first appear on the screen. */
+function orderOf(ids: readonly string[]): number[] {
+  const all = screen.container.queryAll(
+    (element) => typeof element.props.testID === 'string' && ids.includes(element.props.testID),
+  );
+  return ids.map((id) => all.findIndex((element) => element.props.testID === id));
+}
+
+function expectInOrder(ids: readonly string[]) {
+  const seen = orderOf(ids);
+  expect(seen.every((index) => index >= 0)).toBe(true);
+  expect([...seen].sort((a, b) => a - b)).toEqual(seen);
+}
+
 beforeEach(() => {
   openPage.mockClear();
+  openRecognition.mockClear();
+  openMemorize.mockClear();
 });
 
 afterEach(resetDeviceConditions);
 
-describe('the sky of the Quran tab', () => {
-  it('goes up behind the status bar: no strip of the plain ground above the gradient', async () => {
-    const TOP = 59;
-    await render(
-      <SafeAreaInsetsContext.Provider value={{ top: TOP, right: 0, bottom: 34, left: 0 }}>
-        <SkyBand />
-      </SafeAreaInsetsContext.Provider>,
-    );
-    const above = screen.getByTestId('contents-sky-above', { includeHiddenElements: true });
-    const style = styleOf(above);
-    const height = Number(style.height);
-    expect(height).toBeGreaterThanOrEqual(TOP);
-    expect(style.top).toBe(-height);
-    // The colour the gradient starts with, so that the two meet without a seam.
-    expect(style.backgroundColor).toBe(palette.skyTop.light);
-  });
-});
-
-describe('the Quran tab', () => {
-  it('opens the passage recognition from the green card at the top of the tab (mockup 3A)', async () => {
-    await showLanguage('fr');
-    await renderContents();
-    const card = screen.getByTestId('contents-recognize-card');
-    expect(
-      within(card).getByRole('header', { name: 'Quel est ce passage\u202f?' }),
-    ).toBeOnTheScreen();
-    expect(
-      within(card).getByText('Fais écouter une récitation, l’appli retrouve le verset.'),
-    ).toBeOnTheScreen();
-    const button = within(card).getByRole('button', { name: 'Reconnaître un passage' });
-    expect(button).toHaveTextContent('Reconnaître');
-    expect(touchTargetHeight(button)).toBeGreaterThanOrEqual(44);
-    await fireEvent.press(button);
-    expect(openRecognition).toHaveBeenCalledTimes(1);
-  });
-
-  it('puts the card first, above the card of the day, and nothing next to the title', async () => {
-    await showLanguage('fr');
-    await renderContents();
-    // The small symbol beside "Coran" is gone: the card is the one way in on this tab.
-    expect(screen.queryByTestId('contents-recognize')).toBeNull();
-    const list = screen.getByTestId('contents-list');
-    const order = list.queryAll(
-      ({ props }) =>
-        props.testID === 'contents-recognize-card' || props.testID === 'contents-today',
-    );
-    expect(order.map(({ props }) => props.testID)).toEqual([
-      'contents-recognize-card',
-      'contents-today',
-    ]);
-  });
-
-  it('has no card without a way to open the recognition', async () => {
-    await showLanguage('fr');
-    await render(
-      <AppStoreProvider store={createTestAppStore()}>
-        <ContentsWithoutRecognition />
-      </AppStoreProvider>,
-    );
-    expect(screen.queryByTestId('contents-recognize-card')).toBeNull();
-  });
-
-  it('opens page 1 for a new person, from the cream resume card of the mockup', async () => {
+describe('the Quran tab (refonte 6.1)', () => {
+  it('puts the search first, then « Reprendre », the shortcuts and the list', async () => {
     setDeviceConditions();
     await showLanguage('fr');
     await renderContents();
     expect(screen.getByRole('header', { name: 'Coran' })).toBeOnTheScreen();
-    // One place for the title of every tab (iOS photos of 27 November 2026: "Coran" started 16
-    // points from the edge and 8 under the status bar, "Profil" 20 and 12, "Proches" 16 and 40).
+    // One place for the title of every tab.
     expect(offsetInScreen(screen.getByRole('header', { name: 'Coran' }), 'contents')).toEqual({
       top: layout.tabTitle.top,
       start: layout.tabTitle.inset,
     });
-    // docs/design/accueil.png: the surah, "Reprendre page n" under it, its Arabic name at the end.
-    const resume = screen.getByRole('button', { name: 'Reprendre Al-Fatiha, page 1' });
-    expect(within(resume).getByText('Al-Fatiha')).toBeOnTheScreen();
-    expect(within(resume).getByText('Reprendre page 1')).toBeOnTheScreen();
-    expect(within(resume).getByText('الفاتحة')).toBeOnTheScreen();
-    await fireEvent.press(resume);
-    expect(openPage).toHaveBeenCalledWith(1);
+    expectInOrder([
+      'contents-search',
+      'contents-resume',
+      'contents-shortcuts',
+      'contents-view',
+      'contents-surah-1',
+    ]);
+    // No sky, no green card any more: the list is reached sooner.
+    expect(screen.queryByTestId('contents-sky')).toBeNull();
+    expect(screen.queryByTestId('contents-recognize-card')).toBeNull();
   });
 
-  it('draws the resume card cream with its golden edge, inside a white card, on the warm ground', async () => {
+  it('resumes from the one filled button of the screen, « Reprendre page 1 » for a new person', async () => {
+    setDeviceConditions({ os: 'android' });
+    await showLanguage('fr');
+    await renderContents();
+    const hero = screen.getByTestId('contents-resume');
+    expect(within(hero).getByText('Reprendre la lecture')).toBeOnTheScreen();
+    expect(within(hero).getByRole('header', { name: 'Al-Fatiha' })).toBeOnTheScreen();
+    expect(within(hero).getByText('Page 1, hizb 1')).toBeOnTheScreen();
+    expect(within(hero).getByText('الفاتحة')).toBeOnTheScreen();
+    const button = within(hero).getByRole('button', { name: 'Reprendre Al-Fatiha, page 1' });
+    expect(button).toHaveTextContent('Reprendre page 1');
+    expect(styleOf(button)).toMatchObject({ backgroundColor: palette.action.light });
+    expect(touchTargetHeight(button)).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(button);
+    expect(openPage).toHaveBeenCalledWith(1);
+    // One button: the card itself is not one.
+    expect(hero.props.accessibilityRole).toBeUndefined();
+  });
+
+  it('draws « Reprendre » on the reading paper with a golden edge, the Arabic name in gold', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents();
     expect(styleOf(screen.getByTestId('contents'))).toMatchObject({
       backgroundColor: palette.canvas.light,
     });
-    expect(styleOf(screen.getByTestId('contents-today-card'))).toMatchObject({
-      backgroundColor: palette.surface.light,
-      borderRadius: radius.xl,
-    });
     expect(styleOf(screen.getByTestId('contents-resume'))).toMatchObject({
-      backgroundColor: palette.surfaceInset.light,
-      borderColor: palette.surfaceInsetBorder.light,
+      backgroundColor: palette.paper.light,
+      borderRadius: radius.l,
+    });
+    expect(
+      styleOf(screen.getByTestId('contents-resume-edge', { includeHiddenElements: true })),
+    ).toMatchObject({
+      borderColor: palette.goldLine.light,
+      opacity: pieceSizes.heroEdgeOpacity,
     });
     const arabic = within(screen.getByTestId('contents-resume')).getByText('الفاتحة');
     expect(styleOf(arabic)).toMatchObject({
       fontFamily: fontFamily.quranTitle,
-      color: appColors.ornament.light,
+      color: palette.goldInk.light,
     });
-  });
-
-  it('puts "Reprendre" first, then the search field right under it, then the list', async () => {
-    setDeviceConditions();
-    await showLanguage('fr');
-    await renderContents();
-    const order = ['contents-resume', 'contents-search', 'contents-view', 'contents-surah-1'];
-    const all = screen.container.queryAll(
-      (element) => typeof element.props.testID === 'string' && order.includes(element.props.testID),
-    );
-    const firstSeen = order.map((id) => all.findIndex((element) => element.props.testID === id));
-    expect(firstSeen.every((index) => index >= 0)).toBe(true);
-    expect([...firstSeen].sort((a, b) => a - b)).toEqual(firstSeen);
+    const title = within(screen.getByTestId('contents-resume')).getByText('Al-Fatiha');
+    expect(styleOf(title)).toMatchObject({ fontFamily: textStyles.title1.fontFamily });
   });
 
   it('resumes at the first unread page, then at the last page opened in the reader', async () => {
@@ -184,11 +159,12 @@ describe('the Quran tab', () => {
     expect(screen.getByRole('button', { name: 'Reprendre Al-Baqarah, page 4' })).toBeOnTheScreen();
 
     await renderContents(createTestAppStore({ journal, settings: { lastOpenedPage: 293 } }));
-    // Named after the surah that begins on it, as the mockup does: "Al-Kahf · Reprendre page 293".
+    // Named after the surah that begins on it, with its hizb.
     expect(screen.getByRole('button', { name: 'Reprendre Al-Kahf, page 293' })).toBeOnTheScreen();
+    expect(screen.getByText('Page 293, hizb 30')).toBeOnTheScreen();
   });
 
-  it('shows, under "Reprendre", today\'s pages toward the daily goal, in water', async () => {
+  it("shows today's pages toward the goal as the water gauge, one step per page", async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     const today = deviceLocalDate(new Date());
@@ -197,55 +173,102 @@ describe('the Quran tab', () => {
       EMPTY_JOURNAL,
     );
     await renderContents(createTestAppStore({ journal, settings: { dailyGoalPages: 5 } }));
-    const card = screen.getByTestId('contents-today');
-    expect(card).toHaveTextContent(
-      /^Arrosage du jour3 pages sur 5Encore 2 pages pour ton objectif$/,
-    );
-    // The water ring of the home screen (ProgressRing), in water, read with the card's words.
-    const ring = screen.getByTestId('contents-today-ring', { includeHiddenElements: true });
-    expect(ring.props.accessibilityRole).toBe('progressbar');
-    // In the same white card as the resume card, above it, as in accueil.png.
-    const order = ['contents-today', 'contents-resume', 'contents-search'];
-    const all = screen.container.queryAll(
-      (element) => typeof element.props.testID === 'string' && order.includes(element.props.testID),
-    );
-    const firstSeen = order.map((id) => all.findIndex((element) => element.props.testID === id));
-    expect([...firstSeen].sort((a, b) => a - b)).toEqual(firstSeen);
+    const block = screen.getByTestId('contents-today');
+    expect(block).toHaveTextContent(/^Aujourd’hui3 pages sur 5$/);
+    const gauge = screen.getByTestId('contents-today-gauge', { includeHiddenElements: true });
+    expect(gauge.props.accessibilityRole).toBe('progressbar');
+    expect(gauge.props.accessibilityLabel).toBe('Arrosage du jour');
+    expectInOrder(['contents-today', 'contents-resume-button']);
   });
 
-  it('says the goal is reached, and counts one page in the singular', async () => {
+  it('counts one page in the singular', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     const today = deviceLocalDate(new Date());
     const one = recordPageRead(EMPTY_JOURNAL, { page: 1, date: today });
     await renderContents(createTestAppStore({ journal: one, settings: { dailyGoalPages: 5 } }));
-    expect(screen.getByTestId('contents-today')).toHaveTextContent(
-      /1 page sur 5Encore 4 pages pour ton objectif$/,
-    );
-    const six = [1, 2, 3, 4, 5, 6].reduce(
-      (current, page) => recordPageRead(current, { page, date: today }),
-      EMPTY_JOURNAL,
-    );
-    await renderContents(createTestAppStore({ journal: six, settings: { dailyGoalPages: 5 } }));
-    expect(screen.getByTestId('contents-today')).toHaveTextContent(
-      /6 pages sur 5Objectif du jour atteint$/,
-    );
+    expect(screen.getByTestId('contents-today')).toHaveTextContent(/1 page sur 5$/);
   });
+});
 
-  it('shows no bookmarks card before the first bookmark', async () => {
-    setDeviceConditions();
+describe('the shortcuts (owner, answer 8)', () => {
+  it('offers « Reconnaître » and « Mémoriser » side by side, quiet, 44 points to touch', async () => {
+    setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents();
-    expect(screen.queryByTestId('contents-bookmarks')).toBeNull();
+    const row = screen.getByTestId('contents-shortcuts');
+    const recognize = within(row).getByRole('button', { name: 'Reconnaître un passage' });
+    expect(recognize).toHaveTextContent('Reconnaître');
+    expect(touchTargetHeight(recognize)).toBeGreaterThanOrEqual(44);
+    expect(
+      styleOf(within(row).getByTestId('contents-recognize-tile', { includeHiddenElements: true })),
+    ).toMatchObject({
+      width: pieceSizes.shortcutTile,
+      backgroundColor: palette.actionTonal.light,
+    });
+    await fireEvent.press(recognize);
+    expect(openRecognition).toHaveBeenCalledTimes(1);
+    const memorize = within(row).getByRole('button', { name: 'Mémoriser' });
+    expect(
+      styleOf(within(row).getByTestId('memorize-section-tile', { includeHiddenElements: true })),
+    ).toMatchObject({ backgroundColor: palette.waterTrack.light });
+    await fireEvent.press(memorize);
+    expect(openMemorize).toHaveBeenCalledTimes(1);
+    // Only « Reprendre » is filled.
+    expect(
+      screen.getAllByRole('button').filter((button) => {
+        const { backgroundColor } = styleOf(button);
+        return backgroundColor === palette.action.light;
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('has no row of shortcuts when none is given', async () => {
+    await showLanguage('fr');
+    await render(
+      <AppStoreProvider store={createTestAppStore()}>
+        <ContentsWithoutShortcuts />
+      </AppStoreProvider>,
+    );
+    expect(screen.queryByTestId('contents-shortcuts')).toBeNull();
+  });
+
+  it('names them in Arabic', async () => {
+    await showLanguage('ar');
+    await renderContents();
+    const row = screen.getByTestId('contents-shortcuts');
+    expect(within(row).getByRole('button', { name: 'التعرّف على مقطع' })).toHaveTextContent('تعرّف');
+    expect(within(row).getByRole('button', { name: 'الحفظ' })).toHaveTextContent('احفظ');
+  });
+});
+
+describe('the bookmarks (refonte 6.1 and 13.9)', () => {
+  it('are the third view of the list, and say how to make one before the first', async () => {
+    setDeviceConditions();
+    await showLanguage('fr');
+    await renderContents(createTestAppStore({ settings: { lastOpenedPage: 245 } }));
+    expect(screen.queryByTestId('contents-bookmarks-empty')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Marque-pages' }));
+    const empty = screen.getByTestId('contents-bookmarks-empty');
+    expect(within(empty).getByRole('header', { name: 'Aucun marque-page' })).toBeOnTheScreen();
+    expect(
+      within(empty).getByText(
+        'Dans le lecteur, touche le marque-page en haut de la page : elle sera gardée ici.',
+      ),
+    ).toBeOnTheScreen();
+    // A way forward from the empty screen (writing.md › Provide clear next steps).
+    await fireEvent.press(within(empty).getByRole('button', { name: 'Reprendre page 245' }));
+    expect(openPage).toHaveBeenCalledWith(245);
+    expect(screen.queryAllByTestId(/^contents-surah-/)).toHaveLength(0);
   });
 
   it('lists the bookmarks in the order of the pages, each opening its page', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents(createTestAppStore({ settings: { bookmarks: [2, 293] } }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Marque-pages' }));
     const card = screen.getByTestId('contents-bookmarks');
-    expect(styleOf(card)).toMatchObject({ backgroundColor: palette.surface.light });
-    expect(within(card).getByRole('header', { name: 'Marque-pages' })).toBeOnTheScreen();
+    expect(styleOf(card)).toMatchObject({ backgroundColor: palette.card.light });
     const rows = within(card).getAllByTestId(/^contents-bookmark-\d+$/);
     expect(rows.map((row) => row.props.testID)).toEqual([
       'contents-bookmark-2',
@@ -255,43 +278,33 @@ describe('the Quran tab', () => {
     await fireEvent.press(kahf);
     expect(openPage).toHaveBeenCalledWith(293);
   });
+});
 
-  it('puts the bookmarks above the lists, under the search field', async () => {
-    setDeviceConditions();
-    await showLanguage('fr');
-    await renderContents(createTestAppStore({ settings: { bookmarks: [293] } }));
-    const order = ['contents-search', 'contents-bookmarks', 'contents-view'];
-    const all = screen.container.queryAll(
-      (element) => typeof element.props.testID === 'string' && order.includes(element.props.testID),
-    );
-    const firstSeen = order.map((id) => all.findIndex((element) => element.props.testID === id));
-    expect(firstSeen.every((index) => index >= 0)).toBe(true);
-    expect([...firstSeen].sort((a, b) => a - b)).toEqual(firstSeen);
-  });
-
+describe('the list', () => {
   it('lists the 114 surahs with their number, names, place, verses and page', async () => {
     setDeviceConditions();
     await showLanguage('fr');
     await renderContents();
     expect(screen.getAllByTestId(/^contents-surah-/)).toHaveLength(114);
     const kahf = screen.getByRole('button', {
-      name: '18. Al-Kahf, الكهف, Mecquoise · 110 versets · Page 293',
+      name: '18. Al-Kahf, الكهف, Mecquoise, 110 versets, page 293',
     });
+    expect(within(kahf).getByText('Mecquoise, 110 versets')).toBeOnTheScreen();
     await fireEvent.press(kahf);
     expect(openPage).toHaveBeenCalledWith(293);
   });
 
-  it('draws each Arabic name in gold, as the resume card does, in white cards', async () => {
+  it('draws each number in a gold medal and each Arabic name in gold, in white cards', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents();
     const name = within(screen.getByTestId('contents-surah-18')).getByText('الكهف');
     expect(styleOf(name)).toMatchObject({
       fontFamily: fontFamily.quranTitle,
-      color: appColors.ornament.light,
+      color: palette.goldInk.light,
     });
     expect(styleOf(screen.getByTestId('contents-surahs-card'))).toMatchObject({
-      backgroundColor: palette.surface.light,
+      backgroundColor: palette.card.light,
     });
   });
 
@@ -299,12 +312,12 @@ describe('the Quran tab', () => {
     setDeviceConditions();
     await showLanguage('fr');
     await renderContents();
-    for (const id of ['contents-resume', 'contents-surah-1', 'contents-surah-114']) {
+    for (const id of ['contents-resume-button', 'contents-surah-1', 'contents-surah-114']) {
       expect(touchTargetHeight(screen.getByTestId(id))).toBeGreaterThanOrEqual(44);
     }
   });
 
-  it('filters the surahs as the person types, and says when none matches', async () => {
+  it('filters the surahs as the person types, and says when none matches (refonte 13.8)', async () => {
     setDeviceConditions();
     await showLanguage('fr');
     await renderContents();
@@ -319,13 +332,31 @@ describe('the Quran tab', () => {
     ]);
     await fireEvent.changeText(search, 'zzz');
     expect(screen.queryAllByTestId(/^contents-surah-/)).toHaveLength(0);
-    expect(screen.getByText('Aucune sourate pour « zzz »')).toBeOnTheScreen();
-    // Not a dead end: the next step, with an example (writing.md › Provide clear next steps).
+    const empty = screen.getByTestId('contents-search-empty');
+    expect(within(empty).getByRole('header', { name: 'Rien pour « zzz »' })).toBeOnTheScreen();
+    // Not a dead end: the next step, with two examples (writing.md › Provide clear next steps).
     expect(
-      screen.getByText('Essaie un autre nom, comme Al-Kahf, ou un numéro de page de 1 à 604.'),
+      within(empty).getByText(
+        'Essaie le nom d’une sourate (« Al-Kahf ») ou un numéro de page (« 293 »).',
+      ),
     ).toBeOnTheScreen();
+    // While searching, « Reprendre » and the shortcuts step aside for the results.
+    expect(screen.queryByTestId('contents-resume')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Effacer la recherche' }));
     expect(screen.getAllByTestId(/^contents-surah-/)).toHaveLength(114);
+  });
+
+  it('draws the search field as a well at rest, white with the green ring while typed in', async () => {
+    setDeviceConditions({ os: 'android' });
+    await showLanguage('fr');
+    await renderContents();
+    const field = screen.getByTestId('contents-search-field');
+    expect(styleOf(field)).toMatchObject({ backgroundColor: palette.inset.light });
+    await fireEvent(screen.getByLabelText('Rechercher une sourate ou une page'), 'focus');
+    expect(styleOf(screen.getByTestId('contents-search-field'))).toMatchObject({
+      backgroundColor: palette.card.light,
+      borderColor: palette.action.light,
+    });
   });
 
   it('switches to the 30 juz and their hizb', async () => {
@@ -453,6 +484,7 @@ describe('the Quran tab', () => {
         expect(screen.getByRole('header', { name: 'القرآن' })).toBeOnTheScreen();
         // In Arabic the row is named by its Arabic name alone; no transliteration.
         expect(screen.getByTestId('contents-surah-18')).toHaveTextContent(/^18الكهف/);
+        expect(screen.getByRole('radio', { name: 'العلامات' })).toBeOnTheScreen();
         expect(screen.queryByText('Al-Kahf')).toBeNull();
       }
       expect(directionDependentStyles(screen.getByTestId('contents'))).toEqual([]);

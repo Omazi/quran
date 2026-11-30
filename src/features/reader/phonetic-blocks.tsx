@@ -7,6 +7,7 @@ import type { PhoneticDisplay, ReaderScript } from '@/store';
 import {
   AppText,
   Icon,
+  radius,
   spacing,
   useColors,
   useColorValues,
@@ -22,7 +23,7 @@ import { ScriptText } from './script-text';
 import type { SectionVerse } from './section-content';
 import { VerseWords } from './verse-words';
 
-const NOTE_SYMBOL: IconSymbol = { ios: 'star', android: 'star_outline' };
+const NOTE_SYMBOL: IconSymbol = { ios: 'info.circle', android: 'info' };
 const BEFORE_MARK = ' ';
 const { phonetics: SIZES } = READER_CONFIG;
 
@@ -191,7 +192,7 @@ export function PhoneticVerses({
 
 function MarkText({ mark }: { mark: string }) {
   const colors = useColors();
-  return <Text style={{ color: colors.ornament }}>{`${BEFORE_MARK}${mark}`}</Text>;
+  return <Text style={{ color: colors.goldInk }}>{`${BEFORE_MARK}${mark}`}</Text>;
 }
 
 /** The verse number of the Latin alone, in a thin gold ring (`.mode-ph .vb .num`). */
@@ -202,9 +203,9 @@ function VerseNumber({ verse }: { verse: number }) {
     <View
       accessible
       accessibilityLabel={t('phonetics.verseSpoken', { verse })}
-      style={[styles.number, { borderColor: values.ornamentLine }]}
+      style={[styles.number, { borderColor: values.goldLine }]}
     >
-      <AppText variant="footnoteEmphasized" color="ornament" align="center">
+      <AppText variant="footnoteEmphasized" color="goldInk" align="center">
         {String(verse)}
       </AppText>
     </View>
@@ -213,7 +214,7 @@ function VerseNumber({ verse }: { verse: number }) {
 
 /** Between two verses, a quiet hairline, gold at its centre (`.vb + .vb::before`). */
 function VerseRule() {
-  const { ornamentLine } = useColorValues();
+  const { goldLine: ornamentLine } = useColorValues();
   const clear = `${ornamentLine}00`;
   return (
     <View
@@ -225,13 +226,19 @@ function VerseRule() {
   );
 }
 
-/** « Une aide pour prononcer : le Coran reste l’arabe », under a surah's title (owner, D58). */
+/**
+ * « Une aide pour prononcer : le Coran reste l’arabe », under a surah's title (owner, D58), as the
+ * refonte draws it (6.7, `.banner.inf`): an information banner on the inset tone, the system's
+ * information symbol at its start, the sentence beside it (writing.md › Choose the right delivery
+ * method: a quiet note in place, not an alert).
+ */
 export function PhoneticNote() {
   const { t } = useTranslation('reader');
+  const colors = useColors();
   return (
-    <View style={styles.note} testID="phonetic-note">
-      <Icon symbol={NOTE_SYMBOL} textStyle="footnote" color="ornament" />
-      <AppText variant="footnote" color="inkSecondary" align="center">
+    <View style={[styles.note, { backgroundColor: colors.inset }]} testID="phonetic-note">
+      <Icon symbol={NOTE_SYMBOL} textStyle="footnote" color="ink2" />
+      <AppText variant="footnote" color="ink2" style={styles.noteText}>
         {t('phonetics.note')}
       </AppText>
     </View>
@@ -295,9 +302,12 @@ const styles = StyleSheet.create({
   },
   note: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs + spacing.xs / 2,
-    paddingBottom: spacing.md,
+    alignItems: 'flex-start',
+    gap: spacing.s2,
+    paddingHorizontal: spacing.s3,
+    paddingVertical: spacing.s2,
+    borderRadius: radius.s,
+    marginBottom: spacing.s3,
   },
+  noteText: { flex: 1 },
 });

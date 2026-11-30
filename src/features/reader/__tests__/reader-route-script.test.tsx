@@ -60,6 +60,8 @@ it('changes the text and its font when the script is switched, and back', async 
   await waitFor(() => expect(screen.getByTestId('verse-18:1').props.children).toBe(uthmani));
   expect(fontOfAlKahf()).toBe(fontFamily.quran);
 
+  // The script is chosen in the « Aa » panel (refonte 6.5), no longer in the bottom bar.
+  await fireEvent.press(screen.getByRole('button', { name: 'Taille du texte' }));
   const group = screen.getByTestId('reader-script');
   await fireEvent.press(within(group).getByRole('radio', { name: 'Simple' }));
   expect(store.getState().settings.readerScript).toBe('imlaei');

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { PAGE_COUNT } from '@/domain/quran';
+import { quranStructure } from '@/data/quran';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
@@ -19,15 +19,16 @@ import {
 
 import { READER_CONFIG } from './config';
 import {
-  BookmarksCard,
+  BookmarksList,
+  EmptyState,
   HizbRow,
   ReaderSegmented,
-  SkyBand,
+  ResumeHero,
+  ShortcutRow,
   SurahRow,
-  TodayCard,
   type ReaderChoiceOption,
 } from './contents-parts';
-import { RecognizeCard } from './recognize-card';
+import { RecognizeShortcut } from './recognize-card';
 import { surahDisplayName } from './surah-name';
 import type { ContentsActions, ContentsModel, ContentsView } from './use-contents-model';
 
@@ -37,63 +38,53 @@ const PAGE_SYMBOL: IconSymbol = { ios: 'book.pages', android: 'auto_stories' };
 export interface ContentsScreenProps {
   model: ContentsModel;
   actions: ContentsActions;
-  /**
-   * Opens the passage recognition ("Shazam", `/listening`): the reader's microphone follows the
-   * recitation now (spec reader 3b), so the recognition is reached from here, by the card at the
-   * top of the tab. Without it, there is no card.
-   */
+  /** Opens the passage recognition (`/listening`): the first shortcut. Without it, none. */
   onRecognize?: () => void;
-  /** The "Mémoriser" section (feature flag `memorize`), under the recognition card. */
-  memorizeSection?: ReactNode;
-  /** « En mémoire »: the way into « Lire pour un défunt » (D59), after « Mémoriser ». */
+  /** The « Mémoriser » shortcut (feature flag `memorize`), second. */
+  memorizeShortcut?: ReactNode;
+  /** The « Pour un défunt » shortcut (D59), third. */
+  memorialShortcut?: ReactNode;
+  /** The khatmas for a person who died already made on this phone, under the shortcuts. */
   memorialSection?: ReactNode;
 }
 
 /**
- * The Quran tab: where do I resume, and how do I reach a surah or a page? (spec 1)
+ * The Quran tab (refonte 6.1, approved by the owner on 29 November 2026): where do I resume, and
+ * how do I reach a surah, a juz or a bookmark? In order of importance (layout.md › Visual
+ * hierarchy; writing.md › Consider each screen's purpose):
  *
- * In the visual language of the validated mockups (docs/design/accueil.png and mushaf.png;
- * deviations 80 and 83 of the register), on the warm ground, in order of importance
- * (layout.md › Visual hierarchy):
- *
- * - the title, in the serif of the mockups' titles;
- * - the green card "Quel est ce passage ?" that opens the recognition (maquettes 2026-11-26, 3A,
- *   chosen by the owner; the small symbol that stood next to the title is gone);
- * - the white card of the day: the water ring with today's pages toward the goal, then the cream
- *   card "Al-Kahf · Reprendre page 293" with the Arabic name in gold, the most likely action;
+ * - the title, in the title face;
  * - the inline search field, above the list it searches (search-fields.md › Search as an inline
  *   field). A number from 1 to 604 puts a "Page n" row at the top of the results;
- * - the surahs or the juz, switched by the mockup's two-part control (segmented-controls.md ›
- *   Mobile), in white cards. While something is typed, the results replace both.
+ * - « Reprendre la lecture », the one filled button of the screen (buttons.md › Style);
+ * - three quiet shortcuts, « Reconnaître », « Mémoriser », « Pour un défunt » (owner, answer 8);
+ * - the surahs, the juz or the bookmarks, switched by a segmented control
+ *   (segmented-controls.md › Mobile: closely related subviews), in white cards. While something is
+ *   typed, the results replace them.
  */
 export function ContentsScreen({
   model,
   actions,
   onRecognize,
-  memorizeSection,
+  memorizeShortcut,
+  memorialShortcut,
   memorialSection,
 }: ContentsScreenProps) {
   const { t } = useTranslation('reader');
   const viewOptions: readonly ReaderChoiceOption<ContentsView>[] = [
     { value: 'surahs', label: t('contents.view.surahs') },
     { value: 'juz', label: t('contents.view.juz') },
+    { value: 'bookmarks', label: t('contents.view.bookmarks') },
   ];
   const isSearching = model.query.trim() !== '';
+  const hasShortcuts =
+    onRecognize !== undefined || memorizeShortcut !== undefined || memorialShortcut !== undefined;
   return (
     <Screen background="canvas" scroll testID="contents">
-      <SkyBand />
       <View style={styles.content} testID="contents-list">
-        <AppText variant="largeTitle" color="ink" style={styles.title}>
+        <AppText variant="largeTitle" color="ink" style={styles.title} accessibilityRole="header">
           {t('contents.title')}
         </AppText>
-        {onRecognize === undefined ? null : <RecognizeCard onRecognize={onRecognize} />}
-        {memorizeSection ?? null}
-        {memorialSection ?? null}
-        <TodayCard
-          today={model.today}
-          resume={model.resume}
-          onResume={() => actions.openPage(model.resume.page)}
-        />
         <ReaderSearchField
           label={t('contents.search.label')}
           placeholder={t('contents.search.placeholder')}
@@ -106,57 +97,28 @@ export function ContentsScreen({
           <SearchResults model={model} actions={actions} />
         ) : (
           <>
-            <BookmarksCard bookmarks={model.bookmarks} onOpen={actions.openPage} />
+            <ResumeHero
+              today={model.today}
+              resume={model.resume}
+              onResume={() => actions.openPage(model.resume.page)}
+            />
+            {hasShortcuts ? (
+              <ShortcutRow>
+                {onRecognize === undefined ? null : <RecognizeShortcut onRecognize={onRecognize} />}
+                {memorizeShortcut ?? null}
+                {memorialShortcut ?? null}
+              </ShortcutRow>
+            ) : null}
+            {memorialSection ?? null}
             <ReaderSegmented
               label={t('contents.view.label')}
               options={viewOptions}
               value={model.view}
               onChange={actions.setView}
+              sharesFromLabels
               testID="contents-view"
             />
-            {model.view === 'surahs' ? (
-              <Card contentGap="md" testID="contents-surahs-card">
-                <View>
-                  {model.surahs.map((entry, index) => (
-                    <SurahRow
-                      key={entry.surah}
-                      entry={entry}
-                      isFirst={index === 0}
-                      onOpen={actions.openPage}
-                    />
-                  ))}
-                </View>
-              </Card>
-            ) : (
-              model.juz.map((juz) => (
-                <View key={juz.juz} style={styles.juz}>
-                  <View style={styles.juzHeader} accessible accessibilityRole="header">
-                    <AppText variant="title2" color="ink">
-                      {t('contents.juz.title', { juz: juz.juz })}
-                    </AppText>
-                    {model.juzOpenings[juz.juz] === undefined ? null : (
-                      <QuranText
-                        runs={[{ text: model.juzOpenings[juz.juz] ?? '' }]}
-                        variant="openingWords"
-                        align="start"
-                      />
-                    )}
-                  </View>
-                  <Card contentGap="md">
-                    <View>
-                      {juz.hizbs.map((hizb, index) => (
-                        <HizbRow
-                          key={hizb.hizb}
-                          entry={hizb}
-                          isFirst={index === 0}
-                          onOpen={actions.openPage}
-                        />
-                      ))}
-                    </View>
-                  </Card>
-                </View>
-              ))
-            )}
+            <ContentsList model={model} actions={actions} />
           </>
         )}
       </View>
@@ -164,26 +126,86 @@ export function ContentsScreen({
   );
 }
 
+/** The list the segmented control shows: the 114 surahs, the 30 juz, or the bookmarks. */
+function ContentsList({ model, actions }: Pick<ContentsScreenProps, 'model' | 'actions'>) {
+  const { t } = useTranslation('reader');
+  if (model.view === 'bookmarks') {
+    return (
+      <BookmarksList
+        bookmarks={model.bookmarks}
+        resumePage={model.resume.page}
+        onOpen={actions.openPage}
+      />
+    );
+  }
+  if (model.view === 'surahs') {
+    return (
+      <Card contentGap="md" testID="contents-surahs-card">
+        <View>
+          {model.surahs.map((entry, index) => (
+            <SurahRow
+              key={entry.surah}
+              entry={entry}
+              isFirst={index === 0}
+              onOpen={actions.openPage}
+            />
+          ))}
+        </View>
+      </Card>
+    );
+  }
+  return (
+    <>
+      {model.juz.map((juz) => (
+        <View key={juz.juz} style={styles.juz}>
+          <View style={styles.juzHeader} accessible accessibilityRole="header">
+            <AppText variant="title2" color="ink">
+              {t('contents.juz.title', { juz: juz.juz })}
+            </AppText>
+            {model.juzOpenings[juz.juz] === undefined ? null : (
+              <QuranText
+                runs={[{ text: model.juzOpenings[juz.juz] ?? '' }]}
+                variant="openingWords"
+                align="start"
+              />
+            )}
+          </View>
+          <Card contentGap="md">
+            <View>
+              {juz.hizbs.map((hizb, index) => (
+                <HizbRow
+                  key={hizb.hizb}
+                  entry={hizb}
+                  isFirst={index === 0}
+                  onOpen={actions.openPage}
+                />
+              ))}
+            </View>
+          </Card>
+        </View>
+      ))}
+    </>
+  );
+}
+
 /** The results of a search: the page it names first, then the surahs it matches, or a next step. */
-function SearchResults({ model, actions }: ContentsScreenProps) {
+function SearchResults({ model, actions }: Pick<ContentsScreenProps, 'model' | 'actions'>) {
   const { t } = useGenderedTranslation('reader');
   const { goTo } = model;
   if (goTo === null && model.surahs.length === 0) {
-    // Never a dead end: what to type instead, with an example (writing.md › Provide clear next
-    // steps on any blank screens; ux-writing › Empty states).
+    // Never a dead end: what to type instead, with two examples (refonte 13.8; writing.md ›
+    // Provide clear next steps on any blank screens; ux-writing › Empty states).
+    const example = READER_CONFIG.searchExampleSurah;
     return (
-      <View style={styles.empty} testID="contents-search-empty">
-        <Icon symbol={NO_RESULT_SYMBOL} textStyle="title2" color="inkSecondary" />
-        <AppText variant="headline" color="ink" align="center">
-          {t('contents.search.empty', { query: model.query.trim() })}
-        </AppText>
-        <AppText variant="subhead" color="inkSecondary" align="center">
-          {t('contents.search.emptyHint', {
-            example: surahDisplayName(READER_CONFIG.searchExampleSurah),
-            last: PAGE_COUNT,
-          })}
-        </AppText>
-      </View>
+      <EmptyState
+        mark={<Icon symbol={NO_RESULT_SYMBOL} textStyle="title1" color="ink2" />}
+        title={t('contents.search.empty', { query: model.query.trim() })}
+        text={t('contents.search.emptyHint', {
+          example: surahDisplayName(example),
+          page: quranStructure.pageOfVerse({ surah: example, verse: 1 }),
+        })}
+        testID="contents-search-empty"
+      />
     );
   }
   return (
@@ -201,7 +223,7 @@ function SearchResults({ model, actions }: ContentsScreenProps) {
               <AppText variant="headline" color="ink">
                 {t('contents.search.page', { page: goTo.page })}
               </AppText>
-              <AppText variant="footnote" color="inkSecondary">
+              <AppText variant="footnote" color="ink2">
                 {t('contents.search.pageDetail', {
                   surah: surahDisplayName(goTo.surah),
                   juz: goTo.juz,
@@ -225,16 +247,15 @@ function SearchResults({ model, actions }: ContentsScreenProps) {
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing.md,
+    gap: spacing.s4,
     paddingHorizontal: layout.screenMargin,
     paddingTop: layout.tabTitle.top,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.s8,
   },
   // The title of a tab starts at the same place on every tab (`layout.tabTitle`).
   title: { marginStart: layout.tabTitle.inset - layout.screenMargin },
   juz: { gap: spacing.sm },
   juzHeader: { gap: spacing.xs, paddingTop: spacing.sm },
-  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
   pageResult: {
     minHeight: layout.touchTarget,
     flexDirection: 'row',

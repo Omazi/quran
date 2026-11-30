@@ -1,11 +1,5 @@
-import { StyleSheet, View } from 'react-native';
-
-import { quranStructure } from '@/data/quran';
-import { MEMORIZE_STEPS, openSteps, stepScoresOf } from '@/domain/memorize';
 import { useGenderedTranslation } from '@/features/gender';
-import { ActionButton, AppText, Card, spacing } from '@/ui';
-
-import { useMemorizeProgress } from './progress-store';
+import { ShortcutTile, type IconSymbol } from '@/ui';
 
 /** The surah practised furthest along the path, or null before any practice. */
 export function surahInProgress(
@@ -20,51 +14,27 @@ export function surahInProgress(
   return best?.surah ?? null;
 }
 
+const PATH_SYMBOL: IconSymbol = {
+  ios: 'point.topleft.down.to.point.bottomright.curvepath',
+  android: 'route',
+};
+
 /**
- * "Mémoriser" in the Coran tab (owner, 27 November 2026): what it is in one sentence, and the way
- * in, which resumes the surah in progress when there is one.
+ * « Mémoriser », the second of the Quran tab's shortcuts (refonte 6.1, approved by the owner on 29
+ * November 2026; it replaces the card with its sentence and two buttons): the path symbol on pale
+ * water, the verb under it. It opens the choice of a surah, which offers first the surah in
+ * progress (`PickScreen`), so the resume stays one tap away.
  */
-export function MemorizeSection({
-  onOpen,
-  onResume,
-}: {
-  onOpen: () => void;
-  onResume: (surah: number) => void;
-}) {
+export function MemorizeShortcut({ onOpen }: { onOpen: () => void }) {
   const { t } = useGenderedTranslation('memorize');
-  const { progress } = useMemorizeProgress();
-  const resume = surahInProgress(progress.surahs);
-  const step =
-    resume === null
-      ? null
-      : (openSteps(stepScoresOf(progress, resume)).at(-1) ?? MEMORIZE_STEPS[0]);
   return (
-    <Card contentGap="sm" testID="memorize-section">
-      <AppText variant="title2" color="ink" accessibilityRole="header">
-        {t('section.title')}
-      </AppText>
-      <AppText variant="subhead" color="inkSecondary">
-        {t('section.text')}
-      </AppText>
-      <View style={styles.actions}>
-        {resume === null || step === null ? null : (
-          <ActionButton
-            label={t('section.resume', {
-              name: quranStructure.surah(resume).nameTransliterated,
-            })}
-            onPress={() => onResume(resume)}
-            testID="memorize-section-resume"
-          />
-        )}
-        <ActionButton
-          variant={resume === null ? 'filled' : 'tonal'}
-          label={t('section.action')}
-          onPress={onOpen}
-          testID="memorize-section-open"
-        />
-      </View>
-    </Card>
+    <ShortcutTile
+      label={t('section.shortcut')}
+      accessibilityLabel={t('section.title')}
+      symbol={PATH_SYMBOL}
+      tone="water"
+      onPress={onOpen}
+      testID="memorize-section"
+    />
   );
 }
-
-const styles = StyleSheet.create({ actions: { gap: spacing.sm, marginTop: spacing.xs } });

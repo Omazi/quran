@@ -3,7 +3,8 @@
     "title": "Mémoriser",
     "text": "Apprends une sourate par cœur, pas à pas, jusqu’à la réciter de mémoire.",
     "action": "Choisir une sourate",
-    "resume": "Reprendre {{name}}"
+    "resume": "Reprendre {{name}}",
+    "shortcut": "Mémoriser"
   },
   "pick": {
     "title": "Apprendre par cœur",

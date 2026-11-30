@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
-import { layout, radius, readerShapes, spacing, stateOpacity, textStyles } from '../tokens';
+import { layout, pieceSizes, radius, spacing, stateOpacity, textStyles } from '../tokens';
 import { useColors } from '../use-colors';
 
 const SEARCH_SYMBOL: IconSymbol = { ios: 'magnifyingglass', android: 'search' };
@@ -36,17 +37,30 @@ export function ReaderSearchField({
   testID,
 }: ReaderSearchFieldProps) {
   const colors = useColors();
+  const [isFocused, setFocused] = useState(false);
+  // At rest a well of the inset tone, as the refonte draws it (6.1, `.search`); while typed in,
+  // white with the ring of the action green (13.8), the field being the focus of the screen.
   return (
-    <View style={[styles.field, { backgroundColor: colors.surface, shadowColor: colors.shadow }]}>
-      <Icon symbol={SEARCH_SYMBOL} textStyle="body" color="inkSecondary" />
+    <View
+      style={[
+        styles.field,
+        isFocused
+          ? { backgroundColor: colors.card, borderColor: colors.action }
+          : { backgroundColor: colors.inset, borderColor: colors.inset },
+      ]}
+      testID={testID === undefined ? undefined : `${testID}-field`}
+    >
+      <Icon symbol={SEARCH_SYMBOL} textStyle="body" color="ink2" />
       <TextInput
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         accessibilityLabel={label}
         autoCapitalize="none"
         autoCorrect={false}
         enterKeyHint="search"
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={colors.inkSecondary}
+        placeholderTextColor={colors.ink2}
         style={[styles.input, { color: colors.ink }]}
         testID={testID}
         value={value}
@@ -59,7 +73,7 @@ export function ReaderSearchField({
           style={({ pressed }) => [styles.clear, pressed && styles.pressed]}
           testID={testID === undefined ? undefined : `${testID}-clear`}
         >
-          <Icon symbol={CLEAR_SYMBOL} textStyle="body" color="inkSecondary" />
+          <Icon symbol={CLEAR_SYMBOL} textStyle="body" color="ink2" />
         </Pressable>
       )}
     </View>
@@ -71,13 +85,11 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingStart: spacing.md,
-    borderRadius: radius.md,
+    gap: spacing.s2,
+    paddingStart: spacing.s3,
+    borderRadius: radius.s,
+    borderWidth: pieceSizes.accountFieldRing,
     paddingEnd: spacing.xs,
-    shadowOpacity: readerShapes.shadowOpacity,
-    shadowRadius: readerShapes.shadowRadius,
-    shadowOffset: { width: 0, height: readerShapes.shadowOffsetY },
   },
   input: {
     flex: 1,

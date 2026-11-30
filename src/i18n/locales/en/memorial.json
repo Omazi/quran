@@ -17,7 +17,8 @@
     "start": "Begin",
     "row": "{{done}} of 30 juz",
     "rowDone": "All 30 juz are read",
-    "rowLabel": "Khatma for {{name}}, {{state}}"
+    "rowLabel": "Khatma for {{name}}, {{state}}",
+    "shortcut": "For the Departed"
   },
   "intro": {
     "title": "Read for someone who has passed",

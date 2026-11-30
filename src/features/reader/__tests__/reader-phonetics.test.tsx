@@ -11,7 +11,8 @@ import { AppStoreProvider, type AppSettings, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import uthmaniData from '../../../../assets/data/verses/uthmani.json';
 import { gapBelowInk, inkMetrics, PHONETIC_GAP } from '@/ui';
-import { palette } from '@/ui/tokens';
+import { palette, radius } from '@/ui/tokens';
+import { resetDeviceConditions, setDeviceConditions, styleOf } from '@/ui/test-support/environment';
 
 import { buildFollowTrack } from '../follow-model';
 import { ReaderScreen } from '../reader-screen';
@@ -164,6 +165,19 @@ describe('the phonetics alone', () => {
     await openReader({ phoneticDisplay: 'phonetic' }, 2);
     expect(screen.getByText('Une aide pour prononcer : le Coran reste l’arabe')).toBeOnTheScreen();
   });
+
+  it('writes that line in an information banner on the inset tone (refonte 6.7)', async () => {
+    setDeviceConditions({ os: 'android' });
+    try {
+      await openReader({ phoneticDisplay: 'phonetic' }, 2);
+      expect(styleOf(screen.getByTestId('phonetic-note'))).toMatchObject({
+        backgroundColor: palette.inset.light,
+        borderRadius: radius.s,
+      });
+    } finally {
+      resetDeviceConditions();
+    }
+  });
 });
 
 describe('the sheet of a tapped word', () => {
@@ -188,6 +202,19 @@ describe('the sheet of a tapped word', () => {
     expect(textOf('word-sheet-latin')).toBe('al-ḥamdou');
     await fireEvent.press(screen.getByTestId('word-sheet-previous'));
     expect(textOf('word-sheet-latin')).toBe('r-raḥîm');
+  });
+
+  it('moves along the words with two quiet green capsules, the syllables in capsules (refonte 6.8)', async () => {
+    await openReader({ phoneticDisplay: 'arabic-phonetic', phoneticWordTap: true });
+    await fireEvent.press(screen.getByTestId('latin-1:2-word-0'));
+    for (const id of ['word-sheet-previous', 'word-sheet-next']) {
+      expect(styleOf(screen.getByTestId(id))).toMatchObject({
+        backgroundColor: palette.actionTonal.light,
+        borderRadius: radius.full,
+      });
+    }
+    const syllables = screen.getByTestId('word-sheet-syllables');
+    expect(styleOf(syllables.children[0] as never)).toMatchObject({ borderRadius: radius.full });
   });
 
   it('cannot go before the first word of the Quran', async () => {

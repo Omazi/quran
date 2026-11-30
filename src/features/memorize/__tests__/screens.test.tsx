@@ -10,7 +10,7 @@ import { splitVerseWords } from '@/domain/quran';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { createRecitalScenarioEngine } from '@/features/listening/simulated/scenarios';
 
-import { MemorizeSection } from '../memorize-section';
+import { MemorizeShortcut } from '../memorize-section';
 import { PathScreen } from '../path-screen';
 import { RecitalScreen } from '../recital-screen';
 import { RoundScreen } from '../round-screen';
@@ -43,12 +43,11 @@ beforeEach(async () => {
 });
 afterEach(() => jest.useRealTimers());
 
-describe('the section "Mémoriser" of the Coran tab', () => {
-  it('says what it is and opens the choice of a surah', async () => {
+describe('the shortcut "Mémoriser" of the Coran tab (refonte 6.1)', () => {
+  it('names itself and opens the choice of a surah', async () => {
     const onOpen = jest.fn();
-    await render(<MemorizeSection onOpen={onOpen} onResume={() => undefined} />);
-    expect(screen.getByText('Mémoriser')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Choisir une sourate' }));
+    await render(<MemorizeShortcut onOpen={onOpen} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mémoriser' }));
     expect(onOpen).toHaveBeenCalled();
   });
 });
@@ -274,10 +273,9 @@ describe('the recital by heart', () => {
 });
 
 describe('in Arabic', () => {
-  it('names the section الحفظ and uses the plain form when the gender is not said', async () => {
+  it('names the shortcut الحفظ and uses the plain form when the gender is not said', async () => {
     await showLanguage('ar');
-    await render(<MemorizeSection onOpen={() => undefined} onResume={() => undefined} />);
-    expect(screen.getByText('الحفظ')).toBeOnTheScreen();
-    expect(screen.getByText('اختر سورة')).toBeOnTheScreen();
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    expect(screen.getByRole('button', { name: 'الحفظ' })).toHaveTextContent('احفظ');
   });
 });

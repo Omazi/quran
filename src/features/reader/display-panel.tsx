@@ -1,8 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import type { PhoneticDisplay } from '@/store';
+import type { PhoneticDisplay, ReaderScript } from '@/store';
 import {
   AppText,
   GlassSurface,
@@ -15,10 +23,12 @@ import {
   stateOpacity,
   useAppearance,
   useColorValues,
+  useSafeInsets,
   type IconSymbol,
 } from '@/ui';
 
 import { READER_CONFIG } from './config';
+import { ReaderSegmented, type ReaderChoiceOption } from './contents-parts';
 import { TextSizeRow, type TextSizeRowProps } from './reader-chrome';
 
 const CHECK_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
@@ -44,6 +54,9 @@ const OPTIONS: readonly DisplayOption[] = [
 ];
 
 export interface DisplayPanelProps extends TextSizeRowProps {
+  /** The script of the Arabic, Uthmani or simple (refonte 6.5: moved here from the bottom bar). */
+  script: ReaderScript;
+  onChooseScript: (script: ReaderScript) => void;
   display: PhoneticDisplay;
   wordTap: boolean;
   colours: boolean;
@@ -55,7 +68,10 @@ export interface DisplayPanelProps extends TextSizeRowProps {
 }
 
 /**
- * The panel under the "Tт" button (maquette phonétique, shot 01): what the page shows — the
+ * The panel under the "Aa" button (refonte 6.5; maquette phonétique, shot 01): everything that
+ * sets how the page looks, in one place. First the script, « Uthmani | Simple », a segmented
+ * control (segmented-controls.md › Best practices: closely related choices that affect a view;
+ * nouns); then what the page shows — the
  * Arabic, the Arabic with the phonetics, the phonetics alone — as three rows with a check
  * (menus.md › Toggled items: a checkmark for the chosen one); the tap on a word and the colour of
  * the hard sounds as two switches (toggles.md › Best practices); the text size last. A popover of
@@ -63,6 +79,8 @@ export interface DisplayPanelProps extends TextSizeRowProps {
  * it stays open while the person tries them, and closes with a tap on the page.
  */
 export function DisplayPanel({
+  script,
+  onChooseScript,
   display,
   wordTap,
   colours,
@@ -76,6 +94,12 @@ export function DisplayPanel({
   const { t } = useTranslation('reader');
   const values = useColorValues();
   const appearance = useAppearance();
+  const { height } = useWindowDimensions();
+  const insets = useSafeInsets();
+  const scripts: readonly ReaderChoiceOption<ReaderScript>[] = [
+    { value: 'uthmani', label: t('script.uthmani') },
+    { value: 'imlaei', label: t('script.imlaei') },
+  ];
   return (
     <Animated.View
       entering={isMotionReduced ? undefined : FadeIn.duration(READER_CONFIG.sizePanelMs)}
@@ -87,44 +111,61 @@ export function DisplayPanel({
         appearance={appearance}
         shape="panel"
         veil={glassVeilMinimum.panel[appearance]}
-        style={styles.panel}
+        style={[styles.panel, { maxHeight: height - top - insets.bottom - spacing.s4 }]}
       >
-        <View accessibilityRole="radiogroup" accessibilityLabel={t('phonetics.menuTitle')}>
-          <View style={styles.heading}>
-            <AppText variant="footnoteEmphasized" color="inkSecondary">
-              {t('phonetics.menuTitle')}
+        {/* It scrolls only when the text is so large that it would leave the screen
+            (typography.md › Supporting Dynamic Type). */}
+        <ScrollView bounces={false} style={styles.scroll} testID="reader-display-scroll">
+          <View style={styles.script}>
+            <AppText variant="footnoteEmphasized" color="ink2" accessibilityRole="header">
+              {t('script.label')}
             </AppText>
-          </View>
-          {OPTIONS.map((option, index) => (
-            <OptionRow
-              key={option.value}
-              option={option}
-              isChosen={option.value === display}
-              hasDivider={index > 0}
-              onPress={() => onChooseDisplay(option.value)}
+            <ReaderSegmented
+              label={t('script.label')}
+              options={scripts}
+              value={script}
+              onChange={onChooseScript}
+              tone="glass"
+              testID="reader-script"
             />
-          ))}
-        </View>
-        <View style={[styles.divider, { backgroundColor: values.glassDivider }]} />
-        <SwitchLine
-          title={t('phonetics.wordTap.title')}
-          detail={t('phonetics.wordTap.detail')}
-          value={wordTap}
-          onChange={onWordTapChange}
-          testID="reader-phonetic-word-tap"
-        />
-        <SwitchLine
-          title={t('phonetics.colours.title')}
-          detail={t('phonetics.colours.detail')}
-          letters={t('phonetics.colours.letters')}
-          value={colours}
-          onChange={onColoursChange}
-          testID="reader-phonetic-colours"
-        />
-        <View style={[styles.divider, { backgroundColor: values.glassDivider }]} />
-        <View style={styles.sizeRow}>
-          <TextSizeRow {...size} />
-        </View>
+          </View>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('phonetics.menuTitle')}>
+            <View style={styles.heading}>
+              <AppText variant="footnoteEmphasized" color="ink2" accessibilityRole="header">
+                {t('phonetics.menuTitle')}
+              </AppText>
+            </View>
+            {OPTIONS.map((option, index) => (
+              <OptionRow
+                key={option.value}
+                option={option}
+                isChosen={option.value === display}
+                hasDivider={index > 0}
+                onPress={() => onChooseDisplay(option.value)}
+              />
+            ))}
+          </View>
+          <View style={[styles.divider, { backgroundColor: values.hairline }]} />
+          <SwitchLine
+            title={t('phonetics.wordTap.title')}
+            detail={t('phonetics.wordTap.detail')}
+            value={wordTap}
+            onChange={onWordTapChange}
+            testID="reader-phonetic-word-tap"
+          />
+          <SwitchLine
+            title={t('phonetics.colours.title')}
+            detail={t('phonetics.colours.detail')}
+            letters={t('phonetics.colours.letters')}
+            value={colours}
+            onChange={onColoursChange}
+            testID="reader-phonetic-colours"
+          />
+          <View style={[styles.divider, { backgroundColor: values.hairline }]} />
+          <View style={styles.sizeRow}>
+            <TextSizeRow {...size} />
+          </View>
+        </ScrollView>
       </GlassSurface>
     </Animated.View>
   );
@@ -132,7 +173,7 @@ export function DisplayPanel({
 
 function OptionTile({ value, isChosen }: { value: PhoneticDisplay; isChosen: boolean }) {
   const values = useColorValues();
-  const ink = isChosen ? values.actionTint : values.ink;
+  const ink = isChosen ? values.actionInk : values.ink;
   const arabic = (size: number) => (
     <Text style={[styles.tileArabic, { color: ink, fontSize: size, lineHeight: size * 1.9 }]}>
       {ARABIC_SAMPLE}
@@ -140,7 +181,7 @@ function OptionTile({ value, isChosen }: { value: PhoneticDisplay; isChosen: boo
   );
   return (
     <View
-      style={[styles.tile, { backgroundColor: isChosen ? values.actionTonal : values.glassTrack }]}
+      style={[styles.tile, { backgroundColor: isChosen ? values.actionTonal : values.glassWell }]}
     >
       {value === 'arabic' ? arabic(21) : null}
       {value === 'arabic-phonetic' ? (
@@ -181,18 +222,18 @@ function OptionRow({
       style={({ pressed }) => [styles.option, pressed && styles.pressed]}
     >
       {hasDivider ? (
-        <View style={[styles.optionDivider, { backgroundColor: values.glassDivider }]} />
+        <View style={[styles.optionDivider, { backgroundColor: values.hairline }]} />
       ) : null}
       <OptionTile value={option.value} isChosen={isChosen} />
       <View style={styles.texts}>
         <AppText variant="headline" color="ink" numberOfLines={1}>
           {title}
         </AppText>
-        <AppText variant="footnote" color="inkSecondary" numberOfLines={2}>
+        <AppText variant="footnote" color="ink2" numberOfLines={2}>
           {detail}
         </AppText>
       </View>
-      {isChosen ? <Icon symbol={CHECK_SYMBOL} textStyle="headline" color="actionTint" /> : null}
+      {isChosen ? <Icon symbol={CHECK_SYMBOL} textStyle="headline" color="actionInk" /> : null}
     </Pressable>
   );
 }
@@ -220,9 +261,9 @@ function SwitchLine({
         <AppText variant="subhead" color="ink">
           {title}
         </AppText>
-        <AppText variant="footnote" color="inkSecondary">
+        <AppText variant="footnote" color="ink2">
           {letters === undefined ? null : (
-            <Text style={[styles.letters, { color: values.phoneticHard }]}>{`${letters} `}</Text>
+            <Text style={[styles.letters, { color: values.phonHard }]}>{`${letters} `}</Text>
           )}
           {detail}
         </AppText>
@@ -232,7 +273,7 @@ function SwitchLine({
         accessibilityHint={detail}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: values.action, false: values.glassTrack }}
+        trackColor={{ true: values.action, false: values.glassWell }}
         thumbColor={values.onAction}
         testID={testID}
       />
@@ -247,6 +288,13 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm + 2,
+  },
+  scroll: { flexGrow: 0 },
+  script: {
+    gap: spacing.s2,
+    paddingHorizontal: spacing.s3 + spacing.s1 / 2,
+    paddingTop: spacing.s2,
+    paddingBottom: spacing.s2,
   },
   heading: { paddingHorizontal: spacing.lg - spacing.xs, paddingTop: spacing.sm, paddingBottom: 6 },
   option: {

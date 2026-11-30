@@ -2,53 +2,55 @@
   "contents": {
     "title": "القرآن",
     "resume": {
-      "detail": "متابعة من الصفحة {{page}}",
+      "eyebrow": "متابعة القراءة",
+      "where": "الصفحة {{page}}، الحزب {{hizb}}",
+      "action": "متابعة من الصفحة {{page}}",
       "spoken": "متابعة {{surah}}، الصفحة {{page}}"
     },
     "today": {
-      "label": "سقي اليوم",
+      "label": "اليوم",
+      "spokenLabel": "سقي اليوم",
       "value_zero": "الصفحات: {{count}} من {{goal}}",
       "value_one": "الصفحات: {{count}} من {{goal}}",
       "value_two": "الصفحات: {{count}} من {{goal}}",
       "value_few": "الصفحات: {{count}} من {{goal}}",
       "value_many": "الصفحات: {{count}} من {{goal}}",
-      "value_other": "الصفحات: {{count}} من {{goal}}",
-      "remaining_zero": "بقيت {{count}} صفحة لبلوغ هدفك",
-      "remaining_one": "بقيت صفحة واحدة لبلوغ هدفك",
-      "remaining_two": "بقيت صفحتان لبلوغ هدفك",
-      "remaining_few": "بقيت {{count}} صفحات لبلوغ هدفك",
-      "remaining_many": "بقيت {{count}} صفحة لبلوغ هدفك",
-      "remaining_other": "بقيت {{count}} صفحة لبلوغ هدفك",
-      "reached": "تحقق هدف اليوم"
+      "value_other": "الصفحات: {{count}} من {{goal}}"
     },
     "bookmarks": {
-      "title": "العلامات المرجعية"
+      "title": "العلامات المرجعية",
+      "empty": {
+        "title": "لا علامات بعد",
+        "text": "في القارئ، المس العلامة أعلى الصفحة لتُحفظ هنا.",
+        "text_female": "في القارئ، المسي العلامة أعلى الصفحة لتُحفظ هنا."
+      }
     },
     "view": {
       "label": "عرض",
       "surahs": "السور",
-      "juz": "الأجزاء"
+      "juz": "الأجزاء",
+      "bookmarks": "العلامات"
     },
     "search": {
       "label": "البحث عن سورة أو صفحة",
       "placeholder": "اسم السورة أو رقم الصفحة",
       "clear": "مسح البحث",
-      "empty": "لا توجد سورة تطابق «{{query}}»",
-      "emptyHint": "جرّب اسمًا آخر مثل {{example}}، أو رقم صفحة من 1 إلى {{last}}.",
-      "emptyHint_female": "جرّبي اسمًا آخر مثل {{example}}، أو رقم صفحة من 1 إلى {{last}}.",
+      "empty": "لا شيء لـ«{{query}}»",
+      "emptyHint": "جرّب اسم سورة («{{example}}») أو رقم صفحة («{{page}}»).",
+      "emptyHint_female": "جرّبي اسم سورة («{{example}}») أو رقم صفحة («{{page}}»).",
       "page": "صفحة {{page}}",
       "pageDetail": "{{surah}} · الجزء {{juz}}"
     },
     "surah": {
-      "detail_zero": "{{place}} · {{count}} آية · صفحة {{page}}",
-      "detail_one": "{{place}} · آية واحدة · صفحة {{page}}",
-      "detail_two": "{{place}} · آيتان · صفحة {{page}}",
-      "detail_few": "{{place}} · {{count}} آيات · صفحة {{page}}",
-      "detail_many": "{{place}} · {{count}} آية · صفحة {{page}}",
-      "detail_other": "{{place}} · {{count}} آية · صفحة {{page}}",
+      "detail_zero": "{{place}}، {{count}} آية",
+      "detail_one": "{{place}}، آية واحدة",
+      "detail_two": "{{place}}، آيتان",
+      "detail_few": "{{place}}، {{count}} آيات",
+      "detail_many": "{{place}}، {{count}} آية",
+      "detail_other": "{{place}}، {{count}} آية",
       "meccan": "مكية",
       "medinan": "مدنية",
-      "spoken": "{{number}}. {{name}}، {{detail}}"
+      "spoken": "{{number}}. {{name}}، {{detail}}، صفحة {{page}}"
     },
     "juz": {
       "title": "الجزء {{juz}}",
@@ -56,12 +58,9 @@
       "start": "{{surah}}، الآية {{verse}} · صفحة {{page}}"
     },
     "recognize": "التعرّف على مقطع",
-    "recognizeCard": {
-      "title": "ما هذا المقطع؟",
-      "text": "أسمِع التطبيق تلاوةً، فيجد لك الآية.",
-      "text_female": "أسمِعي التطبيق تلاوةً، فيجد لك الآية.",
-      "action": "تعرّف",
-      "action_female": "تعرّفي"
+    "shortcut": {
+      "recognize": "تعرّف",
+      "recognize_female": "تعرّفي"
     }
   },
   "page": {
@@ -87,7 +86,13 @@
     "listen": "رتّل ويتابعك التطبيق",
     "listen_female": "رتّلي ويتابعك التطبيق",
     "page": "صفحة {{page}}",
-    "titleSpoken": "{{surah}}، الجزء {{juz}}، الحزب {{hizb}}، صفحة {{page}}"
+    "titleSpoken": "{{surah}}، الجزء {{juz}}، الحزب {{hizb}}، صفحة {{page}}",
+    "recite": "اتلُ",
+    "recite_female": "اتلي",
+    "reciter": "استمع",
+    "reciter_female": "استمعي",
+    "reciterSpoken": "استمع إلى قارئ",
+    "reciterSpoken_female": "استمعي إلى قارئ"
   },
   "script": {
     "label": "الرسم",
@@ -124,13 +129,14 @@
     "failedMicrophone": "الميكروفون غير متاح. ربما تستخدمه مكالمة أو تطبيق آخر."
   },
   "today": {
-    "goal": "/{{goal}}",
+    "goal": "من {{goal}}",
     "spoken_zero": "سقي اليوم: {{count}} من {{goal}}",
     "spoken_one": "سقي اليوم: {{count}} من {{goal}}",
     "spoken_two": "سقي اليوم: {{count}} من {{goal}}",
     "spoken_few": "سقي اليوم: {{count}} من {{goal}}",
     "spoken_many": "سقي اليوم: {{count}} من {{goal}}",
-    "spoken_other": "سقي اليوم: {{count}} من {{goal}}"
+    "spoken_other": "سقي اليوم: {{count}} من {{goal}}",
+    "caption": "صفحات اليوم"
   },
   "drop": {
     "toward": {

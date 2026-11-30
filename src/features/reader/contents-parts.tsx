@@ -1,25 +1,26 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { quranStructure } from '@/data/quran';
 import { getDisplayedLanguage } from '@/i18n';
 import {
+  ActionButton,
   AppText,
-  ArabicDisplayText,
   Card,
   Icon,
-  ProgressRing,
+  StarMark,
+  WaterGauge,
   emphasisWeight,
   fontFamily,
   layout,
+  pieceSizes,
+  radius,
   readerShapes,
   spacing,
   stateOpacity,
   useColors,
-  useColorValues,
-  useSafeInsets,
+  useElevation,
   type IconSymbol,
 } from '@/ui';
 
@@ -28,13 +29,21 @@ import { surahDisplayName } from './surah-name';
 import type { ContentsModel } from './use-contents-model';
 
 const WATER_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
+const CHEVRON_SYMBOL: IconSymbol = { ios: 'chevron.forward', android: 'chevron_right' };
+const BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark.fill', android: 'bookmark' };
+const EMPTY_BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark', android: 'bookmark_border' };
 const { shadowOpacity, shadowRadius } = readerShapes;
 
 /**
- * The card at the top of the Quran tab, after the home mockup's watering card: the water ring and
- * today's pages toward the daily goal, then the cream card that resumes the reading.
+ * « Reprendre la lecture », the hero of the Quran tab (refonte 6.1): on the reading paper with a
+ * thin golden edge, the surah being read in the title face and its Arabic name in gold, where it
+ * resumes (« Page 245, hizb 25 »), today's pages toward the goal as the water gauge, then the one
+ * filled button of the screen, « Reprendre page 245 » (buttons.md › Style: one prominent button
+ * for the most likely action; writing.md › Be action oriented). The card is not a button: the
+ * button is (one action, one target). In Arabic the surah is already named in Arabic, so the gold
+ * name is not repeated.
  */
-export function TodayCard({
+export function ResumeHero({
   today,
   resume,
   onResume,
@@ -44,92 +53,91 @@ export function TodayCard({
   onResume: () => void;
 }) {
   const { t } = useTranslation('reader');
-  const remaining = Math.max(0, today.goalPages - today.pagesRead);
-  return (
-    <Card contentGap="md" testID="contents-today-card">
-      <View style={styles.todayRow} testID="contents-today" accessible>
-        <ProgressRing
-          progress={Math.min(1, today.pagesRead / today.goalPages)}
-          size="large"
-          tone="water"
-          accessibilityLabel={t('contents.today.label')}
-          accessibilityValue={t('contents.today.value', {
-            count: today.pagesRead,
-            goal: today.goalPages,
-          })}
-          testID="contents-today-ring"
-        >
-          <Icon symbol={WATER_SYMBOL} textStyle="title3" color="waterFill" />
-        </ProgressRing>
-        <View style={styles.todayWords}>
-          <AppText variant="subheadEmphasized" color="water">
-            {t('contents.today.label')}
-          </AppText>
-          <AppText variant="headline" color="ink">
-            {t('contents.today.value', { count: today.pagesRead, goal: today.goalPages })}
-          </AppText>
-          <AppText variant="footnote" color="inkSecondary">
-            {today.goalReached
-              ? t('contents.today.reached')
-              : t('contents.today.remaining', { count: remaining })}
-          </AppText>
-        </View>
-      </View>
-      <ResumeCard resume={resume} onPress={onResume} />
-    </Card>
-  );
-}
-
-/**
- * "Al-Kahf · Reprendre page 293", as the home mockup draws it: a cream card with a thin golden
- * edge, the surah and where it resumes, and the Arabic name in gold at its end. The whole card is
- * the button (buttons.md › Best practices: a press state, 44 points). In Arabic the surah is
- * already named in Arabic, so the gold name is not repeated.
- */
-function ResumeCard({ resume, onPress }: { resume: ContentsModel['resume']; onPress: () => void }) {
-  const { t } = useTranslation('reader');
+  const colors = useColors();
+  const shadow = useElevation('card');
   const name = surahDisplayName(resume.surah);
   const isArabic = getDisplayedLanguage() === 'ar';
+  const value = t('contents.today.value', { count: today.pagesRead, goal: today.goalPages });
   return (
-    <Card
-      tone="inset"
-      accessibilityLabel={t('contents.resume.spoken', { surah: name, page: resume.page })}
-      onPress={onPress}
+    <View
+      style={[styles.hero, { backgroundColor: colors.paper, boxShadow: shadow }]}
       testID="contents-resume"
     >
-      <View style={styles.resume}>
-        <View style={styles.resumeWords}>
-          <AppText variant="calloutEmphasized" numberOfLines={1}>
+      {/* The golden edge, gold at a little under half (`.qr-resume`: gold-line at 45 %): a
+          thread around the paper, not a frame. */}
+      <View
+        pointerEvents="none"
+        style={[styles.heroEdge, { borderColor: colors.goldLine }]}
+        testID="contents-resume-edge"
+      />
+      <View style={styles.heroTop}>
+        <View style={styles.heroWords}>
+          <AppText variant="footnote" emphasized color="goldInk">
+            {t('contents.resume.eyebrow')}
+          </AppText>
+          <AppText variant="title1" color="ink" numberOfLines={1} accessibilityRole="header">
             {name}
           </AppText>
-          <AppText variant="footnote" color="muted">
-            {t('contents.resume.detail', { page: resume.page })}
+          <AppText variant="subhead" color="ink2">
+            {t('contents.resume.where', { page: resume.page, hizb: resume.hizb })}
           </AppText>
         </View>
-        {isArabic ? null : (
-          <ArabicDisplayText text={quranStructure.surah(resume.surah).nameArabic} />
-        )}
+        {isArabic ? null : <ArabicName name={quranStructure.surah(resume.surah).nameArabic} />}
       </View>
-    </Card>
+      <View style={styles.todayBlock} testID="contents-today">
+        <View style={styles.todayRow}>
+          <AppText variant="footnote" emphasized color="ink" style={styles.grow}>
+            {t('contents.today.label')}
+          </AppText>
+          <AppText variant="footnote" color="ink2">
+            {value}
+          </AppText>
+        </View>
+        <WaterGauge
+          value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
+          accessibilityLabel={t('contents.today.spokenLabel')}
+          accessibilityValue={value}
+          testID="contents-today-gauge"
+        />
+      </View>
+      <ActionButton
+        symbol={WATER_SYMBOL}
+        label={t('contents.resume.action', { page: resume.page })}
+        accessibilityLabel={t('contents.resume.spoken', { surah: name, page: resume.page })}
+        onPress={onResume}
+        testID="contents-resume-button"
+      />
+    </View>
   );
 }
 
 /**
- * A surah's Arabic name in gold, in the title font of Arabic names, as the mockup's resume card
- * writes "الكهف". It is a name, set larger than the words around it; it grows with the text size
- * of the title it sits beside.
+ * A surah's Arabic name in gold, in the title font of Arabic names, as the mockup writes « يوسف »
+ * at the end of the hero and of each row. A name, set larger than the words around it; it grows
+ * with the text size of the title it sits beside.
  */
-function ArabicName({ name }: { name: string }) {
+function ArabicName({ name, size = 'large' }: { name: string; size?: 'large' | 'row' }) {
   const colors = useColors();
-  const variant = readerShapes.arabicName.row;
   return (
     <Text
       accessibilityLanguage="ar"
       dynamicTypeRamp="title2"
-      style={[styles.arabicName, variant, { color: colors.ornament }]}
+      style={[styles.arabicName, readerShapes.arabicName[size], { color: colors.goldInk }]}
     >
       {name}
     </Text>
+  );
+}
+
+/**
+ * The shortcuts under « Reprendre » (refonte 6.1): side by side, equal shares, the most likely
+ * first (layout.md › Visual hierarchy). Each child is a `ShortcutTile`.
+ */
+export function ShortcutRow({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.shortcuts} testID="contents-shortcuts">
+      {children}
+    </View>
   );
 }
 
@@ -139,12 +147,11 @@ export interface ReaderChoiceOption<Value extends string> {
 }
 
 /**
- * A choice between two lists, drawn as the mockup's "Uthmani | Simple" control
- * (docs/design/mushaf.png): a warm track and a white thumb under the chosen label. Each segment
- * is a radio button for screen readers, 44 points tall (segmented-controls.md › Best practices:
- * closely related choices, equal widths, nouns; deviation 83). On glass (the reader's bottom bar,
- * maquette-wow `.seg`), the track is ink at 8 %, the thumb white by day and a lighter glass at
- * night, both labels semibold.
+ * A choice between closely related views or values, drawn as the mockup's segmented control
+ * (`.seg`): a warm track and a white thumb under the chosen label. Each segment is a radio button
+ * for screen readers, 44 points tall (segmented-controls.md › Best practices: closely related
+ * choices, equal widths, nouns; deviation 83). On glass (the reader's « Aa » panel), the track is
+ * the glass well and the thumb the strong glass, both labels semibold.
  */
 export function ReaderSegmented<Value extends string>({
   label,
@@ -152,6 +159,7 @@ export function ReaderSegmented<Value extends string>({
   value,
   onChange,
   fitsContent = false,
+  sharesFromLabels = false,
   tone = 'page',
   testID,
 }: {
@@ -159,17 +167,23 @@ export function ReaderSegmented<Value extends string>({
   options: readonly ReaderChoiceOption<Value>[];
   value: Value;
   onChange: (value: Value) => void;
-  /**
-   * True in a bar, where the control takes the width of its labels instead of the whole row (the
-   * reader's bottom bar, as the mockup draws it). The segments then follow their labels.
-   */
+  /** True in a bar, where the control takes the width of its labels instead of the whole row. */
   fitsContent?: boolean;
-  /** `page`: on the warm ground. `glass`: in a glass bar over the reader. */
+  /**
+   * True when the labels differ much in length (« Sourates | Juz | Marque-pages »): the width
+   * left after the labels is shared equally, instead of equal segments that would cut the longest
+   * (segmented-controls.md › Best practices: keep segment size consistent « in general »).
+   */
+  sharesFromLabels?: boolean;
+  /** `page`: on the warm ground. `glass`: on a glass panel over the reader. */
   tone?: 'page' | 'glass';
   testID?: string;
 }) {
   const colors = useColors();
   const isGlass = tone === 'glass';
+  // The track's padding is part of each segment's touch: 44 points from edge to edge of the track
+  // (buttons.md › Best practices: a hit region of at least 44 by 44 points).
+  const inset = isGlass ? readerShapes.glassSegmentPadding : spacing.xs;
   return (
     <View
       accessibilityRole="radiogroup"
@@ -178,7 +192,7 @@ export function ReaderSegmented<Value extends string>({
       style={[
         styles.track,
         isGlass && styles.glassTrack,
-        { backgroundColor: isGlass ? colors.glassTrack : colors.track },
+        { backgroundColor: isGlass ? colors.glassWell : colors.inset },
       ]}
     >
       {options.map((option) => {
@@ -190,15 +204,20 @@ export function ReaderSegmented<Value extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected: isSelected, checked: isSelected }}
             onPress={() => onChange(option.value)}
+            hitSlop={{ top: inset, bottom: inset }}
             testID={testID === undefined ? undefined : `${testID}-${option.value}`}
             style={({ pressed }) => [
               styles.segment,
-              fitsContent ? styles.segmentFittingContent : styles.segmentEqual,
+              fitsContent
+                ? styles.segmentFittingContent
+                : sharesFromLabels
+                  ? styles.segmentFromLabel
+                  : styles.segmentEqual,
               isGlass && styles.glassSegment,
               isSelected && [
                 styles.thumb,
                 {
-                  backgroundColor: isGlass ? colors.glassThumb : colors.surface,
+                  backgroundColor: isGlass ? colors.glassStrong : colors.card,
                   shadowColor: colors.shadow,
                 },
               ],
@@ -207,7 +226,7 @@ export function ReaderSegmented<Value extends string>({
           >
             <AppText
               variant={isGlass ? 'subheadEmphasized' : 'subhead'}
-              color={isSelected ? 'ink' : 'inkSecondary'}
+              color={isSelected ? 'ink' : 'ink2'}
               align="center"
               numberOfLines={1}
             >
@@ -224,17 +243,26 @@ export function ReaderSegmented<Value extends string>({
   );
 }
 
-/** The number of a surah or a hizb, in a small cream medallion, like the page's cartouche. */
+/** The number of a surah, in the thin gold eight-pointed medal of the mockup (`.medal`). */
+function SurahMedal({ number }: { number: number }) {
+  return (
+    <View style={styles.medal}>
+      <StarMark size={pieceSizes.surahMedal} variant="medal" />
+      <View style={styles.medalNumber}>
+        <AppText variant="footnote" emphasized color="goldInk" align="center">
+          {number}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+/** The number of a hizb, in a small cream medallion, like the page's cartouche. */
 function NumberBadge({ number }: { number: number }) {
   const colors = useColors();
   return (
-    <View
-      style={[
-        styles.badge,
-        { backgroundColor: colors.surfaceInset, borderColor: colors.surfaceInsetBorder },
-      ]}
-    >
-      <AppText variant="footnote" color="ornament" align="center">
+    <View style={[styles.badge, { backgroundColor: colors.paper, borderColor: colors.hairline }]}>
+      <AppText variant="footnote" color="goldInk" align="center">
         {number}
       </AppText>
     </View>
@@ -264,7 +292,7 @@ function ListRow({
       testID={testID}
       style={({ pressed }) => [
         styles.row,
-        !isFirst && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
+        !isFirst && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
         pressed && styles.pressed,
       ]}
     >
@@ -274,8 +302,10 @@ function ListRow({
 }
 
 /**
- * One surah: its number, its name, whether it is Meccan or Medinan, its verses and its page, and
- * its Arabic name in gold at the end. In Arabic the row is named by its Arabic name alone.
+ * One surah (refonte 6.1): its number in the gold medal, its name, whether it is Meccan or
+ * Medinan and its verses, and its Arabic name in gold at the end. In Arabic the row is named by
+ * its Arabic name alone, and a chevron ends it instead (lists-and-tables.md › Mobile: a
+ * disclosure indicator for a row that opens a view; deviation 7). VoiceOver also hears its page.
  */
 export function SurahRow({
   entry,
@@ -292,7 +322,6 @@ export function SurahRow({
   const detail = t('contents.surah.detail', {
     count: entry.verseCount,
     place: t(`contents.surah.${entry.revelationPlace}`),
-    page: entry.page,
   });
   return (
     <ListRow
@@ -302,20 +331,25 @@ export function SurahRow({
         name,
         arabic: entry.nameArabic,
         detail,
+        page: entry.page,
       })}
       onPress={() => onOpen(entry.page)}
       testID={`contents-surah-${entry.surah}`}
     >
-      <NumberBadge number={entry.surah} />
+      <SurahMedal number={entry.surah} />
       <View style={styles.rowWords}>
         <AppText variant="headline" color="ink" numberOfLines={1}>
           {name}
         </AppText>
-        <AppText variant="footnote" color="inkSecondary">
+        <AppText variant="footnote" color="ink2">
           {detail}
         </AppText>
       </View>
-      {isArabic ? null : <ArabicName name={entry.nameArabic} />}
+      {isArabic ? (
+        <Icon symbol={CHEVRON_SYMBOL} textStyle="footnote" color="ink3" />
+      ) : (
+        <ArabicName name={entry.nameArabic} size="row" />
+      )}
     </ListRow>
   );
 }
@@ -349,7 +383,7 @@ export function HizbRow({
         <AppText variant="headline" color="ink">
           {label}
         </AppText>
-        <AppText variant="footnote" color="inkSecondary">
+        <AppText variant="footnote" color="ink2">
           {detail}
         </AppText>
       </View>
@@ -357,119 +391,40 @@ export function HizbRow({
   );
 }
 
-const styles = StyleSheet.create({
-  todayRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  todayWords: { flex: 1 },
-  emphasis: { fontWeight: emphasisWeight },
-  // As the home screen's resume card (src/features/home/daily-card.tsx).
-  resume: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: spacing.md,
-  },
-  resumeWords: { flexShrink: 1, paddingVertical: spacing.xs },
-  arabicName: { fontFamily: fontFamily.quranTitle, writingDirection: 'rtl' },
-  pressed: { opacity: stateOpacity.pressed },
-  track: {
-    flexDirection: 'row',
-    padding: spacing.xs,
-    borderRadius: layout.touchTarget,
-  },
-  segment: {
-    minHeight: layout.touchTarget - 2 * spacing.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderRadius: layout.touchTarget,
-  },
-  // Equal shares on a page. In a bar the segment carries no `flex` at all: Yoga turns a defined
-  // `flex` above 0 into a basis of 0, even beside `flexBasis: 'auto'`, which left the labels no
-  // room on iOS.
-  segmentEqual: { flex: 1 },
-  segmentFittingContent: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-  glassTrack: { padding: readerShapes.glassSegmentPadding },
-  glassSegment: {
-    minHeight: readerShapes.glassControl - 2 * readerShapes.glassSegmentPadding,
-    paddingHorizontal: spacing.md - spacing.xs / 2,
-  },
-  thumb: {
-    shadowOpacity,
-    shadowRadius: shadowRadius / 2,
-    shadowOffset: { width: 0, height: 1 },
-  },
-  badge: {
-    width: readerShapes.numberBadge,
-    height: readerShapes.numberBadge,
-    borderRadius: readerShapes.numberBadge / 2,
-    borderWidth: layout.outlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  row: {
-    minHeight: layout.touchTarget,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: layout.controlGap,
-    paddingVertical: spacing.sm + spacing.xs,
-  },
-  rowWords: { flex: 1, gap: spacing.xs / 2 },
-  sky: { position: 'absolute', top: 0, start: 0, end: 0, height: readerShapes.skyHeight },
-  skyAbove: { position: 'absolute', start: 0, end: 0 },
-});
-
 /**
- * The sky at the top of the tab, as the home mockup paints it behind its title (accueil.png): a
- * warm tone fading into the ground; at night the dusk of the owner's dark direction. Drawn behind
- * the content, it scrolls with it and carries no information.
+ * The pages bookmarked in the reader, the third view of the list (refonte 6.1), each row opening
+ * its page. Before the first bookmark, the empty state of the refonte (13.9) says how to make one
+ * and offers the page to resume (writing.md › Provide clear next steps on any blank screens).
  */
-export function SkyBand() {
-  const colors = useColorValues();
-  // The gradient starts where the scroll content does, below the status bar (the scroll view
-  // insets itself for it): its top colour goes on up behind the bar, and past it for the bounce,
-  // so that no strip of the plain ground shows above it (iOS check of 683ad8d).
-  const reach = useSafeInsets().top + spacing.xxl;
-  return (
-    <View pointerEvents="none" style={styles.sky} testID="contents-sky">
-      <View
-        style={[styles.skyAbove, { top: -reach, height: reach, backgroundColor: colors.skyTop }]}
-        testID="contents-sky-above"
-      />
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id="contents-sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.skyTop} stopOpacity={1} />
-            <Stop offset="1" stopColor={colors.canvas} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#contents-sky)" />
-      </Svg>
-    </View>
-  );
-}
-
-const BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark.fill', android: 'bookmark' };
-
-/**
- * The pages bookmarked in the reader, in a white card under the search field, titled like the
- * home mockup's sections, each row opening its page (owner's decision, 25 November 2026). Shown
- * only once there is a bookmark: an empty card would only say there is nothing.
- */
-export function BookmarksCard({
+export function BookmarksList({
   bookmarks,
+  resumePage,
   onOpen,
 }: {
   bookmarks: ContentsModel['bookmarks'];
+  resumePage: number;
   onOpen: (page: number) => void;
 }) {
   const { t } = useTranslation('reader');
-  if (bookmarks.length === 0) return null;
+  if (bookmarks.length === 0) {
+    return (
+      <EmptyState
+        mark={<EmptyMark symbol={EMPTY_BOOKMARK_SYMBOL} />}
+        title={t('contents.bookmarks.empty.title')}
+        text={t('contents.bookmarks.empty.text')}
+        testID="contents-bookmarks-empty"
+      >
+        <ActionButton
+          variant="tonal"
+          label={t('contents.resume.action', { page: resumePage })}
+          onPress={() => onOpen(resumePage)}
+          testID="contents-bookmarks-empty-resume"
+        />
+      </EmptyState>
+    );
+  }
   return (
     <Card contentGap="md" testID="contents-bookmarks">
-      <AppText variant="title2" color="ink">
-        {t('contents.bookmarks.title')}
-      </AppText>
       <View>
         {bookmarks.map((place, index) => {
           const label = t('contents.search.page', { page: place.page });
@@ -485,12 +440,12 @@ export function BookmarksCard({
               onPress={() => onOpen(place.page)}
               testID={`contents-bookmark-${place.page}`}
             >
-              <Icon symbol={BOOKMARK_SYMBOL} textStyle="headline" color="ornament" />
+              <Icon symbol={BOOKMARK_SYMBOL} textStyle="headline" color="goldInk" />
               <View style={styles.rowWords}>
                 <AppText variant="headline" color="ink">
                   {label}
                 </AppText>
-                <AppText variant="footnote" color="inkSecondary">
+                <AppText variant="footnote" color="ink2">
                   {detail}
                 </AppText>
               </View>
@@ -501,3 +456,136 @@ export function BookmarksCard({
     </Card>
   );
 }
+
+/** The white disc that holds the symbol of an empty state (13.9), a picture, not a button. */
+function EmptyMark({ symbol }: { symbol: IconSymbol }) {
+  const colors = useColors();
+  const shadow = useElevation('card');
+  return (
+    <View style={[styles.emptyMark, { backgroundColor: colors.card, boxShadow: shadow }]}>
+      <Icon symbol={symbol} textStyle="title3" color="ink" />
+    </View>
+  );
+}
+
+/**
+ * An empty state of the tab (refonte 13.8 and 13.9; ux-writing › Empty states): a symbol, what is
+ * missing in the title face, the next step in one sentence, and the button that takes it, when
+ * there is one.
+ */
+export function EmptyState({
+  mark,
+  title,
+  text,
+  testID,
+  children,
+}: {
+  mark: ReactNode;
+  title: string;
+  text: string;
+  testID: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.empty} testID={testID}>
+      {mark}
+      <AppText variant="title2" color="ink" align="center" accessibilityRole="header">
+        {title}
+      </AppText>
+      <AppText variant="subhead" color="ink2" align="center">
+        {text}
+      </AppText>
+      {children === undefined ? null : <View style={styles.emptyAction}>{children}</View>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: {
+    borderRadius: radius.l,
+    padding: spacing.s4,
+    gap: spacing.s3 + spacing.s1 / 2,
+  },
+  heroEdge: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.l,
+    borderWidth: layout.outlineWidth,
+    opacity: pieceSizes.heroEdgeOpacity,
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.s3 },
+  heroWords: { flex: 1, minWidth: 0 },
+  todayBlock: { gap: spacing.s2 },
+  todayRow: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.s2 },
+  grow: { flex: 1 },
+  emphasis: { fontWeight: emphasisWeight },
+  arabicName: { fontFamily: fontFamily.quranTitle, writingDirection: 'rtl' },
+  shortcuts: { flexDirection: 'row', columnGap: spacing.s2 },
+  pressed: { opacity: stateOpacity.pressed },
+  track: {
+    flexDirection: 'row',
+    padding: spacing.xs,
+    borderRadius: radius.full,
+  },
+  segment: {
+    minHeight: layout.touchTarget - 2 * spacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.s3,
+    borderRadius: radius.full,
+  },
+  // Equal shares on a page. In a bar the segment carries no `flex` at all: Yoga turns a defined
+  // `flex` above 0 into a basis of 0, even beside `flexBasis: 'auto'`, which left the labels no
+  // room on iOS. Shared from the labels: each segment starts from its label and the room left is
+  // shared equally, so « Marque-pages » keeps its letters where equal thirds cut it at 390 points.
+  segmentEqual: { flex: 1 },
+  segmentFromLabel: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  segmentFittingContent: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  glassTrack: { padding: readerShapes.glassSegmentPadding },
+  glassSegment: {
+    minHeight: readerShapes.glassControl - 2 * readerShapes.glassSegmentPadding,
+    paddingHorizontal: spacing.md - spacing.xs / 2,
+  },
+  thumb: {
+    shadowOpacity,
+    shadowRadius: shadowRadius / 2,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  medal: {
+    width: pieceSizes.surahMedal,
+    height: pieceSizes.surahMedal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medalNumber: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    width: readerShapes.numberBadge,
+    height: readerShapes.numberBadge,
+    borderRadius: radius.full,
+    borderWidth: layout.outlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  row: {
+    minHeight: layout.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: layout.controlGap,
+    paddingVertical: spacing.s3,
+  },
+  rowWords: { flex: 1, gap: spacing.xs / 2 },
+  empty: {
+    alignItems: 'center',
+    gap: spacing.s2,
+    paddingTop: spacing.s8,
+    paddingHorizontal: spacing.s5,
+  },
+  emptyMark: {
+    width: pieceSizes.emptyMark,
+    height: pieceSizes.emptyMark,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.s2,
+  },
+  emptyAction: { alignSelf: 'stretch', marginTop: spacing.s4 },
+});

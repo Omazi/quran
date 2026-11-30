@@ -10,8 +10,10 @@ export interface StarMarkProps {
    * `outline`: the thin gold star at the top of the account sheet (docs/design/compte, state 01).
    * `seal`: the filled gold star that seals the envelope ("Vérifie ta boîte", state 14), or its
    * grey (`isFaded`) when the link has expired (state 16).
+   * `medal`: the thin gold star alone, without its inside lines, that holds a surah's number in
+   * the Quran tab's list (refonte 6.1, `.medal`).
    */
-  variant: 'outline' | 'seal';
+  variant: 'outline' | 'seal' | 'medal';
   isFaded?: boolean;
 }
 
@@ -43,6 +45,8 @@ const VIEW = 30;
 const RADIUS = 26;
 const OUTLINE_WIDTH = 1.6;
 const SEAL_LINE_WIDTH = 0.9;
+/** The medal's line: 0.9 in the mockup's 24-point box, at this drawing's scale. */
+const MEDAL_WIDTH = 2.1;
 
 /**
  * The app's eight-pointed star, the same geometry as the rosette and the star pattern
@@ -63,7 +67,11 @@ export function StarMark({ size, variant, isFaded = false }: StarMarkProps) {
       style={{ width: size, height: size }}
     >
       <Svg width={size} height={size} viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}>
-        {variant === 'outline' ? (
+        {variant === 'medal' ? (
+          <G fill="none" stroke={colors.goldLine} strokeWidth={MEDAL_WIDTH} strokeLinejoin="round">
+            <Path d={star} />
+          </G>
+        ) : variant === 'outline' ? (
           <G fill="none" stroke={gold} strokeWidth={OUTLINE_WIDTH} strokeLinejoin="round">
             <Path d={star} />
             <Path d={inside} opacity={0.7} />
