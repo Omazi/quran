@@ -64,9 +64,9 @@ function rolesOf(text: string): Record<string, ColorPair> {
 const [standardText = '', highContrastText = ''] = colorSection.split(/^Contraste élevé/m);
 
 describe('colours of the charter (D74)', () => {
-  it('writes the 51 roles of the design system, with the values of the tokens', () => {
+  it('writes the 56 roles of the design system (51 of D74, 5 of D88), with the values of the tokens', () => {
     const written = rolesOf(standardText);
-    expect(Object.keys(colorRoles)).toHaveLength(51);
+    expect(Object.keys(colorRoles)).toHaveLength(56);
     expect(written).toEqual(colorRoles);
   });
 

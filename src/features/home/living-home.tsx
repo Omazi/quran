@@ -353,7 +353,12 @@ export function LivingHome({
       <HoldRing ring={ring} />
       <AppearanceScope appearance={appearance}>
         <Animated.View style={[styles.veil, veilStyle]} pointerEvents="none">
-          <ScrollEdgeVeil appearance={appearance} opacity={chrome.headerVeil} style={styles.fill} />
+          <ScrollEdgeVeil
+            appearance={appearance}
+            opacity={chrome.headerVeil}
+            tone={chrome.headerVeilTone}
+            style={styles.fill}
+          />
         </Animated.View>
         {/* Under « Aujourd’hui » and the buttons, which lie on the sky without glass: only as
             thick as the sky of the hour needs (status-bars.md › Best practices, the scroll edge). */}

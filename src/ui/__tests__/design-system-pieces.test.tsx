@@ -1,6 +1,6 @@
 /**
- * The pieces of the design system of D74: the water gauge (the one progress), the round glass
- * button (back, close, the actions at the top) and the 54-point main button.
+ * The pieces of the design system: « le fil d'eau » (the one progress, D88), the round glass button
+ * (back, close, the actions at the top) and the 54-point main button (D74).
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -10,8 +10,6 @@ import {
   GlassCloseButton,
   GlassRoundButton,
   ProgressThread,
-  SegmentProgress,
-  WaterGauge,
 } from '..';
 import {
   directionDependentStyles,
@@ -19,57 +17,81 @@ import {
   setDeviceConditions,
   styleOf,
 } from '../test-support/environment';
-import { colorRoles, pieceSizes } from '../tokens';
+import { colorRoles, elevation, glassTones, pieceSizes } from '../tokens';
 
 afterEach(resetDeviceConditions);
 
-describe('WaterGauge', () => {
-  it('counts the pages of the day as steps of water, heard once as "5 pages sur 8"', async () => {
+describe("ProgressThread, « le fil d'eau » (D88)", () => {
+  it('counts the pages of the day with a notch between two pages, heard once as "3 pages sur 5"', async () => {
     setDeviceConditions({ os: 'android' });
     await render(
-      <WaterGauge
-        value={{ kind: 'counted', reached: 5, total: 8 }}
+      <ProgressThread
+        value={{ kind: 'counted', reached: 3, total: 5 }}
         accessibilityLabel="Arrosage du jour"
-        accessibilityValue="5 pages sur 8"
-        testID="gauge"
+        accessibilityValue="3 pages sur 5"
+        testID="thread"
       />,
     );
     expect(screen.getByRole('progressbar', { name: 'Arrosage du jour' })).toHaveAccessibilityValue({
       min: 0,
-      max: 8,
-      now: 5,
-      text: '5 pages sur 8',
+      max: 5,
+      now: 3,
+      text: '3 pages sur 5',
     });
-    const steps = Array.from({ length: 8 }, (_, index) =>
-      screen.getByTestId(`gauge-step-${index}`),
+    // Four notches for five pages, at 20, 40, 60 and 80 %, from the leading edge.
+    const notches = [0, 1, 2, 3].map((k) => styleOf(screen.getByTestId(`thread-notch-${k}`)));
+    expect(notches.map((style) => style.start)).toEqual(['20%', '40%', '60%', '80%']);
+    expect(screen.queryByTestId('thread-notch-4')).toBeNull();
+    expect(notches[0]?.backgroundColor).toBe(colorRoles.threadNotch.light);
+    const channel = styleOf(screen.getByTestId('thread'));
+    expect(channel.height).toBe(pieceSizes.thread.thickness);
+    expect(channel.backgroundColor).toBe(colorRoles.waterTrack.light);
+    const water = styleOf(screen.getByTestId('thread-water'));
+    expect(water.width).toBe('60%');
+    // Water lit towards the end that moves, with its glow and its spark.
+    expect(water.backgroundImage).toBe(
+      `linear-gradient(90deg, ${colorRoles.waterFill.light}, ${colorRoles.waterLight.light})`,
     );
-    expect(steps.map((step) => step.children.length)).toEqual([1, 1, 1, 1, 1, 0, 0, 0]);
-    expect(styleOf(steps[0]!).height).toBe(pieceSizes.gaugeHeight);
-    expect(styleOf(steps[0]!).backgroundColor).toBe(colorRoles.waterTrack.light);
+    expect(water.boxShadow).toContain(colorRoles.waterGlow.light);
+    expect(screen.getByTestId('thread-spark')).toBeOnTheScreen();
   });
 
-  it('draws a long count as one channel: steps thinner than their gaps would be noise', async () => {
+  it('turns to gold once the goal is reached, and stays water before', async () => {
     setDeviceConditions({ os: 'android' });
     await render(
-      <WaterGauge
-        value={{ kind: 'counted', reached: 24, total: 60 }}
-        accessibilityLabel="Hizb terminés"
-        accessibilityValue="24 hizb sur 60"
-        testID="gauge"
-      />,
+      <>
+        <ProgressThread
+          value={{ kind: 'counted', reached: 6, total: 5 }}
+          accessibilityLabel="a"
+          accessibilityValue="6 pages sur 5"
+          testID="done"
+        />
+        <ProgressThread
+          value={{ kind: 'counted', reached: 4, total: 5 }}
+          accessibilityLabel="b"
+          accessibilityValue="4 pages sur 5"
+          testID="almost"
+        />
+      </>,
     );
-    expect(screen.queryByTestId('gauge-step-0')).toBeNull();
-    const fill = screen.getByTestId('gauge').children[0];
-    expect(fill).toBeDefined();
+    const done = styleOf(screen.getByTestId('done-water'));
+    expect(done.width).toBe('100%');
+    expect(done.backgroundImage).toBe(
+      `linear-gradient(90deg, ${colorRoles.goldB.light}, ${colorRoles.goldA.light})`,
+    );
+    expect(styleOf(screen.getByTestId('almost-water')).backgroundColor).toBe(
+      colorRoles.waterFill.light,
+    );
   });
 
-  it('fills a share continuously, from the leading edge, so it mirrors in Arabic by itself', async () => {
+  it('runs its light the other way in Arabic, and fills from the leading edge with no physical side', async () => {
     setDeviceConditions({ os: 'android', rightToLeft: true });
     await render(
-      <WaterGauge
+      <ProgressThread
         value={{ kind: 'continuous', progress: 0.45 }}
         accessibilityLabel="Ta part"
         accessibilityValue="9 pages sur 20"
+        testID="thread"
       />,
     );
     expect(screen.getByRole('progressbar', { name: 'Ta part' })).toHaveAccessibilityValue({
@@ -79,6 +101,54 @@ describe('WaterGauge', () => {
       text: '9 pages sur 20',
     });
     expect(directionDependentStyles(screen.container)).toEqual([]);
+    expect(styleOf(screen.getByTestId('thread-water')).backgroundImage).toContain('270deg');
+    // A share has no steps: no notches.
+    expect(screen.queryByTestId('thread-notch-0')).toBeNull();
+  });
+
+  it('stands in a margin, filling from the top, thin', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(
+      <ProgressThread
+        orientation="vertical"
+        value={{ kind: 'continuous', progress: 0.3 }}
+        accessibilityLabel="Page"
+        accessibilityValue="30 %"
+        style={{ height: 400 }}
+        testID="thread"
+      />,
+    );
+    const channel = styleOf(screen.getByTestId('thread'));
+    expect(channel.width).toBe(pieceSizes.thread.standingThickness);
+    expect(channel.height).toBe(400);
+    const water = styleOf(screen.getByTestId('thread-water'));
+    expect(water.height).toBe('30%');
+    expect(water.top).toBe(0);
+    expect(water.backgroundImage).toContain('180deg');
+  });
+
+  it('is drawn without water, light nor spark when nothing is reached, and dry in a dead garden', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(
+      <>
+        <ProgressThread
+          value={{ kind: 'counted', reached: 0, total: 5 }}
+          accessibilityLabel="a"
+          accessibilityValue="0 page sur 5"
+          testID="empty"
+        />
+        <ProgressThread
+          value={{ kind: 'continuous', progress: 0.5 }}
+          tone="dry"
+          accessibilityLabel="b"
+          accessibilityValue="moitié"
+          testID="dry"
+        />
+      </>,
+    );
+    expect(screen.queryByTestId('empty-water')).toBeNull();
+    expect(styleOf(screen.getByTestId('dry-water')).backgroundColor).toBe(colorRoles.ink3.light);
+    expect(screen.queryByTestId('dry-spark')).toBeNull();
   });
 
   it.each([
@@ -90,24 +160,8 @@ describe('WaterGauge', () => {
   ] as const)('refuses %p', async (value) => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(
-      render(<WaterGauge value={value} accessibilityLabel="a" accessibilityValue="b" />),
+      render(<ProgressThread value={value} accessibilityLabel="a" accessibilityValue="b" />),
     ).rejects.toThrow(RangeError);
-  });
-
-  it('keeps the old segments and thread as thin wrappers of the gauge', async () => {
-    setDeviceConditions({ os: 'android' });
-    await render(
-      <>
-        <SegmentProgress
-          total={3}
-          reached={1}
-          accessibilityLabel="jour"
-          accessibilityValue="1 sur 3"
-        />
-        <ProgressThread progress={0.5} accessibilityLabel="part" accessibilityValue="moitié" />
-      </>,
-    );
-    expect(screen.getAllByRole('progressbar')).toHaveLength(2);
   });
 });
 
@@ -145,6 +199,24 @@ describe('GlassRoundButton', () => {
     setDeviceConditions({ os: 'android' });
     await render(<GlassBackButton label="Retour" onPress={jest.fn()} testID="back" />);
     expect(styleOf(screen.getByTestId('back')).backgroundColor).toBe(colorRoles.glassWell.light);
+  });
+
+  it('carries a lit rim along its top and the soft shadow of the glass (D88)', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(<GlassCloseButton label="Fermer" onPress={jest.fn()} testID="close" />);
+    expect(styleOf(screen.getByTestId('close')).boxShadow).toBe(elevation.glass.light);
+    const rim = styleOf(screen.getByTestId('glass-lit-rim'));
+    expect(rim.borderTopColor).toBe(colorRoles.glassRim.light);
+    expect(rim.borderTopWidth).toBe(1);
+  });
+
+  it('over the deep water, takes the deep glass whatever the phone appearance (D88)', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(
+      <GlassCloseButton label="Fermer" onPress={jest.fn()} tone="deep" testID="close" />,
+    );
+    expect(styleOf(screen.getByTestId('close')).boxShadow).toBe(elevation.glassDeep.light);
+    expect(styleOf(screen.getByTestId('glass-lit-rim')).borderTopColor).toBe(glassTones.deep.rim);
   });
 
   it('says when it cannot be pressed', async () => {

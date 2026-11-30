@@ -9,10 +9,10 @@ import {
   type ActionButtonView,
   AppText,
   GlassSurface,
-  WaterGauge,
   layout,
   pieceSizes,
   spacing,
+  ProgressThread,
 } from '@/ui';
 
 import { HOME_SYMBOLS } from './config';
@@ -48,7 +48,7 @@ export function readLabelKey(
  * day's reading on the sky, named, then the two actions.
  *
  * - **« Aujourd’hui »** on the left, « 3 pages sur 5 » on the right, the water gauge under them
- *   (`WaterGauge`, one step per page of the goal, D74). It is a readout of the content, not a
+ *   (`ProgressThread`, « le fil d'eau », a notch per page of the goal, gold once it is reached, D88). It is a readout of the content, not a
  *   control: no glass under it (liquid-glass.md › Where the material belongs: never in the content
  *   layer); the veil at the foot of the screen keeps it readable on every sky (`LivingHome`).
  *   VoiceOver reads it once, as a progress bar named « Aujourd’hui » (progress-indicators.md ›
@@ -100,7 +100,7 @@ export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: Ga
               {pagesToday}
             </AppText>
           </View>
-          <WaterGauge
+          <ProgressThread
             value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
             accessibilityLabel={t('today.label')}
             accessibilityValue={pagesToday}

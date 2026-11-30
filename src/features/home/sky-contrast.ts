@@ -120,6 +120,21 @@ function haloAlphaAt(distance: number, radius: number): { alpha: number; isCore:
   return { alpha: 0, isCore: false };
 }
 
+/** The wide halo's opacity `distance` points from the sun's centre (`skyLightShapes.halo`). */
+export function wideHaloAlphaAt(distance: number, radius: number): number {
+  const stops = skyLightShapes.halo;
+  const at = radius > 0 ? distance / radius : Number.POSITIVE_INFINITY;
+  for (let k = 1; k < stops.length; k += 1) {
+    const before = stops[k - 1]!;
+    const after = stops[k]!;
+    if (at <= after.at) {
+      const share = Math.max(0, (at - before.at) / (after.at - before.at));
+      return before.alpha + (after.alpha - before.alpha) * share;
+    }
+  }
+  return 0;
+}
+
 /**
  * The sky behind the title where the sun's halo lies over it, or null when the halo does not reach
  * it: the colour of the halo at the title's nearest point, over the top of the sky.
@@ -135,7 +150,9 @@ export function sunHaloBehindTitle(sky: SkyState): string | null {
   const distance = Math.hypot(sun.center.x - nearestX, sun.center.y - nearestY);
   // The gradient's radius: half the square's side, to its corners (`SunLight`).
   const { alpha, isCore } = haloAlphaAt(distance, (sun.size / 2) * Math.SQRT2);
-  const strength = alpha * sun.opacity;
+  // The wide halo of the award redesign lies under the disc's own light (D88): both reach the title.
+  const wide = wideHaloAlphaAt(distance, sun.halo);
+  const strength = 1 - (1 - alpha * sun.opacity) * (1 - wide * sun.opacity);
   if (strength <= 0) return null;
   return mixHex(sky.top, isCore ? skyLights.sunCore : sun.tint, strength);
 }

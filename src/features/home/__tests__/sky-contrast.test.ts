@@ -1,5 +1,5 @@
 import { mixHex, skyForAppearance, skyStateAt } from '@/features/garden';
-import { colorValuesFor, gardenUnderGlass, glassVeilMinimum } from '@/ui';
+import { colorValuesFor, gardenUnderGlass, glassVeilMinimum, scrollEdgeShade } from '@/ui';
 
 import {
   contrastRatio,
@@ -51,7 +51,8 @@ describe('the words over the sky are readable at every hour (accessibility.md â€
         const chrome = chromeOf(sky, device);
         const colors = colorValuesFor(chrome.appearance);
         for (const behind of skyBehind(skyForAppearance(sky, device)).header) {
-          const surface = composite(behind, colors.glassVeil, chrome.headerVeil);
+          const veil = chrome.headerVeilTone === 'shade' ? scrollEdgeShade : colors.glassVeil;
+          const surface = composite(behind, veil, chrome.headerVeil);
           // The date is written in the title's colour over the sky (use-sky-chrome.ts).
           expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(4.5);
           expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(3);
@@ -66,8 +67,21 @@ describe('the words over the sky are readable at every hour (accessibility.md â€
     expect(chromeOf(skyStateAt(12.5), 'light').chipVeil).toBe(glassVeilMinimum.chip.light);
   });
 
-  it('draws no veil behind the title when the sky alone is enough', () => {
-    expect(chromeOf(skyStateAt(0), 'light').headerVeil).toBe(0);
+  it('keeps the glassâ€™s warm tint behind dark words on a light sky (noon)', () => {
+    expect(chromeOf(skyStateAt(12.5), 'light').headerVeilTone).toBe('glass');
+  });
+
+  it('lays the mockupsâ€™ blue shade behind light words, at least 0.26 (ui-award, D88)', () => {
+    for (const [hour, device] of [
+      [0, 'light'],
+      [12.5, 'dark'],
+      [19.4, 'light'],
+    ] as const) {
+      const chrome = chromeOf(skyStateAt(hour), device);
+      expect(chrome.headerVeilTone).toBe('shade');
+      expect(chrome.headerVeil).toBeGreaterThanOrEqual(glassVeilMinimum.titleShade.dark);
+    }
+    expect(chromeOf(skyStateAt(0), 'light').headerVeil).toBe(glassVeilMinimum.titleShade.dark);
   });
 
   it('takes the night values over a night sky, and in Dark Mode', () => {

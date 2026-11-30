@@ -14,13 +14,13 @@ import {
   AppText,
   Avatar,
   Card,
-  DottedProgress,
   layout,
   Placeholder,
   radius,
   spacing,
   useColors,
   type IconSymbol,
+  ProgressThread,
 } from '@/ui';
 
 import { avatarIndexOf, initialOf } from './friend-avatar';
@@ -209,10 +209,8 @@ export function FriendScreen({
               </View>
             </View>
             {card.hizbCompleted === null ? null : (
-              <DottedProgress
-                reached={card.hizbCompleted}
-                total={HIZB_COUNT}
-                color={colour}
+              <ProgressThread
+                value={{ kind: 'counted', reached: card.hizbCompleted, total: HIZB_COUNT }}
                 accessibilityLabel={t('friend.hizbProgress')}
                 accessibilityValue={t('friend.hizbOutOf', { count: card.hizbCompleted })}
                 testID="friend-hizb"

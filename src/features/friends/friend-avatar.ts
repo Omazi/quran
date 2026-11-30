@@ -7,7 +7,7 @@ const FNV_PRIME = 16777619;
 /**
  * A friend's colour, as the place of one of the friends' avatar colours (accueil.png gives Imane
  * violet, Bilal ochre, Sara blue): always the same for the same person, on the home screen and in
- * this tab, which `Avatar` and `DottedProgress` take. It identifies, it says nothing: the name is
+ * this tab, which `Avatar` takes. It identifies, it says nothing: the name is
  * always written beside it.
  */
 export function avatarIndexOf(userId: UserId): number {

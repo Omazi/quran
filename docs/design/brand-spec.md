@@ -41,8 +41,8 @@ unique `palette` (un rôle, une valeur ; sombre et contraste élevé compris), l
 `backdropGradients`, les ombres `elevation`, les mesures `pieceSizes`, `radius`, `readerShapes`,
 `listeningShape`. Les écrans les lisent par `useColors()` (couleurs dynamiques sur iOS) ou
 `useColorValues()` (valeurs simples pour SVG et dégradés), et se composent des pièces partagées de
-`src/ui/components` (`Card`, `ActionButton`, `Avatar`, `DottedProgress`, `ProgressRing`,
-`SectionHeader`, `Pill`, `IconTile`…). Une nouvelle pièce va dans `src/ui`, pas dans une
+`src/ui/components` (`Card`, `ActionButton`, `Avatar`, `ProgressThread` « le fil d'eau » (D88),
+`ProgressRing`, `ContentState`, `SectionHeader`, `Pill`, `IconTile`…). Une nouvelle pièce va dans `src/ui`, pas dans une
 fonctionnalité.
 
 Historique : la charte avait proposé trois directions (A, l'eau, système d'abord ; B, le mushaf,
@@ -59,8 +59,10 @@ Fonds, textes, séparateurs et remplissages : **couleurs sémantiques d'iOS**
 dur. Elles suivent seules le mode sombre et le contraste élevé. Pas de réglage
 d'apparence dans l'appli (`dark-mode.md › Best practices`).
 
-**Depuis D74 (30 novembre 2026), les couleurs de l'appli sont les 51 rôles du système de design
-de la refonte complète** (`design-system.jpg`, `prototype/css/tokens.css`), au lieu de 165. Trois
+**Depuis D74 (30 novembre 2026), les couleurs de l'appli sont les rôles du système de design
+de la refonte complète** (`design-system.jpg`, `prototype/css/tokens.css`) : 51 au départ, 56 depuis
+D88 (refonte « award » : la lueur et les crans du fil d'eau, le bord éclairé du verre, le mot dit et
+l'encre du mot attendu ; la carte passe au blanc chaud), au lieu de 165. Trois
 terres, une eau : chaque écran est sur le ciel, sur le papier ou dans l'eau profonde ; toute
 progression est de l'eau ; un seul vert agit (`action`, un bouton plein par écran) ; l'or est
 l'encre et la récompense, jamais un bouton. Une couleur, un seul sens (`color.md › Best
@@ -74,7 +76,7 @@ boutons Google et Apple) sont dans `decorColors`, à ranger écran par écran. C
 | ---------------- | --------------- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
 | `canvas`         | Grounds         | `#F4F0E6`                   | `#141615`                   | The page under the cards (Papier).                                             |
 | `paper`          | Grounds         | `#FBF7EC`                   | `#1B1915`                   | The reading surface: the mushaf page, a verse card.                            |
-| `card`           | Grounds         | `#FFFFFF`                   | `#202423`                   | A card, a group of rows.                                                       |
+| `card`           | Grounds         | `#FFFDF8`                   | `#202423`                   | A card, a group of rows.                                                       |
 | `inset`          | Grounds         | `#F1ECDF`                   | `#2A2F2D`                   | A field, a track, a well inside a card.                                        |
 | `deep`           | Grounds         | `#0B3C44`                   | `#0B3C44`                   | The deep water: the app listens (launch, first night, listening). Always dark. |
 | `deep2`          | Grounds         | `#072C33`                   | `#072C33`                   |                                                                                |
@@ -92,6 +94,8 @@ boutons Google et Apple) sont dans `decorColors`, à ranger écran par écran. C
 | `waterFill`      | Water           | `#3FA7B5`                   | `#4FB8C6`                   | Water as a shape (the gauge's fill).                                           |
 | `waterLight`     | Water           | `#8BE3EE`                   | `#8BE3EE`                   | The lit lip of the water.                                                      |
 | `waterTrack`     | Water           | `rgba(29, 107, 123, 0.16)`  | `rgba(108, 202, 216, 0.18)` | The empty channel.                                                             |
+| `waterGlow`      | Water           | `rgba(96, 214, 228, 0.55)`  | `rgba(96, 214, 228, 0.55)`  | The soft light the water gives around it.                                      |
+| `threadNotch`    | Water           | `rgba(24, 38, 31, 0.28)`    | `rgba(255, 255, 255, 0.4)`  | A notch of the thread, one per step.                                           |
 | `goldInk`        | Gold            | `#86590F`                   | `#D9A441`                   | Gold words on paper: 5.3:1.                                                    |
 | `goldLine`       | Gold            | `#CE9A3C`                   | `#D9A441`                   | Ornament lines: a decoration that carries no information.                      |
 | `goldLight`      | Gold            | `#F3DCA2`                   | `#F3DCA2`                   | Gold ink on the night and on the deep water.                                   |
@@ -108,7 +112,8 @@ boutons Google et Apple) sont dans `decorColors`, à ranger écran par écran. C
 | `scrim`          | Lines and veils | `rgba(22, 28, 24, 0.38)`    | `rgba(0, 0, 0, 0.56)`       |                                                                                |
 | `glass`          | Glass           | `rgba(255, 253, 248, 0.74)` | `rgba(26, 28, 34, 0.66)`    | Bars, the garden's bubble, the mini player.                                    |
 | `glassStrong`    | Glass           | `rgba(255, 253, 248, 0.88)` | `rgba(26, 28, 34, 0.86)`    |                                                                                |
-| `glassEdge`      | Glass           | `rgba(255, 255, 255, 0.75)` | `rgba(255, 255, 255, 0.16)` |                                                                                |
+| `glassEdge`      | Glass           | `rgba(255, 255, 255, 0.28)` | `rgba(255, 255, 255, 0.06)` | The faint edge all around the glass.                                           |
+| `glassRim`       | Glass           | `rgba(255, 255, 255, 0.85)` | `rgba(255, 255, 255, 0.22)` | The lit rim along the top of the glass.                                        |
 | `glassInk`       | Glass           | `#1D2A23`                   | `#F1EADB`                   | Words on the glass.                                                            |
 | `glassInk2`      | Glass           | `#4A554F`                   | `#B9C0BB`                   |                                                                                |
 | `glassWell`      | Glass           | `rgba(29, 42, 35, 0.07)`    | `rgba(241, 234, 219, 0.09)` | A well on the glass: a field, a round button.                                  |
@@ -117,8 +122,10 @@ boutons Google et Apple) sont dans `decorColors`, à ranger écran par écran. C
 | `avatar3`        | People          | `#A05F0C`                   | `#A05F0C`                   |                                                                                |
 | `avatar4`        | People          | `#2A72B0`                   | `#2A72B0`                   |                                                                                |
 | `avatar5`        | People          | `#B84C73`                   | `#B84C73`                   |                                                                                |
-| `followNow`      | Reading aids    | `#EAD8B2`                   | `#4D3F22`                   | Behind the word being recited.                                                 |
-| `followMiss`     | Reading aids    | `#B02A22`                   | `#FF8F87`                   | The word to say again, and behind it.                                          |
+| `followSaid`     | Reading aids    | `#1F5C45`                   | `#86D2AC`                   | A word said right turns green.                                                 |
+| `followNow`      | Reading aids    | `#F1DFB4`                   | `#4A3D20`                   | The word being listened for: a pool of light.                                  |
+| `followNowInk`   | Reading aids    | `#18261F`                   | `#FFF3D6`                   | Its ink on that pool.                                                          |
+| `followMiss`     | Reading aids    | `#A8322A`                   | `#FF9C8F`                   | The word to say again, always underlined.                                      |
 | `followMissFill` | Reading aids    | `#F8DEDC`                   | `#4A2522`                   |                                                                                |
 | `followNext`     | Reading aids    | `#B4B1AA`                   | `#5F5B53`                   | Words still to come.                                                           |
 | `phon`           | Reading aids    | `#45504A`                   | `#C9C2B2`                   | The phonetic line, and its sounds to take care of.                             |
@@ -131,16 +138,18 @@ Contraste élevé (`color.md › Best practices` : les couleurs doivent tenir en
 sombre et en contraste augmenté) : quand la personne active « augmenter le contraste »,
 ces rôles passent à ces valeurs ; leurs alias suivent.
 
-| Rôle        | Jour      | Nuit      |
-| ----------- | --------- | --------- |
-| `ink2`      | `#454D48` | `#CDD3CF` |
-| `action`    | `#16443A` | `#1F5A43` |
-| `actionInk` | `#16443A` | `#A6E0C2` |
-| `water`     | `#18525F` | `#9BE0EA` |
-| `thirst`    | `#663E14` | `#F5CB9E` |
-| `ok`        | `#164F36` | `#8FE0B4` |
-| `goldInk`   | `#6A470F` | `#EBC272` |
-| `goldLine`  | `#6A470F` | `#EBC272` |
+| Rôle         | Jour      | Nuit      |
+| ------------ | --------- | --------- |
+| `ink2`       | `#454D48` | `#CDD3CF` |
+| `action`     | `#16443A` | `#1F5A43` |
+| `actionInk`  | `#16443A` | `#A6E0C2` |
+| `water`      | `#18525F` | `#9BE0EA` |
+| `thirst`     | `#663E14` | `#F5CB9E` |
+| `ok`         | `#164F36` | `#8FE0B4` |
+| `goldInk`    | `#6A470F` | `#EBC272` |
+| `goldLine`   | `#6A470F` | `#EBC272` |
+| `followSaid` | `#16443A` | `#A6E0C2` |
+| `followMiss` | `#8A241D` | `#FFC2BA` |
 
 Soif et alerte : orange système, pour l'icône et la jauge seulement ; le mot qui
 l'accompagne reste dans la couleur du texte, parce que l'orange n'est pas assez lisible

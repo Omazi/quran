@@ -8,13 +8,13 @@ import { HIZB_COUNT } from '@/domain/quran';
 import {
   AppText,
   Card,
-  DottedProgress,
   getWritingDirection,
   Icon,
   radius,
   spacing,
   useColors,
   type IconSymbol,
+  ProgressThread,
 } from '@/ui';
 
 import { GardenThumb } from './garden-thumb';
@@ -78,12 +78,10 @@ export function CurrentGardenCard({
         </View>
       </View>
       {progression.hasStarted ? (
-        // Under the row, across the card: sixty dots need its whole width.
+        // Under the row, across the card: the thread of the sixty hizb needs its whole width.
         <View style={styles.dots}>
-          <DottedProgress
-            total={HIZB_COUNT}
-            reached={progression.hizbCompleted}
-            hasStepInProgress
+          <ProgressThread
+            value={{ kind: 'counted', reached: progression.hizbCompleted, total: HIZB_COUNT }}
             accessibilityLabel={t('current.title')}
             accessibilityValue={progress}
           />

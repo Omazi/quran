@@ -21,8 +21,6 @@ export { QuranText, type QuranTextProps, type QuranTextRun } from './components/
 export { Screen, type ScreenBackground, type ScreenProps } from './components/screen';
 export { useHighContrast, useReducedMotion, useReducedTransparency } from './device-settings';
 export { GlassSurface, type GlassSurfaceProps } from './components/glass-surface';
-export { SegmentProgress, type SegmentProgressProps } from './components/segment-progress';
-export { WaterGauge, type WaterGaugeProps, type WaterGaugeValue } from './components/water-gauge';
 export { WaterButton, waterLevel, type WaterButtonProps } from './components/water-button';
 export {
   ScrollEdgeVeil,
@@ -120,6 +118,9 @@ export {
   droughtLeafColors,
   gardenUnderGlass,
   glassVeilMinimum,
+  glassTones,
+  scrollEdgeShade,
+  type GlassTone,
   type BackdropName,
   type PaletteRole,
   type QuranTextStyleName,
@@ -143,8 +144,6 @@ export {
   type Colors,
   type ColorValues,
 } from './use-colors';
-export { PageDots, type PageDotsProps } from './components/page-dots';
-export { PAGE_DOTS } from './components/page-dots-shape';
 export { StarPattern, type StarPatternProps } from './components/star-pattern';
 export { StarMark, type StarMarkProps } from './components/star-mark';
 export { GoogleMark, type GoogleMarkProps } from './components/google-mark';
@@ -195,7 +194,6 @@ export {
 export { ArabicDisplayText, type ArabicDisplayTextProps } from './components/arabic-display-text';
 export { Avatar, type AvatarProps } from './components/avatar';
 export { Card, type CardProps, type CardTone } from './components/card';
-export { DottedProgress, type DottedProgressProps } from './components/dotted-progress';
 export { GradientBackdrop, type GradientBackdropProps } from './components/gradient-backdrop';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/icon-tile';
 export { Pill, type PillProps } from './components/pill';
@@ -209,6 +207,18 @@ export {
 export { pushedPageOptions } from './pushed-page-options';
 export { PartsRing, type PartsRingProps, type RingPart } from './components/parts-ring';
 export { PartTile, type PartTileProps, type TileReader } from './components/part-tile';
-export { ProgressThread, type ProgressThreadProps } from './components/progress-thread';
+export {
+  ProgressThread,
+  threadShapeOf,
+  type ProgressThreadProps,
+  type ThreadShape,
+  type ThreadValue,
+} from './components/progress-thread';
 // « La goutte d'encre » (D76): the launch's own block of tokens.
 export { launchInk } from './tokens';
+export {
+  ContentState,
+  type ContentStateAction,
+  type ContentStateKind,
+  type ContentStateProps,
+} from './components/content-state';

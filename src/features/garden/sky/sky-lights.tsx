@@ -41,9 +41,20 @@ export const SkyLights = memo(function SkyLights({
     >
       <Svg width={view.width} height={view.height}>
         <Defs>
+          {sun !== null ? <SunHalo body={sun} /> : null}
           {sun !== null ? <SunLight body={sun} /> : null}
           {moon !== null ? <MoonLight body={moon} /> : null}
         </Defs>
+        {sun !== null ? (
+          <Circle
+            cx={sun.center.x}
+            cy={sun.center.y}
+            r={sun.halo}
+            fill="url(#sky-sun-halo)"
+            opacity={sun.opacity}
+            testID={`${testID}-sun-halo`}
+          />
+        ) : null}
         {sun !== null ? (
           <Circle
             cx={sun.center.x}
@@ -77,6 +88,26 @@ function SunLight({ body }: { body: SunBody }) {
           stopColor={colors[stop.color]}
           stopOpacity={stop.alpha}
         />
+      ))}
+    </RadialGradient>
+  );
+}
+
+/**
+ * The wide halo of the award redesign (ui-award `.sky .sun i`, D88) under the sun's disc: the sun
+ * lights the air around it, more as it sets.
+ */
+function SunHalo({ body }: { body: SunBody }) {
+  return (
+    <RadialGradient
+      id="sky-sun-halo"
+      cx={body.center.x}
+      cy={body.center.y}
+      r={body.halo}
+      gradientUnits="userSpaceOnUse"
+    >
+      {skyLightShapes.halo.map((stop) => (
+        <Stop key={stop.at} offset={stop.at} stopColor={body.tint} stopOpacity={stop.alpha} />
       ))}
     </RadialGradient>
   );

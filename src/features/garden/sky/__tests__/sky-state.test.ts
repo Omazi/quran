@@ -149,3 +149,32 @@ describe('colour helpers', () => {
     expect(() => mixHex('red', '#ffffff', 0.5)).toThrow(TypeError);
   });
 });
+
+describe('the enriched sky of the award redesign (ui-award, D88)', () => {
+  it('widens the sun halo as the sun sets, from 1.1 high in the sky towards 1.7 at the horizon', () => {
+    expect(skyStateAt(12.5).sunHalo).toBeCloseTo(1.1, 2);
+    const evening = skyStateAt(18.6).sunHalo;
+    expect(evening).toBeGreaterThan(1.5);
+    expect(evening).toBeLessThanOrEqual(1.7);
+    // Rising, it shrinks a little instead (the mockup's dawn sun: 1.05).
+    const morning = skyStateAt(6.3).sunHalo;
+    expect(morning).toBeLessThan(1.1);
+    expect(morning).toBeGreaterThanOrEqual(1.05);
+  });
+
+  it('lays a warm haze over the horizon by day, a faint one at night', () => {
+    const noon = skyStateAt(12.5);
+    const midnight = skyStateAt(0);
+    expect(noon.hazeAlpha).toBeCloseTo(0.6);
+    expect(midnight.hazeAlpha).toBeCloseTo(0.35);
+    // By day the horizon is lifted towards warm white: brighter than the horizon itself.
+    expect(relativeLuminance(noon.haze)).toBeGreaterThan(relativeLuminance(noon.low));
+    // At night the haze stays the colour of the night's horizon, barely lifted.
+    expect(relativeLuminance(midnight.haze)).toBeLessThan(0.1);
+  });
+
+  it('dims the haze with the sky in Dark Mode', () => {
+    const noon = skyStateAt(12.5);
+    expect(skyForAppearance(noon, 'dark').hazeAlpha).toBeLessThan(noon.hazeAlpha);
+  });
+});

@@ -193,6 +193,45 @@ export const skyLightShapes = {
     { at: 0.6, color: 'halo', alpha: 0 },
   ],
   moonShadow: { dx: 6, dy: -4, radius: 15, opacity: 0.92 },
+  /**
+   * The sun's wide halo around its disc (ui-award `.sky .sun i`, D88): a disc of the halo's tint
+   * whose opacity falls from 0.92 at the centre to nothing at its edge (`at` is a share of its
+   * radius).
+   */
+  halo: [
+    { at: 0, alpha: 0.92 },
+    { at: 0.14, alpha: 0.52 },
+    { at: 0.36, alpha: 0.22 },
+    { at: 0.64, alpha: 0.07 },
+    { at: 1, alpha: 0 },
+  ],
+} as const;
+
+/**
+ * The enriched sky of the award redesign (ui-award `K.sky`, `.sun`, `.haze`, `.grain`; D88).
+ *
+ * - `halo`: how far the halo reaches from the sun's centre, in points (the mockup's 340-point disc), scaled by the hour: 1.1 with
+ *   the sun high, up to 1.7 as it sets and 1.05 as it rises (the mockup's `day`, `sunset`, `dawn`).
+ * - `haze`: a band of light over the horizon, from half the screen down 36 % of it, brightest at
+ *   55 % of the band: the horizon's colour lifted towards a warm white (`hazeLight`) by day, barely
+ *   at night; 0.6 opaque by day, 0.35 at night (the mockup's `day` and `night`).
+ * - `grain`: a very fine noise over the sky so that its gradient never bands (the mockup's
+ *   `feTurbulence` tile of 220 points, under `soft-light` at 0.55): a tile of 200 × 200 grey levels
+ *   made by the app itself (no picture shipped), one texel per point, lightening and darkening by at
+ *   most `strength / 2`.
+ */
+export const skyEnrichment = {
+  halo: { reach: 170, high: 1.1, setting: 1.7, rising: 1.05 },
+  haze: {
+    top: 0.5,
+    height: 0.36,
+    peakAt: 0.55,
+    alphaDay: 0.6,
+    alphaNight: 0.35,
+    liftDay: 0.55,
+    liftNight: 0.1,
+  },
+  grain: { size: 200, strength: 0.14, seed: 4 },
 } as const;
 
 /**
@@ -215,6 +254,8 @@ export const skyLights = {
   growRing: '#FFED9E',
   bird: '#2A3140',
   cloud: '#FFFFFF',
+  /** The warm white the horizon's haze is lifted towards (ui-award `day` haze). */
+  hazeLight: '#FFF6E4',
   /** The soft shadow under the island, and the wings of the butterflies. */
   islandShadow: '#000000',
   butterflies: ['#FFF1C9', '#FFC9D8', '#FFF9EF', '#F6D36B'],

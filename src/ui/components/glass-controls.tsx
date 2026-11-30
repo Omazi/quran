@@ -3,10 +3,20 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { getWritingDirection } from '../direction';
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
-import { glassVeilMinimum, layout, pieceSizes, radius, spacing, stateOpacity } from '../tokens';
+import {
+  glassTones,
+  glassVeilMinimum,
+  layout,
+  pieceSizes,
+  radius,
+  spacing,
+  stateOpacity,
+  type GlassTone,
+} from '../tokens';
 import { useAppearance, useColors, useElevation } from '../use-colors';
 import { AppText } from './app-text';
 import { GlassBackdrop } from './glass-backdrop';
+import { GLASS_SHADOW } from './glass-surface';
 
 const BACK: IconSymbol = { ios: 'chevron.backward', android: 'arrow_back' };
 const CLOSE: IconSymbol = { ios: 'xmark', android: 'close' };
@@ -25,6 +35,11 @@ export interface GlassRoundButtonProps {
    * `glass`.
    */
   surface?: 'glass' | 'well';
+  /**
+   * `sky` (default), `night` or `deep`: the glass over the night sky or over the deep water, dark
+   * whatever the phone's appearance, with its light symbol (ui-award `.glass.night`, `.glass.deep`).
+   */
+  tone?: GlassTone;
   /** Mirrors the symbol in Arabic outside iOS: only for symbols of reading order (back). */
   followsReadingOrder?: boolean;
   /** A toggle's state, for VoiceOver ("Marque-page", selected). */
@@ -46,14 +61,17 @@ export function GlassRoundButton({
   label,
   onPress,
   surface = 'glass',
+  tone = 'sky',
   followsReadingOrder = false,
   isSelected,
   disabled = false,
   testID,
 }: GlassRoundButtonProps) {
   const colors = useColors();
-  const appearance = useAppearance();
-  const shadow = useElevation('glass');
+  const deviceAppearance = useAppearance();
+  const appearance = tone === 'sky' ? deviceAppearance : 'dark';
+  const shadow = useElevation(GLASS_SHADOW[tone]);
+  const toned = tone === 'sky' ? null : glassTones[tone];
   // SF Symbols turn by themselves in right-to-left; the other sets do not.
   const isMirrored =
     followsReadingOrder && getWritingDirection() === 'rtl' && Platform.OS !== 'ios';
@@ -68,7 +86,7 @@ export function GlassRoundButton({
       testID={testID}
       style={({ pressed }) => [
         styles.round,
-        isGlass ? { boxShadow: shadow } : { backgroundColor: colors.glassWell },
+        isGlass ? { boxShadow: shadow } : { backgroundColor: toned?.well ?? colors.glassWell },
         pressed && styles.roundPressed,
         disabled && styles.disabled,
       ]}
@@ -79,11 +97,16 @@ export function GlassRoundButton({
             appearance={appearance}
             radius={layout.touchTarget / 2}
             veil={glassVeilMinimum.chip[appearance]}
+            tone={tone}
           />
         </View>
       ) : null}
       <View style={isMirrored ? styles.mirroredOffIos : null}>
-        <Icon symbol={symbol} textStyle="body" color="glassInk" />
+        {toned === null ? (
+          <Icon symbol={symbol} textStyle="body" color="glassInk" />
+        ) : (
+          <Icon symbol={symbol} textStyle="body" tint={toned.ink} />
+        )}
       </View>
     </Pressable>
   );
@@ -123,12 +146,15 @@ export function GlassCloseButton({
   label,
   onPress,
   surface = 'glass',
+  tone,
   testID,
 }: {
   /** What VoiceOver says: "Fermer". */
   label: string;
   onPress: () => void;
   surface?: GlassRoundButtonProps['surface'];
+  /** Over the night sky or the deep water: their glass (D88). */
+  tone?: GlassTone;
   testID?: string;
 }) {
   return (
@@ -137,6 +163,7 @@ export function GlassCloseButton({
       label={label}
       onPress={onPress}
       surface={surface}
+      tone={tone}
       testID={testID}
     />
   );

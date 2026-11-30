@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
-import { radius as radii } from '../tokens';
+import { radius as radii, type GlassTone } from '../tokens';
 import { useElevation } from '../use-colors';
 import { GlassBackdrop } from './glass-backdrop';
 
@@ -21,6 +21,12 @@ export interface GlassSurfaceProps extends Pick<ViewProps, 'accessible' | 'acces
    * words on it over the sky of the hour (`glassVeilMinimum`).
    */
   veil: number;
+  /**
+   * `sky` (default): the glass of `appearance`. `night`: over the night sky; `deep`: over the deep
+   * water (ui-award `.glass.night`, `.glass.deep`; D88). Both are dark, whatever the phone's
+   * appearance: give them `appearance="dark"` and dark words.
+   */
+  tone?: GlassTone;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -29,19 +35,22 @@ export interface GlassSurfaceProps extends Pick<ViewProps, 'accessible' | 'acces
 /**
  * A piece that floats over the home garden, on glass (maquette-wow, validated 27 November 2026;
  * liquid-glass.md › Where the material belongs: the functional layer over content). The glass is
- * the system's where it exists (`GlassBackdrop`), the app's elsewhere. It never takes the touches
+ * the system's where it exists (`GlassBackdrop`), the app's elsewhere; the lit rim along its top
+ * and the soft shadow that lifts it are the app's everywhere (ui-award `.glass`, D88). It never
+ * takes the touches
  * of what is under it, and adds no hit area: its children keep their own 44-point targets.
  */
 export function GlassSurface({
   appearance,
   shape,
   veil,
+  tone = 'sky',
   children,
   style,
   testID,
   ...accessibility
 }: GlassSurfaceProps) {
-  const shadow = useElevation('glass');
+  const shadow = useElevation(GLASS_SHADOW[tone]);
   const cornerRadius =
     shape === 'panel'
       ? radii.glassPanel
@@ -61,12 +70,15 @@ export function GlassSurface({
       {...accessibility}
     >
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <GlassBackdrop appearance={appearance} radius={cornerRadius} veil={veil} />
+        <GlassBackdrop appearance={appearance} radius={cornerRadius} veil={veil} tone={tone} />
       </View>
       {children}
     </View>
   );
 }
+
+/** The shadow under each glass (`elevation`). */
+export const GLASS_SHADOW = { sky: 'glass', night: 'glassNight', deep: 'glassDeep' } as const;
 
 const styles = StyleSheet.create({
   surface: { position: 'relative' },

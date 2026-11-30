@@ -12,7 +12,7 @@ import {
 import { screenCheckClock } from '@/features/screen-check/pinned-clock';
 import { sunNoticeAt, type SunNotice } from '@/domain/sun';
 import { useSunMoment } from '@/features/sky-clock';
-import { colorValuesFor, gardenUnderGlass, glassVeilMinimum } from '@/ui';
+import { colorValuesFor, gardenUnderGlass, glassVeilMinimum, scrollEdgeShade } from '@/ui';
 
 import {
   LARGE_TEXT_CONTRAST,
@@ -42,6 +42,13 @@ export interface SkyChrome {
    */
   readonly headerVeil: number;
   /**
+   * What the veil behind the date and the title is made of (ui-award `.veil-top`, D88): under the
+   * dark words of a light sky, the glass's warm tint, only where the sky needs it; under the light
+   * words of a dawn, a sunset or a night, a deep blue shade, always there (at least 0.26), so that
+   * the white title reads as the mockups draw it.
+   */
+  readonly headerVeilTone: 'glass' | 'shade';
+  /**
    * Opacity of the veil at the foot of the screen, under « Aujourd’hui », its gauge and the two
    * buttons, which lie on the sky without glass (rapport ui-complet 4.1): 0 unless the sky of the
    * hour needs it for the words to be read.
@@ -69,20 +76,23 @@ export function chromeOf(hourSky: SkyState, device: Appearance): SkyChrome {
   const halo = sunHaloBehindTitle(sky);
   const header = halo === null ? behind.header : [...behind.header, halo];
   const text = (color: string) => ({ color, minimum: TEXT_CONTRAST });
+  // Light words over the sky: the mockups' blue shade behind them (D88).
+  const isShade = appearance === 'dark';
   return {
     sky,
     appearance,
     headerVeil: veilOpacityFor(
       header,
-      colors.glassVeil,
+      isShade ? scrollEdgeShade : colors.glassVeil,
       // The drought's line takes the thirst's ink (rendu 4.7): it must read too.
       [
         text(colors.heading),
         text(colors.thirst),
         { color: colors.heading, minimum: LARGE_TEXT_CONTRAST },
       ],
-      glassVeilMinimum.header[appearance],
+      isShade ? glassVeilMinimum.titleShade[appearance] : glassVeilMinimum.header[appearance],
     ),
+    headerVeilTone: isShade ? 'shade' : 'glass',
     footVeil: veilOpacityFor(
       behind.panel,
       colors.glassVeil,

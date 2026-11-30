@@ -8,7 +8,13 @@
  */
 
 import { referenceHourAt, type GeoPosition, type ReferenceDay } from '@/domain/sun';
-import { SKY_NIGHT_LUMINANCE, skyKeyframes, skyLights, type SkyKeyframe } from '@/ui/sky-tokens';
+import {
+  SKY_NIGHT_LUMINANCE,
+  skyEnrichment,
+  skyKeyframes,
+  skyLights,
+  type SkyKeyframe,
+} from '@/ui/sky-tokens';
 
 export type SkyPhase = 'dawn' | 'day' | 'sunset' | 'night';
 export type SkyTheme = 'day' | 'night';
@@ -49,6 +55,14 @@ export interface SkyState {
   readonly sunTint: string;
   /** How visible the clouds are, 0 to 1. */
   readonly cloud: number;
+  /**
+   * How wide the sun's halo is, as a share of its radius in the mockup (`skyEnrichment.halo`):
+   * wider as the sun goes down in the evening (D88).
+   */
+  readonly sunHalo: number;
+  /** The band of light over the horizon: its colour and its opacity at its brightest (D88). */
+  readonly haze: string;
+  readonly hazeAlpha: number;
 }
 
 /**
@@ -216,6 +230,32 @@ export function skyStateAt(hour: number): SkyState {
     water: mixHex(skyLights.water, low, 0.45),
     sunTint: mixHex(skyLights.sunWarm, low, clamp01((sun.y - 0.3) * 2)),
     cloud: Math.max(0, 0.75 - night * 0.95),
+    sunHalo: sunHaloOf(sun.y, h),
+    ...hazeOf(low, night),
+  };
+}
+
+/** Noon of the mockup's day: before it the sun rises, after it the sun sets. */
+const NOON = SUN.rise + SUN.span / 2;
+
+/**
+ * The halo's scale (ui-award, D88): 1.1 with the sun high; lower in the sky it grows towards 1.7 in
+ * the evening, and shrinks a little towards 1.05 in the morning (the mockup's three suns).
+ */
+export function sunHaloOf(sunY: number, hour: number): number {
+  const { high, setting, rising } = skyEnrichment.halo;
+  const lowness = clamp01((sunY - SUN_ARC.top) / (SUN_ARC.horizon - SUN_ARC.top));
+  const towards = hour >= NOON ? setting : rising;
+  return high + (towards - high) * lowness;
+}
+
+/** The haze over the horizon: its colour lifted towards warm white by day, its opacity (D88). */
+export function hazeOf(low: string, night: number): { haze: string; hazeAlpha: number } {
+  const { liftDay, liftNight, alphaDay, alphaNight } = skyEnrichment.haze;
+  const n = clamp01(night);
+  return {
+    haze: mixHex(low, skyLights.hazeLight, liftDay + (liftNight - liftDay) * n),
+    hazeAlpha: alphaDay + (alphaNight - alphaDay) * n,
   };
 }
 
@@ -251,6 +291,8 @@ export function skyForAppearance(sky: SkyState, device: Appearance): SkyState {
     theme: relativeLuminance(top) < SKY_NIGHT_LUMINANCE ? 'night' : 'day',
     water: mixHex(skyLights.water, low, 0.45),
     cloud: sky.cloud * (1 - DARK_MODE_DIM),
+    // The haze follows the dimmed horizon, and the dimmed sky's night (the mockup's `daydark`).
+    ...hazeOf(low, Math.max(sky.night, DARK_MODE_DIM)),
   };
 }
 

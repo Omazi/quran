@@ -5,12 +5,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { quranStructure } from '@/data/quran';
 import { getDisplayedLanguage } from '@/i18n';
 import {
+  ContentState,
   ActionButton,
   AppText,
   Card,
   Icon,
   StarMark,
-  WaterGauge,
   emphasisWeight,
   fontFamily,
   layout,
@@ -22,6 +22,7 @@ import {
   useColors,
   useElevation,
   type IconSymbol,
+  ProgressThread,
 } from '@/ui';
 
 import type { HizbEntry, SurahEntry } from './contents-model';
@@ -93,7 +94,7 @@ export function ResumeHero({
             {value}
           </AppText>
         </View>
-        <WaterGauge
+        <ProgressThread
           value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
           accessibilityLabel={t('contents.today.spokenLabel')}
           accessibilityValue={value}
@@ -408,19 +409,19 @@ export function BookmarksList({
   const { t } = useTranslation('reader');
   if (bookmarks.length === 0) {
     return (
-      <EmptyState
-        mark={<EmptyMark symbol={EMPTY_BOOKMARK_SYMBOL} />}
+      <ContentState
+        kind="empty"
+        symbol={EMPTY_BOOKMARK_SYMBOL}
         title={t('contents.bookmarks.empty.title')}
         text={t('contents.bookmarks.empty.text')}
+        placement="top"
+        primary={{
+          label: t('contents.resume.action', { page: resumePage }),
+          onPress: () => onOpen(resumePage),
+          testID: 'contents-bookmarks-empty-resume',
+        }}
         testID="contents-bookmarks-empty"
-      >
-        <ActionButton
-          variant="tonal"
-          label={t('contents.resume.action', { page: resumePage })}
-          onPress={() => onOpen(resumePage)}
-          testID="contents-bookmarks-empty-resume"
-        />
-      </EmptyState>
+      />
     );
   }
   return (
@@ -454,49 +455,6 @@ export function BookmarksList({
         })}
       </View>
     </Card>
-  );
-}
-
-/** The white disc that holds the symbol of an empty state (13.9), a picture, not a button. */
-function EmptyMark({ symbol }: { symbol: IconSymbol }) {
-  const colors = useColors();
-  const shadow = useElevation('card');
-  return (
-    <View style={[styles.emptyMark, { backgroundColor: colors.card, boxShadow: shadow }]}>
-      <Icon symbol={symbol} textStyle="title3" color="ink" />
-    </View>
-  );
-}
-
-/**
- * An empty state of the tab (refonte 13.8 and 13.9; ux-writing › Empty states): a symbol, what is
- * missing in the title face, the next step in one sentence, and the button that takes it, when
- * there is one.
- */
-export function EmptyState({
-  mark,
-  title,
-  text,
-  testID,
-  children,
-}: {
-  mark: ReactNode;
-  title: string;
-  text: string;
-  testID: string;
-  children?: ReactNode;
-}) {
-  return (
-    <View style={styles.empty} testID={testID}>
-      {mark}
-      <AppText variant="title2" color="ink" align="center" accessibilityRole="header">
-        {title}
-      </AppText>
-      <AppText variant="subhead" color="ink2" align="center">
-        {text}
-      </AppText>
-      {children === undefined ? null : <View style={styles.emptyAction}>{children}</View>}
-    </View>
   );
 }
 
@@ -573,19 +531,4 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s3,
   },
   rowWords: { flex: 1, gap: spacing.xs / 2 },
-  empty: {
-    alignItems: 'center',
-    gap: spacing.s2,
-    paddingTop: spacing.s8,
-    paddingHorizontal: spacing.s5,
-  },
-  emptyMark: {
-    width: pieceSizes.emptyMark,
-    height: pieceSizes.emptyMark,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.s2,
-  },
-  emptyAction: { alignSelf: 'stretch', marginTop: spacing.s4 },
 });

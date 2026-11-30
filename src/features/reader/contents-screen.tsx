@@ -7,6 +7,7 @@ import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
   Card,
+  ContentState,
   Icon,
   QuranText,
   ReaderSearchField,
@@ -20,7 +21,6 @@ import {
 import { READER_CONFIG } from './config';
 import {
   BookmarksList,
-  EmptyState,
   HizbRow,
   ReaderSegmented,
   ResumeHero,
@@ -197,8 +197,10 @@ function SearchResults({ model, actions }: Pick<ContentsScreenProps, 'model' | '
     // Provide clear next steps on any blank screens; ux-writing › Empty states).
     const example = READER_CONFIG.searchExampleSurah;
     return (
-      <EmptyState
-        mark={<Icon symbol={NO_RESULT_SYMBOL} textStyle="title1" color="ink2" />}
+      <ContentState
+        kind="empty"
+        symbol={NO_RESULT_SYMBOL}
+        placement="top"
         title={t('contents.search.empty', { query: model.query.trim() })}
         text={t('contents.search.emptyHint', {
           example: surahDisplayName(example),

@@ -3626,3 +3626,88 @@ quand tu l'es » après un toucher dans l'appli : la prochaine version TestFligh
 _Changerait si_ le journal montre un autre pas bloqué (permission, modèle, « mic: … ») ; si les
 capsules ne répondent pas non plus (alors chercher une vue invisible au-dessus de l'écran) ; si
 l'âge de la marque dépasse 5 s (alors allonger sa durée ou la consommer à l'ouverture).
+
+## D88 — Refonte « award », étape 0 : le socle (le fil d'eau, les rôles de la voix, le verre éclairé, le ciel enrichi, le voile du titre, un seul état vide)
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/award-base`), après la
+validation par le propriétaire de la refonte « Le jardin comme lieu, l'interface en verre dessus,
+le fil d'eau partout » (« on construit ») : `/home/claude/gen/ui-award/` (`direction.md`, `plan.md`
+› « Étape 0 : le socle », `proto/css/tokens.css`, `proto/js/kit.js`, `renders/`, planches). Les
+étapes suivantes s'appuient sur ces pièces ; aucun écran n'est redessiné ici.
+
+**Ce qui change dans `src/ui`**
+
+1. **« Le fil d'eau »** (`ProgressThread`, `.fil` et `.vfil` de la maquette) : la seule progression
+   de l'appli. Un canal de 5 points (3 en `thin`, 3 debout), l'eau éclairée vers son bout avec une
+   lueur (`waterGlow`) et une étincelle là où elle s'arrête, un cran entre deux pas (`threadNotch`,
+   1,5 × 8) jusqu'à 12 pas, **doré quand tout est atteint** (l'or est la récompense). Couché il se
+   remplit depuis le bord de tête (de droite en arabe, la lumière aussi), debout depuis le haut. Sa
+   valeur est toujours écrite à côté en mots ; VoiceOver l'entend une fois. Il remplace la jauge
+   d'eau de D74 : `WaterGauge`, `SegmentProgress`, `DottedProgress` et le pageur à points
+   `PageDots` (sans appelant) sont **supprimés**, leurs six appelants passés au fil (accueil, onglet
+   Coran, khatma d'un défunt, proche, jardin en cours, semaine du groupe de la présentation). Plus
+   d'aucun appelant sur les anciennes pièces.
+2. **Rôles de couleur** : 56 au lieu de 51. Nouveaux : `followSaid` (le mot dit, vert), `followNowInk`
+   (l'encre du mot attendu sur sa flaque de lumière), `waterGlow`, `threadNotch`, `glassRim`.
+   Changés vers la maquette : `card` (blanc chaud `#FFFDF8` de jour), `followNow`, `followMiss`
+   (rouge `#A8322A`, toujours souligné, jamais la couleur seule), `glassEdge` (le bord faible tout
+   autour). Contraste élevé ajouté pour `followSaid` et `followMiss`. La valeur de décor `waterGlow`
+   (la perle du lecteur) est rangée dans le rôle : 86 valeurs de décor au lieu de 87. Les rôles de la
+   voix existent ; les dessiner dans le lecteur est l'étape 3.
+3. **Le verre** : un bord éclairé en haut (`GlassRim`, `glassRim` 1 point) et l'ombre douce de la
+   maquette (`elevation.glass`, `glassNight`, `glassDeep`), et deux variantes, **« nuit »** et
+   **« eau profonde »** (`tone` de `GlassSurface`, `GlassBackdrop`, `GlassRoundButton`,
+   `GlassCloseButton` ; valeurs `glassTones`). Sur iOS 26 le verre reste celui du système (apparence
+   sombre pour la nuit et l'eau profonde, sans teinte) : seuls la ligne de lumière et l'ombre sont à
+   l'appli, et la ligne s'efface avec « Augmenter le contraste » (écart 266).
+4. **Le ciel enrichi** : le **halo du soleil** (un disque de lumière de 170 points × 1,05 à 1,7
+   selon l'heure : plus large au couchant, `sunHalo`), dessiné avec le soleil (`SkyLights`) ; la
+   **brume d'horizon** (`haze`, `hazeAlpha` : 0,6 de jour, 0,35 la nuit) et le **grain** (une tuile de
+   200 × 200 niveaux de gris fabriquée par l'appli, `grainTile`, aucune image livrée) dessinés par la
+   scène du ciel (`sky-three.ts`). Les nuages existaient (trois).
+5. **Le voile du titre, par heure** : sous des mots clairs (aube, couchant, nuit, mode sombre), une
+   ombre bleu nuit (`scrollEdgeShade`, 0,26 au moins, plus si le ciel l'exige) au lieu du voile du
+   verre ; sous des mots sombres, rien ne change (`headerVeilTone`, écart 269). Le halo élargi compte
+   dans le calcul du voile.
+6. **Un seul composant pour les états** (`ContentState` : chargement, vide, hors ligne, erreur) :
+   symbole en or ou image, titre en Fraunces, une phrase, les capsules `ActionButton` côte à côte ou
+   empilées en grand texte, jamais un bouton du système seul dans son hôte (D87). L'onglet Proches
+   (chargement, indisponible) et les vides de l'onglet Coran (aucun marque-page, recherche sans
+   résultat) l'utilisent ; `EmptyState` du lecteur est supprimé (écart 267). Le symbole est en
+   `goldInk` et non en `goldLine` comme la maquette : `goldLine` n'est pas une couleur de symbole
+   (sous 3:1 sur le papier).
+
+**Le coût du ciel (iPhone X)** : mesuré par un test (`sky-three.test.ts`, `SKY_BUDGET`) : au plus
+8 dessins par image pour tout le ciel (lueur, trois nuages, étoiles, étoile filante, brume, grain ;
+avant : 6) et une seule texture, 40 Ko. Estimation, pas une mesure sur l'appareil : la brume couvre
+un tiers de l'écran et le grain tout l'écran, soit environ 3,7 millions de pixels de plus par image
+sur un iPhone X (1125 × 2436), moins d'une milliseconde pour son processeur graphique (A11) ; le
+halo est un dessin SVG qui ne change qu'une fois par minute.
+
+**Pas changé, exprès** : le fil de la marge du lecteur (`page-thread-view.tsx`, animé, frappé par la
+goutte) garde son dessin jusqu'à l'étape 3 ; il lit déjà la nouvelle lueur. Le fil n'est pas encore
+animé quand il avance (étape 1, « la ligne avance »). Rien de `src/features/listening` (étape 2, un
+autre développeur). La pastille « hors ligne » de la planche 11 sera posée avec l'accueil.
+
+**Observé, pas changé** : de jour, le voile chaud derrière le titre de l'accueil est à 0,46–0,59
+(la maquette n'en montre pas) parce que la ligne de la sécheresse (`thirst`) doit tenir 4,5:1 sur
+le bleu du ciel ; c'était déjà le cas avant D88. À trancher avec l'étape 1.
+
+**Vérifié** : `npx tsc --noEmit`, `npm run lint`, `prettier --check .` ; jest (`-w 1`) sur `src/ui`,
+`src/features/garden`, `src/features/home`, `src/features/friends`, `src/features/reader`,
+`src/features/gardens`, `src/features/memorial`, `src/features/onboarding`,
+`src/features/screen-check`. Nouveaux tests : le fil (crans, eau, lueur, or à l'objectif, arabe,
+debout, vide, sec, refus), le verre (bord éclairé, ombre, eau profonde), le ciel (halo, brume, mode
+sombre, grain, budget de dessin), le voile (ombre bleue à 0,26 au moins sous des mots clairs, et le
+contraste du titre à chaque quart d'heure avec elle), `ContentState`.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone, ni dans le simulateur, ni en export web ici (D24) :
+le rendu du fil (dégradé, lueur, étincelle), du bord éclairé sur le Liquid Glass, du halo, de la
+brume et du grain n'a été vu par personne. Le contrôle des écrans de la CI doit être regardé avant
+le TestFlight, au moins : accueil de jour et de nuit, onglet Coran (fil du jour, marque-pages vide),
+khatma d'un défunt, un proche, Mes jardins. Le coût réel sur iPhone X n'est pas mesuré.
+
+_Changerait si_ le contrôle des écrans montre le grain visible comme une trame (alors baisser
+`skyEnrichment.grain.strength`), la ligne de lumière doublée sur le verre d'iOS 26 (alors la retirer
+sur iOS 26 seulement), ou l'iPhone X qui perd des images au repos sur l'accueil (alors ne dessiner le
+grain qu'une fois dans une texture de l'écran).

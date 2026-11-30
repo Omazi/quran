@@ -6,6 +6,8 @@
  * Pure: a sky in, two lights out.
  */
 
+import { skyEnrichment } from '@/ui/sky-tokens';
+
 import { SUN_ARC, type SkyState } from './sky-state';
 
 /** The mockup's sizes, in points: the sun's quad and the moon's (`.sky-sun`, `.sky-moon`). */
@@ -29,6 +31,8 @@ export interface SkyBody {
 export interface SunBody extends SkyBody {
   /** The warm halo: white high in the sky, the horizon's colour when low. */
   readonly tint: string;
+  /** The radius of the wide halo around the disc, in points (ui-award `.sun i`, D88). */
+  readonly halo: number;
 }
 
 export interface MoonBody extends SkyBody {
@@ -85,6 +89,7 @@ export function skyBodiesOf(
             size: SKY_BODIES.sun.size,
             opacity: sunOpacity,
             tint: sky.sunTint,
+            halo: skyEnrichment.halo.reach * sky.sunHalo,
           }
         : null,
     moon:

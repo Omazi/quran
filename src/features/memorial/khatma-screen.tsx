@@ -10,11 +10,11 @@ import {
   layout,
   memorialShapes,
   PartsRing,
-  WaterGauge,
   QuranText,
   spacing,
   stateOpacity,
   useColorValues,
+  ProgressThread,
 } from '@/ui';
 
 import {
@@ -159,7 +159,7 @@ function KhatmaCard({ model, onOpenGrid, onRead, onDuas }: MemorialKhatmaScreenP
               {t('khatma.myPages', { read: part.pagesRead, count: part.pageCount })}
             </AppText>
           </View>
-          <WaterGauge
+          <ProgressThread
             value={{
               kind: 'continuous',
               progress: part.pageCount === 0 ? 0 : part.pagesRead / part.pageCount,

@@ -25,7 +25,8 @@ export interface ColorPair {
  * in the deep water (the app listens); every progress is water; one green acts; gold is ink and
  * reward, never a button. One role, one value (color.md › Best practices: use colour consistently),
  * a light and a dark value each (dark-mode.md › Dark Mode colors: the warm dusk the owner chose).
- * 51 roles, where the palette had 165. Text roles keep 4.5:1 on the grounds they are drawn on
+ * 56 roles (51 of D74, five of D88: the thread's glow and notches, the glass's lit rim, the word
+ * said and the ink of the word awaited), where the palette had 165. Text roles keep 4.5:1 on the grounds they are drawn on
  * (accessibility.md › Vision), checked in `palette.test.ts`.
  */
 export const colorRoles = {
@@ -34,8 +35,11 @@ export const colorRoles = {
   canvas: { light: '#F4F0E6', dark: '#141615' },
   /** The reading surface: the mushaf page, a verse card. */
   paper: { light: '#FBF7EC', dark: '#1B1915' },
-  /** A card, a group of rows. */
-  card: { light: '#FFFFFF', dark: '#202423' },
+  /**
+   * A card, a group of rows: a warm white, never pure white (ui-award, `--card`, 30 November 2026),
+   * so that a card sits on the paper instead of glaring on it.
+   */
+  card: { light: '#FFFDF8', dark: '#202423' },
   /** A field, a track, a well inside a card. */
   inset: { light: '#F1ECDF', dark: '#2A2F2D' },
   /** The deep water: the app listens (launch, first night, listening). Always dark. */
@@ -70,6 +74,13 @@ export const colorRoles = {
   waterLight: { light: '#8BE3EE', dark: '#8BE3EE' },
   /** The empty channel. */
   waterTrack: { light: 'rgba(29, 107, 123, 0.16)', dark: 'rgba(108, 202, 216, 0.18)' },
+  /**
+   * The soft light the water gives around it (ui-award `--water-glow`): the thread, its bead, the
+   * falling drop. Was a decor value (`.bead`, 0.7) until D88 folded it into this role.
+   */
+  waterGlow: { light: 'rgba(96, 214, 228, 0.55)', dark: 'rgba(96, 214, 228, 0.55)' },
+  /** A notch of the thread, one per step (ui-award `.fil .n`): a decoration beside the words. */
+  threadNotch: { light: 'rgba(24, 38, 31, 0.28)', dark: 'rgba(255, 255, 255, 0.4)' },
   // --- Gold: ink and reward, never a button -------------------------------------------------
   /** Gold words on paper: 5.3:1. */
   goldInk: { light: '#86590F', dark: '#D9A441' },
@@ -98,7 +109,10 @@ export const colorRoles = {
   /** Bars, the garden's bubble, the mini player. */
   glass: { light: 'rgba(255, 253, 248, 0.74)', dark: 'rgba(26, 28, 34, 0.66)' },
   glassStrong: { light: 'rgba(255, 253, 248, 0.88)', dark: 'rgba(26, 28, 34, 0.86)' },
-  glassEdge: { light: 'rgba(255, 255, 255, 0.75)', dark: 'rgba(255, 255, 255, 0.16)' },
+  /** The faint edge all around the glass (ui-award `--glass-rim-low`). */
+  glassEdge: { light: 'rgba(255, 255, 255, 0.28)', dark: 'rgba(255, 255, 255, 0.06)' },
+  /** The lit rim along the top of the glass (ui-award `--glass-rim`): where the light falls. */
+  glassRim: { light: 'rgba(255, 255, 255, 0.85)', dark: 'rgba(255, 255, 255, 0.22)' },
   /** Words on the glass. */
   glassInk: { light: '#1D2A23', dark: '#F1EADB' },
   glassInk2: { light: '#4A554F', dark: '#B9C0BB' },
@@ -112,10 +126,20 @@ export const colorRoles = {
   avatar4: { light: '#2A72B0', dark: '#2A72B0' },
   avatar5: { light: '#B84C73', dark: '#B84C73' },
   // --- Reading aids ----------------------------------------------------------------------------
-  /** Behind the word being recited. */
-  followNow: { light: '#EAD8B2', dark: '#4D3F22' },
-  /** The word to say again, and behind it. */
-  followMiss: { light: '#B02A22', dark: '#FF8F87' },
+  /**
+   * A word said right turns green (ui-award `--said`, « tes mots verdissent »): 7.6:1 on paper.
+   * The green of words, never a button's fill.
+   */
+  followSaid: { light: '#1F5C45', dark: '#86D2AC' },
+  /** The word being listened for: a pool of light behind it (ui-award `--now-fill`). */
+  followNow: { light: '#F1DFB4', dark: '#4A3D20' },
+  /** The word being listened for, its ink on that pool (ui-award `--now-ink`). */
+  followNowInk: { light: '#18261F', dark: '#FFF3D6' },
+  /**
+   * The word to say again, and behind it (ui-award `--miss`): red and always underlined, never
+   * the colour alone.
+   */
+  followMiss: { light: '#A8322A', dark: '#FF9C8F' },
   followMissFill: { light: '#F8DEDC', dark: '#4A2522' },
   /** Words still to come. */
   followNext: { light: '#B4B1AA', dark: '#5F5B53' },
@@ -154,7 +178,7 @@ export const onDeepColors = {
 /**
  * Values that belong to one scene or one brand, not to a role: the sun and the sky of a screen,
  * the first launch's night page, the medallions, the listening bar, Google's and Apple's sign-in
- * buttons. The redesign leaves them outside the 51 roles too (rapport, section 4: « une soixantaine
+ * buttons. The redesign leaves them outside the roles too (rapport, section 4: « une soixantaine
  * de valeurs de décor »); each is to be folded into a role, or kept as a picture's value, when its
  * screen is rebuilt. This list only shrinks (`token-guard.test.ts`).
  */
@@ -203,8 +227,6 @@ export const decorColors = {
    * 2026: a white thread from the plant to the glass). A decoration beside the words, never a word.
    */
   calloutLeader: { light: '#FFFFFF', dark: 'rgba(255, 255, 255, 0.86)' },
-  /** The glow around the bead of water and the falling drop (`.bead`, rgba(79, 184, 198, .7)). */
-  waterGlow: { light: 'rgba(79, 184, 198, 0.7)', dark: 'rgba(79, 184, 198, 0.7)' },
 
   // --- The launch (the app icon's layers; app.json's expo-splash-screen colours) --------------
   /** The deep water behind the mark, a step deeper at night: `app.json` has the same two values. */
@@ -497,7 +519,7 @@ function resolveAliases<Aliases extends Record<string, ColorRoleName>>(
 const resolvedAliases = resolveAliases(deprecatedColorAliases);
 
 /**
- * Every colour a feature can name, through `useColors()`: the 51 roles, the decor values, and the
+ * Every colour a feature can name, through `useColors()`: the roles, the decor values, and the
  * deprecated names of before D74 (same value as their role).
  */
 export const palette = {
@@ -547,6 +569,9 @@ export const highContrastRoles = {
   goldInk: { light: '#6A470F', dark: '#EBC272' },
   /** A line asked to stand out takes the gold of words. */
   goldLine: { light: '#6A470F', dark: '#EBC272' },
+  /** The words said, as the green of words. */
+  followSaid: { light: '#16443A', dark: '#A6E0C2' },
+  followMiss: { light: '#8A241D', dark: '#FFC2BA' },
 } as const satisfies Partial<Record<ColorRoleName, ColorPair>>;
 
 /** The role a palette name stands for: itself, or the role its deprecated alias points at. */
@@ -981,10 +1006,22 @@ export const memorialShapes = {
  */
 export const elevation = {
   card: { light: '0px 6px 20px rgba(60, 48, 24, 0.07)', dark: 'none' },
-  /** Under the glass over the home garden (the mockup's `--glass-shadow`). */
+  /**
+   * Under the glass that floats over a scene (ui-award `.glass`, D88): a soft shadow that lifts it,
+   * pulled in by its spread so that it never smudges past the corners, and a short one close under
+   * it. `glassNight` and `glassDeep`: the same, under the night glass and the deep water's glass.
+   */
   glass: {
-    light: '0px 10px 34px rgba(60, 46, 24, 0.16), 0px 1px 2px rgba(60, 46, 24, 0.16)',
-    dark: '0px 10px 34px rgba(0, 0, 0, 0.35), 0px 1px 2px rgba(0, 0, 0, 0.35)',
+    light: '0px 12px 28px -8px rgba(30, 42, 54, 0.16), 0px 2px 5px -1px rgba(20, 30, 40, 0.08)',
+    dark: '0px 12px 28px -8px rgba(0, 0, 0, 0.4), 0px 2px 5px -1px rgba(0, 0, 0, 0.2)',
+  },
+  glassNight: {
+    light: '0px 12px 28px -8px rgba(0, 0, 0, 0.42), 0px 2px 5px -1px rgba(0, 0, 0, 0.2)',
+    dark: '0px 12px 28px -8px rgba(0, 0, 0, 0.42), 0px 2px 5px -1px rgba(0, 0, 0, 0.2)',
+  },
+  glassDeep: {
+    light: '0px 12px 28px -8px rgba(0, 10, 12, 0.5), 0px 2px 5px -1px rgba(0, 10, 12, 0.24)',
+    dark: '0px 12px 28px -8px rgba(0, 10, 12, 0.5), 0px 2px 5px -1px rgba(0, 10, 12, 0.24)',
   },
   floating: {
     light: '0px 8px 24px rgba(40, 32, 16, 0.14)',
@@ -1039,6 +1076,8 @@ export const glassVeilMinimum = {
   chip: { light: 0.46, dark: 0.34 },
   panel: { light: 0.62, dark: 0.5 },
   header: { light: 0, dark: 0 },
+  /** The shade under light words at the top of a dark sky (ui-award: 0.26), never thinner. */
+  titleShade: { light: 0.26, dark: 0.26 },
   /** The foot of the home screen, under the day's reading and the buttons (rapport 4.1). */
   foot: { light: 0, dark: 0 },
   /** The one panel of the account flow (docs/design/compte `--panel`: .86 by day, .84 at night). */
@@ -1047,6 +1086,47 @@ export const glassVeilMinimum = {
   memorialCard: { light: 0.72, dark: 0.66 },
   memorialChip: { light: 0.52, dark: 0.42 },
 } as const;
+
+/**
+ * The three glasses of the app (ui-award `.glass`, `.glass.night`, `.glass.deep`; D88). `sky`: the
+ * glass of the appearance in force, its values are the roles (`glassVeil`, `glassRim`, …). `night`
+ * and `deep`: over the night sky and over the deep water the glass is dark whatever the phone's
+ * appearance, and takes the colour of what it lies on. Where the system draws the glass (iOS 26),
+ * only the rim and the shadow are the app's; the tint is for the glass the app draws.
+ */
+export const glassTones = {
+  night: {
+    veil: '#14182C',
+    veilLeast: 0.46,
+    opaque: '#181C30',
+    rim: 'rgba(255, 255, 255, 0.26)',
+    edge: 'rgba(255, 255, 255, 0.08)',
+    highlight: 'rgba(255, 255, 255, 0.14)',
+    ink: '#F4F1EA',
+    ink2: '#C6CAD6',
+    well: 'rgba(255, 255, 255, 0.12)',
+  },
+  deep: {
+    veil: '#08343C',
+    veilLeast: 0.5,
+    opaque: '#0A3038',
+    rim: 'rgba(190, 240, 240, 0.3)',
+    edge: 'rgba(190, 240, 240, 0.09)',
+    highlight: 'rgba(190, 240, 240, 0.14)',
+    ink: '#F6FBF9',
+    ink2: '#BFD6D3',
+    well: 'rgba(190, 240, 240, 0.13)',
+  },
+} as const;
+
+export type GlassTone = 'sky' | keyof typeof glassTones;
+
+/**
+ * The scroll edge's shade behind the date and the title over a sky whose words are light (dawn,
+ * sunset, night; ui-award `.on-sky-light .veil-top`): a deep blue, never black, so that the sky
+ * keeps its colour under it. Its least opacity is `glassVeilMinimum.titleShade`.
+ */
+export const scrollEdgeShade = '#14163C';
 
 /** Width of the launch mark in points: the `imageWidth` the native launch screen used (app.json). */
 export const launchMarkWidth = 180;
@@ -1589,6 +1669,25 @@ export const RADII = [radius.s, radius.m, radius.l, radius.full] as const;
  */
 export const pieceSizes = {
   /**
+   * « Le fil d'eau », the one progress of the app (ui-award `.fil`, D88): a channel 5 points thick
+   * (3 when `thin`, in a bar or a widget), a notch 1.5 × 8 between two steps, and at the water's
+   * leading end a spark of light 22 × 11 (16 × 9 when thin). Standing, the channel is 3 wide and its
+   * spark 9 × 16. A count longer than `gaugeMostSteps` has no notches: they would be closer than a
+   * finger can tell.
+   */
+  thread: {
+    thickness: 5,
+    thinThickness: 3,
+    standingThickness: 3,
+    notchWidth: 1.5,
+    notchLength: 8,
+    spark: { length: 22, thickness: 11 },
+    thinSpark: { length: 16, thickness: 9 },
+    standingSpark: { length: 16, thickness: 9 },
+    /** The water's glow around the fill (`box-shadow: 0 0 10px`). */
+    glow: 10,
+  },
+  /**
    * The water gauge, the one progress of the design system (D74, `.water`): 6 points high, the
    * lit lip of the water 1.5 points at the top of the fill; counted, 3 points between steps. A
    * count longer than `gaugeMostSteps` is drawn continuous: its steps would be thinner than the
@@ -1829,6 +1928,8 @@ export const layout = {
   touchTarget: Platform.select(touchTargets),
   /** Outline of a default (non-iOS) control. */
   outlineWidth: 1,
+  /** The lit line along the top of the glass (ui-award `inset 0 1px 0.5px var(--glass-rim)`). */
+  litRimWidth: 1,
   /**
    * Above this text scale (the person's text size divided by the default one), controls that sit
    * side by side are stacked instead, so their labels keep whole words

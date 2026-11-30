@@ -7,11 +7,16 @@
  *
  * Everything is placed in points on the screen (the mockup's 393 × 852 phone), as shares of the
  * view, by the vertex shaders: nothing depends on the garden's camera.
+ *
+ * The award redesign (ui-award `K.sky`, D88) adds the haze over the horizon and a very fine grain
+ * that keeps the gradient from banding; the sun's wide halo is with the sun, under this view
+ * (`SkyLights`). The whole sky stays within `SKY_BUDGET`: at most 8 draws a frame and one texture
+ * of 40 KB (the grain, made here, no picture shipped).
  */
 
 import * as THREE from 'three';
 
-import { skyLights } from '@/ui/sky-tokens';
+import { skyEnrichment, skyLights } from '@/ui/sky-tokens';
 
 import type { SkyState } from '../sky/sky-state';
 
@@ -42,6 +47,30 @@ const CLOUD_SIZE = { width: 260, height: 70, from: -40, to: 420 } as const;
 /** The quad of a cloud is this much taller than the cloud: room for its rounder top. */
 const CLOUD_ROOM = 1.9;
 
+/**
+ * What the sky may cost the GPU each frame (D88), measured by `budget()` and held by the tests: the
+ * glow, three clouds, the stars, a shooting star, the haze and the grain are 8 draws at most; the
+ * grain's tile is the only texture (200 × 200, one byte a texel).
+ */
+export const SKY_BUDGET = { drawCalls: 8, textureBytes: 40_000 } as const;
+
+/**
+ * The grain's tile: `size` × `size` grey levels from a fixed seed, so the same every launch. Pure.
+ * One byte per texel (a red-only texture).
+ */
+export function grainTile(size: number, seed: number): Uint8Array {
+  if (!Number.isInteger(size) || size < 1) {
+    throw new RangeError(`A grain tile needs a whole size of at least 1, not ${size}.`);
+  }
+  const tile = new Uint8Array(size * size);
+  let state = seed;
+  for (let k = 0; k < tile.length; k += 1) {
+    state = (state * 16807) % 2147483647;
+    tile[k] = Math.floor((state / 2147483647) * 256);
+  }
+  return tile;
+}
+
 export interface SkyView {
   readonly scene: THREE.Scene;
   readonly camera: THREE.Camera;
@@ -50,6 +79,8 @@ export interface SkyView {
   setView(width: number, height: number, pixelRatio: number): void;
   /** Moves the twinkle, the clouds and a shooting star to `time` seconds. */
   update(time: number, dt: number, random: () => number): void;
+  /** What a frame of the sky costs now: draws, and bytes of texture it holds (`SKY_BUDGET`). */
+  budget(): { drawCalls: number; textureBytes: number };
   dispose(): void;
 }
 
@@ -190,6 +221,53 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
     -1,
   );
 
+  // The haze over the horizon (`.haze`): a band of light, clear at its edges, brightest at 55 %.
+  const hazeShape = skyEnrichment.haze;
+  const hazeUniforms = {
+    uColor: { value: new THREE.Color() },
+    uAlpha: { value: 0 },
+    uPeak: { value: hazeShape.peakAt },
+  };
+  const haze = body(
+    `varying vec2 vPoint; uniform vec2 uSize; uniform vec3 uColor; uniform float uAlpha; uniform float uPeak;
+void main() { float t = 0.5 - vPoint.y / uSize.y;
+  float a = t < uPeak ? t / uPeak : (1.0 - t) / (1.0 - uPeak);
+  gl_FragColor = vec4(uColor, uAlpha * clamp(a, 0.0, 1.0)); }`,
+    hazeUniforms,
+    5,
+  );
+
+  // The grain (`.grain`): a tile of noise, one texel per point, that lightens and darkens the sky
+  // by a few per cent so that its gradient never bands.
+  const grain = skyEnrichment.grain;
+  const grainTexture = new THREE.DataTexture(
+    grainTile(grain.size, grain.seed),
+    grain.size,
+    grain.size,
+    THREE.RedFormat,
+    THREE.UnsignedByteType,
+  );
+  grainTexture.wrapS = THREE.RepeatWrapping;
+  grainTexture.wrapT = THREE.RepeatWrapping;
+  grainTexture.magFilter = THREE.LinearFilter;
+  grainTexture.minFilter = THREE.LinearFilter;
+  grainTexture.generateMipmaps = false;
+  grainTexture.needsUpdate = true;
+  disposables.push(grainTexture);
+  const grainUniforms = {
+    uGrain: { value: grainTexture },
+    uTile: { value: grain.size * 2 },
+    uStrength: { value: grain.strength },
+  };
+  const grainQuad = body(
+    `uniform sampler2D uGrain; uniform float uTile; uniform float uStrength;
+void main() { float d = texture2D(uGrain, gl_FragCoord.xy / uTile).r - 0.5;
+  gl_FragColor = vec4(vec3(step(0.0, d)), abs(d) * uStrength); }`,
+    grainUniforms,
+    6,
+  );
+  grainQuad.center.set(0.5, 0.5);
+
   let width = 393;
   let height = 852;
   let current: SkyState | null = null;
@@ -197,6 +275,9 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
   function place(sky: SkyState) {
     glow.center.set(sky.sun.x, Math.min(0.95, sky.sun.y + 0.2));
     glow.size.set(width * 2.4, height);
+    haze.center.set(0.5, hazeShape.top + hazeShape.height / 2);
+    haze.size.set(width, height * hazeShape.height);
+    grainQuad.size.set(width, height);
   }
 
   return {
@@ -207,6 +288,9 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
       starUniforms.uStars.value = sky.stars;
       stars.visible = sky.stars >= 0.02;
       cloudOpacity.value = sky.cloud;
+      hazeUniforms.uColor.value.set(sky.haze);
+      hazeUniforms.uAlpha.value = sky.hazeAlpha;
+      haze.mesh.visible = sky.hazeAlpha > 0.01;
       glowUniforms.uColor.value.set(sky.low).lerp(new THREE.Color(1, 1, 1), 0.15);
       place(sky);
     },
@@ -215,6 +299,7 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
       height = h;
       view.value.set(w, h);
       starUniforms.uPixelRatio.value = pixelRatio;
+      grainUniforms.uTile.value = grain.size * pixelRatio;
       if (current !== null) place(current);
     },
     update(time, dt, chance) {
@@ -246,6 +331,14 @@ void main() { float r = length(vPoint / (uSize * 0.5)); gl_FragColor = vec4(uCol
           shooting.visible = true;
         }
       }
+    },
+    budget() {
+      let drawCalls = 0;
+      scene.traverseVisible((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.Points) drawCalls += 1;
+      });
+      const { width: w, height: h } = grainTexture.image;
+      return { drawCalls, textureBytes: w * h };
     },
     dispose() {
       for (const item of disposables) item.dispose();

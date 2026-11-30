@@ -4,7 +4,7 @@ import {
   ActionButton,
   Avatar,
   Card,
-  DottedProgress,
+  ProgressThread,
   GradientBackdrop,
   Pill,
   ProgressRing,
@@ -210,20 +210,19 @@ describe('ProgressRing', () => {
   });
 });
 
-describe('DottedProgress', () => {
-  it('draws the 60 hizb as one channel of water (D74: no dots) and is heard as "24 hizb sur 60"', async () => {
+describe('ProgressThread for a long count (the 60 hizb of a garden)', () => {
+  it('draws the 60 hizb as one thread of water without notches, heard as "24 hizb sur 60"', async () => {
     await render(
-      <DottedProgress
-        total={60}
-        reached={24}
-        hasStepInProgress
+      <ProgressThread
+        value={{ kind: 'counted', reached: 24, total: 60 }}
         accessibilityLabel="Hizb terminés"
         accessibilityValue="24 hizb sur 60"
-        testID="dots"
+        testID="hizb"
       />,
     );
-    // A count longer than the gauge's steps is drawn continuous: one fill, 40 % of the channel.
-    expect(screen.queryByTestId('dots-step-0')).toBeNull();
+    // More notches than `gaugeMostSteps` would be closer than a finger can tell: none.
+    expect(screen.queryByTestId('hizb-notch-0')).toBeNull();
+    expect(styleOf(screen.getByTestId('hizb-water')).width).toBe('40%');
     expect(screen.getByRole('progressbar', { name: 'Hizb terminés' })).toHaveAccessibilityValue({
       min: 0,
       max: 60,
@@ -235,23 +234,25 @@ describe('DottedProgress', () => {
   it('fills from the leading side, so it mirrors in Arabic by itself', async () => {
     setDeviceConditions({ os: 'android', rightToLeft: true });
     await render(
-      <DottedProgress total={60} reached={3} accessibilityLabel="a" accessibilityValue="b" />,
+      <ProgressThread
+        value={{ kind: 'counted', reached: 3, total: 60 }}
+        accessibilityLabel="a"
+        accessibilityValue="b"
+      />,
     );
     expect(directionDependentStyles(screen.container)).toEqual([]);
   });
 
   it.each([
     [0, 0],
-    [60, 61],
     [60, -1],
     [60, 2.5],
   ])('refuses %p steps with %p reached', async (total, reached) => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(
       render(
-        <DottedProgress
-          total={total}
-          reached={reached}
+        <ProgressThread
+          value={{ kind: 'counted', reached, total }}
           accessibilityLabel="a"
           accessibilityValue="b"
         />,

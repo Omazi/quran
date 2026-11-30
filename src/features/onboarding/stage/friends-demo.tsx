@@ -15,7 +15,7 @@ import {
   spacing,
   useAppearance,
   useColorValues,
-  WaterGauge,
+  ProgressThread,
 } from '@/ui';
 
 import { INTRO_V2_MOTION } from '../config';
@@ -316,7 +316,7 @@ function WeekRow({
             {pages}
           </AppText>
         </View>
-        <WaterGauge
+        <ProgressThread
           value={{ kind: 'continuous', progress: share }}
           accessibilityLabel={name}
           accessibilityValue={pages}

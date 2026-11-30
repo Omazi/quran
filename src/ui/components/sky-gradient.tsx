@@ -1,5 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { scrollEdgeShade } from '../tokens';
 import { useColorValues } from '../use-colors';
 import { veilColor } from './glass-rim';
 
@@ -41,6 +42,11 @@ export interface ScrollEdgeVeilProps {
   opacity: number;
   /** The edge it lies on: the top (the title, by default) or the bottom (the home's actions). */
   edge?: 'top' | 'bottom';
+  /**
+   * `glass` (default): the glass's tint, under dark words. `shade`: the deep blue under light words
+   * at the top of a dawn, a sunset or a night (ui-award `.on-sky-light .veil-top`, D88).
+   */
+  tone?: 'glass' | 'shade';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -49,11 +55,18 @@ export interface ScrollEdgeVeilProps {
  * bar and the title (or at its foot, under the home's actions): the scroll edge effect of status-bars.md › Best practices, made only as thick
  * as the sky of the hour needs for the words on it to be read.
  */
-export function ScrollEdgeVeil({ appearance, opacity, edge = 'top', style }: ScrollEdgeVeilProps) {
+export function ScrollEdgeVeil({
+  appearance,
+  opacity,
+  edge = 'top',
+  tone = 'glass',
+  style,
+}: ScrollEdgeVeilProps) {
   const colors = useColorValues(appearance);
   if (opacity <= 0) return null;
-  const solid = veilColor(colors.glassVeil, opacity);
-  const clear = veilColor(colors.glassVeil, 0);
+  const base = tone === 'shade' ? scrollEdgeShade : colors.glassVeil;
+  const solid = veilColor(base, opacity);
+  const clear = veilColor(base, 0);
   return (
     <View
       pointerEvents="none"
