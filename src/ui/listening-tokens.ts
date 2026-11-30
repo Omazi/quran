@@ -76,3 +76,74 @@ export function useUpcomingInk(): ColorValue {
   }
   return isHighContrast ? appColors.ink[scheme] : faint[scheme];
 }
+
+// ---------------------------------------------------------------------------------------------
+// « Reconnaître » on the deep water (D89, award redesign, step 2; added on `work/award-listen`).
+// The values of the approved mockup (/home/claude/gen/ui-award, `proto/css/screens.css` › `.deepbg`,
+// `proto/js/kit.js` › `K.rosette`, `planche-05-reconnaitre.jpg`). A scene, always dark: the same in
+// both appearances. Decoration only, except the chips' words, measured in
+// `src/ui/__tests__/listening-tokens.test.ts`.
+// ---------------------------------------------------------------------------------------------
+
+/** The deep water behind the listening: a radial light, deeper towards the edges (`.deepbg`). */
+export const deepWaterScene = {
+  /** The four stops of the water, from its lit centre to its bottom. */
+  stops: [
+    { offset: 0, color: '#14687A' },
+    { offset: 0.34, color: '#0D4853' },
+    { offset: 0.66, color: '#082F37' },
+    { offset: 1, color: '#041B21' },
+  ],
+  /** Where the light is: the centre of the ellipse, its two radii, as shares of the screen. */
+  centre: { x: 0.5, y: 0.36 },
+  radii: { x: 1.2, y: 0.78 },
+  /** The caustics (`.caustic`): three soft patches of light on the water. */
+  caustics: [
+    { x: 0.26, y: 0.22, rx: 0.38, ry: 0.2, color: '#78E6F0', opacity: 0.11 },
+    { x: 0.78, y: 0.3, rx: 0.44, ry: 0.22, color: '#78E6F0', opacity: 0.07 },
+    { x: 0.5, y: 0.86, rx: 0.6, ry: 0.26, color: '#2896AA', opacity: 0.12 },
+  ],
+} as const;
+
+/**
+ * The rosette of the deep water (`K.rosette`): lines of water that turn to gold when the passage is
+ * found, a light behind, rings that carry the voice.
+ */
+export const waterRosetteColors = {
+  water: {
+    /** The light behind: its centre, its middle, its edge (`#rg`). */
+    haloCentre: '#7FE6F0',
+    haloMiddle: '#2FA8B8',
+    haloEdge: '#0B3C44',
+    /** The lines, from their lit corner to the other (`#rw`). */
+    lineFrom: '#B6F3F8',
+    lineTo: '#56C7D6',
+    /** The thin lines inside. */
+    facets: '#E8C987',
+  },
+  gold: {
+    haloCentre: '#FFE9B0',
+    haloMiddle: '#D9B160',
+    haloEdge: '#0B3C44',
+    lineFrom: '#FFF1C9',
+    lineTo: '#E2B866',
+    facets: '#FFE9B0',
+  },
+} as const;
+
+/** The three facts under a passage found, on the deep water (`.found .facts span`). */
+export const deepChipColors = {
+  fill: 'rgba(190, 240, 240, 0.12)',
+  edge: 'rgba(190, 240, 240, 0.22)',
+  /** Its words: 9.6:1 on the water's lit centre. */
+  ink: '#E4F4F2',
+} as const;
+
+/** Sizes of the deep-water listening, in points (390-point mockup). */
+export const deepListeningShape = {
+  /** The facts' chips (`height: 30px; border-radius: 15px`), and their hairline edge. */
+  chipHeight: 30,
+  chipEdge: 0.5,
+  /** The bar at the top: its height under the status bar (`.nav { height: 52px }`). */
+  barHeight: 52,
+} as const;

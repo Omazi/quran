@@ -8,6 +8,7 @@ export {
   createFollowEngine,
   createListeningEngine,
   createRecitalEngine,
+  SEARCH_LISTEN_LIMIT_MS,
 } from './speech-engine-door';
 export { parseFollowParams, type FollowParams } from './follow/follow-params';
 export { useListeningNavigation, readerHref } from './use-listening-navigation';

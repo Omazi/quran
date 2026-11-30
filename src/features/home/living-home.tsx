@@ -247,9 +247,8 @@ export function LivingHome({
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
   const passage = useHomePassage(isFocused);
-  const { readAndWater, recognize } = actions;
+  const { readAndWater } = actions;
   const openReader = useCallback(() => readAndWater('shared'), [readAndWater]);
-  const openListening = useCallback(() => recognize('shared'), [recognize]);
   // A friend's garden: the home garden turns a quarter in a wave of light first (maquette-wow
   // toFriend); back on the home screen, it is as it was.
   const { openFriend: showFriend } = actions;
@@ -435,12 +434,7 @@ export function LivingHome({
               onRead={(button) =>
                 passage.start('read', button, { afterPassage: openReader, plain: readAndWater })
               }
-              onRecognize={(button) =>
-                passage.start('recognize', button, {
-                  afterPassage: openListening,
-                  plain: recognize,
-                })
-              }
+              // « Reconnaître » is the rosette of the tab bar now (D89): no button here.
             />
           </AnimatedScrollView>
         </SafeAreaView>

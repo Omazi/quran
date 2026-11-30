@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { DiagnosticBoundary } from '@/features/diagnostics';
 import { useIsContemplating } from '@/features/home';
+// The door alone, not the whole listening module (which reaches the reader, then the home screen).
+import { useOpenRecognition } from '@/features/listening/use-open-recognition';
 import { useAppStore } from '@/store';
 import {
   getWritingDirection,
@@ -12,6 +14,13 @@ import {
   useReducedMotion,
   useStatusBarStyleOf,
 } from '@/ui';
+
+/**
+ * The rosette of « Reconnaître », with its two waves (award mockup `K.rosetteIcon`): a template
+ * image the bar tints, drawn by `tools/tab-icons/rosette.py` (SKILLS.md, deviation 248: the
+ * owner's symbol is not an SF Symbol).
+ */
+const ROSETTE_ICON: number = require('../../../assets/images/tabs/recognize.png');
 
 // The error screen of expo-router for an error of this layout itself (src/features/diagnostics).
 export { ErrorBoundary } from '@/features/diagnostics';
@@ -40,6 +49,7 @@ export default function TabsLayout() {
   // Reduce Motion (› `disableHiddenAnimation`).
   const isContemplating = useIsContemplating();
   const isMotionReduced = useReducedMotion();
+  const openRecognition = useOpenRecognition();
 
   // A link that opens the app on a tab must not skip the introduction.
   if (!hasFinishedIntroduction) return <Redirect href="/onboarding" />;
@@ -77,6 +87,29 @@ export default function TabsLayout() {
           {hasNoticeInProfile ? (
             <NativeTabs.Trigger.Badge>{t('tabs.attentionBadge')}</NativeTabs.Trigger.Badge>
           ) : null}
+        </NativeTabs.Trigger>
+        {/* « Reconnaître » (D89, owner's answer 3 of 30 November 2026): the rosette at the trailing
+            end of the bar, where iOS puts its search tab (tab-bars.md › Phone (iOS): « a dedicated
+            search tab at the trailing end »; `role="search"`, iOS 26.1 and later: a round of glass
+            beside the four tabs, without a word under it). It is a door, not a section: it cannot
+            be selected (`disabled`, the native selection is prevented without greying it), and a
+            tap opens the listening over the current tab, the microphone starting at once
+            (`useOpenRecognition`). VoiceOver hears its name. */}
+        <NativeTabs.Trigger
+          name="recognize"
+          role="search"
+          disableAutomaticSearchActivation
+          disabled
+          accessibilityLabel={t('tabs.recognizeLabel')}
+          testID="tab-recognize"
+          listeners={{
+            tabPress: (event) => {
+              if (event.data.isPrevented) openRecognition();
+            },
+          }}
+        >
+          <NativeTabs.Trigger.Icon src={ROSETTE_ICON} renderingMode="template" />
+          <NativeTabs.Trigger.Label hidden>{t('tabs.recognize')}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
     </DiagnosticBoundary>

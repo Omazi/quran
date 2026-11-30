@@ -94,3 +94,26 @@ export function rosetteFrame(
     radius: Math.min(width * radiusOfWidth, height * radiusOfHeight),
   };
 }
+
+/**
+ * The thin lines inside the rosette of the deep water (D89; `K.rosettePaths` of the award
+ * mockup): from each point of the outer star to the matching point of the inner star of radius
+ * `inner`, and from each hollow of the outer star to the two tips of the inner star beside it.
+ * Centred on 0, 0. Drawn once: not a worklet.
+ */
+export function facetsPath(radius: number, inner: number): string {
+  const point = (length: number, index: number) => {
+    const ratio = index % 2 === 0 ? 1 : ROSETTE_GEOMETRY.hollow;
+    const angle = (index * Math.PI) / 8 + TOP;
+    return `${n(Math.cos(angle) * length * ratio)} ${n(Math.sin(angle) * length * ratio)}`;
+  };
+  let path = '';
+  for (let index = 0; index < 16; index += 1) {
+    const outer = point(radius, index);
+    path += `M${outer}L${point(inner, index)}`;
+    if (index % 2 === 1) {
+      path += `M${outer}L${point(inner, (index + 15) % 16)}M${outer}L${point(inner, (index + 1) % 16)}`;
+    }
+  }
+  return path;
+}

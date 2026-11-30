@@ -1,40 +1,76 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, useColorScheme, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { layout, Screen, spacing } from '@/ui';
+import { layout, spacing, useSafeInsets } from '@/ui';
+import { deepListeningShape } from '@/ui/listening-tokens';
 import { appColors } from '@/ui/tokens';
 
-import { LISTENING_LAYOUT } from '../config';
-import { StillRosette } from '../rosette/still-rosette';
+import { DEEP_FOUND, DEEP_LISTENING } from '../config';
+import { WaterRosette } from '../rosette/water-rosette';
+import { DeepStage, deepRosetteFrame, useStageSize } from './deep-stage';
 
 export interface ResultLayoutProps {
+  /** The bar's title. */
+  title: string;
+  closeLabel: string;
+  onClose: () => void;
   /** The result: its title and what it shows. */
   children: ReactNode;
   /** The buttons, kept at the bottom of the screen where "Arrêter" was. */
   actions: ReactNode;
+  reducedMotion: boolean;
   testID: string;
 }
 
 /**
- * A result that has something to show (a passage, several places). It stays in the world of the
- * listening screen (D27): the paper of the mushaf, the rosette, now small and still, above the
- * result, and the buttons at the bottom, where "Arrêter" was. The result is centred in the space
- * between them and scrolls at the largest text sizes, so nothing is cut
- * (layout.md › Adaptability); the buttons stay in view.
+ * A result that has something to show (several places). It stays in the world of the listening
+ * (D89): the deep water, the rosette now a still seal under the bar, the result under it, the
+ * buttons at the bottom where « Arrêter » was. The result scrolls at the largest text sizes, so
+ * nothing is cut (layout.md › Adaptability); the buttons stay in view.
  */
-export function ResultLayout({ children, actions, testID }: ResultLayoutProps) {
+export function ResultLayout({
+  title,
+  closeLabel,
+  onClose,
+  children,
+  actions,
+  reducedMotion,
+  testID,
+}: ResultLayoutProps) {
+  const { size, onLayout } = useStageSize();
+  const insets = useSafeInsets();
+  const level = useSharedValue(0);
+  const water = useSharedValue(0);
+  const listening = deepRosetteFrame(size.width, size.height);
+  const sealRadius = listening.radius * DEEP_FOUND.sealShare;
+  const sealHalf = (sealRadius * DEEP_LISTENING.box) / DEEP_LISTENING.units;
+  const sealY = insets.top + deepListeningShape.barHeight + sealHalf;
   return (
-    <Screen background="paper" testID={testID}>
-      <View style={styles.scrollArea}>
-        <ScrollView alwaysBounceVertical={false} contentContainerStyle={styles.content}>
-          <StillRosette radius={LISTENING_LAYOUT.resultRosetteRadius} testID="still-rosette" />
-          {children}
-        </ScrollView>
-        <ScrollEdgeFade />
-      </View>
-      <View style={styles.actions}>{actions}</View>
-    </Screen>
+    <DeepStage
+      title={title}
+      closeLabel={closeLabel}
+      onClose={onClose}
+      size={size}
+      onLayout={onLayout}
+      wordsTop={sealY + sealHalf + spacing.s2}
+      testID={testID}
+      rosette={
+        <View style={{ transform: [{ translateY: sealY - listening.cy }] }}>
+          <WaterRosette
+            starRadius={sealRadius}
+            level={level}
+            found={water}
+            reducedMotion={reducedMotion}
+            testID="still-rosette"
+          />
+        </View>
+      }
+      foot={actions}
+    >
+      <View style={styles.content}>{children}</View>
+    </DeepStage>
   );
 }
 
@@ -106,20 +142,10 @@ export function ResultActions({ primary, plain }: ResultActionsProps) {
 }
 
 const styles = StyleSheet.create({
-  scrollArea: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: layout.screenMargin,
-    paddingTop: spacing.lg,
-    // Clear of the fade, so the last line rests in full view at the end of the scroll.
-    paddingBottom: spacing.xl,
-    gap: spacing.lg,
-  },
+  content: { gap: spacing.lg },
   fade: { position: 'absolute', start: 0, end: 0 },
   fadeTop: { top: 0 },
   fadeBottom: { bottom: 0 },
-  actions: { paddingHorizontal: layout.screenMargin, paddingBottom: spacing.md },
   actionStack: { alignItems: 'center', gap: layout.controlGap },
   plainRow: {
     flexDirection: 'row',

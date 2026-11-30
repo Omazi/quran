@@ -27,8 +27,12 @@ export interface GardenPanelProps {
   veil: number;
   /** "Lire et arroser": given the button, which the page rises from. */
   onRead: (button: ActionButtonView | null) => void;
-  /** "Reconnaître": given the button, which the rosette grows out of. */
-  onRecognize: (button: ActionButtonView | null) => void;
+  /**
+   * "Reconnaître": given the button, which the rosette grows out of. Absent since the rosette
+   * moved to the tab bar (D89): the button is then not shown. Kept as the fallback the owner
+   * named, should the tab bar's rosette have to go.
+   */
+  onRecognize?: (button: ActionButtonView | null) => void;
 }
 
 /** What "Lire et arroser" says: the day's goal reached, a thirsty garden, or the usual words. */
@@ -55,7 +59,8 @@ export function readLabelKey(
  *   Best practices).
  * - **« Lire et arroser »**, the one filled action with its drop (buttons.md › Style: one prominent
  *   action). « Lire une page » in a drought, « Continuer la lecture » once the goal is met.
- * - **« Reconnaître »**, a glass capsule with its rosette and its name, beside it (owner's answer 2;
+ * - **« Reconnaître »** (only while `onRecognize` is given: since D89 the rosette is in the tab
+ *   bar), a glass capsule with its rosette and its name, beside it (owner's answer 2;
  *   buttons.md › Style: style, not size, tells the preferred one; buttons.md › Content: a short
  *   label says more than the mark alone). Both are 54 points high.
  * - The two buttons stack, each full width, at large text sizes rather than cut a word
@@ -119,17 +124,19 @@ export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: Ga
           measureRef={readButton}
           testID="home-read"
         />
-        <ActionButton
-          variant="glassInk"
-          isSnug={isSideBySide}
-          label={t('actions.recognize')}
-          accessibilityLabel={t('actions.recognizeLabel')}
-          leading={<RosetteMark size={pieceSizes.markInButton} tone="ink" />}
-          onPress={() => onRecognize(recognizeButton.current)}
-          fullWidth={!isSideBySide}
-          measureRef={recognizeButton}
-          testID="home-recognize"
-        />
+        {onRecognize === undefined ? null : (
+          <ActionButton
+            variant="glassInk"
+            isSnug={isSideBySide}
+            label={t('actions.recognize')}
+            accessibilityLabel={t('actions.recognizeLabel')}
+            leading={<RosetteMark size={pieceSizes.markInButton} tone="ink" />}
+            onPress={() => onRecognize(recognizeButton.current)}
+            fullWidth={!isSideBySide}
+            measureRef={recognizeButton}
+            testID="home-recognize"
+          />
+        )}
       </View>
     </View>
   );

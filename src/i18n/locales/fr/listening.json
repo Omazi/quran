@@ -6,7 +6,10 @@
     "preparing": "Un instant…",
     "hearing": "Je t’entends",
     "searching": "Je cherche le passage…",
-    "keepReciting": "Continue à réciter…"
+    "keepReciting": "Continue à réciter…",
+    "secondsLeft_one": "Encore {{count}} seconde",
+    "secondsLeft_other": "Encore {{count}} secondes",
+    "timeLabel": "Temps d’écoute"
   },
   "surah": "Sourate {{name}}",
   "surahArabic": "سورة {{name}}",
@@ -21,7 +24,14 @@
     "continues": "La suite s’ouvre dans le lecteur.",
     "heading": "{{name}}, {{verses}}",
     "place": "Page {{page}} du mushaf, juz {{juz}}",
-    "screenTitle": "Reconnaître un passage"
+    "screenTitle": "Reconnaître un passage",
+    "title": "Passage reconnu",
+    "facts": {
+      "verses_one": "{{count}} verset",
+      "verses_other": "{{count}} versets",
+      "page": "page {{page}}",
+      "pages": "pages {{first}} à {{last}}"
+    }
   },
   "several": {
     "title": "Plusieurs passages",

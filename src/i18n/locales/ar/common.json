@@ -11,7 +11,9 @@
     "quran": "القرآن",
     "friends": "الأحبّة",
     "profile": "الملف الشخصي",
-    "attentionBadge": "!"
+    "attentionBadge": "!",
+    "recognize": "التعرّف",
+    "recognizeLabel": "التعرّف على مقطع"
   },
   "quran": {
     "unavailable": {

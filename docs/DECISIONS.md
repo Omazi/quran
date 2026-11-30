@@ -3711,3 +3711,97 @@ _Changerait si_ le contrôle des écrans montre le grain visible comme une trame
 `skyEnrichment.grain.strength`), la ligne de lumière doublée sur le verre d'iOS 26 (alors la retirer
 sur iOS 26 seulement), ou l'iPhone X qui perd des images au repos sur l'accueil (alors ne dessiner le
 grain qu'une fois dans une texture de l'écran).
+
+## D89 — Refonte primée, étape 2 : « Reconnaître » sur l'eau profonde, la rosace dans la barre d'onglets
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/award-listen`), après la
+validation de la refonte primée par le propriétaire (« on construit »). Source :
+`/home/claude/gen/ui-award` (`plan.md` › « Étape 2 : Reconnaître », `planche-05-reconnaitre.jpg`,
+`renders/listen*.jpg`, `proto/js/s-listen.js`, `proto/js/kit.js` › `K.rosette`,
+`proto/css/screens.css` › `.listen`), et sa réponse 3 (« la rosace dans la barre d'onglets »).
+
+**Ce qui est construit**
+
+1. **Un seul monde, l'eau profonde**, pour tous les états de l'écoute (`views/deep-stage.tsx`) :
+   prêt, « Un instant… », j'écoute, continue à réciter, je cherche, passage reconnu, plusieurs
+   passages, non reconnu, micro refusé, échec. Une lumière ronde haut sur l'écran et trois reflets
+   (`views/deep-water.tsx`, valeurs dans `src/ui/listening-tokens.ts` › `deepWaterScene`). Toujours
+   sombre : tout ce qui est dessus prend les valeurs de nuit (`AppearanceScope`), la barre d'état est
+   claire (`src/app/_layout.tsx`). En haut, le bouton rond de verre « Fermer » et le titre
+   (« Reconnaître un passage », « Passage reconnu ») ; en bas, les boutons, sous le pouce.
+2. **La rosace de l'eau** (`rosette/water-rosette.tsx`) : l'étoile à huit branches dans l'étoile, à
+   250 points, en lignes d'eau éclairées d'un coin, les fines lignes d'or dedans
+   (`rosette-geometry.ts` › `facetsPath`, celles de `K.rosettePaths`), une lumière floue sur les
+   lignes, un halo derrière. **Quatre anneaux** (l'étoile tournée de 22,5° à chaque rang)
+   s'ouvrent et s'éclairent avec **le niveau du micro, image par image, une seule valeur partagée**
+   (`rosette/use-voice-level.ts` : les niveaux du moteur, suivis comme avant, vite en montant,
+   lentement en descendant). Rien n'est redessiné : seules l'opacité et l'échelle des couches
+   changent, sur le fil d'affichage.
+3. **Passage reconnu** (`views/found-view.tsx`) : la rosace monte sous la barre et devient un
+   sceau (30 % de sa taille, 0,5 s, courbe aller-retour) pendant que ses lignes passent à l'or ;
+   le verset s'écrit en or, mot après mot (60 ms entre deux mots), en Amiri Quran à 30 points,
+   **exactement le texte de `assets/data`** (`WrittenVerse`, `quranDisplayText` pour l'affichage
+   seulement, VoiceOver lit le texte tel qu'il est gardé) ; puis le nom (« Al-Kahf, verset 10 »), la
+   page et le juz, **trois repères** (« Mecquoise », « 110 versets », « pages 293 à 304 », depuis
+   `structure.json` comme en D56, chacun dit par VoiceOver avec son nom), et **deux boutons** :
+   « Lire depuis le verset 10 » (la capsule blanche, la seule mise en avant) et « Écouter à
+   nouveau » en mots. Le succès est entendu et senti une fois, par l'écoute (`playFeedback('found')`,
+   inchangé).
+4. **Non reconnu, micro refusé, échec** (`views/outcome-view.tsx`) : même eau, même rosace à sa
+   place, immobile et atténuée ; le titre, une phrase, un bouton (« Écouter à nouveau »,
+   « Ouvrir les réglages ») et « Fermer » en mots dessous. **Prêt** : la rosace en pleine lumière,
+   « Commencer l'écoute » seul (la croix de la barre ferme). Plusieurs passages : même monde, le
+   sceau sous la barre, la liste.
+5. **Le temps qui reste** (« Encore 28 secondes » sur un fil d'eau) pendant l'écoute : compté depuis
+   l'ouverture du micro contre la limite du moteur (`SEARCH_LISTEN_LIMIT_MS`, 30 s, lue dans
+   `@/data/speech/config`, jamais changée). Une borne vraie : l'écoute peut finir plus tôt (écart
+   276).
+6. **Réduire les animations** : les anneaux gardent leur taille, seule leur lumière suit la voix ; le
+   sceau est en place d'emblée, en or, et le reste apparaît en fondu ; les mots entendus apparaissent
+   sans fondu.
+7. **La rosace dans la barre d'onglets** (`src/app/(tabs)/_layout.tsx`) : un cinquième déclencheur à
+   droite, avec `role="search"` (**présent dans l'expo-router installé, 58.0.32** :
+   `NativeTabsTriggerProps.role`, `UISearchTab` d'iOS 26.1 et plus, vérifié dans
+   `node_modules/expo-router/build/native-tabs/types.d.ts` et dans
+   `react-native-screens/ios/tabs/host/RNSTabBarController.mm`) ; son mot est caché
+   (`Label hidden` donne un titre vide : ni « Rechercher » ni autre mot sous la rosace), VoiceOver
+   dit « Reconnaître un passage ». Il **ne se sélectionne pas** (`disabled` : `shouldSelectTab`
+   répond non, sans griser l'élément, y compris pour l'onglet de recherche) ; l'appui émet
+   `tabPress` avec `isPrevented`, et la barre ouvre l'écoute par la porte de l'appli
+   (`useOpenRecognition` : le micro démarre aussitôt, D87 inchangé). **Repli** : si le système
+   sélectionnait l'onglet quand même (ou un lien vers son adresse), l'écran de l'onglet
+   (`src/app/(tabs)/recognize.tsx`) ramène le jardin et ouvre l'écoute. L'image est une image modèle
+   en une graisse (`assets/images/tabs/recognize*.png`, `tools/tab-icons/rosette.py`).
+8. **Le bouton « Reconnaître » de l'accueil est retiré** (la barre le remplace) ; `GardenPanel` le
+   garde derrière `onRecognize`, absent : il revient en une ligne si la barre ne convient pas sur
+   l'iPhone. Le raccourci de l'onglet Coran (« Quel est ce passage ? ») reste : il appartient à
+   l'étape 6.
+
+**Pas touché** : la reconnaissance, les seuils de D73, la sécurité du départ et de l'arrêt de D87
+(boutons de l'écoute : toujours les capsules de l'appli, `ActionButton` et `GlassRoundButton`,
+aucun bouton du système, le garde passe), le journal de la session, la preuve vocale de la CI
+(`src/features/screen-check/voice-proof*`).
+
+**Règles D71** : le niveau de la voix est suivi dans un rappel d'image qui attrape ses propres
+erreurs (`noteWorkletError('voice level', …)`) ; aucun worklet ne lit une valeur capturée dans un
+paramètre par défaut (le test de lecture du code passe).
+
+**Vérifié (Jest, `-w 1`, et rendu web)** : `npx tsc --noEmit`, `npm run lint`, `prettier --check .` ;
+`src/features/listening` (dont les nouveaux `deep-listening.test.tsx` et `recognize-tab.test.tsx`),
+`src/ui` (contrastes de l'eau mesurés là où sont les mots, `listening-tokens.test.ts`),
+`src/features/home`, `src/features/screen-check`, `src/features/gender`, `src/i18n`. Les écrans
+photographiés depuis l'export web (prêt en français et en arabe, j'écoute, passage reconnu en
+français et en arabe, non reconnu, micro refusé, plusieurs passages) ressemblent aux rendus de la
+maquette.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Que la rosace
+apparaisse à droite, séparée, sans mot, sur iOS 26.1 et plus ; ce qu'iOS 18 à 26.0 en fait (un
+onglet de recherche ordinaire, au bout de la barre) ; qu'un appui ouvre bien l'écoute sans
+sélectionner l'onglet ; Android (le rôle n'existe pas : un cinquième onglet sans mot, même
+comportement) ; la fluidité des dix couches SVG de la rosace sur un iPhone X ; le flou
+(`FeGaussianBlur`) sur Android.
+
+_Changerait si_ l'essai sur l'iPhone montre la rosace grisée, sélectionnée ou mal placée (alors un
+bouton de barre à nous, ou le retour du bouton nommé de l'accueil) ; si le propriétaire veut garder
+« Comprendre ce passage » sous le passage reconnu (écart 273) ; si le compte à rebours trompe
+(écart 276).
