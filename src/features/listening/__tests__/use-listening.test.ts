@@ -609,3 +609,126 @@ describe('when the recognition hesitates, it asks to keep reciting (D55)', () =>
     expect(result.current.keepReciting).toBe(false);
   });
 });
+
+describe('the start of a listening, watched (D87)', () => {
+  function journalOf(): { note: (label: string) => void; lines: string[] } {
+    const lines: string[] = [];
+    return { note: (label) => lines.push(label), lines };
+  }
+
+  it('notes every step of a start in the journal: how, the permission, the engine, the first level', async () => {
+    const engine = createScenarioEngine('found');
+    const journal = journalOf();
+    await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: true, note: journal.note }),
+    );
+    await wait(3000);
+    expect(journal.lines.slice(0, 5)).toEqual([
+      'listen: start (auto)',
+      'listen: permission undetermined',
+      'listen: asked, granted',
+      'listen: engine starting',
+      'listen: engine started',
+    ]);
+    expect(journal.lines).toContain('listen: first level');
+  });
+
+  it('the start button: noted as such, the person’s answer to the system’s question too', async () => {
+    const engine = createSimulatedSpeechEngine({ permission: 'undetermined', steps: [] });
+    const journal = journalOf();
+    const { result } = await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: false, note: journal.note }),
+    );
+    await act(async () => result.current.listenAgain());
+    await wait(100);
+    expect(journal.lines.slice(0, 3)).toEqual([
+      'listen: start (button)',
+      'listen: permission undetermined',
+      'listen: asked, granted',
+    ]);
+  });
+
+  it('a permission check that never answers: a calm failure after 5 s, never a screen that waits', async () => {
+    const engine = createScenarioEngine('found');
+    jest.spyOn(engine, 'getMicrophonePermission').mockReturnValue(new Promise(() => undefined));
+    const start = jest.spyOn(engine, 'start');
+    const journal = journalOf();
+    const { result } = await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: true, note: journal.note }),
+    );
+    await wait(4900);
+    expect(result.current.state.status).toBe('starting');
+    await wait(200);
+    expect(result.current.state).toEqual({ status: 'failed', failure: 'microphone-unavailable' });
+    expect(start).not.toHaveBeenCalled();
+    expect(journal.lines.at(-1)).toMatch(/^listen: start failed: microphone-unavailable/);
+  });
+
+  it('the system asking the person has no limit: their answer, however late, is followed', async () => {
+    const engine = createSimulatedSpeechEngine({ permission: 'undetermined', steps: [] });
+    const ask = engine.requestMicrophonePermission.bind(engine);
+    let answer: () => void = () => undefined;
+    jest.spyOn(engine, 'requestMicrophonePermission').mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => resolve(ask());
+      }),
+    );
+    const { result } = await listenWith(engine);
+    await wait(60000);
+    expect(result.current.state.status).toBe('starting');
+    await act(async () => answer());
+    await wait(100);
+    expect(result.current.state.status).toBe('listening');
+  });
+
+  it('an engine start that never ends: a calm failure after 75 s, and the start given up', async () => {
+    const engine = createScenarioEngine('found');
+    jest.spyOn(engine, 'start').mockReturnValue(new Promise(() => undefined));
+    const stop = jest.spyOn(engine, 'stop');
+    const { result } = await listenWith(engine);
+    await wait(74000);
+    expect(result.current.state.status).toBe('starting');
+    expect(stop).not.toHaveBeenCalled();
+    await wait(1100);
+    expect(result.current.state).toEqual({ status: 'failed', failure: 'unknown' });
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('notes a microphone that said it opened but gives no level', async () => {
+    const engine = createScenarioEngine('found');
+    jest.spyOn(engine, 'onLevel').mockReturnValue(() => undefined);
+    const journal = journalOf();
+    await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: true, note: journal.note }),
+    );
+    await wait(6200);
+    expect(journal.lines).toContain('listen: no level 6000 ms after the start');
+  });
+
+  it('notes the stop and the state it came in', async () => {
+    const engine = createScenarioEngine('found');
+    const journal = journalOf();
+    const { result } = await renderHook(() =>
+      useListening({ engine, loadVerseIndex, autoStart: true, note: journal.note }),
+    );
+    await wait(100);
+    await act(async () => result.current.stop());
+    expect(journal.lines).toContain('listen: stop pressed (listening)');
+  });
+
+  it('a journal that throws never breaks the listening', async () => {
+    const engine = createScenarioEngine('found');
+    const { result } = await renderHook(() =>
+      useListening({
+        engine,
+        loadVerseIndex,
+        autoStart: true,
+        note: () => {
+          throw new Error('journal full');
+        },
+      }),
+    );
+    await wait(100);
+    expect(result.current.state.status).toBe('listening');
+  });
+});

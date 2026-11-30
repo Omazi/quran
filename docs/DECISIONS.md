@@ -3519,3 +3519,79 @@ coupé à 390 points : à régler quand le récitateur arrivera.
 
 _Changerait si_ le contrôle des écrans de la CI montre un raccourci ou un segment coupé en grand
 texte : alors passer le libellé sur deux lignes, pas réduire la police.
+
+## D87 — « Reconnaître » n'écoute pas : les boutons de l'écoute deviennent ceux de l'appli, le départ est surveillé et écrit au journal, l'arrêt du suivi ne laisse plus le micro ouvert
+
+Décidé le 30 novembre 2026 (développeur, branche `work/listen-fix`), après le retour du
+propriétaire sur la version TestFlight de `df0b227` (iPhone) : « il n'écoute pas » ; il voit
+l'écran « Prêt quand tu l'es », et **« Commencer l'écoute » ne fait rien** ; **« le bouton arrêt ne
+fait rien aussi »**. La preuve vocale de la CI (fichiers joués au moteur, pas le micro) trouve
+toujours des passages : la reconnaissance n'est pas en cause.
+
+**Trouvé (code)**
+
+1. **Entre `3ade4b9` et `df0b227`, rien n'a changé du chemin du départ** : ni l'écran d'écoute
+   (seules deux courbes nommées par D74, mêmes valeurs), ni la marque « ouvert depuis l'appli »,
+   ni le moteur de la recherche (D79 ne touche que le suivi du lecteur), ni le maître de la session
+   audio (D64), ni la suppression des sons, ni les dépendances. Le voile du lancement (D76) laisse
+   passer les touchers dès que l'eau s'ouvre et disparaît ensuite ; il est au-dessus de l'accueil
+   aussi, que le propriétaire utilise : il ne peut pas bloquer l'écoute seule.
+2. **Les deux boutons morts sont les seuls boutons du système (SwiftUI d'Expo UI, `Button` de
+   `@/ui`, dans un `Host` à la taille de son contenu) que le propriétaire rencontre** : « Commencer
+   l'écoute » et « Arrêter » de l'écran d'écoute (avec « Écouter à nouveau », « Fermer », « Ouvrir
+   les réglages »). Tous les boutons qui marchent sous son doigt (« Reconnaître », « Lire et
+   arroser », les raccourcis de l'onglet Coran, l'écran « passage reconnu », la barre du lecteur)
+   sont des `Pressable` de React Native. En JavaScript, le départ marche (test : le bouton fait
+   passer à « Un instant… », « Arrêter » ferme) : la touche n'arrive pas jusqu'au code.
+   **Cause probable, pas prouvée** : rien n'a tourné sur un iPhone ici ; le cadre réel du `Host`
+   sur l'iPhone n'a pas été mesuré.
+3. **Un vrai défaut, prouvé par un test** : dans le lecteur, « Arrêter » pendant que le micro
+   s'ouvre encore (modèle qui charge, permission) appelait `finish` (D72), qui ne fait rien sur un
+   moteur qui n'écoute pas encore ; le micro s'ouvrait ensuite **pour personne**, restait ouvert
+   jusqu'à 45 s, gardait la session audio et faisait taire les sons ; son arrêt tardif coupait le
+   module natif partagé, donc le micro d'une écoute ouverte entre-temps.
+4. **Un départ pouvait attendre sans fin** : la question « le micro est-il permis ? » au téléphone
+   n'avait pas de limite ; le départ du moteur n'en avait qu'une, celle du modèle (60 s).
+5. **« Prêt quand tu l'es » après un toucher dans l'appli** veut dire que l'écran est monté plus de
+   5 s après la marque (`in-app-open.ts`), ou remonté. Aucun chemin du code ne l'explique ; le
+   journal dira désormais l'âge de la marque.
+
+**Décisions**
+
+1. **Les boutons de l'écoute sont les capsules de l'appli** (`ActionButton`, 54 points, pleine
+   largeur moins les marges, comme le reste de la refonte D74 ; écart 70 déjà inscrit) :
+   « Commencer l'écoute », « Écouter à nouveau », « Ouvrir les réglages » en vert plein, « Arrêter »
+   en contour, « Fermer » et les deux boutons de « Plusieurs passages » en mots.
+2. **« Arrêter » marche dans tous les états avant un résultat** : avant le premier départ il quitte
+   l'écran (avant, il ne faisait rien dans cet état).
+3. **Le départ est surveillé** (`START_WATCH`, `src/features/listening/config.ts`) : la question de
+   la permission au téléphone a 5 s, puis « Micro indisponible » ; la question posée **à la
+   personne** par le système n'a pas de limite ; le départ du moteur (modèle et micro) a 75 s, puis
+   « L'écoute s'est arrêtée » et le départ est abandonné (`stop`, pour que le micro ne s'ouvre pas
+   plus tard). Plus jamais un écran qui attend en silence.
+4. **Le lecteur : un arrêt pendant l'ouverture est un vrai arrêt** (`stop`, l'ouverture abandonne),
+   et un micro qui s'ouvre quand plus personne ne l'attend est refermé aussitôt (sauf une écoute
+   qui finit sa dernière lecture, D72).
+5. **Chaque pas du départ au journal de la session** (D52) : « listen: screen (auto start | start
+   button, in-app mark N ms ago | no in-app mark) », « listen: engine ready | none », « listen:
+   start (auto | button) », « listen: permission … », « listen: asked, … », « listen: engine
+   starting / started », « listen: start failed: <échec>: <raison> », « listen: first level »,
+   « listen: no level 6000 ms after the start », « listen: stop pressed (<état>) ». Avec les pas du
+   micro de D64 (« mic: starting … »), la prochaine version dira exactement où le départ s'arrête.
+
+**Vérifié** : `npx tsc --noEmit`, `npm run lint`, `prettier --check .` ; jest (`-w 1`) sur
+`src/features/listening`, `src/data/speech`, `src/data/feedback`, `src/features/launch`,
+`src/features/home`, `src/features/screen-check`, `src/features/reader`, `src/ui`. Nouveaux tests :
+le bouton « Commencer l'écoute » fait avancer l'écran et « Arrêter » ferme pendant une permission
+sans réponse ; les boutons sont des capsules de 54 points ; le journal de chaque pas ; la limite de
+5 s, l'absence de limite pour la réponse de la personne, la limite de 75 s ; « Arrêter » du lecteur
+pendant l'ouverture (rouge avant la correction, vert après) ; l'âge de la marque.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Que les nouveaux
+boutons répondent au doigt sur l'iPhone, que le micro démarre, pourquoi l'écran a montré « Prêt
+quand tu l'es » après un toucher dans l'appli : la prochaine version TestFlight et son journal
+(Réglages › Diagnostics) le diront.
+
+_Changerait si_ le journal montre un autre pas bloqué (permission, modèle, « mic: … ») ; si les
+capsules ne répondent pas non plus (alors chercher une vue invisible au-dessus de l'écran) ; si
+l'âge de la marque dépasse 5 s (alors allonger sa durée ou la consommer à l'ouverture).

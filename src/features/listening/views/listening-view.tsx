@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ListeningPhase, Unsubscribe } from '@/domain/listening';
 import { playHaptic } from '@/features/feedback';
 import { useGenderedTranslation } from '@/features/gender';
-import { AppText, Button, layout, Screen, spacing } from '@/ui';
+import { ActionButton, AppText, layout, Screen, spacing } from '@/ui';
 
 import { HEARD_WORDS, LISTENING_LAYOUT } from '../config';
 import { beatHaptic, type Beat } from '../rosette/heartbeat';
@@ -124,9 +124,11 @@ export function ListeningView({
         {/* The bottom inset (34 points on an iPhone without a home button, where the prototype
             puts the button), or a margin where there is none. */}
         <SafeAreaView edges={{ bottom: 'maximum' }} style={styles.action}>
-          <Button
+          {/* The app's own capsule, as every button the owner presses without fail: the system
+              button in its SwiftUI host did not answer the finger on the iPhone (D87). */}
+          <ActionButton
             label={t('listening.stop')}
-            variant="secondary"
+            variant="outline"
             onPress={onStop}
             testID="listening-stop"
           />
@@ -151,6 +153,7 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     alignItems: 'center',
+    paddingHorizontal: layout.screenMargin,
     paddingBottom: spacing.md,
   },
 });

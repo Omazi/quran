@@ -7,7 +7,7 @@ import { useGenderedTranslation } from '@/features/gender';
 import { useQuranFont } from '@/features/reader';
 import {
   AppText,
-  Button,
+  ActionButton,
   Icon,
   layout,
   QuranText,
@@ -68,8 +68,20 @@ export function PassagesView({
         <ResultActions
           plain={
             <>
-              <Button label={t('actions.listenAgain')} variant="plain" onPress={onListenAgain} />
-              <Button label={t('actions.close')} variant="plain" onPress={onClose} />
+              <ActionButton
+                label={t('actions.listenAgain')}
+                variant="plain"
+                fullWidth={false}
+                onPress={onListenAgain}
+                testID="listening-several-again"
+              />
+              <ActionButton
+                label={t('actions.close')}
+                variant="plain"
+                fullWidth={false}
+                onPress={onClose}
+                testID="listening-several-close"
+              />
             </>
           }
         />

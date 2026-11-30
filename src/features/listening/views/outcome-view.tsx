@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, layout, Screen, spacing } from '@/ui';
+import { ActionButton, AppText, layout, Screen, spacing } from '@/ui';
 
 import { LISTENING_LAYOUT } from '../config';
 import { rosetteFrame } from '../rosette/rosette-geometry';
@@ -78,15 +78,33 @@ export function OutcomeView({
           <ScrollEdgeFade />
         </View>
         <SafeAreaView edges={{ bottom: 'maximum' }} style={styles.actions}>
+          {/* The app's own capsules (D87): the system button in its SwiftUI host did not answer
+              the finger on the iPhone. */}
           {action === undefined ? (
             <ResultActions
-              primary={<Button label={closeLabel} variant="primary" onPress={onClose} />}
+              primary={
+                <ActionButton label={closeLabel} onPress={onClose} testID={`${testID}-close`} />
+              }
               plain={null}
             />
           ) : (
             <ResultActions
-              primary={<Button label={action.label} variant="primary" onPress={action.onPress} />}
-              plain={<Button label={closeLabel} variant="plain" onPress={onClose} />}
+              primary={
+                <ActionButton
+                  label={action.label}
+                  onPress={action.onPress}
+                  testID={`${testID}-action`}
+                />
+              }
+              plain={
+                <ActionButton
+                  label={closeLabel}
+                  variant="plain"
+                  fullWidth={false}
+                  onPress={onClose}
+                  testID={`${testID}-close`}
+                />
+              }
             />
           )}
         </SafeAreaView>

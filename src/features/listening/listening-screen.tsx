@@ -47,6 +47,8 @@ export interface ListeningScreenProps {
   readonly onOpenSources: () => void;
   /** Opens the app's page in the system settings, where the microphone is allowed. */
   readonly onOpenSettings: () => void;
+  /** Told each step of a start, for the session journal (D87). */
+  readonly note?: (label: string) => void;
 }
 
 /**
@@ -90,6 +92,7 @@ export function ListeningScreen({
   onOpenTopic,
   onOpenSources,
   onOpenSettings,
+  note,
 }: ListeningScreenProps) {
   const { t, i18n } = useGenderedTranslation('listening');
   const { state, heardWords, keepReciting, listenAgain, stop } = useListening({
@@ -97,6 +100,7 @@ export function ListeningScreen({
     loadVerseIndex,
     autoStart,
     loadHeldTexts: loadQuranHeldTexts,
+    note,
   });
   const reducedMotion = useReducedMotion();
 
@@ -208,7 +212,8 @@ export function ListeningScreen({
           phase="preparing"
           heardWords={heardWords}
           keepReciting={false}
-          onStop={stop}
+          // Before the first listening has begun there is nothing to stop: « Arrêter » leaves.
+          onStop={onClose}
           reducedMotion={reducedMotion}
         />
       );

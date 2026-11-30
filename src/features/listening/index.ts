@@ -20,6 +20,7 @@ export {
 export { checkHeardWords, type HeldTexts } from './held-check';
 export {
   forgetOpenedInApp,
+  inAppMarkAge,
   markOpenedInApp,
   wasOpenedInApp,
   type MicrophoneRoute,

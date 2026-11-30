@@ -130,6 +130,8 @@ export function useRecitationFollow({
   /** Listenings stopped by the person whose last reading has not come yet, and their limit. */
   const finishing = useRef(new Map<SpeechEngine, () => void>());
   const engine = useRef<SpeechEngine | null>(null);
+  /** The engine whose microphone is open and followed (`following`), for the stop button. */
+  const followingEngine = useRef<SpeechEngine | null>(null);
   const unsubscribe = useRef<Unsubscribe[]>([]);
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counted = useRef(new Set<number>());
@@ -145,6 +147,7 @@ export function useRecitationFollow({
     unsubscribe.current = [];
     const open = engine.current;
     engine.current = null;
+    followingEngine.current = null;
     if (open !== null) void open.stop();
     setListening(null);
     setIsHearing(false);
@@ -161,7 +164,11 @@ export function useRecitationFollow({
   const stop = useCallback(() => {
     const open = engine.current;
     const textOf = latest.current.uthmaniTextOf;
-    if (open === null || open.finish === undefined || textOf === null) {
+    // Still opening (permission, voice model, microphone): nothing was heard, so there is nothing
+    // to finish, and `finish` does nothing on an engine that is not listening yet. A real stop
+    // makes the opening give up; otherwise the microphone opened a moment later for nobody (D87).
+    const isOpening = open !== null && open !== followingEngine.current;
+    if (open === null || isOpening || open.finish === undefined || textOf === null) {
       close('idle');
       return;
     }
@@ -264,7 +271,13 @@ export function useRecitationFollow({
             return;
           }
           await created.start();
-          if (engine.current !== created) return;
+          if (engine.current !== created) {
+            // Stopped or left while it opened: a microphone that opened for nobody is closed
+            // again (a listening finishing after the stop button keeps its own, D72).
+            if (!finishing.current.has(created)) void created.stop();
+            return;
+          }
+          followingEngine.current = created;
           setListening(created);
           setStatus('following');
           listenForSilence();

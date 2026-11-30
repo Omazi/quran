@@ -1,10 +1,12 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { quranStructure } from '@/data/quran';
 import { UNDERSTANDING_ENTRIES } from '@/data/understanding';
+import { noteNative } from '@/features/diagnostics';
 import {
   createListeningEngine,
+  inAppMarkAge,
   ListeningScreen,
   loadQuranVerseIndex,
   loadQuranVerseText,
@@ -26,7 +28,19 @@ export default function ListeningRoute() {
   const navigation = useListeningNavigation();
   const understand = useUnderstandNavigation();
   // A link (cold start or warm) must not open the microphone: only the app's own button does.
-  const [autoStart] = useState(() => wasOpenedInApp('listening'));
+  const [opened] = useState(() => ({
+    autoStart: wasOpenedInApp('listening'),
+    markAge: inAppMarkAge('listening'),
+  }));
+  const { autoStart } = opened;
+  // The journal says how the screen was opened (D87): a start button shown after an in-app tap
+  // means the screen came up too late for the mark.
+  useEffect(() => {
+    const mark =
+      opened.markAge === null ? 'no in-app mark' : `in-app mark ${opened.markAge} ms ago`;
+    noteNative(`listen: screen (${opened.autoStart ? 'auto start' : 'start button'}, ${mark})`);
+    noteNative(`listen: engine ${engine === null ? 'none' : 'ready'}`);
+  }, [opened, engine]);
   if (engine === null) return <Redirect href="/" />;
   return (
     <ListeningScreen
@@ -42,6 +56,7 @@ export default function ListeningRoute() {
       onOpenTopic={understand.openTopic}
       onOpenSources={understand.openSources}
       onOpenSettings={navigation.openSettings}
+      note={noteNative}
     />
   );
 }

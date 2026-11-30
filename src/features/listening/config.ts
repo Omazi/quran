@@ -342,3 +342,21 @@ export const FOUND_MOTION = {
 export const KEEP_RECITING = {
   maxRecitationMs: 15000,
 } as const;
+
+/**
+ * The start of a listening, watched (D87). On the owner's iPhone a start once did nothing visible;
+ * every step is now noted in the session journal, and a step that hangs without the person (the
+ * permission already given, the model and the microphone opening) ends in a calm failure instead
+ * of a screen that waits forever.
+ */
+export const START_WATCH = {
+  /** Asking whether the microphone is allowed answers at once; past this, the microphone is out. */
+  permissionCheckMs: 5000,
+  /**
+   * The model loading (at most 60 s, `prepareTimeoutMs` of the speech engine) and the microphone
+   * opening, together; past this, the start has failed.
+   */
+  engineStartMs: 75000,
+  /** No level of the voice this long after the microphone said it opened: noted in the journal. */
+  firstLevelMs: 6000,
+} as const;

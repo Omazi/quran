@@ -265,6 +265,37 @@ describe('the microphone follows the recitation (voix.png)', () => {
     expect(screen.getByRole('button', { name: 'Réciter, suivi par l’appli' })).toBeOnTheScreen();
   });
 
+  it('stop while the microphone is still opening: it is closed as soon as it opens, never left on (D87)', async () => {
+    let openMicrophone: () => void = () => undefined;
+    makeEngine = () => {
+      const engine = createSimulatedSpeechEngine({ permission: 'granted', steps: [] });
+      return {
+        ...engine,
+        // The voice model still loading: the start answers later.
+        start: jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              openMicrophone = resolve;
+            }),
+        ),
+        stop: jest.fn(() => Promise.resolve()),
+        finish: jest.fn(),
+      };
+    };
+    await openReader(createTestAppStore(), 294);
+    await fireEvent.press(screen.getByRole('button', { name: 'Réciter, suivi par l’appli' }));
+    await waitFor(() => expect(engines[0]!.start).toHaveBeenCalled());
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
+    expect(screen.queryByTestId('follow-bar')).toBeNull();
+    // Nothing was heard yet: the stop is a real stop, not « finish what was heard » (D72).
+    expect(engines[0]!.stop).toHaveBeenCalled();
+    jest.mocked(engines[0]!.stop).mockClear();
+    await act(async () => openMicrophone());
+    // The microphone that opened for nobody is closed again at once.
+    expect(engines[0]!.stop).toHaveBeenCalled();
+    expect(screen.queryByTestId('follow-bar')).toBeNull();
+  });
+
   it('stops when the app leaves the foreground (a call, the phone locked)', async () => {
     script = { permission: 'granted', steps: [] };
     await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });

@@ -24,6 +24,15 @@ export function wasOpenedInApp(route: MicrophoneRoute, now: number = Date.now())
   return at !== undefined && now - at >= 0 && now - at <= MARK_LIFETIME_MS;
 }
 
+/**
+ * How long ago the in-app code marked this screen, in milliseconds, or null when it never did:
+ * for the session journal (D87), which then says why a screen waited for its button.
+ */
+export function inAppMarkAge(route: MicrophoneRoute, now: number = Date.now()): number | null {
+  const at = marks.get(route);
+  return at === undefined ? null : now - at;
+}
+
 /** For tests. */
 export function forgetOpenedInApp(): void {
   marks.clear();
