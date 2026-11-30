@@ -1,5 +1,6 @@
 import { mixHex, skyForAppearance, skyStateAt } from '@/features/garden';
-import { colorValuesFor, gardenUnderGlass, glassVeilMinimum, scrollEdgeShade } from '@/ui';
+import { colorValuesFor, glassVeilMinimum, scrollEdgeShade } from '@/ui';
+import { droughtSkies } from '@/ui/sky-tokens';
 
 import {
   contrastRatio,
@@ -31,16 +32,20 @@ describe('the words over the sky are readable at every hour (accessibility.md â€
       }
     });
 
-    it(`on the callout pinned to the plant, over the garden's colours (design B, device ${device})`, () => {
+    it(`over the grey sky of a drought, the title, the drought's line and the dock (D90, device ${device})`, () => {
       for (const hour of EVERY_MINUTE) {
-        const chrome = chromeOf(skyStateAt(hour), device);
+        const chrome = chromeOf(skyStateAt(hour), device, { isDrought: true });
         const colors = colorValuesFor(chrome.appearance);
-        expect(chrome.calloutVeil).toBeGreaterThanOrEqual(chrome.panelVeil);
-        for (const behind of gardenUnderGlass) {
-          const surface = composite(behind, colors.glassVeil, chrome.calloutVeil);
-          for (const role of ['heading', 'muted'] as const) {
-            expect(contrastRatio(colors[role], surface)).toBeGreaterThanOrEqual(4.5);
-          }
+        expect(chrome.sky.top).toBe(droughtSkies[chrome.appearance].top);
+        for (const behind of skyBehind(chrome.sky).header) {
+          const veil = chrome.headerVeilTone === 'shade' ? scrollEdgeShade : colors.glassVeil;
+          const surface = composite(behind, veil, chrome.headerVeil);
+          expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(4.5);
+          expect(contrastRatio(colors.thirst, surface)).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const behind of skyBehind(chrome.sky).panel) {
+          const surface = composite(behind, colors.glassVeil, chrome.footVeil);
+          expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(4.5);
         }
       }
     });

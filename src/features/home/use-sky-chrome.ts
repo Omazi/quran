@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 import {
   chromeAppearanceOf,
   skyForAppearance,
+  skyInDrought,
   skyHourAt,
   skyStateAt,
   type Appearance,
@@ -12,7 +13,7 @@ import {
 import { screenCheckClock } from '@/features/screen-check/pinned-clock';
 import { sunNoticeAt, type SunNotice } from '@/domain/sun';
 import { useSunMoment } from '@/features/sky-clock';
-import { colorValuesFor, gardenUnderGlass, glassVeilMinimum, scrollEdgeShade } from '@/ui';
+import { colorValuesFor, glassVeilMinimum, scrollEdgeShade } from '@/ui';
 
 import {
   LARGE_TEXT_CONTRAST,
@@ -57,18 +58,20 @@ export interface SkyChrome {
   /** Opacity of the glass's tint where the app draws it: chips, and the panel. */
   readonly chipVeil: number;
   readonly panelVeil: number;
-  /**
-   * The callout pinned to the growing plant (home design B): it lies on the garden, not on the
-   * sky, so its tint is chosen over the garden's colours (`gardenUnderGlass`), never thinner than
-   * the panel's.
-   */
-  readonly calloutVeil: number;
 }
 
-/** Pure: the sky and the device's appearance in, the appearance and the glass out. */
-export function chromeOf(hourSky: SkyState, device: Appearance): SkyChrome {
-  const sky = skyForAppearance(hourSky, device);
-  const appearance = chromeAppearanceOf(sky.theme, device);
+/**
+ * Pure: the sky and the device's appearance in, the appearance and the glass out. `isDrought`: the
+ * garden has no water, the sky greys with it (D90); the veils are worked out on that grey sky.
+ */
+export function chromeOf(
+  hourSky: SkyState,
+  device: Appearance,
+  options: { readonly isDrought?: boolean } = {},
+): SkyChrome {
+  const shownSky = skyForAppearance(hourSky, device);
+  const appearance = chromeAppearanceOf(shownSky.theme, device);
+  const sky = options.isDrought === true ? skyInDrought(shownSky, appearance) : shownSky;
   const colors = colorValuesFor(appearance);
   const behind = skyBehind(sky);
   // The sun's halo over the date and the title (owner's brief, 29 November 2026): the veil behind
@@ -111,12 +114,6 @@ export function chromeOf(hourSky: SkyState, device: Appearance): SkyChrome {
       [text(colors.heading), text(colors.muted), text(colors.water), text(colors.actionTint)],
       glassVeilMinimum.panel[appearance],
     ),
-    calloutVeil: veilOpacityFor(
-      gardenUnderGlass,
-      colors.glassVeil,
-      [text(colors.heading), text(colors.muted)],
-      glassVeilMinimum.panel[appearance],
-    ),
   };
 }
 
@@ -129,11 +126,17 @@ export function useSkyHour(clock: Clock = systemClock): number {
   return useMemo(() => skyHourAt(instant, place), [instant, place]);
 }
 
-/** The sky of the real sun's hour and what floats over it (maquette-wow, js/sky.js; D51). */
-export function useSkyChrome(clock?: Clock): SkyChrome {
+/**
+ * The sky of the real sun's hour and what floats over it (maquette-wow, js/sky.js; D51); grey over
+ * a garden without water (D90).
+ */
+export function useSkyChrome(clock?: Clock, isDrought = false): SkyChrome {
   const hour = useSkyHour(clock);
   const device: Appearance = useColorScheme() === 'dark' ? 'dark' : 'light';
-  return useMemo(() => chromeOf(skyStateAt(hour), device), [hour, device]);
+  return useMemo(
+    () => chromeOf(skyStateAt(hour), device, { isDrought }),
+    [hour, device, isDrought],
+  );
 }
 
 /**

@@ -20,6 +20,8 @@ export const HOME_SYMBOLS = {
   leafOutline: { ios: 'leaf', android: 'eco' },
   /** Water: the main button, the ring of the day, "Arrosé depuis". */
   drop: { ios: 'drop.fill', android: 'water_drop' },
+  /** « Continuer la lecture » once the day's goal is reached (planche-02: the green steps back). */
+  book: { ios: 'book', android: 'menu_book' },
   /** The person, before an account gives an initial. */
   person: { ios: 'person.fill', android: 'person' },
   share: { ios: 'square.and.arrow.up', android: 'ios_share' },
@@ -75,7 +77,7 @@ export const ELEMENT_SYMBOLS: Readonly<Record<GardenElementKind, IconSymbol>> = 
  * `growOnReturn`): out in 260 ms, back in 420 ms, rising 10 points (animate skill: under 300 ms
  * out; the return, after the camera, a little slower).
  */
-export const HOME_MOTION = { topOutMs: 260, topInMs: 420, topShift: 10 } as const;
+export const HOME_MOTION = { topOutMs: 260, topInMs: 420, topShift: 10, wordsMs: 200 } as const;
 
 /**
  * Contemplating the garden (award review v3, approved on 28 November 2026; maquette `js/v3.js`).
@@ -125,17 +127,24 @@ export const CONTEMPLATE_TIP = {
 } as const;
 
 /**
- * The callout pinned to the growing plant (home design B, approved on 29 November 2026). When the
- * growing item changes (rarely: once a hizb), it pops gently from its dot: from 92 % and
- * transparent to its size in 220 ms on the strong ease-out (animate skill › 4: never from scale 0,
- * the origin at the trigger; › 5: entering, ease-out, a small popover 125 to 200 ms, here a little
- * longer for a label that comes with the garden). With Reduce Motion, the same time, opacity only
- * (› 7: gentler, not none). It fades in 160 ms when the plant leaves the room or comes back. It
- * follows the camera with no easing at all: the label is pinned, it moves with the garden 1:1.
+ * The drop comes home (planche-02, « La goutte rentre au jardin », D90): at the impact the line of
+ * the day moves on, on a spring with no bounce answering in 0.4 s (animate skill › 6: a spring for
+ * what moves; apple-design: no bounce for a value), and the words change in a 0.2-second fade; the
+ * word of the drop (« Une goutte pour l'oranger ») shows on glass under the title for 2 s, in and
+ * out in 0.2 s. Back from reading without a drop (Reduce Motion, nothing grew, the glide stopped),
+ * the line and the words move on 0.6 s after the screen is in front again, so the change is seen.
+ * With Reduce Motion: no fall and no rings, the line and the words change in 0.2 s.
  */
-export const CALLOUT_MOTION = {
-  popMs: 220,
-  popFromScale: 0.92,
-  fadeMs: 160,
-  easeOut: motion.curves.out,
+/**
+ * The tip « Appuie longuement… » (rendu 4.12): in 220 ms on the strong ease-out, out in 160 ms;
+ * opacity only (animate skill › 5: entering, ease-out; › 7: gentler with Reduce Motion, not none).
+ * Kept from the callout it shared them with (design B), which the title replaced (D90).
+ */
+export const TIP_MOTION = { popMs: 220, fadeMs: 160 } as const;
+
+export const DROP_HOME_MOTION = {
+  lineResponseMs: 400,
+  wordShowMs: 2000,
+  wordFadeMs: 200,
+  withoutDropMs: 600,
 } as const;

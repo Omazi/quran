@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { LocalDate } from '@/domain/shared/local-date';
 import {
@@ -13,8 +14,9 @@ import {
   type TextColorRole,
 } from '@/ui';
 
-import { HOME_SYMBOLS } from './config';
+import { HOME_MOTION, HOME_SYMBOLS } from './config';
 import { formatHeaderDate } from './format-date';
+import type { HomeStreak } from './home-title';
 
 export interface HomeHeaderProps {
   today: LocalDate;
@@ -25,12 +27,19 @@ export interface HomeHeaderProps {
   line?: string | null;
   /** The line says a drought (« 3 jours sans eau »): it takes the thirst's ink (rendu 4.7). */
   isDroughtLine?: boolean;
-  streakDays: number;
+  /** The pill beside the date: « 26 jours de suite », « Premier jour », or none. */
+  streak: HomeStreak;
+  /** The title: what grows (D90). Absent: « Ton jardin ». */
+  title?: string;
+  /** Under the title: « Hizb 25 : 3 pages sur 10 » (D90). Absent: nothing. */
+  subtitle?: string | null;
   /**
    * Over the home garden's sky (maquette-wow): the streak on glass, the date in the title's colour
    * (`dateLabel` was made for the peach gradient). Absent: the gradient layouts (dead, complete).
    */
   glass?: { readonly appearance: 'light' | 'dark'; readonly veil: number };
+  /** Reduce Motion: the subtitle changes without its fade (motion.md › Make motion optional). */
+  isMotionReduced?: boolean;
   /**
    * Test builds only: a long-press on the date opens the preview of the garden's states. Absent
    * in a published build, where the date is plain text.
@@ -39,26 +48,27 @@ export interface HomeHeaderProps {
 }
 
 /**
- * The top of the home screen (rapport ui-complet, 4.1, approved by the owner on 29 November 2026,
- * answers 2 and 6): the day, the serif title and, on the title's line, the streak named in full on
- * glass (« 26 jours de suite »: a number with its unit, ux-writing › clarity). The profile circle
- * has left the top: the Profil tab is there (tab-bars.md › Best practices: a tab bar is how people
- * move between top-level sections). The title is the screen's heading for VoiceOver; at large text
- * sizes the streak goes under the title rather than squeeze it (typography.md › Supporting Dynamic
- * Type), as rendu 4.1-lg draws it.
+ * The top of the home screen (award redesign, planche-02, D90): the day and, on its line at the
+ * end, the streak on glass; then the serif title that says what grows, « Un oranger pousse », and
+ * where the reading stands, « Hizb 25 : 3 pages sur 10 ». The mockup's order: the day, then what
+ * grows, its numbers last (layout.md › Visual hierarchy: what matters most at the top). The title
+ * is the screen's heading for VoiceOver (voiceover.md › Navigation). At large text sizes the date
+ * row wraps: the pill goes under the date rather than squeeze it (typography.md › Supporting
+ * Dynamic Type: a stacked layout at large sizes). When a page is counted, the line under the title
+ * changes in a 0.2-second fade (planche-02, « la goutte rentre au jardin »).
  */
 export function HomeHeader({
   today,
   line = null,
   isDroughtLine = false,
-  streakDays,
+  streak,
+  title,
+  subtitle = null,
   glass,
+  isMotionReduced = false,
   datePreview,
 }: HomeHeaderProps) {
   const { t, i18n } = useTranslation('home');
-  const isStacked = useWindowDimensions().fontScale > layout.sideBySideMaxFontScale;
-  const streakColor = streakDays > 0 ? 'water' : 'muted';
-  const streakLabel = t('streak', { count: streakDays });
   const lineColor: TextColorRole = isDroughtLine
     ? 'thirst'
     : glass === undefined
@@ -69,76 +79,104 @@ export function HomeHeader({
       {line ?? formatHeaderDate(today, i18n.language)}
     </AppText>
   );
-  const streak =
-    glass === undefined ? (
-      <Pill
-        symbol={HOME_SYMBOLS.streak}
-        symbolColor={streakColor}
-        label={t('streakPill', { count: streakDays })}
-        accessibilityLabel={streakLabel}
-        testID="home-streak"
-      />
-    ) : (
-      // One element for VoiceOver, which says what the days count: « 26 jours d’arrosage de
-      // suite » (voiceover.md › Labels). The pill keeps the 44-point row of a control
-      // (buttons.md › Best practices) though it does nothing: it says, it is not pressed.
-      <View
-        style={styles.streakRow}
-        accessible
-        accessibilityLabel={streakLabel}
-        testID="home-streak"
-      >
-        <GlassSurface
-          appearance={glass.appearance}
-          shape="capsule"
-          veil={glass.veil}
-          style={styles.streakChip}
-        >
-          <Icon symbol={HOME_SYMBOLS.streak} textStyle="footnote" color={streakColor} />
-          <AppText variant="footnote" emphasized color="heading" testID="home-streak-text">
-            {t('streakPill', { count: streakDays })}
-          </AppText>
-        </GlassSurface>
-      </View>
-    );
   return (
     <View style={styles.header}>
-      {/* The day on its own line, the whole width: it never squeezes against the streak. */}
-      {datePreview === undefined ? (
-        dateText
-      ) : (
-        <Pressable
-          onLongPress={datePreview.onOpen}
-          accessibilityRole="text"
-          accessibilityHint={datePreview.hint}
-          hitSlop={spacing.sm}
-          testID="home-date"
-        >
-          {dateText}
-        </Pressable>
-      )}
-      <View style={[styles.row, isStacked ? styles.stacked : styles.inline]}>
-        <AppText variant="largeTitle" color="heading" style={styles.title}>
-          {t('title')}
-        </AppText>
-        {streak}
+      <View style={styles.dateRow}>
+        <View style={styles.date}>
+          {datePreview === undefined ? (
+            dateText
+          ) : (
+            <Pressable
+              onLongPress={datePreview.onOpen}
+              accessibilityRole="text"
+              accessibilityHint={datePreview.hint}
+              hitSlop={spacing.sm}
+              testID="home-date"
+            >
+              {dateText}
+            </Pressable>
+          )}
+        </View>
+        {streak === null ? null : <StreakPill streak={streak} glass={glass} />}
       </View>
+      <AppText variant="largeTitle" color="heading" style={styles.title} testID="home-title">
+        {title ?? t('title')}
+      </AppText>
+      {subtitle === null ? null : (
+        <Animated.View
+          key={subtitle}
+          entering={isMotionReduced ? undefined : FadeIn.duration(HOME_MOTION.wordsMs)}
+        >
+          <AppText variant="subhead" color="heading" testID="home-subtitle">
+            {subtitle}
+          </AppText>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The streak named in full, « 26 jours de suite », or « Premier jour » on day one (planche-02:
+ * never « 0 jour de suite »). On the sky, a glass capsule (liquid-glass.md › Where the material
+ * belongs: it floats over the garden, it is not content); on a gradient, the app's pill.
+ */
+function StreakPill({
+  streak,
+  glass,
+}: {
+  streak: NonNullable<HomeStreak>;
+  glass: HomeHeaderProps['glass'];
+}) {
+  const { t } = useTranslation('home');
+  const isFirst = streak.kind === 'firstDay';
+  const days = isFirst ? 0 : streak.days;
+  const shown = isFirst ? t('firstDay') : t('streakPill', { count: days });
+  // VoiceOver says what the days count: « 26 jours d’arrosage de suite » (voiceover.md › Labels).
+  const spoken = isFirst ? t('firstDay') : t('streak', { count: days });
+  const symbolColor = isFirst || days > 0 ? 'water' : 'muted';
+  if (glass === undefined) {
+    return (
+      <Pill
+        symbol={HOME_SYMBOLS.streak}
+        symbolColor={symbolColor}
+        label={shown}
+        accessibilityLabel={spoken}
+        testID="home-streak"
+      />
+    );
+  }
+  // The pill keeps the 44-point row of a control (buttons.md › Best practices) though it does
+  // nothing: it says, it is not pressed.
+  return (
+    <View style={styles.streakRow} accessible accessibilityLabel={spoken} testID="home-streak">
+      <GlassSurface
+        appearance={glass.appearance}
+        shape="capsule"
+        veil={glass.veil}
+        style={styles.streakChip}
+      >
+        <Icon symbol={HOME_SYMBOLS.streak} textStyle="footnote" color={symbolColor} />
+        <AppText variant="footnote" emphasized color="heading" testID="home-streak-text">
+          {shown}
+        </AppText>
+      </GlassSurface>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: layout.screenMargin, paddingTop: layout.controlGap },
-  row: {
+  // The date and the pill on one line; at large text the pill wraps under the date.
+  dateRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'space-between',
     columnGap: spacing.md,
+    minHeight: layout.touchTarget,
   },
-  inline: { flexWrap: 'nowrap' },
-  // At large text sizes the streak goes under the title, at the start (rendu 4.1-lg).
-  stacked: { flexDirection: 'column', alignItems: 'flex-start' },
-  title: { flexShrink: 1 },
+  date: { flexGrow: 1, flexShrink: 1 },
+  title: { marginTop: spacing.xs },
   streakRow: { minHeight: layout.touchTarget, justifyContent: 'center' },
   streakChip: {
     flexDirection: 'row',

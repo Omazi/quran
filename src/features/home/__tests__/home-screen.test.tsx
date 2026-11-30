@@ -47,6 +47,7 @@ import {
   type HomeReadyModel,
 } from '../home-model';
 import { HomeScreen, type HomeScreenProps } from '../home-screen';
+import { homeTitleOf } from '../home-title';
 import type { NeighbourGardens } from '../neighbours';
 import { playFeedback } from '../feedback-events';
 import { chromeOf } from '../use-sky-chrome';
@@ -141,9 +142,12 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
       expect(
         screen.getByRole('image', { name: gardenSceneLabel(model.garden, tGarden) }),
       ).toBeOnTheScreen();
-      // The title, in the heading colour of the mockups (the completed khatma has its own).
+      // The title, in the heading colour of the mockups (the completed khatma has its own). On
+      // the living garden it says what grows (D90).
       const title = screen.getByRole('header', {
-        name: t(model.layout === 'complete' ? 'complete.title' : 'title'),
+        name: isLiving
+          ? homeTitleOf(model, { home: t, garden: tGarden, language }).title
+          : t(model.layout === 'complete' ? 'complete.title' : 'title'),
       });
       // On the living garden, in the values of the sky's appearance (an appearance scope).
       expect(styleOf(title).color).toBe(
@@ -181,32 +185,16 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
     expect(fixedHeightsAroundText(screen.container)).toEqual([]);
-    // The initial in an avatar is a shape, hidden from screen readers: the only text kept at its size.
-    // One exception, asked by the owner for home design B (deviation in SKILLS.md): the callout
-    // pinned to the plant cuts each of its lines after two, and VoiceOver reads it whole.
-    const callout = screen.queryByTestId('home-callout');
-    const calloutTexts = callout === null ? [] : callout.queryAll(({ type }) => type === 'Text');
+    // The initial in an avatar is a shape, hidden from screen readers: the only text kept at its
+    // size. Nothing is cut any more: the callout and its two-line limit are gone (D90).
     const limitedTexts = screen.container.queryAll(
       ({ type, props }) =>
         type === 'Text' &&
-        !calloutTexts.some((text) => text.props === props) &&
         (props.numberOfLines !== undefined ||
           props.allowFontScaling === false ||
           props.maxFontSizeMultiplier !== undefined),
     );
     expect(limitedTexts).toHaveLength(0);
-    for (const text of calloutTexts) {
-      expect(text.props.numberOfLines).toBe(2);
-      expect(text.props.allowFontScaling).not.toBe(false);
-    }
-    if (callout !== null && calloutTexts.length > 0) {
-      const button = callout.queryAll(
-        ({ props }) => typeof props.accessibilityLabel === 'string',
-      )[0];
-      for (const text of calloutTexts) {
-        expect(button?.props.accessibilityLabel).toContain(String(text.props.children));
-      }
-    }
   });
 
   it('renders on an iPhone: no React Native view inside a SwiftUI host', async () => {
@@ -253,7 +241,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(StyleSheet.flatten(layer.props.style)).toMatchObject({ position: 'absolute', top: 0 });
   });
 
-  it('says on the glass what grows and how far: "Un grenadier pousse · 3 pages sur 10 du hizb 25"', async () => {
+  it('says in the title what grows, and under it how far: « Un grenadier pousse », « Hizb 25 : 3 pages sur 10 » (D90)', async () => {
     await showLanguage('fr');
     const next = model.garden.nextElement;
     if (next === null) throw new Error('hizb 24 has a next element');
@@ -270,30 +258,22 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
       growingPages: { read: 3, total: 10 },
     };
     await render(<HomeScreen {...propsOf(growing)} />);
-    const line = screen.getByTestId('home-growing');
-    expect(within(line).getByText('Un grenadier pousse')).toBeOnTheScreen();
-    expect(within(line).getByText('Hizb 25\u00a0: 3 pages sur 10')).toBeOnTheScreen();
-    expect(line).toHaveProp(
-      'accessibilityLabel',
-      'Un grenadier pousse, Hizb 25\u00a0: 3 pages sur 10',
-    );
-    expect(line).toHaveProp('accessibilityHint', 'Montre l’endroit dans le jardin');
-    expect(touchTargetHeight(line)).toBeGreaterThanOrEqual(layout.touchTarget);
-  });
-
-  it('design B: the white card is gone, its words pinned to the plant, read before the water button', async () => {
-    await showLanguage('fr');
-    await render(<HomeScreen {...propsOf(model)} />);
-    // No glass under the buttons: they float on the garden where the dock held them.
-    const panel = screen.getByTestId('home-panel');
-    expect(panel.queryAll(({ props }) => props.testID === 'home-growing')).toHaveLength(0);
-    const callout = screen.getByTestId('home-callout');
-    expect(within(callout).getByTestId('home-growing')).toBeOnTheScreen();
-    // Tree order is VoiceOver's order here: the callout comes before « Lire et arroser ».
+    expect(screen.getByRole('header', { name: 'Un grenadier pousse' })).toBeOnTheScreen();
+    expect(screen.getByTestId('home-subtitle')).toHaveTextContent('Hizb 25\u00a0: 3 pages sur 10');
+    // The pill pinned to the plant is gone: the plant has its ring of light, in the 3D garden.
+    expect(screen.queryByTestId('home-callout')).toBeNull();
+    // Read in the mockup's order: the date, the streak, the title, then the button.
     const order = screen.container.queryAll(
-      ({ props }) => props.testID === 'home-growing' || props.testID === 'home-read',
+      ({ props }) =>
+        props.testID === 'home-streak' ||
+        props.testID === 'home-title' ||
+        props.testID === 'home-read',
     );
-    expect(order.map(({ props }) => props.testID)).toEqual(['home-growing', 'home-read']);
+    expect(order.map(({ props }) => props.testID)).toEqual([
+      'home-streak',
+      'home-title',
+      'home-read',
+    ]);
   });
 
   it('says what the real sun does near sunset, above the title (v3)', async () => {
@@ -306,14 +286,13 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     );
   });
 
-  it('names the day’s reading on its own row, and keeps « Lire et arroser » a plain action (brief of 29 November 2026)', async () => {
+  it('lays the day on one line of water, then « Aujourd’hui » and one button (planche-02, D90)', async () => {
+    setDeviceConditions({ fontScale: 1 });
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
     const read = screen.getByRole('button', { name: 'Lire et arroser' });
     // The button says what it does, nothing else: no count, no water inside it.
     expect(read).toHaveTextContent(/^Lire et arroser$/);
-    // The day's count, named, apart from the hizb's (« Hizb 25 : … » in the callout): the name on
-    // the left, the count on the right, on the sky (rendu 4.1).
     expect(
       screen.getByTestId('home-today-text', { includeHiddenElements: true }),
     ).toHaveTextContent('Aujourd’hui3 pages sur 5');
@@ -324,6 +303,25 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
       now: 3,
       text: '3 pages sur 5',
     });
+    // The words and the button share the row under the line.
+    expect(screen.getByTestId('home-today')).toHaveStyle({ flexDirection: 'row' });
+    expect(within(screen.getByTestId('home-today')).getByRole('button')).toBe(read);
+  });
+
+  it('once the goal is reached, the line is gold and the green button steps back (planche-02)', async () => {
+    await showLanguage('fr');
+    const done = { ...model, today: { ...model.today, pagesRead: 5, goalPages: 5 } };
+    await render(<HomeScreen {...propsOf(done)} />);
+    const colors = colorValuesFor('light');
+    expect(
+      screen.getByTestId('home-today-text', { includeHiddenElements: true }),
+    ).toHaveTextContent('Objectif atteint5 pages sur 5');
+    const continueReading = screen.getByRole('button', { name: 'Continuer la lecture' });
+    expect(styleOf(continueReading).backgroundColor).not.toBe(colors.action);
+    expect(
+      styleOf(screen.getByTestId('home-today-bar-water', { includeHiddenElements: true }))
+        .backgroundColor,
+    ).toBe(colors.goldB);
   });
 
   it('leaves « Lire et arroser » alone: « Reconnaître » is the rosette of the tab bar (D89)', async () => {
@@ -339,10 +337,11 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(screen.queryByTestId('home-recognize')).toBeNull();
   });
 
-  it('keeps « Lire et arroser » whole at the largest text size', async () => {
+  it('stacks the day above its button, whole, at the largest text size', async () => {
     setDeviceConditions({ fontScale: LARGEST_FONT_SCALE });
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
+    expect(screen.getByTestId('home-today')).not.toHaveStyle({ flexDirection: 'row' });
     expect(screen.getByRole('button', { name: 'Lire et arroser' })).toHaveTextContent(
       /^Lire et arroser$/,
     );
@@ -354,7 +353,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     await render(
       <HomeScreen {...propsOf(model, { chrome: chromeOf(skyStateAt(22.5), 'light') })} />,
     );
-    const title = screen.getByRole('header', { name: 'Ton jardin' });
+    const title = screen.getByTestId('home-title');
     expect(styleOf(title).color).toBe(colorValuesFor('dark').heading);
   });
 
@@ -416,12 +415,20 @@ describe('HomeScreen, a thirsty garden (v3: the same places, other words, never 
         colorValuesFor('light').thirst,
       );
       expect(screen.getByRole('button', { name: 'Lire une page' })).toBeOnTheScreen();
-      const next = MODELS[history];
-      if (next.status === 'ready' && next.garden.nextElement !== null) {
-        // What grows waits for the person: « Le grenadier t’attend ».
-        expect(screen.getByTestId(`home-notice-${history}`)).toHaveTextContent(/t’attend/);
-        expect(screen.queryByTestId('home-growing')).toBeNull();
-      }
+      // The title says the state, never a reproach, and the line the exact effort; no streak
+      // (planche-02, « Dix jours sans eau », D90).
+      const titles = {
+        thirsty: 'Ton jardin a soif',
+        wilting: 'Ton jardin fane',
+        dying: 'Ton jardin se dessèche',
+      } as const;
+      expect(
+        screen.getByRole('header', { name: titles[history as keyof typeof titles] }),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId('home-subtitle')).toHaveTextContent(
+        'Une page suffit pour que l’eau revienne',
+      );
+      expect(screen.queryByTestId('home-streak')).toBeNull();
     },
   );
 });
@@ -558,6 +565,7 @@ describe('the home locale files', () => {
       enHome.dead.title,
       enHome.complete.title,
       enHome.notice.recovering.title,
+      enHome.firstDayTitle,
     ];
     const lowercaseWords = titles.flatMap((title) =>
       title.split(' ').filter((word) => /^[a-z]/.test(word)),
@@ -633,9 +641,12 @@ describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
     });
     expect(screen.getByTestId('garden-earth-plan', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByTestId('home-callout-note')).toHaveTextContent(
+    // « Une terre nue », what the first page does, and « Premier jour », not « 0 jour de suite ».
+    expect(screen.getByRole('header', { name: 'Une terre nue' })).toBeOnTheScreen();
+    expect(screen.getByTestId('home-subtitle')).toHaveTextContent(
       'Ta première page fait couler l’eau.',
     );
+    expect(screen.getByLabelText('Premier jour')).toHaveTextContent('Premier jour');
   });
 
   it('keeps the plan off once a page is read', async () => {

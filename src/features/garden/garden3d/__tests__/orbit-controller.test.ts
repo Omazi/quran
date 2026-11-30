@@ -424,6 +424,38 @@ describe('OrbitController: close-ups as close as before « l’île entière » 
     expect(frames.isIdle()).toBe(true);
   });
 
+  // D90: the home garden rests close, its picture 1.46 views wide; pinch, pan after the closest
+  // zoom, turn and spring back behave as on the island's frame, and the close-ups are v3's.
+  it('on the close home frame (D90): same closest pinch, pan and turn after it, spring back to rest', () => {
+    const CLOSE = stageFrameFor(PHONE, { top: 154, bottom: 636 }, { framing: 'close' });
+    expect(closeUpOf(CLOSE)).toBeCloseTo(1, 9);
+    const before = metresPerPoint(2, { kind: 'stage', widthShare: 1.46, centerYShare: 0.444 });
+    const { orbit, frames } = controller({ anchor: CLOSE });
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(8, CENTRE_HOME);
+    orbit.pinchEnd();
+    frames.advance(2000);
+    expect(Math.abs(metresPerPoint(orbit.orbit.zoom, CLOSE) / before - 1)).toBeLessThan(0.05);
+    const closest = orbit.orbit.zoom;
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(1, { x: CENTRE_HOME.x - 120, y: CENTRE_HOME.y });
+    expect(orbit.orbit.panX).toBeGreaterThan(0);
+    orbit.pinchEnd();
+    orbit.fingerDown();
+    orbit.dragStart();
+    orbit.dragMove(120, 0);
+    expect(orbit.orbit.azimuth).not.toBeCloseTo(0, 3);
+    orbit.dragEnd(0, false);
+    frames.advance(3000);
+    expect(orbit.orbit.zoom).toBeCloseTo(closest, 5);
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(0.2, CENTRE_HOME);
+    orbit.pinchEnd();
+    frames.advance(2000);
+    expect(orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.min, 5);
+    expect(frames.isIdle()).toBe(true);
+  });
+
   it('does not change the close-ups of a frame the previous build already rested on', () => {
     expect(closeUpOf('stage')).toBe(1);
     expect(closeUpOf('center')).toBe(1);

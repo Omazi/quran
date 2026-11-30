@@ -43,7 +43,7 @@ async function renderRoute(store: AppStore) {
 describe('the "Jardin" tab', () => {
   it('shows a new person a bare earth, not made-up data', async () => {
     await renderRoute(createTestAppStore());
-    expect(screen.getByRole('header', { name: 'Ton jardin' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Une terre nue' })).toBeOnTheScreen();
     expect(screen.getByRole('image', { name: /^Terre nue, aucun hizb terminé/ })).toBeOnTheScreen();
     // The day's reading is its own named bar above the main button (brief of 29 November 2026).
     expect(screen.getByTestId('home-today-bar')).toHaveProp(

@@ -6,7 +6,7 @@ import { useGenderedTranslation } from '@/features/gender';
 import type { KeyValueStorage } from '@/store';
 import { AppText, GlassSurface, Icon, layout, spacing } from '@/ui';
 
-import { CALLOUT_MOTION, CONTEMPLATE_TIP, HOME_SYMBOLS } from './config';
+import { TIP_MOTION, CONTEMPLATE_TIP, HOME_SYMBOLS } from './config';
 
 /** The device's storage, loaded when needed (the tests give none: no tip). */
 function deviceStorageOrNull(): KeyValueStorage | null {
@@ -87,12 +87,12 @@ export function ContemplateTip({
   onDismiss,
 }: ContemplateTipProps) {
   const { t } = useGenderedTranslation('home');
-  const entering = FadeIn.duration(isMotionReduced ? CALLOUT_MOTION.fadeMs : CALLOUT_MOTION.popMs);
+  const entering = FadeIn.duration(isMotionReduced ? TIP_MOTION.fadeMs : TIP_MOTION.popMs);
   return (
     <Animated.View
       style={[styles.place, { top }]}
       entering={entering}
-      exiting={FadeOut.duration(CALLOUT_MOTION.fadeMs)}
+      exiting={FadeOut.duration(TIP_MOTION.fadeMs)}
       testID="home-contemplate-tip"
     >
       <Pressable

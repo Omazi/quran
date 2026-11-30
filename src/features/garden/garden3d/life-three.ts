@@ -27,12 +27,34 @@ function seeded(seed: number): () => number {
 }
 
 /**
- * The golden ring at the foot of the growing plant (v3), made quieter on 29 November 2026 (owner's
- * brief on the home's clarity: the glowing circle drew more of the eye than what was being built;
- * the callout's dot now says where it grows). Before: ring 0.55, core 0.35, a swing of 0.12 at
- * 1.6 radians a second. Opacities of the additive light; the pulse slower and smaller.
+ * The ring of light at the foot of the growing plant (award redesign, owner's decision of
+ * 30 November 2026, D90): it replaces the callout that named what grows (the title says it now).
+ * As the mockup's `.pin` (planche-02): two thin rings that open from half to 1.7 times their size
+ * in `periodS` seconds, one after the other, a quarter of the way in at their brightest, then
+ * gone; with Reduce Motion they stand still, one full, one wider and faint (`.still .pin`). The
+ * line is near white (`skyLights.growRingLine`), its light the pale gold of v3 (`growRing`).
+ * `reach` (the ring's radius) and `width` are shares of the plane's half size (1.3 m): a ring 1.5 m across, as the
+ * mockup's 34 points on its 640-point garden.
  */
-export const GROWTH_RING = { ring: 0.3, core: 0.12, pulseSwing: 0.05, pulseRate: 0.9 } as const;
+export const GROWTH_RING = {
+  periodS: 2.6,
+  fromScale: 0.5,
+  toScale: 1.7,
+  peakAt: 0.25,
+  reach: 0.575,
+  width: 0.035,
+  line: 0.95,
+  core: 0.1,
+  still: { inner: 0.9, outerScale: 1.5, outer: 0.35 },
+} as const;
+
+/** How the ring of light shows: opening, standing still (Reduce Motion), or not at all. */
+export type GrowthRingLook = 'pulse' | 'still' | 'hidden';
+
+/** A number written into a shader: always with its decimal point (GLSL has no implicit floats). */
+function glsl(value: number): string {
+  return value.toFixed(3);
+}
 
 function color(hex: string): THREE.Color {
   return new THREE.Color(hex);
@@ -88,6 +110,8 @@ export interface LifeView {
   setNight(night: number): void;
   /** The ring at the foot of the growing plant, or none. */
   setGrowthRing(at: THREE.Vector3 | null): void;
+  /** How that ring shows (`GrowthRingLook`): the home screen hides it in a drought (D90). */
+  setGrowthRingLook(look: GrowthRingLook): void;
   /** A ripple of light at `at` (the plant that grew), from `time` seconds. */
   ripple(at: THREE.Vector3, time: number): void;
   /** The drawing buffer's pixels per point: the fireflies keep their size in points. */
@@ -287,19 +311,32 @@ void main() { vec2 p = vec2(vUv.x * 2.0 - 1.0, vUv.y * 2.0 - 1.0);
     return { mesh, uniforms, dx, dz, phase: k * 0.37 };
   });
 
-  // --- The golden ring at the foot of the growing plant: "this is what grows", without a word --
-  // Quieter since the callout's dot names the place (owner's brief, 29 November 2026: a decoration
-  // must not draw the eye more than what is being built): `GROWTH_RING`.
-  const ringUniforms = { uTime: { value: 0 }, uColor: { value: color(skyLights.growRing) } };
+  // --- The ring of light at the foot of the growing plant: "this is what grows" (D90) --------
+  const ringUniforms = {
+    uTime: { value: 0 },
+    uStill: { value: 0 },
+    uColor: { value: color(skyLights.growRing) },
+    uLine: { value: color(skyLights.growRingLine) },
+  };
+  const { periodS, fromScale, toScale, peakAt, reach, width, line, core, still } = GROWTH_RING;
   const ringMaterial = new THREE.ShaderMaterial({
     uniforms: ringUniforms,
     vertexShader: BASIC_VERTEX,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uColor;
-void main() { float r = length(vUv - 0.5) * 2.0; float pulse = 0.5 + 0.5 * sin(uTime * ${GROWTH_RING.pulseRate.toFixed(2)});
-  float swing = pulse * ${GROWTH_RING.pulseSwing.toFixed(3)};
-  float ring = smoothstep(0.62 + swing, 0.78 + swing, r) * (1.0 - smoothstep(0.82 + swing, 1.0, r));
-  float core = (1.0 - smoothstep(0.0, 0.7, r)) * ${GROWTH_RING.core.toFixed(3)};
-  gl_FragColor = vec4(uColor, ring * ${GROWTH_RING.ring.toFixed(3)} + core); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uStill; uniform vec3 uColor; uniform vec3 uLine;
+float band(float r, float at, float w) { return 1.0 - smoothstep(0.0, w, abs(r - at)); }
+float opening(float r, float phase) {
+  float eased = 1.0 - pow(1.0 - phase, 3.0);
+  float scale = mix(${glsl(fromScale)}, ${glsl(toScale)}, eased);
+  float shown = phase < ${glsl(peakAt)} ? phase / ${glsl(peakAt)} : 1.0 - (phase - ${glsl(peakAt)}) / ${glsl(1 - peakAt)};
+  return band(r, ${glsl(reach)} * scale, ${glsl(width)} * scale) * shown; }
+void main() { float r = length(vUv - 0.5) * 2.0;
+  float t = uTime / ${glsl(periodS)};
+  float moving = opening(r, fract(t)) + opening(r, fract(t + 0.5));
+  float resting = band(r, ${glsl(reach)}, ${glsl(width)}) * ${glsl(still.inner)}
+    + band(r, ${glsl(reach * still.outerScale)}, ${glsl(width * still.outerScale)}) * ${glsl(still.outer)};
+  float ring = mix(moving, resting, uStill) * ${glsl(line)};
+  float glow = (1.0 - smoothstep(0.0, 0.7, r)) * ${glsl(core)};
+  gl_FragColor = vec4(mix(uColor, uLine, clamp(ring, 0.0, 1.0)), ring + glow); }`,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -307,6 +344,7 @@ void main() { float r = length(vUv - 0.5) * 2.0; float pulse = 0.5 + 0.5 * sin(u
   const ringGeometry = new THREE.PlaneGeometry(2.6, 2.6);
   disposables.push(ringMaterial, ringGeometry);
   const growthRing = new THREE.Mesh(ringGeometry, ringMaterial);
+  growthRing.name = 'growth-ring';
   growthRing.rotation.x = -Math.PI / 2;
   growthRing.renderOrder = 2;
   growthRing.visible = false;
@@ -334,6 +372,8 @@ void main() { float r = length(vUv - 0.5) * 2.0; float pulse = 0.5 + 0.5 * sin(u
   }
 
   let pixelRatio = 2;
+  let ringAt: THREE.Vector3 | null = null;
+  let ringLook: GrowthRingLook = 'pulse';
   return {
     group,
     setLife(next) {
@@ -347,8 +387,14 @@ void main() { float r = length(vUv - 0.5) * 2.0; float pulse = 0.5 + 0.5 * sin(u
       fireflyUniforms.uOpacity.value = fireflyOpacity(night);
     },
     setGrowthRing(at) {
-      growthRing.visible = at !== null;
+      ringAt = at;
+      growthRing.visible = at !== null && ringLook !== 'hidden';
       if (at !== null) growthRing.position.set(at.x, 0.11, at.z);
+    },
+    setGrowthRingLook(look) {
+      ringLook = look;
+      ringUniforms.uStill.value = look === 'still' ? 1 : 0;
+      growthRing.visible = ringAt !== null && look !== 'hidden';
     },
     ripple(at, time) {
       for (let k = 0; k < 3; k += 1) {

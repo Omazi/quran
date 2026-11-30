@@ -53,7 +53,7 @@ describe('the home screen in a production bundle', () => {
         <HomeRoute />
       </AppStoreProvider>,
     );
-    expect(screen.getByRole('header', { name: 'Ton jardin' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Une terre nue' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: /^Lire et arroser/ })).toBeOnTheScreen();
     expect(mockLoadDevPreview).not.toHaveBeenCalled();
     expect(screen.queryByTestId('home-dev-preview')).toBeNull();

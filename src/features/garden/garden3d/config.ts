@@ -73,6 +73,10 @@ export const GARDEN_3D = {
    * maximum, the double tap, the return glide and the look at the plant are multiplied by how much
    * smaller the island's frame is than that (`closeUpOf`), so a close-up looks as before while the
    * rest stays the whole island.
+   *
+   * Since the award redesign (D90) `home` is also how the home garden rests: its picture's box
+   * spans 1.46 widths of the view (`stageFrameFor`, `framing: 'close'`), so its close-ups are
+   * those of v3 again (`closeUpOf` gives 1) and contemplating it shows the whole island.
    */
   closeUp: { home: 1.46, ownView: 1 },
   /**

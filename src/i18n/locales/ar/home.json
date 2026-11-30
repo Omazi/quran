@@ -73,7 +73,9 @@
     "start": "البدء من الصفحة {{page}}",
     "ofGoal": "من {{goal}}",
     "value": "اليوم: {{pages}}",
-    "label": "اليوم"
+    "label": "اليوم",
+    "goalReached": "بلغتَ هدفك",
+    "goalReached_female": "بلغتِ هدفك"
   },
   "actions": {
     "read": "اقرأ واسقِ",
@@ -295,5 +297,7 @@
   "streakPill_two": "يومان متتاليان",
   "streakPill_few": "{{count}} أيام متتالية",
   "streakPill_many": "{{count}} يومًا متتاليًا",
-  "streakPill_other": "{{count}} يوم متتالٍ"
+  "streakPill_other": "{{count}} يوم متتالٍ",
+  "firstDay": "اليوم الأول",
+  "firstDayTitle": "أرض جرداء"
 }

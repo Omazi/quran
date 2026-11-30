@@ -1,7 +1,16 @@
+import { useEffect } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { getWritingDirection } from '../direction';
-import { pieceSizes, radius } from '../tokens';
+import { motion, pieceSizes, radius } from '../tokens';
+import { useReducedMotion } from '../device-settings';
 import { useColorValues } from '../use-colors';
 import { veilColor } from './glass-rim';
 
@@ -29,6 +38,17 @@ export interface ProgressThreadProps {
   accessibilityLabel: string;
   /** The value in words, always written beside the thread too: "3 pages sur 5". */
   accessibilityValue: string;
+  /**
+   * The water moves to a new value instead of jumping (« la ligne avance », planche-02, D90): on a
+   * spring with no bounce answering in 0.4 s; with Reduce Motion, a 0.2-second fade of its length.
+   * Lying threads only.
+   */
+  animatesChange?: boolean;
+  /**
+   * What the water draws when it is behind `value` for a moment (the home's line waits for the
+   * drop to land, D90). Screen readers always hear `value`: the state, not the picture.
+   */
+  drawnValue?: ThreadValue;
   /** Places the thread: its length when it stands (`height`), its margins. */
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -72,6 +92,15 @@ export function threadShapeOf(value: ThreadValue, hasNotches?: boolean): ThreadS
   };
 }
 
+/**
+ * The length of the water for a share, as the style wants it: a worklet, run on the UI runtime
+ * each frame of the advance (D71: no captured name in a default parameter).
+ */
+export function threadLengthOf(share: number): `${number}%` {
+  'worklet';
+  return `${Math.min(1, Math.max(0, share)) * 100}%`;
+}
+
 /** Half the gold's light around the fill, as the mockup's `.fil.gold` glow. */
 const GOLD_GLOW_ALPHA = 0.5;
 
@@ -93,13 +122,18 @@ export function ProgressThread({
   hasNotches,
   tone = 'water',
   isGoldWhenComplete = true,
+  animatesChange = false,
+  drawnValue,
   accessibilityLabel,
   accessibilityValue,
   style,
   testID,
 }: ProgressThreadProps) {
   const colors = useColorValues();
-  const { share, notches, isComplete } = threadShapeOf(value, hasNotches);
+  // The value is checked even when another is drawn: what is heard is never a wrong progress.
+  const heard = threadShapeOf(value, hasNotches);
+  const { share, notches, isComplete } =
+    drawnValue === undefined ? heard : threadShapeOf(drawnValue, hasNotches);
   const isStanding = orientation === 'vertical';
   const sizes = pieceSizes.thread;
   const thickness = isStanding
@@ -122,8 +156,29 @@ export function ProgressThread({
   const accessibilityNumbers =
     value.kind === 'counted'
       ? { min: 0, max: value.total, now: Math.min(value.reached, value.total) }
-      : { min: 0, max: 100, now: Math.round(share * 100) };
-  const length = `${share * 100}%` as const;
+      : { min: 0, max: 100, now: Math.round(heard.share * 100) };
+  const length = threadLengthOf(share);
+  const isMotionReduced = useReducedMotion();
+  const animates = animatesChange && !isStanding;
+  const shownShare = useSharedValue(share);
+  useEffect(() => {
+    if (!animates) {
+      shownShare.set(share);
+      return;
+    }
+    const { lineResponseMs } = THREAD_ADVANCE;
+    const reducedMs = motion.durationsMs.small;
+    shownShare.set(
+      isMotionReduced
+        ? withTiming(share, { duration: reducedMs, easing: Easing.bezier(...motion.curves.out) })
+        : withSpring(share, { duration: lineResponseMs, dampingRatio: 1 }),
+    );
+  }, [animates, share, isMotionReduced, shownShare]);
+  // Empty, nothing is drawn: no spark of light at the start of a dry channel.
+  const advancingStyle = useAnimatedStyle(() => ({
+    width: threadLengthOf(shownShare.get()),
+    opacity: shownShare.get() > 0 ? 1 : 0,
+  }));
   return (
     <View
       accessible
@@ -139,13 +194,13 @@ export function ProgressThread({
       ]}
       testID={testID}
     >
-      {share > 0 ? (
-        <View
+      {share > 0 || animates ? (
+        <Animated.View
           testID={testID === undefined ? undefined : `${testID}-water`}
           style={[
             isStanding
               ? [styles.standingWater, { height: length }]
-              : [styles.lyingWater, { width: length }],
+              : [styles.lyingWater, animates ? advancingStyle : { width: length }],
             isDry
               ? { backgroundColor: colors.ink3 }
               : {
@@ -181,7 +236,7 @@ export function ProgressThread({
               ]}
             />
           )}
-        </View>
+        </Animated.View>
       ) : null}
       {notches.map((at, index) => (
         <View
@@ -212,6 +267,9 @@ export function ProgressThread({
     </View>
   );
 }
+
+/** « La ligne avance » (D90): the spring's answer, and the fade that replaces it (Reduce Motion). */
+const THREAD_ADVANCE = { lineResponseMs: 400 } as const;
 
 const styles = StyleSheet.create({
   channel: { borderRadius: radius.full },

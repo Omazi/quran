@@ -235,6 +235,30 @@ export const skyEnrichment = {
 } as const;
 
 /**
+ * The sky of a garden without water (ui-award `dry` and `drydark`, planche-02 « Dix jours sans
+ * eau », D90): « le ciel grisonne avec le jardin ». A slate top, a grey-beige middle, a pale sand
+ * horizon; in the night appearance the same, dimmed. Its haze and how much of the clouds stays.
+ */
+export const droughtSkies = {
+  light: {
+    top: '#8FA3B2',
+    mid: '#D6D3C6',
+    low: '#EBDFC6',
+    haze: '#ECDEC4',
+    hazeAlpha: 0.7,
+    cloud: 0.5,
+  },
+  dark: {
+    top: '#232B33',
+    mid: '#5E5F5B',
+    low: '#7A705F',
+    haze: '#968C78',
+    hazeAlpha: 0.3,
+    cloud: 0.12,
+  },
+} as const;
+
+/**
  * The fixed colours of the sky's lights (the mockup's `.sky-sun`, `.sky-moon`, stars, water):
  * the white core of the sun, the moon's face, the stars' warm white, the water's own blue before
  * the sky tints it, the fireflies' gold, the light of a growth's ripple.
@@ -252,6 +276,8 @@ export const skyLights = {
   growGlow: '#FFF2C4',
   /** The ring at the foot of the growing plant (`garden.js` buildGrowth): pale gold. */
   growRing: '#FFED9E',
+  /** The line of the ring of light on the growing plant (ui-award `.pin i`: white at 95 %, D90). */
+  growRingLine: '#FFFDF5',
   bird: '#2A3140',
   cloud: '#FFFFFF',
   /** The warm white the horizon's haze is lifted towards (ui-award `day` haze). */

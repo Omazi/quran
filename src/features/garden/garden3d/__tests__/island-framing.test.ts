@@ -219,3 +219,53 @@ describe('the projected corners of the island stay in the free zone', () => {
     expect(fillsWidth || fillsHeight).toBe(true);
   });
 });
+
+/**
+ * The home garden of the award redesign (owner's decision of 30 November 2026, D90): big at rest,
+ * its tips past the screen's sides as the mockups draw it, its height still between the header
+ * and the dock; the close-ups of v3 unchanged; contemplating it still shows the whole island.
+ */
+describe('the close home framing (D90)', () => {
+  const homeScreens = SCREENS.filter((screen) => screen.room !== null);
+
+  it.each(homeScreens.map((screen) => [screen.name, screen] as const))(
+    '%s: the island stays in the room from top to bottom, over a whole turn',
+    (_name, screen) => {
+      const { view, room } = screen;
+      const zone = freeZoneOf(view, room);
+      const frame = stageFrameFor(view, room, { framing: 'close' });
+      for (let degrees = 0; degrees < 360; degrees += 3) {
+        const orbit: Orbit = { ...DEFAULT_ORBIT, azimuth: (degrees * Math.PI) / 180 };
+        for (const corner of ISLAND_CORNERS) {
+          const point = projectGardenPoint(orbit, frame, view, corner);
+          expect(point.y).toBeGreaterThanOrEqual(zone.top - TOLERANCE);
+          expect(point.y).toBeLessThanOrEqual(zone.bottom + TOLERANCE);
+        }
+      }
+      // Never smaller than the whole island: the close frame only comes nearer.
+      expect(frame.widthShare).toBeGreaterThanOrEqual(stageFrameFor(view, room).widthShare - 1e-9);
+      expect(frame.widthShare).toBeLessThanOrEqual(GARDEN_3D.closeUp.home + 1e-9);
+    },
+  );
+
+  it("on the mockup's phone, the picture spans 1.46 views and the tips go past both sides", () => {
+    const view = { width: 393, height: 852 };
+    const frame = stageFrameFor(view, { top: 154, bottom: 636 }, { framing: 'close' });
+    expect(frame.widthShare).toBeCloseTo(GARDEN_3D.closeUp.home, 9);
+    const rest = islandScreenBox(DEFAULT_ORBIT, frame, view);
+    expect(rest.left).toBeLessThan(0);
+    expect(rest.right).toBeGreaterThan(view.width);
+    // No further than the mockup (planche-02, its 640-point picture: each tip about 115 points,
+    // 29 % of the width, past its side); here about 83.
+    expect(-rest.left).toBeLessThan(view.width * 0.29);
+    expect(rest.right - view.width).toBeLessThan(view.width * 0.29);
+  });
+
+  it('at accessibility text sizes, the height decides: the island is smaller, and whole in height', () => {
+    const view = { width: 375, height: 667 };
+    const room = { top: 262, bottom: 400 };
+    const frame = stageFrameFor(view, room, { framing: 'close' });
+    expect(frame.widthShare).toBeLessThan(GARDEN_3D.closeUp.home);
+    expect(frame).toEqual(stageFrameFor(view, room));
+  });
+});

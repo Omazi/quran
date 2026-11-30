@@ -7,6 +7,7 @@ import { DAYLIGHT_LOOK } from '../garden-look';
 import { growingPieces, isCoverMaterial, readGardenModel, visibleInstances } from '../garden-model';
 import { buildGardenThree, DRAIN_BY_WATER, wiltChunkOf } from '../garden-three';
 import { BUILT_PLAN } from '../growth-three';
+import { GROWTH_RING } from '../life-three';
 import { parseGlb } from '../glb';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 import { skyStateAt } from '../../sky/sky-state';
@@ -390,6 +391,55 @@ describe('the element growing with the hizb in progress', () => {
     three.showStage(stage(4, 2, 0));
     expect(three.showGrowth({ hizb: 5, growth: 0.4 })).toBe(true);
     expect(three.showGrowth({ hizb: 5, growth: 0.4 })).toBe(false);
+    three.dispose();
+  });
+});
+
+describe('the ring of light on the growing plant (D90: it replaces the callout)', () => {
+  const ringOf = (three: ReturnType<typeof buildGardenThree>) => {
+    const ring = three.scene.getObjectByName('growth-ring');
+    if (!(ring instanceof THREE.Mesh) || !(ring.material instanceof THREE.ShaderMaterial)) {
+      throw new Error('the garden has its ring of light');
+    }
+    return { ring, uniforms: ring.material.uniforms };
+  };
+
+  it('opens on the growing plant, stands still with Reduce Motion, hides in a drought', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(4, 2, 0));
+    three.showGrowth({ hizb: 5, growth: 0.5 });
+    const { ring, uniforms } = ringOf(three);
+    expect(ring.visible).toBe(true);
+    expect(uniforms.uStill?.value).toBe(0);
+    three.setGrowthRingLook('still');
+    expect(ring.visible).toBe(true);
+    expect(uniforms.uStill?.value).toBe(1);
+    three.setGrowthRingLook('hidden');
+    expect(ring.visible).toBe(false);
+    // A new growth while hidden stays hidden; shown again, it is where the plant grows.
+    three.showGrowth({ hizb: 5, growth: 0.6 });
+    expect(ring.visible).toBe(false);
+    three.setGrowthRingLook('pulse');
+    expect(ring.visible).toBe(true);
+    three.dispose();
+  });
+
+  it('has no ring where nothing grows', () => {
+    const three = buildGardenThree(MODEL);
+    three.showStage(stage(4, 2, 0));
+    three.showGrowth(null);
+    expect(ringOf(three).ring.visible).toBe(false);
+    three.dispose();
+  });
+
+  it('draws the mockup’s pin: two rings from half to 1.7 times their size, every 2.6 s', () => {
+    const three = buildGardenThree(MODEL);
+    const { ring } = ringOf(three);
+    const shader = (ring.material as THREE.ShaderMaterial).fragmentShader;
+    expect(shader).toContain('mix(0.500, 1.700, eased)');
+    expect(shader).toContain('uTime / 2.600');
+    expect(shader).toContain('fract(t + 0.5)');
+    expect(GROWTH_RING.periodS).toBe(2.6);
     three.dispose();
   });
 });

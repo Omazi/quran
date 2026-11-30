@@ -9,6 +9,7 @@
 
 import { referenceHourAt, type GeoPosition, type ReferenceDay } from '@/domain/sun';
 import {
+  droughtSkies,
   SKY_NIGHT_LUMINANCE,
   skyEnrichment,
   skyKeyframes,
@@ -293,6 +294,25 @@ export function skyForAppearance(sky: SkyState, device: Appearance): SkyState {
     cloud: sky.cloud * (1 - DARK_MODE_DIM),
     // The haze follows the dimmed horizon, and the dimmed sky's night (the mockup's `daydark`).
     ...hazeOf(low, Math.max(sky.night, DARK_MODE_DIM)),
+  };
+}
+
+/**
+ * The sky over a garden without water (D90; ui-award `dry`, planche-02: « le ciel grisonne avec
+ * le jardin »): its gradient and its haze turn to the drought's greys, in the light or the night
+ * appearance of the glass over it; the sun, the moon, the stars and the light on the garden stay
+ * those of the hour. Pure.
+ */
+export function skyInDrought(sky: SkyState, appearance: Appearance): SkyState {
+  const grey = droughtSkies[appearance];
+  return {
+    ...sky,
+    top: grey.top,
+    mid: grey.mid,
+    low: grey.low,
+    haze: grey.haze,
+    hazeAlpha: grey.hazeAlpha,
+    cloud: Math.min(sky.cloud, grey.cloud),
   };
 }
 

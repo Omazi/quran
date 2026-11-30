@@ -3961,3 +3961,89 @@ sur l'accueil (la maquette la montre dans le lecteur, avec « Continuer la lectu
 _Changerait si_ le contrôle des écrans montre la barre coupée à 375 points (alors la légende sur deux
 lignes, pas une police plus petite), la lueur du fil absente (alors la poser sur la perle seule), ou
 le souligné qui touche les signes sous les mots (alors l'abaisser ou passer au trait plein).
+
+## D90 — Refonte « award », étape 1 : l'accueil (le titre dit ce qui pousse, le jardin cadré de près, le quai en une ligne, l'anneau de lumière, la goutte qui fait avancer la ligne)
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/award-home`), d'après la refonte
+validée par le propriétaire (`/home/claude/gen/ui-award/` : `plan.md › Étape 1 : l'accueil`,
+`planche-02-accueil.jpg`, `renders/home*.jpg`, `proto/js/screens.js`) et ses décisions du
+30 novembre. S'appuie sur D88 (le fil d'eau, le verre éclairé, le ciel enrichi, le voile du titre).
+**Lève en partie D75** (« l'île entière » au repos) et **remplace la bulle de D82** (point 8).
+
+**Ce qui change**
+
+1. **Le titre dit ce qui pousse** (`home-title.ts`, `home-header.tsx`) : « Un oranger pousse »
+   (la phrase du modèle de croissance, `garden.growing.*`, en français, anglais et arabe ; le genre
+   de la personne pour l'arabe là où la phrase s'adresse à elle), puis « Hizb 25 : 3 pages sur 10 ».
+   Premier jour : « Une terre nue », « Ta première page fait couler l'eau. ». Sécheresse : l'état,
+   jamais un reproche (« Ton jardin fane »), puis l'effort exact (« Une page suffit pour que l'eau
+   revienne »). Rien ne pousse : « Ton jardin », « 60 hizb sur 60 ». La date est seule sur sa ligne
+   avec, au bout, la série sur verre ; en grand texte la pastille passe dessous. La ligne des
+   proches (« hizb N ») reste sous le titre, telle quelle.
+2. **« Premier jour »** au lieu de « 0 jours de suite » ; une série à 0 hors du premier jour, et la
+   sécheresse, n'ont pas de pastille.
+3. **Le jardin cadré de près** (`stage-frame.ts`, `framing: 'close'`, `LivingGarden.framing`) : au
+   repos, le cadre de l'image fait `closeUp.home` = 1,46 largeurs d'écran (le cadre de v3 et de la
+   maquette du 27 novembre) : sur l'iPhone 16 l'île déborde d'environ 83 points de chaque côté (la
+   planche : environ 115). Sa hauteur reste dans la place entre l'en-tête et le quai ; en très
+   grand texte, c'est la hauteur qui décide (l'île rapetisse jusqu'à l'île entière, jamais moins).
+   Pincer, tourner, le déplacement à deux doigts après le zoom maximal et le retour au repos sont
+   ceux d'avant (`closeUpOf` vaut 1 : les gros plans de v3) ; **contempler montre toujours l'île
+   entière**. Le souvenir et les jardins dans leur propre vue gardent « l'île entière ».
+4. **La bulle épinglée est retirée** (`growth-callout.tsx`, `callout-placement.ts`,
+   `callout-content.ts`, leurs jetons et le voile `calloutVeil`) : **un anneau de lumière** sur la
+   plante la remplace, dans la scène 3D (`life-three.ts`, `GROWTH_RING`, le `.pin` de la planche :
+   deux anneaux qui s'ouvrent de 0,5 à 1,7 fois en 2,6 s, l'un après l'autre ; immobiles avec
+   « Réduire les animations » ; absents en sécheresse et au premier jour,
+   `LivingGarden.growthRing`). Le bouton « montre l'endroit » de la bulle n'a pas de remplaçant :
+   l'anneau dit où ; le double toucher et le pincement rapprochent toujours.
+5. **Le quai en une ligne** (`garden-panel.tsx`) : le fil d'eau sur toute la largeur, puis
+   « Aujourd'hui » et « 3 pages sur 5 » (Fraunces, `title2`) à gauche, un seul bouton à droite.
+   **Objectif atteint** : « Objectif atteint », le fil devient or, le bouton vert se retire pour
+   une capsule de verre « Continuer la lecture » avec un livre. En grand texte, les mots au-dessus
+   du bouton, pleine largeur. **« Reconnaître »** : la rosace de la barre d'onglets est sur `main`
+   (D89) à la fin de ce travail : l'accueil n'a plus de bouton nommé. Le repli voulu par le
+   propriétaire reste possible (`onRecognize` du quai : la capsule nommée, seule sur une rangée sous
+   le quai), il n'est pas branché.
+6. **Sécheresse : le ciel grisonne** (`skyInDrought`, `droughtSkies` : ardoise, gris beige, sable
+   pâle ; sa version sombre la nuit et en mode sombre). Les voiles sont calculés sur ce ciel gris
+   (test : titre, ligne de la sécheresse et quai à 4,5:1 à chaque quart d'heure, clair et sombre).
+7. **La goutte rentre au jardin** : au retour de la lecture, la ligne du jour et les mots gardent
+   l'ancien compte (`use-shown-pages.ts`) ; la caméra va à la plante, la goutte tombe (existant),
+   à l'impact la plante grandit avec ses anneaux d'eau et sa lueur (existants dans la scène), **la
+   ligne avance** sur un ressort sans rebond (0,4 s, `ProgressThread.animatesChange`), les mots
+   changent en fondu de 0,2 s, et **le mot** « Une goutte pour l'oranger » paraît sur verre sous le
+   titre pendant 2 s (annoncé à VoiceOver). Sans goutte (rien n'a poussé, mouvement réduit, glisse
+   interrompue), la ligne avance 0,6 s après le retour. VoiceOver entend le vrai compte tout de
+   suite (`drawnValue`) : seule l'image attend.
+8. **Le voile du titre** (question laissée par D88) : de jour, le voile chaud reste derrière la
+   date et le titre seulement là où le ciel l'exige pour 4,5:1 ; la planche n'en dessine pas. La
+   règle l'emporte sur la maquette (écart 287).
+
+**Écarts inscrits** : 285 (l'anneau qui s'ouvre en boucle), 286 (la ligne qui attend la goutte),
+287 (le voile de jour).
+
+**Pas fait, exprès** : la goutte, les anneaux d'eau et la glisse n'ont pas été redessinés (ils
+existaient : v3, D82) ; le fondu « flou » des mots de la planche est un fondu simple ; l'écran
+contempler est inchangé (il prend la nouvelle lumière du ciel par D88).
+
+**Vérifié** : `npx tsc --noEmit`, `npm run lint`, `prettier --check .` ; jest (`-w 1`) sur
+`src/features/home`, `src/features/garden`, `src/ui`, `src/features/screen-check`,
+`src/features/reader/__tests__/reading-progress-routes.test.tsx`. Nouveaux tests : le cadrage
+rapproché (hauteur dans la place sur 8 écrans et 3 tailles de texte, débord sur l'iPhone 16,
+la hauteur qui décide en très grand texte), les gestes sur ce cadre (pincement le plus proche,
+déplacement et rotation après, retour au repos), l'anneau (visible, immobile, caché, absent sans
+pousse, son dessin), le titre (FR, EN, AR, arabe au féminin, premier jour, trois sécheresses,
+jardin complet, jamais « 0 jour de suite »), la ligne qui attend la goutte, le fil qui dessine
+une valeur en retard sans mentir à VoiceOver, sa longueur calculée sur le runtime UI (D71), le
+contraste sur le ciel gris. Vu dans l'export web (Chromium, SwiftShader, 393 × 852, barre
+d'onglets du web cachée) : jour, nuit, sombre, arabe, premier jour, sécheresse de jour et en
+sombre.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Pas vus : le grand
+texte (le web ne change pas la taille du texte), l'objectif atteint et le moment de la goutte en
+mouvement (pas d'état de démonstration pour eux ; couverts par les tests), le verre du système,
+le coût de l'anneau animé sur iPhone X, VoiceOver.
+
+_Changerait si_ le propriétaire veut le jardin encore plus près (la planche est à environ 1,6), la
+bulle de retour (le bouton « montre l'endroit »), ou l'anneau aussi en sécheresse.

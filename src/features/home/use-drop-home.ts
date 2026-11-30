@@ -30,7 +30,11 @@ export const DROP_HOME = { fromBelowTop: spacing.xxl, landAbovePlant: spacing.md
  * of the drop as it falls, then the growth's own sound and light haptic. The glide never runs with
  * Reduce Motion, so neither does the drop: the tree simply has its new size.
  */
-export function useDropHome(topInset: number): {
+export function useDropHome(
+  topInset: number,
+  /** The drop landed on the plant: the line of the day moves on, the word shows (D90). */
+  onLanded?: () => void,
+): {
   drop: HomeDrop | null;
   sloshKey: number;
   beforeGrow: GlideDropListener;
@@ -41,6 +45,10 @@ export function useDropHome(topInset: number): {
   const [sloshKey, setSloshKey] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nextId = useRef(1);
+  const landed = useRef(onLanded);
+  useEffect(() => {
+    landed.current = onLanded;
+  }, [onLanded]);
 
   const cancel = useCallback(() => {
     if (timer.current !== null) clearTimeout(timer.current);
@@ -62,6 +70,7 @@ export function useDropHome(topInset: number): {
         timer.current = null;
         setSloshKey((key) => key + 1);
         proceed();
+        landed.current?.();
       }, timings.totalMs);
     },
     [topInset],

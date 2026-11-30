@@ -39,7 +39,8 @@
     "start": "Commencer page {{page}}",
     "ofGoal": "sur {{goal}}",
     "value": "Aujourd’hui : {{pages}}",
-    "label": "Aujourd’hui"
+    "label": "Aujourd’hui",
+    "goalReached": "Objectif atteint"
   },
   "actions": {
     "read": "Lire et arroser",
@@ -174,5 +175,7 @@
   },
   "streakCaption": "d’arrosage",
   "streakPill_one": "{{count}} jour de suite",
-  "streakPill_other": "{{count}} jours de suite"
+  "streakPill_other": "{{count}} jours de suite",
+  "firstDay": "Premier jour",
+  "firstDayTitle": "Une terre nue"
 }

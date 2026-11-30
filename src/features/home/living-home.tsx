@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
+  AccessibilityInfo,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { LocalDate } from '@/domain/shared/local-date';
@@ -26,19 +33,21 @@ import { useGenderedTranslation } from '@/features/gender';
 import { DropOverlay } from '@/features/reader/drop-overlay';
 import {
   AppearanceScope,
+  AppText,
+  GlassSurface,
+  Icon,
   ScrollEdgeVeil,
   SkyGradient,
   colorValuesFor,
   layout,
+  pieceSizes,
   spacing,
   useReducedMotion,
   useSafeInsets,
   useStatusBarStyle,
 } from '@/ui';
 
-import { calloutContentOf } from './callout-content';
-import type { CalloutBounds } from './callout-placement';
-import { CONTEMPLATE_MOTION, HOME_MOTION } from './config';
+import { CONTEMPLATE_MOTION, DROP_HOME_MOTION, HOME_MOTION, HOME_SYMBOLS } from './config';
 import { ContemplateLayer, useContemplation } from './contemplate-layer';
 import { ContemplateTip, useContemplateTip } from './contemplate-tip';
 import { signatureInkOf } from './contemplation';
@@ -47,16 +56,17 @@ import { playFeedback } from './feedback-events';
 import { FriendsChip } from './friends-chip';
 import { GardenPanel } from './garden-panel';
 import { useGardenShare } from './garden-share';
-import { GrowthCallout, useCalloutPlacement } from './growth-callout';
 import { HoldRing } from './hold-ring';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
+import { homeTitleOf } from './home-title';
 import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
 import { useHomePassage } from './transitions/use-home-passage';
 import { homeSunApex } from './sky-contrast';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
+import { useShownPages } from './use-shown-pages';
 import { skyClock, useSkyChrome, useSunNotice, type SkyChrome } from './use-sky-chrome';
 
 /** The scroll view's padding above the panel (`panelContent`). */
@@ -115,8 +125,9 @@ export function LivingHome({
 }: LivingHomeProps) {
   const { t, i18n } = useGenderedTranslation('home');
   const { t: tGarden } = useGenderedTranslation('garden');
-  const window = useWindowDimensions();
-  const skyChrome = useSkyChrome();
+  const { t: tReader } = useTranslation('reader');
+  // A garden without water: the sky greys with it (planche-02, « Dix jours sans eau », D90).
+  const skyChrome = useSkyChrome(undefined, model.layout === 'thirsty');
   const chrome = givenChrome ?? skyChrome;
   const realSunNotice = useSunNotice();
   const sunNotice = givenSunNotice === undefined ? realSunNotice : givenSunNotice;
@@ -137,8 +148,21 @@ export function LivingHome({
     controls.current = next;
   }, []);
   const away = useSharedValue(0);
+  // The line of the day and the words keep their old count until the drop lands (D90).
+  const pages = useShownPages(model, isFocused);
+  const { advance, hold: holdPages } = pages;
+  // The word of the drop (« Une goutte pour l’oranger »), under the title for a moment (D90).
+  const [dropWord, setDropWord] = useState<{ id: number; text: string } | null>(null);
+  const growingKind = model.garden.nextElement?.element.kind ?? null;
+  const onLanded = useCallback(() => {
+    advance();
+    if (growingKind === null) return;
+    const text = tReader(`drop.toward.${growingKind}`);
+    setDropWord((was) => ({ id: (was?.id ?? 0) + 1, text }));
+    AccessibilityInfo.announceForAccessibility(text);
+  }, [advance, growingKind, tReader]);
   // The drop of the page read comes home and falls on the tree (v3).
-  const dropHome = useDropHome(insets.top);
+  const dropHome = useDropHome(insets.top, onLanded);
   const { cancel: cancelDrop } = dropHome;
   const onGlideChange = useCallback(
     (isGliding: boolean) => {
@@ -147,10 +171,19 @@ export function LivingHome({
           duration: isGliding ? HOME_MOTION.topOutMs : HOME_MOTION.topInMs,
         }),
       );
-      if (!isGliding) cancelDrop();
+      if (isGliding) holdPages();
+      else {
+        cancelDrop();
+        advance();
+      }
     },
-    [away, cancelDrop],
+    [away, cancelDrop, holdPages, advance],
   );
+  useEffect(() => {
+    if (dropWord === null) return undefined;
+    const timer = setTimeout(() => setDropWord(null), DROP_HOME_MOTION.wordShowMs);
+    return () => clearTimeout(timer);
+  }, [dropWord]);
   // « Contempler » (v3): hold the garden, nothing is left but the garden, the sky and a signature.
   const contemplation = useContemplation(controls, isMotionReduced, isFocused);
   const { enter: contemplate, hold, pull, pulled, ring } = contemplation;
@@ -159,13 +192,20 @@ export function LivingHome({
     model.layout === 'growing' &&
     model.hizb.completed === 0 &&
     (model.growingPages?.read ?? 0) === 0;
+  // What grows says itself in the title (D90); its plant has the ring of light.
+  const title = homeTitleOf(
+    model,
+    { home: t, garden: tGarden, language: i18n.language },
+    { growingRead: pages.shown.growing },
+  );
+  const growthRing = title.showsRing ? (isMotionReduced ? 'still' : 'pulse') : 'hidden';
   const contemplateAction = useMemo(
     () => ({ label: t('contemplate.action'), onActivate: contemplate }),
     [t, contemplate],
   );
   const onGrow = useCallback(() => playFeedback('grow'), []);
-  // The room the layout leaves the garden (« l'île entière », point 2): under the header and the
-  // friend line, over the panel, whose top is the « Aujourd'hui » block. Both are measured in the
+  // The room the layout leaves the garden: under the header and the friend line, over the dock,
+  // whose top is the line of water. The garden rests close in it (D90), its sides past the screen's. Both are measured in the
   // overlay, which covers the screen from its top: their positions are the screen's, safe area
   // included.
   const [headerBottom, setHeaderBottom] = useState<number | null>(null);
@@ -182,27 +222,6 @@ export function LivingHome({
     () =>
       headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
     [headerBottom, panelTop],
-  );
-  // What grows, pinned to the plant (home design B): the room it may use is the garden's, between
-  // the screen's margins, a little away from the header and from the water button.
-  const callout = calloutContentOf(model, { home: t, garden: tGarden, language: i18n.language });
-  const calloutBounds = useMemo<CalloutBounds | null>(
-    () =>
-      headerBottom === null || panelTop === null
-        ? null
-        : {
-            left: insets.left + layout.screenMargin,
-            right: window.width - insets.right - layout.screenMargin,
-            top: headerBottom + layout.callout.clearance,
-            bottom: panelTop - layout.callout.clearance,
-          },
-    [headerBottom, panelTop, insets.left, insets.right, window.width],
-  );
-  const calloutPlacement = useCalloutPlacement(callout.anchor, calloutBounds);
-  const onAnchors = calloutPlacement.onAnchors;
-  const calloutMaxWidth = Math.min(
-    layout.callout.maxWidth,
-    window.width - insets.left - insets.right - 2 * layout.screenMargin,
   );
   const beforeGrow = dropHome.beforeGrow;
   // Contemplated, the island takes the screen under its safe area, over the signature (« l'île
@@ -221,13 +240,14 @@ export function LivingHome({
       onGlideChange,
       onControlsReady,
       room,
+      framing: 'close',
       beforeGrow,
       hold,
       contemplateAction,
-      onAnchors,
       contemplateRoom,
       pull,
       showsPlan,
+      growthRing,
     }),
     [
       sky,
@@ -239,10 +259,10 @@ export function LivingHome({
       beforeGrow,
       hold,
       contemplateAction,
-      onAnchors,
       contemplateRoom,
       pull,
       showsPlan,
+      growthRing,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -390,25 +410,38 @@ export function LivingHome({
               today={today}
               line={line}
               isDroughtLine={homeLine.kind === 'drought'}
-              streakDays={model.streakDays}
+              streak={title.streak}
+              title={title.title}
+              subtitle={title.subtitle}
               glass={{ appearance, veil: chrome.chipVeil }}
+              isMotionReduced={isMotionReduced}
               datePreview={datePreview}
             />
             <View style={styles.friends} pointerEvents="box-none">
               <FriendsChip neighbours={neighbours} onOpenFriend={openFriend} />
             </View>
           </Animated.View>
-          {/* Read after the header and before « Lire et arroser » (voiceover.md › Navigation). */}
-          <GrowthCallout
-            content={callout}
-            placement={calloutPlacement}
-            appearance={appearance}
-            veil={chrome.calloutVeil}
-            maxWidth={calloutMaxWidth}
-            chrome={shownChrome}
-            isMotionReduced={isMotionReduced}
-            onLookAtGrowth={() => controls.current?.lookAtGrowth()}
-          />
+          {dropWord !== null && headerBottom !== null ? (
+            <Animated.View
+              key={dropWord.id}
+              entering={FadeIn.duration(DROP_HOME_MOTION.wordFadeMs)}
+              exiting={FadeOut.duration(DROP_HOME_MOTION.wordFadeMs)}
+              style={[styles.dropWord, { top: headerBottom + spacing.sm }]}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID="home-drop-word"
+            >
+              <GlassSurface appearance={appearance} shape="capsule" veil={chrome.chipVeil}>
+                <View style={styles.dropWordInside}>
+                  <Icon symbol={HOME_SYMBOLS.drop} textStyle="subhead" color="water" />
+                  <AppText variant="subhead" emphasized color="heading">
+                    {dropWord.text}
+                  </AppText>
+                </View>
+              </GlassSurface>
+            </Animated.View>
+          ) : null}
           {tip.isShown && headerBottom !== null ? (
             <ContemplateTip
               top={headerBottom + spacing.sm}
@@ -431,6 +464,7 @@ export function LivingHome({
               model={model}
               appearance={appearance}
               veil={chrome.panelVeil}
+              pagesShown={pages.shown.today}
               onRead={(button) =>
                 passage.start('read', button, { afterPassage: openReader, plain: readAndWater })
               }
@@ -486,4 +520,13 @@ const styles = StyleSheet.create({
   panelScroll: { flexGrow: 0, flexShrink: 1 },
   panelContent: { paddingVertical: PANEL_INSET },
   footVeil: { position: 'absolute', bottom: 0, start: 0, end: 0 },
+  // The word of the drop, centred under the title (the mockup's `.toast`).
+  dropWord: { position: 'absolute', start: 0, end: 0, alignItems: 'center' },
+  dropWordInside: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    minHeight: pieceSizes.streakPill,
+    paddingHorizontal: spacing.md,
+  },
 });

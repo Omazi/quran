@@ -25,7 +25,7 @@ import { earthPlanLoops, ribbonPositions } from './earth-plan';
 import type { GardenLife } from '../living/life-rules';
 import type { SkyState } from '../sky/sky-state';
 import { buildGrowthView, injectGrowth, type GrowthView, type GrowUniforms } from './growth-three';
-import { buildLifeView } from './life-three';
+import { buildLifeView, type GrowthRingLook } from './life-three';
 import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
 import { injectLiving, newLivingUniforms, swayOfRole, waterKindOf } from './living-three';
 import { applyLook, injectLook, newLookUniforms, setLookDrought, surfaceOf } from './look-three';
@@ -81,6 +81,8 @@ export interface GardenThree {
   setLife(life: GardenLife): void;
   /** The gold plan of day one on the bare earth (`earth-plan.ts`), shown or not. */
   setPlan(isShown: boolean): void;
+  /** How the ring of light on the growing plant shows (`life-three.ts`, D90). */
+  setGrowthRingLook(look: GrowthRingLook): void;
   /**
    * The phone's tilt (tilt.ts): the sun moves a little around its place of the hour, and the
    * glints on the water with it. Returns how far the sun moved since the shadows were last drawn,
@@ -626,6 +628,9 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     },
     setPlan(isShown) {
       plan.visible = isShown;
+    },
+    setGrowthRingLook(look) {
+      life.setGrowthRingLook(look);
     },
     setView(width, height, pixelRatio) {
       skyView.setView(width, height, pixelRatio);

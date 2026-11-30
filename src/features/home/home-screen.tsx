@@ -227,7 +227,11 @@ function DeadHome({
   return (
     <>
       <View style={styles.deadStage}>
-        <HomeHeader today={today} streakDays={model.streakDays} datePreview={datePreview} />
+        <HomeHeader
+          today={today}
+          streak={model.streakDays > 0 ? { kind: 'days', days: model.streakDays } : null}
+          datePreview={datePreview}
+        />
         <View style={styles.deadEarth}>
           <GardenStage garden={model.garden} isActive={isFocused} gardenArt={gardenArt} />
         </View>
@@ -248,7 +252,7 @@ function UnavailableHome({ actions, today, datePreview }: BodyProps) {
   const { t } = useGenderedTranslation('home');
   return (
     <HomeFrame layout="growing" datePreview={datePreview}>
-      <HomeHeader today={today} streakDays={0} datePreview={datePreview} />
+      <HomeHeader today={today} streak={null} datePreview={datePreview} />
       <ContentUnavailable
         title={t('unavailable.title')}
         description={t('unavailable.description')}

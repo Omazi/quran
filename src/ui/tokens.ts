@@ -1746,13 +1746,6 @@ export const pieceSizes = {
   ringPanel: 52,
   ringPanelStroke: 4.5,
   /**
-   * The home callout's dot on the plant (design B: a white ring around a green core, 12 across,
-   * the core 6) and its leader, 1.5 wide.
-   */
-  calloutDot: 12,
-  calloutDotCore: 6,
-  calloutLeader: 1.5,
-  /**
    * The home streak on glass, on the title's line (rapport ui-complet 4.1, `.hm-pill`: 32 high);
    * its row keeps the 44-point target height around it.
    */
@@ -1949,21 +1942,6 @@ export const layout = {
    * `.hm-actions { margin-top: 4px }`): 64 points shorter than the panel it replaces.
    */
   dock: { top: 4, sides: 14, bottom: 14, rowSides: 2, actionsTop: 4 },
-  /**
-   * The callout pinned to the growing plant (home design B, approved on 29 November 2026; the
-   * mockup at 1 point per 1.25 pixels): 32 points of leader from the plant to the glass, 12 at the
-   * shortest when the room is tight; 12 and 8 points inside the glass, 2 between its lines; 260
-   * points wide at most; 8 points kept from the header and from the water button.
-   */
-  callout: {
-    leader: 32,
-    leaderMin: 12,
-    sides: 12,
-    vertical: 8,
-    lineGap: 2,
-    maxWidth: 260,
-    clearance: spacing.sm,
-  },
   /** Smallest width and height of anything that can be touched. */
   touchTarget: Platform.select(touchTargets),
   /** Outline of a default (non-iOS) control. */

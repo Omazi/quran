@@ -39,7 +39,8 @@
     "start": "Start at page {{page}}",
     "ofGoal": "of {{goal}}",
     "value": "Today: {{pages}}",
-    "label": "Today"
+    "label": "Today",
+    "goalReached": "Goal reached"
   },
   "actions": {
     "read": "Read and Water",
@@ -174,5 +175,7 @@
   },
   "streakCaption": "watering",
   "streakPill_one": "{{count}} day in a row",
-  "streakPill_other": "{{count}} days in a row"
+  "streakPill_other": "{{count}} days in a row",
+  "firstDay": "First day",
+  "firstDayTitle": "Bare Earth"
 }

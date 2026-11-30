@@ -27,6 +27,7 @@ import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
 import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
+import type { GrowthRingLook } from './life-three';
 import { projectGardenPoint, type ProjectedPoint } from './project-point';
 import {
   OrbitController,
@@ -187,6 +188,7 @@ export class GardenSurface {
   private sky: SkyState | null = null;
   private life: GardenLife | null = null;
   private showsPlan = false;
+  private growthRingLook: GrowthRingLook = 'pulse';
   private glide: Glide | null = null;
   /** The latest tilt measured by the phone, or null without a sensor; and the filtered tilt. */
   private tiltSample: Tilt | null = null;
@@ -346,8 +348,18 @@ export class GardenSurface {
     this.draw();
   }
 
+  /** How the ring of light on the growing plant shows (D90): drawn at the next frame. */
+  setGrowthRingLook(look: GrowthRingLook): void {
+    if (this.growthRingLook === look) return;
+    this.growthRingLook = look;
+    const engine = this.engine;
+    if (engine === null) return;
+    engine.three.setGrowthRingLook(look);
+    this.draw();
+  }
+
   /**
-   * The home callout (design B): told, after a frame is drawn, where the growing plant and the
+   * Told, after a frame is drawn, where the growing plant and the
    * fountain stand, only when one of them moved (the camera, the frame, the view, the plant). The
    * projection is a few multiplications on the camera of the frame just drawn: no GL, no extra
    * frame (D52, D57).
@@ -448,6 +460,7 @@ export class GardenSurface {
       if (isLiving && this.sky !== null) three.setSky(this.sky);
       if (isLiving && this.life !== null) three.setLife(this.life);
       three.setPlan(this.showsPlan);
+      three.setGrowthRingLook(this.growthRingLook);
       this.engine = { gl, renderer, three, drawFrame: modules.renderer.drawFrame };
       this.tellView();
       // Ready is told by the first frame that really draws, now or when the view has its size.

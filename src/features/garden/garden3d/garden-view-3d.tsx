@@ -36,7 +36,8 @@ import { GARDEN_3D } from './config';
 import { EarthPlanPicture } from './earth-plan-picture';
 import { GardenSurface, type GardenAnchorListener, type GlideDropListener } from './garden-surface';
 import { projectGardenPoint } from './project-point';
-import { stageFrameFor, stagePictureRect, type StageRoom } from './stage-frame';
+import type { GrowthRingLook } from './life-three';
+import { stageFrameFor, stagePictureRect, type StageFraming, type StageRoom } from './stage-frame';
 import { useGardenGestures, type GardenHold, type GardenPull } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
 import { useGardenModel } from './use-garden-model';
@@ -73,6 +74,12 @@ export interface LivingGarden {
    */
   readonly room?: StageRoom | null;
   /**
+   * How the garden rests in that room: the whole island (default), or `close`, the home garden of
+   * the award redesign (D90), big and past the screen's sides. Contemplating shows the whole island
+   * either way.
+   */
+  readonly framing?: StageFraming;
+  /**
    * The room of the contemplated garden: under the safe area, over the signature. Null until
    * measured: the whole view.
    */
@@ -89,8 +96,8 @@ export interface LivingGarden {
    */
   readonly contemplateAction?: { readonly label: string; readonly onActivate: () => void };
   /**
-   * Home design B: told where the growing plant and the fountain stand on screen whenever the
-   * camera, the frame or the plant moves them, so that the callout of what grows stays pinned.
+   * Told where the growing plant and the fountain stand on screen whenever the camera, the frame
+   * or the plant moves them, so that the ring of light on what grows stays on it (D90).
    */
   readonly onAnchors?: GardenAnchorListener;
   /**
@@ -98,6 +105,11 @@ export interface LivingGarden {
    * earth, in the 3D garden and over the still picture alike.
    */
   readonly showsPlan?: boolean;
+  /**
+   * The ring of light on the growing plant (D90): opening (default), standing still with Reduce
+   * Motion, or hidden (a drought, day one: the mockups draw none).
+   */
+  readonly growthRing?: GrowthRingLook;
 }
 
 export interface GardenView3DProps {
@@ -313,19 +325,22 @@ export function GardenView3D({
   }, [life, surface]);
   const showsPlan = living?.showsPlan === true;
   useEffect(() => surface.setPlan(showsPlan), [showsPlan, surface]);
+  const growthRing = living?.growthRing ?? 'pulse';
+  useEffect(() => surface.setGrowthRingLook(growthRing), [growthRing, surface]);
   // The frame of the garden for this view (« l'île entière »): the whole island in the room the
   // layout leaves it, or in its own view for a garden on its own (a friend's, a badge's, a band).
   // The still picture is laid in the same box, so that the 3D garden replaces it without a jump.
   const room = living?.room ?? null;
   const roomTop = room?.top ?? null;
   const roomBottom = room?.bottom ?? null;
+  const framing = living?.framing ?? 'island';
   const stageFrame = useMemo(() => {
     if (viewSize === null) return null;
     const measured =
       roomTop === null || roomBottom === null ? null : { top: roomTop, bottom: roomBottom };
-    const frame = stageFrameFor(viewSize, measured, { fades: !isLiving });
+    const frame = stageFrameFor(viewSize, measured, { fades: !isLiving, framing });
     return { frame, picture: stagePictureRect(viewSize, frame) };
-  }, [isLiving, viewSize, roomTop, roomBottom]);
+  }, [isLiving, viewSize, roomTop, roomBottom, framing]);
   useEffect(() => {
     if (stageFrame !== null) surface.setAnchor(stageFrame.frame);
   }, [stageFrame, surface]);

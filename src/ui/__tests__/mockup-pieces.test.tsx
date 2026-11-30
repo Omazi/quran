@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import {
   ActionButton,
@@ -11,7 +11,9 @@ import {
   SectionHeader,
   AppText,
 } from '..';
+import { threadLengthOf } from '../components/progress-thread';
 import { contrastRatio } from '../test-support/contrast';
+import { onUiRuntime } from '../test-support/ui-runtime';
 import {
   directionDependentStyles,
   resetDeviceConditions,
@@ -272,6 +274,56 @@ describe('ProgressThread for a long count (the 60 hizb of a garden)', () => {
         />,
       ),
     ).rejects.toThrow(RangeError);
+  });
+});
+
+describe('ProgressThread that moves on (« la ligne avance », D90)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('starts where it is; the words and VoiceOver take the new value at once', async () => {
+    const thread = (reached: number) => (
+      <ProgressThread
+        value={{ kind: 'counted', reached, total: 5 }}
+        animatesChange
+        accessibilityLabel="Aujourd’hui"
+        accessibilityValue={`${reached} pages sur 5`}
+        testID="day"
+      />
+    );
+    await render(thread(3));
+    expect(styleOf(screen.getByTestId('day-water')).width).toBe('60%');
+    await screen.rerender(thread(4));
+    // The words and VoiceOver have the new value at once; the water follows.
+    expect(screen.getByRole('progressbar')).toHaveAccessibilityValue({ now: 4, max: 5 });
+    // The frames of the spring run on the UI runtime: not observable under Jest (the length
+    // itself is checked on the UI runtime below).
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByTestId('day-water')).toBeOnTheScreen();
+  });
+
+  it('draws a value behind the one heard for a moment: VoiceOver hears the state', async () => {
+    await render(
+      <ProgressThread
+        value={{ kind: 'counted', reached: 4, total: 5 }}
+        drawnValue={{ kind: 'counted', reached: 3, total: 5 }}
+        accessibilityLabel="Aujourd’hui"
+        accessibilityValue="4 pages sur 5"
+        testID="day"
+      />,
+    );
+    expect(screen.getByRole('progressbar')).toHaveAccessibilityValue({
+      now: 4,
+      text: '4 pages sur 5',
+    });
+    expect(styleOf(screen.getByTestId('day-water')).width).toBe('60%');
+  });
+
+  it('works out the water’s length on the UI runtime as the device does (D71)', () => {
+    const lengthOf = onUiRuntime(threadLengthOf);
+    expect(lengthOf(0.6)).toBe('60%');
+    expect(lengthOf(1.4)).toBe('100%');
+    expect(lengthOf(-1)).toBe('0%');
   });
 });
 

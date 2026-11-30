@@ -110,27 +110,40 @@ const REST_EXTENT = islandExtent(GARDEN_3D.picture.elevation);
 const SMALLEST_ZONE = 1;
 
 /**
+ * How a garden rests in its view: `island`, the whole island in the free zone (D75); `close`, the
+ * home garden of the award mockups (owner's decision of 30 November 2026, D90): big, its sides
+ * past the screen's edges, its height still in the room.
+ */
+export type StageFraming = 'island' | 'close';
+
+/**
  * The frame for this screen: the whole island in the free zone, as large as it allows, its
  * centre at the zone's middle (point 3). `fades`: the view's edges dissolve once zoomed (a garden
  * in its own view). The zoom of this frame is the zoom at rest and the smallest
  * (`GARDEN_3D.zoom.min`, point 5).
+ *
+ * `framing: 'close'` (the home garden, D90): the picture's box spans `GARDEN_3D.closeUp.home`
+ * widths of the view, so the island's tips go past the screen's edges as in the mockups, unless
+ * the room is too short for the island's height (large text, a small phone): then the height
+ * decides, as for the whole island. The island's centre stays at the room's middle.
  */
 export function stageFrameFor(
   view: ViewSize,
   room: StageRoom | null,
-  options: { readonly fades?: boolean } = {},
+  options: { readonly fades?: boolean; readonly framing?: StageFraming } = {},
 ): StageFrame {
   assertView(view);
   const zone = freeZoneOf(view, room);
   const zoneWidth = Math.max(SMALLEST_ZONE, zone.right - zone.left);
   const zoneHeight = Math.max(SMALLEST_ZONE, zone.bottom - zone.top);
   const extent = REST_EXTENT;
-  // Points per metre of the view plane.
-  const scale = Math.min(
-    zoneWidth / (extent.right - extent.left),
-    zoneHeight / (extent.top - extent.bottom),
-  );
   const { frame } = GARDEN_3D;
+  const fitsHeight = zoneHeight / (extent.top - extent.bottom);
+  // Points per metre of the view plane.
+  const scale =
+    options.framing === 'close'
+      ? Math.min((GARDEN_3D.closeUp.home * view.width) / frame.width, fitsHeight)
+      : Math.min(zoneWidth / (extent.right - extent.left), fitsHeight);
   const widthShare = (scale * frame.width) / view.width;
   // The island's centre, in metres, lands at the zone's middle: the box of the pictures (centred
   // on `frame.centerY`) is placed accordingly.
