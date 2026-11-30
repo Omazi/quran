@@ -4,7 +4,7 @@
  * stage then moves the pieces with transforms only.
  */
 
-import { GARDEN_PICTURE_PIXELS } from '@/features/garden';
+import { GARDEN_PICTURE_PIXELS, islandPictureWidth } from '@/features/garden';
 import { firstDropShapes as F, voiceStoryDetails as D, voiceStoryLayout as L } from '@/ui';
 
 import { BASMALA_INK } from './basmala-ink';
@@ -58,10 +58,18 @@ const PICTURE_RATIO = GARDEN_PICTURE_PIXELS.width / GARDEN_PICTURE_PIXELS.height
 
 export function stageLayout({ width: W, height: H, top, bottom }: StageSize): StageLayout {
   if (!(W > 0) || !(H > 0)) throw new RangeError(`The stage needs a size, received ${W} × ${H}.`);
-  const gardenHeight = Math.min((W * L.gardenWidthShare) / PICTURE_RATIO, H * L.gardenHeightShare);
+  // The garden's slot is the prototype's; the garden in it is never so wide that its island comes
+  // closer than 16 points to an edge (« l'île entière », D75): narrower, it is centred in the slot,
+  // and the words under it stay where the prototype puts them, on their band of sky.
+  const slotHeight = Math.min((W * L.gardenWidthShare) / PICTURE_RATIO, H * L.gardenHeightShare);
+  const slotTop = top + Math.max(L.gardenTopMin, H * L.gardenTopShare);
+  const gardenHeight = Math.min(
+    slotHeight,
+    islandPictureWidth(W, GARDEN_PICTURE_PIXELS.width) / PICTURE_RATIO,
+  );
   const gardenWidth = gardenHeight * PICTURE_RATIO;
-  const gardenTop = top + Math.max(L.gardenTopMin, H * L.gardenTopShare);
-  const verseTop = gardenTop + gardenHeight + Math.max(L.verseGapMin, H * L.verseGapShare);
+  const gardenTop = slotTop + (slotHeight - gardenHeight) / 2;
+  const verseTop = slotTop + slotHeight + Math.max(L.verseGapMin, H * L.verseGapShare);
   const waveY = verseTop + L.verseLineHeight + Math.max(L.waveGapMin, H * L.waveGapShare);
   const copyTop = Math.max(waveY + L.copyBelowWave, H - L.copyFromBottom - bottom);
   const previewTop = top + L.previewTop;

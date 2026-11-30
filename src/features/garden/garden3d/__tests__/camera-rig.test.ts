@@ -1,5 +1,6 @@
 import {
   edgeFadeWidth,
+  fadesAtEdges,
   approachOrbit,
   cameraDirection,
   clampOrbit,
@@ -260,5 +261,17 @@ describe('edgeFadeWidth: the cut of a zoomed view dissolves, the picture at rest
     expect(edgeFadeWidth(1.25)).toBeGreaterThan(0);
     expect(edgeFadeWidth(1.25)).toBeLessThan(edgeFadeWidth(1.4));
     expect(edgeFadeWidth(GARDEN_3D.zoom.max)).toBeCloseTo(GARDEN_3D.edgeFade.width, 8);
+  });
+});
+
+describe('fadesAtEdges: which views dissolve at their edges once zoomed', () => {
+  it('never the home garden under its sky; a garden in its own view or band, yes', () => {
+    expect(fadesAtEdges('stage')).toBe(false);
+    expect(fadesAtEdges({ kind: 'stage', widthShare: 0.9, centerYShare: 0.45 })).toBe(false);
+    expect(fadesAtEdges({ kind: 'stage', widthShare: 0.9, centerYShare: 0.45, fades: true })).toBe(
+      true,
+    );
+    expect(fadesAtEdges('center')).toBe(true);
+    expect(fadesAtEdges('bottom')).toBe(true);
   });
 });

@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 
 import { plantKey } from '../../growth-motion';
 import { skyStateAt } from '../../sky/sky-state';
-import { DEFAULT_ORBIT } from '../camera-rig';
+import { closeUpOf, DEFAULT_ORBIT, type StageFrame } from '../camera-rig';
 import { GARDEN_3D, HOME_PASSAGE } from '../config';
 import { readGardenModel } from '../garden-model';
 import { GardenSurface, type GardenSurfaceOptions } from '../garden-surface';
@@ -10,6 +10,7 @@ import { parseGlb } from '../glb';
 import { projectGardenPoint, type GardenPoint } from '../project-point';
 import { fakeFrames } from '../test-support/fake-frames';
 import { shippedGardenBytes } from '../test-support/shipped-model';
+import { stageFrameFor } from '../stage-frame';
 
 // No GL here: the renderer is a stand-in that counts the frames drawn; the scene is the real one.
 const drawn: THREE.Scene[] = [];
@@ -197,6 +198,27 @@ describe('the return glide, when the garden grew (owner, 27 November 2026)', () 
   });
 });
 
+describe('the glide and the look go as close as before « l’île entière » (coordinator)', () => {
+  const size = { width: 393, height: 852 };
+  const home = stageFrameFor(size, { top: 154, bottom: 636 });
+
+  it('scales the return glide’s zoom by how much smaller the island’s frame is', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(home);
+    view.playGrowth(SEGMENTS);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.zoom * closeUpOf(home), 3);
+  });
+
+  it('scales the look at the plant the same way', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(home);
+    view.lookAtGrowth();
+    frames.advance(GARDEN_3D.glide.look.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.look.zoom * closeUpOf(home), 3);
+  });
+});
+
 describe('a tap on the line of what grows looks at the plant (maquette-wow, #growRow)', () => {
   it('goes to the plant, and a second tap comes back', () => {
     const { view, frames, onGlideChange } = homeSurface();
@@ -371,6 +393,34 @@ describe('contemplating the garden (v3, approved on 28 November 2026)', () => {
     expect(view.isContemplating).toBe(false);
     frames.advance(GARDEN_3D.contemplate.orbitBackMs + GARDEN_3D.contemplate.backMs + 100);
     expect(view.controller.orbit.azimuth).toBeCloseTo(DEFAULT_ORBIT.azimuth, 5);
+  });
+
+  it('frames the whole island of the contemplated screen, and comes back to the home frame', () => {
+    const { view, frames } = homeSurface();
+    const size = { width: 393, height: 852 };
+    const home = stageFrameFor(size, { top: 154, bottom: 636 });
+    const contemplated = stageFrameFor(size, { top: 59, bottom: 690 });
+    view.setAnchor(home);
+    view.setContemplateAnchor(contemplated);
+    const onAnchors = jest.fn();
+    view.setAnchorListener(onAnchors);
+    const centreY = (frame: StageFrame) =>
+      projectGardenPoint(DEFAULT_ORBIT, frame, size, GARDEN_3D.centreAnchor).y;
+    // Told again only once it moved by `anchorStep` (a quarter point): compared to the half point.
+    const lastCentreY = () => onAnchors.mock.lastCall?.[0].centre.y as number;
+    frames.advance(50);
+    expect(lastCentreY()).toBeCloseTo(centreY(home), 0);
+    view.contemplate(true);
+    frames.advance(GARDEN_3D.contemplate.toMs + 50);
+    expect(lastCentreY()).toBeCloseTo(centreY(contemplated), 0);
+    // Measured again while contemplated (the signature laid out): the frame follows.
+    const lower = stageFrameFor(size, { top: 59, bottom: 640 });
+    view.setContemplateAnchor(lower);
+    frames.advance(50);
+    expect(lastCentreY()).toBeCloseTo(centreY(lower), 0);
+    view.contemplate(false);
+    frames.advance(GARDEN_3D.contemplate.backMs + GARDEN_3D.contemplate.orbitBackMs + 100);
+    expect(lastCentreY()).toBeCloseTo(centreY(home), 0);
   });
 
   it('stops a return glide first', () => {

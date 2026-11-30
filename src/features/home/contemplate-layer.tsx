@@ -135,6 +135,8 @@ export interface ContemplateLayerProps {
   readonly inkAppearance: 'light' | 'dark';
   readonly isMotionReduced: boolean;
   readonly onLeave: () => void;
+  /** Told where the signature's top is, in points from the top of the screen, once laid out. */
+  readonly onSignatureTop?: (top: number) => void;
 }
 
 /**
@@ -151,6 +153,7 @@ export function ContemplateLayer({
   inkAppearance,
   isMotionReduced,
   onLeave,
+  onSignatureTop,
 }: ContemplateLayerProps) {
   const { t } = useGenderedTranslation('home');
   const insets = useSafeInsets();
@@ -205,6 +208,7 @@ export function ContemplateLayer({
         <Animated.View
           pointerEvents="none"
           style={[styles.signature, { bottom: insets.bottom + spacing.lg }, signStyle]}
+          onLayout={(event) => onSignatureTop?.(event.nativeEvent.layout.y)}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           testID="home-contemplate-signature"

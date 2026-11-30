@@ -14,7 +14,6 @@ import type { SunNotice } from '@/domain/sun';
 import {
   GardenView3D,
   SkyLights,
-  earlyFrameZoom,
   gardenLifeOf,
   mixHex,
   type GardenArt,
@@ -156,9 +155,10 @@ export function LivingHome({
     [t, contemplate],
   );
   const onGrow = useCallback(() => playFeedback('grow'), []);
-  // The room the glass leaves the garden: under the header and the friend's news, over the panel
-  // (the garden rests on the panel, maquette-wow shot 01). Both are measured in the overlay, which
-  // covers the screen from its top: their positions are the screen's.
+  // The room the layout leaves the garden (« l'île entière », point 2): under the header and the
+  // friend line, over the panel, whose top is the « Aujourd'hui » block. Both are measured in the
+  // overlay, which covers the screen from its top: their positions are the screen's, safe area
+  // included.
   const [headerBottom, setHeaderBottom] = useState<number | null>(null);
   const [panelTop, setPanelTop] = useState<number | null>(null);
   const onHeaderLayout = useCallback((event: LayoutChangeEvent) => {
@@ -196,9 +196,14 @@ export function LivingHome({
     window.width - insets.left - insets.right - 2 * layout.screenMargin,
   );
   const beforeGrow = dropHome.beforeGrow;
-  // A new garden framed closer around its fountain, the view widening as it grows (brief of 29
-  // November 2026; `GARDEN_3D.stage.early`).
-  const frameZoom = earlyFrameZoom(model.garden.hizbCompleted);
+  // Contemplated, the island takes the screen under its safe area, over the signature (« l'île
+  // entière », point 6). Until the signature is first laid out, the panel's top stands for it: it
+  // is higher, so the island is never too large.
+  const [signatureTop, setSignatureTop] = useState<number | null>(null);
+  const contemplateRoom = useMemo<StageRoom | null>(() => {
+    const bottom = signatureTop ?? panelTop;
+    return bottom === null ? null : { top: insets.top, bottom };
+  }, [signatureTop, panelTop, insets.top]);
   const living = useMemo<LivingGarden>(
     () => ({
       sky,
@@ -211,7 +216,7 @@ export function LivingHome({
       hold,
       contemplateAction,
       onAnchors,
-      frameZoom,
+      contemplateRoom,
     }),
     [
       sky,
@@ -224,7 +229,7 @@ export function LivingHome({
       hold,
       contemplateAction,
       onAnchors,
-      frameZoom,
+      contemplateRoom,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -388,6 +393,7 @@ export function LivingHome({
           inkAppearance={signatureInk === colorValuesFor('light').heading ? 'light' : 'dark'}
           isMotionReduced={isMotionReduced}
           onLeave={contemplation.leave}
+          onSignatureTop={setSignatureTop}
         />
         {passage.passage !== null ? (
           <PassageOverlay

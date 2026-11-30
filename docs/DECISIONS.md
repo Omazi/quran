@@ -2321,6 +2321,8 @@ neuf). Branche `work/home-b-fix`, par-dessus le design B (D61), qui reste.
    premier hizb creuse les canaux), puis la vue s'élargit hizb après hizb jusqu'au cadre habituel
    au 10ᵉ (`GARDEN_3D.stage.early`, `earlyFrameZoom`). L'image fixe et la 3D gardent le même
    cadre ; les gestes ne changent pas (le zoom ×1 à ×2 part de ce cadre).
+   _Remplacé par D75_ : le cadrage rapproché ne dépasse plus le zoom de l'île entière, il n'existe
+   donc plus.
 8. **Les canaux reconnaissables** : un élément bâti bas (les canaux, les dallages) trace tout son
    plan en terre creusée dès la première page ; chaque morceau remplace son tracé quand il est
    bâti. Ce qui est bâti est ce qui a été lu (`BUILT_PLAN`).
@@ -2970,3 +2972,70 @@ iPhone 13, et la barre d'état.
 _Changerait si_ le propriétaire choisit la version courte, l'encre blanche ou pas de vibration
 (une constante) ; si l'iPhone 13 saccade pendant l'écriture ou l'onde (alors : l'encre en masque
 d'image, ou l'onde en fondu avec les anneaux, le repli prévu par la maquette).
+
+## D75 — « L'île entière » : au repos, tout le jardin tient dans l'écran, 16 points de chaque bord
+
+Décidé le 30 novembre 2026 (propriétaire, maquette approuvée : rapport `ui-complet`, chapitre 4,
+« La règle de caméra, exacte », points 1 à 7 ; rendus 04_4.1, 4.2, 4.3, 4.5, 05_5.x, et
+`questions-ui/q02.jpg`, côté « Après »). Branche `work/garden-framing`.
+
+**Le problème.** Le jardin de l'accueil (et d'autres jardins entiers) dépassait des bords de
+l'écran : son cadre était 1,46 fois plus large que l'écran (v3), puis 1,4 fois plus près pour un
+jardin neuf (D67).
+
+**La règle** (`src/features/garden/garden3d/stage-frame.ts`, `stageFrameFor`) :
+
+1. **L'île** est la boîte de tout ce que le jardin dessine : le carré du socle (±9,04 m), du pied
+   du socle (−0,71 m) au haut du plus grand arbre (4,1 m) (`GARDEN_3D.island`). Ses huit coins,
+   projetés avec l'orientation de la caméra, donnent son étendue en mètres et son centre ; on prend
+   la plus grande étendue sur un tour entier (72 angles), pour que le zoom ne « respire » pas quand
+   le jardin tourne.
+2. **La zone libre** : la largeur de la vue moins 16 de chaque côté ; en hauteur, du bas de
+   l'en-tête (titre et ligne du proche) au haut du bloc « Aujourd'hui », moins 16 en haut et en
+   bas. Les deux bords sont mesurés dans la mise en page (marges de sécurité comprises), jamais des
+   constantes : en grand texte ou sur un petit écran, la zone rétrécit et l'île aussi.
+3. **Le zoom** = le plus petit des deux rapports (points par mètre), et le centre projeté de l'île
+   est placé au milieu de la zone. Sur 393 points de large (rendu 4.1), les pointes sont à 16 et
+   377 points.
+4. **Ce zoom est le zoom de repos et le zoom minimal** (`GARDEN_3D.zoom.min` = 1) : pincer
+   rapproche (et rogne l'île) ; lâché en dessous, un ressort y ramène. La correction du
+   déplacement après le zoom maximal (deux doigts, avec résistance) ne change pas.
+5. **Le cadrage rapproché d'un jardin neuf (D67) ne dépasse jamais ce zoom** : il n'existe donc
+   plus (`earlyFrameZoom` et `GARDEN_3D.stage.early` retirés). Le rendu 4.5 (jardin nu) a le même
+   cadre que le jardin plein.
+6. **Partout où un jardin entier est montré** : l'accueil et le souvenir (la place mesurée
+   entre l'en-tête et la carte), « Contempler » (de la marge de sécurité du haut au haut de la signature, mesurée ;
+   avant sa première mesure, le haut du panneau, plus haut, donc jamais trop grand), le jardin d'un
+   proche et les badges ouverts (la vue du jardin elle-même, dont les bords s'effacent quand on
+   zoome), le jardin sec de l'accueil (sa bande), et les pages de présentation (l'image du jardin
+   n'est jamais assez large pour que l'île passe à moins de 16 points d'un bord ; elle est centrée
+   dans la place que le prototype lui donnait, les mots dessous ne bougent pas). L'image fixe,
+   montrée avant la 3D, est posée dans le même cadre : pas de saut.
+7. **Le test** (`garden3d/__tests__/island-framing.test.ts`) : pour chaque palier du jardin livré
+   (61 nombres d'éléments × 3 eaux × 4 feuillages), chaque sommet dessiné, vu sur un tour entier,
+   reste dans l'île ; et les coins projetés de l'île restent dans la zone libre sur un tour entier,
+   pour l'iPhone SE, 13 mini, 16 et 16 Pro Max, en texte normal, grand et très grand. Le test
+   échoue si l'île est trop petite (vérifié en abaissant son haut à 3 m).
+
+**Écart assumé** (rapport : « l'île, ses quatre pointes, son socle et son ombre ») : l'ombre douce
+cuite au pied des arbres proches du bord (`shade`) dépasse le socle de 0,53 m au plus. Comptée dans
+la boîte, elle rapetisserait l'île de 6 % sur un tour et les pointes seraient à 26 points au lieu
+de 16 (contraire au point 4 du rapport). Elle n'est pas comptée ; le test lui laisse 0,6 m. Il n'y
+a pas d'ombre portée sous l'île dans l'app (pas de sol sous le socle).
+
+**Non vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur ici. Les jardins des autres
+niveaux (téléchargés, D46) ne sont pas dans le dépôt : le test ne lit que le niveau 1 ; un arbre
+plus haut que 4,1 m dans un autre niveau dépasserait la boîte.
+
+**Les gros plans aussi près qu'avant** (décision du coordinateur, même jour) : le zoom maximal du
+pincement (×2), le double toucher (×1,8), la glissade de retour (×1,9) et le regard sur la plante
+(×2,1) sont multipliés par l'écart entre l'ancien cadre de repos et celui de l'île
+(`closeUpOf` : 1,46 écran pour l'accueil, v3, ou la largeur de la vue pour un jardin seul, divisé
+par la part de l'écran du cadre de l'île ; jamais moins de 1). Ce facteur est calculé pour chaque
+cadre, il n'est écrit nulle part en dur : environ 1,55 sur l'iPhone 16. Le repos et le minimum
+restent l'île entière. Test : au pincement le plus fort, les mètres par point de l'accueil sont
+ceux de la version précédente à moins de 5 % près ; le déplacement à deux doigts et la rotation
+après ce zoom marchent toujours (`orbit-controller.test.ts`).
+
+_Changerait si_ le propriétaire veut l'ombre comptée (elle ne l'est pas, choix confirmé par le
+coordinateur).

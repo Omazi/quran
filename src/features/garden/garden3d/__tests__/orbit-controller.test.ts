@@ -1,6 +1,14 @@
-import { clampOrbit, DEFAULT_ORBIT, isOrbitDefault } from '../camera-rig';
+import {
+  clampOrbit,
+  closeUpOf,
+  DEFAULT_ORBIT,
+  frustumOf,
+  isOrbitDefault,
+  type FrameAnchor,
+} from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import { OrbitController, type FrameScheduler } from '../orbit-controller';
+import { stageFrameFor } from '../stage-frame';
 
 /** A frame clock driven by the test: `advance(ms)` runs the frames of that time. */
 function fakeFrames() {
@@ -35,7 +43,7 @@ function fakeFrames() {
 
 const SIZE = { width: 390, height: 272 };
 
-function controller(options: { isMotionReduced?: boolean } = {}) {
+function controller(options: { isMotionReduced?: boolean; anchor?: FrameAnchor } = {}) {
   const frames = fakeFrames();
   const changes = { count: 0 };
   const uses = { count: 0 };
@@ -49,6 +57,7 @@ function controller(options: { isMotionReduced?: boolean } = {}) {
     },
     isMotionReduced: () => options.isMotionReduced ?? false,
     frames: frames.scheduler,
+    ...(options.anchor === undefined ? {} : { anchor: () => options.anchor as FrameAnchor }),
   });
   return { orbit, frames, changes, uses };
 }
@@ -131,6 +140,21 @@ describe('OrbitController: pinch', () => {
     frames.advance(1000);
     expect(orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.max, 5);
     expect(uses.count).toBe(1);
+  });
+});
+
+describe('OrbitController: the whole island is the rest and the smallest zoom (« l’île entière »)', () => {
+  it('lets a pinch close below it, with resistance, and springs back to it on release', () => {
+    const { orbit, frames } = controller();
+    orbit.pinchStart({ x: 195, y: 136 });
+    orbit.pinchMove(0.5, { x: 195, y: 136 });
+    expect(orbit.orbit.zoom).toBeLessThan(GARDEN_3D.zoom.min);
+    // Resistance: half the fingers' spread is far less than half the zoom.
+    expect(orbit.orbit.zoom).toBeGreaterThan(0.5 * GARDEN_3D.zoom.min);
+    orbit.pinchEnd();
+    frames.advance(1000);
+    expect(orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.min, 5);
+    expect(GARDEN_3D.zoom.min).toBe(1);
   });
 });
 
@@ -339,5 +363,70 @@ describe('OrbitController: at the maximum zoom', () => {
     orbit.pinchEnd();
     frames.advance(2000);
     expect(clampOrbit(orbit.orbit)).toEqual(orbit.orbit);
+  });
+});
+
+describe('OrbitController: close-ups as close as before « l’île entière » (coordinator, 30 November 2026)', () => {
+  // The home garden of the mockup's phone: the whole island at rest.
+  const PHONE = { width: 393, height: 852 };
+  const HOME = stageFrameFor(PHONE, { top: 154, bottom: 636 });
+  const CENTRE_HOME = { x: PHONE.width / 2, y: PHONE.height / 2 };
+
+  /** Metres of the garden per point of the screen through this orbit and frame. */
+  function metresPerPoint(zoom: number, anchor: FrameAnchor): number {
+    const frame = frustumOf({ ...DEFAULT_ORBIT, zoom }, PHONE.width / PHONE.height, anchor);
+    return (frame.right - frame.left) / PHONE.width;
+  }
+
+  it('matches the previous build’s closest pinch within 5 %', () => {
+    // The previous build: the home frame 1.46 screens wide at rest (v3), the pinch up to ×2.
+    const before = metresPerPoint(2, { kind: 'stage', widthShare: 1.46, centerYShare: 0.444 });
+    const { orbit, frames } = controller({ anchor: HOME });
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(8, CENTRE_HOME);
+    orbit.pinchEnd();
+    frames.advance(2000);
+    const now = metresPerPoint(orbit.orbit.zoom, HOME);
+    expect(Math.abs(now / before - 1)).toBeLessThan(0.05);
+    // The rest is still the whole island: the zoom's minimum is untouched.
+    expect(closeUpOf(HOME)).toBeGreaterThan(1.4);
+    expect(closeUpOf(HOME)).toBeCloseTo(1.46 / HOME.widthShare, 6);
+  });
+
+  it('springs back to the whole island below the rest zoom on the home frame', () => {
+    const { orbit, frames } = controller({ anchor: HOME });
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(0.5, CENTRE_HOME);
+    orbit.pinchEnd();
+    frames.advance(1000);
+    expect(orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.min, 5);
+  });
+
+  it('still pans with two fingers and turns with one after the closest zoom, then rests', () => {
+    const { orbit, frames } = controller({ anchor: HOME });
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(8, CENTRE_HOME);
+    orbit.pinchEnd();
+    frames.advance(2000);
+    const closest = orbit.orbit.zoom;
+    orbit.pinchStart(CENTRE_HOME);
+    orbit.pinchMove(1, { x: CENTRE_HOME.x - 120, y: CENTRE_HOME.y });
+    expect(orbit.orbit.panX).toBeGreaterThan(0);
+    orbit.pinchEnd();
+    orbit.fingerDown();
+    orbit.dragStart();
+    orbit.dragMove(120, 0);
+    expect(orbit.orbit.azimuth).not.toBeCloseTo(0, 3);
+    orbit.dragEnd(0, false);
+    frames.advance(3000);
+    expect(orbit.orbit.zoom).toBeCloseTo(closest, 5);
+    expect(clampOrbit(orbit.orbit, closeUpOf(HOME))).toEqual(orbit.orbit);
+    expect(frames.isIdle()).toBe(true);
+  });
+
+  it('does not change the close-ups of a frame the previous build already rested on', () => {
+    expect(closeUpOf('stage')).toBe(1);
+    expect(closeUpOf('center')).toBe(1);
+    expect(closeUpOf({ kind: 'stage', widthShare: 1.46, centerYShare: 0.444 })).toBe(1);
   });
 });

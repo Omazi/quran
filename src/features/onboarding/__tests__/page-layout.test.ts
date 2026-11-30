@@ -153,3 +153,17 @@ describe('the settings pages: the panel stays above the indicator, the button on
     expect(goal).toEqual({ top: stage.goalTop, scale: stage.goalScale });
   });
 });
+
+describe('the story pages’ garden: the whole island, 16 points from each side (« l’île entière »)', () => {
+  // The pictures were cut 16 px around the island (1170 px wide): the island is what is inside.
+  const ISLAND_INSET = 16 / 1170;
+
+  it.each(SCREENS)('keeps both tips at least 16 points from the edges on %o', (size) => {
+    const { garden } = stageLayout(size);
+    const islandLeft = garden.left + garden.width * ISLAND_INSET;
+    const islandRight = garden.left + garden.width * (1 - ISLAND_INSET);
+    expect(islandLeft).toBeGreaterThanOrEqual(16 - 1e-6);
+    expect(islandRight).toBeLessThanOrEqual(size.width - 16 + 1e-6);
+    expect(garden.left + garden.width / 2).toBeCloseTo(size.width / 2, 6);
+  });
+});

@@ -1,23 +1,44 @@
 /**
- * The frame of the home garden on a given screen (maquette-wow, shot 01, validated on 27 November
- * 2026): the garden fills the width and bleeds off both edges, its slab's front corner just above
- * the glass panel. The mockup gives the frame of its own phone (`GARDEN_3D.stage`); here it is
- * worked out for any screen from the room the glass leaves: the bottom of what floats at the top,
- * the top of the panel. Pure: points in, a frame out.
+ * « L'île entière » (rapport ui-complet, chapitre 4, « La règle de caméra, exacte », approved by
+ * the owner on 30 November 2026; decision D75): at rest the whole island, its four tips, its slab
+ * and its tallest tree, fits in the free zone of its screen, at least 16 points from every edge.
+ * The camera is orthographic and its zoom is worked out, never set by hand:
+ *
+ * 1. the eight corners of the island's box, projected with the camera's orientation, give the
+ *    island's extent on the view plane, in metres, and its centre;
+ * 2. the free zone is the screen's width less 16 a side, and the room the layout leaves between
+ *    the header and the « Aujourd'hui » block less 16 above and below (measured, not constants);
+ * 3. points per metre = the smaller of the two ratios, the island's centre at the zone's middle;
+ * 5. the extent is the largest over a whole turn, so that turning does not make the zoom breathe.
+ *
+ * Pure: points in, a frame out.
  */
 
-import type { StageFrame } from './camera-rig';
-import { DEFAULT_ORBIT, MOCKUP_STAGE } from './camera-rig';
+import type { Orbit, StageFrame } from './camera-rig';
+import { DEFAULT_ORBIT } from './camera-rig';
 import { GARDEN_3D } from './config';
-import { projectGardenPoint } from './project-point';
+import { viewPlaneOffset } from './glide';
+import { projectGardenPoint, type GardenPoint } from './project-point';
 
 export interface ViewSize {
   readonly width: number;
   readonly height: number;
 }
 
-/** Where the garden may be, in points from the top of the view: under the header, over the panel. */
+/**
+ * The room the layout leaves the garden, in points from the top of its view: from the bottom of
+ * what is laid over its top (the header and the friend line) to the top of what is laid over its
+ * bottom (the « Aujourd'hui » block, a card, the signature).
+ */
 export interface StageRoom {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** Where the island may be, in points from the top left of the view. */
+export interface FreeZone {
+  readonly left: number;
+  readonly right: number;
   readonly top: number;
   readonly bottom: number;
 }
@@ -31,67 +52,112 @@ export interface Rect {
 
 const BOX_ASPECT = GARDEN_3D.frame.width / GARDEN_3D.frame.height;
 
+/** The eight corners of the island's box (point 1): the slab's foot, the tallest tree's top. */
+export const ISLAND_CORNERS: readonly GardenPoint[] = (() => {
+  const { half, bottom, top } = GARDEN_3D.island;
+  const corners: GardenPoint[] = [];
+  for (const y of [bottom, top]) {
+    for (const x of [-half, half]) for (const z of [-half, half]) corners.push([x, y, z]);
+  }
+  return corners;
+})();
+
 function assertView(view: ViewSize): void {
   if (!(view.width > 0 && view.height > 0)) {
     throw new RangeError(`A stage needs a view with a size, not ${view.width} × ${view.height}.`);
   }
 }
 
-/**
- * The frame for this screen. The box of the pictures is as wide as the mockup's (1.46 screens, v3),
- * centred at the maquette's height when the room allows it (v3), never lower than the garden's
- * front corner (the box's bottom margin) `gapAbovePanel` over the panel; on a screen too short for
- * that, it narrows until the garden's top (the box's top margin) meets the header, but never below
- * one screen's width: past that the header's glass floats over the garden rather than the garden
- * shrinking to a stamp. Unmeasured: the mockup's frame.
- */
-export function stageFrameFor(view: ViewSize, room: StageRoom | null, zoom = 1): StageFrame {
-  assertView(view);
-  if (!(zoom >= 1)) throw new RangeError(`A frame's zoom is 1 or more, not ${zoom}.`);
-  const base = baseStageFrame(view, room);
-  if (zoom === 1) return base;
-  // Closer around the fountain: it stays where it was on the screen, the box grows around it.
-  const fountain = projectGardenPoint(DEFAULT_ORBIT, base, view, GARDEN_3D.centreAnchor).y;
-  const centre = base.centerYShare * view.height;
-  return {
-    kind: 'stage',
-    widthShare: base.widthShare * zoom,
-    centerYShare: (fountain - (fountain - centre) * zoom) / view.height,
-  };
+/** The free zone (point 2): the view less `island.margin` a side, the room less it above and below. */
+export function freeZoneOf(view: ViewSize, room: StageRoom | null): FreeZone {
+  const { margin } = GARDEN_3D.island;
+  const top = room?.top ?? 0;
+  const bottom = room?.bottom ?? view.height;
+  return { left: margin, right: view.width - margin, top: top + margin, bottom: bottom - margin };
 }
 
 /**
- * How much closer the home garden is framed for `hizbCompleted` (`GARDEN_3D.stage.early`): the
- * most with no hizb, then less and less, 1 from `untilHizb` on.
+ * The island's extent on the camera's plane, in metres from the point looked at (y up), the
+ * largest over a whole turn at this tilt (points 1 and 5).
  */
-export function earlyFrameZoom(hizbCompleted: number): number {
-  if (!Number.isInteger(hizbCompleted) || hizbCompleted < 0) {
-    throw new RangeError(`A count of hizb is a whole number from 0, not ${hizbCompleted}.`);
+export function islandExtent(elevation: number): FreeZone {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = -Infinity;
+  let bottom = Infinity;
+  const { turnSamples } = GARDEN_3D.island;
+  for (let step = 0; step < turnSamples; step += 1) {
+    const orbit: Orbit = {
+      ...DEFAULT_ORBIT,
+      elevation,
+      azimuth: (2 * Math.PI * step) / turnSamples,
+    };
+    for (const corner of ISLAND_CORNERS) {
+      const { x, y } = viewPlaneOffset(orbit, corner);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.max(top, y);
+      bottom = Math.min(bottom, y);
+    }
   }
-  const { zoom, untilHizb } = GARDEN_3D.stage.early;
-  return 1 + (zoom - 1) * Math.max(0, 1 - hizbCompleted / untilHizb);
+  return { left, right, top, bottom };
 }
 
-function baseStageFrame(view: ViewSize, room: StageRoom | null): StageFrame {
-  if (room === null) return MOCKUP_STAGE;
-  const { widthShare, minWidthShare, gapAbovePanel, margin, centerYShare } = GARDEN_3D.stage;
-  const corner = room.bottom - gapAbovePanel;
-  // From the front corner to the garden's top, the box minus its two margins.
-  const tallestBox = (corner - room.top) / (1 - 2 * margin);
-  const share = Math.max(
-    minWidthShare,
-    Math.min(widthShare, (tallestBox * BOX_ASPECT) / view.width),
+/** The extent at the tilt of the pictures: the frame at rest. Worked out once. */
+const REST_EXTENT = islandExtent(GARDEN_3D.picture.elevation);
+
+/** The narrowest a free zone is taken to be, in points: a zone squeezed to nothing still frames. */
+const SMALLEST_ZONE = 1;
+
+/**
+ * The frame for this screen: the whole island in the free zone, as large as it allows, its
+ * centre at the zone's middle (point 3). `fades`: the view's edges dissolve once zoomed (a garden
+ * in its own view). The zoom of this frame is the zoom at rest and the smallest
+ * (`GARDEN_3D.zoom.min`, point 5).
+ */
+export function stageFrameFor(
+  view: ViewSize,
+  room: StageRoom | null,
+  options: { readonly fades?: boolean } = {},
+): StageFrame {
+  assertView(view);
+  const zone = freeZoneOf(view, room);
+  const zoneWidth = Math.max(SMALLEST_ZONE, zone.right - zone.left);
+  const zoneHeight = Math.max(SMALLEST_ZONE, zone.bottom - zone.top);
+  const extent = REST_EXTENT;
+  // Points per metre of the view plane.
+  const scale = Math.min(
+    zoneWidth / (extent.right - extent.left),
+    zoneHeight / (extent.top - extent.bottom),
   );
-  const boxHeight = (share * view.width) / BOX_ASPECT;
-  // Lowest: the front corner just above the panel. Highest: the garden's top at the header.
-  const lowest = corner + margin * boxHeight - boxHeight / 2;
-  const highest = room.top - margin * boxHeight + boxHeight / 2;
-  // v3 (approved on 28 November 2026): where the room allows, the garden's centre is the
-  // maquette's (44.4 % of the height), so a shorter dock leaves the garden in the middle of the
-  // sky rather than sliding it down onto the dock.
-  const wanted = centerYShare * view.height;
-  const centre = Math.min(lowest, Math.max(highest, wanted));
-  return { kind: 'stage', widthShare: share, centerYShare: centre / view.height };
+  const { frame } = GARDEN_3D;
+  const widthShare = (scale * frame.width) / view.width;
+  // The island's centre, in metres, lands at the zone's middle: the box of the pictures (centred
+  // on `frame.centerY`) is placed accordingly.
+  const islandMiddle = (extent.top + extent.bottom) / 2;
+  const zoneMiddle = (zone.top + zone.bottom) / 2;
+  const boxCentre = zoneMiddle - (frame.centerY - islandMiddle) * scale;
+  // Across, the island is centred on the axis, as the box of the pictures is: the view's middle.
+  const centerYShare = boxCentre / view.height;
+  return options.fades === true
+    ? { kind: 'stage', widthShare, centerYShare, fades: true }
+    : { kind: 'stage', widthShare, centerYShare };
+}
+
+/** The island's corners on the view through `orbit` and `frame`: their box, in points. */
+export function islandScreenBox(orbit: Orbit, frame: StageFrame, view: ViewSize): FreeZone {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const corner of ISLAND_CORNERS) {
+    const point = projectGardenPoint(orbit, frame, view, corner);
+    left = Math.min(left, point.x);
+    right = Math.max(right, point.x);
+    top = Math.min(top, point.y);
+    bottom = Math.max(bottom, point.y);
+  }
+  return { left, right, top, bottom };
 }
 
 /** The box of the pictures on screen for this frame: where the still picture is laid. */
@@ -105,4 +171,15 @@ export function stagePictureRect(view: ViewSize, frame: StageFrame): Rect {
     width,
     height,
   };
+}
+
+/**
+ * The widest a still picture of the garden may be laid on a screen `screenWidth` points wide so
+ * that its island keeps `island.margin` from both edges (the picture holds the island and the
+ * `pictureInset` pixels it was cut with): the same rule for a garden that has no camera.
+ */
+export function islandPictureWidth(screenWidth: number, pictureWidth: number): number {
+  const { margin, pictureInset } = GARDEN_3D.island;
+  const islandShare = 1 - (2 * pictureInset) / pictureWidth;
+  return Math.max(0, screenWidth - 2 * margin) / islandShare;
 }
