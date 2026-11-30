@@ -69,16 +69,20 @@ function fakeEngine({
 async function listen(voice: ReturnType<typeof fakeEngine>) {
   const done = jest.fn<void, [SpokenEnd, readonly string[]]>();
   const progress: string[] = [];
+  const closings: Promise<void>[] = [];
   const listening = listenForSpokenAnswer({
     engine: voice.engine,
     isComplete,
-    onDone: done,
+    onDone: (end, heard, closed) => {
+      closings.push(closed);
+      done(end, heard);
+    },
     onProgress: (step) => progress.push(step),
   });
   await Promise.resolve();
   await Promise.resolve();
   await Promise.resolve();
-  return { done, progress, listening };
+  return { done, progress, listening, closings };
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -271,6 +275,35 @@ describe('rule 4: nothing heard', () => {
 });
 
 describe('the way the listening ends', () => {
+  it('says when the microphone is closed: the haptic of the verdict waits for it (D78, D64)', async () => {
+    const voice = fakeEngine();
+    let closeMicrophone: () => void = () => undefined;
+    (voice.engine.stop as jest.Mock).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (closeMicrophone = resolve)),
+    );
+    const { done, closings } = await listen(voice);
+    voice.show({ voice: true });
+    voice.say(EXPECTED);
+    // The verdict is told at once, the microphone still closing.
+    expect(done).toHaveBeenCalledTimes(1);
+    let closed = false;
+    void closings[0]!.then(() => (closed = true));
+    await Promise.resolve();
+    expect(closed).toBe(false);
+    closeMicrophone();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(closed).toBe(true);
+  });
+
+  it('settles the closing even when the microphone fails to close', async () => {
+    const voice = fakeEngine();
+    (voice.engine.stop as jest.Mock).mockRejectedValueOnce(new Error('busy'));
+    const { closings } = await listen(voice);
+    voice.say(EXPECTED);
+    await expect(closings[0]).resolves.toBeUndefined();
+  });
+
   it('says the microphone is refused, without starting the engine', async () => {
     const voice = fakeEngine({ permission: 'denied' });
     const { done } = await listen(voice);

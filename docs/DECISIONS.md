@@ -2950,10 +2950,18 @@ remesurés. Le banc (`bench-support.ts`) gagne seulement une option `observe`.
 **Pas vérifié** : rien sur un iPhone (D24) ; la vitesse réelle de Whisper sur le téléphone du
 propriétaire (ligne « Vitesse de Whisper » du diagnostic, D72) décide si l'attente est plutôt
 0,6 s ou plutôt 4,5 s ; le banc coupe des enregistrements, il n'a ni vraies personnes qui
-cherchent la suite, ni pauses au milieu d'une réponse ; la vibration « succès » d'une bonne réponse
-dite à voix haute part pendant que le micro se ferme et est sans doute tue (la suppression
-« microphone » de `silenceWhileListening` n'est levée qu'après `stop`) : lu dans le code, pas
-observé.
+cherchent la suite, ni pauses au milieu d'une réponse ; la vibration ci-dessous n'a pas été
+sentie sur un appareil.
+
+**La vibration « succès » d'une bonne réponse dite à voix haute** était perdue : `close()` appelait
+`engine.stop()` sans l'attendre puis donnait le verdict, et `solve` jouait `playHaptic('success')`
+aussitôt, alors que `silenceWhileListening` ne lève la suppression « microphone » qu'une fois `stop`
+fini (un seul propriétaire de la session audio, D64) ; `deviceFeedback.haptic` jette tout retour
+demandé pendant la suppression. Corrigé comme le « trouvé » de l'écran d'écoute : « Juste »
+s'affiche aussitôt, la vibration attend que le micro soit fermé (`onDone` reçoit `closed`, réglé
+même si la fermeture échoue). Prouvé par un test qui passe par la vraie suppression
+(`spoken-right-haptic.test.tsx`) : avant, la vibration partait suppression active ; après, une
+fois le micro fermé, non tue. Le choix d'une réponse au doigt vibre aussitôt, comme avant.
 
 _Changerait si_ le diagnostic montre une lecture lente sur iPhone (> 1 s) : alors seule une lecture
 plus courte aide (D72) ; ou si des personnes se font couper en hésitant au milieu d'une réponse

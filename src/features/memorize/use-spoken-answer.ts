@@ -23,8 +23,11 @@ export type SpokenOutcome = Exclude<SpokenStatus, 'idle' | 'starting' | 'listeni
  */
 export function useSpokenAnswer(
   createEngine: () => SpeechEngine | null,
-  /** Told once the listening is over: what was heard, or why nothing could be. */
-  onDone: (status: SpokenOutcome, heard: readonly string[]) => void,
+  /**
+   * Told once the listening is over: what was heard, or why nothing could be; `closed` settles
+   * once the microphone is closed (feedback is muted until then, D64).
+   */
+  onDone: (status: SpokenOutcome, heard: readonly string[], closed: Promise<void>) => void,
   /** True when the words heard already make the answer right: it is then judged at once. */
   isComplete?: (heard: readonly string[]) => boolean,
 ) {
@@ -41,7 +44,7 @@ export function useSpokenAnswer(
     const engine = createEngine();
     if (engine === null) {
       setStatus('unavailable');
-      latest.current.onDone('unavailable', []);
+      latest.current.onDone('unavailable', [], Promise.resolve());
       return;
     }
     setHeard([]);
@@ -51,10 +54,10 @@ export function useSpokenAnswer(
       isComplete: (words) => latest.current.isComplete?.(words) ?? false,
       onHeard: setHeard,
       onProgress: setStatus,
-      onDone: (end, words) => {
+      onDone: (end, words, closed) => {
         if (listening.current === self) listening.current = null;
         setStatus(end);
-        latest.current.onDone(end, words);
+        latest.current.onDone(end, words, closed);
       },
     });
     listening.current = self;

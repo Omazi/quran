@@ -96,7 +96,7 @@ export function RoundScreen({
   // The continuation said aloud: a verdict only on evidence (judgeSpokenContinuation).
   const voice = useSpokenAnswer(
     () => createVoiceEngine(expectedHeard),
-    (status, heard) => {
+    (status, heard, closed) => {
       if (exercise?.kind !== 'continuation') return;
       if (status !== 'heard') {
         setNote(t(NOT_HEARD_NOTE[status]));
@@ -104,7 +104,8 @@ export function RoundScreen({
         return;
       }
       const verdict: SpokenVerdict = judgeSpokenContinuation(exercise, heard, { isQuranWord });
-      if (verdict === 'right') solve(true);
+      // « Juste » at once; its haptic once the microphone is closed, or it would be muted (D78).
+      if (verdict === 'right') solve(true, closed);
       else {
         setNote(verdict === 'wrong' ? t('round.wrong') : t('continue.unsure'));
         setShowChoices(true);
@@ -124,8 +125,10 @@ export function RoundScreen({
     setAt((index) => index + 1);
   }
 
-  function solve(wasFirst: boolean) {
-    playHaptic('success');
+  /** `feltAfter`: the success haptic waits for it (a spoken answer: the microphone closing). */
+  function solve(wasFirst: boolean, feltAfter?: Promise<void>) {
+    if (feltAfter === undefined) playHaptic('success');
+    else void feltAfter.then(() => playHaptic('success'));
     setSolved(true);
     setFirstRight((list) => [...list, wasFirst]);
     const isLast = at + 1 >= round.length;

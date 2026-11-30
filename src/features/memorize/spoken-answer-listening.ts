@@ -31,8 +31,13 @@ export interface SpokenAnswerOptions {
   /** Every word given as final so far, each time more come. */
   readonly onHeard?: (heard: readonly string[]) => void;
   readonly onProgress?: (progress: SpokenProgress) => void;
-  /** Told once: the listening is over, with every final word heard. */
-  readonly onDone: (end: SpokenEnd, heard: readonly string[]) => void;
+  /**
+   * Told once: the listening is over, with every final word heard, at once (the verdict is shown
+   * without waiting). `closed` settles once the microphone is closed: every sound and haptic is
+   * muted until then (`silenceWhileListening`, the audio session's one owner of D64), so the
+   * feedback of the verdict waits for it.
+   */
+  readonly onDone: (end: SpokenEnd, heard: readonly string[], closed: Promise<void>) => void;
 }
 
 export interface SpokenAnswerListening {
@@ -97,8 +102,11 @@ export function listenForSpokenAnswer({
     firstWordTimer = clearTimer(firstWordTimer);
     for (const stop of unsubscribe) stop();
     unsubscribe = [];
-    void engine.stop().catch(() => undefined);
-    if (end !== null) onDone(end, heard);
+    const closed = engine.stop().then(
+      () => undefined,
+      () => undefined,
+    );
+    if (end !== null) onDone(end, heard, closed);
   }
 
   /** The words heard so far with those of the latest reading, not final yet. */
