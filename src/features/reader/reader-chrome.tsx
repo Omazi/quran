@@ -57,7 +57,12 @@ const {
   barsAway,
 } = readerShapes;
 const CAPSULE = glassBarButton / 2;
-const STEP_ASIDE_EASING = cubicBezier(...motion.curves.out);
+/** Built on first use: a module-level call would run wherever this file is merely imported. */
+let stepAsideEasing: ReturnType<typeof cubicBezier> | undefined;
+function getStepAsideEasing() {
+  stepAsideEasing ??= cubicBezier(...motion.curves.out);
+  return stepAsideEasing;
+}
 
 /**
  * The controls step aside while the page is read, and come back (ui-award `reader-immersed`:
@@ -71,7 +76,7 @@ function stepAside(isVisible: boolean, away: number, isMotionReduced: boolean) {
     transform: [{ translateY: isVisible || isMotionReduced ? 0 : away }],
     transitionProperty: ['opacity', 'transform'] as ('opacity' | 'transform')[],
     transitionDuration: isMotionReduced ? motion.reducedFadeMs : motion.durationsMs.standard,
-    transitionTimingFunction: STEP_ASIDE_EASING,
+    transitionTimingFunction: getStepAsideEasing(),
   };
 }
 
