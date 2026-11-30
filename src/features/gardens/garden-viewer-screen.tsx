@@ -1,8 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { GARDEN_PICTURE_ASPECT_RATIO, GardenView3D } from '@/features/garden';
-import { AppText, Card, GradientBackdrop, layout, Placeholder, spacing, useSafeInsets } from '@/ui';
+import { GardenView3D } from '@/features/garden';
+import {
+  AppText,
+  Card,
+  ContentUnavailable,
+  GradientBackdrop,
+  layout,
+  spacing,
+  useSafeInsets,
+  type IconSymbol,
+} from '@/ui';
 
 import { formatBadgeDate } from './format';
 import type { GardenView } from './gardens-model';
@@ -16,8 +25,12 @@ export interface GardenViewerScreenProps {
    * (D52) and takes a new one when the page is back.
    */
   isFocused?: boolean;
+  /** A friend's name: the card then says whose khatma or garden it is. Omitted on one's own. */
+  ownerName?: string;
   testID?: string;
 }
+
+const UNAVAILABLE_SYMBOL: IconSymbol = { ios: 'leaf', android: 'eco' };
 
 /**
  * The garden of a badge, to look at (owner, 28 November 2026: a tap on a badge opens its garden,
@@ -30,6 +43,7 @@ export interface GardenViewerScreenProps {
 export function GardenViewerScreen({
   view,
   isFocused = true,
+  ownerName,
   testID = 'garden-viewer',
 }: GardenViewerScreenProps) {
   const { t, i18n } = useTranslation('gardens');
@@ -41,26 +55,34 @@ export function GardenViewerScreen({
     return (
       <View style={styles.screen} testID={`${testID}-unavailable`}>
         <GradientBackdrop name="growing" style={StyleSheet.absoluteFill} />
-        <View style={styles.garden}>
-          <Placeholder name={t('viewer.unavailable')} style={styles.placeholder} />
-        </View>
+        {/* writing.md › Provide clear next steps on any blank screens: what happened, what stays. */}
+        <ContentUnavailable
+          title={t('viewer.unavailableTitle')}
+          description={t('viewer.unavailableText')}
+          symbol={UNAVAILABLE_SYMBOL}
+          testID={`${testID}-unavailable-state`}
+        />
       </View>
     );
   }
 
   const name = t(`styles.${view.styleId}`);
   const overline = view.kind === 'khatma' ? t('viewer.finished') : t('current.title');
+  const date = view.kind === 'khatma' ? formatBadgeDate(view.completedOn, i18n.language) : '';
+  const progress =
+    view.kind === 'current' && view.hizbCompleted !== null
+      ? t('current.progress', { count: view.hizbCompleted })
+      : t('badges.inProgress');
   const caption =
     view.kind === 'khatma'
-      ? t('card.completed', {
-          khatm: view.khatm,
-          date: formatBadgeDate(view.completedOn, i18n.language),
-        })
+      ? ownerName === undefined
+        ? t('card.completed', { khatm: view.khatm, date })
+        : t('viewer.friendKhatma', { khatm: view.khatm, name: ownerName, date })
       : !view.hasStarted
         ? t('current.notStarted')
-        : view.hizbCompleted === null
-          ? t('badges.inProgress')
-          : t('current.progress', { count: view.hizbCompleted });
+        : ownerName === undefined || view.hizbCompleted === null
+          ? progress
+          : t('viewer.friendCurrent', { name: ownerName, progress });
 
   return (
     <View style={styles.screen} testID={testID}>
@@ -98,9 +120,5 @@ export function GardenViewerScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   garden: { flex: 1, justifyContent: 'center' },
-  placeholder: {
-    aspectRatio: GARDEN_PICTURE_ASPECT_RATIO,
-    marginHorizontal: layout.screenMargin,
-  },
   sheet: { marginHorizontal: layout.screenMargin, gap: spacing.xs },
 });

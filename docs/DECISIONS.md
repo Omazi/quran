@@ -2863,3 +2863,35 @@ mot comme mot libre puis « الحكيم » pour 14, moins que les 15 d'écart d
 
 _Changerait si_ la CI ou le TestFlight montrent encore un faux du contrôle (journal « answer by the
 check ») : alors exiger au moins un autre passage relu avant d'annoncer, à mesurer d'abord.
+
+## D77 — Les badges d'un proche ouvrent ses jardins : « Ses jardins », la phrase dit à qui, un vide soigné
+
+Décidé le 30 novembre 2026 sur la règle du propriétaire : « Si je vais sur le profil d'un ami, je peux
+voir tous ses badges, et quand je clique sur un de ces badges, ça ouvre le jardin d'une khatma
+terminée. Et quand j'appuie sur le jardin de mon ami, je peux le voir. » Branche `work/badge-gardens`.
+
+**Déjà en place (28 novembre, vérifié et gardé)** : l'étagère de badges d'un proche (un badge par khatma
+terminée, plus son jardin en cours), le visionneur de jardin en lecture seule
+(`/friends/garden?id=…&badge=khatma-2|current`, retour par la barre native), le même geste sur son propre
+profil (`/garden-view`). Le jardin en cours d'un proche est celui qu'il publie maintenant (jamais rempli) ;
+une khatma terminée s'ouvre entière.
+
+**Ce que D77 change** (maquettes 09_9.6 à 09_9.8) :
+
+1. Le titre de l'étagère d'un proche devient « Ses jardins » avec « N khatmas terminées » (au lieu de
+   « Ses badges » et « N khatmas »), comme la maquette 9.6. Anglais et arabe suivent.
+2. Dans le visionneur d'un proche, la phrase dit à qui est le jardin : « Khatma 2 de Mostapha, terminée le
+   19 octobre 2026. » / « Le jardin en cours de Mostapha : 42 hizb sur 60. » (maquettes 9.7 et 9.8, sans le
+   rang écrit en lettres : il n'existe que pour six niveaux).
+3. Un jardin sans cliché (khatma non publiée, jardin masqué) montre un état vide du système
+   (`ContentUnavailable` : « Ce jardin n'est pas à voir » + ce qui reste possible), plus un cadre gris
+   « Placeholder ». Jamais un faux jardin.
+
+**Écarts avec les maquettes, gardés exprès** : pas de boutons « Le féliciter » / « Encourager » ni de
+partage dans le visionneur d'un proche, pas de bouton ✕. Le geste « féliciter » n'existe pas dans le
+dépôt social (`sendNudge` ne connaît que « encourager » et son plafond d'un par jour) : ne pas livrer une
+fonction non finie ; le retour est le « ‹ » de la barre native (`toolbars.md`, `navigation-bars.md`).
+_À décider par le propriétaire_ : créer le geste « féliciter » (serveur + règles) ?
+
+**Pas vérifié** : rien n'a tourné dans le simulateur ni sur un iPhone (D24) ; le rendu de l'état vide et de
+la phrase sur deux lignes en grande taille de texte n'est vu que par les tests de texte.

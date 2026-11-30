@@ -38,7 +38,7 @@ export function FriendLevelSection({ level, hizbCompleted, onOpen }: FriendLevel
           {t('friend.title')}
         </AppText>
         <AppText variant="subhead" color="muted">
-          {t('badges.count', { count: shelf.items.length - 1 })}
+          {t('friend.completed', { count: shelf.items.length - 1 })}
         </AppText>
       </View>
       <BadgeShelf items={shelf.items} onOpen={onOpen} testID="friend-badge-shelf" />
