@@ -45,3 +45,23 @@ describe('the trail of breadcrumbs', () => {
     expect(trail.snapshot()).toEqual([]);
   });
 });
+
+describe('the native lines of the trail (D92)', () => {
+  it('keeps a long native line whole: the journal must say which function a UI-thread error called', () => {
+    const trail = createBreadcrumbs(() => 0);
+    const line = `ui-thread error caught (frame callback, 2x): ${'x'.repeat(200)} "splashTiming"`;
+    trail.add('native', line);
+    trail.add('error', line);
+    expect(trail.snapshot().map((crumb) => crumb.label)).toEqual([line, line]);
+  });
+
+  it('still cuts a native line past its own limit, and a gesture or a screen at 120', () => {
+    const trail = createBreadcrumbs(() => 0);
+    trail.add('native', 'x'.repeat(5000));
+    trail.add('gesture', 'x'.repeat(500));
+    const [native, gesture] = trail.snapshot();
+    expect(native?.label.length).toBeLessThan(5000);
+    expect(native?.label.length).toBeGreaterThanOrEqual(300);
+    expect(gesture?.label.length).toBe(120);
+  });
+});

@@ -46,13 +46,38 @@ const REPORT_EVERY = 600;
 const REPORT_FIRST = 3;
 const MESSAGE_LENGTH = 300;
 
-/** An error as one short line: its kind, its message, the first place of its stack. */
+/**
+ * What a worklet calling a plain JavaScript function throws on the UI runtime (react-native-worklets
+ * 0.13, remoteFunctionUnpacker.native.ts): the function's name is in it, after 70 characters of
+ * boilerplate and before a link. Plain strings: what a worklet captures is copied to the UI runtime.
+ */
+const REMOTE_FUNCTION_CALLED = 'Tried to synchronously call a Remote Function. Called "';
+/** The frame of the remote function's own guard, in the stack: the caller is the next one. */
+const REMOTE_FUNCTION_GUARD = 'remoteFunctionGuard';
+
+/**
+ * An error as one short line: its kind, its message, the first place of its stack. A remote
+ * function called on the UI runtime is told by its name and the worklet that called it, first, so
+ * that the journal's line keeps them (D92).
+ */
 export function describeThrown(error: unknown): string {
   'worklet';
   if (error instanceof Error) {
-    const at = (error.stack ?? '').split('\n').find((line) => line.trim().startsWith('at '));
-    const where = at === undefined ? '' : ` (${at.trim()})`;
-    return `${error.name}: ${error.message}${where}`.slice(0, MESSAGE_LENGTH);
+    const at = (error.stack ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .find((line) => line.startsWith('at ') && !line.includes(REMOTE_FUNCTION_GUARD));
+    const where = at === undefined ? '' : ` (${at})`;
+    const { message } = error;
+    const called = message.indexOf(REMOTE_FUNCTION_CALLED);
+    const nameStart = called + REMOTE_FUNCTION_CALLED.length;
+    const nameEnd = message.indexOf('"', nameStart);
+    const name = message.slice(nameStart, nameEnd < 0 ? undefined : nameEnd);
+    const what =
+      called < 0
+        ? `${error.name}: ${message}`
+        : `Remote function "${name}" called on the UI runtime`;
+    return `${what}${where}`.slice(0, MESSAGE_LENGTH);
   }
   return String(error).slice(0, MESSAGE_LENGTH);
 }

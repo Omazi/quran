@@ -77,6 +77,8 @@ export function fadesAtEdges(anchor: FrameAnchor): boolean {
  */
 export function closeUpOf(anchor: FrameAnchor): number {
   if (typeof anchor !== 'object') return 1;
+  // A frame without a width (never measured so, D92): no close-up, rather than an endless zoom.
+  if (!(anchor.widthShare > 0 && Number.isFinite(anchor.widthShare))) return 1;
   const { home, ownView } = GARDEN_3D.closeUp;
   const before = anchor.fades === true ? ownView : home;
   return Math.max(1, before / anchor.widthShare);
@@ -177,6 +179,21 @@ export function frustumOf(orbit: Orbit, aspect: number, anchor: FrameAnchor = 'b
     top: centerY + halfHeight,
     bottom: centerY - halfHeight,
   };
+}
+
+/**
+ * Whether a frame can be handed to the GL: numbers only, neither empty nor inverted (D92). A
+ * projection matrix built from anything else is not a number, and the GL must never see one.
+ */
+export function isDrawableFrame(frame: Frustum): boolean {
+  return (
+    Number.isFinite(frame.left) &&
+    Number.isFinite(frame.right) &&
+    Number.isFinite(frame.top) &&
+    Number.isFinite(frame.bottom) &&
+    frame.right > frame.left &&
+    frame.top > frame.bottom
+  );
 }
 
 /** The unit vector from the point looked at to the camera. */

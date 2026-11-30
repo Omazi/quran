@@ -14,6 +14,8 @@ import { nextTilt, RESTING_TILT, type Tilt, type TiltState } from '../living/til
 import type { SkyState } from '../sky/sky-state';
 import {
   closeUpOf,
+  frustumOf,
+  isDrawableFrame,
   MOCKUP_STAGE,
   type FrameAnchor,
   type Orbit,
@@ -227,6 +229,7 @@ export class GardenSurface {
   private lastWaitNote = Number.NEGATIVE_INFINITY;
   private readonly onWait = (ms: number) => this.noteWait(ms);
   private hasNotedEmptyBuffer = false;
+  private hasNotedRefusedCamera = false;
   /** Where the picture's frame rests: given at first, measured again for the home garden. */
   private frameAnchor: FrameAnchor;
   /** Who is told where the plant and the fountain stand (the home callout), and what it was told. */
@@ -255,6 +258,13 @@ export class GardenSurface {
         this.stopLooking();
         this.cancelPassage();
       },
+      // The camera's extremes in the journal (D92): a native end right after one says so.
+      onZoomExtreme: (extreme) =>
+        this.options.note?.(
+          extreme.side === 'max'
+            ? `3D garden: pinch released past the maximum (zoom ${extreme.zoom.toFixed(2)}, max ${extreme.limit.toFixed(2)})`
+            : `3D garden: pinch released under the rest (zoom ${extreme.zoom.toFixed(2)}, min ${extreme.limit.toFixed(2)})`,
+        ),
       frames: options.frames,
     });
   }
@@ -920,12 +930,16 @@ export class GardenSurface {
   private drawNow(): void {
     const engine = this.engine;
     if (engine === null || this.size.width === 0 || this.size.height === 0) return;
+    const orbit = this.controller.orbit;
+    const aspect = this.size.width / this.size.height;
+    // The last gate before the GL (D92): a camera that is not a number, or an empty frame, is
+    // never drawn; the frame before stays on screen.
+    if (!isDrawableFrame(frustumOf(orbit, aspect, this.frameAnchor))) {
+      this.noteRefusedCamera(orbit, aspect);
+      return;
+    }
     try {
-      engine.three.setOrbit(
-        this.controller.orbit,
-        this.size.width / this.size.height,
-        this.frameAnchor,
-      );
+      engine.three.setOrbit(orbit, aspect, this.frameAnchor);
       const isDrawn = engine.drawFrame(
         engine.renderer,
         engine.gl,
@@ -959,6 +973,17 @@ export class GardenSurface {
     this.releaseEngine();
     this.hasDrawnFrame = false;
     this.toldAnchors = null;
+  }
+
+  /** Noted once per view: what the camera was when it was refused. */
+  private noteRefusedCamera(orbit: Orbit, aspect: number): void {
+    if (this.hasNotedRefusedCamera) return;
+    this.hasNotedRefusedCamera = true;
+    const anchor = this.frameAnchor;
+    const share = typeof anchor === 'object' ? ` widthShare ${anchor.widthShare}` : '';
+    this.options.note?.(
+      `3D garden: camera refused (zoom ${orbit.zoom}, elevation ${orbit.elevation}, pan ${orbit.panX},${orbit.panY}, aspect ${aspect}${share})`,
+    );
   }
 
   /** One frame waited `ms` for the GL thread: noted when the GPU falls behind (`GPU_BEHIND`). */
