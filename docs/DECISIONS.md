@@ -2777,3 +2777,89 @@ _Piste, pas faite_ : sur un appareil lent, le seul levier du retard est une lect
 (l'encodeur lit 30 s quel que soit le son ; `audio_ctx` de whisper.cpp le raccourcit, mais change
 les lectures : à mesurer d'abord sur la reconnaissance). _Changerait si_ l'iPhone mesure plus de
 0,8 s par lecture.
+
+## D73 — Reconnaître : jamais un passage forcé sur quelques mots mal entendus (preuve vocale de `aac622a`)
+
+Décidé le 30 novembre 2026 (développeur, branche `work/no-wrong`), après la preuve vocale de la CI
+sur `aac622a` (juste après D72) : pour la première fois un **faux** — faraj-15 (83:1-3), « found
+39:70-39:71 at 15.3 s after 5 words | 2 readings | 1 audio checks, max 7154 ms, answer by the
+check ». Sur `42b0135`, le même extrait : rien trouvé. Règle du produit : 0 faux.
+
+**Trouvé**
+
+1. **D72 n'y est pour rien.** Entre `42b0135` et `aac622a`, aucun fichier de la recherche ni du
+   contrôle par le son n'a changé (`audio-check.ts`, `held-check.ts`, `voice-proof-run.ts`,
+   `heard-search.ts`, `domain/recognition`). La preuve n'appelle jamais `finish()` (elle laisse le
+   moteur finir sur son silence). Et la fermeture de la phrase (`closingWords`) n'a pas pu servir
+   avant la réponse : faraj-15 est une seule phrase de 10,3 s ; la 3ᵉ lecture, demandée juste après
+   la 2ᵉ, attendait derrière le contrôle (whisper.rn ne fait qu'un appel natif à la fois), et la
+   réponse du contrôle a arrêté l'écoute avant (2 lectures seulement au journal). Ce qui a changé
+   d'une preuve à l'autre, c'est le temps de la CI : à 3 s par lecture, le contrôle a eu lieu après
+   deux lectures, sur 5 mots et le son de la phrase encore ouverte (environ 5 s).
+2. **La faille, dans la règle de D49/D50.** Le coût permis à la meilleure relecture est
+   `10 + max(0,5 par lettre entendue, 1 par lettre de son passage)`. Le **10 fixe** pèse lourd sur
+   une relecture courte : une relecture forcée de 14 lettres peut coûter 24, soit 1,7 par lettre.
+   Et quand la recherche ne propose qu'**un seul passage**, la règle « toute autre coûte au moins
+   15 de plus » est vide (rien à comparer), et la recherche des mots de la relecture (c) le nomme
+   forcément, puisque ses mots sont le texte de ce passage. Quelques mots mal entendus qui
+   proposent un seul mauvais passage, une relecture juste assez bon marché : annoncé.
+3. **Prouvé sur faraj-15 ici** (`tools/voice-bench/proof-slow.test.ts`, nouveau : la preuve sur
+   horloge simulée, le vrai moteur, la vraie recherche, le vrai contrôle, les textes du pilote ;
+   et le balayage de **tous** les contrôles possibles : le son de la phrase coupé à chaque 0,1 s de
+   1,2 à 10,3 s, chaque nombre de premiers mots : 233 contrôles, refaits aussi avec la deuxième
+   chance). Aucun n'annonce rien ici, mais certains passent tout près : à 6,0 s, « أَمْ لَا يَفْنَهُمْ
+   خَلَقَّهُمْ لَكَ » (5 mots), un seul passage proposé (52:14-16), relu « أَمْ أَنَتَمَ لَا
+   تَبْصَرُونَ » pour **30**, quand 24 est permis ; un coût de 24 ou moins l'annonçait (52:15,
+   faux). La CI a vu le même schéma avec 39:70, sous le seuil.
+4. **Les textes de la CI ne se rejouent pas ici.** Au temps de la CI (3 s par lecture, 7 s par
+   contrôle, puis 2,7 à 3,5 s et 5 à 9 s, plus 30 tirages au hasard autour), la preuve sur horloge
+   simulée ne donne jamais de faux sur faraj-15 : les lectures de cet ordinateur diffèrent de
+   celles du simulateur (whisper.cpp « générique », D63 ; même compilé « générique » ici, la lecture
+   de 7,1 s diffère encore). Le test qui échoue avant la correction rejoue donc le schéma de la CI
+   avec les textes de cet ordinateur, un seul chiffre changé (le coût de la relecture de 52:14-16,
+   30 → 22, sous le seuil comme celui de la CI) : `voice-proof-run.test.ts`, « faraj-15 on the CI
+   (D73) » — WRONG (52:15) avant, MISS après.
+5. **Sur les 233 contrôles possibles de faraj-15 (sans deuxième chance), la relecture la moins
+   chère coûte toujours 1,96 par lettre ou plus** ; les bonnes réponses du banc, toutes sous 1 par lettre (au plus 0,97 :
+   faraj-239, 37,7 pour 39 lettres).
+
+**Décision** (`domain/listening/audio-check.ts`) : **une relecture ne coûte jamais plus de 1 par
+lettre qu'elle tient** (`maxCostPerHeldLetter`), quel que soit le coût permis. Le 10 fixe ne peut
+plus faire passer un passage court forcé sur le son. Le même seuil vaut quel que soit le nombre de
+lectures, de mots ou de passages proposés ; rien d'autre ne change (le suivi des mots et les
+protections contre les faux rouges de D70/D72 ne sont pas touchés).
+
+**Mesuré** (banc de la reconnaissance, méthode de D63, sans attention flash ; mêmes lectures libres
+et tenues, décisions recalculées ; « courts » : 208 extraits de 3, 4 et 5 s propres et 4 s bande
+téléphonique des 52 mêmes enregistrements, ce que l'écoute contrôle tôt, jamais mesuré avant) :
+
+| Banc                                     | Avant D73                                  | Après D73              |
+| ---------------------------------------- | ------------------------------------------ | ---------------------- |
+| 208 extraits (6 et 10 s), juste ou listé | 89,4 %, 0 faux                             | **89,4 %, 0 faux**     |
+| — faux si le bon passage était absent    | 0                                          | 0                      |
+| 208 extraits courts, juste ou listé      | 56,7 %, 0 faux                             | 56,3 %, 0 faux         |
+| — faux si le bon passage était absent    | 0                                          | 0                      |
+| faraj-15, 233 contrôles possibles        | 0 réponse ; au plus près 30 pour 24 permis | 0 réponse ; seuil à 14 |
+
+L'extrait court perdu : faraj-313, bande téléphonique, 4 s, relu juste mais pour 22,4 sur 14
+lettres (1,6 par lettre : le même schéma que le faux). La preuve sur horloge simulée des cinq extraits de la CI, avec la correction : 60 écoutes (lecture 3 s ou 0,5 s, contrôle 7 s ou 2 s, 3 tirages des temps chacune) : 26 justes, 34 rien trouvé, 0 faux.
+L'écoute continue (60 extraits, D68) ne passe pas par le contrôle par le son : non concernée.
+
+**Essayé, pas retenu** : lire, quand la recherche propose moins de 4 passages, d'autres passages
+d'une recherche plus lâche, seulement pour comparer (jamais annoncés). Sur faraj-15 à 6,0 s, ces
+passages coûtaient 50 et 54, soit 20 de plus que le faux : aucune protection ; et sur le banc,
+husary-036 (36:1, « والقرآن الحكيم ») était perdu : les passages de comparaison lisaient le premier
+mot comme mot libre puis « الحكيم » pour 14, moins que les 15 d'écart demandés (88,9 % au lieu de
+89,4 %).
+
+**Pas vérifié** :
+
+- rien n'a tourné dans le simulateur ni sur un iPhone ici (D24) ; la prochaine preuve de la CI
+  dira faraj-15 sur le même Mac. Les textes de la CI ne sont pas connus : que sa relecture de 39:70
+  coûtait plus de 1 par lettre est déduit (le seuil de D50 la laissait passer, et ici toute
+  relecture de faraj-15 coûte au moins 1,96 par lettre), pas mesuré ;
+- « 0 faux » reste une mesure (416 extraits, les cinq extraits de la CI), pas une preuve : une
+  relecture fausse à moins de 1 par lettre, sans autre passage proposé, reste possible en principe.
+
+_Changerait si_ la CI ou le TestFlight montrent encore un faux du contrôle (journal « answer by the
+check ») : alors exiger au moins un autre passage relu avant d'annoncer, à mesurer d'abord.

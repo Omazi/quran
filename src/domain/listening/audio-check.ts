@@ -12,6 +12,11 @@
  * names that same passage and no other place (a stretch said in several places of the Quran stays
  * unsure, as it does without the audio check).
  *
+ * Since D73, a reading also never costs more than `maxCostPerHeldLetter` per letter it holds: the
+ * fixed base of the allowance let a short passage be forced on the audio of a few misheard words
+ * (the iOS check's voice proof announced 39:70 for faraj-15, an ordinary reader the model does not
+ * understand, after 5 words).
+ *
  * Pure: the readings come from the speech side (`data/speech`), the verse texts from the caller.
  */
 import type { VerseRef } from '../quran/types';
@@ -52,6 +57,13 @@ export const AUDIO_CHECK = Object.freeze({
    * `maxCostPerLetter` (D50: an ordinary reader misspelt by Whisper, read back whole).
    */
   maxCostPerPassageLetter: 1,
+  /**
+   * Whatever those allowances, a reading never costs more than this per letter it holds (D73):
+   * `maxCostBase` alone let a short passage be forced on the audio at two per letter (faraj-15,
+   * 5 misheard words, 52:15 held: 30 for 14 letters here, just over the allowance of 24; the CI
+   * named 39:70 the same way, under it). Every right answer of the bench costs under 1 per letter.
+   */
+  maxCostPerHeldLetter: 1,
   /**
    * With the letters of the Quran (`quran-letters.ts`): a reading whose passage letters, at
    * least this many, are said in one place only of the Quran names that place, even when its
@@ -232,7 +244,8 @@ export function passageWords(reading: HeldReading): string[] {
  * The passage the audio says, or `unsure`: the cheapest reading must be cheap enough for the
  * letters heard, every other passage at least `minLead` more expensive (an abandoned reading was
  * stopped once it was, so it counts as far enough), and the reading's own words must name that
- * passage alone when searched as heard words.
+ * passage alone when searched as heard words. Never more than `maxCostPerHeldLetter` per letter
+ * the reading holds, whatever the allowance (D73).
  */
 export interface AudioCheckThresholds {
   readonly maxCostBase: number;
@@ -240,6 +253,8 @@ export interface AudioCheckThresholds {
   readonly minLead: number;
   /** 0 or absent: no allowance per letter of the reading's own passage. */
   readonly maxCostPerPassageLetter?: number;
+  /** Absent: no cap per letter the reading holds (D73). */
+  readonly maxCostPerHeldLetter?: number;
   /** 0 or absent: the word search alone names the passage. */
   readonly uniqueMinLetters?: number;
   /** 0 or absent: no list of places when the same words are said in several. */
@@ -358,7 +373,10 @@ export function decideByAudio(
   const allowed =
     thresholds.maxCostBase +
     Math.max(thresholds.maxCostPerLetter * heard, (thresholds.maxCostPerPassageLetter ?? 0) * own);
-  if (cost > allowed) return { status: 'unsure' };
+  const cap = thresholds.maxCostPerHeldLetter;
+  if (cost > allowed || (cap !== undefined && cost > cap * readings[best]!.letters)) {
+    return { status: 'unsure' };
+  }
   let lead = Number.POSITIVE_INFINITY;
   readings.forEach((reading, i) => {
     if (i === best || reading.abandoned) return;

@@ -131,6 +131,29 @@ banc appuie sur « arrêter » comme le lecteur depuis D72 : `finish()`, le micr
 été entendu est encore lu ; `FOLLOW_BENCH_END=stop` reprend l'arrêt d'avant D72 (une lecture en
 cours est perdue).
 
+## La preuve vocale au temps de la CI (D73)
+
+`proof-slow.test.ts` rejoue la preuve vocale du simulateur (`voice-proof-run.ts`) sur une
+**horloge simulée** : le vrai moteur, la vraie recherche, le vrai contrôle par le son, les textes
+et les relectures tenues du pilote, chaque appel natif durant le temps donné (une lecture
+`VOICE_PROOF_READ_MS`, 3 000 ms par défaut ; un contrôle `VOICE_PROOF_CHECK_MS`, 7 000 ms), un à
+la fois comme dans whisper.rn. Le même temps donne la même écoute, quelle que soit la vitesse de
+cet ordinateur. `VOICE_PROOF_SEEDS=N` ajoute N écoutes aux temps tirés au hasard autour
+(`VOICE_PROOF_JITTER_MS`). `VOICE_PROOF_SWEEP=<ms où la phrase commence>` essaie **tous** les
+contrôles qu'une écoute peut faire sur un extrait : le son de la phrase coupé à chaque 0,1 s, sa
+lecture libre, et chacun de ses k premiers mots comme mots entendus (`VOICE_PROOF_SWEEP_SECOND=1` :
+aussi avec la deuxième chance ; `VOICE_PROOF_SWEEP_DETAIL=1` : chaque contrôle, ses passages, leurs
+coûts).
+
+```bash
+VOICE_PROOF_CLIPS=<dossier des extraits de la CI> VOICE_PROOF_DRIVER=<whisper-driver> \
+VOICE_PROOF_MODEL=<modèle> WHISPER_DRIVER_FLASH_ATTN=0 VOICE_PROOF_FILTER=faraj-15 \
+npx jest tools/voice-bench/proof-slow --runInBand -t replays    # ou -t "every check"
+```
+
+Les textes du simulateur ne se rejouent pas ici : sa tranche « générique » de whisper.cpp calcule
+autrement (même compilée « générique » ici, la lecture de 7,1 s de faraj-15 diffère).
+
 ## Ce qu'on compte
 
 - **top-1** : le premier passage annoncé (comme l'écran, au premier `found`) touche les versets
