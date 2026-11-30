@@ -23,6 +23,8 @@ export interface DeviceSpeechEngineOptions {
   readonly findNative?: () => NativeVoiceCapture | null;
   /** Loads whisper.rn. Called on the first start only, never at import time. */
   readonly loadWhisper?: () => WhisperBinding;
+  /** The last word of a reading waits for a word after it (D79, the reader's follow). */
+  readonly lastWordWaitsForMore?: boolean;
 }
 
 function findLinkedNative(): NativeVoiceCapture | null {
@@ -148,7 +150,11 @@ export function findVoiceCapture(): NativeVoiceCapture | null {
  */
 export function createDeviceSpeechEngine(
   mode: SpeechEngineMode,
-  { findNative = findLinkedNative, loadWhisper }: DeviceSpeechEngineOptions = {},
+  {
+    findNative = findLinkedNative,
+    loadWhisper,
+    lastWordWaitsForMore,
+  }: DeviceSpeechEngineOptions = {},
 ): SpeechEngine | null {
   let native: NativeVoiceCapture | null = null;
   try {
@@ -169,6 +175,7 @@ export function createDeviceSpeechEngine(
       transcriber,
       mode,
       record: voiceDiagnostics.record,
+      lastWordWaitsForMore,
     }),
   );
 }

@@ -14,17 +14,29 @@ import { createTranscriptStabilizer, whisperWords } from '../transcript';
 const verses = uthmani as unknown as Record<string, string[]>;
 const wordsOf = (surah: number, verse: number) => verses[String(surah)]![verse - 1]!.split(' ');
 
-/** The batches of final words the engine gives for these passes. */
-function batchesOf(recording: FollowRecording): string[][] {
-  let stabilizer = createTranscriptStabilizer();
-  const batches: string[][] = [];
+/** The engine's word giving in follow mode (D79: the last word of a reading waits for more). */
+const followStabilizer = () => createTranscriptStabilizer({ lastWordWaitsForMore: true });
+
+/** The batches of final words the engine gives for these passes, each with its phrase (from 0). */
+function phraseBatchesOf(recording: FollowRecording): { phrase: number; words: string[] }[] {
+  let stabilizer = followStabilizer();
+  let phrase = 0;
+  const batches: { phrase: number; words: string[] }[] = [];
   for (const pass of recording.passes) {
     const words = whisperWords(pass.text);
     const given = pass.close ? stabilizer.close(words) : stabilizer.update(words);
-    if (pass.close) stabilizer = createTranscriptStabilizer();
-    if (given.length > 0) batches.push(given);
+    if (given.length > 0) batches.push({ phrase, words: given });
+    if (pass.close) {
+      stabilizer = followStabilizer();
+      phrase += 1;
+    }
   }
   return batches;
+}
+
+/** The batches of final words the engine gives for these passes. */
+function batchesOf(recording: FollowRecording): string[][] {
+  return phraseBatchesOf(recording).map((batch) => batch.words);
 }
 
 interface Followed {
@@ -103,5 +115,22 @@ describe('following real recitations of the voice bench (D68)', () => {
     const followed = followReader(recording('abdurrahmaansudais-001-001|skipverse2'));
     expect([...followed.red]).toEqual([followed.verseStart(2)]);
     expect(followed.recited.filter((i) => !followed.lit.has(i))).toEqual([]);
+  });
+
+  it('tartil (D79): a held vowel read the same twice never lights the next verse before it is said', () => {
+    // Abdulbasit, 114:1-4 slowed to tartil, one phrase per verse. Before D79, « النار » (the held
+    // alif of « ٱلنَّاسِ ») was given, and the real « ٱلنَّاسِ » then lit 114:2 seven seconds early.
+    const rec = recording('abdulbasitmurattal-114-001~tartil');
+    const page = [1, 2, 3, 4, 5, 6].flatMap((verse) => wordsOf(114, verse));
+    const verseEnds = [1, 2, 3, 4].map((verse) =>
+      [1, 2, 3, 4].slice(0, verse).reduce((sum, v) => sum + wordsOf(114, v).length, 0),
+    );
+    let state: FollowState = startFollowing(0);
+    for (const { phrase, words } of phraseBatchesOf(rec)) {
+      state = followRecitation(state, page, words);
+      expect(state.next).toBeLessThanOrEqual(verseEnds[phrase]!);
+    }
+    expect(state.next).toBe(verseEnds[3]);
+    expect(state.reread).toBeNull();
   });
 });

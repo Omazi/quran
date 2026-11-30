@@ -131,6 +131,22 @@ banc appuie sur « arrêter » comme le lecteur depuis D72 : `finish()`, le micr
 été entendu est encore lu ; `FOLLOW_BENCH_END=stop` reprend l'arrêt d'avant D72 (une lecture en
 cours est perdue).
 
+**Tartil (D79)** : `make-tartil.py` fabrique, hors du dépôt, des récitations lentes à partir des
+enregistrements du banc : chaque verset ralenti ×0,7 (`atempo` de ffmpeg, la hauteur gardée),
+2 à 4 s de silence de pièce entre les versets, les moments de référence recalculés, et les tâches
+(`cond` : `tartil` pour les pros, `tartil-phone` pour les lecteurs ordinaires, au choix de qui le
+lance). `FOLLOW_BENCH_MANIFEST` et `FOLLOW_BENCH_REFS` pointent alors sur les fichiers qu'il écrit.
+Le moteur est construit comme celui du lecteur (`lastWordWaitsForMore`, D79 ;
+`FOLLOW_BENCH_HOLD_LAST=0` : comme avant) ; Le prof est rejoué sur les mêmes mots, alors que son
+écran garde la règle des deux lectures. Deux comptes de plus : les mots **allumés trop tôt** (plus
+de 0,5 s avant que le récitant les commence) et les mots **éteints** (la lumière qui recule quand
+une lecture pas encore sûre change d'avis).
+
+```bash
+python3 -I tools/voice-bench/make-tartil.py <données>/streams <travail>/refs.json <tartil> tartil \
+  husary-036-001 alafasy-073-001 ...
+```
+
 ## La preuve vocale au temps de la CI (D73)
 
 `proof-slow.test.ts` rejoue la preuve vocale du simulateur (`voice-proof-run.ts`) sur une

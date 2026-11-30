@@ -200,7 +200,14 @@ async function listenAll(): Promise<void> {
       const audio = readWav(job.wav);
       const listened = await simulateListening({
         createEngine: (capture, transcriber, timers) =>
-          createWhisperSpeechEngine({ capture, transcriber, mode: 'follow', timers }),
+          createWhisperSpeechEngine({
+            capture,
+            transcriber,
+            mode: 'follow',
+            timers,
+            // As the reader's engine (speech-engine-door.ts, D79); FOLLOW_BENCH_HOLD_LAST=0: as before.
+            lastWordWaitsForMore: env.FOLLOW_BENCH_HOLD_LAST !== '0',
+          }),
         audio,
         quiet: quietOf(audio, 1600),
         chunkMs: 100,
@@ -394,6 +401,10 @@ interface ReaderRun {
   red: Map<number, { at: number; ms: number }>;
   track: readonly string[];
   final: FollowState;
+  /** Times the words shown lit went back (a reading not confirmed yet, then one that reaches less). */
+  backSteps: number;
+  /** Words unlit by those steps back, in all. */
+  backWords: number;
 }
 
 function runReader(
@@ -408,6 +419,9 @@ function runReader(
   const lit = new Map<number, number>();
   const red = new Map<number, { at: number; ms: number }>();
   let redNow: { index: number; at: number } | null = null;
+  let shownNext = 0;
+  let backSteps = 0;
+  let backWords = 0;
   for (const moment of moments(listened.events)) {
     const at = moment[0]!.at;
     for (const event of moment) {
@@ -432,6 +446,11 @@ function runReader(
       partial.length > 0 ? previewRecitation(state, page, partial, RULE_OPTIONS) : state;
     for (let i = 0; i < state.next; i += 1) if (!lit.has(i)) lit.set(i, at);
     for (let i = 0; i < shown.next; i += 1) if (!shownLit.has(i)) shownLit.set(i, at);
+    if (shown.next < shownNext) {
+      backSteps += 1;
+      backWords += shownNext - shown.next;
+    }
+    shownNext = shown.next;
     const reread = shown.reread;
     if (redNow !== null && redNow.index !== reread) {
       red.get(redNow.index)!.ms += at - redNow.at;
@@ -443,7 +462,15 @@ function runReader(
     }
   }
   if (redNow !== null) red.get(redNow.index)!.ms += listened.endedAt - redNow.at;
-  return { shownLit, lit, red, track: track.map((w) => w.text), final: state };
+  return {
+    shownLit,
+    lit,
+    red,
+    track: track.map((w) => w.text),
+    final: state,
+    backSteps,
+    backWords,
+  };
 }
 
 // ---- Le prof, as use-recital.ts -----------------------------------------------------------------
@@ -563,6 +590,10 @@ interface ScoreRow {
     errors: number;
     errorsMarked: number;
     recovery: number | null;
+    backSteps: number;
+    backWords: number;
+    /** Words shown lit before the reciter started them (`EARLY_MARGIN_S` aside): the follow ran ahead. */
+    early: number;
   };
   prof: {
     ok: number;
@@ -587,6 +618,9 @@ function heardAround(listened: Listened, at: number): string {
     .flatMap((e) => (e.kind === 'words' ? e.words : []));
   return words.join(' ');
 }
+
+/** The reference times are an alignment, off by a few tenths of a second: lit sooner than this before a word starts is running ahead. */
+const EARLY_MARGIN_S = 0.5;
 
 function scoreAll(): void {
   const corpus = loadUthmaniCorpus()!;
@@ -718,6 +752,15 @@ function scoreAll(): void {
         errors: plan.errors.length,
         errorsMarked: plan.errors.filter((i) => reader.red.has(i)).length,
         recovery: plan.resumeAt >= 0 ? recovery : null,
+        backSteps: reader.backSteps,
+        backWords: reader.backWords,
+        early: plan.recited.filter(
+          (r) =>
+            r.ok &&
+            r.t0 !== null &&
+            reader.shownLit.has(r.idx) &&
+            reader.shownLit.get(r.idx)! / 1000 < r.t0 - EARLY_MARGIN_S,
+        ).length,
       },
       prof:
         prof === null
@@ -766,12 +809,20 @@ function report(rows: readonly ScoreRow[]): string {
     ['  reverb', (r) => r.category === 'decent' && r.cond === 'reverb'],
     ['  fast +20 %', (r) => r.category === 'decent' && r.cond === 'fast'],
     ['  slow -20 %', (r) => r.category === 'decent' && r.cond === 'slow'],
+    [
+      '  tartil (x0.7, 2-4 s between verses)',
+      (r) => r.category === 'decent' && r.cond === 'tartil',
+    ],
     ['phone 8 kHz (ordinary readers + pros)', (r) => r.category === 'phone'],
     [
       '  ordinary readers (Faraj, native phone)',
       (r) => r.category === 'phone' && r.cond === 'phone-native',
     ],
     ['  pros through a phone band', (r) => r.category === 'phone' && r.cond === 'phone8k'],
+    [
+      '  ordinary readers in tartil (x0.7, 2-4 s between verses)',
+      (r) => r.category === 'phone' && r.cond === 'tartil-phone',
+    ],
   ];
   for (const [name, keep] of groups) {
     const rs = rows.filter(keep);
@@ -781,6 +832,8 @@ function report(rows: readonly ScoreRow[]): string {
     const fr = rs.reduce((s, r) => s + r.reader.falseRed.length, 0);
     const lags = rs.flatMap((r) => r.reader.lags);
     const pf = rs.reduce((s, r) => s + r.reader.previewFalse, 0);
+    const back = rs.reduce((s, r) => s + (r.reader.backWords ?? 0), 0);
+    const early = rs.reduce((s, r) => s + (r.reader.early ?? 0), 0);
     const ps = rs.filter((r) => r.prof !== null);
     const pok = ps.reduce((s, r) => s + r.prof!.ok, 0);
     const pfol = ps.reduce((s, r) => s + r.prof!.followed, 0);
@@ -791,7 +844,7 @@ function report(rows: readonly ScoreRow[]): string {
     lines.push(
       `${name.padEnd(56)} ${String(rs.length).padStart(3)} rec ${String(ok).padStart(5)} words | ` +
         `READER followed ${pct(followed, ok).padStart(7)} false red ${String(fr).padStart(3)} (${pct(fr, ok)}) ` +
-        `lag med ${s1(quantile(lags, 0.5))} p90 ${s1(quantile(lags, 0.9))} (${lags.length}) lit-not-confirmed ${pf} | ` +
+        `lag med ${s1(quantile(lags, 0.5))} p90 ${s1(quantile(lags, 0.9))} (${lags.length}) lit-not-confirmed ${pf} unlit ${back} lit-early ${early} | ` +
         `PROF followed ${pct(pfol, pok)} unaided ${pct(pun, pok)} false red ${pfr} (${pct(pfr, pok)}) ` +
         `hints while reciting ${ph} lag med ${s1(quantile(plags, 0.5))} p90 ${s1(quantile(plags, 0.9))}`,
     );

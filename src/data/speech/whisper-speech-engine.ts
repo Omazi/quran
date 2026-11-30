@@ -106,6 +106,12 @@ export interface WhisperSpeechEngineOptions {
   /** Where the engine writes what it saw, for the diagnostics of the settings. */
   readonly record?: (update: VoiceDiagnosticsUpdate) => void;
   readonly timers?: EngineTimers;
+  /**
+   * The last word of a reading is final only once a newer reading heard a word after it, or its
+   * phrase closed (D79: the reader's follow, where a held vowel read twice the same lit the next
+   * verse). Default false.
+   */
+  readonly lastWordWaitsForMore?: boolean;
 }
 
 type Action = 'pass' | 'close' | 'finish';
@@ -178,10 +184,12 @@ export function createWhisperSpeechEngine({
   mode = 'search',
   record = () => undefined,
   timers = GLOBAL_TIMERS,
+  lastWordWaitsForMore = false,
 }: WhisperSpeechEngineOptions): SpeechEngine {
   const limits = config[mode];
   /** How often the open phrase is read again: sooner when following a recitation (D70). */
   const passEveryMs = 'passEveryMs' in limits ? limits.passEveryMs : config.passEveryMs;
+  const newStabilizer = () => createTranscriptStabilizer({ lastWordWaitsForMore });
   const levelListeners = new Set<(level: number) => void>();
   const wordListeners = new Set<(words: readonly string[]) => void>();
   const endListeners = new Set<(reason: SpeechEndReason, failure?: SpeechFailure) => void>();
@@ -202,7 +210,7 @@ export function createWhisperSpeechEngine({
 
   // The state of one listening, reset by `start`.
   let activity: VoiceActivity = createVoiceActivity();
-  let stabilizer: TranscriptStabilizer = createTranscriptStabilizer();
+  let stabilizer: TranscriptStabilizer = newStabilizer();
   let totalMs = 0;
   let voiceHeard = false;
   let silenceMs = 0;
@@ -226,7 +234,7 @@ export function createWhisperSpeechEngine({
 
   function reset(): void {
     activity = createVoiceActivity();
-    stabilizer = createTranscriptStabilizer();
+    stabilizer = newStabilizer();
     totalMs = 0;
     voiceHeard = false;
     silenceMs = 0;

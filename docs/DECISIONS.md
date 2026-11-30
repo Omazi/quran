@@ -3216,3 +3216,100 @@ fois le micro fermé, non tue. Le choix d'une réponse au doigt vibre aussitôt,
 _Changerait si_ le diagnostic montre une lecture lente sur iPhone (> 1 s) : alors seule une lecture
 plus courte aide (D72) ; ou si des personnes se font couper en hésitant au milieu d'une réponse
 (allonger le point 3, jamais le point 1).
+
+## D79 — Suivre les mots en tartil : une voyelle tenue n'est plus un mot confirmé
+
+Décidé le 30 novembre 2026 (développeur, branche `work/follow-tartil`), après le retour du
+propriétaire sur son iPhone (TestFlight de `3ade4b9`) : « Le suivi aussi, il est pas top
+aujourd'hui » — trop de retard, des mots pas suivis (sautés, le suivi s'arrête), pièce calme,
+récitation lente (tartil), aucun rouge à tort. (D74 à D78 sont pris sur d'autres branches.)
+
+**Banc tartil** (`tools/voice-bench/make-tartil.py`, sons hors du dépôt) : chaque verset ralenti
+×0,7 par `atempo` de ffmpeg (la hauteur est gardée, comme les variantes de tempo de D70), 2 à 4 s
+de silence de pièce entre les versets ; les moments de référence suivent. 10 récitations pros
+propres (6 récitants, 156 mots) et 10 lecteurs ordinaires au téléphone (Faraj, 130 mots). Mesuré
+au rythme du banc (0,35 s + 20 ms par mot et par lecture), à 0,4 s et 1 s par lecture (vitesses
+plausibles d'un iPhone) et à 3 s (la CI). Deux mesures nouvelles du banc : les mots **allumés trop
+tôt** (plus de 0,5 s avant que le récitant les commence : le suivi part en avant) et les mots
+**éteints** (la lumière qui recule quand une lecture pas encore sûre change d'avis).
+
+**Causes cherchées**
+
+1. **Trouvée : une voyelle tenue (madd) en fin de son devient un mot confirmé.** Pendant qu'un
+   récitant tient l'alif de « ٱلنَّاسِ », deux lectures de suite finissent sur le même son
+   inachevé, et Whisper y écrit la même fin devinée, « النار » : les deux lectures sont d'accord,
+   le mot est donné pour sûr (règle des deux lectures, `transcript.ts`). Le vrai « النَّاسِ » arrive
+   ensuite, il est pris pour le « ٱلنَّاسِ » du verset suivant (114:2), et le suivi saute en avant :
+   Abdulbasit, 114, verset 2 allumé **7 s avant** d'être dit, puis rien ne bouge quand il le dit
+   (« le suivi s'arrête »). Chez un lecteur ordinaire (faraj-64), « عَدَدٌ » confirmé ainsi pendant
+   « عَلَى » tenu donne **un rouge à tort**. Au rythme du banc : 6 mots allumés trop tôt sur 156
+   (tartil pros), 12 sur 954 sur le banc ordinaire (les voyelles tenues existent aussi en
+   murattal). À 1 s et 3 s par lecture, les lectures sont trop espacées pour tomber deux fois sur
+   la même voyelle : 0.
+2. **Écartée : la phrase qui grandit et ralentit chaque lecture.** En tartil, chaque pause ferme la
+   phrase : les phrases sont des versets, plus courtes qu'en récitation continue (les 10
+   enregistrements pros : 4,7 s de son et 3,3 mots par lecture en tartil, 7,8 s et 6,7 mots sans).
+3. **Écartées : les pauses qui ferment mal la phrase, le silence qui coupe la voix lente.** Le
+   découpage du moteur rejoué sur le son (sans Whisper) ne laisse aucun mot hors du son lu, sauf à
+   la coupure des 24 s ; tous les mots sont suivis (100 %). À surveiller : pendant une longue phrase
+   sans souffle, l'estimation du bruit de la pièce monte (jusqu'à −30 dB sous une voix à −21 dB
+   médian, sur un verset de 22 s) ; sans effet mesuré ici.
+4. **Pas en cause : l'attente de la 2ᵉ lecture (D70), la règle des 3 mots avant un saut.** L'écran
+   allume les mots dès la 1ʳᵉ lecture ; en tartil pro, aucun saut n'est nécessaire.
+5. **Le retard ne vient pas du tartil** : à vitesse égale il est plus faible qu'en récitation
+   continue (les 10 mêmes enregistrements, à 1 s par lecture : 0,36 / 1,28 s en tartil, 0,77 /
+   1,54 s sans ; les mots tenus s'allument avant leur fin). Il suit le temps d'une lecture de Whisper :
+   0,4 / 1,3 s à 1 s par lecture, 3,5 / 4,9 s à 3 s. Le retard que voit le propriétaire dit donc
+   surtout la vitesse de son iPhone (ligne « Vitesse de Whisper » du diagnostic, D72), pas connue
+   ici.
+
+**Décision** : **dans le suivi du lecteur, le dernier mot d'une lecture n'est confirmé que quand
+une lecture plus récente a entendu un mot après lui, ou quand la phrase se ferme**
+(`createTranscriptStabilizer({ lastWordWaitsForMore })`, option du moteur, passée par
+`createFollowEngine`). Il reste montré allumé dès la 1ʳᵉ lecture, comme les autres mots pas encore
+sûrs. La recherche de passage et Le prof (par cœur, « La suite ») gardent la règle des deux
+lectures : leurs écrans sont l'affaire d'une autre branche (`work/prof-speed`), et la
+reconnaissance ne change pas.
+
+**Mesuré** (lecteur ; mêmes lectures de Whisper, toutes en cache, rejouées avant et après ; retard
+= mot allumé − fin du mot, médiane / p90) :
+
+| Banc, vitesse d'une lecture        | Mots suivis    | Faux rouges | Retard              | Allumés trop tôt |
+| ---------------------------------- | -------------- | ----------- | ------------------- | ---------------- |
+| Tartil pros, 0,35 s + 20 ms/mot    | 156/156 → idem | 0 → 0       | −0,44 / 0,41 → idem | **6 → 2**        |
+| Tartil pros, 0,4 s                 | 156/156 → idem | 0 → 0       | −0,46 / 0,38 → idem | **5 → 1**        |
+| Tartil pros, 1 s                   | 156/156 → idem | 0 → 0       | 0,36 / 1,28 → idem  | 0 → 0            |
+| Tartil pros, 3 s (CI)              | 156/156 → idem | 0 → 0       | 3,53 / 4,88 → idem  | 0 → 0            |
+| Tartil lecteurs ordinaires, 0,35 s | 120/130 → idem | **1 → 0**   | −0,10 / 2,19 → idem | 0 → 0            |
+| Banc ordinaire (64 enr.), 0,35 s   | 891/954 → 890  | 0 → 0       | 0,17 / 1,23 → idem  | **12 → 6**       |
+| Banc ordinaire (64 enr.), 0,4 s    | 887/954 → 886  | 0 → 0       | 0,08 / 1,09 → idem  | 13 → 7           |
+| Banc ordinaire (13 enr.), 1 s      | 212/212 → idem | 0 → 0       | 0,85 / 1,54 → idem  | 0 → 0            |
+| Banc ordinaire (37 enr.), 3 s      | 483/510 → idem | 0 → 0       | 3,88 / 5,44 → idem  | 2 → 2            |
+
+Le prof rejoué sur les mêmes mots : 1 faux rouge → 0 (tartil ordinaires), 0 ailleurs. Le prix : un
+mot confirmé ~0,15 s plus tard (médiane, rythme du banc : 1,19 → 1,34 s ; ce qui compte pour le
+rouge et les pages, pas pour la lumière), 3 mots éteints de plus sur 954 au téléphone (23 → 26),
+un mot perdu au téléphone sur 954 (faraj-257, un enregistrement presque incompris). Fautes simulées
+marquées : 48 → 52 sur 120 (banc ordinaire), 8 → 6 sur 18 (tartil ordinaires).
+
+Reconnaissance (208 extraits, méthode de D63, recalculée avec cette branche) : **89,4 % juste ou
+listé, 0 faux**, identique (la recherche ne passe pas par l'option).
+
+**Pas vérifié** :
+
+- rien n'a tourné sur un iPhone (D24) ; le tartil du banc est fabriqué (son ralenti, pauses
+  ajoutées), pas une vraie récitation lente ; aucune voix ordinaire en son correct (Faraj : 8 kHz) ;
+- la vitesse de Whisper sur l'iPhone du propriétaire : si une lecture y prend 1 s, le retard
+  attendu est de 0,4 / 1,3 s, à 3 s de 3,5 / 4,9 s ; aucune règle du suivi ne descend sous ce
+  plancher (D72) ;
+- **un lecteur ordinaire sur dix perd le suivi en tartil** (faraj-239 : 11/13 mots suivis en
+  continu, 3/13 en tartil, avant et après) : chaque verset est lu seul, sans les mots d'avant, et
+  Whisper ne le comprend plus. Piste, pas faite : donner à Whisper la fin de la phrase d'avant ;
+  elle change toutes les lectures, à mesurer d'abord sur la reconnaissance ;
+- Whisper boucle parfois sur deux mots (« مَا كَانَ مَا كَانَ … », minshawi-113, une lecture pas
+  encore sûre) : `maxRepeatedWord` ne coupe qu'un mot répété ; sans effet mesuré ici ;
+- la preuve de la CI (`follow-proof-run.ts`) lit avec le moteur sans l'option : ses chiffres du
+  lecteur ne la montrent pas.
+
+_Changerait si_ le diagnostic de l'iPhone donne une lecture de plus de 1 s (alors le retard est la
+vitesse de Whisper : `audio_ctx`, D72), ou si le propriétaire voit encore le suivi partir en avant.

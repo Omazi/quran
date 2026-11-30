@@ -94,7 +94,20 @@ function endOfGiven(keys: readonly string[], given: readonly string[]): number |
   return row.indexOf(best);
 }
 
-export function createTranscriptStabilizer(): TranscriptStabilizer {
+export interface TranscriptStabilizerOptions {
+  /**
+   * The last word of a reading is given only once a newer reading heard a word after it, or the
+   * phrase closed (D79, following a recitation). A reciter holding a vowel (madd, tartil) gives two
+   * readings that end on the same unfinished word: they agree on Whisper's guess of its end
+   * (« النار » for « ٱلنَّاسِ » still held), which is no proof. Default: false (the passage search
+   * keeps the plain rule of two readings).
+   */
+  readonly lastWordWaitsForMore?: boolean;
+}
+
+export function createTranscriptStabilizer({
+  lastWordWaitsForMore = false,
+}: TranscriptStabilizerOptions = {}): TranscriptStabilizer {
   /** Words of the current phrase already given, as comparison keys. */
   let given: string[] = [];
   /** The words of the previous pass after those given, as comparison keys. */
@@ -116,6 +129,8 @@ export function createTranscriptStabilizer(): TranscriptStabilizer {
       ) {
         agreed += 1;
       }
+      // The word this reading ends on may still be under way (D79): it waits for a word after it.
+      if (lastWordWaitsForMore && agreed > 0 && agreed === rest.length) agreed -= 1;
       const final = words.slice(start, start + agreed);
       given = [...given, ...rest.slice(0, agreed)];
       previous = rest.slice(agreed);

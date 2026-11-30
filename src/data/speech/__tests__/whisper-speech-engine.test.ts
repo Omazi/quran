@@ -293,6 +293,48 @@ describe('ending by itself, when finding a passage', () => {
     );
   });
 
+  it('when following a recitation, a held vowel read the same twice is not final until a word comes after it (D79)', async () => {
+    // A reciter holds the alif of « ٱلنَّاسِ » (madd): two readings end on Whisper's guess, « النار ».
+    const readings = ['برب', 'برب النار', 'برب النار', 'برب الناس'];
+    const capture = fakeCapture();
+    const transcriber: Transcriber = {
+      prepare: async () => undefined,
+      transcribe: async () => readings.shift() ?? 'برب الناس',
+    };
+    const engine = createWhisperSpeechEngine({
+      capture,
+      transcriber,
+      mode: 'follow',
+      lastWordWaitsForMore: true,
+    });
+    const { heard } = record(engine);
+    await engine.start();
+    await capture.feed('voice', 4 * SPEECH_ENGINE_CONFIG.follow.passEveryMs);
+    expect(heard).toEqual(['برب']);
+    await capture.feed('silence', phraseEndSilenceMs + chunkMs);
+    expect(heard).toEqual(['برب', 'الناس']);
+  });
+
+  it.each([
+    ['finding a passage', 'search', 3 * passEveryMs],
+    ['reciting by heart (Le prof)', 'follow', 3 * SPEECH_ENGINE_CONFIG.follow.passEveryMs],
+  ] as const)(
+    'when %s, two readings that agree give their last word (D79 is the reader’s only)',
+    async (_, mode, ms) => {
+      const readings = ['برب', 'برب النار', 'برب النار'];
+      const capture = fakeCapture();
+      const transcriber: Transcriber = {
+        prepare: async () => undefined,
+        transcribe: async () => readings.shift() ?? 'برب النار',
+      };
+      const engine = createWhisperSpeechEngine({ capture, transcriber, mode });
+      const { heard } = record(engine);
+      await engine.start();
+      await capture.feed('voice', ms);
+      expect(heard).toEqual(['برب', 'النار']);
+    },
+  );
+
   it('when finding a passage, reads again at the usual pace', async () => {
     const capture = fakeCapture();
     const transcriber = fakeTranscriber();
