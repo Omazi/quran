@@ -60,7 +60,11 @@ export const GARDEN_3D = {
    * tallest trees, in metres. A higher camera sees the plot deeper, so the frame widens.
    */
   fit: { depth: 18 * Math.SQRT2, height: 5 },
-  /** Zoom: 1 is the picture; never smaller. Past a limit, resistance up to `overshoot` times. */
+  /**
+   * Zoom: 1 is the frame at rest (for the home garden, the whole island: « l'île entière », point
+   * 5), the smallest; a pinch can go closer, and a release below 1 springs back to it. Past a
+   * limit, resistance up to `overshoot` times.
+   */
   zoom: { min: 1, max: 2, overshoot: 1.12, doubleTap: 1.8 },
   /**
    * How much of the room a zoomed view has to move in, once zoomed: the garden's centre never
@@ -123,30 +127,34 @@ export const GARDEN_3D = {
   /** How long the 3D garden takes to replace the picture once its first frame is drawn. */
   revealMs: 200,
   /**
-   * The home garden, full screen under the sky (maquette-wow, `app.js` VIEWS.home; v3, approved on
-   * 28 November 2026: « un jardin plus grand »): the picture's box is 1.46 times as wide as the
-   * screen (1.32 before), its centre at 44.4 % of the screen's height. The garden
-   * runs past both edges of the screen, as in the validated shots 01 to 04. Those are the values
-   * of the mockup's phone; on another screen the frame is measured (`stageFrameFor`).
+   * « L'île entière » (rapport ui-complet, chapitre 4, « La règle de caméra, exacte », approved by
+   * the owner on 30 November 2026): at rest the whole island keeps `margin` points from every edge
+   * of its free zone. The island is the box of everything the garden draws, at every stage (the
+   * test `island-framing.test.ts` reads the shipped model): the slab's square (`half`, in metres
+   * from the axis), from the slab's foot (`bottom`) to the top of the tallest tree (`top`). The
+   * soft shade baked at the foot of a tree near the rim reaches up to `groundMarkReach` past it, a
+   * nearly clear decal, left out of the box so that the tips sit at the margin (point 4).
+   * `turnSamples`: the angles the extent over a whole turn is taken at (point 5).
+   */
+  island: {
+    half: 9.04,
+    bottom: -0.71,
+    top: 4.1,
+    groundMarkReach: 0.6,
+    margin: 16,
+    turnSamples: 72,
+    /** The pictures were cut this many pixels around the island (`picture.cropBox`). */
+    pictureInset: 16,
+  },
+  /**
+   * The stage of the home garden before its room is measured: the picture's box across this share
+   * of the view's width, its centre at this share of its height. Once the view has a size the
+   * frame is worked out from the island (`stageFrameFor`); this is only the first guess, chosen so
+   * that the island already fits the width of a common phone.
    */
   stage: {
-    widthShare: 1.46,
+    widthShare: 0.95,
     centerYShare: 0.444,
-    /**
-     * A new garden is framed closer, around the fountain where the first hizb build (the channels,
-     * the paving), then the view widens hizb after hizb to the frame above (owner's brief on the
-     * home's clarity, 29 November 2026: a large plot of earth with a tiny building site). `zoom` at
-     * no hizb finished, back to 1 at `untilHizb`.
-     */
-    early: { zoom: 1.4, untilHizb: 10 },
-    /**
-     * Per screen (`stageFrameFor`): the slab's front corner rests this many points above the
-     * glass panel, as in shot 01; the garden is never narrower than the screen.
-     */
-    gapAbovePanel: 4,
-    minWidthShare: 1,
-    /** The 16 px the pictures were cut with around the garden, as a share of the box's height. */
-    margin: 16 / (PICTURE.cropBox.bottom - PICTURE.cropBox.top),
   },
   /**
    * The return glide (maquette-wow, `growOnReturn`, owner's decision of 27 November 2026): the
@@ -171,12 +179,13 @@ export const GARDEN_3D = {
   },
   /**
    * Contemplating the home garden (award review v3, approved on 28 November 2026; maquette
-   * `js/v3.js`, `contemplate`): the frame grows to 1.58 screens wide, its centre at 45.5 % of the
-   * height, in 1100 ms; the garden turns one turn in about three minutes (`az += 0.00055` a frame
-   * at 60 fps, in radians a second here); leaving, the frame comes back in 800 ms, the camera in 700.
+   * `js/v3.js`, `contemplate`): the frame moves to the island's frame of the contemplated screen
+   * (« l'île entière », point 6: the free zone is then the screen under its safe area, over the
+   * signature) in 1100 ms; the garden turns one turn in about three minutes (`az += 0.00055` a
+   * frame at 60 fps, in radians a second here); leaving, the frame comes back in 800 ms, the
+   * camera in 700.
    */
   contemplate: {
-    frame: { kind: 'stage', widthShare: 1.58, centerYShare: 0.455 } as const,
     toMs: 1100,
     backMs: 800,
     orbitBackMs: 700,

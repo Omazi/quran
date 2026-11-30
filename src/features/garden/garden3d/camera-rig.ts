@@ -30,13 +30,18 @@ export const DEFAULT_ORBIT: Orbit = {
 };
 
 /**
- * The home garden full screen, wider than the view: the picture's box spans `widthShare` of the
- * view's width, its centre at `centerYShare` of its height (`stageFrameFor` measures it).
+ * A measured frame: the picture's box spans `widthShare` of the view's width, its centre at
+ * `centerYShare` of its height (`stageFrameFor` works it out so that the whole island fits).
  */
 export interface StageFrame {
   readonly kind: 'stage';
   readonly widthShare: number;
   readonly centerYShare: number;
+  /**
+   * The view's edges dissolve into the page once zoomed (a garden in its own view: a friend's, a
+   * badge's). The home garden's view is the whole screen under its sky: nothing to dissolve.
+   */
+  readonly fades?: boolean;
 }
 
 /**
@@ -45,7 +50,7 @@ export interface StageFrame {
  */
 export type FrameAnchor = 'bottom' | 'center' | 'stage' | StageFrame;
 
-/** The mockup's own stage, the frame of `'stage'`. */
+/** The first guess of a stage, before its view is measured (`GARDEN_3D.stage`). */
 export const MOCKUP_STAGE: StageFrame = {
   kind: 'stage',
   widthShare: GARDEN_3D.stage.widthShare,
@@ -54,6 +59,16 @@ export const MOCKUP_STAGE: StageFrame = {
 
 export function isStageAnchor(anchor: FrameAnchor): anchor is 'stage' | StageFrame {
   return anchor === 'stage' || typeof anchor === 'object';
+}
+
+/**
+ * Whether the view's edges dissolve into the page once zoomed: a still garden in its band or its
+ * own view, or a measured frame that asks for it; never the home garden under its sky.
+ */
+export function fadesAtEdges(anchor: FrameAnchor): boolean {
+  if (anchor === 'stage') return false;
+  if (typeof anchor === 'object') return anchor.fades === true;
+  return true;
 }
 
 export interface Frustum {

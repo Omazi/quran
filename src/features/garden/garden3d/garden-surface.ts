@@ -118,7 +118,7 @@ function samePoint(a: ProjectedPoint | null, b: ProjectedPoint | null): boolean 
   return Math.abs(a.x - b.x) < step && Math.abs(a.y - b.y) < step && a.isInFront === b.isInFront;
 }
 
-/** A frame that can be moved smoothly: a stage frame, the mockup's for `'stage'`, else none. */
+/** A frame that can be moved smoothly: a stage frame, the first guess for `'stage'`, else none. */
 function stageFrameOf(anchor: FrameAnchor): StageFrame | null {
   if (anchor === 'stage') return MOCKUP_STAGE;
   return typeof anchor === 'object' ? anchor : null;
@@ -196,6 +196,11 @@ export class GardenSurface {
   private beforeGrow: GlideDropListener | undefined;
   /** Contemplating the garden (v3): where the camera and the frame were, to come back to. */
   private contemplation: { readonly from: Orbit; readonly anchor: FrameAnchor } | null = null;
+  /**
+   * The frame of the contemplated garden (« l'île entière », point 6): the island in the screen
+   * under its safe area, over the signature. Null until measured: contemplating keeps the frame.
+   */
+  private contemplateAnchor: FrameAnchor | null = null;
   /** The frame moving from one stage frame to another, while it moves. */
   private anchorTween: {
     readonly from: StageFrame;
@@ -501,6 +506,18 @@ export class GardenSurface {
    * The home garden's frame for this screen (`stageFrameFor`): measured once the glass around it
    * has its size. Drawn again at once; a glide in progress keeps going from where it is.
    */
+  /**
+   * The frame of the contemplated garden, measured (`stageFrameFor` on the contemplated screen).
+   * Measured again while contemplating, the frame goes there in the time the move had left.
+   */
+  setContemplateAnchor(anchor: FrameAnchor | null): void {
+    this.contemplateAnchor = anchor;
+    if (this.contemplation === null || anchor === null) return;
+    const tween = this.anchorTween;
+    const left = tween === null ? 0 : Math.max(0, tween.start + tween.ms - this.frames.now());
+    this.tweenAnchor(anchor, this.motionReduced ? 0 : left);
+  }
+
   setAnchor(anchor: FrameAnchor): void {
     // Measured again while the garden is contemplated: it is where the frame comes back to.
     if (this.contemplation !== null) {
@@ -653,8 +670,8 @@ export class GardenSurface {
   }
 
   /**
-   * Contemplating the garden (v3, approved on 28 November 2026): the frame grows to
-   * `GARDEN_3D.contemplate` and the garden turns very slowly, one turn in about three minutes;
+   * Contemplating the garden (v3, approved on 28 November 2026): the frame moves to the island's
+   * frame of the contemplated screen (`setContemplateAnchor`, « l'île entière ») and the garden turns very slowly, one turn in about three minutes;
    * leaving, the camera and the frame go back where they were. With Reduce Motion, no turning, and
    * the frame changes at once (motion.md › Make motion optional).
    */
@@ -666,7 +683,10 @@ export class GardenSurface {
       this.stopLooking();
       this.cancelPassage();
       this.contemplation = { from: this.controller.orbit, anchor: this.frameAnchor };
-      this.tweenAnchor(contemplate.frame, this.motionReduced ? 0 : contemplate.toMs);
+      this.tweenAnchor(
+        this.contemplateAnchor ?? this.frameAnchor,
+        this.motionReduced ? 0 : contemplate.toMs,
+      );
       return;
     }
     const was = this.contemplation;
@@ -700,7 +720,7 @@ export class GardenSurface {
       if (this.anchorTween !== tween) return;
       const k = easeAlong(GARDEN_3D.glide.easeInOut, (time - tween.start) / tween.ms);
       this.frameAnchor = {
-        kind: 'stage',
+        ...tween.to,
         widthShare: tween.from.widthShare + (tween.to.widthShare - tween.from.widthShare) * k,
         centerYShare:
           tween.from.centerYShare + (tween.to.centerYShare - tween.from.centerYShare) * k,

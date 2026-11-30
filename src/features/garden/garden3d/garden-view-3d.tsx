@@ -65,10 +65,16 @@ export interface LivingGarden {
    */
   readonly onControlsReady?: (controls: GardenControls | null) => void;
   /**
-   * The room the glass leaves the garden, in points from the top of the screen: the garden fills
-   * the width and rests just above the panel (`stageFrameFor`). Null until measured.
+   * The room the layout leaves the garden, in points from the top of the screen: under the header
+   * and the friend line, over the « Aujourd'hui » block. The whole island fits in it, 16 points
+   * from every edge (`stageFrameFor`, « l'île entière »). Null until measured: the whole view.
    */
   readonly room?: StageRoom | null;
+  /**
+   * The room of the contemplated garden: under the safe area, over the signature. Null until
+   * measured: the whole view.
+   */
+  readonly contemplateRoom?: StageRoom | null;
   /** v3: arrived at the growing plant, the drop falls on it; the plant grows when it lands. */
   readonly beforeGrow?: GlideDropListener;
   /** v3: holding the garden contemplates it (`useGardenGestures`). */
@@ -83,8 +89,6 @@ export interface LivingGarden {
    * camera, the frame or the plant moves them, so that the callout of what grows stays pinned.
    */
   readonly onAnchors?: GardenAnchorListener;
-  /** How much closer the garden is framed (`earlyFrameZoom`): a new garden around its fountain. */
-  readonly frameZoom?: number;
 }
 
 export interface GardenView3DProps {
@@ -298,22 +302,32 @@ export function GardenView3D({
   useEffect(() => {
     if (life !== undefined) surface.setLife(life);
   }, [life, surface]);
-  // The home garden's frame for this screen; the still picture is laid in the same box, so that
-  // the 3D garden replaces it without a jump.
+  // The frame of the garden for this view (« l'île entière »): the whole island in the room the
+  // layout leaves it, or in its own view for a garden on its own (a friend's, a badge's, a band).
+  // The still picture is laid in the same box, so that the 3D garden replaces it without a jump.
   const room = living?.room ?? null;
-  const frameZoom = living?.frameZoom ?? 1;
   const roomTop = room?.top ?? null;
   const roomBottom = room?.bottom ?? null;
   const stageFrame = useMemo(() => {
-    if (!isLiving || viewSize === null) return null;
+    if (viewSize === null) return null;
     const measured =
       roomTop === null || roomBottom === null ? null : { top: roomTop, bottom: roomBottom };
-    const frame = stageFrameFor(viewSize, measured, frameZoom);
+    const frame = stageFrameFor(viewSize, measured, { fades: !isLiving });
     return { frame, picture: stagePictureRect(viewSize, frame) };
-  }, [isLiving, viewSize, roomTop, roomBottom, frameZoom]);
+  }, [isLiving, viewSize, roomTop, roomBottom]);
   useEffect(() => {
     if (stageFrame !== null) surface.setAnchor(stageFrame.frame);
   }, [stageFrame, surface]);
+  const contemplateTop = living?.contemplateRoom?.top ?? null;
+  const contemplateBottom = living?.contemplateRoom?.bottom ?? null;
+  useEffect(() => {
+    if (!isLiving || viewSize === null) return;
+    const measured =
+      contemplateTop === null || contemplateBottom === null
+        ? null
+        : { top: contemplateTop, bottom: contemplateBottom };
+    surface.setContemplateAnchor(stageFrameFor(viewSize, measured));
+  }, [isLiving, viewSize, contemplateTop, contemplateBottom, surface]);
   const onGrow = living?.onGrow;
   const onGlideChange = living?.onGlideChange;
   const beforeGrow = living?.beforeGrow;

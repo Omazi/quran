@@ -1,70 +1,110 @@
-import { baseFrame, frustumOf, DEFAULT_ORBIT, isStageAnchor } from '../camera-rig';
+import { baseFrame, DEFAULT_ORBIT, frustumOf, isStageAnchor, type Orbit } from '../camera-rig';
 import { GARDEN_3D } from '../config';
-import { projectGardenPoint } from '../project-point';
-import { earlyFrameZoom, stageFrameFor, stagePictureRect } from '../stage-frame';
+import {
+  freeZoneOf,
+  ISLAND_CORNERS,
+  islandExtent,
+  islandScreenBox,
+  stageFrameFor,
+  stagePictureRect,
+} from '../stage-frame';
 
 const BOX_ASPECT = 1170 / 816;
-/** Share of the box's height between its edges and the garden (the 16 px the pictures were cut with). */
-const MARGIN = 16 / 816;
+const MARGIN = GARDEN_3D.island.margin;
 
 /**
- * The validated mockup's phone (390 × 844 shots): header ends at 180; the v3 dock (64 points
- * shorter than the panel, which started at 529) starts at 593.
+ * The approved mockup's phone (« l'île entière », 30 November 2026, render 04_4.1, 393 × 852):
+ * the header (title and friend line) ends at 154, the « Aujourd'hui » block starts at 636.
  */
-const MOCKUP = { view: { width: 390, height: 844 }, room: { top: 180, bottom: 593 } };
+const PHONE = { view: { width: 393, height: 852 }, room: { top: 154, bottom: 636 } };
 
-describe('stageFrameFor: the home garden fills the width and rests on the panel', () => {
-  it('reproduces the mockup’s frame on the mockup’s phone (1.46 times the width, v3)', () => {
-    const frame = stageFrameFor(MOCKUP.view, MOCKUP.room);
-    expect(frame.kind).toBe('stage');
-    expect(frame.widthShare).toBeCloseTo(GARDEN_3D.stage.widthShare, 5);
+describe('freeZoneOf: where the island may be (rapport, chapitre 4, point 2)', () => {
+  it('is the screen width less 16 a side, the room less 16 above and below', () => {
+    expect(freeZoneOf(PHONE.view, PHONE.room)).toEqual({
+      left: MARGIN,
+      right: 393 - MARGIN,
+      top: 154 + MARGIN,
+      bottom: 636 - MARGIN,
+    });
   });
 
-  it('centres the garden where the maquette does when the room allows it (v3)', () => {
-    const { view, room } = MOCKUP;
-    const frame = stageFrameFor(view, room);
-    expect(frame.centerYShare).toBeCloseTo(GARDEN_3D.stage.centerYShare, 5);
-    const rect = stagePictureRect(view, frame);
-    // Above the dock, under the header.
-    expect(rect.top + rect.height * (1 - MARGIN)).toBeLessThanOrEqual(
-      room.bottom - GARDEN_3D.stage.gapAbovePanel,
-    );
-    expect(rect.top + rect.height * MARGIN).toBeGreaterThanOrEqual(room.top);
+  it('is the whole view less its margins while the room is not measured', () => {
+    expect(freeZoneOf({ width: 375, height: 667 }, null)).toEqual({
+      left: MARGIN,
+      right: 375 - MARGIN,
+      top: MARGIN,
+      bottom: 667 - MARGIN,
+    });
+  });
+});
+
+describe('islandExtent: the island seen by the camera, over a whole turn (point 1, point 5)', () => {
+  it('is as wide as the plot’s diagonal and holds the slab and the tallest tree', () => {
+    const extent = islandExtent(GARDEN_3D.picture.elevation);
+    const { half, bottom, top } = GARDEN_3D.island;
+    const diagonal = half * Math.SQRT2;
+    expect(extent.right - extent.left).toBeCloseTo(2 * diagonal, 3);
+    const elevation = GARDEN_3D.picture.elevation;
+    const height = 2 * diagonal * Math.sin(elevation) + (top - bottom) * Math.cos(elevation);
+    expect(extent.top - extent.bottom).toBeCloseTo(height, 3);
   });
 
-  it('never lets the garden slide under the dock: on a low dock it rests just above it', () => {
-    const view = { width: 402, height: 874 };
-    const room = { top: 195, bottom: 560 };
-    const frame = stageFrameFor(view, room);
-    const rect = stagePictureRect(view, frame);
-    expect(rect.top + rect.height * (1 - MARGIN)).toBeCloseTo(
-      560 - GARDEN_3D.stage.gapAbovePanel,
-      3,
-    );
+  it('is never smaller than the island at any angle of the turn', () => {
+    const elevation = GARDEN_3D.picture.elevation;
+    const extent = islandExtent(elevation);
+    const view = PHONE.view;
+    const frame = stageFrameFor(view, PHONE.room);
+    for (let step = 0; step < 360; step += 5) {
+      const orbit: Orbit = { ...DEFAULT_ORBIT, azimuth: (step * Math.PI) / 180 };
+      const box = islandScreenBox(orbit, frame, view);
+      const rest = islandScreenBox(DEFAULT_ORBIT, frame, view);
+      expect(box.right - box.left).toBeLessThanOrEqual(rest.right - rest.left + 1e-6);
+      expect(box.bottom - box.top).toBeLessThanOrEqual(rest.bottom - rest.top + 1e-6);
+    }
+    expect(extent.left).toBeLessThan(0);
   });
 
-  it('shrinks on a short phone so that the garden stays under the header', () => {
+  it('counts eight corners: four tips at the slab’s foot and four at the tallest tree', () => {
+    expect(ISLAND_CORNERS).toHaveLength(8);
+  });
+});
+
+describe('stageFrameFor: the whole island at rest, at least 16 points from every edge', () => {
+  it('puts the tips at 16 and 377 on a 393-point screen (point 4)', () => {
+    const { view, room } = PHONE;
+    const box = islandScreenBox(DEFAULT_ORBIT, stageFrameFor(view, room), view);
+    expect(box.left).toBeCloseTo(16, 3);
+    expect(box.right).toBeCloseTo(377, 3);
+  });
+
+  it('centres the island’s projected centre in the free zone (point 3)', () => {
+    const { view, room } = PHONE;
+    const zone = freeZoneOf(view, room);
+    const box = islandScreenBox(DEFAULT_ORBIT, stageFrameFor(view, room), view);
+    expect((box.top + box.bottom) / 2).toBeCloseTo((zone.top + zone.bottom) / 2, 3);
+    expect((box.left + box.right) / 2).toBeCloseTo(view.width / 2, 3);
+  });
+
+  it('lets the height decide when the room is short: the island shrinks, never crosses', () => {
     const view = { width: 375, height: 667 };
-    const room = { top: 170, bottom: 430 };
-    const frame = stageFrameFor(view, room);
-    const rect = stagePictureRect(view, frame);
-    expect(frame.widthShare).toBeLessThan(GARDEN_3D.stage.widthShare);
-    expect(rect.top + rect.height * MARGIN).toBeCloseTo(room.top, 3);
+    const room = { top: 250, bottom: 420 };
+    const zone = freeZoneOf(view, room);
+    const box = islandScreenBox(DEFAULT_ORBIT, stageFrameFor(view, room), view);
+    expect(box.top).toBeCloseTo(zone.top, 3);
+    expect(box.bottom).toBeCloseTo(zone.bottom, 3);
+    expect(box.left).toBeGreaterThan(zone.left);
   });
 
-  it('never goes narrower than the screen: past that the header floats over the garden', () => {
-    const frame = stageFrameFor({ width: 375, height: 667 }, { top: 300, bottom: 360 });
-    expect(frame.widthShare).toBe(GARDEN_3D.stage.minWidthShare);
+  it('marks the frames whose edges dissolve once zoomed (any but the home garden)', () => {
+    expect(stageFrameFor(PHONE.view, PHONE.room).fades).toBeUndefined();
+    expect(stageFrameFor(PHONE.view, null, { fades: true }).fades).toBe(true);
   });
 
-  it('keeps the mockup’s frame while the room is not measured yet', () => {
-    const frame = stageFrameFor({ width: 390, height: 844 }, null);
-    expect(frame.widthShare).toBe(GARDEN_3D.stage.widthShare);
-    expect(frame.centerYShare).toBe(GARDEN_3D.stage.centerYShare);
-  });
-
-  it('refuses a view without a size', () => {
-    expect(() => stageFrameFor({ width: 0, height: 844 }, MOCKUP.room)).toThrow(RangeError);
+  it('refuses a view without a size, and a room with no height left', () => {
+    expect(() => stageFrameFor({ width: 0, height: 844 }, PHONE.room)).toThrow(RangeError);
+    expect(() => freeZoneOf(PHONE.view, { top: 400, bottom: 420 })).not.toThrow();
+    const frame = stageFrameFor(PHONE.view, { top: 400, bottom: 420 });
+    expect(frame.widthShare).toBeGreaterThan(0);
   });
 });
 
@@ -72,11 +112,7 @@ describe('stagePictureRect: the still picture sits where the 3D garden will be',
   it('spans the frame’s share of the width, centred, at the frame’s height', () => {
     const rect = stagePictureRect(
       { width: 390, height: 844 },
-      {
-        kind: 'stage',
-        widthShare: 1.32,
-        centerYShare: 0.44,
-      },
+      { kind: 'stage', widthShare: 1.32, centerYShare: 0.44 },
     );
     expect(rect.width).toBeCloseTo(390 * 1.32, 5);
     expect(rect.height).toBeCloseTo((390 * 1.32) / BOX_ASPECT, 5);
@@ -90,7 +126,6 @@ describe('stagePictureRect: the still picture sits where the 3D garden will be',
     const rect = stagePictureRect(view, anchor);
     const frustum = frustumOf(DEFAULT_ORBIT, view.width / view.height, anchor);
     const metresPerPoint = (frustum.right - frustum.left) / view.width;
-    // The box of the pictures, in metres, seen through the camera: the same points on screen.
     const box = GARDEN_3D.frame;
     expect(rect.width * metresPerPoint).toBeCloseTo(box.width, 4);
     const boxTop = box.centerY + box.height / 2;
@@ -99,7 +134,7 @@ describe('stagePictureRect: the still picture sits where the 3D garden will be',
 });
 
 describe('the stage anchors', () => {
-  it('reads the named mockup stage and a measured one alike', () => {
+  it('reads the named stage and a measured one alike', () => {
     expect(isStageAnchor('stage')).toBe(true);
     expect(isStageAnchor({ kind: 'stage', widthShare: 1.2, centerYShare: 0.5 })).toBe(true);
     expect(isStageAnchor('center')).toBe(false);
@@ -110,32 +145,5 @@ describe('the stage anchors', () => {
         centerYShare: GARDEN_3D.stage.centerYShare,
       }),
     );
-  });
-});
-
-describe('a new garden is framed closer, around its fountain (brief of 29 November 2026)', () => {
-  const view = { width: 393, height: 852 };
-  const room = { top: 190, bottom: 690 };
-
-  it('zooms the most with no hizb, less and less, and not at all from the tenth', () => {
-    expect(earlyFrameZoom(0)).toBeCloseTo(GARDEN_3D.stage.early.zoom, 6);
-    expect(earlyFrameZoom(5)).toBeCloseTo(1 + (GARDEN_3D.stage.early.zoom - 1) / 2, 6);
-    expect(earlyFrameZoom(10)).toBe(1);
-    expect(earlyFrameZoom(42)).toBe(1);
-    expect(() => earlyFrameZoom(-1)).toThrow(RangeError);
-  });
-
-  it('keeps the fountain where it was on the screen, the garden grown around it', () => {
-    const base = stageFrameFor(view, room);
-    const close = stageFrameFor(view, room, 1.4);
-    expect(close.widthShare).toBeCloseTo(base.widthShare * 1.4, 6);
-    const fountain = (frame: typeof base) =>
-      projectGardenPoint(DEFAULT_ORBIT, frame, view, GARDEN_3D.centreAnchor);
-    expect(fountain(close).y).toBeCloseTo(fountain(base).y, 3);
-  });
-
-  it('is the plain frame at zoom 1, and refuses a zoom below 1', () => {
-    expect(stageFrameFor(view, room, 1)).toEqual(stageFrameFor(view, room));
-    expect(() => stageFrameFor(view, room, 0.8)).toThrow(RangeError);
   });
 });

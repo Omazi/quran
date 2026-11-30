@@ -134,6 +134,21 @@ describe('OrbitController: pinch', () => {
   });
 });
 
+describe('OrbitController: the whole island is the rest and the smallest zoom (« l’île entière »)', () => {
+  it('lets a pinch close below it, with resistance, and springs back to it on release', () => {
+    const { orbit, frames } = controller();
+    orbit.pinchStart({ x: 195, y: 136 });
+    orbit.pinchMove(0.5, { x: 195, y: 136 });
+    expect(orbit.orbit.zoom).toBeLessThan(GARDEN_3D.zoom.min);
+    // Resistance: half the fingers' spread is far less than half the zoom.
+    expect(orbit.orbit.zoom).toBeGreaterThan(0.5 * GARDEN_3D.zoom.min);
+    orbit.pinchEnd();
+    frames.advance(1000);
+    expect(orbit.orbit.zoom).toBeCloseTo(GARDEN_3D.zoom.min, 5);
+    expect(GARDEN_3D.zoom.min).toBe(1);
+  });
+});
+
 describe('OrbitController: double tap', () => {
   it('zooms in on the default view', () => {
     const { orbit, frames } = controller();
