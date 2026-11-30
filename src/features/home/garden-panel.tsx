@@ -9,7 +9,7 @@ import {
   type ActionButtonView,
   AppText,
   GlassSurface,
-  SegmentProgress,
+  WaterGauge,
   layout,
   pieceSizes,
   spacing,
@@ -46,7 +46,7 @@ export function readLabelKey(
  * plainer by his brief on the home's clarity (29 November 2026): what grows is the callout pinned
  * to the plant (`GrowthCallout`, « Hizb 1 : 2 pages sur 11 »); here, the day's reading on its own
  * glass row, named (« Aujourd’hui : 2 pages sur 7 » and one bar per page of the goal,
- * `SegmentProgress`, maquette-wow `.segs`), then the actions.
+ * `WaterGauge`, D74), then the actions.
  *
  * - **« Lire et arroser »** is a plain filled button with its drop (`ActionButton`): the water that
  *   filled it and the line at its edge looked like a handle to drag; the day's count has its own
@@ -91,9 +91,8 @@ export function GardenPanel({ model, appearance, veil, onRead, onRecognize }: Ga
                 {t('today.value', { pages: pagesToday })}
               </AppText>
             </View>
-            <SegmentProgress
-              total={today.goalPages}
-              reached={today.pagesRead}
+            <WaterGauge
+              value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
               accessibilityLabel={t('today.label')}
               accessibilityValue={pagesToday}
               testID="home-today-bar"

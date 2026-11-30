@@ -211,7 +211,7 @@ describe('ProgressRing', () => {
 });
 
 describe('DottedProgress', () => {
-  it('draws one dot per step and is heard as "24 hizb sur 60"', async () => {
+  it('draws the 60 hizb as one channel of water (D74: no dots) and is heard as "24 hizb sur 60"', async () => {
     await render(
       <DottedProgress
         total={60}
@@ -222,8 +222,8 @@ describe('DottedProgress', () => {
         testID="dots"
       />,
     );
-    const dots = screen.getByTestId('dots');
-    expect(dots.children).toHaveLength(60);
+    // A count longer than the gauge's steps is drawn continuous: one fill, 40 % of the channel.
+    expect(screen.queryByTestId('dots-step-0')).toBeNull();
     expect(screen.getByRole('progressbar', { name: 'Hizb terminés' })).toHaveAccessibilityValue({
       min: 0,
       max: 60,

@@ -8,6 +8,7 @@ import type { IconProps } from '../types';
 /** The symbol weight that matches each font weight of the text styles. */
 const SYMBOL_WEIGHT: Record<FontWeightToken, SymbolWeight> = {
   '400': 'regular',
+  '500': 'medium',
   '600': 'semibold',
   '700': 'bold',
 };

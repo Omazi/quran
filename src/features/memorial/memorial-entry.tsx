@@ -81,7 +81,7 @@ export function MemorialEntry({
             >
               <View style={styles.words}>
                 <View style={styles.nameRow}>
-                  <AppText variant="callout" color="heading">
+                  <AppText variant="calloutEmphasized" color="heading">
                     {khatma.name}
                   </AppText>
                   <Blessing gender={khatma.gender} align="start" />

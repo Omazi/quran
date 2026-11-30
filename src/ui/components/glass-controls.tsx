@@ -3,51 +3,142 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { getWritingDirection } from '../direction';
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
-import { layout, pieceSizes, radius, spacing, stateOpacity } from '../tokens';
-import { useColors } from '../use-colors';
+import { glassVeilMinimum, layout, pieceSizes, radius, spacing, stateOpacity } from '../tokens';
+import { useAppearance, useColors, useElevation } from '../use-colors';
 import { AppText } from './app-text';
+import { GlassBackdrop } from './glass-backdrop';
 
 const BACK: IconSymbol = { ios: 'chevron.backward', android: 'arrow_back' };
+const CLOSE: IconSymbol = { ios: 'xmark', android: 'close' };
 const NO_NETWORK: IconSymbol = { ios: 'wifi.slash', android: 'wifi_off' };
 
+export interface GlassRoundButtonProps {
+  /** An SF Symbol (and its Android twin), without a border (toolbars.md › Prefer system-provided symbols without borders). */
+  symbol: IconSymbol;
+  /** What VoiceOver says: "Retour", "Fermer", "Partager". Required: the button shows no word. */
+  label: string;
+  onPress: () => void;
+  /**
+   * `glass`: it floats over content (the sky, a page): the glass of the navigation layer, its rim
+   * and its soft shadow. `well`: it sits on a piece that is already glass (the account panel): a
+   * well of the glass, never glass on glass (liquid-glass.md › Review checklist). Defaults to
+   * `glass`.
+   */
+  surface?: 'glass' | 'well';
+  /** Mirrors the symbol in Arabic outside iOS: only for symbols of reading order (back). */
+  followsReadingOrder?: boolean;
+  /** A toggle's state, for VoiceOver ("Marque-page", selected). */
+  isSelected?: boolean;
+  disabled?: boolean;
+  testID?: string;
+}
+
 /**
- * The round back button of the account panel (`.round.back`): 44 points, the glass's fill, a
- * chevron in the action colour that points to the start of the line (right-to-left.md: back
- * points right in Arabic; `chevron.backward` turns by itself on iOS).
+ * The one round glass button of the design system (D74, design-system.jpg « Bouton rond : 44 »):
+ * back, close and the actions at the top of a screen. 44 points, which is its touch target
+ * (buttons.md › Best practices; accessibility.md › Mobility), a symbol in the glass's ink at the
+ * size of body text, so that it grows with the text (sf-symbols.md › Weights and scales; typography.md › Supporting Dynamic Type), and a label for
+ * VoiceOver. The glass is the system's where it exists (`GlassBackdrop`); with Reduce
+ * Transparency it is opaque. Pressed: 94 % (the mockup's `.ib:active`), at once.
  */
+export function GlassRoundButton({
+  symbol,
+  label,
+  onPress,
+  surface = 'glass',
+  followsReadingOrder = false,
+  isSelected,
+  disabled = false,
+  testID,
+}: GlassRoundButtonProps) {
+  const colors = useColors();
+  const appearance = useAppearance();
+  const shadow = useElevation('glass');
+  // SF Symbols turn by themselves in right-to-left; the other sets do not.
+  const isMirrored =
+    followsReadingOrder && getWritingDirection() === 'rtl' && Platform.OS !== 'ios';
+  const isGlass = surface === 'glass';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected: isSelected }}
+      onPress={onPress}
+      disabled={disabled}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.round,
+        isGlass ? { boxShadow: shadow } : { backgroundColor: colors.glassWell },
+        pressed && styles.roundPressed,
+        disabled && styles.disabled,
+      ]}
+    >
+      {isGlass ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <GlassBackdrop
+            appearance={appearance}
+            radius={layout.touchTarget / 2}
+            veil={glassVeilMinimum.chip[appearance]}
+          />
+        </View>
+      ) : null}
+      <View style={isMirrored ? styles.mirroredOffIos : null}>
+        <Icon symbol={symbol} textStyle="body" color="glassInk" />
+      </View>
+    </Pressable>
+  );
+}
+
+/** The back button: the round glass button with a chevron that points to the start of the line. */
 export function GlassBackButton({
   label,
   onPress,
   disabled = false,
+  surface = 'well',
   testID,
 }: {
   /** What VoiceOver says: "Retour". */
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** `well` on the account panel (the default), `glass` over content. */
+  surface?: GlassRoundButtonProps['surface'];
   testID?: string;
 }) {
-  const colors = useColors();
-  // SF Symbols' `chevron.backward` turns by itself in right-to-left; the other sets do not.
-  const isMirrored = getWritingDirection() === 'rtl' && Platform.OS !== 'ios';
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <GlassRoundButton
+      symbol={BACK}
+      label={label}
       onPress={onPress}
+      surface={surface}
+      followsReadingOrder
       disabled={disabled}
       testID={testID}
-      style={({ pressed }) => [
-        styles.round,
-        { backgroundColor: colors.glassField, borderColor: colors.glassFieldEdge },
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      <View style={isMirrored ? styles.mirroredOffIos : null}>
-        <Icon symbol={BACK} color="actionTint" />
-      </View>
-    </Pressable>
+    />
+  );
+}
+
+/** The close button: the round glass button with a cross. */
+export function GlassCloseButton({
+  label,
+  onPress,
+  surface = 'glass',
+  testID,
+}: {
+  /** What VoiceOver says: "Fermer". */
+  label: string;
+  onPress: () => void;
+  surface?: GlassRoundButtonProps['surface'];
+  testID?: string;
+}) {
+  return (
+    <GlassRoundButton
+      symbol={CLOSE}
+      label={label}
+      onPress={onPress}
+      surface={surface}
+      testID={testID}
+    />
   );
 }
 
@@ -159,15 +250,19 @@ export function GlassChip({
   );
 }
 
+/** The mockup's `.ib:active { transform: scale(.94) }`. */
+const ROUND_PRESSED_SCALE = 0.94;
+
 const styles = StyleSheet.create({
   round: {
+    // 44 points on iOS (the design system's round button), the platform's target elsewhere.
     width: layout.touchTarget,
     height: layout.touchTarget,
     borderRadius: radius.full,
-    borderWidth: pieceSizes.accountFieldEdge,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  roundPressed: { transform: [{ scale: ROUND_PRESSED_SCALE }] },
   mirroredOffIos: { transform: [{ scaleX: -1 }] },
   meter: {
     flexDirection: 'row',
@@ -187,7 +282,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     columnGap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.s,
   },
   noticeWords: { flex: 1, rowGap: spacing.xs },
   chip: {

@@ -184,7 +184,7 @@ describe('the contrast of the words on every sky', () => {
   it.each(['light', 'dark'] as const)(
     'the basmala in gold ink at 4.5:1 or more on the night and on the dawn (%s)',
     (appearance) => {
-      const gold = colorValuesFor(appearance).goldInk;
+      const gold = colorValuesFor(appearance).goldLight;
       expect(contrastRatio(gold, palette.launchWater[appearance])).toBeGreaterThanOrEqual(
         contrastThresholds.text,
       );

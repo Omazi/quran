@@ -14,8 +14,7 @@ import {
   elevation,
   fallbackSystemColors,
   palette,
-  highContrastAppColors,
-  highContrastPalette,
+  highContrastOf,
   iosSystemColorNames,
   type AppColorRole,
   type BackdropName,
@@ -43,20 +42,6 @@ function mapRoles<Role extends string, Input>(
   >;
 }
 
-/** The high-contrast values of an app colour, when the charter gives some. */
-function highContrastOf(role: AppColorRole): ColorPair | undefined {
-  // Widened on purpose: only some roles have high-contrast values.
-  const variants: Partial<Record<AppColorRole, ColorPair>> = highContrastAppColors;
-  return variants[role];
-}
-
-/** The high-contrast values of a colour of the mockups' palette, when it has some. */
-function highContrastOfPalette(role: PaletteRole): ColorPair | undefined {
-  // Widened on purpose: only the words and actions have high-contrast values.
-  const variants: Partial<Record<PaletteRole, ColorPair>> = highContrastPalette;
-  return variants[role];
-}
-
 /**
  * iOS: every role is a dynamic colour. The system resolves it when it draws, so one object
  * serves both appearances and Increase Contrast, and a change of either needs no render.
@@ -79,8 +64,8 @@ function getIosColors(): Colors {
       DynamicColorIOS({
         light: pair.light,
         dark: pair.dark,
-        highContrastLight: highContrastOfPalette(role)?.light,
-        highContrastDark: highContrastOfPalette(role)?.dark,
+        highContrastLight: highContrastOf(role)?.light,
+        highContrastDark: highContrastOf(role)?.dark,
       }),
     ),
   };
@@ -95,7 +80,7 @@ function buildFallbackColors(appearance: Appearance, contrast: Contrast): Colors
       return (highContrast ?? pair)[appearance];
     }),
     ...mapRoles(palette, (pair: ColorPair, role) => {
-      const highContrast = contrast === 'high' ? highContrastOfPalette(role) : undefined;
+      const highContrast = contrast === 'high' ? highContrastOf(role) : undefined;
       return (highContrast ?? pair)[appearance];
     }),
   };
@@ -191,7 +176,10 @@ function buildColorValues(appearance: Appearance, contrast: Contrast): ColorValu
       }),
     ) as Record<Role, string>;
   };
-  return { ...pick(appColors, highContrastOf), ...pick(palette, highContrastOfPalette) };
+  return {
+    ...pick<AppColorRole>(appColors, highContrastOf),
+    ...pick<PaletteRole>(palette, highContrastOf),
+  };
 }
 
 const colorValues: Readonly<Record<Contrast, Record<Appearance, ColorValues>>> = {

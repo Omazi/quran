@@ -44,12 +44,13 @@ describe('useColors', () => {
   it('returns the app colours on iOS as dynamic colours with the values of the charter', async () => {
     setDeviceConditions({ os: 'ios' });
     const { result } = await renderHook(() => useColors());
+    // Since D74 the first charter's accent is the water role.
     expect(result.current.accent).toEqual(
       DynamicColorIOS({
-        light: '#0E6B78',
-        dark: '#5CC8D6',
-        highContrastLight: '#0A4F59',
-        highContrastDark: '#8FE0EA',
+        light: '#17606F',
+        dark: '#6CCAD8',
+        highContrastLight: '#18525F',
+        highContrastDark: '#9BE0EA',
       }),
     );
     expect(result.current.growth).toEqual(
@@ -62,7 +63,7 @@ describe('useColors', () => {
     );
     expect(result.current.ornament).toEqual(
       DynamicColorIOS({
-        light: '#8F611A',
+        light: '#86590F',
         dark: '#D9A441',
         highContrastLight: '#6A470F',
         highContrastDark: '#EBC272',
@@ -194,7 +195,7 @@ describe('useColors', () => {
       setDeviceConditions({ os: 'android', scheme });
       const { result } = await renderHook(() => useColors());
       expect(result.current.ornamentLine).toBe(appColors.ornamentLine[scheme]);
-      expect(result.current.accentStrong).toBe(highContrastAppColors.accent[scheme]);
+      expect(result.current.accentStrong).toBe(appColors.accentStrong[scheme]);
     },
   );
 
@@ -206,15 +207,17 @@ describe('useColors', () => {
       await waitFor(() => {
         expect(result.current.ornamentLine).toBe(highContrastAppColors.ornamentLine[scheme]);
       });
-      expect(result.current.accentStrong).toBe(highContrastAppColors.accent[scheme]);
+      expect(result.current.accentStrong).toBe(appColors.accentStrong[scheme]);
     },
   );
 
   it('covers every role on both kinds of platform', async () => {
     const roles = [
-      ...Object.keys(iosSystemColorNames),
-      ...Object.keys(appColors),
-      ...Object.keys(palette),
+      ...new Set([
+        ...Object.keys(iosSystemColorNames),
+        ...Object.keys(appColors),
+        ...Object.keys(palette),
+      ]),
     ].sort();
     setDeviceConditions({ os: 'ios' });
     expect(Object.keys((await renderHook(() => useColors())).result.current).sort()).toEqual(roles);
@@ -323,12 +326,48 @@ describe('AppText', () => {
     expect(styleOf(screen.getByText('Texte')).textAlign).toBe(align);
   });
 
-  it('sets the display title at 36 points in regular weight, scaling like a large title', async () => {
+  it('sets the display title in Fraunces at 40 points, tracked tight, scaling like a large title (D74)', async () => {
     setDeviceConditions();
-    await render(<AppText variant="displayTitle">À l’écoute…</AppText>);
-    const text = screen.getByText('À l’écoute…');
-    expect(styleOf(text)).toMatchObject({ fontSize: 36, fontWeight: '400' });
+    await render(<AppText variant="displayTitle">Prêt quand tu l’es</AppText>);
+    const text = screen.getByText('Prêt quand tu l’es');
+    expect(styleOf(text)).toMatchObject({
+      fontFamily: 'FrauncesSemiBold',
+      fontSize: 40,
+      fontWeight: '600',
+      letterSpacing: -0.88,
+    });
     expect(text).toHaveProp('dynamicTypeRamp', 'largeTitle');
+  });
+
+  it('never tracks Arabic: its letters join', async () => {
+    setDeviceConditions();
+    await render(<AppText variant="display">مستعدّ حين تكون</AppText>);
+    expect(styleOf(screen.getByText('مستعدّ حين تكون')).letterSpacing).toBe(0);
+  });
+
+  it('never tracks a title in the right-to-left interface', async () => {
+    setDeviceConditions({ os: 'android', rightToLeft: true });
+    await render(<AppText variant="largeTitle">Jannatuk</AppText>);
+    expect(styleOf(screen.getByText('Jannatuk')).letterSpacing).toBe(0);
+  });
+
+  it('emphasizes a style at semibold, without changing its size', async () => {
+    setDeviceConditions();
+    await render(
+      <AppText variant="subhead" emphasized>
+        Arrosage du jour
+      </AppText>,
+    );
+    expect(styleOf(screen.getByText('Arrosage du jour'))).toMatchObject({
+      fontSize: 15,
+      fontWeight: '600',
+    });
+  });
+
+  it('keeps the tab label at its size: the Large Content Viewer enlarges it', async () => {
+    setDeviceConditions();
+    await render(<AppText variant="tab">Coran</AppText>);
+    expect(screen.getByText('Coran')).toHaveProp('allowFontScaling', false);
   });
 
   it('announces the three title styles as headings', async () => {

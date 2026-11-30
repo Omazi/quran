@@ -2954,7 +2954,7 @@ son iPhone : `form` (`full` à chaque ouverture, par défaut ; `brief`, 1,24 s, 
    iOS, seule l'option de l'écran du dessous compte (`status-bar-style.ts`). De jour, ses chiffres
    sombres sont donc sur l'eau sombre pendant 3 s. **À voir sur l'iPhone.**
 
-**Écart aux règles d'Apple** : inscrit au registre (`docs/design/SKILLS.md`, écart 244).
+**Écart aux règles d'Apple** : inscrit au registre (`docs/design/SKILLS.md`, écart 253).
 
 **Vérifié** : les tests (`src/features/launch/__tests__` : instants, fin, toucher, attente,
 « Réduire les animations », mêmes calculs sur le fil d'affichage des tests, D71 ; rendu : couleur
@@ -3039,3 +3039,77 @@ après ce zoom marchent toujours (`orbit-controller.test.ts`).
 
 _Changerait si_ le propriétaire veut l'ombre comptée (elle ne l'est pas, choix confirmé par le
 coordinateur).
+
+## D74 — Étape 0 de la refonte complète : les jetons (51 rôles, 4 rayons, une marge, un bouton, 12 styles, 3 courbes)
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/ui-tokens`), après la
+validation par le propriétaire de la refonte complète du 29 novembre
+(`/home/claude/gen/ui-complet/rapport.md`, sections 2 et 7 ; `design-system.jpg` ;
+`prototype/css/tokens.css`). C'est l'étape 0 du plan : tout le reste en dépend.
+
+**Ce qui change dans `src/ui`**
+
+1. **Couleurs : 51 rôles** (`colorRoles`, jour et nuit), au lieu de 165 : fonds (`canvas`,
+   `paper`, `card`, `inset`, `deep`, `deep2`), mots (`ink`, `ink2`, `ink3`, `onDeep`, `onDeep2`),
+   un seul vert d'action (`action`, `onAction`, `actionInk`, `actionTonal`, `actionPress`), l'eau
+   pour la progression seulement (`water`, `waterFill`, `waterLight`, `waterTrack`), l'or pour
+   l'encre et la récompense (`goldInk`, `goldLine`, `goldLight`, `goldA` à `goldC`), états,
+   filets, voile, verre, cinq avatars, lecture suivie. Les valeurs sur le ciel de nuit et sur l'eau
+   profonde : `onNightSkyColors`, `onDeepColors`. Contraste élevé par rôle (`highContrastRoles`).
+   - Les anciens noms restent des **alias dépréciés** (`deprecatedColorAliases`, `@deprecated`
+     dans l'éditeur) : même valeur que leur rôle, donc les écrans qui les lisent prennent déjà les
+     valeurs de la refonte. `appColors` aussi : `accent` est l'eau, `growth` est `ok`.
+   - Les valeurs propres à une scène ou à une marque restent à part, inchangées
+     (`decorColors` : ciel d'un écran, page de nuit du premier lancement, médaillons, barre
+     d'écoute, boutons Google et Apple…), comme le rapport le prévoit (« une soixantaine de valeurs
+     de décor »). Trois anciennes encres y sont gardées parce que `ink2` tombait sous 4,5:1 sur le
+     ciel du jardin mort et sur la carte du défunt (écart 250).
+   - Deux anciens noms changeaient de sens : l'ancien `goldInk` (l'or clair sur l'eau profonde)
+     s'appelle maintenant `goldLight`, l'ancien `goldLight` (l'or clair du médaillon) `goldA` ; les
+     sept lignes qui les lisaient sont renommées.
+2. **Quatre rayons** (`radius.s` 12, `m` 20, `l` 28, `full`), les anciens noms pointant chacun sur
+   l'un d'eux ; huit rayons écrits dans les jetons (22, 26, 18, 15, 10) ramenés aux quatre.
+3. **Une marge d'écran de 20 points** (`layout.screenMargin`, au lieu de 16) et l'espacement par
+   pas de 4 (`spacing.s1` à `s12`, les anciens noms gardés).
+4. **Le bouton principal : 54 points** (`pieceSizes.actionHeight`, au lieu de 52), pleine largeur ;
+   compact 44, champ et ligne 52, bouton rond 44. `ActionButton` lit les rôles.
+5. **Douze styles de texte** (`display`, `largeTitle`, `title1`, `title2`, `title3`, `headline`,
+   `body`, `callout`, `subhead`, `footnote`, `caption`, `tab`) ; l'emphase est une option
+   (`AppText emphasized`), pas un style. « Prêt quand tu l'es » passe en Fraunces (`displayTitle`
+   est maintenant `display`, 40 / 44). Approche des titres Fraunces, jamais sur l'arabe. Les
+   anciens noms restent en alias ; les appels de l'ancien `callout` (demi-gras) passent à
+   `calloutEmphasized` pour garder leur rendu.
+6. **Mouvement en un seul endroit** (`motion`) : trois courbes (`out`, `inOut`, `sheet`), trois
+   ressorts (`interface`, `sheet`, `fling`, avec `springConfig`), cinq durées, une gravité, la
+   tenue de la goutte. Les courbes des constantes `*_MOTION` (écoute, accueil, premier lancement,
+   ciels) et du pageur les lisent ; le ressort du pageur après un glissement est le ressort
+   « feuille » (0,86 / 0,5 s, au lieu de 0,52 s).
+7. **Un seul bouton rond de verre** (`GlassRoundButton`, 44 points, symbole à la taille du texte,
+   verre du système, opaque avec « Réduire la transparence » ; `well` sur un panneau déjà en
+   verre) ; `GlassBackButton` et `GlassCloseButton` en sont deux usages.
+8. **La jauge d'eau** (`WaterGauge`, comptée ou continue, 6 points, la lèvre de lumière) remplace
+   les segments, les points et le fil ; `SegmentProgress`, `DottedProgress` et `ProgressThread`
+   restent comme enveloppes minces (dépréciées) le temps de migrer. Les 60 hizb deviennent une
+   jauge continue (un décompte de plus de 12 pas est continu).
+9. **Le garde des jetons** (`src/ui/__tests__/token-guard.test.ts`) : une couleur ou un rayon écrit
+   en valeur dans `src/ui` ou `src/features`, hors des fichiers de jetons, est refusé, sauf dans
+   les fichiers de la liste de départ (`token-guard-baseline.json`), qui doit correspondre
+   exactement et ne peut que descendre. Il tient aussi les rayons des jetons hors des quatre, le
+   nombre d'alias dépréciés, de valeurs de décor et de styles dépréciés.
+
+**Pas changé, exprès** : la mise en page des écrans (chapitres 1 à 13 du plan) ; le lancement
+(`src/features/launch`), la caméra du jardin et les badges, où d'autres travaux sont en cours ;
+le ressort des pages du premier lancement, réglé par le propriétaire (écart 252).
+
+**Question au propriétaire** : le ressort des pages du premier lancement (0,9 / 0,4 s, réglé le
+28 novembre) doit-il devenir le ressort « après un élan » de la refonte (0,8 / 0,4 s, plus de
+rebond) ?
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur ici (D24). Les nouvelles
+valeurs (marge de 20, bouton de 54, fonds de la refonte, Fraunces à 40 sur l'écoute) déplacent
+légèrement presque tous les écrans : le contrôle des écrans de la CI doit être regardé avant le
+TestFlight. Les contrastes sont vérifiés par calcul sur les paires listées dans les tests, pas sur
+les ciels qui changent avec l'heure.
+
+_Changerait si_ le contrôle des écrans montre un texte qui passe à la ligne ou sort de sa place
+avec la marge de 20 ou le bouton de 54 : alors corriger l'écran, pas le jeton.

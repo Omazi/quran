@@ -70,7 +70,7 @@ export function KhatmaBadge({ view, size, appearance }: KhatmaBadgeProps) {
       <Svg width={size} height={size} viewBox={`0 0 ${BADGE_BOX} ${BADGE_BOX}`}>
         <Defs>
           <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.goldLight} />
+            <Stop offset="0" stopColor={colors.goldA} />
             <Stop offset="1" stopColor={colors.goldDeep} />
           </LinearGradient>
         </Defs>
@@ -86,7 +86,7 @@ export function KhatmaBadge({ view, size, appearance }: KhatmaBadgeProps) {
             <Polygon
               points={starPoints(centre, SHAPE.innerStarRadius)}
               fill="none"
-              stroke={colors.goldLight}
+              stroke={colors.goldA}
               strokeWidth={1}
               strokeLinejoin="round"
             />

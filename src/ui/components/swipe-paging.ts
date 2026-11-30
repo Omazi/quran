@@ -1,3 +1,5 @@
+import { motion } from '../tokens';
+
 /**
  * The arithmetic of a pager driven by the finger (`SwipePager`). Pure functions, marked as
  * worklets so that the gesture can call them on the UI thread, and plain functions everywhere
@@ -31,16 +33,20 @@ export const SWIPE_PAGING = {
   verticalFailDistance: 14,
   /**
    * After a drag: a spring seeded with the finger's speed, with a slight bounce (gestures skill,
-   * "Release phase rules": bounce 0.1 to 0.3 only at the end of a drag).
+   * "Release phase rules": bounce 0.1 to 0.3 only at the end of a drag): the design system's sheet
+   * spring (D74, `motion.springs.sheet`: 0.86, 0.5 s).
    */
-  releaseSpring: { duration: 520, dampingRatio: 0.86 },
+  releaseSpring: {
+    duration: motion.springs.sheet.responseS * 1000,
+    dampingRatio: motion.springs.sheet.dampingRatio,
+  },
   /**
    * After a tap on the page dots or a screen reader's step: no force was applied, so no bounce.
-   * The iOS sheet curve, steep at the start (gestures skill, "the Vaul curve"), over the
-   * prototype's 520 ms.
+   * The iOS sheet curve, steep at the start (gestures skill, "the Vaul curve"), over the design
+   * system's sheet duration (D74: 500 ms; the prototype's was 520).
    */
-  stepDurationMs: 520,
-  stepCurve: [0.32, 0.72, 0, 1] as const,
+  stepDurationMs: motion.durationsMs.sheet,
+  stepCurve: motion.curves.sheet,
   /** With "reduce motion", a drag still ends: briefly, without a spring (gestures skill). */
   reducedSettleMs: 160,
 } as const;

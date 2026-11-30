@@ -32,7 +32,7 @@ export interface GardenStyleArt {
 export const GARDEN_STYLE_ART: Readonly<Record<GardenStyleId, GardenStyleArt>> = Object.freeze({
   'fountain-courtyard': { source: 'bundled', placeholderTint: null },
   // Warm sand light.
-  oasis: { source: { packLevel: 2 }, placeholderTint: { role: 'goldLight', opacity: 0.3 } },
+  oasis: { source: { packLevel: 2 }, placeholderTint: { role: 'goldA', opacity: 0.3 } },
   // The water's blue-green.
   'waterside-orchard': {
     source: { packLevel: 3 },

@@ -101,27 +101,29 @@ const LOOK: Readonly<
   >
 > = {
   filled: { background: 'action', foreground: 'onAction' },
-  tonal: { background: 'actionTonal', foreground: 'actionTint' },
-  outline: { background: 'surface', foreground: 'label', border: 'outline' },
+  tonal: { background: 'actionTonal', foreground: 'actionInk' },
+  outline: { background: 'card', foreground: 'label', border: 'hairlineStrong' },
   contrast: { background: 'contrastButton', foreground: 'onContrastButton' },
-  plain: { foreground: 'actionTint' },
-  destructive: { foreground: 'destructiveText' },
+  plain: { foreground: 'actionInk' },
+  destructive: { foreground: 'danger' },
   onAction: { background: 'actionCapsule', foreground: 'onActionCapsule' },
-  surface: { background: 'surface', foreground: 'actionTint' },
-  glass: { background: 'glassTonal', foreground: 'actionTint', border: 'glassEdge' },
+  surface: { background: 'card', foreground: 'actionInk' },
+  glass: { background: 'glassTonal', foreground: 'actionInk', border: 'glassEdge' },
   google: { background: 'googleButton', foreground: 'onGoogleButton', border: 'googleOutline' },
-  field: { background: 'glassField', foreground: 'actionTint', border: 'glassFieldEdge' },
-  quiet: { foreground: 'muted' },
+  field: { background: 'glassWell', foreground: 'actionInk', border: 'hairline' },
+  quiet: { foreground: 'ink2' },
 };
 
 type Look = { background?: PaletteRole; foreground: TextColorRole; border?: PaletteRole };
 
-const OFF_LOOK: Look = { background: 'meterOff', foreground: 'muted' };
+const OFF_LOOK: Look = { background: 'hairline', foreground: 'ink2' };
 
 /**
  * The capsule button of the validated mockups ("Lire et arroser", "Voir dans mon jardin",
  * "Nouvelle khatma", "Lire avec elle"): drawn here rather than by the system, so that it has their
- * forest green and their shape (SKILLS.md, deviation 70). It keeps what the system button gives:
+ * forest green and their shape (SKILLS.md, deviation 70). Since D74 it is 54 points high
+ * (`pieceSizes.actionHeight`) and, full width, spans the screen less its 20-point margins: one
+ * width, one height, at the bottom of the screen. It keeps what the system button gives:
  * a press state (buttons.md › Best practices), at least 44 points of height, a label that wraps
  * at large text sizes rather than being cut, a disabled state VoiceOver hears, and one prominent
  * button per screen, two at most (buttons.md › Style). Words alone (`plain`, `destructive`) have
@@ -189,7 +191,7 @@ export function ActionButton({
         {symbol === undefined || isLoading ? null : (
           <Icon
             symbol={symbol}
-            textStyle={isCompact ? 'subheadEmphasized' : 'headline'}
+            textStyle={isCompact ? 'subhead' : 'headline'}
             color={look.foreground}
           />
         )}
@@ -204,7 +206,8 @@ export function ActionButton({
         )}
         {label === undefined ? null : (
           <AppText
-            variant={isCompact ? 'subheadEmphasized' : 'headline'}
+            variant={isCompact ? 'subhead' : 'headline'}
+            emphasized={isCompact}
             color={look.foreground}
             align="center"
             style={styles.label}
@@ -236,7 +239,7 @@ const styles = StyleSheet.create({
   },
   capsuleInRow: { paddingHorizontal: spacing.sm },
   compact: {
-    minHeight: layout.touchTarget,
+    minHeight: Math.max(layout.touchTarget, pieceSizes.actionCompactHeight),
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },

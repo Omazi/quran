@@ -88,12 +88,12 @@ describe('the palette', () => {
     ).toBeGreaterThanOrEqual(contrastThresholds.largeTextAndGraphics);
   });
 
-  it('keeps the mockup colours that were measured on the pictures', () => {
+  it('takes the values of the design system of the redesign (D74)', () => {
     expect(palette.skyTop.light).toBe('#FBE3C6');
-    expect(palette.canvas.light).toBe('#F3F1EC');
-    expect(palette.pageGround.light).toBe('#F3EFE4');
+    expect(palette.canvas.light).toBe('#F4F0E6');
+    expect(palette.pageGround).toEqual(palette.canvas);
     expect(palette.action.light).toBe('#1F5C45');
-    expect(palette.actionTonal.light).toBe('#E6EFE9');
+    expect(palette.actionTonal.light).toBe('#E2ECE5');
     expect(palette.waterFill.light).toBe('#3FA7B5');
     expect(palette.avatarViolet.light).toBe('#7C5CD6');
     expect(palette.surfaceInset.light).toBe(appColors.paper.light);

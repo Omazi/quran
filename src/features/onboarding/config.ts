@@ -1,3 +1,5 @@
+import { motion } from '@/ui';
+
 /**
  * The choreography of the first launch, from the owner's chosen prototype
  * (docs/design/premier-lancement-voix/index.html, its `frame()` and `drawVoice()`). Every value
@@ -268,7 +270,7 @@ export const STORY_MOTION = {
   khatmaFloor: 0.55,
   khatmaRate: 1.4,
   /** The strong ease-out of the prototype (`--ease-out`), for the motions that run on a clock. */
-  easeOutCurve: [0.23, 1, 0.32, 1] as const,
+  easeOutCurve: motion.curves.out,
   /** A choice under the finger: 97 % in 140 ms (`.opt:active`, skill `animate` › press feedback). */
   pressScale: 0.97,
   pressMs: 140,

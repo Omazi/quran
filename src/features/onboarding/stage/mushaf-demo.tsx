@@ -314,7 +314,11 @@ export function MushafDemo({
         />
         <View style={styles.followText}>
           <Text
-            style={[textStyles.callout, styles.followTitle, { color: colors.onFollowBar }]}
+            style={[
+              textStyles.calloutEmphasized,
+              styles.followTitle,
+              { color: colors.onFollowBar },
+            ]}
             numberOfLines={1}
           >
             {t('recitation.listening')}

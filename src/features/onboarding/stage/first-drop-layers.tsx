@@ -265,11 +265,11 @@ export function InkLine({
               scale={scale}
               width={width}
               height={height}
-              color={colors.goldInk}
+              color={colors.goldLight}
             />
           ))}
       <Animated.View style={[StyleSheet.absoluteFill, all]} testID="first-drop-ink-whole">
-        <Rasm scale={scale} color={colors.goldInk} />
+        <Rasm scale={scale} color={colors.goldLight} />
       </Animated.View>
       {reducedMotion ? null : (
         <Animated.View
@@ -287,7 +287,7 @@ export function InkLine({
           start={plan.ink.dots[index] ?? 0}
           drop={drop}
           scale={scale}
-          color={colors.goldInk}
+          color={colors.goldLight}
         />
       ))}
       {BASMALA_INK.marks.map((mark, index) => (
@@ -298,7 +298,7 @@ export function InkLine({
           start={plan.ink.marks[index] ?? 0}
           drop={drop}
           scale={scale}
-          color={colors.goldInk}
+          color={colors.goldLight}
         />
       ))}
       <Sign
@@ -307,7 +307,7 @@ export function InkLine({
         start={plan.ink.ayah}
         drop={drop}
         scale={scale}
-        color={colors.goldInk}
+        color={colors.goldLight}
       />
     </Animated.View>
   );

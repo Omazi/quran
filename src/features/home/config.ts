@@ -5,7 +5,7 @@
  */
 
 import type { GardenElementKind } from '@/domain/garden';
-import type { IconSymbol } from '@/ui';
+import { motion, type IconSymbol } from '@/ui';
 
 export const HOME_SYMBOLS = {
   /**
@@ -93,7 +93,7 @@ export const CONTEMPLATE_MOTION = {
   /** The calligraphy of the signature (`.v3-sign svg`: 46), and its date line at 82 %. */
   markSize: 46,
   whenOpacity: 0.82,
-  drawer: [0.32, 0.72, 0, 1] as const,
+  drawer: motion.curves.sheet,
 } as const;
 
 /**
@@ -109,5 +109,5 @@ export const CALLOUT_MOTION = {
   popMs: 220,
   popFromScale: 0.92,
   fadeMs: 160,
-  easeOut: [0.23, 1, 0.32, 1] as const,
+  easeOut: motion.curves.out,
 } as const;

@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Icon, textStyles, useColors } from '@/ui';
+import { Icon, motion, textStyles, useColors } from '@/ui';
 
 import { READER_CONFIG } from './config';
 import { FORM_FROM_SCALE, FORM_SAG_POINTS, type Point } from './drop-moment';
@@ -35,7 +35,7 @@ import type { DropPageOnScreen } from './scroll-reading';
  */
 const SLOT_COUNT = 2;
 /** animate › Easing: the strong ease-out for what enters or leaves. */
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_OUT = Easing.bezier(...motion.curves.out);
 
 /**
  * The blend of the size and stretch at the hand-off: Reanimated's `Easing.out(Easing.cubic)`,

@@ -169,10 +169,14 @@ describe.each(MATRIX)(
       expect(screen.queryByTestId('rosette-nodes', HIDDEN) !== null).toBe(isNight);
     });
 
-    it(`${label(conditions)}: the title is the display title, 36 points, regular, as a heading`, async () => {
+    it(`${label(conditions)}: the title is the display title, Fraunces at 40 points (D74), as a heading`, async () => {
       await showScenario('listening', conditions, 500);
       const title = screen.getByRole('header');
-      expect(styleOf(title)).toMatchObject({ fontSize: 36, fontWeight: '400' });
+      expect(styleOf(title)).toMatchObject({
+        fontFamily: 'FrauncesSemiBold',
+        fontSize: 40,
+        fontWeight: '600',
+      });
       expect(title.props.dynamicTypeRamp).toBe('largeTitle');
     });
 
@@ -471,7 +475,11 @@ describe.each(OUTCOMES)('$scenario', (outcome) => {
     const lang = language(conditions);
     // The listening screen at rest: its paper, its rosette, still, and its display title.
     const title = screen.getByRole('header', { name: outcome[lang] });
-    expect(styleOf(title)).toMatchObject({ fontSize: 36, fontWeight: '400' });
+    expect(styleOf(title)).toMatchObject({
+      fontFamily: 'FrauncesSemiBold',
+      fontSize: 40,
+      fontWeight: '600',
+    });
     expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
     expect(screen.queryByTestId('rosette', HIDDEN)).toBeNull();
     const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
