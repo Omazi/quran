@@ -178,6 +178,15 @@ function ReaderPage({
       : follow.status === 'failed'
         ? t(followFailureKey(follow.failure))
         : null;
+  // « Écouter » (a reciter reads): not built yet, so it says so calmly and goes nowhere (D83).
+  const [isSoonShown, setSoonShown] = useState(false);
+  useEffect(() => {
+    if (!isSoonShown) return undefined;
+    const timer = setTimeout(() => setSoonShown(false), READER_CONFIG.soonNoticeMs);
+    return () => clearTimeout(timer);
+  }, [isSoonShown]);
+  const showSoon = useCallback(() => setSoonShown(true), []);
+  const notice = followMessage ?? (isSoonShown ? t('bar.reciterSoon') : null);
   const { track, state } = follow;
   const script = texts.status === 'ready' ? texts.script : model.script;
   const lookOfVerse = useMemo(
@@ -361,7 +370,7 @@ function ReaderPage({
           isMotionReduced={isMotionReduced}
         />
       ) : null}
-      {followMessage !== null ? (
+      {notice !== null ? (
         <View style={[styles.messageRoom, { top: geometry.topBarBottom + spacing.sm }]}>
           <ReaderGlass style={styles.message}>
             <AppText
@@ -371,7 +380,7 @@ function ReaderPage({
               accessibilityLiveRegion="polite"
               testID="reader-follow-message"
             >
-              {followMessage}
+              {notice}
             </AppText>
           </ReaderGlass>
         </View>
@@ -427,6 +436,7 @@ function ReaderPage({
           todayPages={todayShown}
           goalPages={model.today.goalPages}
           onListen={startFollowing}
+          onListenToReciter={showSoon}
           isMotionReduced={isMotionReduced}
           onCounterCenter={setCounterX}
         />

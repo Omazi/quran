@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  useWindowDimensions,
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -351,8 +352,7 @@ export interface ReaderBottomBarProps {
   onListen: () => void;
   /**
    * « Écouter »: a reciter reads and the text lights under the voice (refonte 11). Shown only when
-   * given: the reciter's audio is not built yet, and a button that leads nowhere is not shipped
-   * (owner: no unfinished function in a delivered version).
+   * given; the reader gives a handler that says « Bientôt » (D83: the owner chose to show it).
    */
   onListenToReciter?: () => void;
   isMotionReduced: boolean;
@@ -388,6 +388,8 @@ export function ReaderBottomBar({
   const { t } = useGenderedTranslation('reader');
   const ring = useRef<ComponentRef<typeof View>>(null);
   const colors = useColors();
+  // With very large text the counter takes its own row above the two buttons: nothing is cut.
+  const isTextLarge = useWindowDimensions().fontScale >= READER_CONFIG.stackBarFontScale;
   return (
     <View
       testID="reader-bottom-bar"
@@ -395,11 +397,11 @@ export function ReaderBottomBar({
       onLayout={onLayout}
       style={[styles.bottomRoom, { bottom }, !isVisible && styles.hidden]}
     >
-      <ReaderGlass style={styles.bottomBar}>
+      <ReaderGlass style={[styles.bottomBar, isTextLarge && styles.bottomBarStacked]}>
         <View
           accessible
           accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
-          style={styles.counter}
+          style={[styles.counter, isTextLarge && styles.counterStacked]}
           testID="reader-today"
         >
           <View
@@ -451,7 +453,7 @@ export function ReaderBottomBar({
                 {t('today.goal', { goal: goalPages })}
               </AppText>
             </View>
-            <AppText variant="caption" color="ink2" numberOfLines={1}>
+            <AppText variant="caption" color="ink2" numberOfLines={2}>
               {t('today.caption')}
             </AppText>
           </View>
@@ -461,6 +463,7 @@ export function ReaderBottomBar({
             symbol={HEADPHONES_SYMBOL}
             label={t('bar.reciter')}
             accessibilityLabel={t('bar.reciterSpoken')}
+            accessibilityHint={t('bar.reciterHint')}
             isPrimary={false}
             onPress={onListenToReciter}
             testID="reader-listen-reciter"
@@ -488,6 +491,7 @@ function BarButton({
   symbol,
   label,
   accessibilityLabel,
+  accessibilityHint,
   isPrimary,
   onPress,
   testID,
@@ -495,6 +499,7 @@ function BarButton({
   symbol: IconSymbol;
   label: string;
   accessibilityLabel: string;
+  accessibilityHint?: string;
   isPrimary: boolean;
   onPress: () => void;
   testID: string;
@@ -504,6 +509,7 @@ function BarButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
@@ -592,9 +598,13 @@ const styles = StyleSheet.create({
     gap: spacing.s2 + spacing.s1 / 2,
     paddingStart: spacing.s1 / 2,
   },
+  // Own row at large text sizes; the buttons then share the row below.
+  bottomBarStacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  counterStacked: { flexBasis: '100%' },
   counterWords: { flexShrink: 1, minWidth: 0 },
   figures: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s1 },
   barButton: {
+    flexShrink: 0,
     minHeight: glassControl,
     minWidth: glassControl,
     borderRadius: CAPSULE,

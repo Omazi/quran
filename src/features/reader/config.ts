@@ -97,6 +97,13 @@ export const READER_CONFIG = Object.freeze({
    */
   sizePanelMs: 220,
   counterMs: 420,
+  /**
+   * From this text size factor (Dynamic Type, about « Extra large » and up) the bottom bar puts
+   * the day's counter on its own row above the two buttons, so no word is cut (D83).
+   */
+  stackBarFontScale: 1.3,
+  /** How long the « Bientôt » notice of « Écouter » stays on the screen, in milliseconds. */
+  soonNoticeMs: 4000,
 
   dropPill: {
     visibleSeconds: 4,

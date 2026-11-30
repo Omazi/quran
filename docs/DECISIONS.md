@@ -3486,8 +3486,13 @@ validée le 29 novembre (`/home/claude/gen/ui-complet/rapport.md`, section 7, ch
 2. **États vides (13.8, 13.9)** : « Rien pour « kahff » » avec deux exemples (« Al-Kahf », « 293 ») ;
    « Aucun marque-page », la phrase qui dit comment en mettre un, et « Reprendre page 245 ».
 3. **Barre du lecteur (6.2 à 6.4)** : l'anneau d'eau autour de la goutte, « 3 sur 5 · pages du
-   jour », et « Réciter », la capsule verte nommée. « Écouter » (un récitateur) est prêt mais caché
-   tant que la voix d'un récitateur n'existe pas (écart 261). La goutte vise maintenant l'anneau
+   jour », et « Réciter », la capsule verte nommée. « Écouter » (un récitant) est visible depuis le
+   30 novembre 2026 (décision du propriétaire) : il appuie, l'appli répond calmement « Bientôt : écoute
+   un récitant lire la page. » dans la bulle de verre du lecteur (4 s, sans navigation ; étiquette
+   « Écouter un récitant », indice « Bientôt disponible ») ; la voix d'un récitateur reste à faire
+   (écart 261). Avec « Écouter », « pages du jour » était coupé à 390 pt : la légende passe sur
+   deux lignes au besoin, les deux boutons ne rétrécissent plus, et dès un texte très grand (échelle
+   1,3) le compteur prend sa propre ligne au-dessus des boutons. La goutte vise maintenant l'anneau
    (D65 inchangé : même mesure, même chute).
 4. **Menu « Aa » (6.5)** : « Écriture : Uthmani | Simple » en tête, puis l'affichage, les deux
    interrupteurs et la taille ; le panneau défile seulement si le texte est très grand.

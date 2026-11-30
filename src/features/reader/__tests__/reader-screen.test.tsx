@@ -642,9 +642,18 @@ describe('the bottom bar: today’s water and the two named actions (refonte 6.2
     expect(screen.queryByTestId('follow-bar')).toBeNull();
   });
 
-  it('shows no « Écouter » while no reciter can be heard: no button that leads nowhere', async () => {
+  it('shows « Écouter » and, when pressed, says « Bientôt » and goes nowhere', async () => {
     await openReader(createTestAppStore(), 293);
-    expect(screen.queryByTestId('reader-listen-reciter')).toBeNull();
+    const button = screen.getByRole('button', { name: 'Écouter un récitant' });
+    expect(button).toHaveProp('accessibilityHint', 'Bientôt disponible');
+    expect(screen.queryByTestId('reader-follow-message')).toBeNull();
+    await fireEvent.press(button);
+    expect(screen.getByTestId('reader-follow-message')).toHaveTextContent(
+      'Bientôt : écoute un récitant lire la page.',
+    );
+    // No navigation, no recitation started; the bar stays.
+    expect(screen.queryByTestId('follow-bar')).toBeNull();
+    expect(screen.getByTestId('reader-bottom-bar')).toBeOnTheScreen();
     // And the script choice has left the bar for the « Aa » panel (refonte 6.5).
     expect(
       within(screen.getByTestId('reader-bottom-bar')).queryByTestId('reader-script'),

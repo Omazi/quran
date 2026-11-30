@@ -77,7 +77,9 @@
     "titleSpoken": "{{surah}}, juz {{juz}}, hizb {{hizb}}, page {{page}}",
     "recite": "Réciter",
     "reciter": "Écouter",
-    "reciterSpoken": "Écouter un récitateur"
+    "reciterSpoken": "Écouter un récitant",
+    "reciterHint": "Bientôt disponible",
+    "reciterSoon": "Bientôt : écoute un récitant lire la page."
   },
   "script": {
     "label": "Écriture",
