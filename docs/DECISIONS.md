@@ -2958,10 +2958,12 @@ oui ; 6 : le genre à l'inscription et dans Réglages ; 10 : relecture de l'arab
    légende « d'arrosage » sous la pastille disparaît ; VoiceOver dit toujours « 26 jours
    d'arrosage de suite »). En grand texte, la pastille passe sous le titre. **Le rond du profil
    quitte le haut** (réponse 2) : l'onglet Profil existe ; `avatarInitial` est retiré de l'accueil.
-2. **La ligne des proches** (`friends-chip.tsx`) : visages, prénom en gras, « 42 hizb · 21 j de
-   suite », chevron, sur le ciel, sans capsule de verre ; une seule cible de 44 points. Écart à la
-   maquette : elle écrit « hizb 42 », or le nombre est celui des hizb terminés (`detail.hizb`) :
-   « 42 hizb » dit le vrai. « 21 j » est bien la série du proche (réponse 11).
+2. **La ligne des proches** (`friends-chip.tsx`) : visages, prénom en gras, « hizb 42 · 21 j de
+   suite », chevron, sur le ciel, sans capsule de verre ; une seule cible de 44 points. Le nombre
+   est le hizb où en est le proche (terminés + 1, plafonné par « Jardin complet » à 60), comme la
+   maquette (« Hizb N » en anglais, « الحزب N » en arabe ; VoiceOver lit la même phrase). Décision du
+   propriétaire du 30 novembre : l'écart d'abord pris (« 42 hizb », le compte des terminés) est
+   levé. « 21 j » est bien la série du proche (réponse 11).
 3. **Le soleil hors du titre** (`sky-bodies.ts`, `loweredSunY`) : l'arc du soleil garde son horizon
    mais son sommet descend sous l'en-tête mesuré (titre et ligne des proches) plus le rayon de son
    cœur lumineux (`homeSunApex`, environ 66 points). Le voile derrière le titre reste calculé à
@@ -2997,13 +2999,15 @@ oui ; 6 : le genre à l'inscription et dans Réglages ; 10 : relecture de l'arab
    où ne fait plus sortir (le pincement serait impossible) : Fermer, tirer, ou le geste d'échappement
    de VoiceOver.
 10. **Partager (4.19)** : l'image signée (1080 × 1350 : le ciel de l'heure, l'image fixe du jardin,
-    la marque, « Le jardin d'Omar », « Hizb 25 ») puis la feuille de partage du système. Le nom
-    suit la règle du badge (26 novembre) : demandé à chaque partage, absent par défaut. L'hôte de
+    la marque, « Le jardin d'Omar », « Hizb 25 ») puis la feuille de partage du système. Le prénom
+    est **toujours** sur l'image, sans question (décision du propriétaire du 30 novembre, qui remplace
+    la règle du badge de 26 novembre pour le jardin ; le badge de khatma garde sa question) ; sans nom
+    connu (ni pseudo ni compte), l'image dit « Mon jardin » et rien n'est demandé. L'hôte de
     capture est maintenant commun (`share-image-host.tsx`).
 
 **Questions au propriétaire** : la pousse du centre au premier jour (à faire en 3D ?) ; le conseil
-de contemplation montré dès le deuxième jour (et non le premier, qui a déjà sa phrase) ; « 42 hizb »
-au lieu de « hizb 42 » ; la question du nom avant de partager le jardin.
+de contemplation montré dès le deuxième jour (et non le premier, qui a déjà sa phrase). Réglées le
+30 novembre : « hizb 42 » (la maquette) et le prénom toujours sur l'image partagée.
 
 **Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Vu dans l'export web
 (Chromium, SwiftShader, 393 × 852) : terre nue et plan d'or à 13 h (français et arabe), florissant à

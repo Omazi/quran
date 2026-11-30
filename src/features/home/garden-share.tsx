@@ -11,7 +11,6 @@ import {
   type GardenSceneTint,
   type SkyState,
 } from '@/features/garden';
-import { chooseName, type ChooseName } from '@/features/gardens/share/choose-name';
 import type { ShareOutcome } from '@/features/gardens/share/share-flow';
 import { ShareImageHost } from '@/features/gardens/share/share-image-host';
 import { BrandMark } from '@/features/launch';
@@ -30,16 +29,15 @@ export interface GardenShareInput {
 }
 
 export interface GardenShareContent extends GardenShareInput {
-  /** « Le jardin d’Omar » with the name the person chose to put, « Mon jardin » without. */
+  /** « Le jardin d’Omar » with the person's first name, « Mon jardin » when none is known. */
   readonly signature: string;
   readonly hizbLine: string;
   readonly label: string;
 }
 
 export interface GardenShareOptions {
-  /** The person's name in the app; never on the picture unless they say yes, once per share. */
+  /** The person's name in the app: always on the picture; null when unknown (no name, no question). */
   readonly displayName: string | null;
-  readonly askName?: ChooseName;
   readonly notify?: (title: string, message: string) => void;
 }
 
@@ -50,23 +48,27 @@ export interface GardenShare {
   readonly host: ReactNode;
 }
 
+/** The first word of the name, null when there is none to show. */
+function firstNameOf(displayName: string | null): string | null {
+  const first = displayName?.trim().split(/\s+/)[0] ?? '';
+  return first === '' ? null : first;
+}
+
 const alertNotify = (title: string, message: string) => Alert.alert(title, message);
 
 /**
  * « Partager » of a contemplated garden (rapport ui-complet 4.19): the signed picture, then the
  * system's share sheet (activity-views.md › Best practices). The picture is made on the phone and
- * deleted after; no network. The name follows the badge's rule (owner, 26 November 2026): asked
- * once per share, none by default. A failure is told in words, never silent (ux-writing ›
+ * deleted after; no network. The first name is always on the picture (owner, 30 November 2026, D82),
+ * without a question; when none is known the picture carries no name. A failure is told in words, never silent (ux-writing ›
  * errors), with the words of the badge's share.
  */
 export function useGardenShare({
   displayName,
-  askName = chooseName,
   notify = alertNotify,
 }: GardenShareOptions): GardenShare {
   const { t } = useTranslation('home');
   const { t: tGardens } = useTranslation('gardens');
-  const { t: tCommon } = useTranslation('common');
   const [content, setContent] = useState<GardenShareContent | null>(null);
   const isBusyRef = useRef(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -80,22 +82,7 @@ export function useGardenShare({
       if (isBusyRef.current) return;
       setBusy(true);
       const start = async () => {
-        let name: string | null = null;
-        const known = displayName?.trim() ?? '';
-        if (known !== '') {
-          const choice = await askName({
-            title: tGardens('share.chooseTitle'),
-            name: known,
-            withLabel: tGardens('share.withName'),
-            withoutLabel: tGardens('share.withoutName'),
-            cancelLabel: tCommon('actions.cancel'),
-          });
-          if (choice === 'cancel') {
-            setBusy(false);
-            return;
-          }
-          name = choice === 'with' ? known : null;
-        }
+        const name = firstNameOf(displayName);
         const key = signatureKey(name);
         const signature = t(key.key, { name: key.name });
         const hizbLine = t('contemplate.shareHizb', { hizb: input.hizb });
@@ -108,7 +95,7 @@ export function useGardenShare({
       };
       start().catch(() => setBusy(false));
     },
-    [askName, displayName, setBusy, t, tCommon, tGardens],
+    [displayName, setBusy, t],
   );
 
   const onFinished = useCallback(

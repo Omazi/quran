@@ -406,7 +406,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const props = propsOf(model, { neighbours });
     await render(<HomeScreen {...props} />);
     const chip = screen.getByRole('button', {
-      name: 'Proches\u00a0: Imane, Bilal. Imane, 38 hizb · 21 j de suite',
+      name: 'Proches\u00a0: Imane, Bilal. Imane, hizb 38 · 21 j de suite',
     });
     expect(chip).toHaveProp('accessibilityHint', 'Ouvre le jardin de Imane');
     await fireEvent.press(chip);

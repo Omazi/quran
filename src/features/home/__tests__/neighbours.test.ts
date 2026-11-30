@@ -27,20 +27,20 @@ function friend(name: string, garden: Partial<SharedGarden> | null): FriendView 
 }
 
 describe('neighbourGardenOf: a friend\'s card in "Jardins voisins" (accueil.png)', () => {
-  it('a friend who reads every day: "38 hizb, arrosé depuis 21 j"', () => {
+  it('a friend who reads every day: "hizb 39, arrosé depuis 21 j"', () => {
     const card = neighbourGardenOf(friend('Imane', {}), 0, TODAY);
     expect(card).toMatchObject({
       userId: 'id-Imane',
       name: 'Imane',
       initial: 'I',
       colorIndex: 0,
-      detail: { kind: 'watered', hizb: 38, days: 21 },
+      detail: { kind: 'watered', hizb: 39, days: 21 },
     });
     expect(card.garden?.hizbCompleted).toBe(38);
     expect(card.garden?.phase).toBe('thriving');
   });
 
-  it('a thirsty friend: "14 hizb, a soif depuis 6 j", told by the garden module\'s phase', () => {
+  it('a thirsty friend: "hizb 15, a soif depuis 6 j", told by the garden module\'s phase', () => {
     const card = neighbourGardenOf(
       friend('Bilal', {
         hizbCompleted: 14,
@@ -51,7 +51,7 @@ describe('neighbourGardenOf: a friend\'s card in "Jardins voisins" (accueil.png)
       1,
       TODAY,
     );
-    expect(card.detail).toEqual({ kind: 'thirsty', hizb: 14, days: 6 });
+    expect(card.detail).toEqual({ kind: 'thirsty', hizb: 15, days: 6 });
     expect(card.garden?.phase).not.toBe('thriving');
   });
 
@@ -61,7 +61,7 @@ describe('neighbourGardenOf: a friend\'s card in "Jardins voisins" (accueil.png)
       2,
       TODAY,
     );
-    expect(card.detail).toEqual({ kind: 'watered', hizb: 38, days: 30 });
+    expect(card.detail).toEqual({ kind: 'watered', hizb: 39, days: 30 });
   });
 
   it('a friend in good health with no streak: "arrosé il y a 2 j"', () => {
@@ -70,7 +70,16 @@ describe('neighbourGardenOf: a friend\'s card in "Jardins voisins" (accueil.png)
       3,
       TODAY,
     );
-    expect(card.detail).toEqual({ kind: 'rested', hizb: 38, days: 2 });
+    expect(card.detail).toEqual({ kind: 'rested', hizb: 39, days: 2 });
+  });
+
+  it('a friend with no page read yet is on hizb 1', () => {
+    const card = neighbourGardenOf(
+      friend('Nadia', { hizbCompleted: 0, health: 1, lastWateredOn: null, streakDays: 0 }),
+      0,
+      TODAY,
+    );
+    expect(card.detail).toEqual({ kind: 'new', hizb: 1 });
   });
 
   it('a complete garden says so', () => {
@@ -84,7 +93,7 @@ describe('neighbourGardenOf: a friend\'s card in "Jardins voisins" (accueil.png)
       4,
       TODAY,
     );
-    expect(card.detail).toEqual({ kind: 'dry', hizb: 38 });
+    expect(card.detail).toEqual({ kind: 'dry', hizb: 39 });
   });
 
   it('a hidden garden has no picture and says it is hidden', () => {

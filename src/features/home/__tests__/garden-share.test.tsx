@@ -1,13 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Pressable } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { quranStructure } from '@/data/quran';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import { skyStateAt } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
-import type { NameChoice } from '@/features/gardens/share/choose-name';
 import { CAPTURE_SETTLE_MS } from '@/features/gardens/share/share-image-host';
 
 import { buildReadingHistory } from '../dev-preview/reading-histories';
@@ -32,14 +31,8 @@ const INPUT: GardenShareInput = {
 };
 const HIDDEN = { includeHiddenElements: true } as const;
 
-function Probe({
-  displayName,
-  askName,
-}: {
-  displayName: string | null;
-  askName?: () => Promise<NameChoice>;
-}) {
-  const sharing = useGardenShare({ displayName, askName, notify: jest.fn() });
+function Probe({ displayName }: { displayName: string | null }) {
+  const sharing = useGardenShare({ displayName, notify: jest.fn() });
   return (
     <>
       <Pressable
@@ -61,7 +54,7 @@ describe('« Partager » a contemplated garden (rendu 4.19)', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('signs the picture « Mon jardin » when the person has no name, then opens the share sheet', async () => {
+  it('signs the picture « Mon jardin » when no name is known (no question), then opens the share sheet', async () => {
     await showLanguage('fr');
     await render(<Probe displayName={null} />);
     await fireEvent.press(screen.getByRole('button', { name: 'share' }));
@@ -83,13 +76,18 @@ describe('« Partager » a contemplated garden (rendu 4.19)', () => {
     );
   });
 
-  it('puts the name on the picture only when the person says yes', async () => {
+  it('always puts the first name on the picture, without asking anything', async () => {
     await showLanguage('fr');
-    await render(<Probe displayName="Omar" askName={() => Promise.resolve('without')} />);
-    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'share' })));
-    expect(screen.getByTestId('garden-share-name', HIDDEN)).toHaveTextContent('Mon jardin');
-    await render(<Probe displayName="Omar" askName={() => Promise.resolve('with')} />);
+    const actionSheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions');
+    const alert = jest.spyOn(Alert, 'alert');
+    await render(<Probe displayName="  Omar Alami " />);
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'share' })));
     expect(screen.getByTestId('garden-share-name', HIDDEN)).toHaveTextContent('Le jardin d’Omar');
+    expect(screen.getByTestId('garden-share-card', HIDDEN)).toHaveProp(
+      'accessibilityLabel',
+      'Le jardin d’Omar, hizb 25',
+    );
+    expect(actionSheet).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
   });
 });

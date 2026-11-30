@@ -20,12 +20,13 @@ import {
 } from '@/features/friends';
 
 /** The line under a friend's name. */
+/** `hizb` is the hizb the friend is on (completed + 1). */
 export type NeighbourDetail =
-  /** "38 hizb, arrosé depuis 21 j": read today or yesterday, a streak running. */
+  /** "hizb 39, arrosé depuis 21 j": read today or yesterday, a streak running. */
   | { readonly kind: 'watered'; readonly hizb: number; readonly days: number }
-  /** "38 hizb, arrosé il y a 2 j": in good health, no streak. */
+  /** "hizb 39, arrosé il y a 2 j": in good health, no streak. */
   | { readonly kind: 'rested'; readonly hizb: number; readonly days: number }
-  /** "14 hizb, a soif depuis 6 j": the garden module says the garden suffers. */
+  /** "hizb 15, a soif depuis 6 j": the garden module says the garden suffers. */
   | { readonly kind: 'thirsty'; readonly hizb: number; readonly days: number }
   | { readonly kind: 'dry'; readonly hizb: number }
   | { readonly kind: 'complete' }
@@ -58,8 +59,9 @@ function detailOf(
 ): NeighbourDetail {
   const shared = friend.garden;
   if (shared === null || garden === null) return { kind: 'hidden' };
-  const hizb = shared.hizbCompleted;
-  if (hizb >= HIZB_COUNT) return { kind: 'complete' };
+  if (shared.hizbCompleted >= HIZB_COUNT) return { kind: 'complete' };
+  // The hizb the friend is on (« hizb 42 », as the mockup), not the count of those completed.
+  const hizb = shared.hizbCompleted + 1;
   if (garden.phase === 'dead') return { kind: 'dry', hizb };
   const water = waterStatusOf(shared.lastWateredOn, today);
   if (water.kind === 'never' || garden.phase === 'bare') return { kind: 'new', hizb };
