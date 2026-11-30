@@ -40,6 +40,12 @@ export function createListeningEngine(scenario: string | undefined): SpeechEngin
 }
 
 /**
+ * The reader's follow (D79): a word is lit for good only once Whisper heard something after it,
+ * so that a held vowel (madd, tartil) read twice the same never moves the place on.
+ */
+const READER_ENGINE = Object.freeze({ lastWordWaitsForMore: true });
+
+/**
  * A new engine for following a recitation (`/voice-follow`): the simulated recitation of 18:10
  * when the address names a scenario and the simulation is there, otherwise the phone's own
  * engine, or the simulation where the phone has none; null when there is neither.
@@ -48,7 +54,7 @@ export function createFollowEngine(scenario: string | undefined): SpeechEngine |
   if (simulation !== null && scenario !== undefined) {
     return simulation.createScenarioEngine('follow');
   }
-  const device = createDeviceSpeechEngine('follow');
+  const device = createDeviceSpeechEngine('follow', READER_ENGINE);
   if (device !== null || simulation === null) return device;
   return simulation.createScenarioEngine('follow');
 }

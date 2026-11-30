@@ -120,3 +120,53 @@ describe('createTranscriptStabilizer', () => {
     expect(joined.update(words('ياأيها الناس اتقوا'))).toEqual(['الناس']);
   });
 });
+
+describe('createTranscriptStabilizer, following a recitation (D79)', () => {
+  const words = (text: string) => text.split(' ');
+  const following = () => createTranscriptStabilizer({ lastWordWaitsForMore: true });
+
+  it('does not give the last word heard on two readings that agree: a held vowel read twice is no proof', () => {
+    // Abdulbasit, 114:1 slowed to tartil (follow bench): « ٱلنَّاسِ », its alif held (madd), was read
+    // « النار » by two readings in a row, given, and the real « الناس » then lit the next verse.
+    const stabilizer = following();
+    stabilizer.update(words('قل أعوذ برب النار'));
+    expect(stabilizer.update(words('قل أعوذ برب النار'))).toEqual(['قل', 'أعوذ', 'برب']);
+    expect(stabilizer.update(words('قل أعوذ برب الناس'))).toEqual([]);
+    expect(stabilizer.close(words('قل أعوذ برب الناس'))).toEqual(['الناس']);
+  });
+
+  it('gives a word two readings agree on once the newer one heard a word after it', () => {
+    const stabilizer = following();
+    expect(stabilizer.update(words('قل هو'))).toEqual([]);
+    expect(stabilizer.update(words('قل هو الله'))).toEqual(['قل', 'هو']);
+    expect(stabilizer.update(words('قل هو الله'))).toEqual([]);
+    expect(stabilizer.update(words('قل هو الله أحد'))).toEqual(['الله']);
+  });
+
+  it('shows the last word held back among the words not given yet', () => {
+    const stabilizer = following();
+    stabilizer.update(words('برب النار'));
+    stabilizer.update(words('برب النار'));
+    expect(stabilizer.unconfirmed()).toEqual(['النار']);
+  });
+
+  it('still gives every remaining word when the phrase closes', () => {
+    const stabilizer = following();
+    stabilizer.update(words('ملك الناس'));
+    stabilizer.update(words('ملك الناس'));
+    expect(stabilizer.close(words('ملك الناس'))).toEqual(['الناس']);
+  });
+
+  it('keeps the rule of two readings for the passage search (the default)', () => {
+    const stabilizer = createTranscriptStabilizer();
+    stabilizer.update(words('قل هو الله'));
+    expect(stabilizer.update(words('قل هو الله'))).toEqual(['قل', 'هو', 'الله']);
+  });
+
+  it('gives nothing for an empty reading, held back or not', () => {
+    const stabilizer = following();
+    expect(stabilizer.update([])).toEqual([]);
+    expect(stabilizer.update([])).toEqual([]);
+    expect(stabilizer.unconfirmed()).toEqual([]);
+  });
+});
