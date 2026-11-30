@@ -1511,6 +1511,11 @@ export const quranTextStyles = {
     lineHeight: 46,
     ramp: 'title1',
   },
+  // « Reconnaître » on the deep water (D89, `work/award-listen`): the award mockup's sizes.
+  /** The passage found, written in gold under the seal (`.found .verse .q`: 30, line 2.2). */
+  listenedVerse: { fontFamily: fontFamily.quran, fontSize: 30, lineHeight: 64, ramp: 'title1' },
+  /** The words heard while it listens, in gold under the title (`.listen .heard`: 28, line 2). */
+  heardWords: { fontFamily: fontFamily.quran, fontSize: 28, lineHeight: 56, ramp: 'title2' },
 } as const satisfies Record<string, QuranTextStyleToken>;
 
 export type QuranTextStyleName = keyof typeof quranTextStyles;

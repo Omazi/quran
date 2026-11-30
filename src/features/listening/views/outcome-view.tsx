@@ -1,102 +1,109 @@
-import { useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSharedValue } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
 
-import { ActionButton, AppText, layout, Screen, spacing } from '@/ui';
+import { ActionButton, AppText, type IconSymbol } from '@/ui';
 
-import { LISTENING_LAYOUT } from '../config';
-import { rosetteFrame } from '../rosette/rosette-geometry';
-import { StillRosette } from '../rosette/still-rosette';
-import { ResultActions, ScrollEdgeFade } from './result-layout';
+import { DEEP_LISTENING } from '../config';
+import { WaterRosette } from '../rosette/water-rosette';
+import { DeepStage, deepRosetteFrame, useStageSize } from './deep-stage';
+import { ResultActions } from './result-layout';
 
 export interface OutcomeViewProps {
+  /** The bar's title: « Reconnaître un passage ». */
+  readonly barTitle: string;
   readonly title: string;
   readonly description: string;
   /**
-   * The next step: listen again, or open the settings. The one prominent button. Absent when no
-   * step here can help (a missing voice model): closing is then the one button.
+   * The next step: start, listen again, or open the settings. The one prominent button. Absent
+   * when no step here can help (a missing voice model): closing is then the one button.
    */
-  readonly action?: { readonly label: string; readonly onPress: () => void };
+  readonly action?: {
+    readonly label: string;
+    readonly onPress: () => void;
+    readonly symbol?: IconSymbol;
+  };
   readonly closeLabel: string;
   readonly onClose: () => void;
+  /**
+   * « Prêt quand tu l'es »: the rosette at full light and no second button (the close button of
+   * the bar is there). Otherwise the listening is over: the rosette is dimmed, closing is offered
+   * under the next step.
+   */
+  readonly isReady?: boolean;
+  readonly reducedMotion: boolean;
   readonly testID: string;
 }
 
 /**
- * A listening that ends without a passage. The screen does not turn into another one: it is the
- * listening screen at rest. The rosette stays where it was, at its size, and stops moving; the
- * title takes the place of "À l'écoute…" and says what happened, the sentence under it what to
- * do, without blame (writing.md › Best practices: clear error messages, clear next steps); the
- * buttons sit where "Arrêter" was. The one next step is the prominent button, closing is plain
- * (buttons.md › Style).
+ * A state of « Reconnaître » without a passage (D89; award mockup `listen`, `listen-none`,
+ * `listen-denied`): ready, nothing recognised, the microphone refused, a failure. The same world
+ * as the listening: the deep water, the rosette at its place and size, now still; one sentence
+ * under the title says what to do, without blame (writing.md › Best practices: clear error
+ * messages, clear next steps); one prominent button where « Arrêter » was (buttons.md › Style),
+ * closing in words under it. Ready, the microphone stays off until the button.
  *
- * At the largest text sizes the words scroll under the rosette, and the buttons stay in view
- * (layout.md › Adaptability).
+ * The buttons are the app's capsules (D87): the system button in its SwiftUI host did not answer
+ * the finger on the iPhone.
  */
 export function OutcomeView({
+  barTitle,
   title,
   description,
   action,
   closeLabel,
   onClose,
+  isReady = false,
+  reducedMotion,
   testID,
 }: OutcomeViewProps) {
-  // Measured as the listening screen measures itself, so the rosette does not move.
-  const window = useWindowDimensions();
-  const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null);
-  const size = measured ?? window;
-  const onLayout = ({ nativeEvent }: LayoutChangeEvent) =>
-    setMeasured({ width: nativeEvent.layout.width, height: nativeEvent.layout.height });
-  const { cy, radius } = rosetteFrame(size.width, size.height);
-
+  const { size, onLayout } = useStageSize();
+  const level = useSharedValue(0);
+  const found = useSharedValue(0);
   return (
-    // No safe-area edge, as on the listening screen: the drawing is placed on the whole screen.
-    <Screen background="paper" edges={[]} testID={testID}>
-      <View style={styles.stage} onLayout={onLayout}>
-        <View style={styles.stage}>
-          <ScrollView alwaysBounceVertical={false} style={styles.stage}>
-            <View style={{ height: size.height * LISTENING_LAYOUT.titleTop }}>
-              <View style={[styles.rosetteLine, { top: cy }]}>
-                <StillRosette radius={radius} testID="still-rosette" />
-              </View>
-            </View>
-            <View style={styles.words}>
-              <AppText variant="displayTitle" color="ink" align="center">
-                {title}
-              </AppText>
-              <AppText color="inkSecondary" align="center">
-                {description}
-              </AppText>
-            </View>
-          </ScrollView>
-          <ScrollEdgeFade />
+    <DeepStage
+      title={barTitle}
+      closeLabel={closeLabel}
+      onClose={onClose}
+      size={size}
+      onLayout={onLayout}
+      testID={testID}
+      rosette={
+        <View style={isReady ? null : styles.dimmed}>
+          <WaterRosette
+            starRadius={deepRosetteFrame(size.width, size.height).radius}
+            level={level}
+            found={found}
+            reducedMotion={reducedMotion}
+            testID="still-rosette"
+          />
         </View>
-        <SafeAreaView edges={{ bottom: 'maximum' }} style={styles.actions}>
-          {/* The app's own capsules (D87): the system button in its SwiftUI host did not answer
-              the finger on the iPhone. */}
-          {action === undefined ? (
-            <ResultActions
-              primary={
-                <ActionButton label={closeLabel} onPress={onClose} testID={`${testID}-close`} />
-              }
-              plain={null}
-            />
-          ) : (
-            <ResultActions
-              primary={
-                <ActionButton
-                  label={action.label}
-                  onPress={action.onPress}
-                  testID={`${testID}-action`}
-                />
-              }
-              plain={
+      }
+      foot={
+        action === undefined ? (
+          <ResultActions
+            primary={
+              <ActionButton
+                label={closeLabel}
+                variant="onAction"
+                onPress={onClose}
+                testID={`${testID}-close`}
+              />
+            }
+            plain={null}
+          />
+        ) : (
+          <ResultActions
+            primary={
+              <ActionButton
+                label={action.label}
+                symbol={action.symbol}
+                variant="onAction"
+                onPress={action.onPress}
+                testID={`${testID}-action`}
+              />
+            }
+            plain={
+              isReady ? null : (
                 <ActionButton
                   label={closeLabel}
                   variant="plain"
@@ -104,34 +111,22 @@ export function OutcomeView({
                   onPress={onClose}
                   testID={`${testID}-close`}
                 />
-              }
-            />
-          )}
-        </SafeAreaView>
-      </View>
-    </Screen>
+              )
+            }
+          />
+        )
+      }
+    >
+      <AppText variant="title1" color="onDeep" align="center" accessibilityRole="header">
+        {title}
+      </AppText>
+      <AppText variant="callout" color="onDeep2" align="center">
+        {description}
+      </AppText>
+    </DeepStage>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: { flex: 1 },
-  // A line of no height at the centre of the rosette: the rosette is centred on it.
-  rosetteLine: {
-    position: 'absolute',
-    start: 0,
-    end: 0,
-    height: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  words: {
-    paddingHorizontal: layout.screenMargin,
-    paddingBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  actions: {
-    paddingHorizontal: layout.screenMargin,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-  },
+  dimmed: { opacity: DEEP_LISTENING.dimmedOpacity },
 });

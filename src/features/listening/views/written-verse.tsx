@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { quranDisplayText, useColors } from '@/ui';
-import { quranTextStyles } from '@/ui/tokens';
+import { quranTextStyles, type QuranTextStyleName } from '@/ui/tokens';
 
 import { FOUND_MOTION } from '../config';
 
@@ -51,6 +51,10 @@ export interface WrittenVerseProps {
   readonly reducedMotion: boolean;
   /** The whole verse, said once by VoiceOver: never word by word (plan 1.3). */
   readonly accessibilityLabel: string;
+  /** The size of the words: the sheet's passage (default), or the deep water's (D89). */
+  readonly variant?: QuranTextStyleName;
+  /** `ink` on paper (default); `gold` on the deep water, words and marks (D89). */
+  readonly tone?: 'ink' | 'gold';
   readonly testID?: string;
 }
 
@@ -69,12 +73,15 @@ export function WrittenVerse({
   startMs,
   reducedMotion,
   accessibilityLabel,
+  variant = 'foundVerse',
+  tone = 'ink',
   testID,
 }: WrittenVerseProps) {
   const delays = wordDelays(tokens.length);
+  const style = quranTextStyles[variant];
   return (
     <View
-      style={styles.row}
+      style={[styles.row, { columnGap: style.fontSize / 4 }]}
       accessible
       accessibilityLabel={accessibilityLabel}
       accessibilityLanguage="ar"
@@ -86,6 +93,8 @@ export function WrittenVerse({
           token={token}
           delayMs={reducedMotion ? 0 : startMs + (delays[index] ?? 0)}
           reducedMotion={reducedMotion}
+          variant={variant}
+          tone={tone}
         />
       ))}
     </View>
@@ -96,10 +105,14 @@ function Word({
   token,
   delayMs,
   reducedMotion,
+  variant,
+  tone,
 }: {
   token: VerseToken;
   delayMs: number;
   reducedMotion: boolean;
+  variant: QuranTextStyleName;
+  tone: 'ink' | 'gold';
 }) {
   const colors = useColors();
   const shown = useSharedValue(0);
@@ -111,16 +124,14 @@ function Word({
     opacity: shown.get(),
     transform: [{ translateY: reducedMotion ? 0 : (1 - shown.get()) * FOUND_MOTION.wordRise }],
   }));
-  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles.foundVerse;
+  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles[variant];
+  const color =
+    tone === 'gold' ? colors.goldLight : token.isVerseMark ? colors.ornament : colors.ink;
   return (
     <Animated.View style={style}>
       <Text
         dynamicTypeRamp={ramp}
-        style={[
-          styles.word,
-          { fontFamily, fontSize, lineHeight },
-          { color: token.isVerseMark ? colors.ornament : colors.ink },
-        ]}
+        style={[styles.word, { fontFamily, fontSize, lineHeight }, { color }]}
       >
         {token.isVerseMark ? token.text : quranDisplayText(token.text)}
       </Text>
@@ -135,7 +146,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    columnGap: quranTextStyles.foundVerse.fontSize / 4,
   },
   word: { writingDirection: 'rtl', textAlign: 'center' },
 });

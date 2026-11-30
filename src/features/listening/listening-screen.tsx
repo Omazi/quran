@@ -11,9 +11,9 @@ import {
 } from '@/domain/listening';
 import type { QuranStructure, VerseRef } from '@/domain/quran';
 import type { VerseIndex } from '@/domain/recognition';
-import type { UnderstandingEntry, UnderstandingTopic } from '@/domain/understanding';
+import type { UnderstandingEntry } from '@/domain/understanding';
 import { useGenderedTranslation } from '@/features/gender';
-import { useReducedMotion } from '@/ui';
+import { useReducedMotion, type IconSymbol } from '@/ui';
 
 import { describePassage } from './passage-words';
 import { understandingOf } from './understand/use-understanding';
@@ -41,10 +41,11 @@ export interface ListeningScreenProps {
   readonly understandingEntries: readonly UnderstandingEntry[];
   /** Opens the reader on a verse, the verse at the reading line. */
   readonly onReadFrom: (verse: VerseRef) => void;
-  /** Opens the page of a topic (why it came down, the story) for a verse. */
-  readonly onOpenTopic: (topic: UnderstandingTopic, verse: VerseRef) => void;
-  /** Opens the notices and the sources of the data. */
-  readonly onOpenSources: () => void;
+  /**
+   * The engine's own limit for one listening (`SEARCH_LISTEN_LIMIT_MS`): the screen shows the
+   * time left against it (D89). Without it, no count is shown.
+   */
+  readonly listenLimitMs?: number;
   /** Opens the app's page in the system settings, where the microphone is allowed. */
   readonly onOpenSettings: () => void;
   /** Told each step of a start, for the session journal (D87). */
@@ -66,6 +67,11 @@ const FAILED: Readonly<Record<SpeechFailure, string>> = {
 
 /** Failures that listening again cannot fix: the one button closes. */
 const FINAL_FAILURES: ReadonlySet<SpeechFailure> = new Set(['model-missing']);
+
+/** The symbols of the one button of each state (D89; the award mockup's `ic('mic')`, …). */
+const START: IconSymbol = { ios: 'mic.fill', android: 'mic' };
+const AGAIN: IconSymbol = { ios: 'arrow.clockwise', android: 'refresh' };
+const SETTINGS: IconSymbol = { ios: 'gearshape', android: 'settings' };
 
 /** The words of each way a listening can end without a passage, in the `listening` namespace. */
 const NOT_FOUND: Readonly<Record<NothingFoundReason, string>> = {
@@ -89,8 +95,7 @@ export function ListeningScreen({
   onOpenPage,
   understandingEntries,
   onReadFrom,
-  onOpenTopic,
-  onOpenSources,
+  listenLimitMs,
   onOpenSettings,
   note,
 }: ListeningScreenProps) {
@@ -120,8 +125,13 @@ export function ListeningScreen({
     if (closed) onClose();
   }, [closed, onClose]);
 
-  const close = { closeLabel: t('actions.close'), onClose };
-  const again = { label: t('actions.listenAgain'), onPress: listenAgain };
+  const close = {
+    barTitle: t('found.screenTitle'),
+    closeLabel: t('actions.close'),
+    onClose,
+    reducedMotion,
+  };
+  const again = { label: t('actions.listenAgain'), onPress: listenAgain, symbol: AGAIN };
 
   switch (state.status) {
     case 'found': {
@@ -138,9 +148,6 @@ export function ListeningScreen({
             i18n.language,
           )}
           onReadFrom={() => onReadFrom(firstVerse)}
-          onReadSurah={() => onReadFrom({ surah: firstVerse.surah, verse: 1 })}
-          onOpenTopic={(topic) => onOpenTopic(topic, firstVerse)}
-          onOpenSources={onOpenSources}
           onListenAgain={listenAgain}
           onClose={onClose}
           reducedMotion={reducedMotion}
@@ -157,6 +164,7 @@ export function ListeningScreen({
           onOpenPage={onOpenPage}
           onListenAgain={listenAgain}
           onClose={onClose}
+          reducedMotion={reducedMotion}
         />
       );
     case 'not-found': {
@@ -176,7 +184,7 @@ export function ListeningScreen({
         <OutcomeView
           title={t('microphoneDenied.title')}
           description={t('microphoneDenied.description')}
-          action={{ label: t('actions.openSettings'), onPress: onOpenSettings }}
+          action={{ label: t('actions.openSettings'), onPress: onOpenSettings, symbol: SETTINGS }}
           {...close}
           testID="listening-microphone-denied"
         />
@@ -200,8 +208,9 @@ export function ListeningScreen({
           <OutcomeView
             title={t('ready.title')}
             description={t('ready.description')}
-            action={{ label: t('actions.start'), onPress: listenAgain }}
+            action={{ label: t('actions.start'), onPress: listenAgain, symbol: START }}
             {...close}
+            isReady
             testID="listening-ready"
           />
         );
@@ -214,6 +223,7 @@ export function ListeningScreen({
           keepReciting={false}
           // Before the first listening has begun there is nothing to stop: « Arrêter » leaves.
           onStop={onClose}
+          onClose={onClose}
           reducedMotion={reducedMotion}
         />
       );
@@ -225,7 +235,9 @@ export function ListeningScreen({
           phase={viewPhaseOf(state)}
           heardWords={heardWords}
           keepReciting={keepReciting}
+          listenLimitMs={listenLimitMs}
           onStop={stop}
+          onClose={onClose}
           reducedMotion={reducedMotion}
         />
       );

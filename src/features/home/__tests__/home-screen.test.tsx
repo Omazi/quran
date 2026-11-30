@@ -326,41 +326,27 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     });
   });
 
-  it('offers "Reconnaître" beside "Lire et arroser" as a named glass capsule, and it opens the recognition', async () => {
+  it('leaves « Lire et arroser » alone: « Reconnaître » is the rosette of the tab bar (D89)', async () => {
     setDeviceConditions({ fontScale: 1 });
     await showLanguage('fr');
     const props = propsOf(model);
     await render(<HomeScreen {...props} />);
     const colors = colorValuesFor('light');
     const read = screen.getByRole('button', { name: 'Lire et arroser' });
-    const recognize = screen.getByRole('button', { name: 'Reconnaître un passage' });
-    // Its name in the capsule beside its rosette (rendu 4.1, owner's answer 2).
-    expect(recognize).toHaveTextContent(/^Reconnaître$/);
-    expect(touchTargetHeight(recognize)).toBeGreaterThanOrEqual(layout.touchTarget);
-    // Style, not size, tells the main one: the filled green for reading, a plain glass for recognizing.
-    expect(styleOf(recognize).backgroundColor).toBe(colors.glassTonal);
     expect(styleOf(read).backgroundColor).toBe(colors.action);
-    let row = read.parent;
-    while (row !== null && !row.queryAll(() => true).includes(recognize)) row = row.parent;
-    expect(row).toHaveStyle({ flexDirection: 'row' });
-    // The main button keeps the room: its words on one line.
     expect(read).toHaveTextContent(/^Lire et arroser$/);
-    await fireEvent.press(recognize);
-    await waitFor(() => expect(props.actions.recognize).toHaveBeenCalledTimes(1));
-    expect(props.actions.readAndWater).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Reconnaître un passage' })).toBeNull();
+    expect(screen.queryByTestId('home-recognize')).toBeNull();
   });
 
-  it('stacks the two buttons at the largest text size', async () => {
+  it('keeps « Lire et arroser » whole at the largest text size', async () => {
     setDeviceConditions({ fontScale: LARGEST_FONT_SCALE });
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
-    const read = screen.getByRole('button', { name: 'Lire et arroser' });
-    const recognize = screen.getByRole('button', { name: 'Reconnaître un passage' });
-    let around = read.parent;
-    while (around !== null && !around.queryAll(() => true).includes(recognize)) {
-      around = around.parent;
-    }
-    expect(around).not.toHaveStyle({ flexDirection: 'row' });
+    expect(screen.getByRole('button', { name: 'Lire et arroser' })).toHaveTextContent(
+      /^Lire et arroser$/,
+    );
+    expect(screen.queryByTestId('home-recognize')).toBeNull();
   });
 
   it('takes the night values over a night sky: the words and the glass follow the sky', async () => {
@@ -628,7 +614,7 @@ describe('the status bar and the tab bar over the home sky', () => {
 describe('the sound of a screen that opens', () => {
   beforeEach(() => jest.mocked(playFeedback).mockClear());
 
-  it('plays as "Lire et arroser" opens the reader, and as "Reconnaître" opens the listening', async () => {
+  it('plays as "Lire et arroser" opens the reader', async () => {
     await showLanguage('fr');
     const actions = actionsSpy();
     await render(<HomeScreen {...propsOf(MODELS.thriving, { actions })} />);
@@ -636,9 +622,6 @@ describe('the sound of a screen that opens', () => {
     // Not measurable under Jest: the reader opens the plain way, after the passage's wait.
     await waitFor(() => expect(actions.readAndWater).toHaveBeenCalledTimes(1));
     expect(playFeedback).toHaveBeenLastCalledWith('open');
-    await fireEvent.press(screen.getByRole('button', { name: 'Reconnaître un passage' }));
-    await waitFor(() => expect(actions.recognize).toHaveBeenCalledTimes(1));
-    expect(jest.mocked(playFeedback).mock.calls.filter(([e]) => e === 'open')).toHaveLength(2);
   });
 });
 

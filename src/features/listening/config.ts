@@ -360,3 +360,82 @@ export const START_WATCH = {
   /** No level of the voice this long after the microphone said it opened: noted in the journal. */
   firstLevelMs: 6000,
 } as const;
+
+/**
+ * « Reconnaître » on the deep water (D89; award redesign, step 2, approved by the owner on
+ * 30 November 2026: /home/claude/gen/ui-award, `planche-05-reconnaitre.jpg`, `proto/js/s-listen.js`,
+ * `proto/js/kit.js` › `K.rosette`, `proto/css/screens.css` › `.listen`). Measured on the 390 × 844
+ * mockup; the places are shares of the screen so a smaller iPhone keeps the arrangement.
+ */
+export const DEEP_LISTENING = {
+  /** The rosette's centre (`--ry: 306px`), the words' top (`.words { top: 510px }`). */
+  rosetteCentre: 306 / 844,
+  wordsTop: 510 / 844,
+  /**
+   * How far the outer star reaches from its centre: 125 points, a star 250 points wide (the brief;
+   * the mockup's 330-point box holds a star of 244), at most these shares of the screen's width and
+   * height on a smaller iPhone.
+   */
+  starReach: 125,
+  starReachOfWidth: 0.32,
+  starReachOfHeight: 0.148,
+  /** The drawing's units (`viewBox="-135 -135 270 270"`, a star of radius 100). */
+  units: 100,
+  box: 135,
+  /** The inner star (`star8(R * 0.43)`). */
+  innerShare: 0.43,
+  /** The light behind (`<circle r={150 + 34 * level}>`) and its two stops' strength. */
+  haloReach: 150,
+  haloByLevel: 34,
+  haloCentreOpacity: 0.5,
+  haloCentreByLevel: 0.35,
+  haloMiddleOpacity: 0.16,
+  haloMiddleByLevel: 0.12,
+  /** The rings: outer stars turned by 22.5° each, larger and fainter (`scale(1 + i * (0.2 + 0.07 * level))`). */
+  rings: 4,
+  ringsWhenFound: 2,
+  ringStep: 0.2,
+  ringStepByLevel: 0.07,
+  /** A ring's strength: `(0.34 - i * 0.07) * (0.35 + 0.9 * level)`. */
+  ringOpacity: 0.34,
+  ringOpacityStep: 0.07,
+  ringOpacityFloor: 0.35,
+  ringOpacityByLevel: 0.9,
+  ringWidth: 0.9,
+  /** The blurred light on the stars (`opacity: 0.55 + 0.4 * level`, `stdDeviation: 5`, width 3). */
+  glow: 0.55,
+  glowByLevel: 0.4,
+  glowBlur: 5,
+  glowWidth: 3,
+  /** The lines (width 1.7), the thin lines inside (width 0.9, at 0.78). */
+  lineWidth: 1.7,
+  facetsWidth: 0.9,
+  facetsOpacity: 0.78,
+  /** With Reduce Motion the rings keep this level's size; only their light follows the voice. */
+  reducedRingLevel: 0.5,
+  /** The level a found passage's seal keeps (`level: 0.15`). */
+  foundLevel: 0.15,
+  /** Not yet listening (the model loading) and after a listening without a passage: dimmed. */
+  preparingOpacity: 0.45,
+  dimmedOpacity: 0.45,
+  dimFadeMs: 250,
+} as const;
+
+/**
+ * « Passage reconnu » on the deep water (the planche's moment, « La rosace écoute, puis trouve »):
+ * the rosette rises and shrinks to a seal in 0.5 s (ease-in-out) while its lines turn to gold; the
+ * verse writes itself word after word (60 ms between two words); the name and the facts rise in
+ * 0.3 s. With Reduce Motion: a fade between the two states.
+ */
+export const DEEP_FOUND = {
+  /** The seal's box (`size: 96` of 330), its centre (`ry: 150` of 844, under the bar). */
+  sealShare: 96 / 330,
+  riseMs: 500,
+  goldMs: 500,
+  wordsStartMs: 420,
+  metaAfterMs: 120,
+  metaMs: 300,
+  metaRise: 16,
+  actionsRise: 20,
+  reducedMs: 250,
+} as const;

@@ -34,6 +34,7 @@ export interface PassagesViewProps {
   readonly onOpenPage: (page: number) => void;
   readonly onListenAgain: () => void;
   readonly onClose: () => void;
+  readonly reducedMotion: boolean;
 }
 
 /**
@@ -54,6 +55,7 @@ export function PassagesView({
   onOpenPage,
   onListenAgain,
   onClose,
+  reducedMotion,
 }: PassagesViewProps) {
   const { t } = useGenderedTranslation('listening');
   const colors = useColors();
@@ -63,6 +65,10 @@ export function PassagesView({
 
   return (
     <ResultLayout
+      title={t('found.screenTitle')}
+      closeLabel={t('actions.close')}
+      onClose={onClose}
+      reducedMotion={reducedMotion}
       testID="listening-several"
       actions={
         <ResultActions
@@ -88,10 +94,10 @@ export function PassagesView({
       }
     >
       <View style={styles.heading}>
-        <AppText variant="displayTitle" color="ink" align="center">
+        <AppText variant="title1" color="onDeep" align="center" accessibilityRole="header">
           {t('several.title')}
         </AppText>
-        <AppText color="inkSecondary" align="center">
+        <AppText variant="callout" color="onDeep2" align="center">
           {t('several.description', { count: totalCount })}
         </AppText>
       </View>
@@ -110,7 +116,7 @@ export function PassagesView({
         ))}
       </View>
       {isComplete ? null : (
-        <AppText variant="footnote" color="inkSecondary" align="center">
+        <AppText variant="footnote" color="onDeep2" align="center">
           {t('several.incomplete', { shown: passages.length, count: totalCount })}
         </AppText>
       )}
@@ -167,12 +173,12 @@ function PlaceRow({ passage, openingWords, onPress }: PlaceRowProps) {
         {openingWords === null ? null : (
           <QuranText runs={[{ text: openingWords }]} variant="openingWords" align="start" />
         )}
-        <AppText variant="subhead" color="inkSecondary">
+        <AppText variant="subhead" color="onDeep2">
           {`${passage.surah} · ${where}`}
         </AppText>
       </View>
       {Platform.OS === 'ios' ? (
-        <Icon symbol={DISCLOSURE_SYMBOL} textStyle="footnote" color="inkSecondary" />
+        <Icon symbol={DISCLOSURE_SYMBOL} textStyle="footnote" color="onDeep2" />
       ) : null}
     </Pressable>
   );

@@ -217,10 +217,15 @@ function RootStack() {
             ...passageScreenOptions(route.params),
           })}
         />
-        {/* Opened by "Reconnaître" on the home screen, the rosette has already grown there. */}
+        {/* « Reconnaître », on the deep water (D89): always dark, so the status bar is light
+            whatever the phone's appearance (status-bars.md). Opened by a passage of the home
+            screen, the rosette has already grown there. */}
         <Stack.Screen
           name="listening"
-          options={({ route }) => passageScreenOptions(route.params)}
+          options={({ route }) => ({
+            ...passageScreenOptions(route.params),
+            statusBarStyle: 'light',
+          })}
         />
         {/* Its header, with the system's back button, is only shown when the introduction is
             opened again from the settings (see onboarding/index.tsx). */}

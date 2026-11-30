@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, processColor } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
 import type { SpeechEngine } from '@/domain/listening';
@@ -14,7 +14,7 @@ import {
 import { AppStoreProvider } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { quranDisplayText } from '@/ui/quran-display';
-import { appColors, palette } from '@/ui/tokens';
+import { colorRoles, palette } from '@/ui/tokens';
 import {
   directionDependentStyles,
   renderOnIOS,
@@ -27,7 +27,6 @@ import {
 } from '@/ui/test-support/environment';
 
 import type { UnderstandingEntry } from '@/domain/understanding';
-import { FIXTURE_REVELATION_SURAH } from '@/domain/understanding/__fixtures__/entries';
 
 import { ListeningScreen } from '../listening-screen';
 import { createScenarioEngine, type ScenarioName } from '../simulated/scenarios';
@@ -52,8 +51,6 @@ const actions = {
   onOpenPage: jest.fn(),
   onOpenSettings: jest.fn(),
   onReadFrom: jest.fn(),
-  onOpenTopic: jest.fn(),
-  onOpenSources: jest.fn(),
 };
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockClear();
@@ -63,11 +60,12 @@ beforeEach(() => {
 /** The reviewed summaries the screen is given: none, as the app ships (D56), unless a test says. */
 let entries: readonly UnderstandingEntry[] = [];
 
-function screenFor(engine: SpeechEngine) {
+function screenFor(engine: SpeechEngine, listenLimitMs?: number) {
   return (
     <ListeningScreen
       engine={engine}
       autoStart
+      listenLimitMs={listenLimitMs}
       loadVerseIndex={() => Promise.resolve(index)}
       structure={quranStructure}
       loadVerseText={loadQuranVerseText}
@@ -129,17 +127,8 @@ const TEXT = {
   ar: { title: 'أستمع إليك…', stop: 'إيقاف', again: 'استمع مجددًا', close: 'إغلاق' },
 } as const;
 
-/** A colour as react-native-svg hands it to the native side. */
-function brush(color: string) {
-  return { type: 0, payload: processColor(color) };
-}
-
-function strokeOf(testID: string): unknown {
-  const path = withDescendants(screen.getByTestId(testID, HIDDEN)).find(
-    (element) => element.props.stroke !== undefined,
-  );
-  return path?.props.stroke;
-}
+/** The deep water (D89): always dark, whatever the phone's appearance. */
+const DEEP = colorRoles.deep.dark;
 
 function language(conditions: ScreenConditions): 'fr' | 'ar' {
   return conditions.language === 'ar' ? 'ar' : 'fr';
@@ -154,42 +143,33 @@ describe.each(MATRIX)(
       await showScenario('listening', conditions, 3000);
       expect(screen.getByRole('header', { name: text.title })).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: text.stop })).toBeOnTheScreen();
-      expect(screen.getByTestId('rosette-heart', HIDDEN)).toBeOnTheScreen();
-      expect(screen.getByTestId('rosette-outer', HIDDEN)).toBeOnTheScreen();
-      expect(screen.getByTestId('rosette-inside', HIDDEN)).toBeOnTheScreen();
-      // It listens as a heartbeat (owner, 27 November 2026; MOTION-SPEC.md §1): a ripple per
-      // beat instead of petals, and none with reduced motion (D29).
-      expect(screen.queryByTestId('rosette-petals', HIDDEN)).toBeNull();
-      expect(screen.queryByTestId('rosette-ripples', HIDDEN) === null).toBe(
-        conditions.reducedMotion,
-      );
-      // The light on the lines and the points at the tips belong to the night only.
-      const isNight = conditions.scheme === 'dark';
-      expect(screen.queryByTestId('rosette-glow', HIDDEN) !== null).toBe(isNight);
-      expect(screen.queryByTestId('rosette-nodes', HIDDEN) !== null).toBe(isNight);
+      // The rosette of the deep water (D89): its lines of water, still water, not yet gold.
+      expect(screen.getByTestId('rosette', HIDDEN)).toBeOnTheScreen();
+      expect(styleOf(screen.getByTestId('water-rosette-lines-water', HIDDEN)).opacity).toBe(1);
+      expect(styleOf(screen.getByTestId('water-rosette-lines-gold', HIDDEN)).opacity).toBe(0);
+      // The close button of the bar, named for VoiceOver.
+      expect(screen.getByRole('button', { name: text.close })).toBeOnTheScreen();
     });
 
-    it(`${label(conditions)}: the title is the display title, Fraunces at 40 points (D74), as a heading`, async () => {
+    it(`${label(conditions)}: the title is the message title, Fraunces at 28 points, as a heading`, async () => {
       await showScenario('listening', conditions, 500);
       const title = screen.getByRole('header');
       expect(styleOf(title)).toMatchObject({
         fontFamily: 'FrauncesSemiBold',
-        fontSize: 40,
+        fontSize: 28,
         fontWeight: '600',
+        color: palette.onDeep.dark,
       });
-      expect(title.props.dynamicTypeRamp).toBe('largeTitle');
+      expect(title.props.dynamicTypeRamp).toBe('title1');
     });
 
-    it(`${label(conditions)}: drawn on paper with the app's colours, the heart in high-contrast water`, async () => {
+    it(`${label(conditions)}: on the deep water in both appearances (D89)`, async () => {
       await showScenario('listening', conditions, 500);
-      const { scheme } = conditions;
-      const appearance = scheme === 'dark' ? 'dark' : 'light';
-      expect(styleOf(screen.getByTestId('listening')).backgroundColor).toBe(
-        appColors.paper[appearance],
+      expect(styleOf(screen.getByTestId('listening')).backgroundColor).toBe(DEEP);
+      expect(screen.getByTestId('deep-water', HIDDEN)).toBeOnTheScreen();
+      expect(screen.getByTestId('listening-bar-title')).toHaveTextContent(
+        conditions.language === 'ar' ? 'التعرّف على مقطع' : 'Reconnaître un passage',
       );
-      expect(strokeOf('rosette-heart')).toEqual(brush(appColors.accentStrong[appearance]));
-      expect(strokeOf('rosette-outer')).toEqual(brush(appColors.accent[appearance]));
-      expect(strokeOf('rosette-inside')).toEqual(brush(appColors.ornamentLine[appearance]));
     });
   },
 );
@@ -231,21 +211,19 @@ function printedName(surah: number, isArabic: boolean): string {
     : `Sourate ${info.nameTransliterated.replace(/'/g, '\u2019')}`;
 }
 
-/** Whether a button is the prominent one: its label is drawn on the accent. */
-function isProminent(name: string, conditions: ScreenConditions): boolean {
-  const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
-  return styleOf(screen.getByText(name)).color === palette.onAction[appearance];
+/** Whether a button is the prominent one: its label is drawn on the white capsule (D89). */
+function isProminent(name: string): boolean {
+  return styleOf(screen.getByText(name)).color === palette.onActionCapsule.dark;
 }
 
 describe.each(MATRIX)(
   'passage found ($language, $scheme, reduced motion: $reducedMotion)',
   (conditions) => {
-    it(`${label(conditions)}: the verse, its name, where it is, and the reader one press away (v3)`, async () => {
+    it(`${label(conditions)}: the seal, the verse, its name, three facts, two buttons (D89)`, async () => {
       await showScenario('found', conditions);
       const isArabic = conditions.language === 'ar';
       const page = quranStructure.pageOfVerse({ surah: 2, verse: 255 });
       const juz = quranStructure.juzOfPage(page);
-      // No card: the passage's name is the screen's heading, in the interface's language.
       const name = quranStructure.surah(2);
       expect(
         screen.getByRole('header', {
@@ -259,131 +237,98 @@ describe.each(MATRIX)(
             : `Page ${page} du mushaf, juz ${juz}`,
         ),
       ).toBeOnTheScreen();
-      // "Comprendre ce passage" (D56): reading starts at the passage's verse.
-      const open = isArabic ? 'اقرأ من الآية 255' : 'Lire depuis le verset 255';
-      await fireEvent.press(screen.getByRole('button', { name: open }));
-      expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 2, verse: 255 });
-      // The listening rosette has stopped; it is now the passage's seal, on the same paper.
+      expect(screen.getByTestId('listening-bar-title')).toHaveTextContent(
+        isArabic ? 'تم التعرّف على المقطع' : 'Passage reconnu',
+      );
+      // The listening rosette is now the passage's seal, in gold, on the same deep water.
       expect(screen.queryByTestId('rosette', HIDDEN)).toBeNull();
       expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
-      const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
-      expect(styleOf(screen.getByTestId('listening-found')).backgroundColor).toBe(
-        appColors.paper[appearance],
-      );
-      // One prominent button: reading from the verse. Listening again and closing are round,
-      // quieter buttons with a symbol, named for VoiceOver.
+      expect(styleOf(screen.getByTestId('water-rosette-lines-gold', HIDDEN)).opacity).toBe(1);
+      expect(styleOf(screen.getByTestId('listening-found')).backgroundColor).toBe(DEEP);
+      // Three facts of the surah, from the mushaf's data.
+      for (const key of ['place', 'verses', 'pages']) {
+        expect(screen.getByTestId(`listening-fact-${key}`)).toBeOnTheScreen();
+      }
+      // One prominent button, reading from the verse; listening again in words.
+      const open = isArabic ? 'اقرأ من الآية 255' : 'Lire depuis le verset 255';
       const text = TEXT[language(conditions)];
-      expect(isProminent(open, conditions)).toBe(true);
-      expect(screen.getByRole('button', { name: text.again })).toBeOnTheScreen();
+      expect(isProminent(open)).toBe(true);
+      expect(isProminent(text.again)).toBe(false);
+      await fireEvent.press(screen.getByRole('button', { name: open }));
+      expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 2, verse: 255 });
       expect(screen.getByRole('button', { name: text.close })).toBeOnTheScreen();
-      expect(screen.queryByText(text.again)).toBeNull();
-      for (const id of [
-        'listening-again',
-        'listening-close',
-        'understand-read-from',
-        'understand-read-surah',
-        'understand-topic-revelation',
-        'understand-topic-story',
-      ]) {
+      for (const id of ['listening-again', 'listening-read-from']) {
         expect(touchTargetHeight(screen.getByTestId(id))).toBeGreaterThanOrEqual(44);
       }
-      expect(directionDependentStyles(screen.getByTestId('understand-sheet'))).toEqual([]);
+      // The round glass close button is 44 points square.
+      expect(styleOf(screen.getByTestId('listening-close')).height).toBeGreaterThanOrEqual(44);
+      expect(directionDependentStyles(screen.getByTestId('listening-found'))).toEqual([]);
     });
   },
 );
 
 describe('passage found, the verse', () => {
-  it('is written word by word, each word as the data layer gives it, then its verse mark', async () => {
+  it('is written word by word in gold, each word as the data layer gives it, then its verse mark', async () => {
     await showScenario('found', { language: 'fr' });
     const verse = await loadQuranVerseText({ surah: 2, verse: 255 });
     const block = screen.getByTestId('listening-verses');
-    const words = withDescendants(block)
-      .filter(
-        (element) =>
-          element.type === 'Text' &&
-          styleOf(element).fontFamily === 'AmiriQuran' &&
-          typeof element.props.children === 'string',
-      )
-      .map((element) => element.props.children as string);
+    const words = withDescendants(block).filter(
+      (element) =>
+        element.type === 'Text' &&
+        styleOf(element).fontFamily === 'AmiriQuran' &&
+        typeof element.props.children === 'string',
+    );
+    const texts = words.map((element) => element.props.children as string);
     // The publisher's signs as Amiri Quran draws them, and its ornate end of ayah (D53).
-    expect(words.slice(0, -1).join(' ')).toBe(quranDisplayText(verse));
-    expect(words.at(-1)).toBe('\u06DD٢٥٥');
+    expect(texts.slice(0, -1).join(' ')).toBe(quranDisplayText(verse));
+    expect(texts.at(-1)).toBe('\u06DD٢٥٥');
+    // Gold on the deep water, at the mockup's size (30 points).
+    for (const word of words) {
+      expect(styleOf(word)).toMatchObject({ color: palette.goldLight.dark, fontSize: 30 });
+    }
     // Said once, whole, in Arabic: never word by word.
     expect(block.props.accessibilityLabel).toBe(`${verse} \u06DD٢٥٥`);
     expect(block.props.accessibilityLanguage).toBe('ar');
   });
 
-  it('names the passage, then its surah on the sheet, as the two headings, in Arabic too', async () => {
+  it('names the passage as the one heading, in Arabic too', async () => {
     await showScenario('found', { language: 'ar', rightToLeft: true });
     const name = quranStructure.surah(2).nameArabic;
-    expect(screen.getAllByRole('header')).toHaveLength(2);
+    expect(screen.getAllByRole('header')).toHaveLength(1);
     expect(screen.getByRole('header', { name: `${name}، الآية 255` })).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: `سورة ${name}` })).toBeOnTheScreen();
   });
 });
 
-describe('passage found, « Comprendre ce passage » (D56)', () => {
-  it('shows the surah’s facts from the mushaf’s data, nothing more', async () => {
+describe('passage found, the three facts (D89, from the mushaf’s data as D56)', () => {
+  it('Al-Baqarah: Medinan, its verses, its pages, each said with its name', async () => {
     await showScenario('found', { language: 'fr' });
     const info = quranStructure.surah(2);
     const first = quranStructure.pageOfVerse({ surah: 2, verse: 1 });
     const last = quranStructure.pageOfVerse({ surah: 2, verse: info.verseCount });
-    expect(screen.getByRole('header', { name: 'Al-Baqarah' })).toBeOnTheScreen();
-    expect(screen.getByText('Sourate 2')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Sourate : Médinoise')).toBeOnTheScreen();
-    expect(screen.getByLabelText(`Versets : ${info.verseCount}`)).toBeOnTheScreen();
-    expect(screen.getByLabelText(`Pages : ${first} à ${last}`)).toBeOnTheScreen();
-    // No meaning of the name, no order of revelation: no reviewed source in the app yet.
-    expect(screen.queryByText(/Ordre de révélation/)).toBeNull();
-  });
-
-  it('reads the whole surah from verse 1, and opens the sources', async () => {
-    await showScenario('found', { language: 'fr' });
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Toute la sourate, depuis le début' }),
+    expect(screen.getByLabelText('Sourate : Médinoise')).toHaveTextContent('Médinoise');
+    expect(screen.getByLabelText(`Versets : ${info.verseCount}`)).toHaveTextContent(
+      `${info.verseCount} versets`,
     );
-    expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 2, verse: 1 });
-    await fireEvent.press(screen.getByRole('link', { name: 'Sources' }));
-    expect(actions.onOpenSources).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps both topics visible while nothing is reviewed, and says so in words', async () => {
-    await showScenario('found', { language: 'fr' });
-    for (const [topic, title] of [
-      ['revelation', 'Pourquoi elle est descendue'],
-      ['story', 'L’histoire de ce passage'],
-    ] as const) {
-      const choice = screen.getByRole('button', { name: `${title}, En cours de relecture` });
-      await fireEvent.press(choice);
-      expect(actions.onOpenTopic).toHaveBeenLastCalledWith(topic, { surah: 2, verse: 255 });
-    }
-  });
-
-  it('says « Avec sa source » for a reviewed reason of revelation (test fixture)', async () => {
-    entries = [
-      {
-        ...FIXTURE_REVELATION_SURAH,
-        id: 'fixture-revelation-2',
-        scope: { surah: 2, verses: 'whole-surah' },
-      },
-    ];
-    await showScenario('found', { language: 'fr' });
-    expect(
-      screen.getByRole('button', { name: 'Pourquoi elle est descendue, Avec sa source' }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'L’histoire de ce passage, En cours de relecture' }),
-    ).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Pages : ${first} à ${last}`)).toHaveTextContent(
+      `pages ${first} à ${last}`,
+    );
   });
 
   it('on the mockup’s passage, 18:10: Al-Kahf, Meccan, 110 verses, pages 293 to 304', async () => {
     await showScenario('found-kahf', { language: 'fr' });
     expect(screen.getByRole('header', { name: 'Al-Kahf, verset 10' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Sourate : Mecquoise')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Versets : 110')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Pages : 293 à 304')).toBeOnTheScreen();
+    expect(screen.getByText('Mecquoise')).toBeOnTheScreen();
+    expect(screen.getByText('110 versets')).toBeOnTheScreen();
+    expect(screen.getByText('pages 293 à 304')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Lire depuis le verset 10' }));
     expect(actions.onReadFrom).toHaveBeenCalledWith({ surah: 18, verse: 10 });
+  });
+
+  it('in Arabic: « مكية », « 110 آيات », « الصفحات 293–304 »', async () => {
+    await showScenario('found-kahf', { language: 'ar', rightToLeft: true });
+    expect(screen.getByText('مكية')).toBeOnTheScreen();
+    expect(screen.getByText('110 آيات')).toBeOnTheScreen();
+    expect(screen.getByText('الصفحات 293–304')).toBeOnTheScreen();
   });
 
   it('speaks to a woman in Arabic: « اقرئي »', async () => {
@@ -416,10 +361,10 @@ describe.each(MATRIX)(
       expect(actions.onOpenPage).toHaveBeenCalledWith(firstPage);
       // Choosing a place is the next step: no prominent button.
       const text = TEXT[language(conditions)];
-      expect(isProminent(text.again, conditions)).toBe(false);
-      expect(isProminent(text.close, conditions)).toBe(false);
+      expect(isProminent(text.again)).toBe(false);
+      expect(isProminent(text.close)).toBe(false);
       expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
-      expect(screen.getByTestId('scroll-edge-fade', HIDDEN)).toBeOnTheScreen();
+      expect(styleOf(screen.getByTestId('listening-several')).backgroundColor).toBe(DEEP);
     });
   },
 );
@@ -473,24 +418,24 @@ describe.each(OUTCOMES)('$scenario', (outcome) => {
   it.each(MATRIX)('%#: says what happened and what to do, without blame', async (conditions) => {
     await showScenario(outcome.scenario, conditions);
     const lang = language(conditions);
-    // The listening screen at rest: its paper, its rosette, still, and its display title.
+    // The same world (D89): the deep water, the rosette still and dimmed, the message title.
     const title = screen.getByRole('header', { name: outcome[lang] });
     expect(styleOf(title)).toMatchObject({
       fontFamily: 'FrauncesSemiBold',
-      fontSize: 40,
+      fontSize: 28,
       fontWeight: '600',
     });
     expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
     expect(screen.queryByTestId('rosette', HIDDEN)).toBeNull();
-    const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
     expect(
       styleOf(screen.getByTestId(`listening-${testIDOf(outcome.scenario)}`)).backgroundColor,
-    ).toBe(appColors.paper[appearance]);
+    ).toBe(DEEP);
     const action = screen.getByRole('button', { name: outcome.action[lang] });
-    expect(screen.getByRole('button', { name: TEXT[lang].close })).toBeOnTheScreen();
+    // Closing twice: the bar's round button, and in words under the next step.
+    expect(screen.getAllByRole('button', { name: TEXT[lang].close })).toHaveLength(2);
     // The one next step is prominent, closing is plain.
-    expect(isProminent(outcome.action[lang], conditions)).toBe(true);
-    expect(isProminent(TEXT[lang].close, conditions)).toBe(false);
+    expect(isProminent(outcome.action[lang])).toBe(true);
+    expect(isProminent(TEXT[lang].close)).toBe(false);
     expect(touchTargetHeight(action)).toBeGreaterThanOrEqual(44);
     await fireEvent.press(action);
     if (outcome.scenario === 'denied') expect(actions.onOpenSettings).toHaveBeenCalledTimes(1);
@@ -537,19 +482,13 @@ describe('keep reciting, when the recognition hesitates (D55)', () => {
   const HESITATING_MS = 6000;
 
   describe.each(MATRIX)('$language, $scheme, reduced motion: $reducedMotion', (conditions) => {
-    it(`${label(conditions)}: a calm line under the title, in the secondary ink, while it listens`, async () => {
+    it(`${label(conditions)}: the title asks to keep reciting, while it listens (the mockup's title)`, async () => {
       await showScenario('keep-reciting', conditions, HESITATING_MS);
-      const appearance = conditions.scheme === 'dark' ? 'dark' : 'light';
       const hint = screen.getByTestId('listening-keep-reciting');
       expect(hint).toHaveTextContent(HINT[language(conditions)]);
-      expect(styleOf(hint)).toMatchObject({
-        fontSize: 17,
-        fontWeight: '400',
-        color: appColors.inkSecondary[appearance],
-      });
-      expect(hint.props.dynamicTypeRamp).toBe('body');
-      // Still the listening screen: its title and its one button.
-      expect(screen.getByRole('header')).toBeOnTheScreen();
+      expect(styleOf(hint)).toMatchObject({ fontSize: 28, color: palette.onDeep.dark });
+      // Still the listening screen: its title is that line, and its one button.
+      expect(screen.getByRole('header')).toBe(hint);
       expect(
         screen.getByRole('button', { name: TEXT[language(conditions)].stop }),
       ).toBeOnTheScreen();

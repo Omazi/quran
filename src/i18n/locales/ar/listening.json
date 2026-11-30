@@ -7,7 +7,14 @@
     "hearing": "أسمعك",
     "searching": "أبحث عن المقطع…",
     "keepReciting": "واصل التلاوة…",
-    "keepReciting_female": "واصلي التلاوة…"
+    "keepReciting_female": "واصلي التلاوة…",
+    "secondsLeft_zero": "لم تبقَ ثوانٍ",
+    "secondsLeft_one": "بقيت ثانية واحدة",
+    "secondsLeft_two": "بقيت ثانيتان",
+    "secondsLeft_few": "بقيت {{count}} ثوانٍ",
+    "secondsLeft_many": "بقيت {{count}} ثانية",
+    "secondsLeft_other": "بقيت {{count}} ثانية",
+    "timeLabel": "وقت الاستماع"
   },
   "surah": "سورة {{name}}",
   "surahArabic": "سورة {{name}}",
@@ -23,7 +30,18 @@
     "continues": "تتمة المقطع في القارئ.",
     "heading": "{{name}}، {{verses}}",
     "place": "الصفحة {{page}} من المصحف، الجزء {{juz}}",
-    "screenTitle": "التعرّف على مقطع"
+    "screenTitle": "التعرّف على مقطع",
+    "title": "تم التعرّف على المقطع",
+    "facts": {
+      "verses_zero": "{{count}} آية",
+      "verses_one": "آية واحدة",
+      "verses_two": "آيتان",
+      "verses_few": "{{count}} آيات",
+      "verses_many": "{{count}} آية",
+      "verses_other": "{{count}} آية",
+      "page": "الصفحة {{page}}",
+      "pages": "الصفحات {{first}}–{{last}}"
+    }
   },
   "several": {
     "title": "عدة مقاطع",

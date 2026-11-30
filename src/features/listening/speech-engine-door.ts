@@ -15,6 +15,8 @@
  * drop it.
  */
 import { createDeviceSpeechEngine } from '@/data/speech';
+// The limits alone, plain data, without the engine.
+import { SPEECH_ENGINE_CONFIG } from '@/data/speech/config';
 import type { SpeechEngine } from '@/domain/listening';
 
 type Simulation = typeof import('./simulated/scenarios');
@@ -25,6 +27,13 @@ const simulation: Simulation | null =
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       (require('./simulated/scenarios') as Simulation)
     : null;
+
+/**
+ * The longest one listening for a passage lasts before the phone's engine ends it by itself
+ * (`SPEECH_ENGINE_CONFIG.search.maxListenMs`): the listening screen counts the time left against
+ * it (D89). Read only: the limit itself is the engine's.
+ */
+export const SEARCH_LISTEN_LIMIT_MS = SPEECH_ENGINE_CONFIG.search.maxListenMs;
 
 /**
  * A new engine for finding a passage (`/listening`): the scenario named in the address where the

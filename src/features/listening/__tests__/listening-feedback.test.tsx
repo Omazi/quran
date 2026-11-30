@@ -83,8 +83,6 @@ async function show(engine: SpeechEngine) {
       onOpenPage={jest.fn()}
       understandingEntries={[]}
       onReadFrom={jest.fn()}
-      onOpenTopic={jest.fn()}
-      onOpenSources={jest.fn()}
       onOpenSettings={jest.fn()}
     />,
   );
@@ -125,8 +123,9 @@ describe('when it breaks, it names the fix', () => {
     expect(screen.getByRole('header', { name: 'Modèle vocal absent' })).toBeOnTheScreen();
     expect(screen.getByText(/Réinstalle l’app/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Écouter à nouveau' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Fermer' }));
+    // Closing only: the bar's round button and the one capsule (D89).
+    expect(screen.getAllByRole('button', { name: 'Fermer' })).toHaveLength(2);
+    await fireEvent.press(screen.getByTestId('listening-failed-close'));
     expect(onClose).toHaveBeenCalled();
   });
 

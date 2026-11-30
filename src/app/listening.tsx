@@ -10,6 +10,7 @@ import {
   ListeningScreen,
   loadQuranVerseIndex,
   loadQuranVerseText,
+  SEARCH_LISTEN_LIMIT_MS,
   useListeningNavigation,
   useUnderstandNavigation,
   wasOpenedInApp,
@@ -20,7 +21,7 @@ import {
  * engine (D42). In development and test builds, `/listening?scenario=several` plays a scenario of
  * the simulated engine instead; where the phone has no engine, a published build sends the
  * address home. Opened by a link instead of the app's button, it waits for the start button. A
- * passage found leads on to "Comprendre ce passage" (D56).
+ * passage found opens the reader at its verse (D89).
  */
 export default function ListeningRoute() {
   const { scenario } = useLocalSearchParams<{ scenario?: string }>();
@@ -53,8 +54,7 @@ export default function ListeningRoute() {
       onOpenPage={navigation.openPage}
       understandingEntries={UNDERSTANDING_ENTRIES}
       onReadFrom={understand.readFrom}
-      onOpenTopic={understand.openTopic}
-      onOpenSources={understand.openSources}
+      listenLimitMs={SEARCH_LISTEN_LIMIT_MS}
       onOpenSettings={navigation.openSettings}
       note={noteNative}
     />

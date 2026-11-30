@@ -11,7 +11,9 @@
     "quran": "Coran",
     "friends": "Proches",
     "profile": "Profil",
-    "attentionBadge": "!"
+    "attentionBadge": "!",
+    "recognize": "Reconnaître",
+    "recognizeLabel": "Reconnaître un passage"
   },
   "quran": {
     "unavailable": {
