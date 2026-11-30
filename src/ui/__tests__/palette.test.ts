@@ -56,6 +56,10 @@ const TEXT_ON_SURFACE: readonly (readonly [Role, Role])[] = [
   ['onFollowBar', 'followBarStart'],
   ['onFollowBarSecondary', 'followBarStart'],
   ['onFollowBarSecondary', 'followBarEnd'],
+  // The bar turns dark red while a word waits (D91): its words, and the word in gold.
+  ['onFollowBar', 'followMissBar'],
+  ['onFollowBar', 'followMissBarDeep'],
+  ['goldLight', 'followMissBar'],
   // The account flow, on its glass panel (its opaque value: the glass with Reduce Transparency).
   ['heading', 'glassOpaque'],
   ['muted', 'glassOpaque'],

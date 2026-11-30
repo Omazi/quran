@@ -5,7 +5,7 @@
  * background end the listening, and a page followed whole counts as read.
  */
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { AccessibilityInfo, AppState, FlatList } from 'react-native';
 
 import { quranRepository, quranStructure } from '@/data/quran';
@@ -165,7 +165,9 @@ describe('the microphone follows the recitation (voix.png)', () => {
     });
     const verse = (await quranRepository.getVerse('18:10')).text;
     expect(screen.getByTestId('follow-reread-word')).toHaveTextContent(splitVerseWords(verse)[1]!);
-    expect(screen.getByText('Relis ce mot :')).toBeOnTheScreen();
+    // D91: the bar turns dark red and names the wait, the word in gold under it.
+    expect(screen.getByTestId('follow-title')).toHaveTextContent('Relis ce mot');
+    expect(screen.getByTestId('follow-bar-waiting')).toBeOnTheScreen();
   });
 
   it('in the simple script, lights the simple words and names the word to read again in it', async () => {
@@ -386,6 +388,74 @@ describe('the microphone follows the recitation (voix.png)', () => {
     await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
     await play(21_000);
     expect(screen.queryByTestId('follow-bar')).toBeNull();
+    // Nothing was recited: no recap (D91).
+    expect(screen.queryByTestId('reader-recap')).toBeNull();
+  });
+
+  it('turns the words said green (D91)', async () => {
+    jest.useFakeTimers();
+    script = { permission: 'granted', steps: [{ at: 100, words: ['إذ', 'أوى'] }] };
+    await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    await play(150);
+    expect(styleOf(screen.getByTestId('verse-18:10-word-0'))).toMatchObject({
+      color: palette.followSaid.light,
+    });
+    expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).toMatchObject({
+      color: palette.followNowInk.light,
+      backgroundColor: palette.followNow.light,
+    });
+  });
+
+  it('underlines the word to say again, and gives a recap at the stop: words said, words to review (D91)', async () => {
+    jest.useFakeTimers();
+    script = {
+      permission: 'granted',
+      steps: [
+        { at: 100, words: ['إذ'] },
+        { at: 200, words: ['يعلمون', 'يسمعون'] },
+      ],
+    };
+    await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    await play(250);
+    expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).toMatchObject({
+      color: palette.followMiss.light,
+      textDecorationLine: 'underline',
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
+    const recap = await screen.findByTestId('reader-recap');
+    expect(within(recap).getByRole('header', { name: 'Récitation terminée' })).toBeOnTheScreen();
+    expect(within(recap).getByTestId('reader-recap-figures').props.accessibilityLabel).toBe(
+      '1 mot récité, 1 à revoir, en 1 minute',
+    );
+    // The count to review is red (a dynamic colour with its Increase Contrast values).
+    expect(styleOf(within(recap).getByTestId('reader-recap-review-count'))).toMatchObject({
+      color: { dynamic: { light: palette.followMiss.light } },
+    });
+    const verse = (await quranRepository.getVerse('18:10')).text;
+    expect(within(recap).getByTestId('reader-recap-word-18:10:1')).toHaveTextContent(
+      quranDisplayText(splitVerseWords(verse)[1]!),
+    );
+    // « Revoir ce mot » listens again, from the verse of that word.
+    await fireEvent.press(within(recap).getByRole('button', { name: 'Revoir ce mot' }));
+    expect(screen.queryByTestId('reader-recap')).toBeNull();
+    expect(engines).toHaveLength(2);
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+  });
+
+  it('closes the recap with « Terminé », back to the reader’s bar (D91)', async () => {
+    jest.useFakeTimers();
+    script = { permission: 'granted', steps: [{ at: 100, words: ['إذ', 'أوى'] }] };
+    await openReader(createTestAppStore(), 294, { surah: 18, verse: 10 });
+    await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
+    await play(150);
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrêter l’écoute' }));
+    const recap = await screen.findByTestId('reader-recap');
+    expect(within(recap).getByTestId('reader-recap-none')).toBeOnTheScreen();
+    await fireEvent.press(within(recap).getByTestId('reader-recap-done'));
+    expect(screen.queryByTestId('reader-recap')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Réciter, suivi par l’appli' })).toBeOnTheScreen();
   });
 
   it('says so when the microphone is refused, and follows nothing', async () => {

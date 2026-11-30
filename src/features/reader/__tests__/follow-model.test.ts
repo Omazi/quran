@@ -14,7 +14,9 @@ import {
   buildFollowTrack,
   followScrollOffset,
   pagesFollowedByVoice,
+  recitationRecap,
   verseLook,
+  type TrackWord,
 } from '../follow-model';
 
 let uthmani: (ref: VerseRef) => string;
@@ -165,5 +167,33 @@ describe('the scroll keeps the current line at the reading line', () => {
         viewportHeight: 600,
       }),
     ).toBe(0);
+  });
+});
+
+describe('the recap of a recitation (D91)', () => {
+  const track: TrackWord[] = ['a', 'b', 'c', 'd', 'e'].map((text, word) => ({
+    surah: 1,
+    verse: 1,
+    word,
+    page: 1,
+    text,
+  }));
+
+  it('says nothing when no word was recited', () => {
+    expect(recitationRecap(track, { next: 0 }, [], 90_000)).toBeNull();
+  });
+
+  it('counts the words passed less those to say again, lists those in reading order, once', () => {
+    const recap = recitationRecap(track, { next: 4 }, [3, 1, 3], 125_000);
+    expect(recap).toEqual({ wordsSaid: 2, toReview: [track[1], track[3]], minutes: 2 });
+  });
+
+  it('keeps a word marked ahead of the place, and takes at least one minute', () => {
+    const recap = recitationRecap(track, { next: 2 }, [2], 5_000);
+    expect(recap).toEqual({ wordsSaid: 2, toReview: [track[2]], minutes: 1 });
+  });
+
+  it('ignores an index outside the track', () => {
+    expect(recitationRecap(track, { next: 5 }, [9, -1], 60_000)?.toReview).toEqual([]);
   });
 });

@@ -15,7 +15,14 @@ import {
 import type { VerseRef } from '@/domain/quran';
 
 import { READER_CONFIG } from './config';
-import { buildFollowTrack, nextVerse, pagesFollowedByVoice, type TrackWord } from './follow-model';
+import {
+  buildFollowTrack,
+  nextVerse,
+  pagesFollowedByVoice,
+  recitationRecap,
+  type RecitationRecap,
+  type TrackWord,
+} from './follow-model';
 
 export type RecitationStatus = 'idle' | 'starting' | 'following' | 'denied' | 'failed';
 
@@ -43,6 +50,13 @@ export interface RecitationFollow {
   /** Asks for the microphone if needed, then follows from `from`. */
   readonly start: (from: VerseRef) => void;
   readonly stop: () => void;
+  /**
+   * What the last recitation left, once it ended by the stop button, a silence or the engine's own
+   * end (D91): the words said, the words to review. Null while following, after a failure, or once
+   * dismissed; a new start clears it.
+   */
+  readonly recap: RecitationRecap | null;
+  readonly dismissRecap: () => void;
 }
 
 export interface RecitationFollowDependencies {
@@ -135,6 +149,11 @@ export function useRecitationFollow({
   const unsubscribe = useRef<Unsubscribe[]>([]);
   const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const counted = useRef(new Set<number>());
+  /** The track indexes marked to say again during this recitation, for the recap (D91). */
+  const missed = useRef(new Set<number>());
+  /** When the microphone opened for this recitation. */
+  const listeningSince = useRef<number | null>(null);
+  const [recap, setRecap] = useState<RecitationRecap | null>(null);
   const latest = useRef({ uthmaniTextOf, onPagesFollowed });
   useEffect(() => {
     latest.current = { uthmaniTextOf, onPagesFollowed };
@@ -146,9 +165,19 @@ export function useRecitationFollow({
     for (const stopListening of unsubscribe.current) stopListening();
     unsubscribe.current = [];
     const open = engine.current;
+    const wasFollowing = followingEngine.current !== null;
     engine.current = null;
     followingEngine.current = null;
     if (open !== null) void open.stop();
+    // A recitation that was heard and ended calmly leaves its recap; a failure says its own words.
+    if (wasFollowing && next === 'idle') {
+      const { track, state } = followedNow.current;
+      const since = listeningSince.current;
+      setRecap(
+        recitationRecap(track, state, missed.current, since === null ? 0 : Date.now() - since),
+      );
+    }
+    listeningSince.current = null;
     setListening(null);
     setIsHearing(false);
     setPartialWords(NO_WORDS);
@@ -219,6 +248,8 @@ export function useRecitationFollow({
       setFollowed((current) => {
         const { followed: next, pages } = followWords(current, words, textOf, counted.current);
         followedNow.current = next;
+        // Kept for the recap: a word once to say again stays to review (D91).
+        if (next.state.reread !== null) missed.current.add(next.state.reread);
         if (pages.length > 0) {
           // After the update, outside the state's own function.
           setTimeout(() => latest.current.onPagesFollowed(pages), 0);
@@ -240,6 +271,9 @@ export function useRecitationFollow({
       }
       engine.current = created;
       counted.current = new Set();
+      missed.current = new Set();
+      listeningSince.current = null;
+      setRecap(null);
       const fresh: Followed = {
         track: buildFollowTrack(from, textOf, READER_CONFIG.follow.pagesAhead),
         state: NOTHING_YET,
@@ -278,6 +312,7 @@ export function useRecitationFollow({
             return;
           }
           followingEngine.current = created;
+          listeningSince.current = Date.now();
           setListening(created);
           setStatus('following');
           listenForSilence();
@@ -334,6 +369,7 @@ export function useRecitationFollow({
         : confirmed,
     [confirmed, isActive, partialWords, track],
   );
+  const dismissRecap = useCallback(() => setRecap(null), []);
   const targetIndex = state.current ?? state.next;
   return {
     status,
@@ -347,5 +383,7 @@ export function useRecitationFollow({
     failure,
     start,
     stop,
+    recap,
+    dismissRecap,
   };
 }

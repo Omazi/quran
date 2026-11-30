@@ -109,6 +109,8 @@ const IDLE_FOLLOW: RecitationFollow = {
   failure: null,
   start: jest.fn(),
   stop: jest.fn(),
+  recap: null,
+  dismissRecap: jest.fn(),
 };
 
 async function openReader(store: AppStore, page: number, fontStatus?: QuranFontStatus) {
@@ -708,17 +710,41 @@ describe('the bottom bar: today’s water and the two named actions (refonte 6.2
     expect(screen.getByRole('radio', { name: 'إملائي' })).toBeOnTheScreen();
   });
 
-  it('opens the text size under the "Aa" button, and closes it with a tap on the text', async () => {
+  it('opens the « Affichage » sheet with the "Aa" button, and closes it with its grabber (D91)', async () => {
     await openReader(createTestAppStore(), 1);
     expect(screen.queryByTestId('reader-text-size-panel')).toBeNull();
     const aa = screen.getByRole('button', { name: 'Taille du texte' });
     await fireEvent.press(aa);
     expect(screen.getByTestId('reader-text-size-panel')).toBeOnTheScreen();
     expect(aa.props.accessibilityState).toMatchObject({ selected: true });
-    await fireEvent.press(screen.getByTestId('page-section-1'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByTestId('reader-text-size-panel')).toBeNull();
-    // That tap only closed the panel: the controls are still there.
+    // Closing the sheet leaves the controls where they were.
     expect(screen.getByRole('button', { name: 'Retour' })).toBeOnTheScreen();
+  });
+
+  it('steps the controls aside as soon as the page is dragged, leaving the page number (D91)', async () => {
+    await openReader(createTestAppStore(), 20);
+    expect(screen.queryByTestId('reader-page-number')).toBeNull();
+    await fireEvent(screen.getByTestId('reader-scroll'), 'scrollBeginDrag');
+    const header = screen.getByTestId('reader-header', { includeHiddenElements: true });
+    expect(styleOf(header)).toMatchObject({ opacity: 0 });
+    expect(
+      styleOf(screen.getByTestId('reader-bottom-bar', { includeHiddenElements: true })),
+    ).toMatchObject({ opacity: 0 });
+    expect(screen.getByTestId('reader-page-number')).toHaveTextContent('20');
+    // A tap on the page brings them back.
+    await fireEvent.press(screen.getByTestId('page-section-20'));
+    expect(screen.getByRole('button', { name: 'Retour' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('reader-page-number')).toBeNull();
+  });
+
+  it('only fades the controls with Reduce Motion: they do not slide (D91)', async () => {
+    setDeviceConditions({ reducedMotion: true });
+    await openReader(createTestAppStore(), 20);
+    await fireEvent(screen.getByTestId('reader-scroll'), 'scrollBeginDrag');
+    const header = screen.getByTestId('reader-header', { includeHiddenElements: true });
+    expect(styleOf(header)).toMatchObject({ opacity: 0, transform: [{ translateY: 0 }] });
   });
 
   it('goes to the step touched on the track', async () => {
@@ -1246,6 +1272,7 @@ describe('what the pill names (owner, 25 November 2026; maquette-wow)', () => {
   const noActions: ReaderActions = {
     observe: jest.fn(),
     toggleBars: jest.fn(),
+    hideBars: jest.fn(),
     toggleBookmark: jest.fn(),
     chooseScript: jest.fn(),
     enlargeText: jest.fn(),

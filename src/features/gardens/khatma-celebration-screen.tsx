@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -13,14 +13,19 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+
 import { playFeedback } from '@/features/feedback';
 import { previewGardenState } from '@/features/garden';
 import {
   ActionButton,
   AppText,
+  AppearanceScope,
   ArabicDisplayText,
-  Card,
+  GlassCloseButton,
+  GlassSurface,
   GradientBackdrop,
+  glassVeilMinimum,
   layout,
   radius,
   spacing,
@@ -28,7 +33,6 @@ import {
   useColorValues,
   useReducedMotion,
   useSafeInsets,
-  type IconSymbol,
 } from '@/ui';
 
 import { GardenThumb } from './garden-thumb';
@@ -36,7 +40,6 @@ import type { Celebration } from './gardens-model';
 import { KhatmaBadge } from './khatma-badge';
 import { SHARE_SYMBOL, useBadgeShare } from './share';
 
-const CLOSE: IconSymbol = { ios: 'xmark', android: 'close' };
 const BARE_EARTH = previewGardenState({ hizbCompleted: 0 });
 
 /**
@@ -52,8 +55,8 @@ const MOTION = {
   haloOutMs: 1400,
   haloPeak: 0.9,
   haloRest: 0.45,
-  /** At night the gold light is dimmed: a full one reads as a flat disc on the dark sky. */
-  haloNightShare: 0.4,
+  /** The rays come in with the light, then rest a little below it (ui-award `.rays`, 0.8). */
+  raysPeak: 0.8,
   wordsDelayMs: 380,
   wordsMs: 320,
   reducedFadeMs: 220,
@@ -71,9 +74,16 @@ const PETALS = [
   { x: 0.88, drift: -12, delay: 3, size: 9 },
 ] as const;
 
-/** The badge takes this share of the width, at most `BADGE_MAX` points. */
-const BADGE_SHARE = 0.62;
-const BADGE_MAX = 280;
+/** The badge takes this share of the width, at most `BADGE_MAX` points (ui-award: 300 of 393). */
+const BADGE_SHARE = 0.72;
+const BADGE_MAX = 300;
+/** Nor more than this share of the height: the words and the card keep their room on a small phone. */
+const BADGE_HEIGHT_SHARE = 0.32;
+/**
+ * The rays behind the badge (ui-award `.rays`: a repeating conic gradient, 5° of light every 22.5°,
+ * faded from 18 % to 78 % of its radius): sixteen thin wedges, 2.5 times the badge across.
+ */
+const RAYS = { count: 16, spreadDeg: 5, reach: 2.5, from: 0.18, to: 0.78, light: 0.34 } as const;
 
 export interface KhatmaCelebrationScreenProps {
   celebration: Celebration;
@@ -98,9 +108,9 @@ export function KhatmaCelebrationScreen({
   const { t, i18n } = useTranslation('gardens');
   const colors = useColors();
   const insets = useSafeInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const badgeSize = Math.min(width * BADGE_SHARE, BADGE_MAX);
+  const badgeSize = Math.min(width * BADGE_SHARE, height * BADGE_HEIGHT_SHARE, BADGE_MAX);
   const garden = t(`styles.${celebration.styleId}`);
   const nextGarden = t(`styles.${celebration.next.styleId}`);
   const days = t('celebration.days', { count: celebration.days });
@@ -110,97 +120,108 @@ export function KhatmaCelebrationScreen({
     playFeedback('celebrate');
   }, []);
 
+  // The golden hour, by day and by night: a moment of light whose words are dark ink (D91).
   return (
-    <View style={styles.screen} accessibilityViewIsModal testID="khatma-celebration">
-      <GradientBackdrop name="growing" style={StyleSheet.absoluteFill} />
-      {reduceMotion ? null : <Petals width={width} />}
-      <View
-        style={[
-          styles.content,
-          { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md },
-        ]}
-      >
-        <View style={styles.closeRow}>
-          <ActionButton
-            variant="tonal"
-            symbol={SHARE_SYMBOL}
-            label={t('share.button')}
-            accessibilityLabel={t('share.buttonLabel', { khatm: celebration.khatm })}
-            onPress={() =>
-              sharing.share({
-                khatm: celebration.khatm,
-                styleId: celebration.styleId,
-                completedOn: celebration.completedOn,
-                days: celebration.days,
-              })
-            }
-            disabled={sharing.isBusy}
-            fullWidth={false}
-            testID="khatma-celebration-share"
-          />
-          <ActionButton
-            variant="tonal"
-            symbol={CLOSE}
-            accessibilityLabel={t('celebration.close')}
-            onPress={onClose}
-            fullWidth={false}
-            testID="khatma-celebration-close"
-          />
-        </View>
+    <AppearanceScope appearance="light">
+      <View style={styles.screen} accessibilityViewIsModal testID="khatma-celebration">
+        <GradientBackdrop name="khatmaGold" style={StyleSheet.absoluteFill} />
+        {reduceMotion ? null : <Petals width={width} />}
         <View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t('celebration.badgeLabel', { khatm: celebration.khatm, garden })}
-          style={styles.badgeStage}
+          style={[
+            styles.content,
+            { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md },
+          ]}
         >
-          <BadgeEntrance size={badgeSize} reduceMotion={reduceMotion}>
-            <KhatmaBadge
-              view={{
-                kind: 'earned',
-                khatm: celebration.khatm,
-                styleId: celebration.styleId,
-                completedOn: celebration.completedOn,
-              }}
-              size={badgeSize}
+          <View style={styles.closeRow}>
+            {/* Close at the leading edge, share at the trailing one (ui-award `.nav`), in the glass
+              of the night over the violet top of the sky (D88 tones). */}
+            <GlassCloseButton
+              label={t('celebration.close')}
+              onPress={onClose}
+              tone="night"
+              testID="khatma-celebration-close"
             />
-          </BadgeEntrance>
-        </View>
-        <Animated.View
-          entering={FadeIn.delay(reduceMotion ? 0 : MOTION.wordsDelayMs)
-            .duration(reduceMotion ? MOTION.reducedFadeMs : MOTION.wordsMs)
-            .reduceMotion(ReduceMotion.Never)}
-          style={styles.words}
-        >
-          <AppText variant="subheadEmphasized" color="ornament" align="center">
-            {t('celebration.badge', { garden })}
-          </AppText>
-          <AppText variant="largeTitle" color="heading" align="center">
-            {t('celebration.title')}
-          </AppText>
-          <ArabicDisplayText text={t('celebration.dua')} align="center" />
-          {i18n.language === 'ar' ? null : (
-            <AppText variant="subhead" color="muted" align="center">
-              {t('celebration.duaMeaning')}
+            <ActionButton
+              variant="glass"
+              symbol={SHARE_SYMBOL}
+              label={t('share.button')}
+              accessibilityLabel={t('share.buttonLabel', { khatm: celebration.khatm })}
+              onPress={() =>
+                sharing.share({
+                  khatm: celebration.khatm,
+                  styleId: celebration.styleId,
+                  completedOn: celebration.completedOn,
+                  days: celebration.days,
+                })
+              }
+              disabled={sharing.isBusy}
+              fullWidth={false}
+              testID="khatma-celebration-share"
+            />
+          </View>
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t('celebration.badgeLabel', { khatm: celebration.khatm, garden })}
+            style={styles.badgeStage}
+          >
+            <BadgeEntrance size={badgeSize} reduceMotion={reduceMotion}>
+              <KhatmaBadge
+                view={{
+                  kind: 'earned',
+                  khatm: celebration.khatm,
+                  styleId: celebration.styleId,
+                  completedOn: celebration.completedOn,
+                }}
+                size={badgeSize}
+              />
+            </BadgeEntrance>
+          </View>
+          <Animated.View
+            entering={FadeIn.delay(reduceMotion ? 0 : MOTION.wordsDelayMs)
+              .duration(reduceMotion ? MOTION.reducedFadeMs : MOTION.wordsMs)
+              .reduceMotion(ReduceMotion.Never)}
+            style={styles.words}
+          >
+            <AppText variant="subheadEmphasized" color="heading" align="center">
+              {t('celebration.badge', { garden })}
             </AppText>
-          )}
-          <Card style={styles.stats} testID="khatma-celebration-stats">
-            <View
-              style={styles.statsRow}
-              accessible
-              accessibilityLabel={t('celebration.statsLabel', {
-                hizb: celebration.hizb,
-                pages: celebration.pages,
-                days: t('celebration.daysSpoken', { count: celebration.days }),
-              })}
-            >
-              <Figure value={celebration.hizb} label={t('celebration.hizb')} />
-              <View style={[styles.divider, { backgroundColor: colors.divider }]} />
-              <Figure value={celebration.pages} label={t('celebration.pages')} />
-              <View style={[styles.divider, { backgroundColor: colors.divider }]} />
-              <Figure value={celebration.days} label={days} />
+            <AppText variant="display" color="heading" align="center" accessibilityRole="header">
+              {t('celebration.title')}
+            </AppText>
+            <ArabicDisplayText text={t('celebration.dua')} align="center" />
+            {i18n.language === 'ar' ? null : (
+              <AppText variant="subhead" color="ink" align="center">
+                {t('celebration.duaMeaning')}
+              </AppText>
+            )}
+            {/* The three figures lie on the sky itself (ui-award `.stat3`), no card. */}
+            <View style={styles.stats} testID="khatma-celebration-stats">
+              <View
+                style={styles.statsRow}
+                accessible
+                accessibilityLabel={t('celebration.statsLabel', {
+                  hizb: celebration.hizb,
+                  pages: celebration.pages,
+                  days: t('celebration.daysSpoken', { count: celebration.days }),
+                })}
+              >
+                <Figure value={celebration.hizb} label={t('celebration.hizb')} />
+                <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+                <Figure value={celebration.pages} label={t('celebration.pages')} />
+                <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+                <Figure value={celebration.days} label={days} />
+              </View>
             </View>
-          </Card>
-          <Card tone="inset" testID="khatma-celebration-next">
+          </Animated.View>
+          {/* The next garden, on a glass card that carries the one action (ui-award `.next`). */}
+          <GlassSurface
+            appearance="light"
+            shape="card"
+            veil={glassVeilMinimum.khatmaNext.light}
+            style={styles.next}
+            testID="khatma-celebration-next"
+          >
             <View style={styles.nextRow}>
               <View style={styles.nextPicture}>
                 <GardenThumb styleId={celebration.next.styleId} state={BARE_EARTH} />
@@ -217,17 +238,17 @@ export function KhatmaCelebrationScreen({
                 </AppText>
               </View>
             </View>
-          </Card>
-        </Animated.View>
-        <ActionButton
-          variant="filled"
-          label={t('celebration.button')}
-          onPress={onSeeGarden}
-          testID="khatma-celebration-see"
-        />
+            <ActionButton
+              variant="filled"
+              label={t('celebration.button')}
+              onPress={onSeeGarden}
+              testID="khatma-celebration-see"
+            />
+          </GlassSurface>
+        </View>
+        {sharing.host}
       </View>
-      {sharing.host}
-    </View>
+    </AppearanceScope>
   );
 }
 
@@ -239,10 +260,10 @@ function Figure({ value, label }: { value: number; label: string }) {
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
-      <AppText variant="title2" color="heading" align="center">
+      <AppText variant="title1" color="heading" align="center">
         {new Intl.NumberFormat(`${i18n.language}-u-nu-latn`).format(value)}
       </AppText>
-      <AppText variant="footnote" color="muted" align="center">
+      <AppText variant="footnote" color="ink" align="center">
         {label}
       </AppText>
     </View>
@@ -260,8 +281,9 @@ function BadgeEntrance({
   children: ReactNode;
 }) {
   const values = useColorValues();
-  const isNight = useColorScheme() === 'dark';
-  const haloShare = isNight ? MOTION.haloNightShare : 1;
+  // The golden sky is the same at night: the light keeps its strength (D91).
+  const haloShare = 1;
+  const rays = useSharedValue(0);
   const scale = useSharedValue(reduceMotion ? 1 : MOTION.badgeFromScale);
   const opacity = useSharedValue(0);
   const halo = useSharedValue(0);
@@ -269,8 +291,13 @@ function BadgeEntrance({
     if (reduceMotion) {
       opacity.value = withTiming(1, { duration: MOTION.reducedFadeMs });
       halo.value = withTiming(MOTION.haloRest * haloShare, { duration: MOTION.reducedFadeMs });
+      rays.value = withTiming(MOTION.raysPeak, { duration: MOTION.reducedFadeMs });
       return;
     }
+    rays.value = withDelay(
+      MOTION.haloInMs / 2,
+      withTiming(MOTION.raysPeak, { duration: MOTION.haloOutMs, easing: Easing.out(Easing.cubic) }),
+    );
     scale.value = withSpring(1, MOTION.badgeSpring);
     opacity.value = withTiming(1, { duration: MOTION.haloInMs, easing: Easing.out(Easing.cubic) });
     halo.value = withSequence(
@@ -286,15 +313,23 @@ function BadgeEntrance({
         }),
       ),
     );
-  }, [reduceMotion, haloShare, scale, opacity, halo]);
+  }, [reduceMotion, haloShare, scale, opacity, halo, rays]);
   const badgeStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ scale: scale.value }],
   }));
   const haloStyle = useAnimatedStyle(() => ({ opacity: halo.value }));
+  const raysStyle = useAnimatedStyle(() => ({ opacity: rays.value }));
   const haloSize = size * 1.25;
+  const raysSize = size * RAYS.reach;
   return (
     <View style={[styles.entrance, { width: size, height: size }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.halo, { width: raysSize, height: raysSize }, raysStyle]}
+      >
+        <Rays size={raysSize} light={values.dawnLight} />
+      </Animated.View>
       <Animated.View
         style={[
           styles.halo,
@@ -310,6 +345,32 @@ function BadgeEntrance({
       />
       <Animated.View style={badgeStyle}>{children}</Animated.View>
     </View>
+  );
+}
+
+/** Sixteen thin wedges of light from the badge's centre, fading out (a decoration). */
+function Rays({ size, light }: { size: number; light: string }) {
+  const r = size / 2;
+  const step = 360 / RAYS.count;
+  const wedge = (index: number) => {
+    const a0 = ((index * step - 90) * Math.PI) / 180;
+    const a1 = ((index * step + RAYS.spreadDeg - 90) * Math.PI) / 180;
+    return `M ${r} ${r} L ${r + r * Math.cos(a0)} ${r + r * Math.sin(a0)} A ${r} ${r} 0 0 1 ${
+      r + r * Math.cos(a1)
+    } ${r + r * Math.sin(a1)} Z`;
+  };
+  return (
+    <Svg width={size} height={size} accessible={false}>
+      <Defs>
+        <RadialGradient id="khatma-rays" cx="50%" cy="50%" r="50%">
+          <Stop offset={RAYS.from} stopColor={light} stopOpacity={RAYS.light} />
+          <Stop offset={RAYS.to} stopColor={light} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      {Array.from({ length: RAYS.count }, (_, index) => (
+        <Path key={index} d={wedge(index)} fill="url(#khatma-rays)" />
+      ))}
+    </Svg>
   );
 }
 
@@ -396,7 +457,8 @@ const styles = StyleSheet.create({
   entrance: { alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute' },
   words: { rowGap: spacing.sm },
-  stats: { marginTop: spacing.sm },
+  stats: { marginTop: spacing.sm, paddingHorizontal: spacing.md },
+  next: { padding: spacing.md - 2, rowGap: spacing.sm + spacing.xs },
   statsRow: { flexDirection: 'row', alignItems: 'center' },
   figure: { flex: 1, rowGap: 2 },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },

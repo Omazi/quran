@@ -117,6 +117,11 @@ export interface ReaderActions {
   readonly observe: (viewport: Viewport, extents: MeasuredExtents) => void;
   /** A tap on the text: hides or shows the bars. */
   readonly toggleBars: () => void;
+  /**
+   * Hides the controls: the person drags the page (going-full-screen.md › Prioritize content by
+   * temporarily hiding toolbars). A tap on the page brings them back. VoiceOver keeps them.
+   */
+  readonly hideBars: () => void;
   /** Bookmarks the page under the reading line, or removes its bookmark. */
   readonly toggleBookmark: () => void;
   readonly chooseScript: (script: ReaderScript) => void;
@@ -429,6 +434,8 @@ export function useReader(
   );
 
   const toggleBars = useCallback(() => setBarsShown((shown) => !shown), []);
+  // The controls step aside as soon as the page is dragged (ui-award `reader-immersed`, D91).
+  const hideBars = useCallback(() => setBarsShown(false), []);
   const toggleBookmark = useCallback(() => {
     toggleBookmarkInStore(place.page);
     // A light impact complements the bookmark filling or emptying (playing-haptics.md › Impact;
@@ -475,6 +482,7 @@ export function useReader(
     actions: {
       observe,
       toggleBars,
+      hideBars,
       toggleBookmark,
       chooseScript: setScriptInStore,
       enlargeText,
