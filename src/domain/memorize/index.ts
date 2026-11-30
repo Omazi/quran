@@ -16,6 +16,7 @@ export {
 export type {
   ContinuationExercise,
   GapExercise,
+  SpokenJudgeOptions,
   SpokenVerdict,
   WhichVerseExercise,
 } from './exercises';

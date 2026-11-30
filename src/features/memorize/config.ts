@@ -24,7 +24,13 @@ export const MEMORIZE_SCREEN_CONFIG = Object.freeze({
   /** A word appears (the mockup's ink: 460 ms, ease-out); with Reduce Motion, 180 ms. */
   revealMs: 460,
   reducedRevealMs: 180,
-  /** How long the continuation listens for the spoken answer after the last word heard. */
+  /**
+   * How long the continuation waits, once the voice has stopped and the engine has given every
+   * word, before it judges an answer that is not right (D78: counted from the voice, which the
+   * engine says stopped 0.4 s after the last voiced sound; before D78 it was counted from the
+   * last words given, themselves a pause and a reading after the voice). A right answer never
+   * waits for it.
+   */
   spokenAnswerSilenceMs: 1600,
   /**
    * How long it listens, once the microphone is open, for a first word: then it stops and offers

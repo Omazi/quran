@@ -339,6 +339,12 @@ export async function simulateListening(options: {
    * Without it, `stop()`: a reading still running is dropped.
    */
   readonly finishAtEnd?: boolean;
+  /**
+   * Called once the engine exists, before it starts, with the virtual clock: a screen's own logic
+   * listening to the engine as its hook does (the prof-speed bench, D78). Returns true once that
+   * logic is done: the listening then stops there.
+   */
+  readonly observe?: (engine: SpeechEngine, clock: VirtualClock) => () => boolean;
 }): Promise<SimulatedListening> {
   const { audio, chunkMs, sampleRate, latency } = options;
   const clock = createVirtualClock();
@@ -400,6 +406,8 @@ export async function simulateListening(options: {
   engine.onEnd((reason) => {
     state.ended = { at: clock.now(), reason };
   });
+  const isDone = options.observe?.(engine, clock) ?? (() => false);
+  const over = () => state.ended !== null || isDone();
   await engine.start();
 
   /** Each reading that is over by `time` gives its words, in order. */
@@ -426,7 +434,7 @@ export async function simulateListening(options: {
   }
 
   let time = 0;
-  for (; time <= options.maxMs && state.ended === null; time += chunkMs) {
+  for (; time <= options.maxMs && !over(); time += chunkMs) {
     // A reading that is over by now gives its words before this chunk arrives.
     await answerReadingsDoneBy(time);
     clock.advanceTo(time);
@@ -438,13 +446,13 @@ export async function simulateListening(options: {
     state.listeners?.onAudio(chunk.slice());
     for (let i = 0; i < 5; i += 1) await settle();
   }
-  if (options.finishAtEnd === true && state.ended === null && engine.finish !== undefined) {
+  if (options.finishAtEnd === true && !over() && engine.finish !== undefined) {
     engine.finish();
     for (let i = 0; i < 5; i += 1) await settle();
     // No audio any more: only the readings of what was heard, up to a limit that never binds
     // (a reading in progress, then the reading of the open phrase).
     const lastMs = time + FINISH_LIMIT_MS;
-    for (; time <= lastMs && state.ended === null; time += chunkMs) {
+    for (; time <= lastMs && !over(); time += chunkMs) {
       await answerReadingsDoneBy(time);
       clock.advanceTo(time);
       for (let i = 0; i < 5; i += 1) await settle();
