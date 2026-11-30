@@ -20,6 +20,7 @@ export const FEEDBACK_EVENTS = [
   'error',
   'first-drop',
   'first-drop-wave',
+  'launch-drop',
 ] as const;
 
 export type FeedbackEvent = (typeof FEEDBACK_EVENTS)[number];
@@ -90,6 +91,10 @@ export const FEEDBACK_RECIPES: Readonly<Record<FeedbackEvent, FeedbackRecipe>> =
   'first-drop': { sound: 'plop', haptic: 'medium', minIntervalMs: 2000 },
   // The ring of light leaving, 110 ms later: a soft echo in the hand, no sound.
   'first-drop-wave': { sound: null, haptic: 'soft', minIntervalMs: 2000 },
+  // « La goutte d'encre » (D76): the drop of the name lands in the water at the launch. One soft
+  // impact, no sound (playing-haptics.md › Impact; › Avoid overusing haptics: once per cold start,
+  // never when the launch was touched before the impact). Behind `LAUNCH_SETTINGS.haptic`.
+  'launch-drop': { sound: null, haptic: 'soft', minIntervalMs: 2000 },
 });
 
 /** True for a name of `FEEDBACK_EVENTS`. */

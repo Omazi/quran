@@ -1,38 +1,53 @@
+/**
+ * The launch's hook on the JavaScript side: the native launch screen, Reduce Motion, when the first
+ * screen is ready (the app, then the 3D home garden), the touch, and the end. Under Jest's fake
+ * timers the frame clock runs too, as do the timers that back the frames up (D71): either takes the
+ * overlay away at the moment launch-timeline.ts gives (tested there).
+ */
 import { act, renderHook } from '@testing-library/react-native';
 
 import {
   hasLaunchPlayed,
   isLaunchCovering,
+  noteGardenDrawn,
   onLaunchUncovered,
   resetLaunchSession,
 } from '../launch-session';
-import { fadeOutDuration, settledAt, shortestLaunch } from '../launch-timeline';
-import { useLaunch } from '../use-launch';
+import { NEVER, SKIP_MS, TIMELINES, launchMoments, launchPlan } from '../launch-timeline';
+import { END_SLACK_MS, GARDEN_WAIT_MS, useLaunch, type UseLaunchOptions } from '../use-launch';
 
-async function setup(initial: { isReady: boolean; reducedMotion?: boolean }) {
+interface Props {
+  isReady: boolean;
+  opensOnIntroduction: boolean | null;
+}
+
+async function setup(
+  initial: Props & { reducedMotion?: boolean },
+  extra: Partial<UseLaunchOptions> = {},
+) {
   const hideSplash = jest.fn();
   const readReducedMotion = jest.fn(() => Promise.resolve(initial.reducedMotion ?? false));
   const hook = await renderHook(
-    ({ isReady }: { isReady: boolean }) => useLaunch({ isReady, hideSplash, readReducedMotion }),
-    { initialProps: { isReady: initial.isReady } },
+    (props: Props) => useLaunch({ ...props, hideSplash, readReducedMotion, ...extra }),
+    {
+      initialProps: {
+        isReady: initial.isReady,
+        opensOnIntroduction: initial.opensOnIntroduction,
+      },
+    },
   );
   return { ...hook, hideSplash, readReducedMotion };
 }
 
-/** Lets the device answer about Reduce Motion, then the first frame of the overlay lay out. */
 async function layOut(result: { current: ReturnType<typeof useLaunch> }) {
   await act(async () => {
     result.current.onLayout();
   });
 }
 
-/** Lets the whole launch run: the mark settles, then the overlay fades out. */
-async function playThrough(motion: 'full' | 'reduced') {
+async function advance(ms: number) {
   await act(async () => {
-    jest.advanceTimersByTime(settledAt(motion));
-  });
-  await act(async () => {
-    jest.advanceTimersByTime(fadeOutDuration(motion));
+    jest.advanceTimersByTime(ms);
   });
 }
 
@@ -44,215 +59,169 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('useLaunch', () => {
+describe('the native launch screen and the overlay', () => {
   it('shows no overlay when it is skipped (the iOS check), and still hides the native screen', async () => {
-    const hideSplash = jest.fn();
-    const { result } = await renderHook(() =>
-      useLaunch({
-        isReady: true,
-        hideSplash,
-        readReducedMotion: () => Promise.resolve(false),
-        isSkipped: true,
-      }),
+    const { result, hideSplash } = await setup(
+      { isReady: true, opensOnIntroduction: false },
+      { isSkipped: true },
     );
     expect(result.current.isShown).toBe(false);
     expect(hideSplash).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the overlay at once and keeps the native launch screen until it is laid out', async () => {
-    const { result, hideSplash } = await setup({ isReady: false });
+  it('shows the overlay at once and keeps the native launch screen until it is laid out, once', async () => {
+    const { result, hideSplash } = await setup({ isReady: false, opensOnIntroduction: null });
     expect(result.current.isShown).toBe(true);
+    expect(isLaunchCovering()).toBe(true);
     expect(hideSplash).not.toHaveBeenCalled();
     await layOut(result);
-    expect(hideSplash).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides the native launch screen once, however often the overlay lays out', async () => {
-    const { result, hideSplash } = await setup({ isReady: false });
-    await layOut(result);
     await layOut(result);
     expect(hideSplash).toHaveBeenCalledTimes(1);
   });
 
-  it('does not start before the device has said whether motion is reduced', async () => {
+  it('draws nothing but the water until the device has said whether motion is reduced', async () => {
     let answer: (value: boolean) => void = () => undefined;
-    const hideSplash = jest.fn();
     const { result } = await renderHook(() =>
       useLaunch({
         isReady: true,
-        hideSplash,
+        opensOnIntroduction: false,
+        hideSplash: jest.fn(),
         readReducedMotion: () => new Promise<boolean>((resolve) => (answer = resolve)),
       }),
     );
-    await layOut(result);
-    expect(result.current.motion).toBeNull();
+    expect(result.current.plan).toBeNull();
     await act(async () => {
-      jest.advanceTimersByTime(5000);
+      answer(true);
     });
+    expect(result.current.plan?.motion).toBe('reduced');
+  });
+
+  it('plays the full version by default, and the brief one when asked', async () => {
+    const { result } = await setup({ isReady: false, opensOnIntroduction: null });
+    expect(result.current.plan?.motion).toBe('full');
+    resetLaunchSession();
+    const brief = await setup({ isReady: false, opensOnIntroduction: null }, { form: 'brief' });
+    expect(brief.result.current.plan?.motion).toBe('brief');
+  });
+});
+
+describe('the first screen is ready', () => {
+  it('waits for the first frame of the 3D home garden, not only for the app', async () => {
+    const { result } = await setup({ isReady: true, opensOnIntroduction: false });
+    await layOut(result);
+    expect(result.current.clock.readyAt.get()).toBe(NEVER);
+    await act(async () => {
+      noteGardenDrawn();
+    });
+    expect(result.current.clock.readyAt.get()).toBe(0);
+  });
+
+  it('a garden already drawn (a reload) is not waited for', async () => {
+    noteGardenDrawn();
+    const { result } = await setup({ isReady: true, opensOnIntroduction: false });
+    expect(result.current.clock.readyAt.get()).toBe(0);
+  });
+
+  it('never waits for the garden longer than its limit', async () => {
+    const { result } = await setup({ isReady: true, opensOnIntroduction: false });
+    await layOut(result);
+    await advance(GARDEN_WAIT_MS - 1);
+    expect(result.current.clock.readyAt.get()).toBe(NEVER);
+    await advance(1);
+    // Told at the launch's own time then (its frames run under Jest's timers too).
+    expect(result.current.clock.readyAt.get()).toBeLessThanOrEqual(GARDEN_WAIT_MS + 50);
+  });
+
+  it('does not reveal anything while the app is not ready, however long', async () => {
+    const { result } = await setup({ isReady: false, opensOnIntroduction: null });
+    await layOut(result);
+    await advance(20_000);
     expect(result.current.isShown).toBe(true);
-    await act(async () => {
-      answer(false);
-    });
-    expect(result.current.motion).toBe('full');
+    expect(result.current.isLeaving).toBe(false);
+    expect(result.current.clock.readyAt.get()).toBe(NEVER);
   });
 
-  it('plays the full animation, then leaves after its shortest time when the app is ready', async () => {
-    const { result } = await setup({ isReady: true });
+  it('on the introduction, writes the name and resolves it without the fall (its page has its own drop)', async () => {
+    const { result } = await setup({ isReady: true, opensOnIntroduction: true });
     await layOut(result);
-    expect(result.current.motion).toBe('full');
-    expect(result.current.phase).toBe('playing');
+    const T = TIMELINES.full;
+    expect(result.current.clock.readyAt.get()).toBe(0);
+    expect(result.current.clock.touchAt.get()).toBe(T.dropAt - T.hangMs);
+    const plan = launchPlan('full');
+    expect(launchMoments(plan, 0, T.dropAt - T.hangMs).impactAt).toBe(NEVER);
+  });
+});
 
-    await act(async () => {
-      jest.advanceTimersByTime(settledAt('full') - 1);
-    });
-    expect(result.current.phase).toBe('playing');
-    await act(async () => {
-      jest.advanceTimersByTime(1);
-    });
-    expect(result.current.phase).toBe('leaving');
+describe('leaving', () => {
+  it('lets the first screen answer once the water opens, then is gone for the rest of the run', async () => {
+    noteGardenDrawn();
+    const uncovered = jest.fn();
+    onLaunchUncovered(uncovered);
+    const { result } = await setup({ isReady: true, opensOnIntroduction: false });
+    await layOut(result);
+    const { leavesAt, endAt } = launchMoments(launchPlan('full'), 0, NEVER);
 
-    await act(async () => {
-      jest.advanceTimersByTime(fadeOutDuration('full') - 1);
-    });
+    await advance(leavesAt - 1);
+    expect(result.current.isLeaving).toBe(false);
+    expect(uncovered).not.toHaveBeenCalled();
+    await advance(1);
+    expect(result.current.isLeaving).toBe(true);
+    expect(isLaunchCovering()).toBe(false);
+    expect(uncovered).toHaveBeenCalledTimes(1);
+
+    await advance(endAt - leavesAt + END_SLACK_MS - 1);
     expect(result.current.isShown).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(1);
-    });
+    await advance(1);
     expect(result.current.isShown).toBe(false);
-    expect(shortestLaunch('full')).toBe(settledAt('full') + fadeOutDuration('full'));
-  });
-
-  it('keeps the finished mark until the app is ready, and leaves as soon as it is', async () => {
-    const { result, rerender } = await setup({ isReady: false });
-    await layOut(result);
-    await act(async () => {
-      jest.advanceTimersByTime(settledAt('full') + 3000);
-    });
-    expect(result.current.phase).toBe('playing');
-    await rerender({ isReady: true });
-    expect(result.current.phase).toBe('leaving');
-    await act(async () => {
-      jest.advanceTimersByTime(fadeOutDuration('full'));
-    });
-    expect(result.current.isShown).toBe(false);
-  });
-
-  it('does not leave before the mark is complete, even when the app is ready sooner', async () => {
-    const { result, rerender } = await setup({ isReady: false });
-    await layOut(result);
-    await act(async () => {
-      jest.advanceTimersByTime(300);
-    });
-    await rerender({ isReady: true });
-    expect(result.current.phase).toBe('playing');
-    await act(async () => {
-      jest.advanceTimersByTime(settledAt('full') - 300);
-    });
-    expect(result.current.phase).toBe('leaving');
-  });
-
-  it('only cross-fades with Reduce Motion, and quickly', async () => {
-    const { result } = await setup({ isReady: true, reducedMotion: true });
-    await layOut(result);
-    expect(result.current.motion).toBe('reduced');
-    await playThrough('reduced');
-    expect(result.current.isShown).toBe(false);
-    expect(shortestLaunch('reduced')).toBeLessThan(shortestLaunch('full') / 2);
-  });
-
-  it('plays once per cold start: a second mount shows nothing', async () => {
-    const first = await setup({ isReady: true });
-    await layOut(first.result);
-    await playThrough('full');
-    expect(first.result.current.isShown).toBe(false);
     expect(hasLaunchPlayed()).toBe(true);
-    await first.unmount();
 
-    const second = await setup({ isReady: false });
-    expect(second.result.current.isShown).toBe(false);
-    expect(second.readReducedMotion).not.toHaveBeenCalled();
+    // A root layout mounted again in the same run does not play it twice.
+    const again = await setup({ isReady: true, opensOnIntroduction: false });
+    expect(again.result.current.isShown).toBe(false);
   });
 
-  it('still hides the native launch screen when it never gets to lay the overlay out', async () => {
-    const { hideSplash, rerender } = await setup({ isReady: false });
-    expect(hideSplash).not.toHaveBeenCalled();
-    await rerender({ isReady: true });
-    expect(hideSplash).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides the native launch screen when the animation has already played', async () => {
-    const first = await setup({ isReady: true });
-    await layOut(first.result);
-    await playThrough('full');
-    await first.unmount();
-    const second = await setup({ isReady: false });
-    expect(second.hideSplash).not.toHaveBeenCalled();
-    await second.rerender({ isReady: true });
-    expect(second.hideSplash).toHaveBeenCalledTimes(1);
-  });
-
-  it('treats a device that cannot answer as motion allowed', async () => {
-    const hideSplash = jest.fn();
-    const { result } = await renderHook(() =>
-      useLaunch({
-        isReady: true,
-        hideSplash,
-        readReducedMotion: () => Promise.reject(new Error('x')),
-      }),
-    );
+  it('a touch resolves it as soon as the app is ready', async () => {
+    noteGardenDrawn();
+    const { result } = await setup({ isReady: true, opensOnIntroduction: false });
     await layOut(result);
-    expect(result.current.motion).toBe('full');
+    await act(async () => {
+      result.current.onTouch();
+    });
+    expect(result.current.clock.touchAt.get()).toBe(0);
+    await advance(0);
+    expect(result.current.isLeaving).toBe(true);
+    await advance(SKIP_MS + END_SLACK_MS);
+    expect(result.current.isShown).toBe(false);
   });
 
-  // The first page of the first launch writes its basmala on the launch's own water (D61): it
-  // waits under the overlay, and starts when the overlay starts to leave.
-  describe('says when its water stops covering the first screen', () => {
-    it('covers from its first frame, and says it is leaving as the fade-out starts', async () => {
-      const uncovered = jest.fn();
-      const { result } = await setup({ isReady: true });
-      expect(isLaunchCovering()).toBe(true);
-      onLaunchUncovered(uncovered);
-      await layOut(result);
-      await act(async () => {
-        jest.advanceTimersByTime(settledAt('full') - 1);
-      });
-      expect(isLaunchCovering()).toBe(true);
-      expect(uncovered).not.toHaveBeenCalled();
-      await act(async () => {
-        jest.advanceTimersByTime(1);
-      });
-      // The fade-out has started, not ended: the page under it starts with it.
-      expect(result.current.phase).toBe('leaving');
-      expect(result.current.isShown).toBe(true);
-      expect(isLaunchCovering()).toBe(false);
-      expect(uncovered).toHaveBeenCalledTimes(1);
-      await playThrough('full');
-      expect(uncovered).toHaveBeenCalledTimes(1);
+  it('a touch before the app is ready waits for it', async () => {
+    const { result, rerender } = await setup({ isReady: false, opensOnIntroduction: null });
+    await layOut(result);
+    await act(async () => {
+      result.current.onTouch();
     });
+    await advance(5000);
+    expect(result.current.isLeaving).toBe(false);
+    await act(async () => {
+      noteGardenDrawn();
+    });
+    await rerender({ isReady: true, opensOnIntroduction: false });
+    await advance(0);
+    expect(result.current.isLeaving).toBe(true);
+  });
 
-    it('never covers when it is skipped (the iOS check), nor once it has played', async () => {
-      await renderHook(() =>
-        useLaunch({
-          isReady: true,
-          hideSplash: jest.fn(),
-          readReducedMotion: () => Promise.resolve(false),
-          isSkipped: true,
-        }),
-      );
-      expect(isLaunchCovering()).toBe(false);
+  it('with Reduce Motion, fades out after its 2 seconds', async () => {
+    noteGardenDrawn();
+    const { result } = await setup({
+      isReady: true,
+      opensOnIntroduction: false,
+      reducedMotion: true,
     });
-
-    it('waits for the app to be ready: a slow start keeps the page covered', async () => {
-      const { result, rerender } = await setup({ isReady: false });
-      await layOut(result);
-      await act(async () => {
-        jest.advanceTimersByTime(settledAt('full') + 500);
-      });
-      expect(isLaunchCovering()).toBe(true);
-      await act(async () => {
-        rerender({ isReady: true });
-      });
-      expect(isLaunchCovering()).toBe(false);
-    });
+    await layOut(result);
+    expect(result.current.plan?.motion).toBe('reduced');
+    await advance(1600);
+    expect(result.current.isLeaving).toBe(true);
+    await advance(400 + END_SLACK_MS);
+    expect(result.current.isShown).toBe(false);
   });
 });

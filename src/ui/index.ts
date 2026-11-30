@@ -189,3 +189,5 @@ export { pushedPageOptions } from './pushed-page-options';
 export { PartsRing, type PartsRingProps, type RingPart } from './components/parts-ring';
 export { PartTile, type PartTileProps, type TileReader } from './components/part-tile';
 export { ProgressThread, type ProgressThreadProps } from './components/progress-thread';
+// « La goutte d'encre » (D76): the launch's own block of tokens.
+export { launchInk } from './tokens';

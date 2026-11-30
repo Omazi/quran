@@ -16,6 +16,7 @@ import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-ha
 import type { GardenState } from '@/domain/garden';
 import { noteNative } from '@/features/diagnostics';
 import { useGenderedTranslation } from '@/features/gender';
+import { noteGardenDrawn } from '@/features/launch/launch-session';
 import { publishHandle } from '@/features/screen-check/handles';
 import { Pill, spacing, useReducedMotion, type IconSymbol } from '@/ui';
 
@@ -366,6 +367,13 @@ export function GardenView3D({
     },
     [model, surface],
   );
+
+  // The launch's water opens on the home garden once it is really there (D76): its first frame,
+  // or the picture for good when GL or the model fails.
+  const isSettledForLaunch = isReady || hasFailed || modelStatus.status === 'failed';
+  useEffect(() => {
+    if (isLiving && isSettledForLaunch) noteGardenDrawn();
+  }, [isLiving, isSettledForLaunch]);
 
   useEffect(() => {
     if (!isReady) return undefined;

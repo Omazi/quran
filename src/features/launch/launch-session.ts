@@ -41,9 +41,39 @@ export function onLaunchUncovered(listener: () => void): () => void {
   };
 }
 
+/**
+ * Whether the 3D home garden has drawn its first frame in this run (or given up and kept its
+ * picture). The launch's water opens only on a garden that is there (D76): before its first
+ * frame, the home shows a still picture that the 3D garden then fades over. Said by the garden
+ * (garden-view-3d.tsx), heard by the launch. This file imports nothing, so the garden can say it
+ * without loading the launch.
+ */
+let gardenDrawn = false;
+const gardenListeners = new Set<() => void>();
+
+export function hasGardenDrawn(): boolean {
+  return gardenDrawn;
+}
+
+export function noteGardenDrawn(): void {
+  if (gardenDrawn) return;
+  gardenDrawn = true;
+  for (const listener of [...gardenListeners]) listener();
+}
+
+/** Calls `listener` once the home garden has drawn its first frame; returns how to stop listening. */
+export function onGardenDrawn(listener: () => void): () => void {
+  gardenListeners.add(listener);
+  return () => {
+    gardenListeners.delete(listener);
+  };
+}
+
 /** For tests: a new cold start. */
 export function resetLaunchSession(): void {
   hasPlayed = false;
   isCovering = false;
   uncoveredListeners.clear();
+  gardenDrawn = false;
+  gardenListeners.clear();
 }

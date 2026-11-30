@@ -1,181 +1,310 @@
-import { useEffect } from 'react';
+import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
-  Easing,
+  useAnimatedProps,
   useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withSpring,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { launchColors, launchMarkWidth } from '@/ui';
+import { launchInk } from '@/ui';
 
-import { EASE_OUT, LAUNCH_TIMELINE, REDUCED_TIMELINE, type LaunchMotion } from './launch-timeline';
+import { DOT_CENTRES, JEEM_DOT, NIB_STEPS, PEN, PEN_LENGTHS, PEN_POINTS } from './launch-ink';
+import { lerp, type GestureTimeline, type LaunchFrame } from './launch-timeline';
 import { LAUNCH_MARK } from './mark-geometry';
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
 const { viewBox } = LAUNCH_MARK;
+const SIDE = launchInk.markWidth;
 /** Points per canvas unit of the mark. */
-const SCALE = launchMarkWidth / viewBox.size;
+const SCALE = SIDE / viewBox.size;
 const VIEW_BOX = `${viewBox.x} ${viewBox.y} ${viewBox.size} ${viewBox.size}`;
 
-/**
- * The wipe that writes the letters: a cover of the water's own colour whose soft lower edge climbs
- * from under the letters to above them. The edge, in canvas units: where it starts (under the
- * letters), where it ends (above them), and how tall the cover is (it must reach the top of the
- * letters at the start).
- */
-const EDGE = LAUNCH_TIMELINE.wipeEdge;
-const EDGE_START = LAUNCH_MARK.wordBottom + EDGE;
-const EDGE_END = LAUNCH_MARK.wordTop - EDGE;
-const COVER_HEIGHT = (EDGE_START - EDGE_END + EDGE) * SCALE;
-const COVER_TOP = (EDGE_END - viewBox.y) * SCALE - COVER_HEIGHT;
-const COVER_START_OFFSET = (EDGE_START - EDGE_END) * SCALE;
+/** A point of the icon's canvas, in points of the mark's box. */
+function inBox(x: number, y: number): [number, number] {
+  return [(x - viewBox.x) * SCALE, (y - viewBox.y) * SCALE];
+}
 
-const LEAF_ORIGIN: [number, number, number] = [
-  (LAUNCH_MARK.leafBase.x - viewBox.x) * SCALE,
-  (LAUNCH_MARK.leafBase.y - viewBox.y) * SCALE,
-  0,
+const DOT_ORIGINS = DOT_CENTRES.map(({ x, y }) => [...inBox(x, y), 0] as [number, number, number]);
+const LEAF_ORIGIN = [...inBox(LAUNCH_MARK.leafBase.x, LAUNCH_MARK.leafBase.y), 0] as [
+  number,
+  number,
+  number,
 ];
-const FALL = LAUNCH_TIMELINE.drops.fall * SCALE;
+/** The pen's points, in points of the box, for the light at the nib. */
+const NIB_POINTS: readonly (readonly number[])[] = PEN_POINTS.map((points) =>
+  points.map((value, index) =>
+    index % 2 === 0 ? (value - viewBox.x) * SCALE : (value - viewBox.y) * SCALE,
+  ),
+);
+/** Each dash a hair longer than its stroke, so that a written stroke is whole. */
+const DASHES = PEN_LENGTHS.map((length) => length + 1);
 
-const bezier = Easing.bezier(...EASE_OUT);
+/** A share as an SVG percentage. */
+function percent(share: number): string {
+  return `${share * 100}%`;
+}
 
-/** One layer of the mark: the whole box, one outline, one colour. */
-function Layer({ d, color }: { d: string; color: string }) {
+/** A clean id for an SVG definition. */
+function useSvgId(prefix: string): string {
+  return `${prefix}-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
+}
+
+/** One layer of the mark: the whole box, one outline. */
+function Layer({ d, color, evenOdd = false }: { d: string; color: string; evenOdd?: boolean }) {
   return (
-    <Svg width={launchMarkWidth} height={launchMarkWidth} viewBox={VIEW_BOX}>
-      <Path d={d} fill={color} />
+    <Svg width={SIDE} height={SIDE} viewBox={VIEW_BOX}>
+      <Path d={d} fill={color} fillRule={evenOdd ? 'evenodd' : 'nonzero'} />
     </Svg>
   );
 }
 
-function useSpringIn(start: number, duration: number, dampingRatio: number, isStill: boolean) {
-  const progress = useSharedValue(isStill ? 1 : 0);
-  useEffect(() => {
-    if (isStill) return;
-    progress.value = withDelay(start, withSpring(1, { duration, dampingRatio }));
-  }, [progress, start, duration, dampingRatio, isStill]);
-  return progress;
+/** One stroke of the pen: a wide line along its centre, drawn as far as the pen has come. */
+function InkStroke({
+  index,
+  frame,
+  color,
+}: {
+  index: number;
+  frame: SharedValue<LaunchFrame>;
+  color: string;
+}) {
+  const dash = DASHES[index] ?? 0;
+  const stroke = PEN[index]!;
+  const animatedProps = useAnimatedProps(() => {
+    const written = frame.get().strokes[index] ?? 0;
+    // Hidden before the pen arrives: a round cap would otherwise show a dot at its start.
+    return { strokeDashoffset: dash * (1 - written), strokeOpacity: written > 0 ? 1 : 0 };
+  });
+  return (
+    <AnimatedPath
+      d={stroke.d}
+      fill="none"
+      stroke={color}
+      strokeWidth={stroke.width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeDasharray={[dash, dash + 10]}
+      animatedProps={animatedProps}
+    />
+  );
 }
 
-function Drop({ d, index, isStill }: { d: string; index: number; isStill: boolean }) {
-  const { drops } = LAUNCH_TIMELINE;
-  const progress: SharedValue<number> = useSpringIn(
-    drops.start + index * drops.stagger,
-    drops.duration,
-    drops.dampingRatio,
-    isStill,
+/**
+ * The name, written: the icon's outline (`LAUNCH_MARK.word`) is the clip, the pen's wide strokes
+ * are the ink inside it. Nothing is redrawn: the strokes only decide when each part shows.
+ */
+function WrittenWord({
+  frame,
+  color,
+  isStill,
+}: {
+  frame: SharedValue<LaunchFrame>;
+  color: string;
+  isStill: boolean;
+}) {
+  const clip = useSvgId('launch-word');
+  if (isStill) return <Layer d={LAUNCH_MARK.word} color={color} />;
+  return (
+    <Svg width={SIDE} height={SIDE} viewBox={VIEW_BOX}>
+      <Defs>
+        <ClipPath id={clip}>
+          <Path d={LAUNCH_MARK.word} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#${clip})`}>
+        {PEN.map((stroke, index) => (
+          <InkStroke key={stroke.id} index={index} frame={frame} color={color} />
+        ))}
+      </G>
+    </Svg>
   );
-  const style = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, progress.value * 2)),
-    transform: [{ translateY: (progress.value - 1) * FALL }],
-  }));
+}
+
+function Dot({
+  index,
+  frame,
+  color,
+  scaleFrom,
+}: {
+  index: number;
+  frame: SharedValue<LaunchFrame>;
+  color: string;
+  scaleFrom: number;
+}) {
+  const origin = DOT_ORIGINS[index]!;
+  const style = useAnimatedStyle(() => {
+    const set = frame.get().dots[index] ?? 0;
+    return {
+      opacity: Math.min(1, set * 3),
+      transformOrigin: origin,
+      transform: [{ scale: lerp(scaleFrom, 1, set) }],
+    };
+  });
   return (
     <Animated.View style={[styles.layer, style]}>
-      <Layer d={d} color={launchColors.drops} />
+      <Layer d={LAUNCH_MARK.drops[index]!} color={color} />
     </Animated.View>
   );
 }
 
-function Leaf({ isStill }: { isStill: boolean }) {
-  const { leaf } = LAUNCH_TIMELINE;
-  const progress = useSpringIn(leaf.start, leaf.duration, leaf.dampingRatio, isStill);
-  const style = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, progress.value * 3)),
-    transformOrigin: LEAF_ORIGIN,
-    transform: [
-      { scale: leaf.from + (1 - leaf.from) * progress.value },
-      { rotate: `${(1 - progress.value) * leaf.foldedBy}deg` },
-    ],
-  }));
+function Leaf({
+  frame,
+  timeline,
+}: {
+  frame: SharedValue<LaunchFrame>;
+  timeline: Pick<GestureTimeline, 'leafFrom' | 'leafFoldedBy'>;
+}) {
+  const from = timeline.leafFrom;
+  const folded = timeline.leafFoldedBy;
+  const style = useAnimatedStyle(() => {
+    const open = frame.get().leaf;
+    return {
+      opacity: Math.min(1, open * 3),
+      transformOrigin: LEAF_ORIGIN,
+      transform: [{ rotate: `${(1 - open) * folded}deg` }, { scale: lerp(from, 1, open) }],
+    };
+  });
   return (
     <Animated.View style={[styles.layer, style]}>
-      <Layer d={LAUNCH_MARK.leaf} color={launchColors.leaf} />
+      <Layer d={LAUNCH_MARK.leaf} color={launchInk.leaf} evenOdd />
     </Animated.View>
   );
 }
 
-function Cover({ color }: { color: string }) {
-  const { word } = LAUNCH_TIMELINE;
-  const wipe = useSharedValue(0);
-  useEffect(() => {
-    wipe.value = withDelay(word.start, withTiming(1, { duration: word.duration, easing: bezier }));
-  }, [wipe, word.start, word.duration]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - wipe.value) * COVER_START_OFFSET }],
-  }));
-  const solid = 1 - (EDGE * SCALE) / COVER_HEIGHT;
+/** The light at the tip of the pen, on the stroke being written; gone when the pen lifts. */
+function Nib({ frame, light }: { frame: SharedValue<LaunchFrame>; light: string }) {
+  const id = useSvgId('launch-nib');
+  const r = launchInk.nibRadius;
+  const style = useAnimatedStyle(() => {
+    const { nibStroke, nibAlong } = frame.get();
+    if (nibStroke < 0) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
+    const points = NIB_POINTS[nibStroke] ?? [];
+    const at = nibAlong * NIB_STEPS;
+    const k = Math.min(NIB_STEPS - 1, Math.floor(at));
+    const u = at - k;
+    const x = lerp(points[2 * k] ?? 0, points[2 * k + 2] ?? 0, u);
+    const y = lerp(points[2 * k + 1] ?? 0, points[2 * k + 3] ?? 0, u);
+    return { opacity: 1, transform: [{ translateX: x - r }, { translateY: y - r }] };
+  });
   return (
-    <Animated.View style={[styles.cover, { top: COVER_TOP, height: COVER_HEIGHT }, style]}>
-      <Svg width={launchMarkWidth} height={COVER_HEIGHT}>
+    <Animated.View style={[styles.nib, { width: 2 * r, height: 2 * r }, style]}>
+      <Svg width={2 * r} height={2 * r}>
         <Defs>
-          <LinearGradient id="launch-cover" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} stopColor={color} stopOpacity={1} />
-            <Stop offset={solid} stopColor={color} stopOpacity={1} />
-            <Stop offset={1} stopColor={color} stopOpacity={0} />
-          </LinearGradient>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset={0} stopColor={launchInk.nibCore} stopOpacity={0.95} />
+            <Stop offset={0.35} stopColor={light} stopOpacity={0.7} />
+            <Stop offset={1} stopColor={light} stopOpacity={0} />
+          </RadialGradient>
         </Defs>
-        <Rect x={0} y={0} width="100%" height="100%" fill="url(#launch-cover)" />
+        <Circle cx={r} cy={r} r={r} fill={`url(#${id})`} />
       </Svg>
     </Animated.View>
   );
 }
 
 export interface LaunchMarkProps {
-  /** The colour of the water behind the mark, which the letters' wipe is made of. */
-  water: string;
-  motion: LaunchMotion;
+  frame: SharedValue<LaunchFrame>;
+  timeline: GestureTimeline;
+  /** The ink of the name and its dots, and its light (`LAUNCH_SETTINGS.ink`). */
+  ink: string;
+  light: string;
+  /** Reduce Motion: the finished name, no pen. */
+  isStill: boolean;
 }
 
 /**
- * The calligraphic mark of the icon, jannatuk, drawn from its three vector layers and animated:
- * the letters are wiped in from the bottom up along the rising stroke of the kaf, the drops of
- * water fall into place one after the other, and the leaf unfurls at the tip of the stroke.
- * With Reduce Motion nothing moves: the finished mark fades in.
- *
- * Each part is its own view and moves with transform and opacity only (animate skill, step 4),
- * which run on the UI thread and need nothing from react-native-svg but a still drawing.
+ * The calligraphic name of the icon, جنتك, written on the water (D76): the strokes in the order of
+ * the hand with a light at the nib, the dots of the ta and the nun set after their strokes, the
+ * leaf opening at the tip of the kaf. The dot of the jim is the drop (`LaunchDrop`). Each part
+ * moves with transform and opacity only (animate skill › 4), except the ink itself, which the pen
+ * uncovers.
  */
-export function LaunchMark({ water, motion }: LaunchMarkProps) {
-  const isStill = motion === 'reduced';
-  const appear = useSharedValue(isStill ? 0 : 1);
-  useEffect(() => {
-    if (isStill) {
-      appear.value = withTiming(1, { duration: REDUCED_TIMELINE.fadeIn, easing: bezier });
-    }
-  }, [appear, isStill]);
-  const appearStyle = useAnimatedStyle(() => ({ opacity: appear.value }));
-
+export function LaunchMark({ frame, timeline, ink, light, isStill }: LaunchMarkProps) {
+  const style = useAnimatedStyle(() => {
+    const { markOpacity, markScale } = frame.get();
+    return { opacity: markOpacity, transform: [{ scale: markScale }] };
+  });
   return (
-    <Animated.View
-      testID="launch-mark"
-      style={[styles.box, appearStyle]}
-      pointerEvents="none"
-      accessible={false}
-    >
+    <Animated.View testID="launch-mark" style={[styles.box, style]} pointerEvents="none">
       <View style={styles.layer}>
-        <Layer d={LAUNCH_MARK.word} color={launchColors.word} />
+        <WrittenWord frame={frame} color={ink} isStill={isStill} />
       </View>
-      {isStill ? null : <Cover color={water} />}
-      {LAUNCH_MARK.drops.map((d, index) => (
-        <Drop key={index} d={d} index={index} isStill={isStill} />
-      ))}
-      <Leaf isStill={isStill} />
+      {LAUNCH_MARK.drops.map((d, index) =>
+        index === JEEM_DOT ? null : (
+          <Dot
+            key={d.slice(0, 24)}
+            index={index}
+            frame={frame}
+            color={ink}
+            scaleFrom={timeline.dotScaleFrom}
+          />
+        ),
+      )}
+      <Leaf frame={frame} timeline={timeline} />
+      {isStill ? null : <Nib frame={frame} light={light} />}
     </Animated.View>
   );
 }
 
+/**
+ * The dot of the jim, a drop of water (owner, 30 November 2026: water, not gold): set like the
+ * other dots, it grows heavy, lets go and falls under gravity, stretching with its speed.
+ */
+export function LaunchDrop({
+  frame,
+  timeline,
+}: {
+  frame: SharedValue<LaunchFrame>;
+  timeline: GestureTimeline;
+}) {
+  const id = useSvgId('launch-water');
+  const origin = DOT_ORIGINS[JEEM_DOT]!;
+  const scaleFrom = timeline.dotScaleFrom;
+  const style = useAnimatedStyle(() => {
+    const { dots, dropY, dropStretch, dropOpacity } = frame.get();
+    const s = lerp(scaleFrom, 1, dots[JEEM_DOT] ?? 0);
+    return {
+      opacity: dropOpacity,
+      transformOrigin: origin,
+      transform: [
+        { translateY: dropY },
+        { scaleX: s * (1 - dropStretch * 0.35) },
+        { scaleY: s * (1 + dropStretch) },
+      ],
+    };
+  });
+  const { centre, stops } = launchInk.waterDrop;
+  return (
+    <Animated.View testID="launch-drop" style={[styles.box, style]} pointerEvents="none">
+      <Svg width={SIDE} height={SIDE} viewBox={VIEW_BOX}>
+        <Defs>
+          <RadialGradient
+            id={id}
+            cx={percent(centre.cx)}
+            cy={percent(centre.cy)}
+            r={percent(centre.r)}
+          >
+            {stops.map((stop) => (
+              <Stop key={stop.at} offset={stop.at} stopColor={stop.color} />
+            ))}
+          </RadialGradient>
+        </Defs>
+        <Path d={LAUNCH_MARK.drops[JEEM_DOT]!} fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** Where the drop leaves from and lands, in points of the mark's box (before its fall). */
+export const DROP_CENTRE_IN_BOX = {
+  x: DOT_ORIGINS[JEEM_DOT]![0],
+  y: DOT_ORIGINS[JEEM_DOT]![1],
+};
+
 const styles = StyleSheet.create({
-  box: { width: launchMarkWidth, height: launchMarkWidth },
-  layer: {
-    position: 'absolute',
-    top: 0,
-    start: 0,
-    width: launchMarkWidth,
-    height: launchMarkWidth,
-  },
-  cover: { position: 'absolute', start: 0, width: launchMarkWidth },
+  box: { width: SIDE, height: SIDE },
+  layer: { position: 'absolute', top: 0, left: 0, width: SIDE, height: SIDE },
+  nib: { position: 'absolute', top: 0, left: 0 },
 });
