@@ -398,3 +398,41 @@ describe('decideByAudio, the same words in several places', () => {
     expect(decision.status).toBe('unsure');
   });
 });
+
+describe('the audio check never names a passage forced on a few misheard words (D73)', () => {
+  const right = candidate(112, 1, 4);
+  const other = candidate(113, 1, 5);
+  /** A free reading of 23 letters, too misheard to name anything (faraj-15's shape in the CI). */
+  const MISHEARD = 'أَمْ لَا يَفْنَهُمْ خَلَقَّهُمْ لَكَ مَا';
+  /** A short reading held to 112: 11 letters, four words that name 112:1 alone. */
+  const SHORT_112 = 'قُلْ هُوَ اللَّهُ أَحَدٌ';
+  const decideAt = (cost: number) =>
+    decideByAudio(
+      index,
+      [right, other],
+      [reading(SHORT_112, cost), reading('قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', cost + 80)],
+      MISHEARD,
+    ).status;
+
+  it('caps the cost of a reading at one per letter it holds, whatever the base allowance', () => {
+    const letters = letterCount(SHORT_112);
+    const heard = letterCount(MISHEARD);
+    const allowedBefore =
+      AUDIO_CHECK.maxCostBase +
+      Math.max(
+        AUDIO_CHECK.maxCostPerLetter * heard,
+        AUDIO_CHECK.maxCostPerPassageLetter * Math.min(heard, letters),
+      );
+    // Under the allowances of D49 and D50 (what announced it before D73), over one per letter.
+    const forced = allowedBefore - 1;
+    expect(decideAt(forced)).toBe('unsure');
+    expect(forced).toBeGreaterThan(AUDIO_CHECK.maxCostPerHeldLetter * letters);
+  });
+
+  it('still names a passage that costs one per letter it holds, or less', () => {
+    const letters = letterCount(SHORT_112);
+    expect(decideAt(AUDIO_CHECK.maxCostPerHeldLetter * letters)).toBe('found');
+    expect(decideAt(AUDIO_CHECK.maxCostPerHeldLetter * letters + 0.5)).toBe('unsure');
+    expect(decideAt(0)).toBe('found');
+  });
+});

@@ -1,5 +1,6 @@
-import type { SpeechEngine, SpeechEndReason } from '@/domain/listening';
+import type { HeldReading, SpeechEngine, SpeechEndReason } from '@/domain/listening';
 import { createVerseIndex } from '@/domain/recognition';
+import { loadUthmaniCorpus } from '@/domain/recognition/test-support/corpus';
 
 import { describeResult, proofClipOf, runVoiceProof, type ProofClip } from '../voice-proof-run';
 
@@ -196,5 +197,71 @@ describe('runVoiceProof', () => {
       ending: 'stopped at the answer',
     });
     expect(line).toMatch(/found 112:1-112:2 at 2\.5 s after 5 words \| no reading .*\| WRONG$/);
+  });
+});
+
+/**
+ * The iOS check's voice proof on main aac622a (D73): faraj-15, an ordinary reader the model does
+ * not understand, on the CI's slow Mac (3 s a reading): after two readings, 5 misheard words; the
+ * search proposes one passage; the audio check, held to it alone, named it: WRONG. The CI's texts
+ * cannot be read back here (its simulator computes otherwise); these are this computer's, for the
+ * same clip at 6.0 s (tools/voice-bench/proof-slow.test.ts), with one change: the reading held to
+ * 52:14-16 cost 30 here, just over the allowance (24); it is given 22, as the CI's reading of
+ * 39:70 had to be, under it.
+ */
+const uthmani = loadUthmaniCorpus();
+const describeWithCorpus = uthmani === null ? describe.skip : describe;
+describeWithCorpus('runVoiceProof, faraj-15 on the CI (D73)', () => {
+  const fs = jest.requireActual<{ readFileSync(path: string, encoding: 'utf8'): string }>('fs');
+  const imlaei = JSON.parse(fs.readFileSync('assets/data/verses/imlaei.json', 'utf8')) as Record<
+    string,
+    string[]
+  >;
+  const texts = {
+    text: ({ surah, verse }: { surah: number; verse: number }) =>
+      imlaei[String(surah)]?.[verse - 1],
+    verseCount: (surah: number) => imlaei[String(surah)]?.length ?? 0,
+  };
+  const FREE = 'أَمْ لَا يَفْنَهُمْ خَلَقَّهُمْ لَكَ مَا يَفْتَنَا';
+  const HEARD = ['أَمْ', 'لَا', 'يَفْنَهُمْ', 'خَلَقَّهُمْ', 'لَكَ'];
+  const held = (text: string, cost: number, letters: number, abandoned = false): HeldReading => ({
+    text,
+    cost,
+    letters,
+    freeLetters: 0,
+    abandoned,
+  });
+  /** What each passage held to the audio gives (first verse line of its text). */
+  const readingOf = (text: string): HeldReading => {
+    // 52:15, "أم أنتم لا تبصرون": the wrong passage, 14 letters.
+    if (/^52 14 /m.test(text)) return held('أَمْ أَنَتَمَ لَا تَبْصَرُونَ', 22, 14);
+    // The whole Quran (the last check's second chance) follows the same words.
+    if (/^1 1 /m.test(text) && /^114 /m.test(text)) {
+      return held('أَمْ أَنَتَمَ لَا تَبْصَرُونَ', 22, 14);
+    }
+    return held('أَلَا', 120, 3, true);
+  };
+
+  it('never announces the passage a few misheard words proposed alone', async () => {
+    const index = createVerseIndex(uthmani!);
+    const lines: string[] = [];
+    const checkHeard = jest.fn(async (heldTexts: readonly string[]) => ({
+      freeText: FREE,
+      audio: null,
+      readings: heldTexts.map(readingOf),
+    }));
+    const results = await runVoiceProof({
+      clips: [proofClipOf('faraj-15__83-1-3.wav', '/d/faraj-15__83-1-3.wav')!],
+      loadIndex: async () => index,
+      loadHeldTexts: async () => texts,
+      // Two readings of 3 s: nothing sure after the first, the 5 words after the second.
+      createEngine: (_c, onReading) =>
+        scriptedEngine([[], HEARD], () => onReading(3000), checkHeard),
+      now: () => 0,
+      log: (line) => lines.push(line),
+    });
+    expect(checkHeard).toHaveBeenCalled();
+    expect(results[0]?.found).toBeNull();
+    expect(lines[1]).toMatch(/\| MISS$/);
   });
 });
