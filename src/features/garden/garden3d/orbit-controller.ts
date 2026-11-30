@@ -55,7 +55,16 @@ export interface OrbitControllerOptions {
   readonly anchor?: () => FrameAnchor;
   /** A finger touched the garden (before anything else happens): a glide in progress stops. */
   readonly onFingerDown?: () => void;
+  /** A pinch was released past a limit of the zoom, with resistance (D92: for the journal). */
+  readonly onZoomExtreme?: (extreme: ZoomExtreme) => void;
   readonly frames?: FrameScheduler;
+}
+
+/** Where a pinch was released past a limit of the zoom: which, the zoom, the limit. */
+export interface ZoomExtreme {
+  readonly side: 'min' | 'max';
+  readonly zoom: number;
+  readonly limit: number;
 }
 
 /** A cubic-bezier curve, for a glide along a set path. */
@@ -291,9 +300,18 @@ export class OrbitController {
   pinchEnd(): void {
     if (this.isDisposed) return;
     this.isPinching = false;
+    this.tellZoomExtreme();
     // A finger still turns the garden: its release comes when it lifts.
     if (this.isDragging) return;
     this.goTo(clampOrbit(this.orbit, this.closeUp));
+  }
+
+  private tellZoomExtreme(): void {
+    const { zoom } = this.orbit;
+    const min = GARDEN_3D.zoom.min;
+    const max = GARDEN_3D.zoom.max * this.closeUp;
+    if (zoom > max) this.options.onZoomExtreme?.({ side: 'max', zoom, limit: max });
+    else if (zoom < min) this.options.onZoomExtreme?.({ side: 'min', zoom, limit: min });
   }
 
   // Double tap, VoiceOver ----------------------------------------------------------------------

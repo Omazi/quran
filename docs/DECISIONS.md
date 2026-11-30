@@ -3711,3 +3711,74 @@ _Changerait si_ le contrôle des écrans montre le grain visible comme une trame
 `skyEnrichment.grain.strength`), la ligne de lumière doublée sur le verre d'iOS 26 (alors la retirer
 sur iOS 26 seulement), ou l'iPhone X qui perd des images au repos sur l'accueil (alors ne dessiner le
 grain qu'une fois dans une texture de l'écran).
+
+## D92 — Deux rapports de l'iPhone du propriétaire : la goutte du lecteur appelait une fonction JavaScript sur le fil d'affichage ; la fermeture du jardin n'a pas de cause prouvée, la caméra ne peut plus rien donner de faux au GL
+
+Décidé le 30 novembre 2026 (développeur, branche `work/crash-1130`), après le rapport de l'iPhone 13
+du propriétaire (iOS 26.7.1, TestFlight de `df0b227`, `crash-2026-11-30-2019.txt`).
+
+**B. Le lecteur, cause prouvée.** Le journal disait « ui-thread error caught (frame callback) :
+Error: [Worklets] Tried to synchronously call a Remote Function. Called "an… ». C'est la goutte qui
+suit le défilement (D65) : quand la page compte, la gravité finit la chute ; à la fin de la chute, le
+rappel de `withTiming` (un worklet, joué dans une trame du fil d'affichage) demandait
+`splashTiming()`, une fonction JavaScript ordinaire (`drop-overlay.tsx`). Sur l'appareil c'est une
+fonction distante : l'appel lève. La garde D71 l'a rattrapée, mais l'éclaboussure ne jouait pas et
+`onLanded` (le compteur de la pastille, le retour haptique) n'était jamais appelé. Ce n'est pas lié
+au retour de l'arrière-plan : chaque page comptée en défilant le déclenchait (2 puis 3 erreurs, à
+51 s d'écart, en lisant).
+
+- **Preuve** : `reader/__tests__/scroll-drop-on-ui-runtime.test.tsx`, la vraie superposition sur le
+  runtime UI des tests (D71). **Avant** : `Tried to synchronously call a Remote Function. Called
+"splashTiming" (scrollDropOverlayTsx4 …)`, et `onLanded` jamais appelé. **Après** : la goutte se
+  pose, `onLanded(7)`.
+- **Correction** : `splashTiming` est un worklet (une ligne). Même rendu.
+
+**Le journal garde le nom.** La ligne était coupée à 120 caractères (« native » + 45 de préfixe +
+75 de texte des Worklets) : le nom de la fonction se perdait. `describeThrown` écrit maintenant
+« Remote function "nom" called on the UI runtime (at le worklet appelant) », le cadre
+`remoteFunctionGuard` sauté ; les lignes `native` et `error` du fil gardent 400 caractères (les
+gestes et les écrans restent à 120). Dans une version publiée, les noms des fonctions ordinaires sont
+raccourcis par la minification ; celui du worklet appelant (écrit par le plugin avant la
+minification) reste lisible.
+
+**A. La fermeture sur l'accueil, cause non prouvée.** Fermeture native, sans erreur JavaScript, entre
+20:19:44,5 (dernier battement du journal) et 20:19:54,5, après dix secondes de glissés et de pincements
+alternés sur le jardin vivant. Ce qui a été vérifié, sur la vraie scène et le vrai contrôleur
+(`garden3d/__tests__/gesture-storm.test.ts`, GL remplacé par un enregistreur de chaque image) :
+
+- mille glissés et pincements alternés, avec des élans jusqu'à 10 000 points/s ; pincer sous le repos
+  puis glisser ; pincer au maximum puis glisser ; deux doigts à la fois ; double toucher ; contempler
+  et revenir ; une glissade de retour (le jardin a poussé pendant la lecture) interrompue : **aucune
+  image n'a reçu une caméra qui ne soit pas un nombre, ni un cadre vide ou inversé** ;
+- après mille gestes, les scènes tiennent exactement autant d'objets, de géométries, de matériaux et
+  de textures qu'avant : **aucune allocation qui reste par geste** ;
+- le cadre au repos et au zoom maximal (×2 × le facteur D75 × la résistance) est un nombre sur les
+  quatre tailles d'iPhone, même avec une place mesurée réduite à rien.
+- Les gestes tournent sur le fil JavaScript (`runOnJS: true` : RNGH 3 ne donne alors au runtime UI
+  aucun rappel) : la garde D71 n'a rien à y rattraper, et une erreur y serait une erreur JavaScript
+  avec sa pile, absente ici.
+- Ces tests passent **avant** les changements ci-dessous : ils ne reproduisent pas la fermeture. Le
+  test d'un cadre faux échoue bien quand on casse `frustumOf` exprès (vérifié, puis remis).
+
+**Défense en profondeur** (rien ne change à l'écran tant que tout est un nombre) :
+
+1. **Dernière porte avant le GL** (`garden-surface.ts`, `drawNow`) : le cadre de la caméra est
+   calculé et vérifié (`isDrawableFrame` : des nombres, largeur et hauteur positives) ; sinon
+   l'image n'est pas dessinée, la précédente reste, et le journal le dit une fois
+   (« 3D garden: camera refused (zoom …, widthShare …) »). Tests rouges avant (zoom 0, zoom NaN,
+   cadre de largeur 0 : ils atteignaient le GL), verts après.
+2. **`closeUpOf`** : un cadre sans largeur (0, négatif, NaN, infini) ne multiplie rien (1) ;
+   avant, une largeur 0 donnait un zoom maximal infini.
+3. **Les extrêmes du zoom au journal** : un pincement lâché au-delà du maximum ou sous le repos
+   est écrit tout de suite (« 3D garden: pinch released past the maximum (zoom 3.45, max 3.10) »),
+   pour qu'une prochaine fermeture dise si elle suit un zoom extrême.
+
+**Pistes restantes pour A** (non vérifiables ici, D24) : la mémoire (le lecteur ouvert huit minutes
+avant, puis un nouveau contexte GL ; iOS ferme alors sans pile : un `JetsamEvent`), une fermeture
+native dans RNGH, expo-gl ou le verre d'iOS 26 pendant que l'interface s'efface sous le doigt (le
+maintien, D82). **Ce qu'il faut** : le fichier de l'iPhone à la même heure (Réglages › Confidentialité
+› Analyse › Données d'analyse : `Jannatuk-2026-11-30-2019….ips` pour un plantage, `JetsamEvent-…`
+pour la mémoire). Il dira laquelle.
+
+_Changerait si_ le fichier `.ips` ou `JetsamEvent` montre une autre cause, ou si la prochaine
+fermeture suit une ligne « camera refused » ou « pinch released ».

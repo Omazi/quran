@@ -11,6 +11,7 @@ import {
   setWorkletErrorSink,
   type FrameGlobals,
 } from '../worklet-guard';
+import { onUiRuntime } from '../test-support/ui-runtime';
 
 /** A runtime's frame loop as Worklets sets it up, with a native display link the test ticks. */
 function frameLoop() {
@@ -165,5 +166,41 @@ describe('an error a frame callback catches (D71)', () => {
     expect(logged).toHaveLength(5);
     expect(logged[0]).toMatch(/^3 \[Jannatuk\] UI thread error caught \(frame, 1x\): Error: again/);
     expect(logged[4]).toMatch(/\(frame, 1200x\)/);
+  });
+});
+
+/** The error react-native-worklets 0.13 throws on a device (remoteFunctionUnpacker.native.ts). */
+function deviceRemoteFunctionError(name: string): Error {
+  const error = new Error(
+    `[Worklets] Tried to synchronously call a Remote Function. Called "${name}" on the UI Runtime.\n` +
+      'See https://docs.swmansion.com/react-native-worklets/docs/guides/troubleshooting#tried-to-synchronously-call-a-remote-function for more details.',
+  );
+  error.stack =
+    `Error: ${error.message}\n` +
+    '    at remoteFunctionGuard (native)\n' +
+    '    at scrollDropOverlayTsx3 (unknown)\n' +
+    '    at step (unknown)';
+  return error;
+}
+
+describe('the line an error of the UI thread leaves in the journal (D92)', () => {
+  it('names the remote function called and the worklet that called it, first, in a short line', () => {
+    const line = describeThrown(deviceRemoteFunctionError('splashTiming'));
+    expect(line).toBe(
+      'Remote function "splashTiming" called on the UI runtime (at scrollDropOverlayTsx3 (unknown))',
+    );
+    // The same on the UI runtime, where the guard calls it.
+    expect(onUiRuntime(describeThrown)(deviceRemoteFunctionError('splashTiming'))).toBe(line);
+  });
+
+  it('names an anonymous remote function too, and keeps any other error as it was', () => {
+    expect(describeThrown(deviceRemoteFunctionError('anonymous'))).toMatch(
+      /^Remote function "anonymous" called on the UI runtime/,
+    );
+    const other = new ReferenceError('PROJECTED_PAGING is not defined');
+    other.stack = 'ReferenceError: PROJECTED_PAGING is not defined\n    at rubberBand (unknown)';
+    expect(describeThrown(other)).toBe(
+      'ReferenceError: PROJECTED_PAGING is not defined (at rubberBand (unknown))',
+    );
   });
 });

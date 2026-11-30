@@ -108,8 +108,12 @@ export function DropSplash({ at, progress }: { at: Point; progress: SharedValue<
   );
 }
 
-/** The splash goes out fast and slows: the curve and duration of the drop's splash. */
+/**
+ * The splash goes out fast and slows: the curve and duration of the drop's splash. A worklet: the
+ * scroll drop asks for it on the UI thread, at the end of its fall (D92).
+ */
 export function splashTiming() {
+  'worklet';
   return { duration: READER_CONFIG.drop.splashMs, easing: SPLASH_EASING };
 }
 

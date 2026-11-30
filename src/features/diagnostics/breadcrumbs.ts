@@ -20,6 +20,16 @@ export interface Breadcrumb {
 
 export const BREADCRUMB_CAPACITY = 30;
 const LABEL_LENGTH = 120;
+/**
+ * A native line or an error is rare and says what failed: it keeps more (D92). The UI thread's
+ * errors arrive as « ui-thread error caught (place, N×): » and a message of up to 300 characters
+ * (`describeThrown`); cut at 120, the journal lost the name of the function at fault.
+ */
+const NATIVE_LABEL_LENGTH = 400;
+
+function labelLengthOf(kind: BreadcrumbKind): number {
+  return kind === 'native' || kind === 'error' ? NATIVE_LABEL_LENGTH : LABEL_LENGTH;
+}
 
 export interface Breadcrumbs {
   add: (kind: BreadcrumbKind, label: string) => void;
@@ -33,7 +43,7 @@ export function createBreadcrumbs(now: () => number): Breadcrumbs {
   return {
     add: (kind, label) => {
       try {
-        trail.push({ at: now(), kind, label: String(label).slice(0, LABEL_LENGTH) });
+        trail.push({ at: now(), kind, label: String(label).slice(0, labelLengthOf(kind)) });
         if (trail.length > BREADCRUMB_CAPACITY) trail = trail.slice(-BREADCRUMB_CAPACITY);
       } catch {
         // A trail that cannot be written is not worth an error of its own.
