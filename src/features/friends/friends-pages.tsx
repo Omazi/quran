@@ -179,7 +179,14 @@ function FriendGardenPageContent({
           friend.card.hizbCompleted,
           badge,
         );
-  return <GardenViewerScreen view={view} isFocused={isFocused} testID="friend-garden-viewer" />;
+  return (
+    <GardenViewerScreen
+      view={view}
+      isFocused={isFocused}
+      ownerName={friend?.card.name}
+      testID="friend-garden-viewer"
+    />
+  );
 }
 
 function AddFriendPageContent({

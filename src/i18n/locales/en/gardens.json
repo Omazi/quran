@@ -85,7 +85,9 @@
     "unavailableMessage": "This device can’t share an image here."
   },
   "friend": {
-    "title": "Their badges"
+    "title": "Their gardens",
+    "completed_one": "{{count}} khatma completed",
+    "completed_other": "{{count}} khatmas completed"
   },
   "card": {
     "level": "Garden {{level}}",
@@ -106,6 +108,9 @@
   },
   "viewer": {
     "finished": "Finished garden",
-    "unavailable": "This garden can’t be shown."
+    "unavailableTitle": "This garden isn’t available",
+    "unavailableText": "It isn’t shared right now. The other gardens on the page are still open.",
+    "friendKhatma": "{{name}}’s khatma {{khatm}}, completed on {{date}}.",
+    "friendCurrent": "{{name}}’s garden in progress: {{progress}}."
   }
 }

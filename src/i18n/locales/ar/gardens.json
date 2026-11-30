@@ -105,7 +105,13 @@
     "unavailableMessage": "لا يستطيع هذا الجهاز مشاركة صورة هنا."
   },
   "friend": {
-    "title": "الأوسمة"
+    "title": "حدائقه",
+    "completed_zero": "لا ختمة مكتملة",
+    "completed_one": "ختمة مكتملة",
+    "completed_two": "ختمتان مكتملتان",
+    "completed_few": "{{count}} ختمات مكتملة",
+    "completed_many": "{{count}} ختمة مكتملة",
+    "completed_other": "{{count}} ختمة مكتملة"
   },
   "card": {
     "level": "الحديقة {{level}}",
@@ -130,6 +136,9 @@
   },
   "viewer": {
     "finished": "حديقة مكتملة",
-    "unavailable": "لا يمكن عرض هذه الحديقة."
+    "unavailableTitle": "هذه الحديقة غير متاحة",
+    "unavailableText": "هي غير مشاركة الآن. بقية الحدائق في الصفحة ما زالت مفتوحة.",
+    "friendKhatma": "الختمة {{khatm}} لـ {{name}}، اكتملت في {{date}}.",
+    "friendCurrent": "حديقة {{name}} قيد النمو: {{progress}}."
   }
 }

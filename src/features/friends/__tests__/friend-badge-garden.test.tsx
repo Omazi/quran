@@ -53,7 +53,9 @@ describe("a friend's badges open their gardens", () => {
       ),
     );
     expect(await screen.findByTestId('friend-garden-viewer')).toBeOnTheScreen();
-    expect(screen.getByTestId('friend-garden-viewer-caption')).toHaveTextContent('42 hizb sur 60');
+    expect(screen.getByTestId('friend-garden-viewer-caption')).toHaveTextContent(
+      'Le jardin en cours de Mostapha : 42 hizb sur 60.',
+    );
     const label = screen.getByTestId('friend-garden-viewer-3d').props.accessibilityLabel;
     expect(label).toMatch(/42 hizb sur 60/);
     expect(label).not.toMatch(/complet/);
@@ -74,9 +76,36 @@ describe("a friend's badges open their gardens", () => {
       ),
     );
     expect(await screen.findByTestId('friend-garden-viewer')).toBeOnTheScreen();
-    expect(screen.getByTestId('friend-garden-viewer-caption')).toHaveTextContent(/^Khatma 1, le /);
+    expect(screen.getByTestId('friend-garden-viewer-caption')).toHaveTextContent(
+      /^Khatma 1 de Mostapha, terminée le /,
+    );
     expect(screen.getByTestId('friend-garden-viewer-3d').props.accessibilityLabel).toMatch(
       /complet/,
     );
+  });
+
+  it('shows a calm empty state, never a made-up garden, for a khatma they did not publish', async () => {
+    await showLanguage('fr');
+    const { store } = await signedInDemoForTest();
+    await render(
+      withStore(
+        store,
+        <FriendGardenPage
+          userId={DEMO_USERS.mustapha}
+          badge={{ kind: 'khatma', khatm: 9 }}
+          goBack={jest.fn()}
+        />,
+      ),
+    );
+    expect(await screen.findByText('Ce jardin n’est pas à voir')).toBeOnTheScreen();
+    expect(screen.queryByTestId('friend-garden-viewer-3d')).toBeNull();
+  });
+
+  it('titles their shelf « Ses jardins » with their completed khatmas', async () => {
+    await showLanguage('fr');
+    const { store } = await signedInDemoForTest();
+    await render(withStore(store, <FriendPage userId={DEMO_USERS.mustapha} goBack={jest.fn()} />));
+    expect(await screen.findByText('Ses jardins')).toBeOnTheScreen();
+    expect(screen.getByText('2 khatmas terminées')).toBeOnTheScreen();
   });
 });

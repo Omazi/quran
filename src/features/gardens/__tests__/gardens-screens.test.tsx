@@ -213,7 +213,7 @@ describe('a friend’s level', () => {
     await showLanguage('fr');
     await render(<FriendLevelSection level={shared} hizbCompleted={18} />);
     expect(screen.getByLabelText('Niveau 3, Verger au bord de l’eau')).toBeOnTheScreen();
-    expect(screen.getByText('2 khatmas')).toBeOnTheScreen();
+    expect(screen.getByText('2 khatmas terminées')).toBeOnTheScreen();
     expect(
       screen.getByLabelText('Badge de la khatma 2, Oasis, obtenu le 30 août 2026'),
     ).toBeOnTheScreen();
@@ -309,6 +309,27 @@ describe('the garden viewer', () => {
   it('says so calmly when there is no garden to show', async () => {
     await showLanguage('fr');
     await render(<GardenViewerScreen view={null} />);
-    expect(screen.getByLabelText('Ce jardin ne peut pas s’afficher.')).toBeOnTheScreen();
+    expect(screen.getByText('Ce jardin n’est pas à voir')).toBeOnTheScreen();
+    expect(screen.getByText(/Il n’est pas partagé pour le moment/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('garden-viewer-3d')).toBeNull();
+  });
+
+  it('says whose khatma it is when a friend’s garden is shown', async () => {
+    await showLanguage('fr');
+    const view = ownGardenView(progression, null, { kind: 'khatma', khatm: 1 });
+    await render(<GardenViewerScreen view={view} ownerName="Mostapha" />);
+    expect(screen.getByTestId('garden-viewer-caption')).toHaveTextContent(
+      /^Khatma 1 de Mostapha, terminée le /,
+    );
+  });
+
+  it('says whose garden in progress it is, with its hizb', async () => {
+    await showLanguage('fr');
+    const now = previewGardenState({ hizbCompleted: 9 });
+    const view = ownGardenView(progression, now, { kind: 'current' });
+    await render(<GardenViewerScreen view={view} ownerName="Mostapha" />);
+    expect(screen.getByTestId('garden-viewer-caption')).toHaveTextContent(
+      'Le jardin en cours de Mostapha : 9 hizb sur 60.',
+    );
   });
 });
