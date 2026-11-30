@@ -204,8 +204,8 @@
     "details": "Hizb {{hizb}} of 60, {{water}}",
     "today": "watered today",
     "yesterday": "watered yesterday",
-    "dry_one": "no water for {{count}} day",
-    "dry_other": "no water for {{count}} days",
+    "dry_one": "{{count}} day without water",
+    "dry_other": "{{count}} days without water",
     "never": "not watered yet",
     "sendWater": "Send water to {{name}}",
     "sentWater": "Water sent to {{name}}"

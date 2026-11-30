@@ -1,6 +1,7 @@
 """Installs what signs the app on a GitHub Mac, for the time of one job.
 
-    python3 tools/apple/install-signing.py --bundle com.omazi.quran --name "Jannatuk"
+    python3 tools/apple/install-signing.py --bundle com.omazi.quran --name "Jannatuk" \
+        --extension com.omazi.quran.widgets --app-group group.com.omazi.quran
 
 Same method as the owner's other app (DishPlay): an Apple Distribution certificate that already
 exists, given as a .p12, and an App Store provisioning profile that this script finds or creates
@@ -16,7 +17,13 @@ Read from the environment, besides what tools/apple/asc.py reads:
 
 Written to GITHUB_ENV for the following steps:
     SIGNING_FOLDER, SIGNING_KEYCHAIN, SIGNING_IDENTITY (the certificate's SHA-1),
-    SIGNING_PROFILE, APPLE_EXPORT_OPTIONS, APPLE_API_KEY_DIR
+    SIGNING_PROFILE, APPLE_EXPORT_OPTIONS, APPLE_API_KEY_DIR,
+    and with --extension: SIGNING_EXTENSION_PROFILE (the widget extension's profile, D80)
+
+With --extension (the widgets, D80), the extension gets its own App Store profile, and with
+--app-group both profiles must carry that App Group. Apple gives no API to create an App Group or
+to give it to an identifier: the owner does it once, by hand (docs/BUILD.md, « Les widgets »).
+Until then this script stops here with a message that says what is missing.
 """
 
 from __future__ import annotations
@@ -86,10 +93,93 @@ def check_profile(profile: dict, team: str, bundle: str) -> str:
     return profile["UUID"]
 
 
+WIDGETS_HELP = "docs/BUILD.md, « Les widgets »"
+
+
+def app_groups_of(profile: dict) -> list[str]:
+    groups = profile.get("Entitlements", {}).get("com.apple.security.application-groups", [])
+    return [group for group in groups if isinstance(group, str)] if isinstance(groups, list) else []
+
+
+def check_app_group(profile: dict, bundle: str, app_group: str | None) -> None:
+    """The profile carries the App Group the app and its widgets share (D80)."""
+    if app_group is not None and app_group not in app_groups_of(profile):
+        raise AppleError(
+            f"The provisioning profile of {bundle} does not carry the App Group {app_group}. "
+            f"The owner gives it to the identifier once, in Apple Developer ({WIDGETS_HELP})."
+        )
+
+
+def find_bundle(connect: Connect, identifier: str, missing: str) -> dict:
+    found = connect.call("GET", f"/bundleIds?filter[identifier]={identifier}&limit=200").get("data", [])
+    bundle = next((b for b in found if b["attributes"]["identifier"] == identifier), None)
+    if bundle is None:
+        raise AppleError(missing)
+    return bundle
+
+
+def profile_for(connect: Connect, bundle: dict, certificate: dict, name: str, avoid: set[str]) -> dict:
+    """An active App Store profile of this identifier that holds the certificate (and the App Group).
+
+    A profile made before the App Group was given to the identifier does not carry it: it is left
+    alone and a new one is made, which does.
+    """
+    for profile in connect.all(f"/bundleIds/{bundle['id']}/profiles?limit=200"):
+        attributes = profile["attributes"]
+        if profile["id"] in avoid or attributes.get("profileType") != "IOS_APP_STORE" or attributes.get("profileState") != "ACTIVE":
+            continue
+        inside = connect.all(f"/profiles/{profile['id']}/certificates?limit=200")
+        if any(c["id"] == certificate["id"] for c in inside):
+            return connect.call("GET", f"/profiles/{profile['id']}")["data"]  # with its content
+    created = connect.call(
+        "POST",
+        "/profiles",
+        {
+            "data": {
+                "type": "profiles",
+                "attributes": {"name": f"{name} App Store {time.strftime('%Y%m%d%H%M')}", "profileType": "IOS_APP_STORE"},
+                "relationships": {
+                    "bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}},
+                    "certificates": {"data": [{"type": "certificates", "id": certificate["id"]}]},
+                },
+            }
+        },
+    )["data"]
+    print(f"App Store provisioning profile for {bundle['attributes']['identifier']}: created.")
+    return created
+
+
+def install_profile(connect: Connect, folder: Path, file_name: str, bundle: dict, certificate: dict, name: str,
+                    team: str, fingerprint: str, app_group: str | None) -> tuple[Path, str, bytes]:
+    identifier = bundle["attributes"]["identifier"]
+    tried: set[str] = set()
+    for attempt in range(2):
+        chosen = profile_for(connect, bundle, certificate, name, tried)
+        profile_bytes = base64.b64decode(chosen["attributes"]["profileContent"])
+        path = folder / file_name
+        if path.exists():
+            os.remove(path)
+        private_file(path, profile_bytes)
+        profile = plistlib.loads(run(["security", "cms", "-D", "-i", str(path)]))
+        for hidden in names_to_hide("", profile):
+            print(f"::add-mask::{hidden}")
+        uuid = check_profile(profile, team, identifier)
+        if fingerprint not in {hashlib.sha1(c).hexdigest().upper() for c in profile.get("DeveloperCertificates", [])}:
+            raise AppleError("The provisioning profile does not hold the certificate of the .p12.")
+        if app_group is None or app_group in app_groups_of(profile) or attempt == 1:
+            check_app_group(profile, identifier, app_group)
+            return path, uuid, profile_bytes
+        # A reused profile older than the App Group: once more, with a new one.
+        tried.add(chosen["id"])
+    raise AppleError("No App Store profile could be had.")  # never reached: the second attempt returns or raises
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--bundle", required=True)
     parser.add_argument("--name", required=True)
+    parser.add_argument("--extension", help="the widget extension's identifier (D80)")
+    parser.add_argument("--app-group", help="the App Group the app and the extension share (D80)")
     args = parser.parse_args()
 
     if sys.platform != "darwin" or os.environ.get("GITHUB_ACTIONS") != "true":
@@ -134,59 +224,38 @@ def main() -> int:
     if certificate is None:
         raise AppleError("The certificate of the .p12 is not on the developer account any more (expired or revoked).")
 
-    # 3. The identifier, then an App Store profile for it that holds this certificate.
-    found = connect.call("GET", f"/bundleIds?filter[identifier]={args.bundle}&limit=200").get("data", [])
-    bundle = next((b for b in found if b["attributes"]["identifier"] == args.bundle), None)
-    if bundle is None:
-        raise AppleError(f"The identifier {args.bundle} is not registered: run the workflow in mode 'prepare' first.")
-    chosen = None
-    for profile in connect.all(f"/bundleIds/{bundle['id']}/profiles?limit=200"):
-        attributes = profile["attributes"]
-        if attributes.get("profileType") == "IOS_APP_STORE" and attributes.get("profileState") == "ACTIVE":
-            inside = connect.all(f"/profiles/{profile['id']}/certificates?limit=200")
-            if any(c["id"] == certificate["id"] for c in inside):
-                chosen = connect.call("GET", f"/profiles/{profile['id']}")["data"]  # with its content
-                break
-    if chosen is None:
-        chosen = connect.call(
-            "POST",
-            "/profiles",
-            {
-                "data": {
-                    "type": "profiles",
-                    "attributes": {"name": f"{args.name} App Store {time.strftime('%Y%m%d%H%M')}", "profileType": "IOS_APP_STORE"},
-                    "relationships": {
-                        "bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}},
-                        "certificates": {"data": [{"type": "certificates", "id": certificate["id"]}]},
-                    },
-                }
-            },
-        )["data"]
-        print("App Store provisioning profile: created.")
-    else:
-        print("App Store provisioning profile: an active one is reused.")
-    profile_bytes = base64.b64decode(chosen["attributes"]["profileContent"])
-    profile_path = folder / "profile.mobileprovision"
-    private_file(profile_path, profile_bytes)
-    profile = plistlib.loads(run(["security", "cms", "-D", "-i", str(profile_path)]))
-    for name in names_to_hide("", profile):
-        print(f"::add-mask::{name}")
-    uuid = check_profile(profile, team, args.bundle)
-    if fingerprint not in {hashlib.sha1(c).hexdigest().upper() for c in profile.get("DeveloperCertificates", [])}:
-        raise AppleError("The provisioning profile does not hold the certificate of the .p12.")
+    # 3. The identifiers, then an App Store profile for each that holds this certificate.
+    bundle = find_bundle(connect, args.bundle, f"The identifier {args.bundle} is not registered: run the workflow in mode 'prepare' first.")
+    profile_path, uuid, profile_bytes = install_profile(
+        connect, folder, "profile.mobileprovision", bundle, certificate, args.name, team, fingerprint, args.app_group
+    )
+    profiles = {args.bundle: (uuid, profile_bytes)}
+    extension_path = None
+    if args.extension:
+        extension = find_bundle(
+            connect,
+            args.extension,
+            f"The widget identifier {args.extension} is not registered in Apple Developer ({WIDGETS_HELP}).",
+        )
+        extension_path, extension_uuid, extension_bytes = install_profile(
+            connect, folder, "extension.mobileprovision", extension, certificate, f"{args.name} Widgets", team, fingerprint, args.app_group
+        )
+        profiles[args.extension] = (extension_uuid, extension_bytes)
+    print("App Store provisioning profiles: ready.")
 
     # 4. Where Xcode looks for profiles (the first folder since Xcode 16, the second before).
     installed = []
     private_file(folder / "installed-profiles.json", b"[]")
-    for relative in ["Library/Developer/Xcode/UserData/Provisioning Profiles", "Library/MobileDevice/Provisioning Profiles"]:
-        directory = Path.home() / relative
-        directory.mkdir(parents=True, exist_ok=True)
-        destination = directory / f"{uuid}.mobileprovision"
-        if destination.exists():
-            raise AppleError("This machine already holds this profile; it is not overwritten.")
-        private_file(destination, profile_bytes)
-        installed.append(str(destination))
-        (folder / "installed-profiles.json").write_text(json.dumps(installed))
+    for profile_uuid, content in profiles.values():
+        for relative in ["Library/Developer/Xcode/UserData/Provisioning Profiles", "Library/MobileDevice/Provisioning Profiles"]:
+            directory = Path.home() / relative
+            directory.mkdir(parents=True, exist_ok=True)
+            destination = directory / f"{profile_uuid}.mobileprovision"
+            if destination.exists():
+                raise AppleError("This machine already holds this profile; it is not overwritten.")
+            private_file(destination, content)
+            installed.append(str(destination))
+            (folder / "installed-profiles.json").write_text(json.dumps(installed))
 
     # 5. What `xcodebuild -exportArchive` and `altool` need.
     export = {
@@ -195,7 +264,7 @@ def main() -> int:
         "teamID": team,
         "signingStyle": "manual",
         "signingCertificate": "Apple Distribution",
-        "provisioningProfiles": {args.bundle: uuid},
+        "provisioningProfiles": {identifier: profile_uuid for identifier, (profile_uuid, _) in profiles.items()},
         "uploadSymbols": True,
         "manageAppVersionAndBuildNumber": False,
     }
@@ -208,7 +277,9 @@ def main() -> int:
             f"SIGNING_KEYCHAIN={keychain}\nSIGNING_IDENTITY={fingerprint}\nSIGNING_PROFILE={profile_path}\n"
             f"APPLE_EXPORT_OPTIONS={folder / 'ExportOptions.plist'}\nAPPLE_API_KEY_DIR={keys}\n"
         )
-    print("The certificate and the profile are installed for this job.")
+        if extension_path is not None:
+            stream.write(f"SIGNING_EXTENSION_PROFILE={extension_path}\n")
+    print("The certificate and the profiles are installed for this job.")
     return 0
 
 

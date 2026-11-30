@@ -53,6 +53,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.3.0",
@@ -85,7 +86,8 @@
     "garden:build": "node tools/garden-pictures/build.mjs",
     "garden:verify": "node tools/garden-pictures/build.mjs --verify && node tools/garden-3d/pack.mjs --verify",
     "licences:build": "node tools/licences/build.mjs",
-    "licences:verify": "node tools/licences/build.mjs --verify"
+    "licences:verify": "node tools/licences/build.mjs --verify",
+    "widgets:build": "WIDGETS_WRITE=1 jest src/features/widgets/__tests__/generated-files.test.ts"
   },
   "private": true,
   "jest": {

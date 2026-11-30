@@ -142,7 +142,9 @@ adresse, ni clé, et demandent à GitHub de masquer le nom du titulaire du certi
   dans la tâche) a été vérifiée par un vrai lancement en mode `prepare` le 24 novembre 2026 :
   la clé a répondu et l'identifiant `com.omazi.quran` a été enregistré, sous le libellé
   « Jannatuk ». L'ajout du fichier dans DishPlay n'a lancé aucune vérification de DishPlay.
-- L'appli n'a aucun droit particulier (pas de notifications à distance, pas d'iCloud, pas de
-  widget). Le jour où elle en demandera, l'identifiant et la signature devront les porter.
+- L'appli n'a pas de notifications à distance ni d'iCloud. Elle a des **widgets** depuis D80 :
+  une extension (`com.omazi.quran.widgets`) et un App Group (`group.com.omazi.quran`) que le
+  propriétaire crée une fois chez Apple (`BUILD.md`, « Les widgets ») ; le script signe alors les
+  deux, avec deux profils qu'il crée lui-même, sans nouveau secret.
 - L'ajout du titulaire au groupe de testeurs peut être refusé par Apple depuis un script ; le
   script le dit alors, et l'ajout se fait à la main dans TestFlight.

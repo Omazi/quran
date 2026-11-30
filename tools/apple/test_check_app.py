@@ -168,6 +168,83 @@ class WhatTheAppHolds(InAFolder):
         self.assertEqual(check_app.archive_app(archive, BUNDLE, BUILD).name, "Sample.app")
 
 
+EXTENSION = BUNDLE + ".widgets"
+
+
+def add_extension(app: Path, bundle: str = EXTENSION, build: str = BUILD, name: str = "Widgets.appex", version: str = "0.1.0") -> Path:
+    """The widget extension as Xcode embeds it (D80): PlugIns/<name>.appex with its Info.plist."""
+    extension = app / "PlugIns" / name
+    extension.mkdir(parents=True)
+    (extension / "Widgets").write_bytes(b"code")
+    info = {"CFBundleIdentifier": bundle, "CFBundleVersion": build, "CFBundleShortVersionString": version}
+    (extension / "Info.plist").write_bytes(plistlib.dumps(info))
+    return extension
+
+
+class TheWidgetExtension(InAFolder):
+    """With --extension, the one widget extension travels in the app, and nothing else (D80)."""
+
+    def app_of(self, archive: Path) -> Path:
+        return archive / "Products" / "Applications" / "Sample.app"
+
+    def check(self, archive: Path):
+        return check_app.archive_app(archive, BUNDLE, BUILD, EXTENSION)
+
+    def refused_with_extension(self, archive: Path) -> None:
+        with self.assertRaises(asc.AppleError):
+            self.check(archive)
+
+    def test_the_app_with_its_widget_extension_is_accepted(self):
+        archive = make_archive(self.folder)
+        add_extension(self.app_of(archive))
+        self.assertEqual(self.check(archive).name, "Sample.app")
+
+    def test_without_the_flag_the_extension_is_still_refused(self):
+        archive = make_archive(self.folder)
+        add_extension(self.app_of(archive))
+        self.refused(archive)
+
+    def test_an_app_without_its_extension_is_refused(self):
+        self.refused_with_extension(make_archive(self.folder))
+
+    def test_an_extension_of_another_identifier_or_build_or_version_is_refused(self):
+        for change in ({"bundle": "com.example.other"}, {"build": "1"}, {"version": "0.2.0"}, {"bundle": BUNDLE}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as holder:
+                archive = make_archive(Path(holder))
+                add_extension(self.app_of(archive), **change)
+                self.refused_with_extension(archive)
+
+    def test_a_second_extension_is_refused(self):
+        archive = make_archive(self.folder)
+        add_extension(self.app_of(archive))
+        add_extension(self.app_of(archive), name="Other.appex")
+        self.refused_with_extension(archive)
+
+    def test_an_extension_outside_plugins_is_refused(self):
+        archive = make_archive(self.folder)
+        add_extension(self.app_of(archive))
+        (self.app_of(archive) / "Frameworks" / "Hidden.appex").mkdir()
+        self.refused_with_extension(archive)
+
+    def test_code_bundled_inside_the_extension_is_refused(self):
+        archive = make_archive(self.folder)
+        extension = add_extension(self.app_of(archive))
+        (extension / "Inner.appex").mkdir()
+        self.refused_with_extension(archive)
+
+    def test_an_extension_that_is_a_link_is_refused(self):
+        archive = make_archive(self.folder)
+        elsewhere = add_extension(self.folder / "elsewhere")
+        (self.app_of(archive) / "PlugIns").mkdir()
+        (self.app_of(archive) / "PlugIns" / "Widgets.appex").symlink_to(elsewhere, target_is_directory=True)
+        self.refused_with_extension(archive)
+
+    def test_the_signed_app_with_its_extension_is_accepted(self):
+        app = make_app(self.folder / "Payload" / "Sample.app")
+        add_extension(app)
+        self.assertEqual(check_app.payload_app(self.folder, BUNDLE, BUILD, EXTENSION), app)
+
+
 class TheSignedApp(InAFolder):
     """After the signing, the same questions are asked of what is about to be uploaded."""
 
@@ -210,6 +287,19 @@ class FromTheCommandLine(InAFolder):
         self.addCleanup(os.environ.pop, "GITHUB_ENV", None)
         self.assertEqual(self.run_script("archive", str(archive), "--bundle", BUNDLE, "--build", BUILD), 0)
         self.assertEqual(handed.read_text().splitlines(), [f"ARCHIVE={archive}", f"APP_IN_ARCHIVE={archive}/Products/Applications/Sample.app"])
+
+    def test_the_extension_is_handed_to_the_next_steps_too(self):
+        archive = make_archive(self.folder)
+        add_extension(archive / "Products" / "Applications" / "Sample.app")
+        handed = self.folder / "github_env"
+        os.environ["GITHUB_ENV"] = str(handed)
+        self.addCleanup(os.environ.pop, "GITHUB_ENV", None)
+        arguments = ("archive", str(archive), "--bundle", BUNDLE, "--build", BUILD, "--extension", EXTENSION)
+        self.assertEqual(self.run_script(*arguments), 0)
+        self.assertEqual(
+            handed.read_text().splitlines()[-1],
+            f"EXTENSION_IN_ARCHIVE={archive}/Products/Applications/Sample.app/PlugIns/Widgets.appex",
+        )
 
     def test_a_refused_archive_hands_nothing_over(self):
         archive = make_archive(self.folder, bundle="com.example.other")

@@ -33,6 +33,7 @@ import {
   screenCheckLaunch,
 } from '@/features/screen-check';
 import { SyncProvider, useAppSync, type AppSyncDependencies } from '@/features/sync';
+import { useWidgetSync } from '@/features/widgets';
 import { AppStoreProvider } from '@/store';
 import { appFonts, pushedPageOptions, useColorValues, useStatusBarStyleOf } from '@/ui';
 
@@ -148,6 +149,9 @@ function RootStack() {
   // (D13, docs/specs/reminders.md).
   useReminderSync();
   useNotificationTaps();
+  // « Mon jardin » on the home screen and the Lock Screen: the snapshot it reads, 21 days ahead
+  // (D80, src/features/widgets).
+  useWidgetSync();
   // Each screen opened goes in the trail kept for the diagnostics.
   useRouteBreadcrumbs();
   // A completed khatma is celebrated once, as soon as it is (D46). The iOS check opens its own.

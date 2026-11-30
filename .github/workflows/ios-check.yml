@@ -28,6 +28,7 @@ on:
       - 'src/**'
       - 'assets/**'
       - 'modules/**'
+      - 'targets/**'
       - 'app.json'
       - 'app.config.js'
       - 'package.json'
@@ -93,6 +94,16 @@ jobs:
           find "$APP" -name "AmiriQuran-Regular.ttf" | grep -q .
           # The voice model, byte for byte: without it recognition fails on the phone.
           bash tools/ci/check-voice-model.sh "$APP"
+          # The widgets (D80): the extension is compiled and embedded, with what it reads.
+          WIDGETS=$(find "$APP/PlugIns" -maxdepth 1 -name "*.appex" | head -1)
+          test -n "$WIDGETS" || { echo "::error::The app holds no widget extension (targets/widgets)."; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGETS/Info.plist")" = "com.omazi.quran.widgets"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$WIDGETS/Info.plist")" = "com.apple.widgetkit-extension"
+          echo "widgets: $(basename "$WIDGETS"), iOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$WIDGETS/Info.plist") minimum, $(du -sh "$WIDGETS" | cut -f1)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$WIDGETS/Info.plist")" = "16.4"
+          for file in verses-of-the-day.json bare-earth.webp AmiriQuran-Regular.ttf Fraunces-SemiBold.ttf; do
+            test -s "$WIDGETS/$file" || { echo "::error::The widget extension lacks $file."; exit 1; }
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

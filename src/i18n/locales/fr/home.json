@@ -22,8 +22,8 @@
     "dryCaption": "à sec",
     "wateredLabel_one": "Arrosé depuis {{count}} jour",
     "wateredLabel_other": "Arrosé depuis {{count}} jours",
-    "stillLabel_one": "Sans eau depuis {{count}} jour",
-    "stillLabel_other": "Sans eau depuis {{count}} jours",
+    "stillLabel_one": "{{count}} jour sans eau",
+    "stillLabel_other": "{{count}} jours sans eau",
     "dryLabel_one": "À sec depuis {{count}} jour",
     "dryLabel_other": "À sec depuis {{count}} jours"
   },

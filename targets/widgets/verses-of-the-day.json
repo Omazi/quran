@@ -1,0 +1,1158 @@
+{
+  "status": "à valider",
+  "note": "Liste provisoire du widget « Verset du jour » (D80) : le propriétaire la valide ligne par ligne. Construite par `npm run widgets:build` depuis assets/data/verses/uthmani.json ; ne pas modifier à la main.",
+  "verses": [
+    {
+      "key": "1:2",
+      "text": "ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ",
+      "words": 4,
+      "page": 1,
+      "link": "quranapp://reader/1?verse=1:2&source=widget",
+      "reference": {
+        "fr": "Al-Fatiha, verset 2",
+        "en": "Al-Fatiha, verse 2",
+        "ar": "الفاتحة، الآية 2"
+      },
+      "readPage": {
+        "fr": "Lire la page 1",
+        "en": "Read page 1",
+        "ar": "اقرأ الصفحة 1",
+        "ar_female": "اقرئي الصفحة 1"
+      }
+    },
+    {
+      "key": "1:5",
+      "text": "إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ",
+      "words": 4,
+      "page": 1,
+      "link": "quranapp://reader/1?verse=1:5&source=widget",
+      "reference": {
+        "fr": "Al-Fatiha, verset 5",
+        "en": "Al-Fatiha, verse 5",
+        "ar": "الفاتحة، الآية 5"
+      },
+      "readPage": {
+        "fr": "Lire la page 1",
+        "en": "Read page 1",
+        "ar": "اقرأ الصفحة 1",
+        "ar_female": "اقرئي الصفحة 1"
+      }
+    },
+    {
+      "key": "1:6",
+      "text": "ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ",
+      "words": 3,
+      "page": 1,
+      "link": "quranapp://reader/1?verse=1:6&source=widget",
+      "reference": {
+        "fr": "Al-Fatiha, verset 6",
+        "en": "Al-Fatiha, verse 6",
+        "ar": "الفاتحة، الآية 6"
+      },
+      "readPage": {
+        "fr": "Lire la page 1",
+        "en": "Read page 1",
+        "ar": "اقرأ الصفحة 1",
+        "ar_female": "اقرئي الصفحة 1"
+      }
+    },
+    {
+      "key": "2:45",
+      "text": "وَٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلۡخَٰشِعِينَ",
+      "words": 8,
+      "page": 7,
+      "link": "quranapp://reader/7?verse=2:45&source=widget",
+      "reference": {
+        "fr": "Al-Baqarah, verset 45",
+        "en": "Al-Baqarah, verse 45",
+        "ar": "البقرة، الآية 45"
+      },
+      "readPage": {
+        "fr": "Lire la page 7",
+        "en": "Read page 7",
+        "ar": "اقرأ الصفحة 7",
+        "ar_female": "اقرئي الصفحة 7"
+      }
+    },
+    {
+      "key": "2:152",
+      "text": "فَٱذۡكُرُونِيٓ أَذۡكُرۡكُمۡ وَٱشۡكُرُواْ لِي وَلَا تَكۡفُرُونِ",
+      "words": 6,
+      "page": 23,
+      "link": "quranapp://reader/23?verse=2:152&source=widget",
+      "reference": {
+        "fr": "Al-Baqarah, verset 152",
+        "en": "Al-Baqarah, verse 152",
+        "ar": "البقرة، الآية 152"
+      },
+      "readPage": {
+        "fr": "Lire la page 23",
+        "en": "Read page 23",
+        "ar": "اقرأ الصفحة 23",
+        "ar_female": "اقرئي الصفحة 23"
+      }
+    },
+    {
+      "key": "2:153",
+      "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱسۡتَعِينُواْ بِٱلصَّبۡرِ وَٱلصَّلَوٰةِۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ",
+      "words": 10,
+      "page": 23,
+      "link": "quranapp://reader/23?verse=2:153&source=widget",
+      "reference": {
+        "fr": "Al-Baqarah, verset 153",
+        "en": "Al-Baqarah, verse 153",
+        "ar": "البقرة، الآية 153"
+      },
+      "readPage": {
+        "fr": "Lire la page 23",
+        "en": "Read page 23",
+        "ar": "اقرأ الصفحة 23",
+        "ar_female": "اقرئي الصفحة 23"
+      }
+    },
+    {
+      "key": "2:163",
+      "text": "وَإِلَٰهُكُمۡ إِلَٰهࣱ وَٰحِدࣱۖ لَّآ إِلَٰهَ إِلَّا هُوَ ٱلرَّحۡمَٰنُ ٱلرَّحِيمُ",
+      "words": 9,
+      "page": 24,
+      "link": "quranapp://reader/24?verse=2:163&source=widget",
+      "reference": {
+        "fr": "Al-Baqarah, verset 163",
+        "en": "Al-Baqarah, verse 163",
+        "ar": "البقرة، الآية 163"
+      },
+      "readPage": {
+        "fr": "Lire la page 24",
+        "en": "Read page 24",
+        "ar": "اقرأ الصفحة 24",
+        "ar_female": "اقرئي الصفحة 24"
+      }
+    },
+    {
+      "key": "3:139",
+      "text": "وَلَا تَهِنُواْ وَلَا تَحۡزَنُواْ وَأَنتُمُ ٱلۡأَعۡلَوۡنَ إِن كُنتُم مُّؤۡمِنِينَ",
+      "words": 9,
+      "page": 67,
+      "link": "quranapp://reader/67?verse=3:139&source=widget",
+      "reference": {
+        "fr": "Ali ’Imran, verset 139",
+        "en": "Ali ’Imran, verse 139",
+        "ar": "آل عمران، الآية 139"
+      },
+      "readPage": {
+        "fr": "Lire la page 67",
+        "en": "Read page 67",
+        "ar": "اقرأ الصفحة 67",
+        "ar_female": "اقرئي الصفحة 67"
+      }
+    },
+    {
+      "key": "3:200",
+      "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱصۡبِرُواْ وَصَابِرُواْ وَرَابِطُواْ وَٱتَّقُواْ ٱللَّهَ لَعَلَّكُمۡ تُفۡلِحُونَ",
+      "words": 10,
+      "page": 76,
+      "link": "quranapp://reader/76?verse=3:200&source=widget",
+      "reference": {
+        "fr": "Ali ’Imran, verset 200",
+        "en": "Ali ’Imran, verse 200",
+        "ar": "آل عمران، الآية 200"
+      },
+      "readPage": {
+        "fr": "Lire la page 76",
+        "en": "Read page 76",
+        "ar": "اقرأ الصفحة 76",
+        "ar_female": "اقرئي الصفحة 76"
+      }
+    },
+    {
+      "key": "4:28",
+      "text": "يُرِيدُ ٱللَّهُ أَن يُخَفِّفَ عَنكُمۡۚ وَخُلِقَ ٱلۡإِنسَٰنُ ضَعِيفࣰا",
+      "words": 8,
+      "page": 83,
+      "link": "quranapp://reader/83?verse=4:28&source=widget",
+      "reference": {
+        "fr": "An-Nisa, verset 28",
+        "en": "An-Nisa, verse 28",
+        "ar": "النساء، الآية 28"
+      },
+      "readPage": {
+        "fr": "Lire la page 83",
+        "en": "Read page 83",
+        "ar": "اقرأ الصفحة 83",
+        "ar_female": "اقرئي الصفحة 83"
+      }
+    },
+    {
+      "key": "7:199",
+      "text": "خُذِ ٱلۡعَفۡوَ وَأۡمُرۡ بِٱلۡعُرۡفِ وَأَعۡرِضۡ عَنِ ٱلۡجَٰهِلِينَ",
+      "words": 7,
+      "page": 176,
+      "link": "quranapp://reader/176?verse=7:199&source=widget",
+      "reference": {
+        "fr": "Al-A’raf, verset 199",
+        "en": "Al-A’raf, verse 199",
+        "ar": "الأعراف، الآية 199"
+      },
+      "readPage": {
+        "fr": "Lire la page 176",
+        "en": "Read page 176",
+        "ar": "اقرأ الصفحة 176",
+        "ar_female": "اقرئي الصفحة 176"
+      }
+    },
+    {
+      "key": "7:204",
+      "text": "وَإِذَا قُرِئَ ٱلۡقُرۡءَانُ فَٱسۡتَمِعُواْ لَهُۥ وَأَنصِتُواْ لَعَلَّكُمۡ تُرۡحَمُونَ",
+      "words": 8,
+      "page": 176,
+      "link": "quranapp://reader/176?verse=7:204&source=widget",
+      "reference": {
+        "fr": "Al-A’raf, verset 204",
+        "en": "Al-A’raf, verse 204",
+        "ar": "الأعراف، الآية 204"
+      },
+      "readPage": {
+        "fr": "Lire la page 176",
+        "en": "Read page 176",
+        "ar": "اقرأ الصفحة 176",
+        "ar_female": "اقرئي الصفحة 176"
+      }
+    },
+    {
+      "key": "10:62",
+      "text": "أَلَآ إِنَّ أَوۡلِيَآءَ ٱللَّهِ لَا خَوۡفٌ عَلَيۡهِمۡ وَلَا هُمۡ يَحۡزَنُونَ",
+      "words": 10,
+      "page": 216,
+      "link": "quranapp://reader/216?verse=10:62&source=widget",
+      "reference": {
+        "fr": "Yunus, verset 62",
+        "en": "Yunus, verse 62",
+        "ar": "يونس، الآية 62"
+      },
+      "readPage": {
+        "fr": "Lire la page 216",
+        "en": "Read page 216",
+        "ar": "اقرأ الصفحة 216",
+        "ar_female": "اقرئي الصفحة 216"
+      }
+    },
+    {
+      "key": "11:115",
+      "text": "وَٱصۡبِرۡ فَإِنَّ ٱللَّهَ لَا يُضِيعُ أَجۡرَ ٱلۡمُحۡسِنِينَ",
+      "words": 7,
+      "page": 234,
+      "link": "quranapp://reader/234?verse=11:115&source=widget",
+      "reference": {
+        "fr": "Hud, verset 115",
+        "en": "Hud, verse 115",
+        "ar": "هود، الآية 115"
+      },
+      "readPage": {
+        "fr": "Lire la page 234",
+        "en": "Read page 234",
+        "ar": "اقرأ الصفحة 234",
+        "ar_female": "اقرئي الصفحة 234"
+      }
+    },
+    {
+      "key": "13:28",
+      "text": "ٱلَّذِينَ ءَامَنُواْ وَتَطۡمَئِنُّ قُلُوبُهُم بِذِكۡرِ ٱللَّهِۗ أَلَا بِذِكۡرِ ٱللَّهِ تَطۡمَئِنُّ ٱلۡقُلُوبُ",
+      "words": 11,
+      "page": 252,
+      "link": "quranapp://reader/252?verse=13:28&source=widget",
+      "reference": {
+        "fr": "Ar-Ra’d, verset 28",
+        "en": "Ar-Ra’d, verse 28",
+        "ar": "الرعد، الآية 28"
+      },
+      "readPage": {
+        "fr": "Lire la page 252",
+        "en": "Read page 252",
+        "ar": "اقرأ الصفحة 252",
+        "ar_female": "اقرئي الصفحة 252"
+      }
+    },
+    {
+      "key": "13:29",
+      "text": "ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّٰلِحَٰتِ طُوبَىٰ لَهُمۡ وَحُسۡنُ مَـَٔابࣲ",
+      "words": 8,
+      "page": 253,
+      "link": "quranapp://reader/253?verse=13:29&source=widget",
+      "reference": {
+        "fr": "Ar-Ra’d, verset 29",
+        "en": "Ar-Ra’d, verse 29",
+        "ar": "الرعد، الآية 29"
+      },
+      "readPage": {
+        "fr": "Lire la page 253",
+        "en": "Read page 253",
+        "ar": "اقرأ الصفحة 253",
+        "ar_female": "اقرئي الصفحة 253"
+      }
+    },
+    {
+      "key": "15:9",
+      "text": "إِنَّا نَحۡنُ نَزَّلۡنَا ٱلذِّكۡرَ وَإِنَّا لَهُۥ لَحَٰفِظُونَ",
+      "words": 7,
+      "page": 262,
+      "link": "quranapp://reader/262?verse=15:9&source=widget",
+      "reference": {
+        "fr": "Al-Hijr, verset 9",
+        "en": "Al-Hijr, verse 9",
+        "ar": "الحجر، الآية 9"
+      },
+      "readPage": {
+        "fr": "Lire la page 262",
+        "en": "Read page 262",
+        "ar": "اقرأ الصفحة 262",
+        "ar_female": "اقرئي الصفحة 262"
+      }
+    },
+    {
+      "key": "15:49",
+      "text": "نَبِّئۡ عِبَادِيٓ أَنِّيٓ أَنَا ٱلۡغَفُورُ ٱلرَّحِيمُ",
+      "words": 6,
+      "page": 264,
+      "link": "quranapp://reader/264?verse=15:49&source=widget",
+      "reference": {
+        "fr": "Al-Hijr, verset 49",
+        "en": "Al-Hijr, verse 49",
+        "ar": "الحجر، الآية 49"
+      },
+      "readPage": {
+        "fr": "Lire la page 264",
+        "en": "Read page 264",
+        "ar": "اقرأ الصفحة 264",
+        "ar_female": "اقرئي الصفحة 264"
+      }
+    },
+    {
+      "key": "15:99",
+      "text": "وَٱعۡبُدۡ رَبَّكَ حَتَّىٰ يَأۡتِيَكَ ٱلۡيَقِينُ",
+      "words": 5,
+      "page": 267,
+      "link": "quranapp://reader/267?verse=15:99&source=widget",
+      "reference": {
+        "fr": "Al-Hijr, verset 99",
+        "en": "Al-Hijr, verse 99",
+        "ar": "الحجر، الآية 99"
+      },
+      "readPage": {
+        "fr": "Lire la page 267",
+        "en": "Read page 267",
+        "ar": "اقرأ الصفحة 267",
+        "ar_female": "اقرئي الصفحة 267"
+      }
+    },
+    {
+      "key": "16:18",
+      "text": "وَإِن تَعُدُّواْ نِعۡمَةَ ٱللَّهِ لَا تُحۡصُوهَآۗ إِنَّ ٱللَّهَ لَغَفُورࣱ رَّحِيمࣱ",
+      "words": 10,
+      "page": 269,
+      "link": "quranapp://reader/269?verse=16:18&source=widget",
+      "reference": {
+        "fr": "An-Nahl, verset 18",
+        "en": "An-Nahl, verse 18",
+        "ar": "النحل، الآية 18"
+      },
+      "readPage": {
+        "fr": "Lire la page 269",
+        "en": "Read page 269",
+        "ar": "اقرأ الصفحة 269",
+        "ar_female": "اقرئي الصفحة 269"
+      }
+    },
+    {
+      "key": "16:128",
+      "text": "إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَواْ وَّٱلَّذِينَ هُم مُّحۡسِنُونَ",
+      "words": 8,
+      "page": 281,
+      "link": "quranapp://reader/281?verse=16:128&source=widget",
+      "reference": {
+        "fr": "An-Nahl, verset 128",
+        "en": "An-Nahl, verse 128",
+        "ar": "النحل، الآية 128"
+      },
+      "readPage": {
+        "fr": "Lire la page 281",
+        "en": "Read page 281",
+        "ar": "اقرأ الصفحة 281",
+        "ar_female": "اقرئي الصفحة 281"
+      }
+    },
+    {
+      "key": "19:96",
+      "text": "إِنَّ ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّٰلِحَٰتِ سَيَجۡعَلُ لَهُمُ ٱلرَّحۡمَٰنُ وُدࣰّا",
+      "words": 9,
+      "page": 312,
+      "link": "quranapp://reader/312?verse=19:96&source=widget",
+      "reference": {
+        "fr": "Maryam, verset 96",
+        "en": "Maryam, verse 96",
+        "ar": "مريم، الآية 96"
+      },
+      "readPage": {
+        "fr": "Lire la page 312",
+        "en": "Read page 312",
+        "ar": "اقرأ الصفحة 312",
+        "ar_female": "اقرئي الصفحة 312"
+      }
+    },
+    {
+      "key": "20:2",
+      "text": "مَآ أَنزَلۡنَا عَلَيۡكَ ٱلۡقُرۡءَانَ لِتَشۡقَىٰٓ",
+      "words": 5,
+      "page": 312,
+      "link": "quranapp://reader/312?verse=20:2&source=widget",
+      "reference": {
+        "fr": "Taha, verset 2",
+        "en": "Taha, verse 2",
+        "ar": "طه، الآية 2"
+      },
+      "readPage": {
+        "fr": "Lire la page 312",
+        "en": "Read page 312",
+        "ar": "اقرأ الصفحة 312",
+        "ar_female": "اقرئي الصفحة 312"
+      }
+    },
+    {
+      "key": "20:8",
+      "text": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَۖ لَهُ ٱلۡأَسۡمَآءُ ٱلۡحُسۡنَىٰ",
+      "words": 8,
+      "page": 312,
+      "link": "quranapp://reader/312?verse=20:8&source=widget",
+      "reference": {
+        "fr": "Taha, verset 8",
+        "en": "Taha, verse 8",
+        "ar": "طه، الآية 8"
+      },
+      "readPage": {
+        "fr": "Lire la page 312",
+        "en": "Read page 312",
+        "ar": "اقرأ الصفحة 312",
+        "ar_female": "اقرئي الصفحة 312"
+      }
+    },
+    {
+      "key": "21:107",
+      "text": "وَمَآ أَرۡسَلۡنَٰكَ إِلَّا رَحۡمَةࣰ لِّلۡعَٰلَمِينَ",
+      "words": 5,
+      "page": 331,
+      "link": "quranapp://reader/331?verse=21:107&source=widget",
+      "reference": {
+        "fr": "Al-Anbya, verset 107",
+        "en": "Al-Anbya, verse 107",
+        "ar": "الأنبياء، الآية 107"
+      },
+      "readPage": {
+        "fr": "Lire la page 331",
+        "en": "Read page 331",
+        "ar": "اقرأ الصفحة 331",
+        "ar_female": "اقرئي الصفحة 331"
+      }
+    },
+    {
+      "key": "23:1",
+      "text": "قَدۡ أَفۡلَحَ ٱلۡمُؤۡمِنُونَ",
+      "words": 3,
+      "page": 342,
+      "link": "quranapp://reader/342?verse=23:1&source=widget",
+      "reference": {
+        "fr": "Al-Mu’minun, verset 1",
+        "en": "Al-Mu’minun, verse 1",
+        "ar": "المؤمنون، الآية 1"
+      },
+      "readPage": {
+        "fr": "Lire la page 342",
+        "en": "Read page 342",
+        "ar": "اقرأ الصفحة 342",
+        "ar_female": "اقرئي الصفحة 342"
+      }
+    },
+    {
+      "key": "23:118",
+      "text": "وَقُل رَّبِّ ٱغۡفِرۡ وَٱرۡحَمۡ وَأَنتَ خَيۡرُ ٱلرَّٰحِمِينَ",
+      "words": 7,
+      "page": 349,
+      "link": "quranapp://reader/349?verse=23:118&source=widget",
+      "reference": {
+        "fr": "Al-Mu’minun, verset 118",
+        "en": "Al-Mu’minun, verse 118",
+        "ar": "المؤمنون، الآية 118"
+      },
+      "readPage": {
+        "fr": "Lire la page 349",
+        "en": "Read page 349",
+        "ar": "اقرأ الصفحة 349",
+        "ar_female": "اقرئي الصفحة 349"
+      }
+    },
+    {
+      "key": "29:69",
+      "text": "وَٱلَّذِينَ جَٰهَدُواْ فِينَا لَنَهۡدِيَنَّهُمۡ سُبُلَنَاۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلۡمُحۡسِنِينَ",
+      "words": 9,
+      "page": 404,
+      "link": "quranapp://reader/404?verse=29:69&source=widget",
+      "reference": {
+        "fr": "Al-’Ankabut, verset 69",
+        "en": "Al-’Ankabut, verse 69",
+        "ar": "العنكبوت، الآية 69"
+      },
+      "readPage": {
+        "fr": "Lire la page 404",
+        "en": "Read page 404",
+        "ar": "اقرأ الصفحة 404",
+        "ar_female": "اقرئي الصفحة 404"
+      }
+    },
+    {
+      "key": "33:3",
+      "text": "وَتَوَكَّلۡ عَلَى ٱللَّهِۚ وَكَفَىٰ بِٱللَّهِ وَكِيلࣰا",
+      "words": 6,
+      "page": 418,
+      "link": "quranapp://reader/418?verse=33:3&source=widget",
+      "reference": {
+        "fr": "Al-Ahzab, verset 3",
+        "en": "Al-Ahzab, verse 3",
+        "ar": "الأحزاب، الآية 3"
+      },
+      "readPage": {
+        "fr": "Lire la page 418",
+        "en": "Read page 418",
+        "ar": "اقرأ الصفحة 418",
+        "ar_female": "اقرئي الصفحة 418"
+      }
+    },
+    {
+      "key": "33:41",
+      "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ ٱذۡكُرُواْ ٱللَّهَ ذِكۡرࣰا كَثِيرࣰا",
+      "words": 7,
+      "page": 423,
+      "link": "quranapp://reader/423?verse=33:41&source=widget",
+      "reference": {
+        "fr": "Al-Ahzab, verset 41",
+        "en": "Al-Ahzab, verse 41",
+        "ar": "الأحزاب، الآية 41"
+      },
+      "readPage": {
+        "fr": "Lire la page 423",
+        "en": "Read page 423",
+        "ar": "اقرأ الصفحة 423",
+        "ar_female": "اقرئي الصفحة 423"
+      }
+    },
+    {
+      "key": "33:42",
+      "text": "وَسَبِّحُوهُ بُكۡرَةࣰ وَأَصِيلًا",
+      "words": 3,
+      "page": 423,
+      "link": "quranapp://reader/423?verse=33:42&source=widget",
+      "reference": {
+        "fr": "Al-Ahzab, verset 42",
+        "en": "Al-Ahzab, verse 42",
+        "ar": "الأحزاب، الآية 42"
+      },
+      "readPage": {
+        "fr": "Lire la page 423",
+        "en": "Read page 423",
+        "ar": "اقرأ الصفحة 423",
+        "ar_female": "اقرئي الصفحة 423"
+      }
+    },
+    {
+      "key": "35:15",
+      "text": "يَٰٓأَيُّهَا ٱلنَّاسُ أَنتُمُ ٱلۡفُقَرَآءُ إِلَى ٱللَّهِۖ وَٱللَّهُ هُوَ ٱلۡغَنِيُّ ٱلۡحَمِيدُ",
+      "words": 10,
+      "page": 436,
+      "link": "quranapp://reader/436?verse=35:15&source=widget",
+      "reference": {
+        "fr": "Fatir, verset 15",
+        "en": "Fatir, verse 15",
+        "ar": "فاطر، الآية 15"
+      },
+      "readPage": {
+        "fr": "Lire la page 436",
+        "en": "Read page 436",
+        "ar": "اقرأ الصفحة 436",
+        "ar_female": "اقرئي الصفحة 436"
+      }
+    },
+    {
+      "key": "42:19",
+      "text": "ٱللَّهُ لَطِيفُۢ بِعِبَادِهِۦ يَرۡزُقُ مَن يَشَآءُۖ وَهُوَ ٱلۡقَوِيُّ ٱلۡعَزِيزُ",
+      "words": 9,
+      "page": 485,
+      "link": "quranapp://reader/485?verse=42:19&source=widget",
+      "reference": {
+        "fr": "Ash-Shuraa, verset 19",
+        "en": "Ash-Shuraa, verse 19",
+        "ar": "الشورى، الآية 19"
+      },
+      "readPage": {
+        "fr": "Lire la page 485",
+        "en": "Read page 485",
+        "ar": "اقرأ الصفحة 485",
+        "ar_female": "اقرئي الصفحة 485"
+      }
+    },
+    {
+      "key": "47:7",
+      "text": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓاْ إِن تَنصُرُواْ ٱللَّهَ يَنصُرۡكُمۡ وَيُثَبِّتۡ أَقۡدَامَكُمۡ",
+      "words": 9,
+      "page": 507,
+      "link": "quranapp://reader/507?verse=47:7&source=widget",
+      "reference": {
+        "fr": "Muhammad, verset 7",
+        "en": "Muhammad, verse 7",
+        "ar": "محمد، الآية 7"
+      },
+      "readPage": {
+        "fr": "Lire la page 507",
+        "en": "Read page 507",
+        "ar": "اقرأ الصفحة 507",
+        "ar_female": "اقرئي الصفحة 507"
+      }
+    },
+    {
+      "key": "49:10",
+      "text": "إِنَّمَا ٱلۡمُؤۡمِنُونَ إِخۡوَةࣱ فَأَصۡلِحُواْ بَيۡنَ أَخَوَيۡكُمۡۚ وَٱتَّقُواْ ٱللَّهَ لَعَلَّكُمۡ تُرۡحَمُونَ",
+      "words": 10,
+      "page": 516,
+      "link": "quranapp://reader/516?verse=49:10&source=widget",
+      "reference": {
+        "fr": "Al-Hujurat, verset 10",
+        "en": "Al-Hujurat, verse 10",
+        "ar": "الحجرات، الآية 10"
+      },
+      "readPage": {
+        "fr": "Lire la page 516",
+        "en": "Read page 516",
+        "ar": "اقرأ الصفحة 516",
+        "ar_female": "اقرئي الصفحة 516"
+      }
+    },
+    {
+      "key": "51:55",
+      "text": "وَذَكِّرۡ فَإِنَّ ٱلذِّكۡرَىٰ تَنفَعُ ٱلۡمُؤۡمِنِينَ",
+      "words": 5,
+      "page": 523,
+      "link": "quranapp://reader/523?verse=51:55&source=widget",
+      "reference": {
+        "fr": "Adh-Dhariyat, verset 55",
+        "en": "Adh-Dhariyat, verse 55",
+        "ar": "الذاريات، الآية 55"
+      },
+      "readPage": {
+        "fr": "Lire la page 523",
+        "en": "Read page 523",
+        "ar": "اقرأ الصفحة 523",
+        "ar_female": "اقرئي الصفحة 523"
+      }
+    },
+    {
+      "key": "51:56",
+      "text": "وَمَا خَلَقۡتُ ٱلۡجِنَّ وَٱلۡإِنسَ إِلَّا لِيَعۡبُدُونِ",
+      "words": 6,
+      "page": 523,
+      "link": "quranapp://reader/523?verse=51:56&source=widget",
+      "reference": {
+        "fr": "Adh-Dhariyat, verset 56",
+        "en": "Adh-Dhariyat, verse 56",
+        "ar": "الذاريات، الآية 56"
+      },
+      "readPage": {
+        "fr": "Lire la page 523",
+        "en": "Read page 523",
+        "ar": "اقرأ الصفحة 523",
+        "ar_female": "اقرئي الصفحة 523"
+      }
+    },
+    {
+      "key": "51:58",
+      "text": "إِنَّ ٱللَّهَ هُوَ ٱلرَّزَّاقُ ذُو ٱلۡقُوَّةِ ٱلۡمَتِينُ",
+      "words": 7,
+      "page": 523,
+      "link": "quranapp://reader/523?verse=51:58&source=widget",
+      "reference": {
+        "fr": "Adh-Dhariyat, verset 58",
+        "en": "Adh-Dhariyat, verse 58",
+        "ar": "الذاريات، الآية 58"
+      },
+      "readPage": {
+        "fr": "Lire la page 523",
+        "en": "Read page 523",
+        "ar": "اقرأ الصفحة 523",
+        "ar_female": "اقرئي الصفحة 523"
+      }
+    },
+    {
+      "key": "54:17",
+      "text": "وَلَقَدۡ يَسَّرۡنَا ٱلۡقُرۡءَانَ لِلذِّكۡرِ فَهَلۡ مِن مُّدَّكِرࣲ",
+      "words": 7,
+      "page": 529,
+      "link": "quranapp://reader/529?verse=54:17&source=widget",
+      "reference": {
+        "fr": "Al-Qamar, verset 17",
+        "en": "Al-Qamar, verse 17",
+        "ar": "القمر، الآية 17"
+      },
+      "readPage": {
+        "fr": "Lire la page 529",
+        "en": "Read page 529",
+        "ar": "اقرأ الصفحة 529",
+        "ar_female": "اقرئي الصفحة 529"
+      }
+    },
+    {
+      "key": "55:13",
+      "text": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ",
+      "words": 4,
+      "page": 531,
+      "link": "quranapp://reader/531?verse=55:13&source=widget",
+      "reference": {
+        "fr": "Ar-Rahman, verset 13",
+        "en": "Ar-Rahman, verse 13",
+        "ar": "الرحمن، الآية 13"
+      },
+      "readPage": {
+        "fr": "Lire la page 531",
+        "en": "Read page 531",
+        "ar": "اقرأ الصفحة 531",
+        "ar_female": "اقرئي الصفحة 531"
+      }
+    },
+    {
+      "key": "55:60",
+      "text": "هَلۡ جَزَآءُ ٱلۡإِحۡسَٰنِ إِلَّا ٱلۡإِحۡسَٰنُ",
+      "words": 5,
+      "page": 533,
+      "link": "quranapp://reader/533?verse=55:60&source=widget",
+      "reference": {
+        "fr": "Ar-Rahman, verset 60",
+        "en": "Ar-Rahman, verse 60",
+        "ar": "الرحمن، الآية 60"
+      },
+      "readPage": {
+        "fr": "Lire la page 533",
+        "en": "Read page 533",
+        "ar": "اقرأ الصفحة 533",
+        "ar_female": "اقرئي الصفحة 533"
+      }
+    },
+    {
+      "key": "56:77",
+      "text": "إِنَّهُۥ لَقُرۡءَانࣱ كَرِيمࣱ",
+      "words": 3,
+      "page": 537,
+      "link": "quranapp://reader/537?verse=56:77&source=widget",
+      "reference": {
+        "fr": "Al-Waqi’ah, verset 77",
+        "en": "Al-Waqi’ah, verse 77",
+        "ar": "الواقعة، الآية 77"
+      },
+      "readPage": {
+        "fr": "Lire la page 537",
+        "en": "Read page 537",
+        "ar": "اقرأ الصفحة 537",
+        "ar_female": "اقرئي الصفحة 537"
+      }
+    },
+    {
+      "key": "67:1",
+      "text": "تَبَٰرَكَ ٱلَّذِي بِيَدِهِ ٱلۡمُلۡكُ وَهُوَ عَلَىٰ كُلِّ شَيۡءࣲ قَدِيرٌ",
+      "words": 9,
+      "page": 562,
+      "link": "quranapp://reader/562?verse=67:1&source=widget",
+      "reference": {
+        "fr": "Al-Mulk, verset 1",
+        "en": "Al-Mulk, verse 1",
+        "ar": "الملك، الآية 1"
+      },
+      "readPage": {
+        "fr": "Lire la page 562",
+        "en": "Read page 562",
+        "ar": "اقرأ الصفحة 562",
+        "ar_female": "اقرئي الصفحة 562"
+      }
+    },
+    {
+      "key": "68:4",
+      "text": "وَإِنَّكَ لَعَلَىٰ خُلُقٍ عَظِيمࣲ",
+      "words": 4,
+      "page": 564,
+      "link": "quranapp://reader/564?verse=68:4&source=widget",
+      "reference": {
+        "fr": "Al-Qalam, verset 4",
+        "en": "Al-Qalam, verse 4",
+        "ar": "القلم، الآية 4"
+      },
+      "readPage": {
+        "fr": "Lire la page 564",
+        "en": "Read page 564",
+        "ar": "اقرأ الصفحة 564",
+        "ar_female": "اقرئي الصفحة 564"
+      }
+    },
+    {
+      "key": "73:8",
+      "text": "وَٱذۡكُرِ ٱسۡمَ رَبِّكَ وَتَبَتَّلۡ إِلَيۡهِ تَبۡتِيلࣰا",
+      "words": 6,
+      "page": 574,
+      "link": "quranapp://reader/574?verse=73:8&source=widget",
+      "reference": {
+        "fr": "Al-Muzzammil, verset 8",
+        "en": "Al-Muzzammil, verse 8",
+        "ar": "المزمل، الآية 8"
+      },
+      "readPage": {
+        "fr": "Lire la page 574",
+        "en": "Read page 574",
+        "ar": "اقرأ الصفحة 574",
+        "ar_female": "اقرئي الصفحة 574"
+      }
+    },
+    {
+      "key": "73:9",
+      "text": "رَّبُّ ٱلۡمَشۡرِقِ وَٱلۡمَغۡرِبِ لَآ إِلَٰهَ إِلَّا هُوَ فَٱتَّخِذۡهُ وَكِيلࣰا",
+      "words": 9,
+      "page": 574,
+      "link": "quranapp://reader/574?verse=73:9&source=widget",
+      "reference": {
+        "fr": "Al-Muzzammil, verset 9",
+        "en": "Al-Muzzammil, verse 9",
+        "ar": "المزمل، الآية 9"
+      },
+      "readPage": {
+        "fr": "Lire la page 574",
+        "en": "Read page 574",
+        "ar": "اقرأ الصفحة 574",
+        "ar_female": "اقرئي الصفحة 574"
+      }
+    },
+    {
+      "key": "87:1",
+      "text": "سَبِّحِ ٱسۡمَ رَبِّكَ ٱلۡأَعۡلَى",
+      "words": 4,
+      "page": 591,
+      "link": "quranapp://reader/591?verse=87:1&source=widget",
+      "reference": {
+        "fr": "Al-A’la, verset 1",
+        "en": "Al-A’la, verse 1",
+        "ar": "الأعلى، الآية 1"
+      },
+      "readPage": {
+        "fr": "Lire la page 591",
+        "en": "Read page 591",
+        "ar": "اقرأ الصفحة 591",
+        "ar_female": "اقرئي الصفحة 591"
+      }
+    },
+    {
+      "key": "87:14",
+      "text": "قَدۡ أَفۡلَحَ مَن تَزَكَّىٰ",
+      "words": 4,
+      "page": 592,
+      "link": "quranapp://reader/592?verse=87:14&source=widget",
+      "reference": {
+        "fr": "Al-A’la, verset 14",
+        "en": "Al-A’la, verse 14",
+        "ar": "الأعلى، الآية 14"
+      },
+      "readPage": {
+        "fr": "Lire la page 592",
+        "en": "Read page 592",
+        "ar": "اقرأ الصفحة 592",
+        "ar_female": "اقرئي الصفحة 592"
+      }
+    },
+    {
+      "key": "87:17",
+      "text": "وَٱلۡأٓخِرَةُ خَيۡرࣱ وَأَبۡقَىٰٓ",
+      "words": 3,
+      "page": 592,
+      "link": "quranapp://reader/592?verse=87:17&source=widget",
+      "reference": {
+        "fr": "Al-A’la, verset 17",
+        "en": "Al-A’la, verse 17",
+        "ar": "الأعلى، الآية 17"
+      },
+      "readPage": {
+        "fr": "Lire la page 592",
+        "en": "Read page 592",
+        "ar": "اقرأ الصفحة 592",
+        "ar_female": "اقرئي الصفحة 592"
+      }
+    },
+    {
+      "key": "93:3",
+      "text": "مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ",
+      "words": 5,
+      "page": 596,
+      "link": "quranapp://reader/596?verse=93:3&source=widget",
+      "reference": {
+        "fr": "Ad-Duhaa, verset 3",
+        "en": "Ad-Duhaa, verse 3",
+        "ar": "الضحى، الآية 3"
+      },
+      "readPage": {
+        "fr": "Lire la page 596",
+        "en": "Read page 596",
+        "ar": "اقرأ الصفحة 596",
+        "ar_female": "اقرئي الصفحة 596"
+      }
+    },
+    {
+      "key": "93:4",
+      "text": "وَلَلۡأٓخِرَةُ خَيۡرࣱ لَّكَ مِنَ ٱلۡأُولَىٰ",
+      "words": 5,
+      "page": 596,
+      "link": "quranapp://reader/596?verse=93:4&source=widget",
+      "reference": {
+        "fr": "Ad-Duhaa, verset 4",
+        "en": "Ad-Duhaa, verse 4",
+        "ar": "الضحى، الآية 4"
+      },
+      "readPage": {
+        "fr": "Lire la page 596",
+        "en": "Read page 596",
+        "ar": "اقرأ الصفحة 596",
+        "ar_female": "اقرئي الصفحة 596"
+      }
+    },
+    {
+      "key": "93:5",
+      "text": "وَلَسَوۡفَ يُعۡطِيكَ رَبُّكَ فَتَرۡضَىٰٓ",
+      "words": 4,
+      "page": 596,
+      "link": "quranapp://reader/596?verse=93:5&source=widget",
+      "reference": {
+        "fr": "Ad-Duhaa, verset 5",
+        "en": "Ad-Duhaa, verse 5",
+        "ar": "الضحى، الآية 5"
+      },
+      "readPage": {
+        "fr": "Lire la page 596",
+        "en": "Read page 596",
+        "ar": "اقرأ الصفحة 596",
+        "ar_female": "اقرئي الصفحة 596"
+      }
+    },
+    {
+      "key": "93:11",
+      "text": "وَأَمَّا بِنِعۡمَةِ رَبِّكَ فَحَدِّثۡ",
+      "words": 4,
+      "page": 596,
+      "link": "quranapp://reader/596?verse=93:11&source=widget",
+      "reference": {
+        "fr": "Ad-Duhaa, verset 11",
+        "en": "Ad-Duhaa, verse 11",
+        "ar": "الضحى، الآية 11"
+      },
+      "readPage": {
+        "fr": "Lire la page 596",
+        "en": "Read page 596",
+        "ar": "اقرأ الصفحة 596",
+        "ar_female": "اقرئي الصفحة 596"
+      }
+    },
+    {
+      "key": "94:5",
+      "text": "فَإِنَّ مَعَ ٱلۡعُسۡرِ يُسۡرًا",
+      "words": 4,
+      "page": 597,
+      "link": "quranapp://reader/597?verse=94:5&source=widget",
+      "reference": {
+        "fr": "Ash-Sharh, verset 5",
+        "en": "Ash-Sharh, verse 5",
+        "ar": "الشرح، الآية 5"
+      },
+      "readPage": {
+        "fr": "Lire la page 597",
+        "en": "Read page 597",
+        "ar": "اقرأ الصفحة 597",
+        "ar_female": "اقرئي الصفحة 597"
+      }
+    },
+    {
+      "key": "94:8",
+      "text": "وَإِلَىٰ رَبِّكَ فَٱرۡغَب",
+      "words": 3,
+      "page": 597,
+      "link": "quranapp://reader/597?verse=94:8&source=widget",
+      "reference": {
+        "fr": "Ash-Sharh, verset 8",
+        "en": "Ash-Sharh, verse 8",
+        "ar": "الشرح، الآية 8"
+      },
+      "readPage": {
+        "fr": "Lire la page 597",
+        "en": "Read page 597",
+        "ar": "اقرأ الصفحة 597",
+        "ar_female": "اقرئي الصفحة 597"
+      }
+    },
+    {
+      "key": "95:4",
+      "text": "لَقَدۡ خَلَقۡنَا ٱلۡإِنسَٰنَ فِيٓ أَحۡسَنِ تَقۡوِيمࣲ",
+      "words": 6,
+      "page": 597,
+      "link": "quranapp://reader/597?verse=95:4&source=widget",
+      "reference": {
+        "fr": "At-Tin, verset 4",
+        "en": "At-Tin, verse 4",
+        "ar": "التين، الآية 4"
+      },
+      "readPage": {
+        "fr": "Lire la page 597",
+        "en": "Read page 597",
+        "ar": "اقرأ الصفحة 597",
+        "ar_female": "اقرئي الصفحة 597"
+      }
+    },
+    {
+      "key": "96:1",
+      "text": "ٱقۡرَأۡ بِٱسۡمِ رَبِّكَ ٱلَّذِي خَلَقَ",
+      "words": 5,
+      "page": 597,
+      "link": "quranapp://reader/597?verse=96:1&source=widget",
+      "reference": {
+        "fr": "Al-’Alaq, verset 1",
+        "en": "Al-’Alaq, verse 1",
+        "ar": "العلق، الآية 1"
+      },
+      "readPage": {
+        "fr": "Lire la page 597",
+        "en": "Read page 597",
+        "ar": "اقرأ الصفحة 597",
+        "ar_female": "اقرئي الصفحة 597"
+      }
+    },
+    {
+      "key": "96:3",
+      "text": "ٱقۡرَأۡ وَرَبُّكَ ٱلۡأَكۡرَمُ",
+      "words": 3,
+      "page": 597,
+      "link": "quranapp://reader/597?verse=96:3&source=widget",
+      "reference": {
+        "fr": "Al-’Alaq, verset 3",
+        "en": "Al-’Alaq, verse 3",
+        "ar": "العلق، الآية 3"
+      },
+      "readPage": {
+        "fr": "Lire la page 597",
+        "en": "Read page 597",
+        "ar": "اقرأ الصفحة 597",
+        "ar_female": "اقرئي الصفحة 597"
+      }
+    },
+    {
+      "key": "97:3",
+      "text": "لَيۡلَةُ ٱلۡقَدۡرِ خَيۡرࣱ مِّنۡ أَلۡفِ شَهۡرࣲ",
+      "words": 6,
+      "page": 598,
+      "link": "quranapp://reader/598?verse=97:3&source=widget",
+      "reference": {
+        "fr": "Al-Qadr, verset 3",
+        "en": "Al-Qadr, verse 3",
+        "ar": "القدر، الآية 3"
+      },
+      "readPage": {
+        "fr": "Lire la page 598",
+        "en": "Read page 598",
+        "ar": "اقرأ الصفحة 598",
+        "ar_female": "اقرئي الصفحة 598"
+      }
+    },
+    {
+      "key": "99:7",
+      "text": "فَمَن يَعۡمَلۡ مِثۡقَالَ ذَرَّةٍ خَيۡرࣰا يَرَهُۥ",
+      "words": 6,
+      "page": 599,
+      "link": "quranapp://reader/599?verse=99:7&source=widget",
+      "reference": {
+        "fr": "Az-Zalzalah, verset 7",
+        "en": "Az-Zalzalah, verse 7",
+        "ar": "الزلزلة، الآية 7"
+      },
+      "readPage": {
+        "fr": "Lire la page 599",
+        "en": "Read page 599",
+        "ar": "اقرأ الصفحة 599",
+        "ar_female": "اقرئي الصفحة 599"
+      }
+    },
+    {
+      "key": "108:1",
+      "text": "إِنَّآ أَعۡطَيۡنَٰكَ ٱلۡكَوۡثَرَ",
+      "words": 3,
+      "page": 602,
+      "link": "quranapp://reader/602?verse=108:1&source=widget",
+      "reference": {
+        "fr": "Al-Kawthar, verset 1",
+        "en": "Al-Kawthar, verse 1",
+        "ar": "الكوثر، الآية 1"
+      },
+      "readPage": {
+        "fr": "Lire la page 602",
+        "en": "Read page 602",
+        "ar": "اقرأ الصفحة 602",
+        "ar_female": "اقرئي الصفحة 602"
+      }
+    },
+    {
+      "key": "110:3",
+      "text": "فَسَبِّحۡ بِحَمۡدِ رَبِّكَ وَٱسۡتَغۡفِرۡهُۚ إِنَّهُۥ كَانَ تَوَّابَۢا",
+      "words": 7,
+      "page": 603,
+      "link": "quranapp://reader/603?verse=110:3&source=widget",
+      "reference": {
+        "fr": "An-Nasr, verset 3",
+        "en": "An-Nasr, verse 3",
+        "ar": "النصر، الآية 3"
+      },
+      "readPage": {
+        "fr": "Lire la page 603",
+        "en": "Read page 603",
+        "ar": "اقرأ الصفحة 603",
+        "ar_female": "اقرئي الصفحة 603"
+      }
+    },
+    {
+      "key": "112:1",
+      "text": "قُلۡ هُوَ ٱللَّهُ أَحَدٌ",
+      "words": 4,
+      "page": 604,
+      "link": "quranapp://reader/604?verse=112:1&source=widget",
+      "reference": {
+        "fr": "Al-Ikhlas, verset 1",
+        "en": "Al-Ikhlas, verse 1",
+        "ar": "الإخلاص، الآية 1"
+      },
+      "readPage": {
+        "fr": "Lire la page 604",
+        "en": "Read page 604",
+        "ar": "اقرأ الصفحة 604",
+        "ar_female": "اقرئي الصفحة 604"
+      }
+    },
+    {
+      "key": "112:2",
+      "text": "ٱللَّهُ ٱلصَّمَدُ",
+      "words": 2,
+      "page": 604,
+      "link": "quranapp://reader/604?verse=112:2&source=widget",
+      "reference": {
+        "fr": "Al-Ikhlas, verset 2",
+        "en": "Al-Ikhlas, verse 2",
+        "ar": "الإخلاص، الآية 2"
+      },
+      "readPage": {
+        "fr": "Lire la page 604",
+        "en": "Read page 604",
+        "ar": "اقرأ الصفحة 604",
+        "ar_female": "اقرئي الصفحة 604"
+      }
+    }
+  ]
+}

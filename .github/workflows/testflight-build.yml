@@ -27,6 +27,7 @@ permissions:
 env:
   APP_REPOSITORY: Omazi/quran
   BUNDLE_ID: com.omazi.quran
+  WIDGET_BUNDLE_ID: com.omazi.quran.widgets
 
 jobs:
   archive:
@@ -58,6 +59,9 @@ jobs:
           WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "ios/$SCHEME/Info.plist"
+          # The widget extension carries the same build number as the app, or Apple refuses it (D80).
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleVersion" targets/widgets/Info.plist 2> /dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD" targets/widgets/Info.plist
           xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData \
             -archivePath build/App.xcarchive CODE_SIGNING_ALLOWED=NO archive > build/xcodebuild.log 2>&1 \
@@ -70,6 +74,11 @@ jobs:
           echo "app: $APP ($(du -sh "$APP" | cut -f1))"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = "$BUNDLE_ID"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")" = "$BUILD"
+          # The widgets (D80): one extension, its identifier, the app's build number.
+          WIDGETS=$(find "$APP/PlugIns" -maxdepth 1 -name "*.appex" | head -1)
+          test -n "$WIDGETS" || { echo "::error::The app holds no widget extension."; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$WIDGETS/Info.plist")" = "$WIDGET_BUNDLE_ID"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$WIDGETS/Info.plist")" = "$BUILD"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
           test -s "$APP/main.jsbundle"
           find "$APP" -name "AmiriQuran-Regular.ttf" | grep -q .

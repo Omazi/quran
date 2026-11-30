@@ -55,6 +55,10 @@ class Pretend(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/v1/bundleIds":
             return self.reply(200, {"data": state["bundles"]})
+        if path.startswith("/v1/bundleIds/") and path.endswith("/bundleIdCapabilities"):
+            bundle_id = path.split("/")[3]
+            kinds = state.get("capabilities", {}).get(bundle_id, [])
+            return self.reply(200, {"data": [{"type": "bundleIdCapabilities", "attributes": {"capabilityType": k}} for k in kinds]})
         if path == "/v1/apps":
             return self.reply(200, {"data": state["apps"]})
         if path == "/v1/apps/APP1/betaGroups":
@@ -218,6 +222,48 @@ class Prepare(WithPretendApple):
         self.assertIn("n'existe pas encore", out)
 
 
+class PrepareWidgets(WithPretendApple):
+    """The widgets (D80): the extension's identifier and the App Groups capability, checked, never changed."""
+
+    WIDGETS = BUNDLE + ".widgets"
+
+    def setUp(self):
+        super().setUp()
+        self.server.state["bundles"] = [
+            {"id": "B1", "attributes": {"identifier": BUNDLE}},
+            {"id": "B2", "attributes": {"identifier": self.WIDGETS}},
+        ]
+        self.server.state["apps"] = [{"id": "APP1", "attributes": {"bundleId": BUNDLE}}]
+
+    def test_passes_when_both_identifiers_have_app_groups(self):
+        self.server.state["capabilities"] = {"B1": ["APP_GROUPS", "SIGN_IN_WITH_APPLE"], "B2": ["APP_GROUPS"]}
+        code, out = self.run_script(prepare, "--bundle", BUNDLE, "--name", "Example App", "--widgets", self.WIDGETS)
+        self.assertEqual(code, 0)
+        self.assertIn("ont la capacité App Groups", out)
+        self.assertEqual([c for c in self.server.state["calls"] if c[0] == "POST"], [])
+
+    def test_stops_with_what_is_missing_and_where_to_read_how(self):
+        self.server.state["bundles"] = self.server.state["bundles"][:1]
+        code, out = self.run_script(prepare, "--bundle", BUNDLE, "--name", "Example App", "--widgets", self.WIDGETS)
+        self.assertNotEqual(code, 0)
+        self.assertIn(f"`{BUNDLE}` n'a pas la capacité App Groups", out)
+        self.assertIn(f"`{self.WIDGETS}` n'existe pas", out)
+        self.assertIn("docs/BUILD.md", out)
+        # Nothing is created for the widgets: Apple gives no API for the App Group itself.
+        self.assertEqual([c for c in self.server.state["calls"] if c[0] == "POST"], [])
+
+    def test_an_extension_without_app_groups_is_reported(self):
+        self.server.state["capabilities"] = {"B1": ["APP_GROUPS"]}
+        code, out = self.run_script(prepare, "--bundle", BUNDLE, "--name", "Example App", "--widgets", self.WIDGETS)
+        self.assertNotEqual(code, 0)
+        self.assertIn(f"`{self.WIDGETS}` n'a pas la capacité App Groups", out)
+
+    def test_without_the_flag_nothing_about_widgets_is_asked(self):
+        code, _ = self.run_script(prepare, "--bundle", BUNDLE, "--name", "Example App")
+        self.assertEqual(code, 0)
+        self.assertFalse(any("bundleIdCapabilities" in c[1] for c in self.server.state["calls"]))
+
+
 class TestFlight(WithPretendApple):
     def setUp(self):
         super().setUp()
@@ -316,6 +362,18 @@ class Profile(unittest.TestCase):
         for name, change in cases.items():
             with self.subTest(name), self.assertRaises(asc.AppleError):
                 install_signing.check_profile({**self.good(), **change}, "TEAM123456", BUNDLE)
+
+
+    def test_a_profile_without_the_app_group_is_refused_with_where_to_fix_it(self):
+        with self.assertRaises(asc.AppleError) as caught:
+            install_signing.check_app_group(self.good(), BUNDLE, "group.com.example.app")
+        self.assertIn("docs/BUILD.md", str(caught.exception))
+
+    def test_a_profile_with_the_app_group_is_accepted(self):
+        profile = self.good()
+        profile["Entitlements"]["com.apple.security.application-groups"] = ["group.com.example.app"]
+        install_signing.check_app_group(profile, BUNDLE, "group.com.example.app")
+        install_signing.check_app_group(self.good(), BUNDLE, None)
 
 
 if __name__ == "__main__":

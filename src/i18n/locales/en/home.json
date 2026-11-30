@@ -22,8 +22,8 @@
     "dryCaption": "dry",
     "wateredLabel_one": "Watered for {{count}} day",
     "wateredLabel_other": "Watered for {{count}} days",
-    "stillLabel_one": "No water for {{count}} day",
-    "stillLabel_other": "No water for {{count}} days",
+    "stillLabel_one": "{{count}} day without water",
+    "stillLabel_other": "{{count}} days without water",
     "dryLabel_one": "Dry for {{count}} day",
     "dryLabel_other": "Dry for {{count}} days"
   },

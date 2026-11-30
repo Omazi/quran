@@ -1,0 +1,57 @@
+{
+  "garden": {
+    "streak_zero": "{{count}} يوم متتالٍ",
+    "streak_one": "يوم واحد",
+    "streak_two": "يومان متتاليان",
+    "streak_few": "{{count}} أيام متتالية",
+    "streak_many": "{{count}} يومًا متتالية",
+    "streak_other": "{{count}} يوم متتالٍ",
+    "firstDay": "اليوم الأول",
+    "paused": "متوقفة مؤقتًا",
+    "goalReached": "تحقق الهدف",
+    "resume": "{{surah}}، الصفحة {{page}}",
+    "firstPage": "صفحتك الأولى تُجري الماء.",
+    "label": "حديقتك. {{today}}. {{line}}."
+  },
+  "actions": {
+    "read": "اقرأ",
+    "read_female": "اقرئي",
+    "continue": "متابعة",
+    "start": "ابدأ",
+    "start_female": "ابدئي"
+  },
+  "standby": {
+    "days_zero": "{{count}} يوم",
+    "days_one": "يوم واحد",
+    "days_two": "يومان",
+    "days_few": "{{count}} أيام",
+    "days_many": "{{count}} يومًا",
+    "days_other": "{{count}} يوم",
+    "inARow": "متتالية",
+    "withoutWater": "بلا ماء",
+    "pagesOf_zero": "من {{goal}} صفحات",
+    "pagesOf_one": "من {{goal}} صفحات",
+    "pagesOf_two": "من {{goal}} صفحات",
+    "pagesOf_few": "من {{goal}} صفحات",
+    "pagesOf_many": "من {{goal}} صفحات",
+    "pagesOf_other": "من {{goal}} صفحات"
+  },
+  "verse": {
+    "kicker": "آية اليوم",
+    "reference": "{{surah}}، الآية {{ayah}}",
+    "readPage": "اقرأ الصفحة {{page}}",
+    "readPage_female": "اقرئي الصفحة {{page}}"
+  },
+  "empty": {
+    "title": "افتح جنتك",
+    "title_female": "افتحي جنتك",
+    "text": "لتُنشئ حديقتك",
+    "text_female": "لتُنشئي حديقتك"
+  },
+  "gallery": {
+    "gardenName": "حديقتي",
+    "gardenDescription": "شاهد حديقتك تحت سماء الساعة، وصفحات يومك وأيامك المتتالية. تابع قراءتك بلمسة.",
+    "verseName": "آية اليوم",
+    "verseDescription": "اقرأ آية قصيرة كل يوم، برسم المصحف."
+  }
+}

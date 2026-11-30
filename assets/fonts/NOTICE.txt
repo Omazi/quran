@@ -62,3 +62,11 @@ Origin:   the outlines of the glyphs of verse 1:1 as AmiriQuran-Regular.ttf (abo
           it is not sold on its own and keeps no Reserved Font Name.
 Tools:    fontTools (MIT) and uharfbuzz (Apache-2.0; HarfBuzz itself is MIT), used to write the
           file only: nothing of them ships in the app.
+
+Copies in the widget extension (targets/widgets, D80)
+-------------------------------------------------------------------------------
+Use:      AmiriQuran-Regular.ttf (the verse of « Verset du jour ») and Fraunces-SemiBold.ttf (the
+          pages of the day in « Mon jardin ») are copied, byte for byte, into targets/widgets: a
+          widget is a program of its own and cannot read the app's fonts. Same files, same licences
+          (AmiriQuran-OFL.txt, Fraunces-OFL.txt, above), shipped inside the same app; a test checks
+          that the copies are the app's files (src/features/widgets/__tests__/generated-files.test.ts).

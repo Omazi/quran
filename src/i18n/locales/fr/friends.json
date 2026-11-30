@@ -200,8 +200,8 @@
     "details": "Hizb {{hizb}} sur 60, {{water}}",
     "today": "arrosé aujourd’hui",
     "yesterday": "arrosé hier",
-    "dry_one": "sans eau depuis {{count}} jour",
-    "dry_other": "sans eau depuis {{count}} jours",
+    "dry_one": "{{count}} jour sans eau",
+    "dry_other": "{{count}} jours sans eau",
     "never": "pas encore arrosé",
     "sendWater": "Envoyer de l’eau à {{name}}",
     "sentWater": "Eau envoyée à {{name}}"

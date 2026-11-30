@@ -1,0 +1,40 @@
+{
+  "garden": {
+    "streak_one": "{{count}} day in a row",
+    "streak_other": "{{count}} days in a row",
+    "firstDay": "First day",
+    "paused": "Paused",
+    "goalReached": "Goal reached",
+    "resume": "{{surah}}, page {{page}}",
+    "firstPage": "Your first page brings the water.",
+    "label": "Your garden. {{today}}. {{line}}."
+  },
+  "actions": {
+    "read": "Read",
+    "continue": "Continue",
+    "start": "Start"
+  },
+  "standby": {
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "inARow": "in a row",
+    "withoutWater": "without water",
+    "pagesOf_one": "page of {{goal}}",
+    "pagesOf_other": "pages of {{goal}}"
+  },
+  "verse": {
+    "kicker": "Verse of the Day",
+    "reference": "{{surah}}, verse {{ayah}}",
+    "readPage": "Read page {{page}}"
+  },
+  "empty": {
+    "title": "Open Jannatuk",
+    "text": "to create your garden"
+  },
+  "gallery": {
+    "gardenName": "My Garden",
+    "gardenDescription": "See your garden under the sky of the hour, today’s pages and your streak. Pick up your reading in one tap.",
+    "verseName": "Verse of the Day",
+    "verseDescription": "Read a short verse each day, in the script of the mushaf."
+  }
+}

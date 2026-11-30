@@ -1,0 +1,204 @@
+import { quranStructure } from '@/data/quran';
+import { forecastGardenWithoutReading } from '@/domain/garden';
+import { EMPTY_JOURNAL, recordPageRead, type ReadingJournal } from '@/domain/khatm';
+import { addDays, parseLocalDate } from '@/domain/shared/local-date';
+import { SHIPPED_GARDEN_IMAGES_FOR_TESTS } from '../test-support/garden-images-for-tests';
+import { buildHomeModel, gardenSourceOf, type HomeModelInput } from '@/features/home';
+import {
+  buildReadingHistory,
+  type ReadingHistoryName,
+} from '@/features/home/dev-preview/reading-histories';
+import { getTranslator, initI18n, type AppLanguage } from '@/i18n';
+
+import { WIDGET_FORECAST_DAYS, WIDGET_SKY_HOURS, WIDGET_SNAPSHOT_SCHEMA } from '../config';
+import { buildWidgetSnapshot, type WidgetTranslate } from '../widget-snapshot';
+
+const TODAY = parseLocalDate('2026-11-24');
+const RANGES = quranStructure.hizbPageRanges();
+const PARIS = { latitude: 48.85, longitude: 2.35 };
+/** 13:00 in Paris that day. */
+const NOW = new Date('2026-11-24T12:00:00Z');
+
+beforeAll(() => initI18n('fr'));
+
+function translateIn(language: AppLanguage): WidgetTranslate {
+  return (namespace, key, options = {}) =>
+    String(getTranslator(language, namespace)(key, options as Record<string, string>));
+}
+
+function inputOf(name: ReadingHistoryName): HomeModelInput {
+  return { ...buildReadingHistory(name, TODAY, RANGES), today: TODAY, hizbPageRanges: RANGES };
+}
+
+function snapshotOf(
+  home: HomeModelInput,
+  { language = 'fr', gender = null }: { language?: AppLanguage; gender?: 'female' | null } = {},
+) {
+  return buildWidgetSnapshot({
+    home,
+    now: NOW,
+    place: PARIS,
+    language,
+    gender,
+    translate: translateIn(language),
+    art: { key: 'level-1', images: SHIPPED_GARDEN_IMAGES_FOR_TESTS },
+  });
+}
+
+describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
+  it('today and the 21 days after, in order, with the hour of each sky for as long', () => {
+    const snapshot = snapshotOf(inputOf('thriving'));
+    expect(snapshot.schema).toBe(WIDGET_SNAPSHOT_SCHEMA);
+    expect(snapshot.writtenAt).toBe(NOW.toISOString());
+    expect(snapshot.days).toHaveLength(WIDGET_FORECAST_DAYS + 1);
+    expect(snapshot.days.map((day) => day.date)).toEqual(
+      Array.from({ length: WIDGET_FORECAST_DAYS + 1 }, (_, index) => addDays(TODAY, index)),
+    );
+    expect(snapshot.sky).toHaveLength(WIDGET_SKY_HOURS);
+    expect(snapshot.sky[0]?.at).toBe(NOW.getTime() / 1000);
+    expect(snapshot.sky[1]!.at - snapshot.sky[0]!.at).toBe(3600);
+    expect(snapshot.homeLink).toBe('quranapp://?source=widget');
+  });
+
+  it('today is the home screen: the same pages, the same streak, the same page to resume', () => {
+    const home = inputOf('thriving');
+    const model = buildHomeModel(home);
+    const [today] = snapshotOf(home).days;
+    expect(today?.pagesRead).toBe(model.today.pagesRead);
+    expect(today?.goalPages).toBe(model.today.goalPages);
+    expect(today?.readLink).toBe(`quranapp://reader/${model.reading.nextPage}?source=widget`);
+    expect(today?.text.top).toBe(`${model.streakDays} jours de suite`);
+  });
+
+  it('every coming day is the garden module’s own forecast, never a rule of its own', () => {
+    const home = inputOf('thriving');
+    const forecast = forecastGardenWithoutReading(gardenSourceOf(home).gardenInput, 21);
+    const days = snapshotOf(home).days.slice(1);
+    days.forEach((day, index) => {
+      const state = forecast[index]!.state;
+      expect(day.pagesRead).toBe(0);
+      if (state.phase === 'dead') expect(day.kind).toBe('dead');
+      if (day.kind === 'dry') expect(['thirsty', 'wilting', 'dying']).toContain(state.phase);
+      if (day.kind === 'dry' || day.kind === 'dead') {
+        expect(day.text.top).toBe(
+          `${state.missedDaysInARow} jour${state.missedDaysInARow > 1 ? 's' : ''} sans eau`,
+        );
+      }
+    });
+  });
+
+  it('left alone, the garden dries day after day until the dead earth, then stays dead', () => {
+    const kinds = snapshotOf(inputOf('thriving')).days.map((day) => day.kind);
+    const firstDry = kinds.indexOf('dry');
+    const firstDead = kinds.indexOf('dead');
+    expect(firstDry).toBeGreaterThan(0);
+    expect(firstDead).toBeGreaterThan(firstDry);
+    expect(kinds.slice(firstDead).every((kind) => kind === 'dead')).toBe(true);
+    // The drought's skies: pale while it dries, ash on the dead earth.
+    const days = snapshotOf(inputOf('thriving')).days;
+    expect(days[firstDry]?.sky).toBe('thirst');
+    expect(days[firstDead]?.sky).toBe('ash');
+    expect(days[0]?.sky).toBe('hour');
+  });
+
+  it('a drought today says its days without water and offers one page (mockup, renders/18)', () => {
+    const [today] = snapshotOf(inputOf('thirsty')).days;
+    expect(today?.kind).toBe('dry');
+    expect(today?.text.top).toMatch(/^\d+ jours sans eau$/);
+    expect(today?.text.caption).toBe(today?.text.top);
+    expect(today?.text.action).toBe('Lire une page');
+    expect(today?.text.lockDetail).toBe(today?.text.pages);
+    expect(today?.text.standbyUnit).toBe('sans eau');
+  });
+
+  it('the dead earth is told the same way, under the ash sky', () => {
+    const [today] = snapshotOf(inputOf('dead')).days;
+    expect(today?.kind).toBe('dead');
+    expect(today?.sky).toBe('ash');
+    expect(today?.text.top).toMatch(/jours sans eau$/);
+  });
+
+  it('nothing read yet: « Premier jour », « Commencer », the bare earth and its plan', () => {
+    const [today] = snapshotOf(inputOf('bare-earth')).days;
+    expect(today?.kind).toBe('start');
+    expect(today?.isBare).toBe(true);
+    expect(today?.text.top).toBe('Premier jour');
+    expect(today?.text.pages).toBe('0 page sur 5');
+    expect(today?.text.action).toBe('Commencer');
+    expect(today?.text.note).toBe('Ta première page fait couler l’eau.');
+  });
+
+  it('the goal reached: « Objectif atteint », « Continuer »', () => {
+    const home = inputOf('thriving');
+    const model = buildHomeModel(home);
+    let journal: ReadingJournal = home.journal;
+    for (let page = model.reading.nextPage; journal.length < home.journal.length + 5; page += 1) {
+      journal = recordPageRead(journal, { page, date: TODAY });
+    }
+    const [today] = snapshotOf({ ...home, journal }).days;
+    expect(today?.kind).toBe('done');
+    expect(today?.text.gauge).toBe('Objectif atteint');
+    expect(today?.text.caption).toBe('Objectif atteint');
+    expect(today?.text.action).toBe('Continuer');
+    // Tomorrow the gauge starts again from zero.
+    expect(snapshotOf({ ...home, journal }).days[1]?.pagesRead).toBe(0);
+  });
+
+  it('a pause: « En pause », and no count of dry days', () => {
+    const home = inputOf('thriving');
+    const paused = {
+      ...home,
+      settings: { ...home.settings, pauses: [{ from: TODAY, to: addDays(TODAY, 30) }] },
+    };
+    const days = snapshotOf(paused).days;
+    expect(days.slice(1).every((day) => day.kind === 'paused')).toBe(true);
+    expect(days[3]?.text.top).toBe('En pause');
+  });
+
+  it('names a picture for each day, and lists each picture once', () => {
+    const snapshot = snapshotOf(inputOf('thriving'));
+    const names = snapshot.pictures.map((picture) => picture.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const day of snapshot.days) {
+      expect(day.picture).not.toBeNull();
+      expect(names).toContain(day.picture);
+    }
+    expect(snapshot.pictures[0]?.baseFile).toMatch(/^level-1-base-h\d\d-f\d\.webp$/);
+    // A handful of views, never one per day (recommandation.md, section 5).
+    expect(names.length).toBeLessThanOrEqual(12);
+  });
+
+  it('no picture when the garden’s art lacks it: the widget then shows the sky alone', () => {
+    const snapshot = buildWidgetSnapshot({
+      home: inputOf('thriving'),
+      now: NOW,
+      place: PARIS,
+      language: 'fr',
+      gender: null,
+      translate: translateIn('fr'),
+      art: { key: 'level-1', images: { base: new Set(), water: new Set() } },
+    });
+    expect(snapshot.pictures).toEqual([]);
+    expect(snapshot.days.every((day) => day.picture === null)).toBe(true);
+  });
+
+  it('writes the texts in Arabic, for a woman when she said so', () => {
+    const snapshot = snapshotOf(inputOf('thriving'), { language: 'ar', gender: 'female' });
+    expect(snapshot.language).toBe('ar');
+    expect(snapshot.days[0]?.text.action).toBe('اقرئي');
+    const dry = snapshotOf(inputOf('thirsty'), { language: 'ar' }).days[0];
+    expect(dry?.text.top).toMatch(/بلا ماء$/);
+  });
+
+  it('a journal that cannot be read throws: the app keeps the last good snapshot', () => {
+    const home = inputOf('thriving');
+    expect(() =>
+      snapshotOf({ ...home, settings: { ...home.settings, dailyGoalPages: 0 } }),
+    ).toThrow();
+  });
+
+  it('survives JSON as it is: the widget reads exactly what was built', () => {
+    const snapshot = snapshotOf({ ...inputOf('thriving'), journal: EMPTY_JOURNAL });
+    expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
+  });
+});

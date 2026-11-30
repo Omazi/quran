@@ -425,9 +425,7 @@ describe('HomeScreen, a thirsty garden (v3: the same places, other words, never 
     async (history, days) => {
       await showLanguage('fr');
       await render(<HomeScreen {...propsOf(MODELS[history])} />);
-      expect(screen.getByTestId('home-sky-line')).toHaveTextContent(
-        `Sans eau depuis ${days} jours`,
-      );
+      expect(screen.getByTestId('home-sky-line')).toHaveTextContent(`${days} jours sans eau`);
       expect(screen.getByRole('button', { name: 'Lui donner de l’eau' })).toBeOnTheScreen();
       const next = MODELS[history];
       if (next.status === 'ready' && next.garden.nextElement !== null) {

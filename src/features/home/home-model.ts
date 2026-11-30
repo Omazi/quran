@@ -262,6 +262,31 @@ function pagesLeftIn(
 }
 
 /**
+ * What the garden on display is computed from: the feed of the khatma it grows with, and the input
+ * of the garden module for `today`. The home model and the widgets (src/features/widgets) read the
+ * same garden, and its forecast, from here.
+ */
+export function gardenSourceOf({ journal, settings, today, hizbPageRanges }: HomeModelInput): {
+  readonly feed: ReturnType<typeof getGardenFeed>;
+  readonly gardenInput: GardenInput;
+} {
+  const feed = getGardenFeed(journal, hizbPageRanges);
+  return {
+    feed,
+    gardenInput: {
+      hizbCompleted: feed.hizbCompleted,
+      currentHizbProgress: feed.currentHizbProgress,
+      wateredDays: feed.wateredDays,
+      firstHizbCompletedOn: feed.firstHizbCompletedOn,
+      completedOn: feed.completedOn,
+      today,
+      pauses: settings.pauses,
+      variant: gardenVariant(feed.khatm, settings.userSeed),
+    },
+  };
+}
+
+/**
  * Builds the model of the home screen: where the garden is, and what to read now.
  *
  * Pure: the same input always gives the same model. Invalid input (a damaged journal, a goal
@@ -273,19 +298,9 @@ export function buildHomeModel({
   today,
   hizbPageRanges,
 }: HomeModelInput): HomeReadyModel {
-  const { dailyGoalPages, userSeed, pauses, lastOpenedPage } = settings;
+  const { dailyGoalPages, pauses, lastOpenedPage } = settings;
 
-  const feed = getGardenFeed(journal, hizbPageRanges);
-  const gardenInput: GardenInput = {
-    hizbCompleted: feed.hizbCompleted,
-    currentHizbProgress: feed.currentHizbProgress,
-    wateredDays: feed.wateredDays,
-    firstHizbCompletedOn: feed.firstHizbCompletedOn,
-    completedOn: feed.completedOn,
-    today,
-    pauses,
-    variant: gardenVariant(feed.khatm, userSeed),
-  };
+  const { feed, gardenInput } = gardenSourceOf({ journal, settings, today, hizbPageRanges });
   const garden = computeGardenState(gardenInput);
 
   // The khatma to read: the one in progress, or the next one when a khatma was just completed.
