@@ -1748,6 +1748,19 @@ export const pieceSizes = {
   accountFieldEdge: 1,
   /** The label of a row of the profile group ("Prénom", "Pseudo"), so that both values align. */
   accountRowLabel: 88,
+  /**
+   * A shortcut of the Quran tab (refonte 6.1, `.qr-quick .tile`): the tile, 44 points, and the
+   * share of gold in the gold tile's wash (`color-mix(gold-line 18%)`), so the gold tile follows
+   * `goldLine` in both appearances.
+   */
+  shortcutTile: 44,
+  shortcutGoldWash: 0.18,
+  /** The eight-pointed medal that holds a surah's number (refonte 6.1, `.medal svg`: 44). */
+  surahMedal: 44,
+  /** The round mark above an empty state (refonte 13.9, the bookmark disc: 56). */
+  emptyMark: 56,
+  /** The golden edge of « Reprendre la lecture » (refonte 6.1, `.qr-resume`: gold-line at 45 %). */
+  heroEdgeOpacity: 0.45,
 } as const;
 
 /** Comfortable touch target of each platform (accessibility.md › Mobility; 48 dp on Material). */

@@ -67,4 +67,36 @@ describe('ReaderSegmented', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Simple' }));
     expect(onChange).toHaveBeenCalledWith('imlaei');
   });
+
+  it('shares the room left after the labels when asked, so a long label is not cut', async () => {
+    await render(
+      <ReaderSegmented
+        label="Afficher"
+        options={[
+          { value: 'surahs', label: 'Sourates' },
+          { value: 'juz', label: 'Juz' },
+          { value: 'bookmarks', label: 'Marque-pages' },
+        ]}
+        value="surahs"
+        onChange={jest.fn()}
+        sharesFromLabels
+      />,
+    );
+    for (const name of ['Sourates', 'Juz', 'Marque-pages']) {
+      const style = styleOf(screen.getByRole('radio', { name }));
+      // No `flex`: a basis of 0 would cut the label again (see the top of this file).
+      expect(style.flex).toBeUndefined();
+      expect(style).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 'auto' });
+    }
+  });
+
+  it("gives each segment the track's padding as touch, 44 points from edge to edge", async () => {
+    await render(
+      <ReaderSegmented label="Écriture" options={OPTIONS} value="uthmani" onChange={jest.fn()} />,
+    );
+    const segment = screen.getByRole('radio', { name: 'Uthmani' });
+    const { minHeight } = styleOf(segment);
+    const slop = segment.props.hitSlop as { top: number; bottom: number };
+    expect(Number(minHeight) + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
+  });
 });

@@ -20,7 +20,8 @@
     "start_male": "ابدأ",
     "row": "{{done}} من 30 جزءًا",
     "rowDone": "قُرئت الأجزاء الثلاثون",
-    "rowLabel": "ختمة {{name}}، {{state}}"
+    "rowLabel": "ختمة {{name}}، {{state}}",
+    "shortcut": "لمتوفّى"
   },
   "intro": {
     "title": "القراءة لمتوفّى",

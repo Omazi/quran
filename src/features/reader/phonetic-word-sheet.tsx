@@ -25,6 +25,7 @@ import {
   fontFamily,
   glassVeilMinimum,
   layout,
+  radius,
   spacing,
   stateOpacity,
   useAppearance,
@@ -122,7 +123,7 @@ export function PhoneticWordSheet({
   const hard = (text: string) =>
     hardLetterSegments(text).map((segment, index) =>
       colours && segment.isHard ? (
-        <Text key={index} style={{ color: values.phoneticHard }}>
+        <Text key={index} style={{ color: values.phonHard }}>
           {segment.text}
         </Text>
       ) : (
@@ -156,7 +157,7 @@ export function PhoneticWordSheet({
               accessibilityLabel={t('phonetics.sheet.label')}
             >
               <View
-                style={[styles.grabber, { backgroundColor: values.glassTrack }]}
+                style={[styles.grabber, { backgroundColor: values.hairlineStrong }]}
                 accessible={false}
               />
               <View style={styles.top}>
@@ -181,7 +182,7 @@ export function PhoneticWordSheet({
                     {latin.syllables.map((syllable, index) => (
                       <View
                         key={index}
-                        style={[styles.syllable, { backgroundColor: values.glassTrack }]}
+                        style={[styles.syllable, { backgroundColor: values.glassWell }]}
                       >
                         <AppText variant="footnoteEmphasized" color="ink">
                           {hard(syllable)}
@@ -198,8 +199,8 @@ export function PhoneticWordSheet({
                   {arabic}
                 </Text>
               </View>
-              <View style={[styles.section, { borderTopColor: values.glassDivider }]}>
-                <AppText variant="footnoteEmphasized" color="inkSecondary">
+              <View style={[styles.section, { borderTopColor: values.goldLine }]}>
+                <AppText variant="footnoteEmphasized" color="ink2">
                   {t('phonetics.sheet.sound')}
                 </AppText>
                 {sounds.length === 0 ? (
@@ -247,7 +248,7 @@ function SoundLine({ sound, testID }: { sound: SoundToWatch; testID: string }) {
   return (
     <AppText variant="subhead" color="ink" testID={testID}>
       {isLetter ? (
-        <Text style={[styles.soundLetter, { color: values.phoneticHard }]}>
+        <Text style={[styles.soundLetter, { color: values.phonHard }]}>
           {`${LETTER_OF[sound.letter] ?? ''} `}
         </Text>
       ) : null}
@@ -275,7 +276,7 @@ function NavButton({
   testID: string;
 }) {
   const values = useColorValues();
-  const icon = <Icon symbol={symbol} textStyle="subhead" color="ink" />;
+  const icon = <Icon symbol={symbol} textStyle="subhead" color="actionInk" />;
   return (
     <Pressable
       accessibilityRole="button"
@@ -286,13 +287,13 @@ function NavButton({
       testID={testID}
       style={({ pressed }) => [
         styles.navButton,
-        { backgroundColor: values.glassTrack },
+        { backgroundColor: values.actionTonal },
         onPress === null && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
       {symbolFirst ? icon : null}
-      <AppText variant="headline" color="ink">
+      <AppText variant="headline" color="actionInk">
         {label}
       </AppText>
       {symbolFirst ? null : icon}
@@ -337,9 +338,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   syllable: {
-    paddingHorizontal: spacing.sm + 1,
+    paddingHorizontal: spacing.s3,
     paddingVertical: spacing.xs + 2,
-    borderRadius: spacing.sm + 1,
+    borderRadius: radius.full,
   },
   arabic: {
     fontFamily: fontFamily.quran,
@@ -347,6 +348,7 @@ const styles = StyleSheet.create({
     lineHeight: SIZES.sheetArabicSize * 1.6,
     writingDirection: 'rtl',
   },
+  // The gold rule between the word and its sound (refonte 6.8, `.rd-sep`): ornament, not a divider.
   section: {
     marginTop: spacing.md + 2,
     paddingTop: spacing.md - 2,
@@ -358,7 +360,7 @@ const styles = StyleSheet.create({
   navButton: {
     flex: 1,
     minHeight: Math.max(NAV_HEIGHT, layout.touchTarget),
-    borderRadius: NAV_HEIGHT / 2,
+    borderRadius: radius.full,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

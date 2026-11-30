@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ComponentRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -14,6 +14,7 @@ import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
   Icon,
+  ProgressRing,
   getWritingDirection,
   layout,
   readerShapes,
@@ -23,14 +24,10 @@ import {
   useElevation,
   type IconSymbol,
   ltrFigure,
-  ltrFiguresRow,
 } from '@/ui';
-
-import type { ReaderScript } from '@/store';
 
 import { READER_CONFIG } from './config';
 import { ReaderGlass } from './reader-glass';
-import { ReaderSegmented, type ReaderChoiceOption } from './contents-parts';
 import { surahDisplayName } from './surah-name';
 
 const BACK_SYMBOL: IconSymbol = { ios: 'chevron.backward', android: 'arrow_back_ios_new' };
@@ -38,6 +35,7 @@ const BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark', android: 'bookmark_border
 const BOOKMARK_FILLED_SYMBOL: IconSymbol = { ios: 'bookmark.fill', android: 'bookmark' };
 const TEXT_SIZE_SYMBOL: IconSymbol = { ios: 'textformat.size', android: 'format_size' };
 const MICROPHONE_SYMBOL: IconSymbol = { ios: 'mic.fill', android: 'mic' };
+const HEADPHONES_SYMBOL: IconSymbol = { ios: 'headphones', android: 'headphones' };
 const TEXT_SMALLER_SYMBOL: IconSymbol = {
   ios: 'textformat.size.smaller',
   android: 'text_decrease',
@@ -346,51 +344,50 @@ function SizeButton({
 export interface ReaderBottomBarProps {
   isVisible: boolean;
   bottom: number;
-  /** The counter of the day: new pages today and the daily goal ("5 / 8"). */
+  /** The counter of the day: new pages today and the daily goal ("3 sur 5"). */
   todayPages: number;
   goalPages: number;
-  script: ReaderScript;
-  onChooseScript: (script: ReaderScript) => void;
+  /** « Réciter »: the app follows the recitation (the microphone). */
   onListen: () => void;
+  /**
+   * « Écouter »: a reciter reads and the text lights under the voice (refonte 11). Shown only when
+   * given: the reciter's audio is not built yet, and a button that leads nowhere is not shipped
+   * (owner: no unfinished function in a delivered version).
+   */
+  onListenToReciter?: () => void;
   isMotionReduced: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
   /**
-   * Where the middle of the counter is across the window: what the reader's drop aims at while it
-   * follows the finger, before the pill and its ring are there (D65).
+   * Where the middle of the water ring is across the window: what the reader's drop aims at while
+   * it follows the finger, before the pill and its ring are there (D65).
    */
   onCounterCenter?: (centerX: number) => void;
 }
 
 /**
- * The reader's bottom bar, one capsule of glass (maquette-wow, shots 14 and 15): the water given
- * today ("5 / 8", the drop beside it), the "Uthmani | Simple" choice (segmented-controls.md ›
- * Best practices: closely related choices that affect a view; nouns), and the green microphone
- * that follows the recitation, the one coloured button of the screen (buttons.md › Style;
+ * The reader's bottom bar, one capsule of glass (refonte 6.2 to 6.4, owner's answer 5: the two
+ * actions named): on the leading side the water given today, a ring of water around the drop and
+ * « 3 sur 5 · pages du jour »; on the trailing side « Écouter » (when a reciter can be heard) and
+ * « Réciter », the green capsule that follows the recitation, the one coloured control of the
+ * screen (buttons.md › Content: text when a short label communicates more clearly than an icon;
  * liquid-glass.md › Color on glass: color the background of the primary action, not its symbol).
- * In Arabic the row is mirrored (right-to-left.md › Flip controls that help people navigate).
+ * The script choice moved to the « Aa » panel (refonte 6.5). In Arabic the row is mirrored
+ * (right-to-left.md › Flip controls that help people navigate).
  */
 export function ReaderBottomBar({
   isVisible,
   bottom,
   todayPages,
   goalPages,
-  script,
-  onChooseScript,
   onListen,
+  onListenToReciter,
   isMotionReduced,
   onLayout,
   onCounterCenter,
 }: ReaderBottomBarProps) {
   const { t } = useGenderedTranslation('reader');
-  const counter = useRef<ComponentRef<typeof View>>(null);
+  const ring = useRef<ComponentRef<typeof View>>(null);
   const colors = useColors();
-  const scripts = useMemo<readonly ReaderChoiceOption<ReaderScript>[]>(
-    () => [
-      { value: 'uthmani', label: t('script.uthmani') },
-      { value: 'imlaei', label: t('script.imlaei') },
-    ],
-    [t],
-  );
   return (
     <View
       testID="reader-bottom-bar"
@@ -400,63 +397,126 @@ export function ReaderBottomBar({
     >
       <ReaderGlass style={styles.bottomBar}>
         <View
-          ref={counter}
           accessible
           accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
           style={styles.counter}
           testID="reader-today"
-          onLayout={() =>
-            counter.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
-          }
         >
-          <Icon symbol={WATER_SYMBOL} textStyle="subhead" tint={colors.waterFill} />
-          {/* The two figures share a baseline; the drop, a picture without one, is centred on
-              their line instead (on the iPhone it hung 14 points lower in a row of baselines). */}
-          <View style={[styles.figures, ltrFiguresRow]} testID="reader-today-figures">
-            {/* The new number fades in when a drop lands; with Reduce Motion too, a fade being no
-                movement (apple-design › Reduced motion: gentler, not none; D65). Reanimated
-                would skip it under the system setting unless told otherwise. */}
-            <Animated.View
-              key={todayPages}
-              entering={
-                isMotionReduced
-                  ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
-                  : FadeIn.duration(READER_CONFIG.counterMs)
-              }
+          <View
+            ref={ring}
+            onLayout={() =>
+              ring.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
+            }
+            testID="reader-today-ring-room"
+          >
+            <ProgressRing
+              progress={goalPages > 0 ? Math.min(1, todayPages / goalPages) : 0}
+              size="small"
+              tone="water"
+              accessibilityLabel={t('today.caption')}
+              accessibilityValue={t('today.spoken', { count: todayPages, goal: goalPages })}
+              testID="reader-today-ring"
             >
-              <AppText variant="headline" color="ink" style={ltrFigure} testID="reader-today-count">
-                {todayPages}
+              <Icon symbol={WATER_SYMBOL} textStyle="footnote" tint={colors.water} />
+            </ProgressRing>
+          </View>
+          <View style={styles.counterWords}>
+            {/* The count and « sur 5 » share a baseline (on the iPhone a drop in a row of
+                baselines hung 14 points low, so the drop lives in the ring). The row follows the
+                language now that the goal is words, « 3 من 5 » reading from the right in Arabic;
+                the count itself stays a left-to-right figure. */}
+            <View style={styles.figures} testID="reader-today-figures">
+              {/* The new number fades in when a drop lands; with Reduce Motion too, a fade being no
+                  movement (apple-design › Reduced motion: gentler, not none; D65). Reanimated
+                  would skip it under the system setting unless told otherwise. */}
+              <Animated.View
+                key={todayPages}
+                entering={
+                  isMotionReduced
+                    ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
+                    : FadeIn.duration(READER_CONFIG.counterMs)
+                }
+              >
+                <AppText
+                  variant="subhead"
+                  emphasized
+                  color="ink"
+                  style={ltrFigure}
+                  testID="reader-today-count"
+                >
+                  {todayPages}
+                </AppText>
+              </Animated.View>
+              <AppText variant="subhead" emphasized color="ink" numberOfLines={1}>
+                {t('today.goal', { goal: goalPages })}
               </AppText>
-            </Animated.View>
-            <AppText variant="footnote" color="inkSecondary" style={ltrFigure}>
-              {t('today.goal', { goal: goalPages })}
+            </View>
+            <AppText variant="caption" color="ink2" numberOfLines={1}>
+              {t('today.caption')}
             </AppText>
           </View>
         </View>
-        <ReaderSegmented
-          label={t('script.label')}
-          options={scripts}
-          value={script}
-          onChange={onChooseScript}
-          fitsContent
-          tone="glass"
-          testID="reader-script"
-        />
-        <Pressable
-          accessibilityRole="button"
+        {onListenToReciter === undefined ? null : (
+          <BarButton
+            symbol={HEADPHONES_SYMBOL}
+            label={t('bar.reciter')}
+            accessibilityLabel={t('bar.reciterSpoken')}
+            isPrimary={false}
+            onPress={onListenToReciter}
+            testID="reader-listen-reciter"
+          />
+        )}
+        <BarButton
+          symbol={MICROPHONE_SYMBOL}
+          label={t('bar.recite')}
           accessibilityLabel={t('bar.listen')}
+          isPrimary
           onPress={onListen}
           testID="reader-listen"
-          style={({ pressed }) => [
-            styles.microphone,
-            { backgroundColor: colors.action },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Icon symbol={MICROPHONE_SYMBOL} textStyle="title3" color="onAction" />
-        </Pressable>
+        />
       </ReaderGlass>
     </View>
+  );
+}
+
+/**
+ * A named capsule of the bottom bar (refonte, `.btn-s`): 44 points, a symbol and its word. The
+ * primary one is filled with the action green; the other sits in the glass well (buttons.md ›
+ * Style: style, not size, tells the preferred choice).
+ */
+function BarButton({
+  symbol,
+  label,
+  accessibilityLabel,
+  isPrimary,
+  onPress,
+  testID,
+}: {
+  symbol: IconSymbol;
+  label: string;
+  accessibilityLabel: string;
+  isPrimary: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.barButton,
+        { backgroundColor: isPrimary ? colors.action : colors.glassWell },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Icon symbol={symbol} textStyle="callout" color={isPrimary ? 'onAction' : 'glassInk'} />
+      <AppText variant="headline" color={isPrimary ? 'onAction' : 'glassInk'} numberOfLines={1}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -511,27 +571,37 @@ const styles = StyleSheet.create({
     height: sizeThumb,
     borderRadius: sizeThumb / 2,
   },
-  bottomRoom: { position: 'absolute', start: 0, end: 0, alignItems: 'center' },
+  bottomRoom: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    paddingHorizontal: glassSideInset,
+  },
   bottomBar: {
     minHeight: glassBarHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.s2,
     padding: glassBarPadding,
   },
   counter: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingStart: spacing.sm + spacing.xs / 2,
-    paddingEnd: spacing.sm,
+    gap: spacing.s2 + spacing.s1 / 2,
+    paddingStart: spacing.s1 / 2,
   },
-  figures: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs },
-  microphone: {
-    width: glassControl,
-    height: glassControl,
+  counterWords: { flexShrink: 1, minWidth: 0 },
+  figures: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s1 },
+  barButton: {
+    minHeight: glassControl,
+    minWidth: glassControl,
     borderRadius: CAPSULE,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.s1 + spacing.s1 / 2,
+    paddingHorizontal: spacing.s3 + spacing.s1 / 2,
   },
 });

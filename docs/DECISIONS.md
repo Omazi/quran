@@ -3462,3 +3462,51 @@ listé, 0 faux**, identique (la recherche ne passe pas par l'option).
 
 _Changerait si_ le diagnostic de l'iPhone donne une lecture de plus de 1 s (alors le retard est la
 vitesse de Whisper : `audio_ctx`, D72), ou si le propriétaire voit encore le suivi partir en avant.
+
+## D83 — Refonte, chapitre 6 : l'onglet Coran la liste d'abord, la barre du lecteur nommée, l'écriture dans le menu « Aa »
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/ui-reader`), d'après la refonte
+validée le 29 novembre (`/home/claude/gen/ui-complet/rapport.md`, section 7, chapitre 6 et ligne
+10.1 ; rendus `06_6.*` et `10_10.1`) et les réponses du propriétaire (5 et 8 : oui).
+
+**Ce qui change**
+
+1. **Onglet Coran (6.1)** : le titre, la recherche, puis « Reprendre la lecture » sur le papier de
+   lecture au filet d'or (la sourate, « Page 245, hizb 25 », son nom arabe en or, « Aujourd'hui ·
+   3 pages sur 5 » en jauge d'eau, et le seul bouton plein de l'écran, « Reprendre page 245 ») ;
+   trois raccourcis discrets, « Reconnaître » (la rosace), « Mémoriser », « Pour un défunt »
+   (10.1 : plus de grande carte) ; puis « Sourates | Juz | Marque-pages ». Les sourates portent leur
+   numéro dans la médaille d'or à huit pointes. La carte verte « Quel est ce passage ? », la carte
+   « Mémoriser » et le ciel en haut de l'onglet disparaissent. Les khatmas déjà faites pour un
+   défunt restent listées sous les raccourcis (« En mémoire »), seulement s'il y en a.
+2. **États vides (13.8, 13.9)** : « Rien pour « kahff » » avec deux exemples (« Al-Kahf », « 293 ») ;
+   « Aucun marque-page », la phrase qui dit comment en mettre un, et « Reprendre page 245 ».
+3. **Barre du lecteur (6.2 à 6.4)** : l'anneau d'eau autour de la goutte, « 3 sur 5 · pages du
+   jour », et « Réciter », la capsule verte nommée. « Écouter » (un récitateur) est prêt mais caché
+   tant que la voix d'un récitateur n'existe pas (écart 261). La goutte vise maintenant l'anneau
+   (D65 inchangé : même mesure, même chute).
+4. **Menu « Aa » (6.5)** : « Écriture : Uthmani | Simple » en tête, puis l'affichage, les deux
+   interrupteurs et la taille ; le panneau défile seulement si le texte est très grand.
+5. **Phonétique (6.6 à 6.10)** : la note « Une aide pour prononcer » devient un bandeau
+   d'information ; dans la fiche du mot, le filet d'or, les syllabes en capsules, « Mot d'avant » et
+   « Mot suivant » en capsules vertes discrètes. Les couleurs lisent les rôles de D74 (`phon`,
+   `phonHard`, `goldInk`, `goldLine`, `followNow`… : mêmes valeurs).
+6. **Composants** : `ShortcutTile` (`src/ui`), la variante `medal` de `StarMark`, le champ de
+   recherche en creux au repos et cerclé de vert pendant la saisie ; les segments reçoivent la marge
+   du rail en zone de toucher (44 points). Jetons ajoutés : `shortcutTile`, `shortcutGoldWash`,
+   `surahMedal`, `emptyMark`, `heroEdgeOpacity`.
+
+**Pas changé, exprès** : le moteur de suivi (`src/domain/listening`, crochets du suivi), la chute de
+la goutte (D65) et les règles des worklets (D71), la pastille de la goutte (13.2, un autre chapitre).
+
+**Questions au propriétaire** : « Écouter » reste caché jusqu'au récitateur, d'accord ? Les phrases
+arabes nouvelles sont à relire (liste dans le rapport du 30 novembre).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Vu seulement en rendu
+web (Chrome, 390 points) : l'onglet Coran jour, nuit, arabe, recherche vide, marque-pages vides ; la
+barre et le menu « Aa ». Le rendu web ne retourne pas la mise en page en arabe ; les symboles
+système (SF Symbols) n'y sont pas ceux de l'iPhone. Avec « Écouter » visible, « pages du jour » est
+coupé à 390 points : à régler quand le récitateur arrivera.
+
+_Changerait si_ le contrôle des écrans de la CI montre un raccourci ou un segment coupé en grand
+texte : alors passer le libellé sur deux lignes, pas réduire la police.

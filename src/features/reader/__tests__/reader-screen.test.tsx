@@ -27,6 +27,7 @@ import {
   resetDeviceConditions,
   setDeviceConditions,
   styleOf,
+  touchTargetHeight,
 } from '@/ui/test-support/environment';
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -585,8 +586,8 @@ describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', (
   });
 });
 
-describe('the bottom bar: today’s water, script, microphone (maquette-wow, shots 14, 15)', () => {
-  it('counts the new pages of the day toward the goal, the drop beside the number', async () => {
+describe('the bottom bar: today’s water and the two named actions (refonte 6.2 to 6.4)', () => {
+  it('counts the new pages of the day toward the goal, in a ring of water, « 5 sur 8 · pages du jour »', async () => {
     const store = createTestAppStore({
       journal: readPages([1, 2, 3, 4, 5]),
       settings: { dailyGoalPages: 8 },
@@ -594,25 +595,29 @@ describe('the bottom bar: today’s water, script, microphone (maquette-wow, sho
     await openReader(store, 293);
     const today = screen.getByTestId('reader-today');
     expect(within(today).getByText('5', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(today).getByText('/8', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(today).getByText('sur 8', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(today).getByText('pages du jour', { includeHiddenElements: true })).toBeTruthy();
     expect(today).toHaveProp('accessibilityLabel', 'Arrosage du jour : 5 pages sur 8');
+    const ring = screen.getByTestId('reader-today-ring', { includeHiddenElements: true });
+    expect(ring.props.accessibilityRole).toBe('progressbar');
   });
 
-  it('keeps "5" then "/8" left to right whatever the language, so Arabic never shows "/85"', async () => {
-    await openReader(createTestAppStore({ journal: readPages([1, 2, 3, 4, 5]) }), 293);
+  it('reads « 3 من 5 » from the right in Arabic, the count a left-to-right figure', async () => {
+    await showLanguage('ar');
+    await openReader(createTestAppStore({ journal: readPages([1, 2, 3]) }), 293);
     const figures = screen.getByTestId('reader-today-figures', { includeHiddenElements: true });
-    expect(styleOf(figures).direction).toBe('ltr');
+    // No forced left-to-right row: the count stands on the reading side, the goal after it.
+    expect(styleOf(figures).direction).toBeUndefined();
     expect(
-      styleOf(within(figures).getByText('5', { includeHiddenElements: true })).writingDirection,
+      styleOf(within(figures).getByText('3', { includeHiddenElements: true })).writingDirection,
     ).toBe('ltr');
-    expect(
-      styleOf(within(figures).getByText('/5', { includeHiddenElements: true })).writingDirection,
-    ).toBe('ltr');
+    expect(within(figures).getByText('من 5', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('صفحات اليوم', { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it('centres the drop on the figures, which share one baseline (iOS photo of 27 November 2026)', async () => {
+  it('keeps the count and the goal on one baseline, the drop inside the ring (iOS photo of 27 November 2026)', async () => {
     // On the iPhone photo the drop sat 14 points lower than "3 /5": a picture has no baseline, so
-    // a row aligned on baselines hung it by its bottom edge and pushed the figures up.
+    // a row aligned on baselines hung it by its bottom edge. The drop now lives in the ring.
     await openReader(createTestAppStore({ journal: readPages([1, 2, 3]) }), 293);
     const today = screen.getByTestId('reader-today');
     expect(styleOf(today).alignItems).toBe('center');
@@ -621,32 +626,45 @@ describe('the bottom bar: today’s water, script, microphone (maquette-wow, sho
     });
     expect(styleOf(figures).flexDirection).toBe('row');
     expect(styleOf(figures).alignItems).toBe('baseline');
-    // Both figures are in that row, and nothing else: the drop is beside it, not in it.
     expect(within(figures).getByText('3', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(figures).getByText('/5', { includeHiddenElements: true })).toBeTruthy();
-    expect(figures.parent).toBe(today);
-    expect(today.children).toHaveLength(2);
+    expect(within(figures).getByText('sur 5', { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it('starts following the recitation from the big green microphone (owner, 25 November 2026)', async () => {
+  it('starts following the recitation from « Réciter », the green capsule (owner, answer 5)', async () => {
     setDeviceConditions({ os: 'android' });
     await openReader(createTestAppStore(), 293);
-    const microphone = screen.getByRole('button', { name: 'Réciter, suivi par l’appli' });
-    expect(styleOf(microphone)).toMatchObject({ backgroundColor: palette.action.light });
-    expect(Number(styleOf(microphone).width)).toBeGreaterThanOrEqual(44);
+    const recite = screen.getByRole('button', { name: 'Réciter, suivi par l’appli' });
+    expect(recite).toHaveTextContent('Réciter');
+    expect(styleOf(recite)).toMatchObject({ backgroundColor: palette.action.light });
+    expect(touchTargetHeight(recite)).toBeGreaterThanOrEqual(44);
     // The Uthmani words are not given here: nothing starts (the following has its own tests).
-    await fireEvent.press(microphone);
+    await fireEvent.press(recite);
     expect(screen.queryByTestId('follow-bar')).toBeNull();
   });
 
-  it('switches between Uthmani and Simple, remembers the choice, and shows the simple text', async () => {
+  it('shows no « Écouter » while no reciter can be heard: no button that leads nowhere', async () => {
+    await openReader(createTestAppStore(), 293);
+    expect(screen.queryByTestId('reader-listen-reciter')).toBeNull();
+    // And the script choice has left the bar for the « Aa » panel (refonte 6.5).
+    expect(
+      within(screen.getByTestId('reader-bottom-bar')).queryByTestId('reader-script'),
+    ).toBeNull();
+  });
+
+  it('switches between Uthmani and Simple in the « Aa » panel, remembers the choice, and shows the simple text', async () => {
     const store = createTestAppStore();
     await openReader(store, 293);
-    const group = screen.getByTestId('reader-script');
+    await fireEvent.press(screen.getByRole('button', { name: 'Taille du texte' }));
+    const panel = screen.getByTestId('reader-text-size-panel');
+    const group = within(panel).getByTestId('reader-script');
     expect(group.props.accessibilityRole).toBe('radiogroup');
     expect(group.props.accessibilityLabel).toBe('Écriture');
+    expect(within(panel).getByRole('header', { name: 'Écriture' })).toBeOnTheScreen();
     const uthmani = within(group).getByRole('radio', { name: 'Uthmani' });
     expect(uthmani.props.accessibilityState).toMatchObject({ selected: true });
+    // The track's padding belongs to the segment's touch: 44 points from edge to edge.
+    const slop = uthmani.props.hitSlop as { top: number; bottom: number };
+    expect(touchTargetHeight(uthmani) + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
     await fireEvent.press(within(group).getByRole('radio', { name: 'Simple' }));
     expect(store.getState().settings.readerScript).toBe('imlaei');
     const simple = (await quranRepository.getVerse('18:1', 'imlaei')).text;
@@ -663,6 +681,7 @@ describe('the bottom bar: today’s water, script, microphone (maquette-wow, sho
     await scrollTo(1200);
     expect(store.getState().settings.lastOpenedPage).toBe(294);
 
+    await fireEvent.press(screen.getByRole('button', { name: 'Taille du texte' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Simple' }));
     const simple = (await quranRepository.getVerse('18:10', 'imlaei')).text;
     await waitFor(() => expect(screen.getByTestId('page-section-294')).toBeOnTheScreen());
@@ -671,9 +690,11 @@ describe('the bottom bar: today’s water, script, microphone (maquette-wow, sho
     expect(screen.getByTestId('verse-18:10').props.children).toBe(simple);
   });
 
-  it('names the two scripts in Arabic too', async () => {
+  it('names the two scripts and the two actions in Arabic too', async () => {
     await showLanguage('ar');
     await openReader(createTestAppStore(), 293);
+    expect(screen.getByRole('button', { name: 'رتّل ويتابعك التطبيق' })).toHaveTextContent('اتلُ');
+    await fireEvent.press(screen.getByRole('button', { name: 'حجم النص' }));
     expect(screen.getByRole('radio', { name: 'عثماني' })).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'إملائي' })).toBeOnTheScreen();
   });

@@ -2,40 +2,45 @@
   "contents": {
     "title": "Coran",
     "resume": {
-      "detail": "Reprendre page {{page}}",
+      "eyebrow": "Reprendre la lecture",
+      "where": "Page {{page}}, hizb {{hizb}}",
+      "action": "Reprendre page {{page}}",
       "spoken": "Reprendre {{surah}}, page {{page}}"
     },
     "today": {
-      "label": "Arrosage du jour",
+      "label": "Aujourd’hui",
+      "spokenLabel": "Arrosage du jour",
       "value_one": "{{count}} page sur {{goal}}",
-      "value_other": "{{count}} pages sur {{goal}}",
-      "remaining_one": "Encore {{count}} page pour ton objectif",
-      "remaining_other": "Encore {{count}} pages pour ton objectif",
-      "reached": "Objectif du jour atteint"
+      "value_other": "{{count}} pages sur {{goal}}"
     },
     "bookmarks": {
-      "title": "Marque-pages"
+      "title": "Marque-pages",
+      "empty": {
+        "title": "Aucun marque-page",
+        "text": "Dans le lecteur, touche le marque-page en haut de la page : elle sera gardée ici."
+      }
     },
     "view": {
       "label": "Afficher",
       "surahs": "Sourates",
-      "juz": "Juz"
+      "juz": "Juz",
+      "bookmarks": "Marque-pages"
     },
     "search": {
       "label": "Rechercher une sourate ou une page",
       "placeholder": "Sourate ou numéro de page",
       "clear": "Effacer la recherche",
-      "empty": "Aucune sourate pour « {{query}} »",
-      "emptyHint": "Essaie un autre nom, comme {{example}}, ou un numéro de page de 1 à {{last}}.",
+      "empty": "Rien pour « {{query}} »",
+      "emptyHint": "Essaie le nom d’une sourate (« {{example}} ») ou un numéro de page (« {{page}} »).",
       "page": "Page {{page}}",
       "pageDetail": "{{surah}} · Juz {{juz}}"
     },
     "surah": {
-      "detail_one": "{{place}} · {{count}} verset · Page {{page}}",
-      "detail_other": "{{place}} · {{count}} versets · Page {{page}}",
+      "detail_one": "{{place}}, {{count}} verset",
+      "detail_other": "{{place}}, {{count}} versets",
       "meccan": "Mecquoise",
       "medinan": "Médinoise",
-      "spoken": "{{number}}. {{name}}, {{arabic}}, {{detail}}"
+      "spoken": "{{number}}. {{name}}, {{arabic}}, {{detail}}, page {{page}}"
     },
     "juz": {
       "title": "Juz {{juz}}",
@@ -43,10 +48,8 @@
       "start": "{{surah}}, verset {{verse}} · Page {{page}}"
     },
     "recognize": "Reconnaître un passage",
-    "recognizeCard": {
-      "title": "Quel est ce passage ?",
-      "text": "Fais écouter une récitation, l’appli retrouve le verset.",
-      "action": "Reconnaître"
+    "shortcut": {
+      "recognize": "Reconnaître"
     }
   },
   "page": {
@@ -71,7 +74,10 @@
     "bookmark": "Marque-page",
     "listen": "Réciter, suivi par l’appli",
     "page": "page {{page}}",
-    "titleSpoken": "{{surah}}, juz {{juz}}, hizb {{hizb}}, page {{page}}"
+    "titleSpoken": "{{surah}}, juz {{juz}}, hizb {{hizb}}, page {{page}}",
+    "recite": "Réciter",
+    "reciter": "Écouter",
+    "reciterSpoken": "Écouter un récitateur"
   },
   "script": {
     "label": "Écriture",
@@ -102,9 +108,10 @@
     "failedMicrophone": "Micro indisponible. Un appel ou une autre app l’utilise peut-être."
   },
   "today": {
-    "goal": "/{{goal}}",
+    "goal": "sur {{goal}}",
     "spoken_one": "Arrosage du jour : {{count}} page sur {{goal}}",
-    "spoken_other": "Arrosage du jour : {{count}} pages sur {{goal}}"
+    "spoken_other": "Arrosage du jour : {{count}} pages sur {{goal}}",
+    "caption": "pages du jour"
   },
   "drop": {
     "toward": {

@@ -17,7 +17,8 @@
     "start": "Commencer",
     "row": "{{done}} juz sur 30",
     "rowDone": "Les 30 juz sont lus",
-    "rowLabel": "Khatma pour {{name}}, {{state}}"
+    "rowLabel": "Khatma pour {{name}}, {{state}}",
+    "shortcut": "Pour un défunt"
   },
   "intro": {
     "title": "Lire pour un défunt",

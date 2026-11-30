@@ -2,40 +2,45 @@
   "contents": {
     "title": "Quran",
     "resume": {
-      "detail": "Continue on page {{page}}",
+      "eyebrow": "Continue Reading",
+      "where": "Page {{page}}, Hizb {{hizb}}",
+      "action": "Continue on page {{page}}",
       "spoken": "Continue {{surah}}, page {{page}}"
     },
     "today": {
-      "label": "Today’s Watering",
+      "label": "Today",
+      "spokenLabel": "Today’s Watering",
       "value_one": "{{count}} page of {{goal}}",
-      "value_other": "{{count}} pages of {{goal}}",
-      "remaining_one": "{{count}} more page to reach your goal",
-      "remaining_other": "{{count}} more pages to reach your goal",
-      "reached": "Today’s goal reached"
+      "value_other": "{{count}} pages of {{goal}}"
     },
     "bookmarks": {
-      "title": "Bookmarks"
+      "title": "Bookmarks",
+      "empty": {
+        "title": "No Bookmarks",
+        "text": "In the reader, tap the bookmark at the top of the page to keep it here."
+      }
     },
     "view": {
       "label": "Show",
       "surahs": "Surahs",
-      "juz": "Juz"
+      "juz": "Juz",
+      "bookmarks": "Bookmarks"
     },
     "search": {
       "label": "Search Surahs or Pages",
       "placeholder": "Surah or page number",
       "clear": "Clear Search",
-      "empty": "No surah for “{{query}}”",
-      "emptyHint": "Try another name, like {{example}}, or a page number from 1 to {{last}}.",
+      "empty": "Nothing for “{{query}}”",
+      "emptyHint": "Try a surah name (“{{example}}”) or a page number (“{{page}}”).",
       "page": "Page {{page}}",
       "pageDetail": "{{surah}} · Juz {{juz}}"
     },
     "surah": {
-      "detail_one": "{{place}} · {{count}} verse · Page {{page}}",
-      "detail_other": "{{place}} · {{count}} verses · Page {{page}}",
+      "detail_one": "{{place}}, {{count}} verse",
+      "detail_other": "{{place}}, {{count}} verses",
       "meccan": "Meccan",
       "medinan": "Medinan",
-      "spoken": "{{number}}. {{name}}, {{arabic}}, {{detail}}"
+      "spoken": "{{number}}. {{name}}, {{arabic}}, {{detail}}, page {{page}}"
     },
     "juz": {
       "title": "Juz {{juz}}",
@@ -43,10 +48,8 @@
       "start": "{{surah}}, verse {{verse}} · Page {{page}}"
     },
     "recognize": "Recognize a Passage",
-    "recognizeCard": {
-      "title": "What’s This Passage?",
-      "text": "Play a recitation and the app finds the verse.",
-      "action": "Recognize"
+    "shortcut": {
+      "recognize": "Recognize"
     }
   },
   "page": {
@@ -71,7 +74,10 @@
     "bookmark": "Bookmark",
     "listen": "Recite, Followed by the App",
     "page": "page {{page}}",
-    "titleSpoken": "{{surah}}, Juz {{juz}}, Hizb {{hizb}}, page {{page}}"
+    "titleSpoken": "{{surah}}, Juz {{juz}}, Hizb {{hizb}}, page {{page}}",
+    "recite": "Recite",
+    "reciter": "Listen",
+    "reciterSpoken": "Listen to a Reciter"
   },
   "script": {
     "label": "Script",
@@ -102,9 +108,10 @@
     "failedMicrophone": "Microphone unavailable. A call or another app may be using it."
   },
   "today": {
-    "goal": "/{{goal}}",
+    "goal": "of {{goal}}",
     "spoken_one": "Today’s watering: {{count}} page of {{goal}}",
-    "spoken_other": "Today’s watering: {{count}} pages of {{goal}}"
+    "spoken_other": "Today’s watering: {{count}} pages of {{goal}}",
+    "caption": "pages today"
   },
   "drop": {
     "toward": {

@@ -62,7 +62,7 @@ export function LatinLine({
   testID,
 }: LatinLineProps) {
   const values = useColorValues();
-  const ink = tone === 'alone' ? values.ink : values.phoneticInk;
+  const ink = tone === 'alone' ? values.ink : values.phon;
   const lookStyle = (look: WordLook | undefined): TextStyle | undefined => {
     switch (look) {
       case 'current':
@@ -70,12 +70,12 @@ export function LatinLine({
           color: values.ink,
           fontWeight: CURRENT_WEIGHT,
           textDecorationLine: 'underline',
-          textDecorationColor: values.ornamentLine,
+          textDecorationColor: values.goldLine,
         };
       case 'reread':
-        return { color: values.followRereadInk, backgroundColor: values.followRereadBack };
+        return { color: values.followMiss, backgroundColor: values.followMissFill };
       case 'upcoming':
-        return { color: values.followUpcomingInk };
+        return { color: values.followNext };
       default:
         return looks === null ? undefined : { color: values.ink };
     }
@@ -105,14 +105,12 @@ export function LatinLine({
               testID={`${testID}-word-${index}`}
               style={[
                 lookStyle(look),
-                isSelected
-                  ? { backgroundColor: values.followCurrentBack, color: values.ink }
-                  : null,
+                isSelected ? { backgroundColor: values.followNow, color: values.ink } : null,
               ]}
             >
               {hardLetterSegments(unbreakable(word.text)).map((segment, part) =>
                 colours && segment.isHard && look !== 'upcoming' ? (
-                  <Text key={part} style={{ color: values.phoneticHard }}>
+                  <Text key={part} style={{ color: values.phonHard }}>
                     {segment.text}
                   </Text>
                 ) : (

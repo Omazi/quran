@@ -5,7 +5,7 @@
  * `src/domain/memorize`; nothing here changes the khatma or the garden (D8).
  */
 export { isMemorizeEnabled, readMemorizeFlag } from './flag';
-export { MemorizeSection } from './memorize-section';
+export { MemorizeShortcut } from './memorize-section';
 export { PickScreen } from './pick-screen';
 export { PathScreen } from './path-screen';
 export { ReadStep } from './read-step';

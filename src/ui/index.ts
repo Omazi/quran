@@ -201,6 +201,11 @@ export { IconTile, type IconTileProps, type IconTileTone } from './components/ic
 export { Pill, type PillProps } from './components/pill';
 export { ProgressRing, type ProgressRingProps } from './components/progress-ring';
 export { SectionHeader, type SectionHeaderProps } from './components/section-header';
+export {
+  ShortcutTile,
+  type ShortcutTileProps,
+  type ShortcutTone,
+} from './components/shortcut-tile';
 export { pushedPageOptions } from './pushed-page-options';
 export { PartsRing, type PartsRingProps, type RingPart } from './components/parts-ring';
 export { PartTile, type PartTileProps, type TileReader } from './components/part-tile';

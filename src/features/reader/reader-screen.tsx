@@ -338,6 +338,8 @@ function ReaderPage({
       />
       {isTextSizeOpen && model.barsVisible ? (
         <DisplayPanel
+          script={model.script}
+          onChooseScript={actions.chooseScript}
           display={phonetics.display}
           wordTap={phonetics.wordTap}
           colours={phonetics.colours}
@@ -424,8 +426,6 @@ function ReaderPage({
           bottom={geometry.bottomBarOffset}
           todayPages={todayShown}
           goalPages={model.today.goalPages}
-          script={model.script}
-          onChooseScript={actions.chooseScript}
           onListen={startFollowing}
           isMotionReduced={isMotionReduced}
           onCounterCenter={setCounterX}

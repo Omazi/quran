@@ -5,7 +5,9 @@
     "text_female": "احفظي سورة خطوة خطوة حتى تتلِيها غيبًا.",
     "action": "اختر سورة",
     "action_female": "اختاري سورة",
-    "resume": "متابعة {{name}}"
+    "resume": "متابعة {{name}}",
+    "shortcut": "احفظ",
+    "shortcut_female": "احفظي"
   },
   "pick": {
     "title": "الحفظ",
