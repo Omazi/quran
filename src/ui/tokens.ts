@@ -2025,7 +2025,7 @@ export const readerShapes = {
   },
   /**
    * The glass controls of the reader (maquette-wow, `.rd-top`, `.rd-bar`): a round button and the
-   * title pill, 44 points; the bottom bar, 56 points with 6 inside, its segmented choice 44 with 3
+   * title pill, 44 points; the bottom bar (below, D91), its segmented choice 44 with 3
    * inside, its microphone 44; their distance to the screen's sides and the gap between them.
    */
   glassControl: 44,

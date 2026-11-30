@@ -3711,3 +3711,88 @@ _Changerait si_ le contrôle des écrans montre le grain visible comme une trame
 `skyEnrichment.grain.strength`), la ligne de lumière doublée sur le verre d'iOS 26 (alors la retirer
 sur iOS 26 seulement), ou l'iPhone X qui perd des images au repos sur l'accueil (alors ne dessiner le
 grain qu'une fois dans une texture de l'écran).
+
+## D91 — Refonte « award », étape 3 : le lecteur, la voix, le bilan ; étape 4 : la khatma terminée
+
+Décidé le 30 novembre 2026 (développeur d'interface, branche `work/award-reader`), d'après la
+refonte validée par le propriétaire (`/home/claude/gen/ui-award/` : `plan.md` › « Étape 3 : le
+lecteur, la goutte, la voix » et « Étape 4 : khatma », `proto/js/s-read.js`, `proto/js/s-social.js`,
+rendus `reader*`, `voice*`, `hizb-done*`, `khatma*`) et ses décisions : les mots dits passent au
+vert, le mot attendu dans une flaque de lumière, le mot à redire en rouge souligné, la barre passe au
+rouge sombre sur un mot manqué ; une feuille de bilan à la fin d'une récitation ; « Écouter » reste
+visible avec « Bientôt » (D83) ; la barre du lecteur sur une ligne ; le fil d'eau visible dans la
+marge ; les commandes se retirent quand on défile ; la feuille « Affichage » ; la feuille du hizb
+terminé avec le jardin ; l'écran de la khatma terminée selon la maquette.
+
+**Ce qui change**
+
+1. **La voix** (`verse-words.tsx`) : mot dit en `followSaid` (vert), mot attendu sur `followNow`
+   avec son encre `followNowInk`, mot à redire en `followMiss` sur `followMissFill`, **souligné en
+   pointillé** (jamais la couleur seule). L'écriture simple suit les mêmes rôles.
+2. **La barre d'écoute** (`follow-bar.tsx`) : verticale, verte ; quand un mot attend, **rouge
+   sombre** (deux rôles nouveaux, `followMissBar` et `followMissBarDeep` : 58 rôles), titre
+   « Relis ce mot » et le mot en or clair (`goldLight`) dessous. Contrastes testés (7,9:1).
+3. **Le bilan d'une récitation** (nouveau, `recitation-recap-sheet.tsx`) : « Récitation terminée »,
+   trois chiffres (mots récités, à revoir en rouge, minutes), les mots à revoir en écriture du Coran
+   dans leurs pastilles, « Revoir ce mot / ces mots » (repart du verset du premier) et « Terminé ».
+   Il paraît quand une écoute qui a entendu au moins un mot s'arrête calmement (bouton, silence,
+   fin du moteur), jamais après un refus ou une panne. Les données : `use-recitation-follow.ts`
+   garde l'indice de chaque mot marqué à redire pendant la récitation et l'heure d'ouverture du
+   micro ; `recitationRecap` (pur, `follow-model.ts`) en fait le bilan. **Le moteur de suivi n'a
+   pas changé** (D70, D72, D79, stabilisateur, moteur vocal) : les mots arrivant après « Arrêter »
+   (D72) comptent toujours les pages mais n'entrent pas dans le bilan.
+4. **La barre du lecteur** : 64 points, deux capsules nommées de 48 (`glassBarHeight`,
+   `glassBarButton`), sur une ligne au texte par défaut ; « Écouter » et sa bulle « Bientôt »
+   inchangés (D83). Au très grand texte (échelle 1,3) le compteur garde sa propre ligne (D83).
+5. **Les commandes se retirent quand on défile** : dès que la page est tirée (`onScrollBeginDrag`,
+   action `hideBars`), en fondu et en glissant de 12 points vers leur bord (transition CSS de
+   Reanimated, 280 ms, courbe `out`) ; avec « Réduire les animations », fondu seul. Il reste la page,
+   le fil d'eau et le **numéro de la page** en bas. Un toucher sur la page les ramène ; VoiceOver les
+   garde ; pas pendant une écoute.
+6. **Le fil d'eau** de la marge : canal `waterTrack`, eau en dégradé `waterFill` → `waterLight`
+   avec sa lueur ; une page comptée garde son eau à 0,6 au lieu de 0,45.
+7. **« Affichage »** (`display-panel.tsx`) devient une feuille : « Écriture » (Uthmani | Simple),
+   « Taille du texte » (piste pleine largeur remplie de vert jusqu'au curseur), « Phonétique » en
+   liste groupée cochée : Aucune, Au toucher, Sous chaque verset, et **Phonétique seule** (gardée
+   de D58) ; l'interrupteur des sons en couleur seulement quand une phonétique est montrée ; la note
+   « L'écran reste allumé pendant la lecture » (vrai : `use-keep-reader-awake.ts`).
+8. **Hizb terminé** (`arrival-sheet.tsx`) : le jardin de la personne (son style de niveau, la
+   disposition de sa khatma, les éléments du hizb) en tête, l'élément en titre court, « Hizb 25
+   terminé » en titre, l'élément suivant, « Voir dans mon jardin » plein et « Partager » en mots.
+   Sans magasin (tests de l'accueil), le symbole de l'élément comme avant.
+9. **Khatma terminée** (`khatma-celebration-screen.tsx`) : le ciel de l'heure dorée
+   (`backdropGradients.khatmaGold`, le même la nuit), seize rayons de lumière derrière l'étoile qui
+   s'allument avec le halo (fondu seul avec « Réduire les animations »), l'étoile plus grande (72 %
+   de la largeur, 300 au plus, 32 % de la hauteur au plus), « Fermer » en verre de nuit à gauche et
+   « Partager » en verre à droite, le titre en `display` (en-tête pour VoiceOver), les trois chiffres
+   posés sur le ciel, la carte de verre du jardin suivant qui porte le bouton. Les mots en encre
+   (`heading`, `ink`), testés à 4,5:1 sur le ciel sous l'étoile.
+
+**Pas changé, exprès** : la chute de la goutte (D65 : mêmes tests), l'arrêt pendant l'ouverture
+(D87 : mêmes tests), les identifiants de la preuve de suivi de la CI, les règles des worklets (D71 :
+aucun worklet nouveau, la retraite des commandes est une transition CSS), `src/features/listening`
+hors `follow/`, l'accueil hors `arrival-sheet.tsx`, la barre d'onglets.
+
+**Vérifié** : `npx tsc --noEmit`, `npm run lint`, `prettier --check .`, jest (`-w 1`) sur
+`src/features/reader`, `src/features/home/__tests__/arrival-sheet.test.tsx` et
+`home-screen.test.tsx`, `src/features/gardens`, `src/ui`, `src/features/screen-check`,
+`src/i18n`. Nouveaux tests : le bilan (pur et dans le lecteur : un mot manqué, le bilan, « Revoir
+ce mot » qui relance, « Terminé »), le vert des mots dits, le rouge souligné, la barre rouge, la
+retraite des commandes en tirant la page (et le fondu seul avec « Réduire les animations »), la
+feuille « Affichage », la feuille du hizb avec son jardin, la khatma (en-tête, carte), les contrastes
+de la barre rouge et du ciel doré.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone, ni dans le simulateur, ni en export web (D24).
+Personne n'a vu : la transition CSS des commandes sur l'appareil, la lueur du fil (une ombre sur
+une vue qui coupe ses enfants), le souligné pointillé sous l'écriture du Coran, la feuille
+« Affichage » en grand texte, les rayons et le ciel doré, le jardin dans la feuille du hizb. Les
+phrases arabes nouvelles (bilan, « Affichage ») sont à relire.
+
+**Questions au propriétaire** : « Affichage » est une feuille qui assombrit la page (maquette) ;
+Apple conseille une feuille non modale pour des réglages qui changent la page : on garde ? La
+phonétique seule reste une quatrième ligne : on la garde ou on la retire ? La feuille du hizb reste
+sur l'accueil (la maquette la montre dans le lecteur, avec « Continuer la lecture ») : on la déplace ?
+
+_Changerait si_ le contrôle des écrans montre la barre coupée à 375 points (alors la légende sur deux
+lignes, pas une police plus petite), la lueur du fil absente (alors la poser sur la perle seule), ou
+le souligné qui touche les signes sous les mots (alors l'abaisser ou passer au trait plein).
