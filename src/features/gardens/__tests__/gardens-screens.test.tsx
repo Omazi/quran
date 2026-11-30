@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { StyleSheet } from 'react-native';
 
@@ -71,6 +71,14 @@ describe('the khatma celebration', () => {
     expect(screen.getByLabelText('60 hizb, 604 pages, 7 jours')).toBeOnTheScreen();
     expect(screen.getByText('Ton nouveau jardin t’attend')).toBeOnTheScreen();
     expect(screen.getByText('Niveau 2 · Oasis, sur une terre nue')).toBeOnTheScreen();
+  });
+
+  it('lays the title as the screen’s header, the figures on the sky, and the action on the next garden’s card (D91)', async () => {
+    await show();
+    expect(screen.getByRole('header', { name: 'Khatma terminée' })).toBeOnTheScreen();
+    const next = screen.getByTestId('khatma-celebration-next');
+    expect(within(next).getByRole('button', { name: 'Voir mon nouveau jardin' })).toBeOnTheScreen();
+    expect(screen.getByTestId('khatma-celebration-close')).toBeOnTheScreen();
   });
 
   it('marks the moment with a success haptic', async () => {

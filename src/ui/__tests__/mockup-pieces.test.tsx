@@ -84,6 +84,8 @@ describe('the palette of the validated mockups', () => {
     // « Lire pour un défunt »: the presentation's words, from where the dawn is solid (40 %).
     memorialFade: ['heading', 'muted', 'memorialSoftInk'],
     memorialCard: ['heading', 'memorialSoftInk'],
+    // A khatma completed (D91) keeps the light appearance by night too: checked on its own below.
+    khatmaGold: [],
   };
   /** The completed khatma writes its words under the garden: the lower half of its gradient. */
   const FIRST_STOP_UNDER_TEXT: Readonly<Record<keyof typeof backdropGradients, number>> = {
@@ -100,7 +102,19 @@ describe('the palette of the validated mockups', () => {
     readerPage: 0,
     memorialFade: 0.4,
     memorialCard: 0,
+    khatmaGold: 0.5,
   };
+
+  it('keeps the words of a completed khatma readable on its golden sky, under the badge (D91)', () => {
+    const failures = backdropGradients.khatmaGold.light
+      .filter(([offset]) => offset >= FIRST_STOP_UNDER_TEXT.khatmaGold)
+      .flatMap(([offset, color]) =>
+        (['heading', 'ink'] as const)
+          .filter((text) => contrastRatio(palette[text].light, color) < contrastThresholds.text)
+          .map((text) => `${text} at ${offset}`),
+      );
+    expect(failures).toEqual([]);
+  });
 
   it.each(['light', 'dark'] as const)(
     'keeps the words on the gradients readable at every stop (%s)',

@@ -628,6 +628,29 @@ export type GradientStop = readonly [offset: number, color: string];
  * each runs into the canvas under it. Dark values are a dusk of the same hues.
  */
 export const backdropGradients = {
+  /**
+   * A khatma completed (ui-award `khatma`, `K.SKIES.gold`, D91): the golden hour, from a violet
+   * height to the warm cream where the words lie. A moment of light, the same at night: its words
+   * stay dark ink on the cream (the screen keeps the light appearance, SKILLS.md deviation).
+   */
+  khatmaGold: {
+    light: [
+      [0, '#33296A'],
+      [0.17, '#7A4F88'],
+      [0.34, '#D98C74'],
+      [0.5, '#F6BE83'],
+      [0.76, '#FFE2AE'],
+      [1, '#FFEFD0'],
+    ],
+    dark: [
+      [0, '#33296A'],
+      [0.17, '#7A4F88'],
+      [0.34, '#D98C74'],
+      [0.5, '#F6BE83'],
+      [0.76, '#FFE2AE'],
+      [1, '#FFEFD0'],
+    ],
+  },
   /** accueil.png: peach at the top, a misty green under the garden. */
   growing: {
     light: [
@@ -1091,6 +1114,8 @@ export const glassVeilMinimum = {
   /** « Lire pour un défunt »: its glass card (`.glass.thick`: .72 by day, .66 at night) and chip. */
   memorialCard: { light: 0.72, dark: 0.66 },
   memorialChip: { light: 0.52, dark: 0.42 },
+  /** The card of the next garden on the khatma's golden sky (ui-award `.next.glass.strong`). */
+  khatmaNext: { light: 0.86, dark: 0.86 },
 } as const;
 
 /**

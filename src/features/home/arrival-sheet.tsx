@@ -1,8 +1,16 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { quranStructure } from '@/data/quran';
+import { gardenVariant, type GardenState } from '@/domain/garden';
+import { getProgression, type GardenStyleId } from '@/domain/levels';
+import { previewGardenState } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
-import { ActionButton, AppText, IconTile, layout, spacing } from '@/ui';
+// Deep import: the gardens feature reads the home feature's index.
+import { GardenThumb } from '@/features/gardens/garden-thumb';
+import { useOptionalAppStore } from '@/store';
+import { ActionButton, AppText, IconTile, spacing } from '@/ui';
 
 import type { Arrival } from './arrival';
 import { ELEMENT_SYMBOLS, HOME_SYMBOLS } from './config';
@@ -15,11 +23,35 @@ export interface ArrivalSheetProps {
 }
 
 /**
- * A hizb just finished (nouveau.png): a sheet over the dimmed home screen with the element it
- * grew, its name in a serif title and the next element to come, then "Voir dans mon jardin",
- * which closes it, and a quieter button to share. It follows the system sheet (`DismissibleSheet`:
- * a grabber, a swipe down or a tap outside closes it), drawn here to keep the mockup's card and
- * its size (SKILLS.md, deviation 74).
+ * The person's garden as it stands with this hizb, in its own style and layout: the level's style
+ * and the layout of this khatma (`gardenVariant`), the elements of the hizb finished. Null without
+ * a store or a journal the rules can read: the sheet then shows the element's symbol.
+ */
+function useArrivalGarden(hizb: number): { state: GardenState; styleId: GardenStyleId } | null {
+  const journal = useOptionalAppStore((state) => state.journal, null);
+  const userSeed = useOptionalAppStore((state) => state.settings.userSeed, null);
+  return useMemo(() => {
+    if (journal === null || userSeed === null) return null;
+    try {
+      const progression = getProgression(journal, quranStructure.hizbPageRanges());
+      const variant = gardenVariant(progression.currentKhatm, userSeed);
+      return {
+        state: previewGardenState({ hizbCompleted: hizb, readsToday: true, variant }),
+        styleId: progression.styleId,
+      };
+    } catch {
+      return null;
+    }
+  }, [hizb, journal, userSeed]);
+}
+
+/**
+ * A hizb just finished (ui-award `hizb-done`, D91): a sheet over the dimmed screen with the garden
+ * as it now stands, the new element named in gold above « Hizb 25 terminé », the next element to
+ * come, then « Voir dans mon jardin », which closes it, and a quieter word to share. The garden is
+ * a picture inside a sheet that says it in words, so VoiceOver hears the words. It follows the
+ * system sheet (`DismissibleSheet`: a grabber, a swipe down or a tap outside closes it), drawn
+ * here to keep the mockup's card and its size (SKILLS.md, deviation 74).
  *
  * The mockup also shows the verse that inspired the element: none is validated by a teacher yet
  * (`displayableVerse`), so none is shown.
@@ -27,6 +59,7 @@ export interface ArrivalSheetProps {
 export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps) {
   const { t } = useGenderedTranslation('home');
   const { t: tGarden } = useTranslation('garden');
+  const garden = useArrivalGarden(arrival.hizb);
   const next = arrival.next;
   return (
     <DismissibleSheet
@@ -36,16 +69,22 @@ export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps)
       closeTestID="home-arrival-close"
       contentStyle={styles.sheet}
     >
-      <IconTile symbol={ELEMENT_SYMBOLS[arrival.element.kind]} tone="waterStrong" size="large" />
+      {garden === null ? (
+        <IconTile symbol={ELEMENT_SYMBOLS[arrival.element.kind]} tone="waterStrong" size="large" />
+      ) : (
+        <View style={styles.garden} testID="home-arrival-garden">
+          <GardenThumb styleId={garden.styleId} state={garden.state} />
+        </View>
+      )}
       <View style={styles.words}>
-        <AppText variant="subheadEmphasized" color="actionTint" align="center">
-          {t('arrival.hizb', { hizb: arrival.hizb })}
-        </AppText>
-        <AppText variant="title1" color="heading" align="center">
+        <AppText variant="subheadEmphasized" color="ornament" align="center">
           {tGarden(`arrival.${arrival.element.kind}`)}
         </AppText>
+        <AppText variant="title1" color="heading" align="center" accessibilityRole="header">
+          {t('arrival.hizb', { hizb: arrival.hizb })}
+        </AppText>
         {next === null ? null : (
-          <AppText variant="footnote" color="muted" align="center">
+          <AppText variant="subhead" color="muted" align="center">
             {t('arrival.next', {
               hizb: next.hizb,
               element: tGarden(`kinds.${next.kind}`),
@@ -55,16 +94,18 @@ export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps)
       </View>
       <View style={styles.actions}>
         <ActionButton
+          symbol={HOME_SYMBOLS.leafOutline}
+          label={t('arrival.see')}
+          onPress={onDismiss}
+          testID="home-arrival-see"
+        />
+        <ActionButton
+          variant="plain"
           symbol={HOME_SYMBOLS.share}
-          variant="tonal"
-          accessibilityLabel={t('arrival.share')}
-          fullWidth={false}
+          label={t('arrival.share')}
           onPress={() => onShare(t('arrival.shareMessage', { hizb: arrival.hizb }))}
           testID="home-arrival-share"
         />
-        <View style={styles.mainAction}>
-          <ActionButton label={t('arrival.see')} onPress={onDismiss} testID="home-arrival-see" />
-        </View>
       </View>
     </DismissibleSheet>
   );
@@ -72,13 +113,8 @@ export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps)
 
 const styles = StyleSheet.create({
   sheet: { alignItems: 'center', rowGap: spacing.md },
-  words: { alignSelf: 'stretch', rowGap: spacing.sm },
-  actions: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: layout.controlGap,
-    marginTop: spacing.sm,
-  },
-  mainAction: { flex: 1 },
+  // The garden runs to the sheet's edges, as the mockup's picture (`.hz-art`).
+  garden: { alignSelf: 'stretch', marginHorizontal: -spacing.md },
+  words: { alignSelf: 'stretch', rowGap: spacing.xs },
+  actions: { alignSelf: 'stretch', rowGap: spacing.xs, marginTop: spacing.xs },
 });
