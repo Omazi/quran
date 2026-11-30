@@ -46,7 +46,8 @@ const diagnostics = startDiagnostics();
 export { ErrorBoundary } from '@/features/diagnostics';
 
 // The native launch screen (a flat water colour) stays until the launch overlay has taken its
-// place; the overlay then animates the mark and fades into the first screen (deviation 115).
+// place; the overlay then writes the name, lets its drop fall and opens the water onto the first
+// screen (« La goutte d'encre », D76, deviation 244).
 void SplashScreen.preventAutoHideAsync();
 
 const hideSplash = () => SplashScreen.hide();
@@ -93,6 +94,9 @@ export default function RootLayout() {
 
   const launch = useLaunch({
     isReady,
+    // The introduction plays its own drop on the same water (D61): the launch then only writes.
+    opensOnIntroduction:
+      startedApp === null ? null : !startedApp.store.getState().settings.onboardingCompleted,
     hideSplash,
     readReducedMotion,
     // The iOS check's pictures of each screen: no animation in front of them (null in any other build).
@@ -123,7 +127,13 @@ export default function RootLayout() {
         </AppStoreProvider>
       ) : null}
       {launch.isShown ? (
-        <LaunchOverlay phase={launch.phase} motion={launch.motion} onLayout={launch.onLayout} />
+        <LaunchOverlay
+          plan={launch.plan}
+          isLeaving={launch.isLeaving}
+          clock={launch.clock}
+          onLayout={launch.onLayout}
+          onTouch={launch.onTouch}
+        />
       ) : null}
     </View>
   );

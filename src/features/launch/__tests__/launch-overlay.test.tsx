@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react-native';
+import { makeMutable } from 'react-native-reanimated';
 
-import { launchColors, launchMarkWidth } from '@/ui';
+import { launchColors, launchInk } from '@/ui';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
-import { LaunchOverlay } from '../launch-overlay';
-import { LAUNCH_MARK } from '../mark-geometry';
+import { LaunchOverlay, type LaunchOverlayProps } from '../launch-overlay';
+import { NEVER, launchPlan, type LaunchMotion } from '../launch-timeline';
 
 const { readFileSync } = jest.requireActual<{
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -15,65 +16,101 @@ const { resolve } = jest.requireActual<{ resolve: (...segments: string[]) => str
 const hidden = { includeHiddenElements: true } as const;
 const overlay = () => screen.getByTestId('launch-overlay', hidden);
 
+function props(motion: LaunchMotion | null, t = 0): LaunchOverlayProps {
+  return {
+    plan: motion === null ? null : launchPlan(motion),
+    isLeaving: false,
+    clock: { t: makeMutable(t), readyAt: makeMutable(0), touchAt: makeMutable(NEVER) },
+    onLayout: jest.fn(),
+    onTouch: jest.fn(),
+  };
+}
+
+/** The flattened style of an element. */
+function styleOf(element: { props: { style?: unknown } }): Record<string, unknown> {
+  return Object.assign({}, ...([element.props.style].flat(Infinity) as object[]));
+}
+
 afterEach(resetDeviceConditions);
 
 describe('LaunchOverlay', () => {
-  it('is a flat water colour before the device has said whether motion is reduced', async () => {
-    setDeviceConditions({ scheme: 'light' });
-    await render(<LaunchOverlay phase="playing" motion={null} onLayout={jest.fn()} />);
-    expect(overlay()).toHaveStyle({
-      backgroundColor: launchColors.water.light,
-    });
-    expect(screen.queryByTestId('launch-mark', hidden)).toBeNull();
-  });
+  it.each([
+    ['light', launchColors.water.light],
+    ['dark', launchColors.water.dark],
+  ] as const)(
+    'is the water of the native launch screen in the %s appearance before anything moves',
+    async (scheme, water) => {
+      setDeviceConditions({ scheme });
+      await render(<LaunchOverlay {...props(null)} />);
+      expect(screen.queryByTestId('launch-mark', hidden)).toBeNull();
+      const flat = overlay().children[0] as unknown as { props: { style?: unknown } };
+      expect(styleOf(flat).backgroundColor).toBe(water);
+    },
+  );
 
   it.each([
     ['light', launchColors.water.light],
     ['dark', launchColors.water.dark],
   ] as const)(
-    'is the water of the native launch screen in the %s appearance',
+    'starts its first frame on that same water in the %s appearance: no flash',
     async (scheme, water) => {
       setDeviceConditions({ scheme });
-      await render(<LaunchOverlay phase="playing" motion="full" onLayout={jest.fn()} />);
-      expect(overlay()).toHaveStyle({ backgroundColor: water });
+      await render(<LaunchOverlay {...props('full')} />);
+      expect(screen.getByTestId('launch-water', hidden)).toHaveStyle({ backgroundColor: water });
     },
   );
 
-  it('is hidden from VoiceOver, says nothing, and holds no text', async () => {
-    await render(<LaunchOverlay phase="playing" motion="full" onLayout={jest.fn()} />);
+  it('draws the name, its drop of water, and nothing that can be read', async () => {
+    for (const motion of ['full', 'brief', 'reduced'] as const) {
+      const { unmount } = await render(<LaunchOverlay {...props(motion)} />);
+      expect(screen.getByTestId('launch-mark', hidden)).toBeTruthy();
+      expect(screen.getByTestId('launch-drop', hidden)).toBeTruthy();
+      expect(screen.queryByText(/./)).toBeNull();
+      await unmount();
+    }
+  });
+
+  it('places the name 210 points wide, centred, at the mockup’s height (226 of 852 points)', async () => {
+    // The test window is an iPhone 13's, 390 × 844 points.
+    setDeviceConditions();
+    await render(<LaunchOverlay {...props('full')} />);
+    const box = screen.getByTestId('launch-mark', hidden).parent;
+    expect(box).toHaveStyle({
+      transform: [{ translateX: (390 - 210) / 2 }, { translateY: (844 * 226) / 852 }],
+    });
+    expect(launchInk.markWidth).toBe(210);
+  });
+
+  it('shows the drop of water and the name at their first frame: nothing yet', async () => {
+    await render(<LaunchOverlay {...props('full')} />);
+    expect(screen.getByTestId('launch-drop', hidden)).toHaveStyle({ opacity: 0 });
+    expect(screen.getByTestId('launch-mark', hidden)).toHaveStyle({ opacity: 1 });
+  });
+
+  it('is hidden from VoiceOver, says nothing, and keeps left and right in any language', async () => {
+    await render(<LaunchOverlay {...props('full')} />);
     const root = overlay();
     expect(root.props.accessibilityElementsHidden).toBe(true);
     expect(root.props.importantForAccessibility).toBe('no-hide-descendants');
     expect(root.props.accessible).toBe(false);
-    expect(screen.queryByRole('image')).toBeNull();
-    expect(screen.queryByText(/./)).toBeNull();
+    expect(styleOf(root).direction).toBe('ltr');
   });
 
-  it('draws the mark: the letters, the drops and the leaf, for either motion', async () => {
-    for (const motion of ['full', 'reduced'] as const) {
-      const { unmount } = await render(
-        <LaunchOverlay phase="playing" motion={motion} onLayout={jest.fn()} />,
-      );
-      expect(screen.getByTestId('launch-mark', hidden)).toBeTruthy();
-      await unmount();
-    }
-    expect(LAUNCH_MARK.drops.length).toBeGreaterThan(0);
-  });
-
-  it('lets touches through only once it is leaving', async () => {
-    const { rerender } = await render(
-      <LaunchOverlay phase="playing" motion="full" onLayout={jest.fn()} />,
-    );
+  it('takes a touch while it covers, and lets touches through once the water opens', async () => {
+    const covering = props('full');
+    const { rerender } = await render(<LaunchOverlay {...covering} />);
     expect(overlay().props.pointerEvents).toBe('auto');
-    await rerender(<LaunchOverlay phase="leaving" motion="full" onLayout={jest.fn()} />);
+    overlay().props.onTouchStart();
+    expect(covering.onTouch).toHaveBeenCalledTimes(1);
+    await rerender(<LaunchOverlay {...covering} isLeaving />);
     expect(overlay().props.pointerEvents).toBe('none');
   });
 
   it('reports its first layout', async () => {
-    const onLayout = jest.fn();
-    await render(<LaunchOverlay phase="playing" motion={null} onLayout={onLayout} />);
+    const shown = props(null);
+    await render(<LaunchOverlay {...shown} />);
     overlay().props.onLayout();
-    expect(onLayout).toHaveBeenCalledTimes(1);
+    expect(shown.onLayout).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -92,13 +129,14 @@ describe('the native launch screen', () => {
   };
 
   it('is the colour the overlay takes over, in both appearances, so nothing flashes', () => {
+    expect(splash.backgroundColor).toBe('#0B3C44');
+    expect(splash.dark.backgroundColor).toBe('#072C33');
     expect(splash.backgroundColor).toBe(launchColors.water.light);
     expect(splash.dark.backgroundColor).toBe(launchColors.water.dark);
   });
 
-  it('shows no picture: the mark is drawn by the overlay, which must start from bare water', () => {
+  it('shows no picture: the name is written by the overlay, which must start from bare water', () => {
     expect(splash).not.toHaveProperty('image');
     expect(splash.dark).not.toHaveProperty('image');
-    expect(launchMarkWidth).toBe(180);
   });
 });

@@ -1,7 +1,7 @@
 import { FEEDBACK_EVENTS, FEEDBACK_RECIPES, SOUND_NAMES } from '../recipes';
 
 describe('what each event does', () => {
-  it('names the eleven events of the mockup, and the two of the first drop (D61)', () => {
+  it('names the eleven events of the mockup, the two of the first drop (D61) and the launch drop (D76)', () => {
     expect([...FEEDBACK_EVENTS].sort()).toEqual(
       [
         'celebrate',
@@ -12,6 +12,7 @@ describe('what each event does', () => {
         'first-drop',
         'first-drop-wave',
         'found',
+        'launch-drop',
         'grow',
         'open',
         'page',
@@ -45,6 +46,8 @@ describe('what each event does', () => {
       // The first drop of the first launch: a soft plop and a medium impact, then a soft echo.
       'first-drop': ['plop', 'medium'],
       'first-drop-wave': [null, 'soft'],
+      // The drop of the launch's name: one soft impact, no sound (D76).
+      'launch-drop': [null, 'soft'],
     });
   });
 

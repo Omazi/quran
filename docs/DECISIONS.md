@@ -2863,3 +2863,78 @@ mot comme mot libre puis « الحكيم » pour 14, moins que les 15 d'écart d
 
 _Changerait si_ la CI ou le TestFlight montrent encore un faux du contrôle (journal « answer by the
 check ») : alors exiger au moins un autre passage relu avant d'annoncer, à mesurer d'abord.
+
+## D76 — « La goutte d'encre » : le lancement de chaque ouverture
+
+Décidé le 30 novembre 2026 par le propriétaire, sur la maquette interactive
+(`gen/lancement/index.html`, `recommandation.md`, `planche-fr.jpg`) et ses retouches du même jour.
+Branche `work/launch-ink`. Remplace l'animation de D44/écart 115 (le mot dévoilé par un rideau,
+puis un fondu). Le numéro D76 vient du chef de projet.
+
+**Ce qu'on voit** (`src/features/launch`, valeurs en un seul endroit : `launch-timeline.ts`)
+
+- L'eau profonde seule, à la couleur exacte de l'écran de lancement natif (`app.json` :
+  `#0B3C44`, `#072C33` en sombre) : pas de flash. Puis la lumière dans l'eau.
+- Le nom جنتك s'écrit à l'encre, de droite à gauche, dans l'ordre de la main (jim, nun, ta, puis
+  le kaf dans les deux sens, son petit signe en dernier), avec une lumière à la pointe du calame.
+  L'encre est le contour de l'icône (`LAUNCH_MARK.word`) découvert par six traits larges
+  (`launch-ink.ts`, `PEN`) : rien n'est redessiné. Les points se posent, la feuille du kaf s'ouvre,
+  **verte** (`#7FCCA6`, le vert d'action de nuit).
+- Le point du jim est **une goutte d'eau** (dégradé `#FFFFFF → #D9F7FB → #8FE0EA → #3FA9BA`) : elle
+  s'alourdit (420 ms), se détache à 1 850 ms, tombe en 240 ms ; à l'impact, **une vibration douce**
+  (`launch-drop` : impact `soft`, sans son), puis l'onde ouvre l'eau en 1 100 ms (ressort sans
+  rebond) sur l'accueil, sous le **ciel de l'heure** (le vrai soleil, D51) ; les anneaux prennent la
+  lumière de cette heure. Durée : 3,23 s quand l'appli est prête.
+- **Un toucher** n'importe quand : tout est fini en 0,32 s, sans saut, sans vibration si la goutte
+  n'était pas tombée. L'écran répond au doigt dès que l'eau s'ouvre.
+- **Réduire les animations** : rien ne bouge ; le nom fini arrive en fondu (300 ms), reste, et tout
+  part en fondu à 1,6 s (400 ms) : 2,0 s. Pas de vibration.
+- **Mode sombre** : l'eau plus profonde ; l'accueil dessous garde son propre ciel.
+
+**Trois réglages, une constante chacun** (`LAUNCH_SETTINGS`), à trancher par le propriétaire sur
+son iPhone : `form` (`full` à chaque ouverture, par défaut ; `brief`, 1,24 s, le même geste),
+`ink` (`gold` par défaut ; `white`), `haptic` (`true` par défaut).
+
+**Attendre ce qu'il faut, jamais plus**
+
+- La goutte ne tombe que quand l'appli est prête **et** que le jardin 3D de l'accueil a dessiné sa
+  première image (`noteGardenDrawn`, dit par `garden-view-3d.tsx`, ou son échec : l'image fixe
+  reste). Limite : 2 s après que l'appli est prête (`GARDEN_WAIT_MS`), puis l'eau s'ouvre sur
+  l'image fixe que le jardin remplace ensuite en fondu. En attendant, la goutte reste accrochée et
+  respire : c'est elle, l'indicateur. Un toucher pendant l'attente attend aussi l'appli.
+- L'horloge du lancement tourne sur le fil d'affichage (`useFrameCallback`, erreurs rattrapées,
+  D71) ; un minuteur du côté JavaScript dit les mêmes instants (la fin 0,5 s plus tard) : si les
+  images s'arrêtent, le voile ne reste jamais.
+
+**Écarts à la maquette, et pourquoi**
+
+1. **La goutte s'alourdit à son heure**, même si l'appli n'est pas prête (la maquette, qui connaît
+   d'avance l'instant où l'appli sera prête, la fait s'alourdir juste avant). L'appli ne le sait
+   pas d'avance : sinon la goutte sauterait de 2,5 points à l'instant où l'appli se dit prête.
+2. **Avec « Réduire les animations », un toucher fait partir en 0,32 s** (la maquette : 0,4 s), pour
+   tenir la règle « un toucher, 0,32 s ».
+3. **Au premier lancement** (l'appli s'ouvre sur la présentation, dont la page 1 a sa propre goutte,
+   D61), le nom s'écrit puis se résout comme à un toucher, sans tomber : pas deux gouttes de suite.
+   **Question au propriétaire** : la maquette ne dit rien du premier lancement.
+4. **La barre d'état** n'est pas redessinée (la maquette pose la sienne, blanche, sur l'eau) : sur
+   iOS, seule l'option de l'écran du dessous compte (`status-bar-style.ts`). De jour, ses chiffres
+   sombres sont donc sur l'eau sombre pendant 3 s. **À voir sur l'iPhone.**
+
+**Écart aux règles d'Apple** : inscrit au registre (`docs/design/SKILLS.md`, écart 244).
+
+**Vérifié** : les tests (`src/features/launch/__tests__` : instants, fin, toucher, attente,
+« Réduire les animations », mêmes calculs sur le fil d'affichage des tests, D71 ; rendu : couleur
+de la première image, VoiceOver, toucher, position) ; et l'export web de l'appli photographié image
+par image (Playwright, horloge pas à pas) en clair, en sombre, avec « Réduire les animations » et
+avec un toucher : l'eau seule, le nom qui s'écrit de droite à gauche, la feuille verte, la goutte
+d'eau, l'impact, l'onde qui ouvre sur le jardin de nuit, puis le voile parti.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni sur Android (D24). Pas vus : la fluidité à
+60 images par seconde au démarrage (le tracé de l'encre est redessiné à chaque image pendant 1,3 s,
+le cercle de l'eau pendant 1,1 s), la netteté des anneaux agrandis (des vues rondes mises à
+l'échelle jusqu'à ×7), la vibration, le temps réel du jardin 3D avant sa première image sur un
+iPhone 13, et la barre d'état.
+
+_Changerait si_ le propriétaire choisit la version courte, l'encre blanche ou pas de vibration
+(une constante) ; si l'iPhone 13 saccade pendant l'écriture ou l'onde (alors : l'encre en masque
+d'image, ou l'onde en fondu avec les anneaux, le repli prévu par la maquette).

@@ -2060,3 +2060,48 @@ export const shareCardShape = {
   /** Width of the row of figures. */
   figuresWidth: 800,
 } as const;
+
+// --- « La goutte d'encre », the launch of every opening (D76) -----------------------------------
+// A block of its own, owned by src/features/launch: the values of the approved mockup
+// (gen/lancement/index.html, `COLORS`, `MARK`, `RING`), read nowhere else.
+export const launchInk = {
+  /** The name on the water: 210 points wide (maquette 13.1), its top at 226/852 of the screen. */
+  markWidth: 210,
+  markTopShare: 226 / 852,
+  /**
+   * The ink of the name and of its dots, and the light at the nib, in the ripple's rings and where
+   * the drop lands: the first drop's gold (8.9:1 on the water, D61) or the icon's white. The owner
+   * chooses (`LAUNCH_SETTINGS.ink`).
+   */
+  ink: { gold: palette.goldInk.light, white: '#FFFFFF' },
+  light: { gold: palette.dawnLight.light, white: '#FFFFFF' },
+  /** The leaf of the kaf: the app's green (`actionTint` at night), whatever the ink. */
+  leaf: palette.actionTint.dark,
+  /** The light in the deep water (maquette 13.1, `.g-deep`): an ellipse around the name. */
+  pool: { light: '#11505A', dark: '#0C3C45' },
+  poolShape: { cx: 0.5, cy: 0.34, rxOfWidth: 0.552, ryOfHeight: 0.322, waterFrom: 0.46 },
+  /** The falling dot of the jim is a drop of water (`lWater`): white light to the garden's water. */
+  waterDrop: {
+    centre: { cx: 0.4, cy: 0.34, r: 0.78 },
+    stops: [
+      { at: 0, color: '#FFFFFF' },
+      { at: 0.22, color: '#D9F7FB' },
+      { at: 0.6, color: '#8FE0EA' },
+      { at: 1, color: '#3FA9BA' },
+    ],
+  },
+  /** The light at the nib: radius 11 points, white at its heart. */
+  nibRadius: 11,
+  nibCore: '#FFFFFF',
+  /** The ring that follows over the first screen. */
+  trailRing: '#FFFFFF',
+  /**
+   * The rings' line, as a share of their radius: the bright rim of the opening, the swell of water
+   * around it, the ring ahead on the water, the ring behind over the first screen.
+   */
+  ring: { rim: 0.006, crest: 0.07, lead: 0.008, trail: 0.006 },
+  /** How much of the hour's sun colour the light of the rings takes (mockup: 0.6). */
+  hourLightShare: 0.6,
+  /** The light where the drop lands: from 14 to 58 points across its radius. */
+  bloom: { from: 14, to: 58 },
+} as const;
