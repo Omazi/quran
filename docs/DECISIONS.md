@@ -3579,13 +3579,44 @@ toujours des passages : la reconnaissance n'est pas en cause.
    « listen: no level 6000 ms after the start », « listen: stop pressed (<état>) ». Avec les pas du
    micro de D64 (« mic: starting … »), la prochaine version dira exactement où le départ s'arrête.
 
+**Ajouté avant la fusion (demande du chef de projet)**
+
+6. **Un départ annulé le dit** : `whisper-speech-engine.start`, arrêté (ou remplacé par un départ
+   plus récent) avant que le micro soit ouvert, rejette maintenant (`SpeechEngineError` « unknown »,
+   « stopped while it was starting ») au lieu de réussir en silence. Un appelant qui l'a arrêté
+   exprès n'attend plus et l'ignore (écoute, suivi, récitation, prof : tous vérifient s'ils sont
+   encore actifs) ; un écran qui attend encore montre « L'écoute s'est arrêtée », jamais
+   « J'écoute » sans micro. Les tests de l'audit I2 (27 novembre) attendent désormais ce rejet.
+7. **Un moteur ne coupe plus le micro d'un autre** : `native-audio-capture.stop` n'appelle le
+   module natif (un seul pour toute l'appli) que si **cette** capture l'a ouvert. Une capture jamais
+   ouverte, ou déjà finie par le module (qui s'est alors arrêté lui-même, `VoiceCaptureModule.swift`
+   › `stop(reason:)`), ne le touche pas. Un arrêt pendant son propre départ natif le ferme toujours.
+8. **Plus aucun bouton du système seul dans son hôte** : « Retour à l'accueil » (adresse perdue),
+   l'action du lecteur sans page, « Réessayer » de l'accueil et « J'ai compris » de la carte de
+   données du profil sont des `ActionButton`. Restent des boutons du système **seulement comme
+   lignes d'une liste groupée** (`ListSection` : la liste est l'hôte, la ligne est le bouton) :
+   « J'ai compris » des réglages, « Redémarrer », les deux boutons des rappels. Un garde
+   (`src/ui/__tests__/system-button-guard.test.ts`) refuse tout nouveau `Button` de `@/ui` hors de
+   ces listes.
+9. **D74 n'a pas changé ce bouton** : `src/ui/native/ios/button.tsx` et `swiftui-host.tsx` sont les
+   mêmes depuis `0cd88c9` (27 novembre) ; la cible de 44 points (`layout.touchTarget`) et le style du
+   système sont inchangés ; seule la couleur passée à `seedColor` vient d'un alias
+   (`actionTint` → `actionInk`). Rien dans le code ne donne au `Host` un cadre nul ou rogné ; si le
+   bouton était mort sur l'iPhone, il l'était avant D74 aussi (personne ne l'avait signalé : ces
+   boutons ne servent qu'au lien externe, aux fins d'écoute et à « Arrêter »). Le cadre réel du
+   `Host` sur l'iPhone n'a pas été mesuré.
+
 **Vérifié** : `npx tsc --noEmit`, `npm run lint`, `prettier --check .` ; jest (`-w 1`) sur
 `src/features/listening`, `src/data/speech`, `src/data/feedback`, `src/features/launch`,
-`src/features/home`, `src/features/screen-check`, `src/features/reader`, `src/ui`. Nouveaux tests :
+`src/features/home`, `src/features/screen-check`, `src/features/reader`, `src/ui`,
+`src/features/settings`, `src/features/memorize`, `src/features/onboarding`,
+`src/features/profile`. Nouveaux tests :
 le bouton « Commencer l'écoute » fait avancer l'écran et « Arrêter » ferme pendant une permission
 sans réponse ; les boutons sont des capsules de 54 points ; le journal de chaque pas ; la limite de
 5 s, l'absence de limite pour la réponse de la personne, la limite de 75 s ; « Arrêter » du lecteur
-pendant l'ouverture (rouge avant la correction, vert après) ; l'âge de la marque.
+pendant l'ouverture (rouge avant la correction, vert après) ; l'âge de la marque ; le vrai moteur
+arrêté d'ailleurs pendant le chargement du modèle donne « échec » à l'écran (rouge avant) ; une
+capture non ouverte ne coupe pas le module partagé (rouge avant) ; le garde du bouton du système.
 
 **Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (D24). Que les nouveaux
 boutons répondent au doigt sur l'iPhone, que le micro démarre, pourquoi l'écran a montré « Prêt

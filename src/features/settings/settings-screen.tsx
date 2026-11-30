@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 
 import {
   AppText,
+  ActionButton,
   Button,
   Card,
   ChoiceRow,
@@ -123,9 +124,11 @@ export function DataResetNoticeCard({ model, actions }: SettingsScreenProps) {
           </AppText>
         </View>
         <AppText variant="subhead">{t(`dataResetNotice.${model.dataResetNotice}`)}</AppText>
-        <Button
+        {/* On a card, not in a list: the app's own button (D87). */}
+        <ActionButton
           label={t('dataResetNotice.dismiss')}
           variant="plain"
+          fullWidth={false}
           onPress={actions.dismissDataResetNotice}
           testID="dismiss-data-reset-notice"
         />

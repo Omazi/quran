@@ -5,7 +5,7 @@ import type { LocalDate } from '@/domain/shared/local-date';
 import type { SunNotice } from '@/domain/sun';
 import { useGenderedTranslation } from '@/features/gender';
 import {
-  Button,
+  ActionButton,
   ContentUnavailable,
   GradientBackdrop,
   layout,
@@ -256,12 +256,8 @@ function UnavailableHome({ actions, today, datePreview }: BodyProps) {
         testID="home-unavailable"
       />
       <View style={styles.unavailableAction}>
-        <Button
-          label={t('unavailable.retry')}
-          onPress={actions.retry}
-          fullWidth
-          testID="home-retry"
-        />
+        {/* The app's own capsule (D87): the system button alone in its host did not answer. */}
+        <ActionButton label={t('unavailable.retry')} onPress={actions.retry} testID="home-retry" />
       </View>
     </HomeFrame>
   );

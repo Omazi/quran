@@ -1,5 +1,6 @@
 import {
   SpeechEngineError,
+  failureOf,
   type MicrophonePermission,
   type SpeechEndReason,
 } from '@/domain/listening';
@@ -453,6 +454,9 @@ function deferred<T = void>() {
   return { promise, resolve };
 }
 
+/** What a start stopped before the microphone was open says (D87). */
+const STOPPED_WHILE_STARTING = /stopped while it was starting/;
+
 // Audit of 27 November 2026, I2: the screen closed while the model was loading, `stop()` did
 // nothing, then `start()` went on and opened the microphone with no screen listening.
 describe('stopping before the microphone is open', () => {
@@ -470,7 +474,8 @@ describe('stopping before the microphone is open', () => {
     await settle();
     await engine.stop();
     loading.resolve();
-    await expect(starting).resolves.toBeUndefined();
+    // Told, never a silent success (D87): a caller still waiting must not show « J'écoute ».
+    await expect(starting).rejects.toThrow(STOPPED_WHILE_STARTING);
     await settle();
     expect(opened).not.toHaveBeenCalled();
     expect(capture.isOpen()).toBe(false);
@@ -486,7 +491,7 @@ describe('stopping before the microphone is open', () => {
     const starting = engine.start();
     await engine.stop();
     asking.resolve('granted');
-    await starting;
+    await expect(starting).rejects.toThrow(STOPPED_WHILE_STARTING);
     await settle();
     expect(opened).not.toHaveBeenCalled();
     expect(capture.isOpen()).toBe(false);
@@ -506,12 +511,28 @@ describe('stopping before the microphone is open', () => {
     await settle();
     await engine.stop();
     opening.resolve();
-    await starting;
+    await expect(starting).rejects.toThrow(STOPPED_WHILE_STARTING);
     await settle();
     expect(capture.isOpen()).toBe(false);
     await capture.feed('voice', 3000);
     expect(heard).toEqual([]);
     expect(ends).toEqual([]);
+  });
+
+  it('the rejection is a known failure, so a screen still waiting shows a calm message (D87)', async () => {
+    const capture = fakeCapture();
+    const loading = deferred();
+    const engine = createWhisperSpeechEngine({
+      capture,
+      transcriber: { prepare: () => loading.promise, transcribe: async () => '' },
+    });
+    const starting = engine.start();
+    await settle();
+    await engine.stop();
+    loading.resolve();
+    const error = await starting.catch((thrown: unknown) => thrown);
+    expect(error).toBeInstanceOf(SpeechEngineError);
+    expect(failureOf(error)).toBe('unknown');
   });
 
   it('does not stand in the way of the next listening', async () => {
@@ -529,7 +550,7 @@ describe('stopping before the microphone is open', () => {
     await settle();
     await engine.stop();
     loading.resolve();
-    await first;
+    await expect(first).rejects.toThrow(STOPPED_WHILE_STARTING);
     await engine.start();
     expect(capture.isOpen()).toBe(true);
     await capture.feed('voice', 1800);

@@ -135,6 +135,47 @@ describe('the native microphone', () => {
     expect(native.listenerCount()).toBe(0);
     expect(appState.isListening()).toBe(false);
   });
+
+  it('a stop of a capture that is not open leaves the shared module alone: another engine’s microphone stays on (D87)', async () => {
+    const native = fakeNative('granted');
+    const listening = createNativeAudioCapture(native as unknown as NativeVoiceCapture);
+    const idle = createNativeAudioCapture(native as unknown as NativeVoiceCapture);
+    const heard: number[] = [];
+    await listening.start({
+      onAudio: (samples) => heard.push(samples.length),
+      onEnd: () => undefined,
+    });
+    await idle.stop();
+    expect(native.stop).not.toHaveBeenCalled();
+    native.emit('onAudio', { pcm: bytesToBase64([0x01, 0x00]) });
+    expect(heard).toEqual([1]);
+  });
+
+  it('a stop while its own native start is still under way does close it (never a microphone after stop)', async () => {
+    const native = fakeNative('granted');
+    let opened: () => void = () => undefined;
+    native.start.mockImplementation(
+      () =>
+        new Promise<undefined>((resolve) => {
+          opened = () => resolve(undefined);
+        }),
+    );
+    const capture = createNativeAudioCapture(native as unknown as NativeVoiceCapture);
+    const starting = capture.start({ onAudio: () => undefined, onEnd: () => undefined });
+    await capture.stop();
+    expect(native.stop).toHaveBeenCalledTimes(1);
+    opened();
+    await starting;
+  });
+
+  it('after the module ended by itself, a stop does not call it again', async () => {
+    const native = fakeNative('granted');
+    const capture = createNativeAudioCapture(native as unknown as NativeVoiceCapture);
+    await capture.start({ onAudio: () => undefined, onEnd: () => undefined });
+    native.emit('onEnd', { reason: 'interrupted' });
+    await capture.stop();
+    expect(native.stop).not.toHaveBeenCalled();
+  });
 });
 
 function fakeWhisper(text = ' قُلْ هُوَ ') {

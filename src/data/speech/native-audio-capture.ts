@@ -143,10 +143,10 @@ export function createNativeAudioCapture(
     },
     async stop() {
       release();
-      if (!isOpen) {
-        await native.stop();
-        return;
-      }
+      // The module is one for the whole app: only the capture that opened it may close it. A stop
+      // of a capture that is not open (never started, or already ended by the module, which then
+      // stopped itself) would cut the microphone of another engine (D87).
+      if (!isOpen) return;
       isOpen = false;
       say('mic: stopping');
       await native.stop();

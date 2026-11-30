@@ -9,6 +9,8 @@ import {
 } from '@/domain/listening';
 import type { VerseIndex } from '@/domain/recognition';
 
+import { createWhisperSpeechEngine } from '@/data/speech/whisper-speech-engine';
+
 import { createScenarioEngine } from '../simulated/scenarios';
 import { createSimulatedSpeechEngine, recitationSteps } from '../simulated/simulated-speech-engine';
 import { useListening } from '../use-listening';
@@ -730,5 +732,34 @@ describe('the start of a listening, watched (D87)', () => {
     );
     await wait(100);
     expect(result.current.state.status).toBe('listening');
+  });
+
+  it('the real engine stopped from elsewhere while the model loads: failed, never « J’écoute » without a microphone', async () => {
+    let loaded: () => void = () => undefined;
+    const opened = jest.fn(async () => undefined);
+    const engine = createWhisperSpeechEngine({
+      capture: {
+        getPermission: async () => 'granted',
+        requestPermission: async () => 'granted',
+        start: opened,
+        stop: async () => undefined,
+      },
+      transcriber: {
+        prepare: () =>
+          new Promise<void>((resolve) => {
+            loaded = resolve;
+          }),
+        transcribe: async () => '',
+      },
+    });
+    const { result } = await listenWith(engine);
+    await wait(100);
+    expect(result.current.state.status).toBe('starting');
+    // Another holder of the same engine stops it while the screen still waits for it.
+    await act(async () => engine.stop());
+    await act(async () => loaded());
+    await wait(100);
+    expect(opened).not.toHaveBeenCalled();
+    expect(result.current.state).toEqual({ status: 'failed', failure: 'unknown' });
   });
 });

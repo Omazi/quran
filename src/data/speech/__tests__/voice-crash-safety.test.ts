@@ -381,9 +381,12 @@ describe('nothing listens on a model that did not load', () => {
     const first = engine.start();
     const second = engine.start();
     release();
-    await Promise.all([first, second]);
+    const [given, kept] = await Promise.allSettled([first, second]);
     await settle();
     expect(capture.starts()).toBe(1);
+    // The first says it gave way, never a silent success (D87); the second listens.
+    expect(given.status).toBe('rejected');
+    expect(kept.status).toBe('fulfilled');
   });
 });
 

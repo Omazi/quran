@@ -12,7 +12,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
-  Button,
+  ActionButton,
   AppearanceScope,
   ContentUnavailable,
   ProgressIndicator,
@@ -606,7 +606,8 @@ export function ReaderUnavailable({
       <View style={styles.barRoom} />
       <ContentUnavailable title={title} description={description} symbol={symbol} />
       <View style={styles.action}>
-        <Button label={actionLabel} onPress={onAction} fullWidth testID={`${testID}-action`} />
+        {/* The app's own capsule (D87): the system button alone in its host did not answer. */}
+        <ActionButton label={actionLabel} onPress={onAction} testID={`${testID}-action`} />
       </View>
     </Screen>
   );

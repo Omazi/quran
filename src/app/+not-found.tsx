@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ContentUnavailable, Screen, layout, spacing, type IconSymbol } from '@/ui';
+import { ActionButton, ContentUnavailable, Screen, layout, spacing, type IconSymbol } from '@/ui';
 
 const NOT_FOUND_SYMBOL: IconSymbol = { ios: 'questionmark.circle', android: 'help' };
 
@@ -22,10 +22,10 @@ export default function NotFoundRoute() {
         symbol={NOT_FOUND_SYMBOL}
       />
       <View style={styles.action}>
-        <Button
+        {/* The app's own capsule: the system button alone in its host did not answer the finger on
+            the iPhone (D87). */}
+        <ActionButton
           label={t('notFound.back')}
-          variant="primary"
-          fullWidth
           onPress={() => router.replace('/')}
           testID="not-found-back"
         />

@@ -116,6 +116,18 @@ export interface WhisperSpeechEngineOptions {
 
 type Action = 'pass' | 'close' | 'finish';
 
+/**
+ * A start that `stop`, or a newer `start`, made give up before the microphone was open (D87). Never a silent success:
+ * a caller that still waits would otherwise say « J'écoute » with no microphone. A caller that
+ * stopped it on purpose is no longer waiting and ignores it.
+ */
+function stoppedWhileStarting(): SpeechEngineError {
+  return new SpeechEngineError(
+    'unknown',
+    'The listening was stopped while it was starting (or a newer start took its place)',
+  );
+}
+
 const config = SPEECH_ENGINE_CONFIG;
 const msOf = (samples: number) => (samples * 1000) / config.sampleRate;
 
@@ -530,7 +542,7 @@ export function createWhisperSpeechEngine({
       const request = requests;
       const cancelled = () => request !== requests;
       const permission = await capture.getPermission();
-      if (cancelled()) return;
+      if (cancelled()) throw stoppedWhileStarting();
       record({ permission });
       if (permission !== 'granted') {
         throw new Error('Speech engine: the microphone is not granted');
@@ -556,7 +568,7 @@ export function createWhisperSpeechEngine({
         });
         throw known;
       }
-      if (cancelled()) return;
+      if (cancelled()) throw stoppedWhileStarting();
       session += 1;
       const current = session;
       reset();
@@ -576,7 +588,7 @@ export function createWhisperSpeechEngine({
           },
         });
       } catch (error) {
-        if (cancelled()) return;
+        if (cancelled()) throw stoppedWhileStarting();
         listening = false;
         session += 1;
         const failure = failureOf(error);
@@ -591,7 +603,7 @@ export function createWhisperSpeechEngine({
         // Stopped while the microphone was opening: it opened anyway, so it is closed again, unless
         // a newer listening already holds it.
         if (!listening) await capture.stop().catch(() => undefined);
-        return;
+        throw stoppedWhileStarting();
       }
       if (current === session) watch(current);
     },
