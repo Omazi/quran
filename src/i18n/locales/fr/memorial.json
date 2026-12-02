@@ -75,7 +75,9 @@
     "later": "Plus tard",
     "readNow": "Lire maintenant",
     "allTaken": "Toutes les parts sont prises.",
-    "refused": "Cette part vient d’être prise. Choisis-en une autre."
+    "refused": "Cette part vient d’être prise. Choisis-en une autre.",
+    "legendDone": "Lu",
+    "legendTaken": "Pris par un proche"
   },
   "khatma": {
     "kicker": "Khatma partagée",
@@ -94,7 +96,11 @@
     "partsDone": "Ta part est lue. Il reste des parts libres.",
     "read": "Lire ma part",
     "choose": "Choisir ma part",
-    "duas": "Douas"
+    "duas": "Douas",
+    "legendDone": "Lu {{count}}",
+    "legendTaken": "Pris par un proche {{count}}",
+    "legendFree": "Libre {{count}}",
+    "legendLabel": "{{done}} juz lus, {{taken}} pris par un proche, {{free}} libres"
   },
   "reader": {
     "dedication": "Pour {{name}}"

@@ -56,7 +56,22 @@
     "scan_female": "امسحي",
     "myQr": "رمز QR الخاص بي",
     "examples": "أمثلة لترى كيف يبدو الأمر. تختفي مع أول حبيب تضيفه.",
-    "examples_female": "أمثلة لتري كيف يبدو الأمر. تختفي مع أول حبيب تضيفينه."
+    "examples_female": "أمثلة لتري كيف يبدو الأمر. تختفي مع أول حبيب تضيفينه.",
+    "pin": "تثبيت",
+    "unpin": "إلغاء التثبيت",
+    "openGarden": "عرض الحديقة",
+    "filterAll": "الكل",
+    "filterToday": "اليوم",
+    "filterThirsty": "عطشى",
+    "friendsCount_zero": "لا أحبّة",
+    "friendsCount_one": "حبيب واحد",
+    "friendsCount_two": "حبيبان",
+    "friendsCount_few": "{{count}} أحبّة",
+    "friendsCount_many": "{{count}} حبيبًا",
+    "friendsCount_other": "{{count}} حبيب",
+    "noneThirsty": "لا أحد عطشان: سُقيت الحدائق كلها في الأيام الثلاثة الأخيرة.",
+    "noneToday": "لم يسقِ أحد حديقته اليوم بعد.",
+    "index": "الانتقال إلى حرف"
   },
   "card": {
     "hizb_zero": "{{count}} حزب",
@@ -149,7 +164,10 @@
     "streakShort_two": "{{count}} ي",
     "streakShort_few": "{{count}} ي",
     "streakShort_many": "{{count}} ي",
-    "streakShort_other": "{{count}} ي"
+    "streakShort_other": "{{count}} ي",
+    "pin": "تثبيت في أعلى أحبّتي",
+    "unpin": "إلغاء التثبيت",
+    "gardenLabel": "حديقة {{name}}"
   },
   "add": {
     "title": "إضافة حبيب",
@@ -212,7 +230,8 @@
     "notFoundTitle": "المجموعة غير موجودة",
     "notFoundText": "لست عضوًا في هذه المجموعة، أو لم تعد كذلك.",
     "notFoundText_female": "لستِ عضوةً في هذه المجموعة، أو لم تعودي كذلك.",
-    "addShort": "إضافة"
+    "addShort": "إضافة",
+    "meName": "{{name}} (أنت)"
   },
   "newGroup": {
     "title": "مجموعة جديدة",
@@ -265,7 +284,17 @@
     "never": "لم تُسقَ بعد",
     "sendWater": "أرسل ماءً إلى {{name}}",
     "sendWater_female": "أرسلي ماءً إلى {{name}}",
-    "sentWater": "أُرسل الماء إلى {{name}}"
+    "sentWater": "أُرسل الماء إلى {{name}}",
+    "sendWaterShort": "أرسل ماءً",
+    "sendWaterShort_female": "أرسلي ماءً",
+    "compact": "الحزب {{hizb}} · {{water}}",
+    "dryShort_zero": "{{count}} يوم بلا ماء",
+    "dryShort_one": "يوم بلا ماء",
+    "dryShort_two": "يومان بلا ماء",
+    "dryShort_few": "{{count}} أيام بلا ماء",
+    "dryShort_many": "{{count}} يومًا بلا ماء",
+    "dryShort_other": "{{count}} يوم بلا ماء",
+    "sentToast": "أُرسل التشجيع إلى {{name}}"
   },
   "invite": {
     "title": "دعوة أحد المقرّبين",

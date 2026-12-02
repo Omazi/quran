@@ -23,7 +23,15 @@ describe('buildFriendsModel', () => {
       today: TODAY,
     });
     expect(model.isDemonstration).toBe(true);
-    expect(model.requests).toEqual([{ userId: DEMO_USERS.taghread, name: 'Taghread' }]);
+    expect(model.requests).toEqual([
+      {
+        userId: DEMO_USERS.taghread,
+        name: 'Taghread',
+        sentOn: '2026-11-24',
+        mutualCount: 0,
+        sharedGroupName: null,
+      },
+    ]);
     const sarah = model.friends.find((card) => card.userId === DEMO_USERS.sarah);
     expect(sarah).toMatchObject({ name: 'Sarah', hizbCompleted: 9 });
     expect(sarah?.water).toEqual({ kind: 'days-ago', days: 6 });

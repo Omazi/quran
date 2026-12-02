@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { WaterStatus } from './friend-garden';
+import { shortWaterOf } from './friends-list-model';
 import type { FriendCard } from './friends-model';
 
 /** When a friend last watered, in words: always said, never left to the colour of a symbol. */
@@ -77,4 +78,23 @@ export function rowDetails(card: FriendCard, t: TFunction<'friends'>): string {
 export function rowLabel(card: FriendCard, t: TFunction<'friends'>): string {
   if (card.hizbCompleted === null) return t('card.hiddenLabel', { name: card.name });
   return t('card.label', { name: card.name, details: rowDetails(card, t) });
+}
+
+/**
+ * The line of a friend's compact row, from seven friends (recommandation.md, section 7; D94):
+ * « Hizb 42 · arrosé aujourd’hui », and the short form of a garden without water, « Hizb 41 ·
+ * 9 jours sans eau ».
+ */
+export function compactDetails(card: FriendCard, t: TFunction<'friends'>): string {
+  const water = shortWaterOf(card);
+  if (card.hizbCompleted === null || water === null) return t('card.hidden');
+  const words =
+    water.kind === 'today'
+      ? t('row.today')
+      : water.kind === 'yesterday'
+        ? t('row.yesterday')
+        : water.kind === 'never'
+          ? t('row.never')
+          : t('row.dryShort', { count: water.days });
+  return t('row.compact', { hizb: card.hizbCompleted, water: words });
 }

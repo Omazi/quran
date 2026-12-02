@@ -651,6 +651,36 @@ export const backdropGradients = {
       [1, '#FFEFD0'],
     ],
   },
+  /**
+   * A friend's card in the Proches tab (ui-award `friends`, D94, `.fcard .bg`): the sky of their
+   * garden, blue while it is watered, a grey of dust from three days without water. Drawn across
+   * the card from its leading top to the garden; the same at night, where the card stays a
+   * picture of a day sky with ink words (the mockup's `friends-dark`).
+   */
+  friendWatered: {
+    light: [
+      [0, '#6FAEE0'],
+      [0.55, '#B9DBF0'],
+      [1, '#F1EBDB'],
+    ],
+    dark: [
+      [0, '#6FAEE0'],
+      [0.55, '#B9DBF0'],
+      [1, '#F1EBDB'],
+    ],
+  },
+  friendThirsty: {
+    light: [
+      [0, '#98A9B5'],
+      [0.55, '#C9CBC6'],
+      [1, '#E6DCC8'],
+    ],
+    dark: [
+      [0, '#98A9B5'],
+      [0.55, '#C9CBC6'],
+      [1, '#E6DCC8'],
+    ],
+  },
   /** accueil.png: peach at the top, a misty green under the garden. */
   growing: {
     light: [
@@ -851,6 +881,11 @@ export const memorialSkies = {
   dawn: { top: '#8F96C4', mid: '#DCC4CF', low: '#F7DEC8' },
   night: { top: '#0B1030', mid: '#1B1E44', low: '#3A2F52' },
   dusk: { top: '#565A92', mid: '#CF9A97', low: '#F7C99B' },
+  /**
+   * The still twilight of the shared khatma (ui-award `memorial`, `K.SKIES.dusk`, D94): a deep
+   * violet that lets the ring of thirty and its gold read, with light words, at every hour.
+   */
+  twilight: { top: '#141A40', mid: '#463D72', low: '#66507E' },
 } as const;
 
 export type MemorialMood = keyof typeof memorialSkies;
@@ -1026,6 +1061,25 @@ export const memorialShapes = {
   verseFoot: 10,
   /** The fade of the dawn under the text of the presentation (`.intro-fade`, 560 high). */
   introFade: 560,
+  /**
+   * The ring of thirty around the garden of the shared khatma (ui-award `memorial`, `ring30`,
+   * D94): 330 across on a 393-point screen (84 % of its width), a juz read 7 wide, the others 5.5,
+   * 9 points of sky between two arcs; the garden inside it, 262 wide (79 % of the ring).
+   */
+  sceneRingShare: 0.84,
+  sceneRingMost: 330,
+  sceneRingStroke: 5.5,
+  sceneRingDoneStroke: 7,
+  sceneRingGap: 9,
+  sceneGardenShare: 0.79,
+  /** A mark of the legend: a short bar under the ring, a square under the grid. */
+  legendBar: { width: 14, height: 5 },
+  legendSquare: 14,
+  /** « Choisis ta part » (ui-award `memorial-choose`, `.grid30`): six columns of square cells. */
+  gridColumns: 6,
+  gridCellLeast: 50,
+  /** The initial of who reads a part, at the trailing bottom corner of its cell. */
+  cellBadgeOffset: 3,
 } as const;
 
 /**
@@ -1035,6 +1089,11 @@ export const memorialShapes = {
  */
 export const elevation = {
   card: { light: '0px 6px 20px rgba(60, 48, 24, 0.07)', dark: 'none' },
+  /** Under a friend's card of sky (ui-award `.fcard`, D94): a long soft shadow pulled in. */
+  skyCard: {
+    light: '0px 14px 30px -14px rgba(40, 50, 70, 0.4)',
+    dark: '0px 14px 30px -14px rgba(0, 0, 0, 0.6)',
+  },
   /**
    * Under the glass that floats over a scene (ui-award `.glass`, D88): a soft shadow that lifts it,
    * pulled in by its spread so that it never smudges past the corners, and a short one close under
@@ -1701,6 +1760,55 @@ export const radius = {
  * Nested shapes: the inner radius is the outer one less the margin between them.
  */
 export const RADII = [radius.s, radius.m, radius.l, radius.full] as const;
+
+/**
+ * The Proches tab of the award redesign (ui-award `friends`, `friend`, `friend-add`, `group`, and
+ * the list at scale of /home/claude/gen/invitations, validated on 1 December 2026; D94).
+ */
+export const friendShapes = {
+  /**
+   * A friend's card of sky (`.fcard`): 156 high at the default text size (it grows with it), 16
+   * by 18 inside, the garden picture 250 wide past its trailing edge by 58 and 8 above its top,
+   * the words on the leading 55 % (72 % at large text sizes, where they may run over the garden).
+   */
+  card: {
+    least: 156,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    gardenWidth: 250,
+    gardenOverhang: 58,
+    gardenLift: 8,
+    words: '55%',
+    wordsLarge: '72%',
+  },
+  /** The row of a friend from seven friends (66 high, a picture of 52). */
+  row: { least: 66, picture: 52 },
+  /** The cards pinned above the rows slide in a row: each takes 82 % of the width. */
+  carouselShare: 0.82,
+  /** A filter of the list: 36 high, its touch area grown to 44 around it. */
+  filter: 36,
+  /** The index at the trailing edge, from thirty friends: 22 wide, a letter every 16 points. */
+  index: { width: 22, letter: 16 },
+  /** « Mon code » in large (`.codebox`): a cell per character, 36 × 48, 10 between the groups. */
+  code: { cell: 36, cellHeight: 48, groupGap: 10 },
+  /** The QR code of « Ajouter un proche » (`.qr`): 172 across, 14 of white around it. */
+  qr: 172,
+  qrPadding: 14,
+  /**
+   * The heart that rises (`friend-encourage`, 2.2 s): it leaves the button, rises for 55 % of the
+   * time while it grows by half, then two rings of light open at the fountain, 0.2 apart.
+   */
+  heart: {
+    duration: 2200,
+    rise: 0.55,
+    growth: 0.5,
+    ringDelay: 0.2,
+    ringWidth: 320,
+    ringHeight: 170,
+  },
+  /** The message after an encouragement from a row stays this long (VoiceOver also hears it). */
+  toastMs: 3000,
+} as const;
 
 /**
  * Sizes of the pieces of the validated mockups, measured on them at 1 point per pixel

@@ -23,6 +23,8 @@ import {
   type FriendsModel,
   type GroupModel,
 } from './friends-model';
+import { canPin, useCloseness } from './closeness';
+import type { Closeness } from './friends-list-model';
 import { shownInviteCode, typedInviteCode } from './invite-code-text';
 import { isRefusal, refusalOf, type ShownRefusal } from './refusal';
 import {
@@ -124,6 +126,8 @@ export interface FriendsListActions {
   sendWater(userId: UserId): void;
   /** Whether water (the encouragement) was sent to this friend today. */
   hasSentWater(userId: UserId): boolean;
+  /** Pins a friend above the rows, or unpins them (kept on the phone, D94). */
+  setPinned(userId: UserId, isPinned: boolean): void;
 }
 
 export interface FriendsListNavigation {
@@ -151,9 +155,11 @@ export function useFriendsList(
   refusal: ShownRefusal | null;
   invite: Invite | null;
   notice: SocialNotice | null;
+  closeness: Closeness;
   actions: FriendsListActions;
 } {
   const store = useSocialStore();
+  const { closeness, setPinned, countEncouragement } = useCloseness();
   const version = useSocialVersion(store);
   const today = useToday();
   const { repository, isDemonstration } = store.client;
@@ -184,6 +190,7 @@ export function useFriendsList(
     refusal,
     invite,
     notice: store.notice(),
+    closeness,
     actions: {
       openFriend: navigation.openFriend,
       openGroup: navigation.openGroup,
@@ -198,6 +205,7 @@ export function useFriendsList(
           () => repository.sendNudge(userId, 'encourage'),
           () => {
             store.encouraged.set(userId, today);
+            countEncouragement(userId);
             playFeedback('encourage');
           },
           (error) => {
@@ -209,6 +217,7 @@ export function useFriendsList(
           },
         ),
       hasSentWater: (userId) => encouragedOn(store, userId, today),
+      setPinned,
     },
   };
 }
@@ -225,6 +234,11 @@ export interface ConfirmationTexts {
 
 export interface FriendPageActions {
   encourage(): void;
+  /**
+   * Pins the friend above the rows of the list, or unpins them (D94); `toggle` is null when five
+   * friends are pinned already. Absent where the page has no list behind it.
+   */
+  readonly pin?: { readonly isPinned: boolean; readonly toggle: (() => void) | null };
   /** Asks first (an action sheet), then removes the friend and goes back. */
   remove(texts: ConfirmationTexts): void;
   /** Asks first, then blocks and goes back. */
@@ -265,6 +279,8 @@ export function useFriendPage(
     [repository, userId, version, today, isDemonstration, store],
   );
   const { run, refusal, setRefusal } = useAction(store);
+  const { closeness, setPinned, countEncouragement } = useCloseness();
+  const isPinned = closeness.pinned.includes(userId);
   const remember = () => store.encouraged.set(userId, today);
   return {
     state,
@@ -275,6 +291,7 @@ export function useFriendPage(
           () => repository.sendNudge(userId, 'encourage'),
           () => {
             remember();
+            countEncouragement(userId);
             playFeedback('encourage');
           },
           (error) => {
@@ -288,6 +305,10 @@ export function useFriendPage(
             setRefusal(refusalOf(error));
           },
         ),
+      pin: {
+        isPinned,
+        toggle: canPin(closeness, userId) ? () => setPinned(userId, !isPinned) : null,
+      },
       remove: (texts) =>
         confirm({
           ...texts,

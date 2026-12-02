@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { getWritingDirection } from '../direction';
-import { memorialShapes } from '../tokens';
+import { glassTones, memorialShapes } from '../tokens';
 import { useColors } from '../use-colors';
 
 /** One part of a shared khatma, as the ring shows it. */
@@ -16,8 +16,13 @@ export interface RingPart {
 export interface PartsRingProps {
   /** The parts in order, clockwise from the top (anticlockwise in right-to-left). */
   parts: readonly RingPart[];
-  /** `card`: the khatma's card (66). `completion`: the card of a completed khatma (106). */
-  size: 'card' | 'completion';
+  /**
+   * `card`: the khatma's card (66). `completion`: the card of a completed khatma (106). `scene`:
+   * around the garden, on the twilight (ui-award `memorial`, D94), `diameter` across.
+   */
+  size: 'card' | 'completion' | 'scene';
+  /** The diameter of the `scene` ring, from the screen's width. */
+  diameter?: number;
   /** What the ring measures, for screen readers: "Khatma pour Abdallah". */
   accessibilityLabel: string;
   /** The value in words: "4 juz sur 30". Screen readers say it instead of the arcs. */
@@ -52,12 +57,28 @@ function arc(centre: number, radius: number, from: number, to: number): string {
 export function PartsRing({
   parts,
   size,
+  diameter: sceneDiameter,
   accessibilityLabel,
   accessibilityValue,
   children,
   testID,
 }: PartsRingProps) {
   const colors = useColors();
+  const gradientId = `ring-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
+  if (size === 'scene') {
+    return (
+      <SceneRing
+        parts={parts}
+        diameter={sceneDiameter ?? memorialShapes.sceneRingMost}
+        gradientId={gradientId}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityValue={accessibilityValue}
+        testID={testID}
+      >
+        {children}
+      </SceneRing>
+    );
+  }
   const diameter = size === 'card' ? memorialShapes.ring : memorialShapes.completionRing;
   const stroke = size === 'card' ? memorialShapes.ringStroke : memorialShapes.completionRingStroke;
   const centre = diameter / 2;
@@ -118,6 +139,85 @@ export function PartsRing({
               d={arc(centre, radius, from, from + (to - from) * read)}
               stroke={colors.water}
               strokeWidth={stroke}
+              strokeLinecap="round"
+              fill="none"
+            />
+          );
+        })}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * The ring of thirty around the garden (ui-award `memorial`, `ring30`, D94): one arc per part on
+ * the twilight, 9 points of sky between two; a part read in gold, from its light to its depth,
+ * and a little wider; a part a relative holds in the light of the water, whole; a free part in a
+ * faint line of light. The counts are written under it in a legend (color.md › Inclusive color).
+ */
+function SceneRing({
+  parts,
+  diameter,
+  gradientId,
+  accessibilityLabel,
+  accessibilityValue,
+  children,
+  testID,
+}: {
+  parts: readonly RingPart[];
+  diameter: number;
+  gradientId: string;
+  accessibilityLabel: string;
+  accessibilityValue: string;
+  children?: ReactNode;
+  testID?: string;
+}) {
+  const colors = useColors();
+  const centre = diameter / 2;
+  const radius = centre - memorialShapes.sceneRingDoneStroke;
+  const step = 360 / Math.max(1, parts.length);
+  // Half the gap at each end of an arc, as an angle on this circle.
+  const gap = ((memorialShapes.sceneRingGap / (2 * Math.PI * radius)) * 360) / 2;
+  const isMirrored = getWritingDirection() === 'rtl';
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: accessibilityValue }}
+      style={[styles.ring, { width: diameter, height: diameter }]}
+      testID={testID}
+    >
+      <Svg
+        width={diameter}
+        height={diameter}
+        style={[StyleSheet.absoluteFill, isMirrored ? styles.mirrored : null]}
+      >
+        <Defs>
+          <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset={0} stopColor={colors.goldLight} />
+            <Stop offset={1} stopColor={colors.goldB} />
+          </LinearGradient>
+        </Defs>
+        {parts.map((part, index) => {
+          const d = arc(centre, radius, index * step + gap, (index + 1) * step - gap);
+          const stroke =
+            part.status === 'done'
+              ? `url(#${gradientId})`
+              : part.status === 'reading'
+                ? colors.waterLight
+                : glassTones.night.rim;
+          return (
+            <Path
+              key={index}
+              d={d}
+              stroke={stroke}
+              strokeWidth={
+                part.status === 'done'
+                  ? memorialShapes.sceneRingDoneStroke
+                  : memorialShapes.sceneRingStroke
+              }
               strokeLinecap="round"
               fill="none"
             />

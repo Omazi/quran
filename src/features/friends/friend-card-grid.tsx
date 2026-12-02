@@ -1,160 +1,257 @@
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { useGenderedTranslation } from '@/features/gender';
-import type { GardenPhase } from '@/domain/garden';
 import type { UserId } from '@/domain/social';
-import { GARDEN_PICTURE_ASPECT_RATIO, GardenScene } from '@/features/garden';
+import { GardenScene } from '@/features/garden';
+import { useGenderedTranslation } from '@/features/gender';
+import { genderContext } from '@/i18n';
 import {
+  ActionButton,
+  AppearanceScope,
   AppText,
-  Avatar,
-  Card,
+  friendShapes,
   GradientBackdrop,
   layout,
   Placeholder,
   radius,
   spacing,
-  useColors,
+  stateOpacity,
+  colorValuesFor,
+  useElevation,
+  type IconSymbol,
 } from '@/ui';
 
-import { avatarIndexOf, initialOf } from './friend-avatar';
-import { cardDetails, cardLabel } from './friend-words';
-
+import { rowLabel, rowDetails } from './friend-words';
+import { isThirstyFriend } from './friends-list-model';
 import type { FriendCard } from './friends-model';
 
-/**
- * Above this text size a card is too narrow for its words: the grid becomes one column
- * (typography.md › Supporting Dynamic Type; layout.md › Adaptability).
- */
-const ONE_COLUMN_FONT_SCALE = 1.35;
-const COLUMNS = 2;
+const HEART: IconSymbol = { ios: 'heart', android: 'favorite_border' };
+const DROP: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
+const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
 
-/** The garden is drawn a little larger than its tile, so that it fills it (accueil.png). */
-const TILE_ZOOM = 1.12;
+/** What a card or a row lets one do for a friend, once a day: encourage, or send water. */
+export interface FriendGesture {
+  /** Water was sent to this friend today: the button says so and rests. */
+  readonly sent: boolean;
+  readonly onPress: () => void;
+}
 
-/** The phases where a garden looks well: its tile keeps the warm sky. */
-const WELL: ReadonlySet<GardenPhase> = new Set(['bare', 'thriving']);
+/** The friend can be pinned above the rows (VoiceOver's action; the friend's page's menu). */
+export interface FriendPin {
+  readonly isPinned: boolean;
+  /** Null when five friends are pinned already: the action is hidden, not dimmed. */
+  readonly toggle: (() => void) | null;
+}
 
-export interface FriendCardGridProps {
-  cards: readonly FriendCard[];
-  /** The gardens are the demonstration's: each card says "Exemple", on its garden and aloud. */
-  areExamples?: boolean;
+export interface FriendSkyCardProps {
+  card: FriendCard;
+  isExample: boolean;
   onOpen: (userId: UserId) => void;
+  gesture: FriendGesture;
+  pin?: FriendPin;
+  /** In the row that slides, a card takes a share of the width; in the stack, the whole width. */
+  width?: number;
+  testID?: string;
 }
 
 /**
- * Friends' gardens as the cards of the "Jardins voisins" carousel of the validated home screen
- * (docs/design/accueil.png): a white card, the garden on a tile of sky (warm when it is well,
- * grey-beige when it is thirsty), the initial in the friend's colour, the name, and the line
- * "38 hizb, arrosé depuis 21 jours". Laid out as a grid, because the tab shows every friend
- * (collections.md › Best practices: the standard grid); two columns, one at large text sizes.
+ * A friend as their garden under its sky (ui-award `friends`, approved on 30 November 2026; D94):
+ * the sky blue while the garden is watered, a grey of dust from three days without water
+ * (« Ont soif », owner, 1 December 2026); the garden at the trailing side, past the card's edge;
+ * the name in the titles' serif, « Exemple » beside it in the demonstration, one sentence, and
+ * one gesture with its name (buttons.md › Content: a few words that start with a verb):
+ * « Encourager » on the glass, or « Envoyer de l’eau » in green to a garden that waits for it.
+ *
+ * The card opens the friend's garden; its button is a separate element, so that VoiceOver reaches
+ * both (voiceover.md › Navigation). The words stay ink on the day sky in both appearances: the
+ * card is a picture of the garden's sky, as the mockup draws it at night (`friends-dark`).
  */
-export function FriendCardGrid({ cards, areExamples = false, onOpen }: FriendCardGridProps) {
+export function FriendSkyCard({
+  card,
+  isExample,
+  onOpen,
+  gesture,
+  pin,
+  width,
+  testID,
+}: FriendSkyCardProps) {
+  const { t } = useGenderedTranslation('friends');
+  // The card is a picture of a day sky in both appearances: its words and its glass are the day's.
+  const day = colorValuesFor('light');
+  const shadow = useElevation('skyCard');
   const { fontScale } = useWindowDimensions();
-  const [width, setWidth] = useState(0);
-  const columns = fontScale > ONE_COLUMN_FONT_SCALE ? 1 : COLUMNS;
-  const cardWidth = width === 0 ? undefined : (width - layout.controlGap * (columns - 1)) / columns;
+  const isLarge = fontScale > layout.sideBySideMaxFontScale;
+  const isThirsty = isThirstyFriend(card);
+  const label = rowLabel(card, t);
+  const context = genderContext(card.gender);
+  const [buttonHeight, setButtonHeight] = useState<number>(layout.touchTarget);
+  const pinActions =
+    pin === undefined || (pin.toggle === null && !pin.isPinned)
+      ? []
+      : [{ name: 'pin', label: t(pin.isPinned ? 'list.unpin' : 'list.pin') }];
   return (
     <View
-      style={styles.grid}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      testID="friends-grid"
+      style={[styles.card, { boxShadow: shadow }, width === undefined ? null : { width }]}
+      testID={testID ?? `friend-sky-${card.userId}`}
     >
+      {/* The card opens the garden; its words are read with it, as one element. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={isExample ? t('card.exampleLabel', { label }) : label}
+        accessibilityHint={t('list.openGarden')}
+        accessibilityActions={pinActions}
+        onAccessibilityAction={() => pin?.toggle?.()}
+        onPress={() => onOpen(card.userId)}
+        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+        testID={testID === undefined ? `friend-card-${card.userId}` : `${testID}-open`}
+      >
+        <GradientBackdrop
+          name={isThirsty ? 'friendThirsty' : 'friendWatered'}
+          direction="across"
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.garden} pointerEvents="none">
+          {card.garden === null ? (
+            <Placeholder name={t('card.hidden')} style={styles.hidden} />
+          ) : (
+            <GardenScene state={card.garden} size="band" />
+          )}
+        </View>
+        <View
+          style={[
+            styles.words,
+            { maxWidth: isLarge ? friendShapes.card.wordsLarge : friendShapes.card.words },
+          ]}
+        >
+          <AppearanceScope appearance="light">
+            <View style={styles.nameRow}>
+              <AppText variant="title2" color="heading" style={styles.name}>
+                {card.name}
+              </AppText>
+              {isExample ? (
+                <View
+                  style={[styles.example, { backgroundColor: day.exampleChip }]}
+                  testID={`friend-card-${card.userId}-example`}
+                >
+                  <AppText variant="caption" color="dateLabel">
+                    {t('card.example')}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+            <AppText variant="footnote" color="heading">
+              {rowDetails(card, t)}
+            </AppText>
+          </AppearanceScope>
+        </View>
+        {/* The room of the button, which is its own element over this corner. */}
+        <View style={{ height: buttonHeight }} />
+      </Pressable>
+      <AppearanceScope appearance="light">
+        <View
+          style={styles.action}
+          onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
+        >
+          {isThirsty && !gesture.sent ? (
+            <ActionButton
+              variant="filled"
+              isCompact
+              fullWidth={false}
+              symbol={DROP}
+              label={t('row.sendWaterShort')}
+              accessibilityLabel={t('row.sendWater', { name: card.name })}
+              onPress={gesture.onPress}
+              testID={`friend-water-${card.userId}`}
+            />
+          ) : (
+            <ActionButton
+              variant="glassInk"
+              isCompact
+              fullWidth={false}
+              symbol={gesture.sent ? CHECK : HEART}
+              label={
+                gesture.sent ? t('friend.encouraged', { context }) : t('friend.encourageShort')
+              }
+              accessibilityLabel={
+                gesture.sent
+                  ? t('row.sentWater', { name: card.name })
+                  : t('friend.encourage', { name: card.name })
+              }
+              onPress={gesture.onPress}
+              isDone={gesture.sent}
+              testID={`friend-encourage-${card.userId}`}
+            />
+          )}
+        </View>
+      </AppearanceScope>
+    </View>
+  );
+}
+
+export interface FriendCardStackProps {
+  cards: readonly FriendCard[];
+  isExample: boolean;
+  onOpen: (userId: UserId) => void;
+  gestureOf: (card: FriendCard) => FriendGesture;
+  pinOf?: (card: FriendCard) => FriendPin;
+}
+
+/** Up to six friends: a card each, one under the other (the mockup's `friends`). */
+export function FriendCardStack({
+  cards,
+  isExample,
+  onOpen,
+  gestureOf,
+  pinOf,
+}: FriendCardStackProps) {
+  return (
+    <View style={styles.stack} testID="friends-cards">
       {cards.map((card) => (
-        <FriendGardenCard
+        <FriendSkyCard
           key={card.userId}
           card={card}
-          width={cardWidth}
-          isExample={areExamples}
+          isExample={isExample}
           onOpen={onOpen}
+          gesture={gestureOf(card)}
+          pin={pinOf?.(card)}
         />
       ))}
     </View>
   );
 }
 
-function FriendGardenCard({
-  card,
-  width,
-  isExample,
-  onOpen,
-}: {
-  card: FriendCard;
-  width: number | undefined;
-  isExample: boolean;
-  onOpen: (userId: UserId) => void;
-}) {
-  const { t } = useGenderedTranslation('friends');
-  const colors = useColors();
-  const isWell = card.garden === null || WELL.has(card.garden.phase);
-  const label = cardLabel(card, t);
-  return (
-    <Card
-      tone="raised"
-      padding="sm"
-      contentGap="sm"
-      accessibilityLabel={isExample ? t('card.exampleLabel', { label }) : label}
-      onPress={() => onOpen(card.userId)}
-      style={{ width }}
-      testID={`friend-card-${card.userId}`}
-    >
-      {/* The sky of a garden card on the home screen (neighbour-gardens.tsx): the same gradients. */}
-      <View style={styles.tile}>
-        <GradientBackdrop name={isWell ? 'growing' : 'thirsty'} style={StyleSheet.absoluteFill} />
-        {card.garden === null ? (
-          <Placeholder name={t('card.hidden')} style={styles.hidden} />
-        ) : (
-          <View style={styles.zoomed}>
-            <GardenScene state={card.garden} size="band" />
-          </View>
-        )}
-        {isExample ? (
-          // The mark of the demonstration (maquettes 2026-11-26, "friends"), at the leading top
-          // corner of the garden; VoiceOver hears it in the card's label.
-          <View
-            style={[styles.example, { backgroundColor: colors.exampleChip }]}
-            testID={`friend-card-${card.userId}-example`}
-          >
-            <AppText variant="footnote" color="dateLabel">
-              {t('card.example')}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.words}>
-        <View style={styles.nameRow}>
-          <Avatar
-            content={{ initial: initialOf(card.name) }}
-            color={avatarIndexOf(card.userId)}
-            size="small"
-          />
-          <AppText variant="headline" style={styles.name}>
-            {card.name}
-          </AppText>
-        </View>
-        <AppText variant="subhead" color="muted">
-          {cardDetails(card, t)}
-        </AppText>
-      </View>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: layout.controlGap },
-  // The garden fills its tile and its corners are cut by it, as on the home screen's cards.
-  tile: { borderRadius: radius.md, overflow: 'hidden', paddingTop: spacing.xs },
-  zoomed: { transform: [{ scale: TILE_ZOOM }] },
-  hidden: { aspectRatio: GARDEN_PICTURE_ASPECT_RATIO },
-  example: {
-    position: 'absolute',
-    top: spacing.sm,
-    start: spacing.sm,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs / 2,
+  stack: { gap: spacing.md - spacing.xs / 2 },
+  card: { borderRadius: radius.l, overflow: 'hidden' },
+  // The whole card opens the garden: its least height is the card's (44 points and more).
+  open: {
+    minHeight: friendShapes.card.least,
+    paddingVertical: friendShapes.card.paddingVertical,
+    paddingHorizontal: friendShapes.card.paddingHorizontal,
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
   },
-  words: { paddingHorizontal: spacing.xs, paddingBottom: spacing.xs, gap: spacing.xs },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  pressed: { opacity: stateOpacity.pressed },
+  // The garden at the trailing side, past the card's edge (`.fcard img.g`).
+  garden: {
+    position: 'absolute',
+    end: -friendShapes.card.gardenOverhang,
+    top: -friendShapes.card.gardenLift,
+    width: friendShapes.card.gardenWidth,
+  },
+  hidden: { aspectRatio: 1, borderRadius: radius.m },
+  words: { gap: spacing.xs / 2 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
   name: { flexShrink: 1 },
+  example: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm - spacing.xs / 2,
+    paddingVertical: spacing.xs / 4,
+  },
+  action: {
+    position: 'absolute',
+    start: friendShapes.card.paddingHorizontal,
+    bottom: friendShapes.card.paddingVertical,
+    alignItems: 'flex-start',
+  },
 });

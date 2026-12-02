@@ -28,6 +28,9 @@ export type SocialRefusal =
   | 'invite-not-found'
   | 'invite-expired'
   | 'invite-is-yours'
+  // D94: a code makes a request, ten uses at most; twenty requests a day.
+  | 'invite-used-up'
+  | 'too-many-requests-today'
   // Rule 11: search by name. `too-many-searches` comes from the server only.
   | 'search-query-too-short'
   | 'search-query-too-long'

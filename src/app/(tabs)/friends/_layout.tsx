@@ -40,7 +40,11 @@ export default function FriendsLayout() {
     <DiagnosticBoundary>
       <Stack screenOptions={page}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="[id]" options={{ title: '' }} />
+        {/* A friend's garden is a full scene under its sky: the bar floats over it (D94). */}
+        <Stack.Screen
+          name="[id]"
+          options={{ title: '', headerTransparent: true, headerStyle: undefined }}
+        />
         {/* The garden of a badge of theirs, pushed from their page. */}
         <Stack.Screen name="garden" options={{ title: '' }} />
         {/* A sheet: a focused task over the list, closed by its own button (sheets.md). */}

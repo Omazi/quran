@@ -134,8 +134,8 @@ export function MemorialChoosePage({
   if (state.status !== 'ready') return <MemorialMissing onBack={onBack} />;
   return (
     <MemorialChooseScreen
-      gardenStep={state.model.gardenStep}
       cellsOf={cellsOf}
+      isExample={state.isExample}
       onTake={state.actions.take}
       onRead={onRead}
       onLater={onLater}

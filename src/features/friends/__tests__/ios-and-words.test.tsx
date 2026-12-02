@@ -18,6 +18,7 @@ import {
 
 import { AddFriendScreen } from '../add-friend-screen';
 import { FriendScreen } from '../friend-screen';
+import { NO_CLOSENESS } from '../friends-list-model';
 import { FriendsListScreen } from '../friends-list-screen';
 import { buildFriendPageModel, buildFriendsModel, buildGroupModel } from '../friends-model';
 import { GroupScreen, NewGroupScreen } from '../group-screen';
@@ -97,8 +98,9 @@ describe.each(['fr', 'ar'] as const)('on iOS (%s)', (language) => {
           shareInvite: noop,
           sendWater: noop,
           hasSentWater: () => false,
+          setPinned: noop,
         }}
-        invite={await repository.createInvite()}
+        closeness={NO_CLOSENESS}
       />,
     );
     expect(reactNativeViewsInsideSwiftUI()).toEqual([]);

@@ -100,7 +100,7 @@ export function MemorialScene({
         bottom={mixHex(sky.colors.low, sky.colors.mid, SKY_FOOT)}
       />
       {/* The moon and the stars at night, the sun's glow at dawn and dusk: the home's own lights. */}
-      <SkyLights sky={sky.gardenSky} testID="memorial-sky-lights" />
+      <SkyLights sky={sky.lightsSky} testID="memorial-sky-lights" />
       {gardenStep === null ? null : (
         <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="memorial-garden">
           <GardenView3D

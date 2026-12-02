@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { FriendPage, type FriendOptionsMenu } from '@/features/friends';
 import { badgeParam } from '@/features/gardens';
 import { useResumePage } from '@/features/reader';
+import { colorValuesFor } from '@/ui';
 
 /**
  * The system's More menu in the navigation bar: an ellipsis that opens a menu, its items in red
@@ -39,6 +40,14 @@ export default function FriendRoute() {
   const navigation = useNavigation();
   const resumePage = useResumePage();
   const onTitle = useCallback((title: string) => navigation.setOptions({ title }), [navigation]);
+  // The bar floats over the friend's sky (D94): its words take the sky's appearance.
+  const onBarAppearance = useCallback(
+    (appearance: 'light' | 'dark') => {
+      const { heading } = colorValuesFor(appearance);
+      navigation.setOptions({ headerTintColor: heading, headerTitleStyle: { color: heading } });
+    },
+    [navigation],
+  );
   // The page stays mounted in the tab when another tab is chosen: its garden lets its GL go (D57).
   const isFocused = useIsFocused();
   return (
@@ -47,6 +56,7 @@ export default function FriendRoute() {
       isFocused={isFocused}
       goBack={() => router.back()}
       onTitle={onTitle}
+      onBarAppearance={onBarAppearance}
       openReader={() => router.push(`/reader/${resumePage}`)}
       renderOptions={Platform.OS === 'web' ? undefined : renderOptions}
       openBadgeGarden={(badge) =>

@@ -88,6 +88,9 @@ describe('the palette of the validated mockups', () => {
     memorialCard: ['heading', 'memorialSoftInk'],
     // A khatma completed (D91) keeps the light appearance by night too: checked on its own below.
     khatmaGold: [],
+    // A friend's card of sky (D94) keeps the light appearance by night too: checked below.
+    friendWatered: [],
+    friendThirsty: [],
   };
   /** The completed khatma writes its words under the garden: the lower half of its gradient. */
   const FIRST_STOP_UNDER_TEXT: Readonly<Record<keyof typeof backdropGradients, number>> = {
@@ -105,7 +108,22 @@ describe('the palette of the validated mockups', () => {
     memorialFade: 0.4,
     memorialCard: 0,
     khatmaGold: 0.5,
+    friendWatered: 0,
+    friendThirsty: 0,
   };
+
+  it('keeps the words of a friend’s card readable on its sky, by day and by night (D94)', () => {
+    const failures = (['friendWatered', 'friendThirsty'] as const).flatMap((name) =>
+      (['light', 'dark'] as const).flatMap((appearance) =>
+        backdropGradients[name][appearance].flatMap(([offset, color]) =>
+          contrastRatio(palette.heading.light, color) < contrastThresholds.text
+            ? [`${name} ${appearance} at ${offset}`]
+            : [],
+        ),
+      ),
+    );
+    expect(failures).toEqual([]);
+  });
 
   it('keeps the words of a completed khatma readable on its golden sky, under the badge (D91)', () => {
     const failures = backdropGradients.khatmaGold.light

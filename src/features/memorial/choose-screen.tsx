@@ -13,23 +13,23 @@ import {
   layout,
   memorialShapes,
   PartTile,
+  radius,
   SegmentedChoice,
   spacing,
+  useAppearance,
+  useColorValues,
+  useElevation,
   type ChoiceOption,
 } from '@/ui';
 
-import { MemorialBar, MemorialCard, MemorialScene } from './memorial-kit';
+import { MemorialBar } from './memorial-kit';
 import { firstFreeCell, type CellModel, type GridMode } from './memorial-model';
-import { useMemorialSky } from './memorial-sky';
-
-/** How much of the glass's tint lies over the garden behind the grid (the mockup's `veil: .95`). */
-const GRID_VEIL = 0.95;
-const COLUMNS = 5;
 
 export interface MemorialChooseScreenProps {
-  gardenStep: number;
   /** The cells of each mode, from `gridModel`. */
   cellsOf: (mode: GridMode) => readonly CellModel[];
+  /** A khatma of the demonstration: « Exemple » beside the title (D33). */
+  isExample?: boolean;
   /** Takes a part; throws `MemorialRefusalError` when it was taken meanwhile. */
   onTake: (mode: GridMode, number: number) => void;
   /** Opens the reader at the first page of the part just taken. */
@@ -38,21 +38,24 @@ export interface MemorialChooseScreenProps {
 }
 
 /**
- * 3. « Choisis ta part » (mockup `09-choisir-sa-part` and `10-le-juz-17-est-a-elle`): the 30 juz
- * (or the 60 hizb, switched by the system's segmented control: segmented-controls.md › Mobile,
- * closely related views) in the standard grid of a collection (collections.md › Best practices),
- * each cell saying who reads it and how far, or « Libre »; the chosen part in the glass card at the
- * bottom, with « Je le lis ». Once taken: « Le juz 17 est à toi », « Lire maintenant ».
+ * 3. « Choisis ta part », award redesign (ui-award `memorial-choose`, approved on 30 November
+ * 2026; D94): on the paper (one chooses here: direction.md, « La matière »), the 30 juz in six
+ * columns of square cells of 50 points (collections.md › Best practices: the standard grid), or
+ * the 60 hizb, switched by the system's segmented control (segmented-controls.md › Mobile: closely
+ * related views; kept from D59); a legend under the grid that names the four looks; and at the
+ * bottom the part chosen, described in clear before one commits: « Juz 23, de Ya-Sin, page 442 à
+ * 461 », « Je le lis ». Once taken: « Le juz 23 est à toi », « Lire maintenant ».
  */
 export function MemorialChooseScreen({
-  gardenStep,
   cellsOf,
+  isExample = false,
   onTake,
   onRead,
   onLater,
 }: MemorialChooseScreenProps) {
   const { t, i18n } = useGenderedTranslation('memorial');
-  const sky = useMemorialSky();
+  const colors = useColorValues();
+  const sheetShadow = useElevation('sheet');
   const [mode, setMode] = useState<GridMode>('juz');
   const cells = useMemo(() => cellsOf(mode), [cellsOf, mode]);
   const [selected, setSelected] = useState<number | null>(() => firstFreeCell(cellsOf('juz')));
@@ -90,18 +93,54 @@ export function MemorialChooseScreen({
       setRefusal(t('choose.refused'));
     }
   };
+  const columns = memorialShapes.gridColumns;
   const rows: CellModel[][] = [];
-  for (let index = 0; index < cells.length; index += COLUMNS) {
-    rows.push(cells.slice(index, index + COLUMNS));
+  for (let index = 0; index < cells.length; index += columns) {
+    rows.push(cells.slice(index, index + columns));
   }
+  const legend = [
+    {
+      key: 'done',
+      label: t('choose.legendDone'),
+      look: {
+        backgroundColor: colors.goldB,
+        backgroundImage: `linear-gradient(160deg, ${colors.goldA}, ${colors.goldB})`,
+      },
+    },
+    { key: 'taken', label: t('choose.legendTaken'), look: { backgroundColor: colors.waterLight } },
+    { key: 'mine', label: t('choose.mine'), look: { backgroundColor: colors.action } },
+    {
+      key: 'free',
+      label: t('choose.free'),
+      look: {
+        backgroundColor: colors.card,
+        borderColor: colors.hairlineStrong,
+        borderWidth: memorialShapes.freeEdge,
+      },
+    },
+  ];
   return (
-    <MemorialScene sky={sky} gardenStep={gardenStep} veil={GRID_VEIL} testID="memorial-choose">
-      <MemorialBar appearance={sky.appearance} />
-      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.fill}>
+    <View style={[styles.fill, { backgroundColor: colors.canvas }]} testID="memorial-choose">
+      <MemorialBar appearance={useAppearance()} />
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          <AppText variant="title1" color="heading">
-            {t('choose.title')}
-          </AppText>
+          <View style={styles.titleRow}>
+            <AppText
+              variant="title1"
+              color="heading"
+              accessibilityRole="header"
+              style={styles.title}
+            >
+              {t('choose.title')}
+            </AppText>
+            {isExample ? (
+              <View style={[styles.example, { backgroundColor: colors.exampleChip }]}>
+                <AppText variant="caption" color="dateLabel">
+                  {t('example')}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
           <AppText variant="subhead" color="muted" style={styles.subtitle}>
             {t('choose.subtitle', { context: mode })}
           </AppText>
@@ -123,11 +162,16 @@ export function MemorialChooseScreen({
               <View key={rowIndex} style={styles.row}>
                 {row.map((cell) => {
                   const isMine =
-                    taken !== null && taken.mode === cell.kind && taken.number === cell.number;
+                    (taken !== null && taken.mode === cell.kind && taken.number === cell.number) ||
+                    (cell.readers.some((reader) => reader.isSelf) && cell.status !== 'done');
                   return (
                     <PartTile
                       key={cell.number}
-                      number={arabicIndicDigits(cell.number)}
+                      number={
+                        i18n.language === 'ar'
+                          ? arabicIndicDigits(cell.number)
+                          : String(cell.number)
+                      }
                       status={cell.status}
                       readers={cell.readers.map((reader) => reader.avatar)}
                       fraction={cell.fraction}
@@ -148,14 +192,28 @@ export function MemorialChooseScreen({
                     />
                   );
                 })}
-                {Array.from({ length: COLUMNS - row.length }, (_, index) => (
+                {Array.from({ length: columns - row.length }, (_, index) => (
                   <View key={`gap-${index}`} style={styles.gap} />
                 ))}
               </View>
             ))}
           </View>
+          <View style={styles.legend} testID="memorial-choose-legend">
+            {legend.map((item) => (
+              <View key={item.key} style={styles.legendItem}>
+                <View style={[styles.swatch, item.look]} />
+                <AppText variant="footnote" color="muted">
+                  {item.label}
+                </AppText>
+              </View>
+            ))}
+          </View>
         </ScrollView>
-        <MemorialCard appearance={sky.appearance} testID="memorial-choose-card">
+        <SafeAreaView
+          edges={['bottom']}
+          style={[styles.sheet, { backgroundColor: colors.canvas, boxShadow: sheetShadow }]}
+          testID="memorial-choose-card"
+        >
           {taken !== null ? (
             <View style={styles.cardColumn}>
               <View style={styles.cardRow}>
@@ -175,7 +233,7 @@ export function MemorialChooseScreen({
               </View>
               <View style={styles.cardRow}>
                 <ActionButton
-                  variant="glass"
+                  variant="tonal"
                   label={t('choose.later')}
                   onPress={onLater}
                   grows
@@ -195,27 +253,24 @@ export function MemorialChooseScreen({
             </AppText>
           ) : (
             <View style={styles.cardColumn}>
-              <View style={styles.cardRow}>
-                <View style={styles.fill}>
-                  <AppText variant="title2" color="heading">
-                    {partName(chosen)}
-                  </AppText>
-                  <AppText variant="subhead" color="muted">
-                    {t('choose.range', {
-                      surah: surahOf(chosen.firstPage),
-                      first: chosen.firstPage,
-                      last: chosen.lastPage,
-                    })}
-                  </AppText>
-                </View>
-                <ActionButton
-                  label={t('choose.take')}
-                  accessibilityLabel={t('choose.takeLabel', { part: partName(chosen) })}
-                  onPress={take}
-                  fullWidth={false}
-                  testID="memorial-choose-take"
-                />
+              <View>
+                <AppText variant="title2" color="heading">
+                  {partName(chosen)}
+                </AppText>
+                <AppText variant="subhead" color="muted">
+                  {t('choose.range', {
+                    surah: surahOf(chosen.firstPage),
+                    first: chosen.firstPage,
+                    last: chosen.lastPage,
+                  })}
+                </AppText>
               </View>
+              <ActionButton
+                label={t('choose.take')}
+                accessibilityLabel={t('choose.takeLabel', { part: partName(chosen) })}
+                onPress={take}
+                testID="memorial-choose-take"
+              />
               {refusal === null ? null : (
                 <AppText variant="footnote" color="destructiveText">
                   {refusal}
@@ -223,20 +278,61 @@ export function MemorialChooseScreen({
               )}
             </View>
           )}
-        </MemorialCard>
+        </SafeAreaView>
       </SafeAreaView>
-    </MemorialScene>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.xxl, paddingBottom: spacing.md },
+  scroll: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.lg,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: spacing.sm,
+  },
+  title: { flexShrink: 1 },
+  example: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm - spacing.xs / 2,
+    paddingVertical: spacing.xs / 4,
+  },
   subtitle: { marginTop: spacing.xs },
-  segment: { marginTop: spacing.md, marginBottom: spacing.md - spacing.xs / 2 },
+  segment: { marginTop: spacing.md, marginBottom: spacing.md },
   grid: { rowGap: memorialShapes.cellGap },
   row: { flexDirection: 'row', columnGap: memorialShapes.cellGap },
   gap: { flex: 1 },
-  cardColumn: { rowGap: spacing.md - spacing.xs / 2 },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.md,
+    rowGap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.xs + spacing.xs / 2,
+  },
+  swatch: {
+    width: memorialShapes.legendSquare,
+    height: memorialShapes.legendSquare,
+    borderRadius: spacing.xs + spacing.xs / 4,
+  },
+  // The part chosen, at the bottom (`.sheet`): the page's paper lifted by its shadow.
+  sheet: {
+    borderTopStartRadius: radius.l,
+    borderTopEndRadius: radius.l,
+    paddingTop: spacing.lg,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: spacing.sm,
+  },
+  cardColumn: { rowGap: spacing.md },
   cardRow: { flexDirection: 'row', alignItems: 'center', columnGap: layout.controlGap },
 });

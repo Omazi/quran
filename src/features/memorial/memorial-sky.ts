@@ -40,6 +40,11 @@ export interface MemorialSky {
   /** The light on the garden: the home sky at the mood's hour (`gardenLightHour`). */
   readonly gardenSky: SkyState;
   /**
+   * The lights behind the garden (sun, moon, stars): those of the garden's hour, but for the
+   * twilight, whose first stars come out after the sun has set (`twilightLightsHour`).
+   */
+  readonly lightsSky: SkyState;
+  /**
    * What lives in the garden: only the slow grains of light at night (no petals that fall, no
    * birds, no butterflies: the mockup's rules), none with Reduce Motion.
    */
@@ -51,8 +56,13 @@ export function memorialSkyOf(mood: MemorialMood, isMotionReduced: boolean): Mem
   return {
     mood,
     colors: memorialSkies[mood],
-    appearance: mood === 'night' ? 'dark' : 'light',
+    appearance: mood === 'night' || mood === 'twilight' ? 'dark' : 'light',
     gardenSky: skyStateAt(MEMORIAL_SCREEN_CONFIG.gardenLightHour[mood]),
+    lightsSky: skyStateAt(
+      mood === 'twilight'
+        ? MEMORIAL_SCREEN_CONFIG.twilightLightsHour
+        : MEMORIAL_SCREEN_CONFIG.gardenLightHour[mood],
+    ),
     life: {
       ...still,
       fireflies: mood === 'night' && !isMotionReduced ? LIFE.fireflies : 0,
@@ -61,13 +71,17 @@ export function memorialSkyOf(mood: MemorialMood, isMotionReduced: boolean): Mem
   };
 }
 
-/** The memorial sky of the real sun's hour (the home's clock, D51), kept current. */
-export function useMemorialSky(): MemorialSky {
+/**
+ * The memorial sky of the real sun's hour (the home's clock, D51), kept current; or one mood at
+ * every hour: the shared khatma keeps the still twilight of the award redesign (D94), whose light
+ * words read in both appearances.
+ */
+export function useMemorialSky(fixedMood?: MemorialMood): MemorialSky {
   const hour = useSkyHour();
   const isDarkMode = useColorScheme() === 'dark';
   const isMotionReduced = useReducedMotion();
   return useMemo(
-    () => memorialSkyOf(memorialMoodAt(hour, isDarkMode), isMotionReduced),
-    [hour, isDarkMode, isMotionReduced],
+    () => memorialSkyOf(fixedMood ?? memorialMoodAt(hour, isDarkMode), isMotionReduced),
+    [fixedMood, hour, isDarkMode, isMotionReduced],
   );
 }

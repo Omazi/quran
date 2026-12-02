@@ -108,4 +108,13 @@ describe('the memorial sky', () => {
     expect(memorialSkyOf('night', true).life.fireflies).toBe(0);
     expect(memorialSkyOf('dawn', false).life.fireflies).toBe(0);
   });
+
+  it('keeps the shared khatma under the still twilight, light words, stars and no moon (D94)', () => {
+    const twilight = memorialSkyOf('twilight', false);
+    expect(twilight.appearance).toBe('dark');
+    expect(twilight.life).toMatchObject({ fireflies: 0, leaves: 0, butterflies: 0, birds: 0 });
+    // The mockup's dusk: as much night as its 0.6, the sun set, the moon not risen yet.
+    expect(twilight.lightsSky.stars).toBeGreaterThan(0.5);
+    expect(twilight.lightsSky.moon.on).toBe(0);
+  });
 });

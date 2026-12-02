@@ -32,6 +32,53 @@ export interface FriendCard {
 export interface PendingRequest {
   readonly userId: UserId;
   readonly name: string;
+  /** The day the request was sent. */
+  readonly sentOn: LocalDate;
+  /**
+   * My friends who are also theirs, as a number. The server does not give it yet (a function of
+   * the server that answers with my own friends only: recommandation.md, section 6): 0 until then.
+   */
+  readonly mutualCount: number;
+  /** A group we are both in; null when none, or until the server gives it. */
+  readonly sharedGroupName: string | null;
+}
+
+/** A friend one could add to a group: their name, nothing else. */
+export interface PersonLine {
+  readonly userId: UserId;
+  readonly name: string;
+}
+
+/**
+ * How the Proches tab shows the requests (recommandation.md, section 1, validated by the owner on
+ * 1 December 2026): nothing without one; the validated card for one; one row per person for two
+ * or three; from four, or while requests are paused, one line that opens the page « Demandes ».
+ */
+export type RequestsLayout = 'none' | 'card' | 'rows' | 'line';
+
+const MOST_REQUEST_ROWS = 3;
+
+export function requestsLayoutOf(count: number, isPaused: boolean): RequestsLayout {
+  if (!Number.isInteger(count) || count < 0) {
+    throw new RangeError(`requestsLayoutOf: a count of requests is a whole number, got ${count}`);
+  }
+  if (count === 0) return 'none';
+  if (isPaused || count > MOST_REQUEST_ROWS) return 'line';
+  return count === 1 ? 'card' : 'rows';
+}
+
+/**
+ * « Tu les connais peut-être » first (a friend or a group in common), then « Autres demandes »:
+ * the strong green button exists only in the first group, so that no one accepts a stranger by
+ * reflex (recommandation.md, section 2).
+ */
+export function splitRequests(requests: readonly PendingRequest[]): {
+  known: readonly PendingRequest[];
+  others: readonly PendingRequest[];
+} {
+  const isKnown = (request: PendingRequest) =>
+    request.mutualCount > 0 || request.sharedGroupName !== null;
+  return { known: requests.filter(isKnown), others: requests.filter((r) => !isKnown(r)) };
 }
 
 export interface GroupLine {
@@ -82,9 +129,12 @@ export function buildFriendsModel(input: FriendsModelInput): FriendsModel {
     isDemonstration: input.isDemonstration,
     gardensAreExamples: input.isDemonstration,
     // Only what was sent to me: my own requests wait on the other side, and a search shows them.
-    requests: input.requests.incoming.map(({ person }) => ({
+    requests: input.requests.incoming.map(({ person, sentOn }) => ({
       userId: person.userId,
       name: person.displayName,
+      sentOn,
+      mutualCount: 0,
+      sharedGroupName: null,
     })),
     friends: input.friends.map((friend) => friendCardOf(friend, input.today)),
     groups: input.groups.map(({ group, memberCount }) => ({
@@ -156,7 +206,7 @@ export interface GroupModel {
   readonly period: LeaderboardPeriod['kind'];
   readonly leaderboard: readonly LeaderboardLine[];
   /** My friends who are not in the group yet: who I can add (rule 8, without their consent, D36). */
-  readonly friendsToAdd: readonly PendingRequest[];
+  readonly friendsToAdd: readonly PersonLine[];
 }
 
 export interface GroupModelInput {

@@ -4084,3 +4084,90 @@ connu (2:26, 2:44, 2:60, 2:75, 2:92, 2:106, 2:124, juz 13 en 12:53) et non des d
 
 **Pas vérifié** : les 41 quarts qui ouvrent une sourate n'ont pas été comparés à la marge d'un
 mushaf imprimé ; rien n'est encore affiché (aucun écran : il faudra d'abord une maquette).
+
+## D94 — Refonte « award », étape 5 : les proches (cartes de ciel, liste à grande échelle, le cœur qui monte, le code en grand, le classement en fils d'eau) et la khatma pour un défunt (crépuscule, anneau de trente, grille gardée)
+
+Décidé le 1er décembre 2026 (développeur d'interface, branche `work/step5-proches`), d'après la
+refonte validée (`/home/claude/gen/ui-award/` : `plan.md` › « Étape 5 : proches et défunt »,
+`proto/js/s-social.js`, rendus `friends*`, `friend*`, `group*`, `memorial*`) et la maquette des
+proches à grande échelle validée le 1er décembre 2026 (`/home/claude/gen/invitations/
+recommandation.md`, sections 1 à 4 et 7, avec les décisions du propriétaire : cœur seul sur une
+ligne compacte, lignes dès 7 proches, lettres et index dès 30, les 3 proches les plus encouragés en
+grand sans épinglé, « Ont soif » dès 3 jours sans eau, un code crée une demande).
+
+**Ce qui change**
+
+1. **L'onglet Proches** (`friends-list-screen.tsx`, `friend-card-grid.tsx`, `friend-garden-rows.tsx`,
+   `friends-kit.tsx`, `friends-list-model.ts`) : le titre et « + » (la feuille « Ajouter un
+   proche ») ; les demandes en haut (une : la carte validée ; deux ou trois : une ligne par personne) ;
+   jusqu'à 6 proches, une **carte de ciel** chacun (bleu arrosé, gris de poussière dès 3 jours sans
+   eau ; le jardin au bord ; nom en Fraunces, « Exemple », une phrase ; un seul geste nommé,
+   « Encourager » sur le verre ou « Envoyer de l'eau » en vert). Dès 7 : la rangée des proches en
+   grand (épinglés, sinon les 3 plus encouragés, complétés par les premiers de la liste), les filtres
+   « Tous / Aujourd'hui / Ont soif » avec leur nombre, et une **ligne compacte** par proche (vignette,
+   « Hizb 42 · arrosé aujourd'hui » ou « Hizb 41 · 9 jours sans eau », le cœur seul dans un rond ou
+   la goutte sur vert plein, puis une coche ; le message « Encouragement envoyé à … » l'écrit et
+   VoiceOver l'entend). Dès 30 : « Tous » par lettre (`Intl.Collator` de la langue), l'**index** au
+   bord (un réglage `adjustable` pour VoiceOver, une vibration légère par lettre). Liste recyclée
+   (`SectionList`). VoiceOver : une étape par proche, « Encourager » et « Épingler » en actions.
+2. **Épingler** (`closeness.ts`) : cinq au plus, gardé sur le téléphone avec le compte des
+   encouragements envoyés ; depuis le menu « … » du jardin d'un proche et l'action VoiceOver d'une
+   ligne ou d'une carte. Pas d'appui long (pas encore de menu contextuel : à faire).
+3. **Le jardin d'un proche** (`friend-screen.tsx`, `rising-heart.tsx`) : scène pleine sous le ciel de
+   l'heure (le ciel et le jardin vivant de l'accueil, cadré de près, sans vie propre), la ligne du
+   jardin et « Exemple » sous la barre transparente (ses mots suivent l'apparence du ciel), une
+   **feuille de verre** : série, versets lus, niveau, « Encourager » et « Lire avec lui ». **Le cœur
+   monte** jusqu'à la fontaine (2,2 s, deux anneaux de lumière) quand l'encouragement est accepté ;
+   un toucher le saute ; en fondu avec « Réduire les animations ». Le fil des 60 hizb quitte cette
+   page (la maquette ne l'a pas ; le hizb reste écrit).
+4. **Ajouter un proche** (`add-friend-screen.tsx`) : le QR sur sa carte blanche, « Mon code » en
+   grand (une case par caractère, deux groupes, lu lettre à lettre par VoiceOver), « Partager » et
+   « Scanner » côte à côte, puis « Avec son code ».
+5. **Un groupe** (`group-screen.tsx`) : le nom en grand titre, le nombre de membres, « Exemple » ;
+   le classement de la semaine en **fils d'eau** (`ProgressThread`, mesuré au premier), ma ligne
+   teintée d'eau et « (toi) » ; « Ajouter au groupe » en bas ouvre la liste des proches à ajouter.
+6. **La khatma pour un défunt** (`khatma-screen.tsx`, `memorial-sky.ts`, `parts-ring.tsx`) : un
+   **crépuscule** fixe (`memorialSkies.twilight`, mots clairs, étoiles sans lune), l'**anneau de
+   trente** autour du jardin (or lu, eau pris par un proche, ligne pâle libre ; 330 points au plus),
+   la légende chiffrée dessous, puis la feuille de verre avec **ta part** seule : son fil, « Lire ma
+   part », « Voir qui lit quoi », « Douas ». La pastille « … a lu aujourd'hui » n'est plus montrée (la
+   maquette ne l'a pas).
+7. **Choisir sa part** (`choose-screen.tsx`, `part-tile.tsx`) : sur le papier, six colonnes de cases
+   carrées de 50 points (or lu, eau avec l'initiale de qui lit, vert plein « Toi », contour vert
+   pour la part choisie, carte libre), une **légende**, et la part **décrite avant de s'engager**
+   (« Juz 27, de Adh-Dhariyat, page 522 à 541 », « Je le lis »). Le choix Juz / Hizb est gardé. Les
+   numéros sont en chiffres latins en français et en anglais, arabes en arabe (maquette).
+8. **Les demandes d'ami, côté appli : le modèle seulement.** Elles dépendent du serveur (demande par
+   code, compteurs, signalements, notification groupée), qui n'est pas en service ; l'onglet montre
+   la démonstration quand il est éteint, donc rien de la page « Demandes » n'est construit (rien de
+   visible). Écrit et testé, non branché : `requestByInvite` et les limites validées
+   (`src/domain/social/request-rules.ts` : 20 demandes envoyées par jour, 10 utilisations d'un code,
+   50 en attente puis silence, pic à 10 par heure, oubli après 30 jours, compte retenu à 3
+   signalements en 7 jours) ; `requestsLayoutOf`, `splitRequests` (`friends-model.ts`) ;
+   `answer-batch.ts` (l'« Annuler » de 6 s). `acceptInvite` reste branché (amitié directe) ; la règle 6
+   de `docs/specs/social.md` le dit.
+
+**Jetons** : `friendShapes` (nouveau), `backdropGradients.friendWatered` / `friendThirsty`,
+`elevation.skyCard`, `memorialSkies.twilight`, mesures de l'anneau, de la légende et de la grille
+dans `memorialShapes`. Aucun rôle de couleur nouveau ; le garde des jetons ne grossit pas.
+`GradientBackdrop` gagne `direction: 'across'` (le 120° de la maquette, de droite en arabe).
+
+**Écarts** : 288 à 298 de `docs/design/SKILLS.md` ; l'écart 245 couvre déjà la feuille de verre d'un
+proche et du défunt.
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, `npx prettier --check .`, la suite jest complète
+(`npx jest -w 1`), dont les nouveaux tests (`friends-list-model`, `closeness`, `requests-model`,
+`list-at-scale`, `request-rules`, le cœur qui monte, le crépuscule) ; photos d'un export web
+(393 × 852, Chromium logiciel) en français, arabe, clair et sombre : liste à 2, 8 et 30 proches,
+jardin d'un proche de jour, de nuit et pendant l'encouragement, ajout, groupe, khatma, choix de la
+part.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (verre du système, barre transparente sur la scène,
+geste de l'index, vibrations, VoiceOver, grand texte réel). Sur le web, l'arabe n'est pas en miroir
+(React Native Web garde `isRTL` faux) : le sens des rangées, de l'anneau et du dégradé en arabe n'est
+vu que par les tests. Le jardin 3D du web (rendu logiciel) a disparu sur deux photos (pendant l'encouragement, et de nuit),
+puis était là aux essais suivants des mêmes écrans : cause non prouvée, à regarder sur iPhone.
+
+_Changerait si_ le propriétaire veut « Lire avec lui » retiré après l'encouragement (maquette), la
+pastille « a lu aujourd'hui » rendue au défunt, « Douas » ailleurs, les filtres par groupe
+(question 14), la loupe de recherche locale, ou l'appui long pour épingler.

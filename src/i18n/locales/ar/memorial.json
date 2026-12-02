@@ -92,7 +92,9 @@
     "allTaken": "أُخذت الأنصبة كلها.",
     "refused": "أُخذ هذا النصيب للتو. اختر نصيبًا آخر.",
     "refused_male": "أُخذ هذا النصيب للتو. اختر نصيبًا آخر.",
-    "refused_female": "أُخذ هذا النصيب للتو. اختاري نصيبًا آخر."
+    "refused_female": "أُخذ هذا النصيب للتو. اختاري نصيبًا آخر.",
+    "legendDone": "مقروء",
+    "legendTaken": "حجزه قريب"
   },
   "khatma": {
     "kicker": "ختمة مشتركة",
@@ -116,7 +118,11 @@
     "partsDone": "قُرئ نصيبك. ما زالت هناك أنصبة متاحة.",
     "read": "قراءة نصيبي",
     "choose": "اختيار نصيبي",
-    "duas": "أدعية"
+    "duas": "أدعية",
+    "legendDone": "مقروء {{count}}",
+    "legendTaken": "حجزه قريب {{count}}",
+    "legendFree": "متاح {{count}}",
+    "legendLabel": "{{done}} مقروء، {{taken}} حجزه قريب، {{free}} متاح"
   },
   "reader": {
     "dedication": "من أجل {{name}}"
