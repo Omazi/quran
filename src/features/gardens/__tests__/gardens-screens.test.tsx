@@ -159,6 +159,20 @@ describe('"Mes jardins"', () => {
     expect(screen.queryByTestId('my-gardens-last')).toBeNull();
   });
 
+  it('lays the seven hours across each card and carries the garden in progress on the fil d’eau (step 6)', async () => {
+    await showLanguage('fr');
+    await render(<MyGardensScreen progression={progression} garden={null} />);
+    const thread = screen.getByTestId('my-gardens-level-2-thread', { includeHiddenElements: true });
+    expect(thread.props.accessibilityRole).toBe('progressbar');
+    expect(thread.props.accessibilityValue).toMatchObject({ min: 0, max: 60, now: 9 });
+    // Only the garden in progress has one.
+    expect(screen.queryByTestId('my-gardens-level-1-thread')).toBeNull();
+    const card = screen.getByLabelText('Jardin 2, Oasis, 9 hizb sur 60');
+    expect(String(StyleSheet.flatten(card.props.style).backgroundImage)).toMatch(
+      /^linear-gradient\(120deg, /,
+    );
+  });
+
   it('says more gardens will come once the last one is reached', async () => {
     await showLanguage('fr');
     const atTheTop = getProgression(buildCompletedKhatmas(6, START, 30), HIZB_PAGE_RANGES);

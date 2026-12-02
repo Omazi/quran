@@ -1819,6 +1819,11 @@ export const pieceSizes = {
     bar: 104,
     barHeight: 6,
     gap: 12,
+    /**
+     * The sky across the card, from the corner of its words to the corner of its garden (award
+     * mockup `gardens.jpg`: 120 degrees), mirrored in Arabic (D95).
+     */
+    skyAngle: { leftToRight: 120, rightToLeft: 240 },
   },
   /** A drawn mark in place of a symbol in a button: the rosette of "Reconnaître" (3C: 24). */
   markInButton: 24,
