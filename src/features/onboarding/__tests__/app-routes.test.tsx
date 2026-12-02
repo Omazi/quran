@@ -420,7 +420,9 @@ describe('returning person', () => {
     await store({ onboardingCompleted: true, language: 'en' });
     setDeviceLanguage('fr');
     await openApp('/profile');
-    expect(await screen.findByRole('header', { name: 'Profile' })).toBeOnTheScreen();
+    // The profile's title is the person's name when there is one (D95): its settings button
+    // speaks the chosen language.
+    expect(await screen.findByRole('button', { name: 'Settings' })).toBeOnTheScreen();
     expect(tabs().map(({ props }) => props.title)).toEqual([
       'Garden',
       'Quran',
