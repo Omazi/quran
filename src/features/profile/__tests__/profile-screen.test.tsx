@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { createInertNotificationPermissions } from '@/data/notifications';
 import type { SecondsByDay } from '@/domain/stats';
@@ -8,11 +9,9 @@ import {
 } from '@/features/settings/test-support/render-with-store';
 import { useSettings } from '@/features/settings';
 import type { AppLanguage } from '@/i18n';
-import { layout } from '@/ui';
 import {
   APPEARANCES_AND_DIRECTIONS,
   directionDependentStyles,
-  offsetInScreen,
   resetDeviceConditions,
   setDeviceConditions,
   swiftUIViewsWithoutHost,
@@ -116,35 +115,26 @@ afterEach(async () => {
   read.mockClear();
 });
 
-describe('ProfileScreen › the question about the gender', () => {
-  it('is the first card, until it is answered, and asks without blocking anything', async () => {
+describe('ProfileScreen › the garden under its sky (ui-award step 6)', () => {
+  it('opens on the garden under the sky of the hour, then the name and the level', async () => {
     await renderProfile();
-
-    expect(screen.getByTestId('gender-question')).toBeOnTheScreen();
-    // The rest of the tab is there, whatever the answer.
-    expect(screen.getByTestId('profile-hero')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-settings')).toBeOnTheScreen();
+    const sky = screen.getByTestId('profile-sky');
+    // The picture is described by the words under it, not by itself.
+    expect(
+      within(sky).getByTestId('garden-scene', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Profil' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Niveau 2, Oasis')).toBeOnTheScreen();
   });
 
-  it('goes away for good once answered, and what was said is kept', async () => {
-    const store = await renderProfile();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Une femme' }));
-
-    expect(store.getState().settings).toMatchObject({ gender: 'female', genderAsked: true });
+  it('no longer asks « homme ou femme »: that lives in Réglages (« Je suis »)', async () => {
+    await renderProfile();
     expect(screen.queryByTestId('gender-question')).toBeNull();
+    expect(screen.queryByText('Pour s’adresser à toi correctement')).toBeNull();
   });
 });
 
 describe('ProfileScreen › statistics', () => {
-  it('puts its title where every tab puts its own', async () => {
-    await renderProfile();
-    expect(offsetInScreen(screen.getByRole('header', { name: 'Profil' }), 'profile')).toEqual({
-      top: layout.tabTitle.top,
-      start: layout.tabTitle.inset,
-    });
-  });
-
   it('opens on the week: the hasanat written large, with its source in the same card', async () => {
     await renderProfile();
     const pagesThisWeek = 7;
@@ -158,18 +148,17 @@ describe('ProfileScreen › statistics', () => {
     ).toHaveTextContent(/Estimation .*Tirmidhî n° 2910.*Allah seul connaît la récompense\./);
   });
 
-  it('lists every figure of the period, each one a choice of what the chart follows', async () => {
+  it('names the four other figures of the period in a row, each one a way to follow it', async () => {
     await renderProfile();
-    const figures = screen.getByTestId('profile-figures');
-    expect(figures).toHaveProp('accessibilityRole', 'radiogroup');
+    expect(screen.queryByTestId('profile-figure-hasanat')).toBeNull();
     expect(within(screen.getByTestId('profile-figure-verses')).getByText('70')).toBeOnTheScreen();
     expect(within(screen.getByTestId('profile-figure-words')).getByText('700')).toBeOnTheScreen();
     expect(within(screen.getByTestId('profile-figure-pages')).getByText('7')).toBeOnTheScreen();
     expect(
       within(screen.getByTestId('profile-figure-readingTime')).getByText('1 h 35 min'),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: /^Hasanat, environ/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Versets, 70' })).not.toBeChecked();
+    const verses = screen.getByRole('button', { name: 'Versets, 70' });
+    expect(verses).toHaveProp('accessibilityHint', 'Le grand chiffre et les colonnes le suivent');
   });
 
   it('writes the time in the app under the figures', async () => {
@@ -182,7 +171,7 @@ describe('ProfileScreen › statistics', () => {
   it('reads the times in words, not in abbreviations', async () => {
     await renderProfile();
     expect(
-      screen.getByRole('radio', { name: 'Temps de lecture, 1 heure 35 minutes' }),
+      screen.getByRole('button', { name: 'Temps de lecture, 1 heure 35 minutes' }),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Temps dans l’appli, 1 heure 45 minutes')).toBeOnTheScreen();
   });
@@ -212,12 +201,14 @@ describe('ProfileScreen › statistics', () => {
 
   it('makes the chosen figure the large one, and the chart follows it', async () => {
     await renderProfile();
-    await fireEvent.press(screen.getByRole('radio', { name: /^Temps de lecture, / }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Temps de lecture, / }));
     expect(
       within(screen.getByTestId('profile-hero')).getByText('Temps de lecture cette semaine'),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('profile-hero-value')).toHaveTextContent('1 h 35 min');
-    expect(screen.getByRole('radio', { name: /^Temps de lecture, / })).toBeChecked();
+    // The hasanat take the place it leaves in the row.
+    expect(screen.queryByTestId('profile-figure-readingTime')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Hasanat, environ/ })).toBeOnTheScreen();
     await waitFor(() =>
       expect(
         screen.getByLabelText('mercredi 25 novembre, Temps de lecture : 1 heure 10 minutes'),
@@ -247,24 +238,26 @@ describe('ProfileScreen › statistics', () => {
     expect(screen.getAllByText(/Tirmidhî/)).toHaveLength(1);
   });
 
-  it('shows the level under the title and the garden in progress, named after its style (D46)', async () => {
-    await renderProfile();
-    expect(screen.getByLabelText('Niveau 2, Oasis')).toBeOnTheScreen();
-    const garden = screen.getByTestId('profile-garden');
-    // The picture is described by the card around it, not by itself.
-    expect(
-      within(garden).getByTestId('garden-scene', { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
-    expect(within(garden).getByText('Oasis')).toBeOnTheScreen();
-    expect(within(garden).getByText('Jardin en cours')).toBeOnTheScreen();
-  });
-
-  it('opens "Mes jardins" from the garden in progress and from the badges', async () => {
+  it('opens "Mes jardins" from the badges', async () => {
     await renderProfile();
     openGardens.mockClear();
-    await fireEvent.press(screen.getByTestId('profile-garden'));
     await fireEvent.press(screen.getByRole('button', { name: 'Mes jardins' }));
-    expect(openGardens).toHaveBeenCalledTimes(2);
+    expect(openGardens).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the days as columns of water, today lit, read one by one by VoiceOver', async () => {
+    await renderProfile();
+    const today = screen.getByTestId('profile-chart-column-2026-11-25', {
+      includeHiddenElements: true,
+    });
+    expect(StyleSheet.flatten(today.props.style)).toMatchObject({ opacity: 1 });
+    expect(String(StyleSheet.flatten(today.props.style).backgroundImage)).toMatch(
+      /^linear-gradient\(180deg, /,
+    );
+    const monday = screen.getByTestId('profile-chart-column-2026-11-23', {
+      includeHiddenElements: true,
+    });
+    expect(StyleSheet.flatten(monday.props.style).opacity).toBeLessThan(1);
   });
 
   it('shows the badge earned, the garden in progress and the next level kept a surprise', async () => {
@@ -273,6 +266,9 @@ describe('ProfileScreen › statistics', () => {
       screen.getByLabelText('Badge de la khatma 1, Cour à fontaine, obtenu le 1 septembre 2026'),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Oasis, en cours, /)).toBeOnTheScreen();
+    // No hizb of the new garden yet: « En cours », never « 0 hizb sur 60 » (D90).
+    expect(within(screen.getByTestId('profile-badges')).getByText('En cours')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('profile-badges')).queryByText(/^0 hizb/)).toBeNull();
     expect(screen.getByLabelText('Niveau 3, à venir')).toBeOnTheScreen();
     // The garden to come is never named.
     expect(screen.queryByText('Verger au bord de l’eau')).toBeNull();
@@ -299,9 +295,9 @@ describe('ProfileScreen › statistics', () => {
     expect(screen.getByText('Ta première page t’attend')).toBeOnTheScreen();
     expect(screen.queryByTestId('profile-hero')).toBeNull();
     expect(screen.queryByTestId('profile-period')).toBeNull();
-    // The bare garden, with no zero written under it.
+    // The bare garden under its sky.
     expect(
-      within(screen.getByTestId('profile-garden')).getByTestId('garden-scene', {
+      within(screen.getByTestId('profile-sky')).getByTestId('garden-scene', {
         includeHiddenElements: true,
       }),
     ).toBeOnTheScreen();
@@ -324,8 +320,8 @@ describe('ProfileScreen › statistics', () => {
   });
 });
 
-describe('ProfileScreen › settings behind one card', () => {
-  it('lists no setting itself: one card, at the end, opens the settings', async () => {
+describe('ProfileScreen › settings behind one button', () => {
+  it('lists no setting itself: the round button over the sky opens the settings', async () => {
     await renderProfile();
     expect(screen.queryByTestId('language')).toBeNull();
     expect(screen.queryByRole('adjustable', { name: 'Pages par jour' })).toBeNull();
@@ -333,7 +329,7 @@ describe('ProfileScreen › settings behind one card', () => {
     expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the card on a blank profile', async () => {
+  it('keeps the button on a blank profile', async () => {
     await renderProfile({ empty: true });
     expect(screen.getByRole('button', { name: 'Réglages' })).toBeOnTheScreen();
   });

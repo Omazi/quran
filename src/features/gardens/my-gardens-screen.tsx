@@ -12,8 +12,10 @@ import {
   AppearanceScope,
   AppText,
   colorValuesFor,
+  getWritingDirection,
   layout,
   pieceSizes,
+  ProgressThread,
   radius,
   spacing,
   useColors,
@@ -26,8 +28,18 @@ import { GardenThumb } from './garden-thumb';
 import { currentGardenOf } from './gardens-model';
 import { SHARE_SYMBOL, useBadgeShare, type BadgeShare } from './share';
 
-/** The words of a card at 78 % (its number) and 86 % (its line), its bar's track at 16 %. */
-const CARD_INK = { quiet: 0.78, soft: 0.86, track: 0.16 } as const;
+/** The words of a card at 78 % (its number) and 86 % (its line). */
+const CARD_INK = { quiet: 0.78, soft: 0.86 } as const;
+
+/**
+ * The sky of a card runs across it, from the corner of its words (the top of the sky) to the
+ * corner of its garden (the foot of the sky), as the award mockup draws the seven hours (`gardens.jpg`:
+ * 120 degrees). Mirrored in Arabic, where the words start on the right.
+ */
+function cardSkyAngle(): number {
+  const { skyAngle } = pieceSizes.gardenCard;
+  return getWritingDirection() === 'rtl' ? skyAngle.rightToLeft : skyAngle.leftToRight;
+}
 
 const COMPLETE_GARDEN = previewGardenState({ hizbCompleted: HIZB_COUNT });
 const BARE_EARTH = previewGardenState({ hizbCompleted: 0 });
@@ -173,7 +185,7 @@ function GardenCard({
           styles.card,
           {
             backgroundColor: sky.low,
-            backgroundImage: `linear-gradient(180deg, ${sky.top} 0%, ${sky.mid} ${CARD_GRADIENT.midStop * 100}%, ${sky.low} 100%)`,
+            backgroundImage: `linear-gradient(${cardSkyAngle()}deg, ${sky.top} 0%, ${sky.mid} ${CARD_GRADIENT.midStop * 100}%, ${sky.low} 100%)`,
             borderColor: isCurrent ? colors.skyCardRimCurrent : colors.skyCardRim,
           },
         ]}
@@ -231,18 +243,18 @@ function GardenCard({
             </AppText>
           </View>
         </AppearanceScope>
-        {progress === null ? null : (
-          <View style={styles.bar} pointerEvents="none">
-            <View
-              style={[StyleSheet.absoluteFill, styles.barTrack, { backgroundColor: sky.ink }]}
-            />
-            <View
-              style={[
-                styles.barFill,
-                { width: `${Math.round(progress * 100)}%`, backgroundColor: sky.ink },
-              ]}
-            />
-          </View>
+        {progress === null || progression === null ? null : (
+          // The fil d'eau of the garden in progress (ui-award `gardens.jpg`, D88): its hizb, the
+          // card's words say how many.
+          <ProgressThread
+            value={{ kind: 'counted', reached: progression.hizbCompleted, total: HIZB_COUNT }}
+            weight="thin"
+            isGoldWhenComplete={false}
+            accessibilityLabel={name}
+            accessibilityValue={detail}
+            style={styles.thread}
+            testID={`my-gardens-level-${step.level}-thread`}
+          />
         )}
       </View>
       {earned === undefined ? null : (
@@ -315,16 +327,11 @@ const styles = StyleSheet.create({
   words: { rowGap: spacing.xs / 2 },
   quiet: { opacity: CARD_INK.quiet },
   soft: { opacity: CARD_INK.soft },
-  bar: {
+  thread: {
     position: 'absolute',
     start: gardenCard.inset,
     bottom: gardenCard.inset,
     width: gardenCard.bar,
-    height: gardenCard.barHeight,
-    borderRadius: radius.full,
-    overflow: 'hidden',
   },
-  barTrack: { opacity: CARD_INK.track },
-  barFill: { height: '100%', borderRadius: radius.full },
   note: { paddingHorizontal: layout.screenMargin + spacing.xs, paddingTop: spacing.lg },
 });

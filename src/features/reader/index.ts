@@ -7,6 +7,17 @@
 
 export { READER_CONFIG } from './config';
 export { ContentsScreen, type ContentsScreenProps } from './contents-screen';
+// The markers of the mushaf's margin in words (D95): for any screen that names a position, the
+// friends' cards included.
+export {
+  divisionLabel,
+  divisionMarginGlyph,
+  hizbQuartersRead,
+  resumeMarker,
+  type DivisionLabelForm,
+  type DivisionMarker,
+  type ReaderTranslate,
+} from './division-label';
 export { parsePageParam } from './page-order';
 export { parseLandingParam } from './landing-param';
 export { ReaderGlass } from './reader-glass';

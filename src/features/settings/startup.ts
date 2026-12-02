@@ -9,6 +9,7 @@ import {
   type StoredDataPart,
 } from '@/store';
 
+import type { AppearanceStore } from './appearance';
 import {
   alignDirectionAtStartup,
   isLaidOutFor,
@@ -27,6 +28,8 @@ export interface StartupDependencies {
   readonly wait?: (milliseconds: number) => Promise<void>;
   /** The clock of the sync stamps, corrected by the server's (src/data/sync). Defaults to the phone's. */
   readonly now?: () => number;
+  /** « Apparence » (D95): applied before the first screen, so it never flashes the other one. */
+  readonly appearance?: AppearanceStore;
 }
 
 /** The app once it is ready to show its first screen. */
@@ -59,8 +62,12 @@ export async function startApp({
   getDeviceLanguageCodes,
   wait = waitWithTimer,
   now,
+  appearance,
 }: StartupDependencies): Promise<StartedApp> {
-  const { store, discarded, restoredFromBackup } = await loadAppStore({ storage, backup, now });
+  const [{ store, discarded, restoredFromBackup }] = await Promise.all([
+    loadAppStore({ storage, backup, now }),
+    appearance?.load(),
+  ]);
   const language = resolveLanguage(store.getState().settings.language, getDeviceLanguageCodes());
   initI18n(language);
   // The language kept may change while the app runs (Réglages, or a copy of the progress adopted

@@ -1819,6 +1819,11 @@ export const pieceSizes = {
     bar: 104,
     barHeight: 6,
     gap: 12,
+    /**
+     * The sky across the card, from the corner of its words to the corner of its garden (award
+     * mockup `gardens.jpg`: 120 degrees), mirrored in Arabic (D95).
+     */
+    skyAngle: { leftToRight: 120, rightToLeft: 240 },
   },
   /** A drawn mark in place of a symbol in a button: the rosette of "Reconnaître" (3C: 24). */
   markInButton: 24,
@@ -1893,6 +1898,8 @@ export const pieceSizes = {
   emptyMark: 56,
   /** The golden edge of « Reprendre la lecture » (refonte 6.1, `.qr-resume`: gold-line at 45 %). */
   heroEdgeOpacity: 0.45,
+  /** « Reprendre »: the first line of the page fades over this share of it, from its end (D95). */
+  resumeLineFade: 0.34,
 } as const;
 
 /** Comfortable touch target of each platform (accessibility.md › Mobility; 48 dp on Material). */
@@ -1910,6 +1917,14 @@ export const chart = {
   /** Share of its slot a bar takes at most: the rest is air between bars. */
   barSlotShare: '60%',
   barCornerRadius: 4,
+  /**
+   * The water columns of the profile (ui-award `profile.jpg`, D95): their height at most, their
+   * width (a capsule), the stub that stands for a day without reading, and the opacity of the
+   * days other than today.
+   */
+  columnsHeight: 64,
+  columnWidth: 14,
+  columnPast: 0.55,
 } as const;
 
 export const layout = {
@@ -1918,6 +1933,11 @@ export const layout = {
    * the friends chip (maquette-wow: down to 180 points), and its fade.
    */
   homeHeaderVeil: 240,
+  /**
+   * The profile's sky (D95): once scrolled past this, the paper is under the status bar, whose
+   * words then follow the phone again.
+   */
+  profileSkyHeight: 220,
   /**
    * Margin between the screen edge and its content: 20 points, everywhere (D74, design-system.jpg
    * « Marge d'écran : 20, partout »; was 16). Titles, cards and the main button share it.
@@ -2044,6 +2064,12 @@ export const readerShapes = {
   threadFromText: 20,
   threadInset: 10,
   threadBead: 9,
+  /**
+   * A marker of the mushaf's margin on the thread (D95): the width its fraction « ¼ » may take,
+   * centred on the thread (the margin is 34 points), and the air between the diamond and it.
+   */
+  marginGlyphWidth: 24,
+  marginGlyphGap: 2,
   /** The light that runs down a filling thread: its length. */
   threadHighlight: 26,
   /** The falling drop: the symbol's text style is Title 3 (`.drop`, 18 by 24 points). */

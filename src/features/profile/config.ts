@@ -1,7 +1,5 @@
 import type { IconSymbol, SpacingToken } from '@/ui';
 
-import type { StatsMetric } from './stats-model';
-
 /** Named settings of the profile's statistics section. */
 export const PROFILE_STATS_CONFIG = {
   /** "Aujourd'hui" shows today among the six days before it, so the day has a context. */
@@ -35,11 +33,10 @@ export const PROFILE_SYMBOLS = {
   notice: { ios: 'info.circle', android: 'info' },
 } as const satisfies Record<string, IconSymbol>;
 
-/** The symbol beside each figure of the list that picks what the chart follows. */
-export const FIGURE_SYMBOLS: Readonly<Record<StatsMetric, IconSymbol>> = {
-  hasanat: { ios: 'sparkles', android: 'auto_awesome' },
-  verses: { ios: 'text.book.closed', android: 'menu_book' },
-  words: { ios: 'textformat', android: 'text_fields' },
-  pages: { ios: 'book.pages', android: 'auto_stories' },
-  readingTime: { ios: 'clock', android: 'schedule' },
-};
+/**
+ * From this text scale on (the largest accessibility sizes), the profile changes its layout
+ * rather than squeeze (layout.md › Adaptability; typography.md › Supporting Dynamic Type): the
+ * columns of water go under the large figure, the four figures wrap in two lines of two. The same
+ * threshold as the reader's bar (SKILLS.md, deviation 283).
+ */
+export const PROFILE_STACK_FROM_SCALE = 1.3;

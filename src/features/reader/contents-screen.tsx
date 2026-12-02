@@ -28,7 +28,6 @@ import {
   SurahRow,
   type ReaderChoiceOption,
 } from './contents-parts';
-import { RecognizeShortcut } from './recognize-card';
 import { surahDisplayName } from './surah-name';
 import type { ContentsActions, ContentsModel, ContentsView } from './use-contents-model';
 
@@ -38,34 +37,33 @@ const PAGE_SYMBOL: IconSymbol = { ios: 'book.pages', android: 'auto_stories' };
 export interface ContentsScreenProps {
   model: ContentsModel;
   actions: ContentsActions;
-  /** Opens the passage recognition (`/listening`): the first shortcut. Without it, none. */
-  onRecognize?: () => void;
-  /** The « Mémoriser » shortcut (feature flag `memorize`), second. */
+  /** The « Mémoriser » shortcut (feature flag `memorize`), first. */
   memorizeShortcut?: ReactNode;
-  /** The « Pour un défunt » shortcut (D59), third. */
+  /** The « Pour un défunt » shortcut (D59), second. */
   memorialShortcut?: ReactNode;
   /** The khatmas for a person who died already made on this phone, under the shortcuts. */
   memorialSection?: ReactNode;
 }
 
 /**
- * The Quran tab (refonte 6.1, approved by the owner on 29 November 2026): where do I resume, and
- * how do I reach a surah, a juz or a bookmark? In order of importance (layout.md › Visual
- * hierarchy; writing.md › Consider each screen's purpose):
+ * The Quran tab (ui-award `coran.jpg`, step 6, D95): where do I resume, and how do I reach a
+ * surah, a juz or a bookmark? In order of importance (layout.md › Visual hierarchy;
+ * writing.md › Consider each screen's purpose):
  *
  * - the title, in the title face;
  * - the inline search field, above the list it searches (search-fields.md › Search as an inline
  *   field). A number from 1 to 604 puts a "Page n" row at the top of the results;
- * - « Reprendre la lecture », the one filled button of the screen (buttons.md › Style);
- * - three quiet shortcuts, « Reconnaître », « Mémoriser », « Pour un défunt » (owner, answer 8);
- * - the surahs, the juz or the bookmarks, switched by a segmented control
- *   (segmented-controls.md › Mobile: closely related subviews), in white cards. While something is
- *   typed, the results replace them.
+ * - « Reprendre la lecture » with the first line of the page and the last marker of the mushaf's
+ *   margin passed, the one filled button of the screen (buttons.md › Style);
+ * - two quiet shortcuts, « Mémoriser » and « Pour un défunt », white cards that say where the
+ *   person is. « Reconnaître » is the rosette of the tab bar now (D89);
+ * - the surahs on the paper itself, the juz with their hizb and their quarters, or the bookmarks,
+ *   switched by a segmented control (segmented-controls.md › Mobile: closely related subviews).
+ *   While something is typed, the results replace them.
  */
 export function ContentsScreen({
   model,
   actions,
-  onRecognize,
   memorizeShortcut,
   memorialShortcut,
   memorialSection,
@@ -77,8 +75,7 @@ export function ContentsScreen({
     { value: 'bookmarks', label: t('contents.view.bookmarks') },
   ];
   const isSearching = model.query.trim() !== '';
-  const hasShortcuts =
-    onRecognize !== undefined || memorizeShortcut !== undefined || memorialShortcut !== undefined;
+  const hasShortcuts = memorizeShortcut !== undefined || memorialShortcut !== undefined;
   return (
     <Screen background="canvas" scroll testID="contents">
       <View style={styles.content} testID="contents-list">
@@ -98,13 +95,12 @@ export function ContentsScreen({
         ) : (
           <>
             <ResumeHero
-              today={model.today}
               resume={model.resume}
+              line={model.resumeLine}
               onResume={() => actions.openPage(model.resume.page)}
             />
             {hasShortcuts ? (
               <ShortcutRow>
-                {onRecognize === undefined ? null : <RecognizeShortcut onRecognize={onRecognize} />}
                 {memorizeShortcut ?? null}
                 {memorialShortcut ?? null}
               </ShortcutRow>
@@ -139,19 +135,18 @@ function ContentsList({ model, actions }: Pick<ContentsScreenProps, 'model' | 'a
     );
   }
   if (model.view === 'surahs') {
+    // On the paper itself, no card: the list is the page (ui-award `coran.jpg`).
     return (
-      <Card contentGap="md" testID="contents-surahs-card">
-        <View>
-          {model.surahs.map((entry, index) => (
-            <SurahRow
-              key={entry.surah}
-              entry={entry}
-              isFirst={index === 0}
-              onOpen={actions.openPage}
-            />
-          ))}
-        </View>
-      </Card>
+      <View testID="contents-surahs-list">
+        {model.surahs.map((entry, index) => (
+          <SurahRow
+            key={entry.surah}
+            entry={entry}
+            isFirst={index === 0}
+            onOpen={actions.openPage}
+          />
+        ))}
+      </View>
     );
   }
   return (
@@ -176,6 +171,7 @@ function ContentsList({ model, actions }: Pick<ContentsScreenProps, 'model' | 'a
                 <HizbRow
                   key={hizb.hizb}
                   entry={hizb}
+                  quartersRead={model.hizbQuarters[hizb.hizb] ?? 0}
                   isFirst={index === 0}
                   onOpen={actions.openPage}
                 />

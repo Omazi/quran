@@ -129,5 +129,13 @@
     "wordTap": "Tap a word for its phonetics",
     "colours": "Hard sounds in colour",
     "note": "A help to pronounce: the Quran is the Arabic. Phonetics written by our own rules from the text of the King Fahd Complex."
+  },
+  "appearance": {
+    "label": "Appearance",
+    "options": {
+      "device": "Same as Phone",
+      "light": "Light",
+      "dark": "Dark"
+    }
   }
 }

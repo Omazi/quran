@@ -37,6 +37,11 @@ export interface BadgeShelfProps {
    * in progress as it is now. A level to come, or a garden a friend hides, opens nothing.
    */
   onOpen?: (badge: GardenViewBadge) => void;
+  /**
+   * `card` (default): on a white card, as a friend's profile shows it. `paper`: on the paper
+   * itself, as the person's own profile does (ui-award `profile.jpg`).
+   */
+  surface?: 'card' | 'paper';
   testID?: string;
 }
 
@@ -51,6 +56,7 @@ export function BadgeShelf({
   onShare,
   isShareDisabled = false,
   onOpen,
+  surface = 'card',
   testID,
 }: BadgeShelfProps) {
   const isScrolling = items.length > PLACES_WITHOUT_SCROLL;
@@ -65,8 +71,9 @@ export function BadgeShelf({
       testID={testID === undefined ? undefined : `${testID}-${placeKey(item)}`}
     />
   ));
+  const Surface = surface === 'card' ? Card : View;
   return (
-    <Card testID={testID}>
+    <Surface testID={testID}>
       {isScrolling ? (
         <ScrollView
           horizontal
@@ -79,7 +86,7 @@ export function BadgeShelf({
       ) : (
         <View style={styles.row}>{places}</View>
       )}
-    </Card>
+    </Surface>
   );
 }
 
@@ -180,9 +187,14 @@ function shelfWords(item: BadgeView, t: TFunction<'gardens'>, language: string) 
         item.hizbCompleted === null
           ? t('badges.inProgress')
           : t('current.progress', { count: item.hizbCompleted, total: HIZB_COUNT });
+      // « 25 hizb sur 60 » under the garden growing (ui-award `profile.jpg`): what grows, said.
+      // Never a zero before the first hizb (D90: « Premier jour », not « 0 jours »).
       return {
         name: garden,
-        caption: t('badges.inProgress'),
+        caption:
+          item.hizbCompleted === null || item.hizbCompleted === 0
+            ? t('badges.inProgress')
+            : progress,
         label: t('badges.inProgressLabel', { garden, progress }),
       };
     }

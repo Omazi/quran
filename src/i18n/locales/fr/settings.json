@@ -129,5 +129,13 @@
     "wordTap": "Toucher un mot pour sa phonétique",
     "colours": "Sons à soigner en couleur",
     "note": "Une aide pour prononcer : le Coran reste l’arabe. Phonétique écrite par nos règles à partir du texte du Complexe du roi Fahd."
+  },
+  "appearance": {
+    "label": "Apparence",
+    "options": {
+      "device": "Celle du téléphone",
+      "light": "Claire",
+      "dark": "Sombre"
+    }
   }
 }

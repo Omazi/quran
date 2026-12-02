@@ -79,7 +79,7 @@ export const NATIVE_STRING_KEYS = [
 const HEX = /^#([0-9A-Fa-f]{6})$/;
 const RGBA = /^rgba\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3}),\s*(0|1|0?\.\d+)\s*\)$/;
 
-/** A colour of the tokens as Swift reads it: `0xRRGGBB` and its opacity (#rrggbb or rgba()). */
+/** A colour of the tokens as Swift reads it: `0xRRGGBB` and its opacity (#rrggbb, or red-green-blue with an alpha). */
 function swiftColour(value: string): { readonly hex: string; readonly opacity: number } {
   const plain = HEX.exec(value);
   if (plain !== null) return { hex: `0x${plain[1]!.toUpperCase()}`, opacity: 1 };
@@ -94,7 +94,9 @@ function swiftColour(value: string): { readonly hex: string; readonly opacity: n
       return { hex: `0x${digits}`, opacity: Number(translucent[4]) };
     }
   }
-  throw new RangeError(`A widget colour must be #rrggbb or rgba(), got ${value}`);
+  throw new RangeError(
+    `A widget colour must be #rrggbb, or red-green-blue with an alpha, got ${value}`,
+  );
 }
 
 function hex(value: string): string {

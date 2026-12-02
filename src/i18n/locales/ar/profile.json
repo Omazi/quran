@@ -51,7 +51,8 @@
     "choice": "{{name}}، {{value}}",
     "hasanatSpoken": "نحو {{value}}",
     "appTime": "الوقت في التطبيق: {{value}}",
-    "appTimeSpoken": "الوقت في التطبيق، {{value}}"
+    "appTimeSpoken": "الوقت في التطبيق، {{value}}",
+    "hint": "يتبعه الرقم الكبير والأعمدة"
   },
   "chart": {
     "metrics": {

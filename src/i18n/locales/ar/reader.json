@@ -3,7 +3,8 @@
     "title": "القرآن",
     "resume": {
       "eyebrow": "متابعة القراءة",
-      "where": "الصفحة {{page}}، الحزب {{hizb}}",
+      "where": "الصفحة {{page}} · {{marker}}",
+      "whereSpoken": "الصفحة {{page}}، {{marker}}",
       "action": "متابعة من الصفحة {{page}}",
       "spoken": "متابعة {{surah}}، الصفحة {{page}}"
     },
@@ -55,7 +56,8 @@
     "juz": {
       "title": "الجزء {{juz}}",
       "hizb": "الحزب {{hizb}}",
-      "start": "{{surah}}، الآية {{verse}} · صفحة {{page}}"
+      "start": "{{surah}}، الآية {{verse}} · صفحة {{page}}",
+      "read": "مقروء"
     },
     "recognize": "التعرّف على مقطع",
     "shortcut": {
@@ -338,5 +340,19 @@
     "only": "النطق فقط",
     "awake": "تبقى الشاشة مضاءة أثناء القراءة.",
     "close": "إغلاق"
+  },
+  "divisions": {
+    "juz": "الجزء {{juz}}",
+    "hizb": "الحزب {{hizb}}",
+    "quarter": "ربع الحزب {{hizb}}",
+    "half": "نصف الحزب {{hizb}}",
+    "threeQuarters": "ثلاثة أرباع الحزب {{hizb}}",
+    "spoken": {
+      "juz": "الجزء {{juz}}",
+      "hizb": "الحزب {{hizb}}",
+      "quarter": "ربع الحزب {{hizb}}",
+      "half": "نصف الحزب {{hizb}}",
+      "threeQuarters": "ثلاثة أرباع الحزب {{hizb}}"
+    }
   }
 }

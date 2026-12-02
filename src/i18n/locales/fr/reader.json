@@ -3,7 +3,8 @@
     "title": "Coran",
     "resume": {
       "eyebrow": "Reprendre la lecture",
-      "where": "Page {{page}}, hizb {{hizb}}",
+      "where": "Page {{page}} · {{marker}}",
+      "whereSpoken": "Page {{page}}, {{marker}}",
       "action": "Reprendre page {{page}}",
       "spoken": "Reprendre {{surah}}, page {{page}}"
     },
@@ -45,7 +46,8 @@
     "juz": {
       "title": "Juz {{juz}}",
       "hizb": "Hizb {{hizb}}",
-      "start": "{{surah}}, verset {{verse}} · Page {{page}}"
+      "start": "{{surah}}, verset {{verse}} · Page {{page}}",
+      "read": "lu"
     },
     "recognize": "Reconnaître un passage",
     "shortcut": {
@@ -274,5 +276,19 @@
     "only": "Phonétique seule",
     "awake": "L’écran reste allumé pendant la lecture.",
     "close": "Fermer"
+  },
+  "divisions": {
+    "juz": "Juz {{juz}}",
+    "hizb": "Hizb {{hizb}}",
+    "quarter": "¼ du hizb {{hizb}}",
+    "half": "½ du hizb {{hizb}}",
+    "threeQuarters": "¾ du hizb {{hizb}}",
+    "spoken": {
+      "juz": "Juz {{juz}}",
+      "hizb": "Hizb {{hizb}}",
+      "quarter": "Un quart du hizb {{hizb}}",
+      "half": "La moitié du hizb {{hizb}}",
+      "threeQuarters": "Trois quarts du hizb {{hizb}}"
+    }
   }
 }

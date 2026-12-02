@@ -26,6 +26,11 @@ export interface QuranTextProps {
    * (lire-pour-un-defunt: « إِنَّا لِلَّهِ… » over the dawn). Gold keeps 3:1 for large text.
    */
   tone?: 'ink' | 'ornament';
+  /**
+   * One line, cut at the end of the line rather than ellipsized (« Reprendre »: the first line of
+   * the page, which fades out where it is cut). Every word stays the data's.
+   */
+  numberOfLines?: 1;
   testID?: string;
 }
 
@@ -46,6 +51,7 @@ export function QuranText({
   accessibilityLabel,
   isHeading = false,
   tone = 'ink',
+  numberOfLines,
   testID,
 }: QuranTextProps) {
   const colors = useColors();
@@ -60,6 +66,8 @@ export function QuranText({
         accessibilityRole={isHeading ? 'header' : undefined}
         accessibilityLabel={accessibilityLabel ?? runs.map((run) => run.text).join(' ')}
         dynamicTypeRamp={ramp}
+        numberOfLines={numberOfLines}
+        ellipsizeMode={numberOfLines === undefined ? undefined : 'clip'}
         testID={testID}
         style={[
           styles.text,

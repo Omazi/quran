@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent, type TextLayoutEvent } from 'react-native';
 
 import type { ReaderScript } from '@/store';
 import { useColors, useQuranInkRoom } from '@/ui';
@@ -15,6 +15,8 @@ export interface ScriptTextProps {
   children: ReactNode;
   testID: string;
   onLayout?: (event: LayoutChangeEvent) => void;
+  /** The lines as laid out: where a marker of the margin falls (D95). */
+  onTextLayout?: (event: TextLayoutEvent) => void;
 }
 
 /**
@@ -31,6 +33,7 @@ export function ScriptText({
   children,
   testID,
   onLayout,
+  onTextLayout,
 }: ScriptTextProps) {
   const colors = useColors();
   const { fontFamily, ramp } = scriptTextStyle(script);
@@ -42,6 +45,7 @@ export function ScriptText({
       <Text
         accessibilityLanguage="ar"
         dynamicTypeRamp={ramp}
+        onTextLayout={onTextLayout}
         testID={testID}
         style={[
           styles.text,

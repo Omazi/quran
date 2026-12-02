@@ -3,7 +3,8 @@
     "title": "Quran",
     "resume": {
       "eyebrow": "Continue Reading",
-      "where": "Page {{page}}, Hizb {{hizb}}",
+      "where": "Page {{page}} · {{marker}}",
+      "whereSpoken": "Page {{page}}, {{marker}}",
       "action": "Continue on page {{page}}",
       "spoken": "Continue {{surah}}, page {{page}}"
     },
@@ -45,7 +46,8 @@
     "juz": {
       "title": "Juz {{juz}}",
       "hizb": "Hizb {{hizb}}",
-      "start": "{{surah}}, verse {{verse}} · Page {{page}}"
+      "start": "{{surah}}, verse {{verse}} · Page {{page}}",
+      "read": "read"
     },
     "recognize": "Recognize a Passage",
     "shortcut": {
@@ -274,5 +276,19 @@
     "only": "Phonetics Only",
     "awake": "The screen stays on while you read.",
     "close": "Close"
+  },
+  "divisions": {
+    "juz": "Juz {{juz}}",
+    "hizb": "Hizb {{hizb}}",
+    "quarter": "¼ of hizb {{hizb}}",
+    "half": "½ of hizb {{hizb}}",
+    "threeQuarters": "¾ of hizb {{hizb}}",
+    "spoken": {
+      "juz": "Juz {{juz}}",
+      "hizb": "Hizb {{hizb}}",
+      "quarter": "One quarter of hizb {{hizb}}",
+      "half": "Half of hizb {{hizb}}",
+      "threeQuarters": "Three quarters of hizb {{hizb}}"
+    }
   }
 }

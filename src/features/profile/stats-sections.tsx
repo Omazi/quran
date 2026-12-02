@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { PAGE_COUNT } from '@/domain/quran';
 import type { StatsPeriod } from '@/domain/stats';
@@ -16,14 +16,13 @@ import {
   SectionHeader,
   SegmentedChoice,
   layout,
-  radius,
   spacing,
   stateOpacity,
   useColors,
   type BarChartBar,
 } from '@/ui';
 
-import { FIGURE_SYMBOLS, PROFILE_SYMBOLS } from './config';
+import { PROFILE_STACK_FROM_SCALE, PROFILE_SYMBOLS } from './config';
 import {
   formatDayLong,
   formatDayMedium,
@@ -119,9 +118,11 @@ export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
       </Card>
     );
   }
+  // On the paper, no card (ui-award `profile.jpg`): the period, one large figure with its days
+  // in columns of water beside it, the four other figures in a row, then their notes.
   return (
     <>
-      <Card tone="raised" testID="profile-stats">
+      <View style={styles.stats} testID="profile-stats">
         <SegmentedChoice<StatsPeriod>
           label={t('periods.label')}
           options={STATS_PERIODS.map((value) => ({ value, label: t(`periods.${value}`) }))}
@@ -130,7 +131,6 @@ export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
           testID="profile-period"
         />
         <Hero stats={stats} period={period} metric={metric} />
-        <Chart chart={stats.chart} metric={metric} />
         <Figures stats={stats} metric={metric} onSelect={actions.selectMetric} />
         <View style={styles.notes}>
           <AppTime stats={stats} />
@@ -138,7 +138,7 @@ export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
             {t('hasanat.note')}
           </AppText>
         </View>
-      </Card>
+      </View>
       <Khatmas khatmas={stats.khatmas} dailyGoalPages={dailyGoalPages} />
     </>
   );
@@ -191,10 +191,12 @@ function dateOf(chart: StatsChart, bar: ChartBar, language: string): string {
 }
 
 /**
- * The figure followed, written large in the serif of the titles: what it is and over which
- * period, its value, and the sentence that gives the chart's main message before the chart
- * (charts.md › Descriptive content; charting-data.md › Aid comprehension by adding descriptive
- * text). The name and the value are read as one element.
+ * The figure followed, written large in the serif of the titles (ui-award `profile.jpg`: one
+ * strong figure per screen), what it is and over which period, and the sentence that gives the
+ * chart's main message (charts.md › Descriptive content; charting-data.md › Aid comprehension by
+ * adding descriptive text); beside it, its days as columns of water. The name and the value are
+ * read as one element. At the largest text sizes the columns go under the figure rather than
+ * squeeze it (layout.md › Adaptability).
  */
 function Hero({
   stats,
@@ -206,6 +208,7 @@ function Hero({
   metric: StatsMetric;
 }) {
   const { t, i18n } = useTranslation('profile');
+  const { fontScale } = useWindowDimensions();
   const value = useMetricValue();
   const caption = t(`hero.caption.${metric}.${period}`);
   const amount = valueOf(stats, metric);
@@ -217,20 +220,30 @@ function Hero({
           date: dateOf(chart, chart.best, i18n.language),
           value: value.plain(metric, chart.best.value),
         });
+  const isStacked = fontScale >= PROFILE_STACK_FROM_SCALE;
   return (
     <View style={styles.hero} testID="profile-hero">
-      <View accessible accessibilityLabel={`${caption}, ${value.spoken(metric, amount)}`}>
-        <AppText variant="subheadEmphasized" color="actionTint">
-          {caption}
-        </AppText>
-        <AppText
-          variant="largeTitle"
-          color="heading"
-          accessibilityRole="text"
-          testID="profile-hero-value"
+      <View style={[styles.heroRow, isStacked && styles.heroStacked]}>
+        <View
+          accessible
+          accessibilityLabel={`${caption}, ${value.spoken(metric, amount)}`}
+          style={isStacked ? null : styles.heroFigure}
         >
-          {value.written(metric, amount)}
-        </AppText>
+          <AppText
+            variant="display"
+            color="heading"
+            accessibilityRole="text"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            testID="profile-hero-value"
+          >
+            {value.written(metric, amount)}
+          </AppText>
+          <AppText variant="subhead" color="muted">
+            {caption}
+          </AppText>
+        </View>
+        <Chart chart={chart} metric={metric} isStacked={isStacked} />
       </View>
       <AppText variant="footnote" color="muted" testID="profile-chart-summary">
         {summary}
@@ -246,12 +259,20 @@ function tickLabel(chart: StatsChart, bar: ChartBar, index: number, language: st
 }
 
 /**
- * The evolution of the figure followed, day by day (or month by month for the whole history), in
- * the green of what grows: the water blue keeps its one meaning (brand-spec, palette of the
- * mockups). Each bar is read by VoiceOver with its date and its value in words (charts.md ›
- * Enhancing the accessibility of a chart).
+ * The evolution of the figure followed, day by day (or month by month for the whole history), as
+ * columns of water (ui-award `profile.jpg`, direction › « le fil d'eau, partout »: the water is
+ * what was read). Each column is read by VoiceOver with its date and its value in words
+ * (charts.md › Enhancing the accessibility of a chart); the total is written large beside it.
  */
-function Chart({ chart, metric }: { chart: StatsChart; metric: StatsMetric }) {
+function Chart({
+  chart,
+  metric,
+  isStacked,
+}: {
+  chart: StatsChart;
+  metric: StatsMetric;
+  isStacked: boolean;
+}) {
   const { t, i18n } = useTranslation('profile');
   const language = i18n.language;
   const value = useMetricValue();
@@ -270,10 +291,10 @@ function Chart({ chart, metric }: { chart: StatsChart; metric: StatsMetric }) {
     }),
   }));
   return (
-    <View style={styles.chart}>
+    <View style={isStacked ? styles.chartStacked : styles.chart}>
       <BarChart
         bars={bars}
-        tone="growth"
+        appearance="columns"
         formatValue={(axisValue) =>
           value.plain(metric, metric === 'readingTime' ? axisValue * SECONDS_PER_MINUTE : axisValue)
         }
@@ -284,12 +305,12 @@ function Chart({ chart, metric }: { chart: StatsChart; metric: StatsMetric }) {
 }
 
 /**
- * Every figure of the period, one row each, and the choice of the one the chart follows: a radio
- * group for VoiceOver, the chosen row on the pale green of the mockups' quiet actions, its words
- * in green and bolder, so the choice is told by a shape and a weight, not by colour alone
- * (lists-and-tables.md › Provide appropriate feedback when people select a list item;
- * accessibility.md › Vision). Rows are 44 points tall at least, with a press state
- * (buttons.md › Best practices).
+ * The four other figures of the period in one row, each its value in the serif of the titles and
+ * its name under it (ui-award `profile.jpg`: « Quatre chiffres nommés »), parted by hairlines. A
+ * figure is a button: touched, it becomes the large one and the columns follow it, and the one it
+ * replaces takes its place in the row (charting-data.md › Maintain continuity among multiple charts
+ * that use the same data). 44 points at least, a press state (buttons.md › Best practices); at the
+ * largest text sizes the row wraps in two lines of two rather than cut a value.
  */
 function Figures({
   stats,
@@ -303,48 +324,36 @@ function Figures({
   const { t } = useTranslation('profile');
   const colors = useColors();
   const value = useMetricValue();
+  const { fontScale } = useWindowDimensions();
+  const isWrapped = fontScale >= PROFILE_STACK_FROM_SCALE;
+  const others = STATS_METRICS.filter((option) => option !== metric);
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={t('figures.label')}
-      style={styles.figures}
-      testID="profile-figures"
-    >
-      {STATS_METRICS.map((option) => {
-        const isSelected = option === metric;
+    <View style={[styles.figures, { borderColor: colors.hairline }]} testID="profile-figures">
+      {others.map((option, index) => {
         const name = t(`chart.metrics.${option}`);
         const amount = valueOf(stats, option);
         return (
           <Pressable
             key={option}
-            accessibilityRole="radio"
-            accessibilityLabel={t('figures.choice', {
-              name,
-              value: value.spoken(option, amount),
-            })}
-            accessibilityState={{ checked: isSelected, selected: isSelected }}
+            accessibilityRole="button"
+            accessibilityLabel={t('figures.choice', { name, value: value.spoken(option, amount) })}
+            accessibilityHint={t('figures.hint')}
             onPress={() => onSelect(option)}
             testID={`profile-figure-${option}`}
             style={({ pressed }) => [
               styles.figure,
-              isSelected && { backgroundColor: colors.actionTonal },
+              isWrapped ? styles.figureWrapped : null,
+              index > 0 && !isWrapped
+                ? { borderStartWidth: StyleSheet.hairlineWidth, borderColor: colors.hairline }
+                : null,
               pressed && styles.pressed,
             ]}
           >
-            <Icon
-              symbol={FIGURE_SYMBOLS[option]}
-              textStyle="body"
-              color={isSelected ? 'actionTint' : 'muted'}
-            />
-            <AppText
-              variant={isSelected ? 'headline' : 'body'}
-              color={isSelected ? 'actionTint' : 'label'}
-              style={styles.figureName}
-            >
-              {name}
-            </AppText>
-            <AppText variant="headline" color={isSelected ? 'actionTint' : 'heading'}>
+            <AppText variant="title2" color="heading" align="center">
               {value.written(option, amount)}
+            </AppText>
+            <AppText variant="footnote" color="muted" align="center">
+              {name}
             </AppText>
           </Pressable>
         );
@@ -455,22 +464,31 @@ function Khatmas({
 const styles = StyleSheet.create({
   centered: { alignItems: 'center', paddingVertical: spacing.lg },
   message: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  hero: { marginTop: spacing.lg, gap: spacing.xs },
-  chart: { marginTop: spacing.md },
-  figures: { marginTop: spacing.md, rowGap: spacing.xs },
-  figure: {
-    minHeight: layout.touchTarget,
+  stats: { rowGap: spacing.lg },
+  hero: { gap: spacing.sm },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', columnGap: spacing.md },
+  heroStacked: { flexDirection: 'column', alignItems: 'stretch', rowGap: spacing.md },
+  heroFigure: { flexShrink: 1, flexGrow: 1 },
+  // The week beside the figure: just under half the width.
+  chart: { flexBasis: '42%', flexShrink: 0 },
+  chartStacked: { alignSelf: 'stretch' },
+  figures: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: layout.controlGap,
-    paddingHorizontal: layout.controlGap,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.md,
   },
-  figureName: { flexGrow: 1, flexShrink: 1 },
+  figure: {
+    flex: 1,
+    minHeight: layout.touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  figureWrapped: { flexBasis: '50%', paddingVertical: spacing.sm },
   pressed: { opacity: stateOpacity.pressed },
-  notes: { marginTop: spacing.md, gap: spacing.sm },
+  notes: { gap: spacing.sm },
   group: { rowGap: spacing.sm },
   groupNote: { paddingHorizontal: spacing.xs },
   khatmas: { rowGap: spacing.md },

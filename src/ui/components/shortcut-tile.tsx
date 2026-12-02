@@ -12,7 +12,7 @@ import {
   type IconColorRole,
   type PaletteRole,
 } from '../tokens';
-import { useColors } from '../use-colors';
+import { useColors, useElevation } from '../use-colors';
 import { AppText } from './app-text';
 
 /**
@@ -23,8 +23,13 @@ import { AppText } from './app-text';
 export type ShortcutTone = 'action' | 'water' | 'gold';
 
 export interface ShortcutTileProps {
-  /** The verb or noun under the tile: "Reconnaître". */
+  /** The verb or noun of the card: "Mémoriser". */
   label: string;
+  /**
+   * Where the person is in it, under the label (« Al-Mulk, étape 3 sur 5 »): the shortcut says its
+   * state (ui-award, coran.jpg). Omitted before there is any.
+   */
+  detail?: string;
   /** A system symbol, or `mark` for one of the app's own (the rosette). */
   symbol?: IconSymbol;
   mark?: ReactNode;
@@ -42,15 +47,17 @@ const TONES: Readonly<Record<ShortcutTone, { background: PaletteRole; symbol: Ic
 };
 
 /**
- * One of the Quran tab's shortcuts (refonte 6.1, `.qr-quick`): a 44-point tile that holds a
- * symbol, its word under it, the whole column the button (buttons.md › Best practices: 44 by 44
- * points at least, a press state; buttons.md › Content: a short label beside the symbol, so the
- * symbol never stands alone). Quiet on purpose: the one filled button of the screen is
- * « Reprendre » (buttons.md › Style). The word may take two lines at large text sizes rather than
- * be cut (typography.md › Supporting Dynamic Type).
+ * One of the Quran tab's shortcuts (ui-award, `coran.jpg`, step 6): a white card on the paper with
+ * its symbol in a small tinted tile, its word, and under it where the person is in it. The whole
+ * card is the button, 44 points and more, with a press state (buttons.md › Best practices); the
+ * symbol never stands alone (buttons.md › Content). Quiet on purpose: the one filled button of
+ * the screen is « Reprendre » (buttons.md › Style). The words may take two lines at large text
+ * sizes rather than be cut (typography.md › Supporting Dynamic Type). VoiceOver hears the label,
+ * then the state.
  */
 export function ShortcutTile({
   label,
+  detail,
   symbol,
   mark,
   tone,
@@ -59,15 +66,21 @@ export function ShortcutTile({
   testID,
 }: ShortcutTileProps) {
   const colors = useColors();
+  const shadow = useElevation('card');
   const look = TONES[tone];
+  const spoken = accessibilityLabel ?? label;
   const isGold = tone === 'gold';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={detail === undefined ? spoken : `${spoken}, ${detail}`}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.shortcut,
+        { backgroundColor: colors.card, boxShadow: shadow },
+        pressed && styles.pressed,
+      ]}
     >
       <View
         accessible={false}
@@ -87,9 +100,21 @@ export function ShortcutTile({
             <Icon symbol={symbol} textStyle="title3" color={look.symbol} />
           ))}
       </View>
-      <AppText variant="footnote" emphasized color="ink" align="center" numberOfLines={2}>
-        {label}
-      </AppText>
+      <View style={styles.words}>
+        <AppText variant="headline" color="ink" numberOfLines={2}>
+          {label}
+        </AppText>
+        {detail === undefined ? null : (
+          <AppText
+            variant="subhead"
+            color="ink2"
+            numberOfLines={2}
+            testID={testID && `${testID}-detail`}
+          >
+            {detail}
+          </AppText>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -99,10 +124,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: layout.touchTarget,
-    alignItems: 'center',
-    gap: spacing.s2 - spacing.s1 / 2,
-    paddingVertical: spacing.s1 + spacing.s1 / 2,
+    alignItems: 'flex-start',
+    gap: spacing.s3,
+    padding: spacing.s4,
+    borderRadius: radius.l,
   },
+  words: { alignSelf: 'stretch', gap: spacing.s1 / 2 },
   tile: {
     width: pieceSizes.shortcutTile,
     height: pieceSizes.shortcutTile,

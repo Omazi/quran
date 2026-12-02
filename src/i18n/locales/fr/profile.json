@@ -51,7 +51,8 @@
     "choice": "{{name}}, {{value}}",
     "hasanatSpoken": "environ {{value}}",
     "appTime": "Temps dans l’appli : {{value}}",
-    "appTimeSpoken": "Temps dans l’appli, {{value}}"
+    "appTimeSpoken": "Temps dans l’appli, {{value}}",
+    "hint": "Le grand chiffre et les colonnes le suivent"
   },
   "chart": {
     "metrics": {

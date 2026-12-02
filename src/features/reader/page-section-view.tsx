@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -7,10 +7,11 @@ import {
   View,
   type LayoutChangeEvent,
   type LayoutRectangle,
+  type TextLayoutEvent,
 } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
-import { PAGE_COUNT, splitVerseWords, type VerseRef } from '@/domain/quran';
+import { PAGE_COUNT, splitVerseWords, type DivisionStart, type VerseRef } from '@/domain/quran';
 import type { ReaderScript } from '@/store';
 import {
   AppText,
@@ -39,6 +40,8 @@ import { ScriptText } from './script-text';
 import { PageThreadView } from './page-thread-view';
 import { buildSectionBlocks, type SectionBlock, type SectionVerse } from './section-content';
 import { SurahCartouche } from './surah-cartouche';
+import { MarginMarker } from './margin-marker';
+import { lineMiddleAt, markersInParagraph, type LaidOutLine } from './margin-markers';
 import { VerseWords } from './verse-words';
 
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
@@ -112,6 +115,28 @@ export const PageSectionView = memo(function PageSectionView({
   const base = scriptTextStyle(script);
   const textSize = base.fontSize * textScale;
   const lineHeight = base.lineHeight * textScale;
+  // The markers of the margin that fall on this page (D95), placed once their line is laid out:
+  // the top of each surah segment in the page, and each marker's height inside its segment.
+  const starts = useMemo(() => quranStructure.divisionStartsOnPage(page), [page]);
+  const [segmentTops, setSegmentTops] = useState<Readonly<Record<number, number>>>({});
+  const [markerSpots, setMarkerSpots] = useState<
+    Readonly<Record<number, { segment: number; y: number }>>
+  >({});
+  const placeMarkers = useCallback(
+    (segment: number, spots: readonly { quarter: number; y: number }[]) =>
+      setMarkerSpots((current) => {
+        // Unchanged spots keep the same state: no new draw, no loop with the paragraph's effect.
+        const changed = spots.filter((spot) => {
+          const known = current[spot.quarter];
+          return known === undefined || known.segment !== segment || known.y !== spot.y;
+        });
+        if (changed.length === 0) return current;
+        const next = { ...current };
+        for (const spot of changed) next[spot.quarter] = { segment, y: spot.y };
+        return next;
+      }),
+    [],
+  );
 
   if (blocks === null) {
     return (
@@ -146,13 +171,23 @@ export const PageSectionView = memo(function PageSectionView({
     >
       <View style={styles.body}>
         <PageThreadView page={page} />
+        {starts.map((start) => {
+          const spot = markerSpots[start.quarter];
+          const top = spot === undefined ? undefined : segmentTops[spot.segment];
+          if (spot === undefined || top === undefined) return null;
+          return <MarginMarker key={start.quarter} start={start} y={top + spot.y} />;
+        })}
         {groups.map((group, index) => (
           <View
             key={group.surah}
             testID={`page-${page}-segment-${index}`}
-            onLayout={(event: LayoutChangeEvent) =>
-              onSegmentLayout(page, index, group.surah, event.nativeEvent.layout)
-            }
+            onLayout={(event: LayoutChangeEvent) => {
+              const frame = event.nativeEvent.layout;
+              setSegmentTops((current) =>
+                current[index] === frame.y ? current : { ...current, [index]: frame.y },
+              );
+              onSegmentLayout(page, index, group.surah, frame);
+            }}
           >
             {group.blocks.map((block, blockIndex) => (
               <Block
@@ -164,6 +199,8 @@ export const PageSectionView = memo(function PageSectionView({
                 textScale={textScale}
                 lookOfVerse={lookOfVerse}
                 phonetics={phonetics}
+                starts={starts}
+                onMarkers={(spots) => placeMarkers(index, spots)}
                 onLayout={
                   block.kind === 'verses'
                     ? (event: LayoutChangeEvent) =>
@@ -188,6 +225,10 @@ interface BlockProps {
   textScale: number;
   lookOfVerse: LookOfVerse;
   phonetics: PagePhonetics | null;
+  /** The quarters of hizb that start on the page, for their markers in the margin (D95). */
+  starts: readonly DivisionStart[];
+  /** Where those of this paragraph fall, from the top of its surah segment. */
+  onMarkers: (spots: readonly { quarter: number; y: number }[]) => void;
   onLayout?: (event: LayoutChangeEvent) => void;
 }
 
@@ -209,6 +250,8 @@ function Block({
   textScale,
   lookOfVerse,
   phonetics,
+  starts,
+  onMarkers,
   onLayout,
 }: BlockProps) {
   const display = phonetics?.display ?? 'arabic';
@@ -265,19 +308,90 @@ function Block({
     );
   }
   return (
+    <ArabicVerses
+      block={block}
+      script={script}
+      textSize={textSize}
+      lineHeight={lineHeight}
+      align={align}
+      lookOfVerse={lookOfVerse}
+      phonetics={phonetics}
+      starts={starts}
+      onMarkers={onMarkers}
+      onLayout={onLayout}
+    />
+  );
+}
+
+/**
+ * The verses of a surah segment as one Arabic paragraph. Once laid out, it tells where the verses
+ * that open a quarter of hizb begin (the middle of their line, from the top of the segment), so
+ * the margin can carry their marker at that height (D95). The text itself is untouched.
+ */
+function ArabicVerses({
+  block,
+  script,
+  textSize,
+  lineHeight,
+  align,
+  lookOfVerse,
+  phonetics,
+  starts,
+  onMarkers,
+  onLayout,
+}: Omit<BlockProps, 'block' | 'textScale'> & {
+  block: Extract<SectionBlock, { kind: 'verses' }>;
+  align: 'justify' | 'auto';
+}) {
+  const shown = shownIn(script);
+  const markers = useMemo(
+    () =>
+      markersInParagraph(
+        starts,
+        block.verses.map((verse, index) => ({
+          surah: verse.surah,
+          verse: verse.verse,
+          written: `${shown(verse.text)}${BEFORE_MARK}${verse.mark}${
+            index === block.verses.length - 1 ? '' : BETWEEN_VERSES
+          }`,
+        })),
+      ),
+    [block.verses, shown, starts],
+  );
+  // The two measures come in either order: the box in its segment, the lines in the box.
+  const [boxTop, setBoxTop] = useState<number | null>(null);
+  const [lines, setLines] = useState<readonly LaidOutLine[] | null>(null);
+  useEffect(() => {
+    if (markers.length === 0 || boxTop === null || lines === null) return;
+    const spots: { quarter: number; y: number }[] = [];
+    for (const { start, offset } of markers) {
+      const middle = lineMiddleAt(lines, offset);
+      if (middle !== null) spots.push({ quarter: start.quarter, y: boxTop + middle });
+    }
+    if (spots.length > 0) onMarkers(spots);
+  }, [boxTop, lines, markers, onMarkers]);
+  return (
     <ScriptText
       script={script}
       textSize={textSize}
       lineHeight={lineHeight}
       align={align}
       testID={`verses-${block.surah}-${block.verses[0]?.verse ?? 0}`}
-      onLayout={onLayout}
+      onLayout={(event: LayoutChangeEvent) => {
+        setBoxTop(event.nativeEvent.layout.y);
+        onLayout?.(event);
+      }}
+      onTextLayout={
+        markers.length === 0
+          ? undefined
+          : (event: TextLayoutEvent) => setLines(event.nativeEvent.lines)
+      }
     >
       {block.verses.map((verse, index) => (
         <VerseRun
           key={verse.verse}
           verse={verse}
-          shown={shownIn(script)}
+          shown={shown}
           isLast={index === block.verses.length - 1}
           look={lookOfVerse?.(verse, splitVerseWords(verse.text).length) ?? null}
           phonetics={phonetics}
