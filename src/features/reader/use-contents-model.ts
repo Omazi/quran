@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { quranRepository, quranStructure } from '@/data/quran';
-import { getTodayProgress, type TodayProgress } from '@/domain/khatm';
-import type { QuranRepository } from '@/domain/quran';
-import { useToday } from '@/features/home';
+import { getCurrentKhatm, getReadPages } from '@/domain/khatm';
+import { HIZB_COUNT, type DivisionStart, type QuranRepository } from '@/domain/quran';
 import { useAppStore } from '@/store';
+import type { QuranTextRun } from '@/ui';
 
 import {
   buildJuzEntries,
   buildSurahEntries,
   filterSurahs,
   openingWords,
+  pageOpeningLine,
   parseGoToPage,
   type JuzEntry,
   type SurahEntry,
 } from './contents-model';
 import { READER_CONFIG } from './config';
+import { hizbQuartersRead, resumeMarker } from './division-label';
 import { pageSurah } from './page-surah';
 import { useResumePage } from './use-resume-page';
 
@@ -23,10 +25,22 @@ import { useResumePage } from './use-resume-page';
 export type ContentsView = 'surahs' | 'juz' | 'bookmarks';
 
 export interface ContentsModel {
-  /** The page to resume, the surah it is named after (`pageSurah`) and its hizb. */
-  readonly resume: { readonly page: number; readonly surah: number; readonly hizb: number };
-  /** Today's new pages toward the daily goal: the water given today, shown under "Reprendre". */
-  readonly today: TodayProgress;
+  /**
+   * The page to resume, the surah it is named after (`pageSurah`), and the last marker of the
+   * mushaf's margin passed at its top (« ¼ du hizb 25 », D95).
+   */
+  readonly resume: {
+    readonly page: number;
+    readonly surah: number;
+    readonly marker: DivisionStart;
+  };
+  /**
+   * The first line of the page to resume as the mushaf prints it, words and verse marks, once
+   * loaded; null until then or if the page cannot be read (the card then shows no line).
+   */
+  readonly resumeLine: readonly QuranTextRun[] | null;
+  /** How many quarters of each hizb the current khatma holds (0..4), by hizb number. */
+  readonly hizbQuarters: Readonly<Record<number, number>>;
   readonly view: ContentsView;
   /** What is typed in the search field: a surah's name or number, or a page's number. */
   readonly query: string;
@@ -77,7 +91,8 @@ export function useContentsModel(
   actions: ContentsActions;
 } {
   const resumePage = useResumePage();
-  const today = useTodayProgress();
+  const resumeLine = useOpeningLine(repository, resumePage);
+  const hizbQuarters = useHizbQuarters();
   const [view, setShownView] = useState<ContentsView>('surahs');
   const [query, setQuery] = useState('');
   surahEntries ??= buildSurahEntries(quranStructure);
@@ -95,9 +110,10 @@ export function useContentsModel(
       resume: {
         page: resumePage,
         surah: pageSurah(quranStructure, resumePage),
-        hizb: quranStructure.hizbOfPage(resumePage),
+        marker: resumeMarker(quranStructure, resumePage),
       },
-      today,
+      resumeLine,
+      hizbQuarters,
       view,
       query,
       goTo: goToPage === null ? null : placeOf(goToPage),
@@ -110,15 +126,41 @@ export function useContentsModel(
   };
 }
 
-/** Today's progress toward the daily goal, from the khatm module (the count is its answer). */
-function useTodayProgress(): TodayProgress {
+/**
+ * The quarters of each hizb the current khatma holds: the state of each row of the juz list (read
+ * and ticked, in progress with its fraction, or not begun).
+ */
+function useHizbQuarters(): Readonly<Record<number, number>> {
   const journal = useAppStore((state) => state.journal);
-  const dailyGoalPages = useAppStore((state) => state.settings.dailyGoalPages);
-  const today = useToday();
-  return useMemo(
-    () => getTodayProgress(journal, today, dailyGoalPages),
-    [journal, today, dailyGoalPages],
-  );
+  return useMemo(() => {
+    const readPages = getReadPages(journal, getCurrentKhatm(journal));
+    const quarters: Record<number, number> = {};
+    for (let hizb = 1; hizb <= HIZB_COUNT; hizb += 1) {
+      quarters[hizb] = hizbQuartersRead(quranStructure, readPages, hizb);
+    }
+    return quarters;
+  }, [journal]);
+}
+
+/**
+ * The first line of a page, read from the printed layout once the page is loaded. A page that
+ * cannot be read leaves the card without its line rather than with another one.
+ */
+function useOpeningLine(repository: QuranRepository, page: number): readonly QuranTextRun[] | null {
+  const [line, setLine] = useState<{ page: number; runs: readonly QuranTextRun[] } | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    repository.getPage(page).then(
+      (printed) => {
+        if (isCurrent) setLine({ page, runs: pageOpeningLine(printed) });
+      },
+      (error: unknown) => console.error(`The first line of page ${page} cannot be read.`, error),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [repository, page]);
+  return line !== null && line.page === page ? line.runs : null;
 }
 
 /**

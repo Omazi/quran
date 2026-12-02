@@ -7,12 +7,14 @@ import { normalizeArabic } from '@/domain/recognition';
 import {
   HIZB_PER_JUZ,
   JUZ_COUNT,
+  type MushafPage,
   type QuranStructure,
   type RevelationPlace,
   type VerseRef,
 } from '@/domain/quran';
 
 import { isPageNumber } from './page-order';
+import { verseMark } from './section-content';
 
 export interface SurahEntry {
   readonly surah: number;
@@ -154,4 +156,32 @@ const WHITESPACE = /\s+/;
  */
 export function openingWords(text: string, count: number): string {
   return text.trim().split(WHITESPACE).slice(0, count).join(' ');
+}
+
+/** A run of the first line of a page: words, or the mark that ends a verse. */
+export interface OpeningRun {
+  readonly text: string;
+  readonly isVerseMark?: boolean;
+}
+
+/**
+ * The first line of words of a printed page (a surah's title and the basmala are not lines of
+ * words), each word as the data gives it and the mark of each verse that ends on it, in the
+ * Uthmani script of the printed layout. Empty for a page without a line of words.
+ */
+export function pageOpeningLine(page: MushafPage): readonly OpeningRun[] {
+  for (const line of page.lines) {
+    if (line.kind !== 'text') continue;
+    const runs: OpeningRun[] = [];
+    line.words.forEach((word, index) => {
+      runs.push({ text: word.text });
+      for (const end of line.verseEnds) {
+        if (end.afterWordIndex === index) {
+          runs.push({ text: verseMark(end.verse, 'uthmani'), isVerseMark: true });
+        }
+      }
+    });
+    return runs;
+  }
+  return [];
 }

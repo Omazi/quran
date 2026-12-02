@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
+import { HIZB_PER_JUZ, QUARTERS_PER_HIZB, type DivisionMark } from '@/domain/quran';
 import { getDisplayedLanguage } from '@/i18n';
 import {
   ContentState,
@@ -19,46 +20,59 @@ import {
   readerShapes,
   spacing,
   stateOpacity,
+  QuranText,
   useColors,
+  useColorValues,
   useElevation,
   type IconSymbol,
   ProgressThread,
 } from '@/ui';
 
 import type { HizbEntry, SurahEntry } from './contents-model';
+import { divisionLabel, divisionMarginGlyph } from './division-label';
 import { surahDisplayName } from './surah-name';
 import type { ContentsModel } from './use-contents-model';
 
-const WATER_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
+const BOOK_SYMBOL: IconSymbol = { ios: 'book', android: 'menu_book' };
 const CHEVRON_SYMBOL: IconSymbol = { ios: 'chevron.forward', android: 'chevron_right' };
 const BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark.fill', android: 'bookmark' };
 const EMPTY_BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark', android: 'bookmark_border' };
+const DONE_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
 const { shadowOpacity, shadowRadius } = readerShapes;
+/** The margin mark of the last quarter passed, by quarters passed (1..3). */
+const MARK_OF_QUARTERS_READ: readonly (DivisionMark | null)[] = [
+  null,
+  'quarter',
+  'half',
+  'threeQuarters',
+];
 
 /**
- * « Reprendre la lecture », the hero of the Quran tab (refonte 6.1): on the reading paper with a
- * thin golden edge, the surah being read in the title face and its Arabic name in gold, where it
- * resumes (« Page 245, hizb 25 »), today's pages toward the goal as the water gauge, then the one
- * filled button of the screen, « Reprendre page 245 » (buttons.md › Style: one prominent button
- * for the most likely action; writing.md › Be action oriented). The card is not a button: the
- * button is (one action, one target). In Arabic the surah is already named in Arabic, so the gold
- * name is not repeated.
+ * « Reprendre la lecture », the hero of the Quran tab (ui-award `coran.jpg`, step 6): on the
+ * reading paper with a thin golden edge, the surah being read in the title face and its Arabic name
+ * in gold, where it resumes with the last marker of the mushaf's margin passed (« Page 245 · ¼ du
+ * hizb 25 », D95), the first line of that page as the mushaf prints it, fading where the card cuts
+ * it, then the one filled button of the screen, « Reprendre page 245 » (buttons.md › Style: one
+ * prominent button for the most likely action; writing.md › Be action oriented). The card is not
+ * a button: the button is (one action, one target). In Arabic the surah is already named in
+ * Arabic, so the gold name is not repeated.
  */
 export function ResumeHero({
-  today,
   resume,
+  line,
   onResume,
 }: {
-  today: ContentsModel['today'];
   resume: ContentsModel['resume'];
+  line: ContentsModel['resumeLine'];
   onResume: () => void;
 }) {
   const { t } = useTranslation('reader');
   const colors = useColors();
+  const { paper } = useColorValues();
   const shadow = useElevation('card');
   const name = surahDisplayName(resume.surah);
   const isArabic = getDisplayedLanguage() === 'ar';
-  const value = t('contents.today.value', { count: today.pagesRead, goal: today.goalPages });
+  const marker = divisionLabel(t, resume.marker);
   return (
     <View
       style={[styles.hero, { backgroundColor: colors.paper, boxShadow: shadow }]}
@@ -79,30 +93,36 @@ export function ResumeHero({
           <AppText variant="title1" color="ink" numberOfLines={1} accessibilityRole="header">
             {name}
           </AppText>
-          <AppText variant="subhead" color="ink2">
-            {t('contents.resume.where', { page: resume.page, hizb: resume.hizb })}
+          <AppText
+            variant="subhead"
+            color="ink2"
+            accessibilityLabel={t('contents.resume.whereSpoken', {
+              page: resume.page,
+              marker: divisionLabel(t, resume.marker, 'spoken'),
+            })}
+            testID="contents-resume-where"
+          >
+            {t('contents.resume.where', { page: resume.page, marker })}
           </AppText>
         </View>
         {isArabic ? null : <ArabicName name={quranStructure.surah(resume.surah).nameArabic} />}
       </View>
-      <View style={styles.todayBlock} testID="contents-today">
-        <View style={styles.todayRow}>
-          <AppText variant="footnote" emphasized color="ink" style={styles.grow}>
-            {t('contents.today.label')}
-          </AppText>
-          <AppText variant="footnote" color="ink2">
-            {value}
-          </AppText>
+      {line === null || line.length === 0 ? null : (
+        <View style={styles.firstLine} testID="contents-resume-line">
+          <QuranText runs={line} variant="openingWords" align="start" numberOfLines={1} />
+          {/* The line fades where the card cuts it, at its end: the left, Arabic reads from the
+              right in every interface. A plain colour: it is a gradient. */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.firstLineFade,
+              { backgroundImage: `linear-gradient(90deg, ${paper}, ${paper}00)` },
+            ]}
+          />
         </View>
-        <ProgressThread
-          value={{ kind: 'counted', reached: today.pagesRead, total: today.goalPages }}
-          accessibilityLabel={t('contents.today.spokenLabel')}
-          accessibilityValue={value}
-          testID="contents-today-gauge"
-        />
-      </View>
+      )}
       <ActionButton
-        symbol={WATER_SYMBOL}
+        symbol={BOOK_SYMBOL}
         label={t('contents.resume.action', { page: resume.page })}
         accessibilityLabel={t('contents.resume.spoken', { surah: name, page: resume.page })}
         onPress={onResume}
@@ -258,19 +278,10 @@ function SurahMedal({ number }: { number: number }) {
   );
 }
 
-/** The number of a hizb, in a small cream medallion, like the page's cartouche. */
-function NumberBadge({ number }: { number: number }) {
-  const colors = useColors();
-  return (
-    <View style={[styles.badge, { backgroundColor: colors.paper, borderColor: colors.hairline }]}>
-      <AppText variant="footnote" color="goldInk" align="center">
-        {number}
-      </AppText>
-    </View>
-  );
-}
-
-/** A row of a list card: 44 points at least, a press state, a hairline above all but the first. */
+/**
+ * A row of a list: 44 points at least, a press state, and a hairline above all but the first that
+ * starts at the words, past the medal (lists-and-tables.md › Mobile: inset separators).
+ */
 function ListRow({
   isFirst,
   accessibilityLabel,
@@ -291,12 +302,14 @@ function ListRow({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
-        styles.row,
-        !isFirst && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
+      {isFirst ? null : (
+        <View
+          pointerEvents="none"
+          style={[styles.separator, { backgroundColor: colors.hairline }]}
+        />
+      )}
       {children}
     </Pressable>
   );
@@ -355,13 +368,23 @@ export function SurahRow({
   );
 }
 
-/** One hizb: its number, then the surah and verse it starts with, and its page. */
+/**
+ * One hizb of the juz list (D95; divisions mockup `juz.jpg`): its number in the gold medal, the
+ * surah and verse it starts with and its page, and its thread ruled in four quarters like the
+ * margin of the mushaf, filled up to the last quarter the khatma holds. At the end, a tick once it
+ * is read, or the fraction already passed (« ¼ »: the first quarter is passed). The fraction is
+ * written, never told by the water alone, and VoiceOver hears it in words
+ * (accessibility.md › Vision; progress-indicators.md › Best practices).
+ */
 export function HizbRow({
   entry,
+  quartersRead,
   isFirst,
   onOpen,
 }: {
   entry: HizbEntry;
+  /** Quarters of this hizb the khatma holds, 0..4. */
+  quartersRead: number;
   isFirst: boolean;
   onOpen: (page: number) => void;
 }) {
@@ -372,22 +395,51 @@ export function HizbRow({
     verse: entry.start.verse,
     page: entry.page,
   });
+  const isRead = quartersRead >= QUARTERS_PER_HIZB;
+  const passed = isRead || quartersRead === 0 ? null : MARK_OF_QUARTERS_READ[quartersRead];
+  const state = isRead
+    ? t('contents.juz.read')
+    : passed === undefined || passed === null
+      ? null
+      : divisionLabel(
+          t,
+          { mark: passed, juz: Math.ceil(entry.hizb / HIZB_PER_JUZ), hizb: entry.hizb },
+          'spoken',
+        );
+  const glyph = passed === undefined || passed === null ? null : divisionMarginGlyph(passed);
   return (
     <ListRow
       isFirst={isFirst}
-      accessibilityLabel={`${label}, ${detail}`}
+      accessibilityLabel={[label, detail, state].filter(Boolean).join(', ')}
       onPress={() => onOpen(entry.page)}
       testID={`contents-hizb-${entry.hizb}`}
     >
-      <NumberBadge number={entry.hizb} />
+      <SurahMedal number={entry.hizb} />
       <View style={styles.rowWords}>
-        <AppText variant="headline" color="ink">
-          {label}
-        </AppText>
-        <AppText variant="footnote" color="ink2">
-          {detail}
-        </AppText>
+        <View style={styles.hizbTitle}>
+          <AppText variant="headline" color="ink">
+            {label}
+          </AppText>
+          <AppText variant="footnote" color="ink2" style={styles.grow}>
+            {detail}
+          </AppText>
+        </View>
+        <ProgressThread
+          value={{ kind: 'counted', reached: quartersRead, total: QUARTERS_PER_HIZB }}
+          weight="thin"
+          isGoldWhenComplete={false}
+          accessibilityLabel={label}
+          accessibilityValue={state ?? ''}
+          testID={`contents-hizb-${entry.hizb}-thread`}
+        />
       </View>
+      {isRead ? (
+        <Icon symbol={DONE_SYMBOL} textStyle="headline" color="actionInk" />
+      ) : glyph === null ? null : (
+        <AppText variant="headline" color="water" testID={`contents-hizb-${entry.hizb}-passed`}>
+          {glyph}
+        </AppText>
+      )}
     </ListRow>
   );
 }
@@ -472,8 +524,10 @@ const styles = StyleSheet.create({
   },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.s3 },
   heroWords: { flex: 1, minWidth: 0 },
-  todayBlock: { gap: spacing.s2 },
-  todayRow: { flexDirection: 'row', alignItems: 'baseline', columnGap: spacing.s2 },
+  // Laid out right to left like the line it holds, in every interface: its end is the left.
+  firstLine: { overflow: 'hidden', direction: 'rtl' },
+  // A third of the line, from its end.
+  firstLineFade: { position: 'absolute', top: 0, bottom: 0, end: 0, width: '34%' },
   grow: { flex: 1 },
   emphasis: { fontWeight: emphasisWeight },
   arabicName: { fontFamily: fontFamily.quranTitle, writingDirection: 'rtl' },
@@ -515,20 +569,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   medalNumber: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  badge: {
-    width: readerShapes.numberBadge,
-    height: readerShapes.numberBadge,
-    borderRadius: radius.full,
-    borderWidth: layout.outlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   row: {
     minHeight: layout.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: layout.controlGap,
     paddingVertical: spacing.s3,
+  },
+  // From the words to the end of the row: past the medal and its gap.
+  separator: {
+    position: 'absolute',
+    top: 0,
+    start: pieceSizes.surahMedal + layout.controlGap,
+    end: 0,
+    height: StyleSheet.hairlineWidth,
+  },
+  hizbTitle: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: spacing.s2,
   },
   rowWords: { flex: 1, gap: spacing.xs / 2 },
 });
