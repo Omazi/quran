@@ -4,6 +4,7 @@
     "text": "Apprends une sourate par cœur, pas à pas, jusqu’à la réciter de mémoire.",
     "action": "Choisir une sourate",
     "resume": "Reprendre {{name}}",
+    "detail": "{{name}}, étape {{n}} sur 5",
     "shortcut": "Mémoriser"
   },
   "pick": {

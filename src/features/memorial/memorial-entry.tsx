@@ -17,9 +17,16 @@ const CHEVRON = { ios: 'chevron.forward', android: 'chevron_right' } as const;
  */
 export function MemorialShortcut({ onStart }: { onStart: () => void }) {
   const { t } = useGenderedTranslation('memorial');
+  // The khatma under way (the first one not finished), « Ahmed, 12 juz sur 30 »; nothing else.
+  const underWay = useMyMemorials().find((khatma) => khatma.completion === null);
   return (
     <ShortcutTile
       label={t('entry.shortcut')}
+      detail={
+        underWay === undefined
+          ? undefined
+          : t('entry.shortcutDetail', { name: underWay.name, done: underWay.juzDone })
+      }
       accessibilityLabel={t('entry.title')}
       symbol={EMBLEM_SYMBOL}
       tone="gold"

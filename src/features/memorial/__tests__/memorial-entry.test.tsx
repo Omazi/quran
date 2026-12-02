@@ -62,6 +62,43 @@ describe('the shortcut « Pour un défunt »', () => {
     });
   });
 
+  it('says nothing more before a khatma is under way', async () => {
+    await render(<MemorialShortcut onStart={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Lire pour un défunt' })).toBeOnTheScreen();
+    expect(screen.queryByText(/juz sur 30/)).toBeNull();
+  });
+
+  it('says where the khatma under way is, « Fatima, 0 juz sur 30 », for VoiceOver too', async () => {
+    store.create({
+      deceasedName: 'Fatima',
+      gender: 'female',
+      self: { id: 'self-0', name: 'Moi' },
+      today: parseLocalDate('2026-11-30'),
+    });
+    await render(<MemorialShortcut onStart={jest.fn()} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByText('Fatima, 0 juz sur 30')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Lire pour un défunt, Fatima, 0 juz sur 30' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('says it in English and in Arabic', async () => {
+    store.create({
+      deceasedName: 'Fatima',
+      gender: 'female',
+      self: { id: 'self-0', name: 'Moi' },
+      today: parseLocalDate('2026-11-30'),
+    });
+    await showLanguage('en');
+    await render(<MemorialShortcut onStart={jest.fn()} />);
+    expect(screen.getByText('Fatima, 0 of 30 juz')).toBeOnTheScreen();
+    await showLanguage('ar');
+    expect(screen.getByText('Fatima، 0 من 30 جزءًا')).toBeOnTheScreen();
+  });
+
   it('is named in Arabic too', async () => {
     await showLanguage('ar');
     await render(<MemorialShortcut onStart={jest.fn()} />);

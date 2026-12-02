@@ -4359,3 +4359,11 @@ puis était là aux essais suivants des mêmes écrans : cause non prouvée, à 
 _Changerait si_ le propriétaire veut « Lire avec lui » retiré après l'encouragement (maquette), la
 pastille « a lu aujourd'hui » rendue au défunt, « Douas » ailleurs, les filtres par groupe
 (question 14), la loupe de recherche locale, ou l'appui long pour épingler.
+
+**Finitions** (même branche de travail, `work/step5-polish`). Sur la page d'un proche, la série n'est
+plus jamais affichée à zéro (règle D90) : à 0, le chiffre prend la forme courte validée, « 4 jours
+sans eau » (`friend.withoutWater`, fr, en, ar ; VoiceOver dit « 4 jours sans eau » d'un bloc), et il
+disparaît tout à fait si le proche n'a jamais arrosé (aucun nombre de jours à compter). Les
+raccourcis de l'onglet Coran disent où l'on en est : « Pour un défunt » (« Ahmed, 12 juz sur 30 »,
+la première khatma non terminée) et « Mémoriser » (« Al-Mulk, étape 3 sur 5 », la sourate la plus
+avancée), seulement quand il y en a une ; sinon ils restent comme avant. Aucun écart nouveau.

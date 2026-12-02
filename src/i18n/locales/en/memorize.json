@@ -4,6 +4,7 @@
     "text": "Learn a surah by heart, step by step, until you can recite it from memory.",
     "action": "Choose a surah",
     "resume": "Resume {{name}}",
+    "detail": "{{name}}, step {{n}} of 5",
     "shortcut": "Memorize"
   },
   "pick": {

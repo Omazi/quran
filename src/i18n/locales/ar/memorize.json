@@ -6,6 +6,7 @@
     "action": "اختر سورة",
     "action_female": "اختاري سورة",
     "resume": "متابعة {{name}}",
+    "detail": "{{name}}، الخطوة {{n}} من ٥",
     "shortcut": "احفظ",
     "shortcut_female": "احفظي"
   },
