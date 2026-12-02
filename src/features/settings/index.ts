@@ -22,6 +22,13 @@ export {
   type UseRemindersOptions,
   type UseRemindersResult,
 } from './reminders';
+export {
+  APPEARANCE_CHOICES,
+  sharedAppearanceStore,
+  useAppearanceChoice,
+  type AppearanceChoice,
+  type AppearanceStore,
+} from './appearance';
 export { FeedbackSection, type FeedbackSectionProps } from './feedback-section';
 export { RemindersSection, type RemindersSectionProps } from './reminders-section';
 export {

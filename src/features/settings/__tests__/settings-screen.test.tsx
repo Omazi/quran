@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { Appearance } from 'react-native';
 
 import {
   createInertNotificationPermissions,
@@ -418,6 +419,33 @@ describe('language setting', () => {
     await fireEvent.press(screen.getByTestId('restart-app'));
     expect(direction.platform.restart).toHaveBeenCalledTimes(2);
     warn.mockRestore();
+  });
+});
+
+describe('« Apparence » (ui-award settings.jpg, D95)', () => {
+  it('follows the phone first, and applies light or dark at once', async () => {
+    const setColorScheme = jest.spyOn(Appearance, 'setColorScheme');
+    await renderSettings();
+    expect(screen.getByTestId('appearance')).toHaveProp('accessibilityLabel', 'Apparence');
+    expect(
+      within(screen.getByTestId('appearance'))
+        .getAllByRole('radio')
+        .map((option) => option.props.accessibilityLabel),
+    ).toEqual(['Celle du téléphone', 'Claire', 'Sombre']);
+    expect(screen.getByRole('radio', { name: 'Celle du téléphone' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sombre' }));
+    expect(setColorScheme).toHaveBeenLastCalledWith('dark');
+    expect(screen.getByRole('radio', { name: 'Sombre' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Celle du téléphone' }));
+    expect(setColorScheme).toHaveBeenLastCalledWith('unspecified');
+    setColorScheme.mockRestore();
+  });
+
+  it('is written in Arabic', async () => {
+    setDeviceConditions({ rightToLeft: true });
+    await renderSettings({ language: 'ar', rightToLeft: true, settings: { language: 'ar' } });
+    expect(screen.getByTestId('appearance')).toHaveProp('accessibilityLabel', 'المظهر');
+    expect(screen.getByRole('radio', { name: 'مظهر الهاتف' })).toBeChecked();
   });
 });
 

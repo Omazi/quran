@@ -26,6 +26,7 @@ import { AccountSection } from '@/features/account';
 import { DiagnosticsSection } from '@/features/diagnostics';
 import { SyncStatusSection } from '@/features/sync';
 
+import { APPEARANCE_CHOICES, useAppearanceChoice } from './appearance';
 import { DailyGoalSection } from './daily-goal-section';
 import { FeedbackSection } from './feedback-section';
 import { PhoneticsSection } from './phonetics-section';
@@ -145,6 +146,7 @@ export interface SettingsSectionsProps extends SettingsScreenProps {
 /** The sections of the settings, to place in a `GroupedList`. */
 export function SettingsSections({ model, actions, title }: SettingsSectionsProps) {
   const { t } = useGenderedTranslation('settings');
+  const appearance = useAppearanceChoice();
   const languageOptions = model.language.options.map((choice) => ({
     value: choice,
     label: t(`language.options.${choice}`),
@@ -175,7 +177,8 @@ export function SettingsSections({ model, actions, title }: SettingsSectionsProp
           />
         ) : null}
       </ListSection>
-      {/* "Je suis": so that the words that speak to the person, and of them, agree. */}
+      {/* "Je suis": so that the words that speak to the person, and of them, agree. It lives
+          here, no longer on the profile (ui-award, step 6). Then « Apparence » (D95). */}
       <ListSection footer={t('gender.note')}>
         <ChoiceRow
           label={t('gender.label')}
@@ -186,6 +189,16 @@ export function SettingsSections({ model, actions, title }: SettingsSectionsProp
           value={choiceOfGender(model.gender)}
           onChange={(choice) => actions.setGender(genderOfChoice(choice))}
           testID="gender"
+        />
+        <ChoiceRow
+          label={t('appearance.label')}
+          options={APPEARANCE_CHOICES.map((choice) => ({
+            value: choice,
+            label: t(`appearance.options.${choice}`),
+          }))}
+          value={appearance.choice}
+          onChange={appearance.setChoice}
+          testID="appearance"
         />
       </ListSection>
       <DailyGoalSection

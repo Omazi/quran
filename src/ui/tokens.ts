@@ -2044,6 +2044,12 @@ export const readerShapes = {
   threadFromText: 20,
   threadInset: 10,
   threadBead: 9,
+  /**
+   * A marker of the mushaf's margin on the thread (D95): the width its fraction « ¼ » may take,
+   * centred on the thread (the margin is 34 points), and the air between the diamond and it.
+   */
+  marginGlyphWidth: 24,
+  marginGlyphGap: 2,
   /** The light that runs down a filling thread: its length. */
   threadHighlight: 26,
   /** The falling drop: the symbol's text style is Title 3 (`.drop`, 18 by 24 points). */

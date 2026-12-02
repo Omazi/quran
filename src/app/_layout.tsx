@@ -24,6 +24,7 @@ import { useForegroundTimeRecording } from '@/features/profile';
 import { useNotificationTaps, useReminderSync } from '@/features/reminders';
 import {
   deviceWritingDirection,
+  sharedAppearanceStore,
   useAppStartup,
   type StartupDependencies,
 } from '@/features/settings';
@@ -62,6 +63,7 @@ const STARTUP: StartupDependencies = {
   backup: createDeviceProgressBackup(),
   direction: deviceWritingDirection,
   getDeviceLanguageCodes: () => getLocales().map((locale) => locale.languageCode),
+  appearance: sharedAppearanceStore(),
 };
 
 /**
