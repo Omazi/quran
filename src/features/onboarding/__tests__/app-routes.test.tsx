@@ -311,7 +311,7 @@ describe('first launch', () => {
     expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
     // The garden opens with `?welcome=1`: the home may then offer an account.
     expect(app.getSearchParams()).toMatchObject({ welcome: '1' });
-    expect(tabs()).toHaveLength(4);
+    expect(tabs()).toHaveLength(5);
     expect((await storedSettings()).onboardingCompleted).toBe(true);
     // The reminders chosen in the introduction are scheduled once it is finished and allowed.
     await waitFor(() => expect(scheduleNotificationAsync).toHaveBeenCalled());
@@ -348,7 +348,7 @@ describe('first launch', () => {
 describe('returning person', () => {
   beforeEach(() => store({ onboardingCompleted: true }));
 
-  it('opens on the tabs: Jardin, Coran, Proches, Profil, one word and one outline symbol each (maquette-wow, deviation 175)', async () => {
+  it('opens on the tabs: Jardin, Coran, Proches, Profil, one word and one outline symbol each (maquette-wow, deviation 175), then the Reconnaître rosette (D89)', async () => {
     const app = await openApp();
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
 
@@ -357,6 +357,8 @@ describe('returning person', () => {
       ['Coran', { sf: 'book' }],
       ['Proches', { sf: 'person.2' }],
       ['Profil', { sf: 'person' }],
+      // The Reconnaître rosette (D89): its drawn symbol, no word under it (VoiceOver hears its name).
+      ['', { renderingMode: 'template', src: expect.anything() }],
     ]);
     // The selected tab takes the action green (owner's decision of 25 November 2026), and the bar
     // the direction React Native runs in.
@@ -424,6 +426,7 @@ describe('returning person', () => {
       'Quran',
       'Friends',
       'Profile',
+      '',
     ]);
   });
 
@@ -437,6 +440,7 @@ describe('returning person', () => {
       'القرآن',
       'الأحبّة',
       'الملف الشخصي',
+      '',
     ]);
     expect(tabsHost()).toHaveProp('layoutDirection', 'rtl');
     expect(reloadAppAsync).not.toHaveBeenCalled();
@@ -454,7 +458,7 @@ describe('returning person', () => {
     // 'modal'` in its layout, which this renderer does not show): over the list, with the
     // system bar and its title; the tab bar is not hidden.
     expect(app.getSegments()).toEqual(['(tabs)', 'friends', 'add']);
-    expect(tabs()).toHaveLength(4);
+    expect(tabs()).toHaveLength(5);
     expect(tabsHost()).toHaveProp('tabBarHidden', undefined);
     const header = screen.container
       .queryAll(({ type }) => type === 'RNSScreenStackHeaderConfig')
@@ -472,7 +476,7 @@ describe('returning person', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/friends/add'));
     await fireEvent.press(await screen.findByRole('button', { name: 'Scanner un QR code' }));
     await waitFor(() => expect(app.getPathname()).toBe('/friends/scan'));
-    expect(tabs()).toHaveLength(4);
+    expect(tabs()).toHaveLength(5);
 
     // Taghread's invitation, as her phone shows it.
     await fireEvent(await screen.findByTestId('camera-view'), 'barcodeScanned', {
@@ -480,7 +484,7 @@ describe('returning person', () => {
       type: 'qr',
     });
     await waitFor(() => expect(app.getPathname()).toBe(`/friends/${DEMO_USERS.taghread}`));
-    expect(tabs()).toHaveLength(4);
+    expect(tabs()).toHaveLength(5);
     // The scanner and "Ajouter un proche" are gone: back leads to the list.
     await act(async () => router.back());
     await waitFor(() => expect(app.getPathname()).toBe('/friends'));
@@ -490,7 +494,7 @@ describe('returning person', () => {
     const app = await openApp('/invite/ABCDEFGH');
     await waitFor(() => expect(app.getPathname()).toBe('/friends/add'));
     expect(await screen.findByLabelText('Code d’invitation')).toHaveDisplayValue('ABCD EFGH');
-    expect(tabs()).toHaveLength(4);
+    expect(tabs()).toHaveLength(5);
   });
 
   it('can see the introduction again from the settings, with a back button, and finish it', async () => {
@@ -606,7 +610,7 @@ describe('links', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Terminé' }));
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
     expect(app.getPathname()).toBe('/');
-    expect(tabs()).toHaveLength(4);
+    expect(tabs()).toHaveLength(5);
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
