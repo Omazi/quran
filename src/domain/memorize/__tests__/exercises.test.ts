@@ -5,6 +5,7 @@ import {
   buildGapExercise,
   buildWhichVerseExercise,
   judgeSpokenContinuation,
+  spokenContinuationReached,
 } from '../exercises';
 import { createSeededRandom } from '../random';
 import { surahText, surahWords, verseWords } from '../test-support/surahs';
@@ -207,6 +208,33 @@ describe('which verse comes next', () => {
         normalizeArabic(RAHMAN.verses[verse - 1] ?? '').join(' '),
       );
       expect(new Set(texts).size).toBe(texts.length);
+    }
+  });
+});
+
+describe('how far the continuation said aloud has come (the words leave the mist, D96)', () => {
+  const [shown, rest] = [verseWords(1, 7).slice(0, 3), verseWords(1, 7).slice(3)];
+
+  it('counts the words of the rest heard in order, and nothing before the first', () => {
+    expect(spokenContinuationReached({ shown, rest }, [])).toBe(0);
+    expect(
+      spokenContinuationReached({ shown, rest }, normalizeArabic(rest.slice(0, 2).join(' '))),
+    ).toBe(2);
+  });
+
+  it('skips the beginning said again, and a word out of order does not count', () => {
+    const heard = normalizeArabic([...shown, rest[1] ?? '', rest[0] ?? ''].join(' '));
+    expect(spokenContinuationReached({ shown, rest }, heard)).toBe(1);
+  });
+
+  it('reaches the whole rest exactly when the verdict is « right », never before', () => {
+    const words = normalizeArabic(rest.join(' '));
+    for (let count = 0; count <= words.length; count += 1) {
+      const heard = words.slice(0, count);
+      const reached = spokenContinuationReached({ shown, rest }, heard);
+      expect(reached === rest.length).toBe(
+        judgeSpokenContinuation({ shown, rest }, heard) === 'right',
+      );
     }
   });
 });

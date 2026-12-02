@@ -29,10 +29,19 @@
     "byHeartText": "Une page blanche : récite, elle s’écrit.",
     "done": "Fait",
     "locked": "S’ouvre à 80 % de l’étape d’avant",
-    "redo": "Refaire"
+    "redo": "Refaire",
+    "score": "{{percent}} %"
   },
-  "read": { "prompt": "Lis la sourate à ton rythme.", "done": "C’est lu" },
-  "gaps": { "prompt": "Quel mot manque ?" },
+  "path": {
+    "thread": "Chemin de la sourate"
+  },
+  "read": {
+    "prompt": "Lis la sourate à ton rythme.",
+    "done": "C’est lu"
+  },
+  "gaps": {
+    "prompt": "Quel mot manque ?"
+  },
   "continue": {
     "prompt": "Comment continue ce verset ?",
     "speak": "Dire la suite",
@@ -58,7 +67,10 @@
     "passed": "L’étape suivante est ouverte.",
     "notYet": "Encore un peu : l’étape suivante s’ouvre à 80 %.",
     "again": "Recommencer",
-    "toPath": "Retour au chemin"
+    "toPath": "Retour au chemin",
+    "verseRef": "{{name}}, verset {{verse}}",
+    "thread": "Exercices",
+    "mist": "La suite, encore cachée"
   },
   "recite": {
     "pill": "De mémoire",
@@ -75,7 +87,8 @@
     "denied": "Le micro n’est pas autorisé. Autorise-le dans les Réglages pour réciter de mémoire.",
     "failed": "L’écoute n’a pas pu démarrer. Réessaie dans un instant.",
     "unavailable": "La reconnaissance vocale n’est pas disponible sur cet appareil. Les autres étapes restent ouvertes.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "thread": "Mots récités"
   },
   "end": {
     "title": "{{name}}, de mémoire",

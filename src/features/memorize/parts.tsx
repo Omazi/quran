@@ -1,5 +1,12 @@
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { quranStructure } from '@/data/quran';
 import {
@@ -7,12 +14,14 @@ import {
   Icon,
   fontFamily,
   layout,
+  motion,
   opticalShift,
   quranDisplayText,
   radius,
   spacing,
   stateOpacity,
   useColors,
+  useColorValues,
   type IconSymbol,
   type OpticalFont,
 } from '@/ui';
@@ -21,6 +30,9 @@ import { MEMORIZE_SCREEN_CONFIG } from './config';
 
 const BACK: IconSymbol = { ios: 'chevron.backward', android: 'arrow_back' };
 const CLOSE: IconSymbol = { ios: 'xmark', android: 'close' };
+const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
+const LOCK: IconSymbol = { ios: 'lock', android: 'lock' };
+const EASE_OUT = Easing.bezier(...motion.curves.out);
 
 /** The top of every memorization screen: a round back (or close) button, and a title pill. */
 export function TopBar({
@@ -69,32 +81,6 @@ export function TopBar({
         ) : null}
       </View>
       <View style={styles.trailing}>{trailing}</View>
-    </View>
-  );
-}
-
-/** Progress dots of a round: done in gold, the current one longer, in green. */
-export function RoundDots({ done, total }: { done: number; total: number }) {
-  const colors = useColors();
-  return (
-    <View style={styles.dots} importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: total }, (_, index) => (
-        <View
-          key={index}
-          style={[
-            styles.dot,
-            {
-              backgroundColor:
-                index < done
-                  ? colors.ornamentLine
-                  : index === done
-                    ? colors.actionTint
-                    : colors.track,
-            },
-            index === done && styles.dotNow,
-          ]}
-        />
-      ))}
     </View>
   );
 }
@@ -181,44 +167,6 @@ export function Cartouche({ surah }: { surah: number }) {
   );
 }
 
-// The validated eight-pointed star of the hizb quarters (rosette-geometry.ts): 16 points.
-const HOLLOW = Math.SQRT1_2 / Math.cos(Math.PI / 8);
-function starPath(radiusOut: number): string {
-  let path = '';
-  for (let index = 0; index < 16; index += 1) {
-    const length = index % 2 === 0 ? radiusOut : radiusOut * HOLLOW;
-    const angle = (index * Math.PI) / 8 - Math.PI / 2;
-    path += `${index === 0 ? 'M' : 'L'}${(Math.cos(angle) * length).toFixed(2)} ${(Math.sin(angle) * length).toFixed(2)}`;
-  }
-  return `${path}Z`;
-}
-const STAR = starPath(21);
-
-/** A station of the path: the star, filled gold when done, green when it is the current one. */
-export function StepStar({ number, state }: { number: string; state: 'done' | 'now' | 'locked' }) {
-  const colors = useColors();
-  const stroke =
-    state === 'now' ? colors.actionTint : state === 'locked' ? colors.track : colors.ornamentLine;
-  const fill = state === 'done' ? colors.ornamentLine : colors.paper;
-  return (
-    <View style={styles.star} importantForAccessibility="no-hide-descendants">
-      <Svg width={46} height={46} viewBox="-23 -23 46 46">
-        <Path d={STAR} fill={fill} stroke={stroke} strokeWidth={1.4} strokeLinejoin="round" />
-      </Svg>
-      <View style={StyleSheet.absoluteFill}>
-        <View style={styles.starNumber}>
-          <AppText
-            variant="headline"
-            color={state === 'done' ? 'onAction' : state === 'now' ? 'actionTint' : 'inkSecondary'}
-          >
-            {number}
-          </AppText>
-        </View>
-      </View>
-    </View>
-  );
-}
-
 /** A choice in the exercises: an Arabic word or passage in a white capsule. */
 export function ChoiceButton({
   text,
@@ -264,6 +212,168 @@ export function ChoiceButton({
   );
 }
 
+/**
+ * The close of a round and of the recital (ui-award `.mround .top .round`): the symbol alone on
+ * the paper, in a 44-point target (accessibility.md › Mobility), named for VoiceOver.
+ */
+export function CloseButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      testID="memorize-leave"
+      hitSlop={spacing.xs}
+      style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+    >
+      <Icon symbol={CLOSE} textStyle="title3" color="ink" />
+    </Pressable>
+  );
+}
+
+export type StationState = 'done' | 'now' | 'locked';
+
+/**
+ * A station of the path on its thread of water (ui-award `.step .dot`): done, the water itself
+ * with a check; the step of the day, a ring of water around its number, with a faint halo; still
+ * closed, an empty ring with a lock. Never the colour alone: the symbol and the number say it too
+ * (accessibility.md › Vision). Decorative for VoiceOver: the row says the step and its state.
+ */
+export function StationDot({ number, state }: { number: string; state: StationState }) {
+  const colors = useColorValues();
+  const { pathDot, pathDotRing, pathHalo } = MEMORIZE_SCREEN_CONFIG;
+  const look =
+    state === 'done'
+      ? {
+          backgroundColor: colors.waterFill,
+          boxShadow: `0px 0px ${pathHalo * 2}px ${colors.waterGlow}`,
+        }
+      : state === 'now'
+        ? {
+            backgroundColor: colors.card,
+            boxShadow: `inset 0px 0px 0px ${pathDotRing}px ${colors.waterFill}, 0px 0px 0px ${pathHalo}px ${colors.waterTrack}`,
+          }
+        : {
+            backgroundColor: colors.canvas,
+            boxShadow: `inset 0px 0px 0px ${pathDotRing}px ${colors.waterTrack}`,
+          };
+  return (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[styles.station, { minWidth: pathDot, minHeight: pathDot }, look]}
+    >
+      {state === 'done' ? <Icon symbol={CHECK} textStyle="footnote" color="onAction" /> : null}
+      {state === 'locked' ? <Icon symbol={LOCK} textStyle="caption" color="inkSecondary" /> : null}
+      {state === 'now' ? (
+        <AppText variant="footnote" emphasized color="water">
+          {number}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The listening bar of a round and of the recital (ui-award `.listenbar`, the same as the voice's,
+ * D91): green from top to bottom, « J'écoute » and a calm line under it, a round stop on the
+ * trailing side. Nothing to aim at while reciting but the stop (planche-06: « Aucun bouton à
+ * viser pendant qu'on récite »).
+ */
+export function ListeningBar({
+  title,
+  detail,
+  stopLabel,
+  stopHint,
+  onStop,
+  stopTestID,
+  testID,
+}: {
+  title: string;
+  detail: ReactNode;
+  stopLabel: string;
+  stopHint?: string;
+  onStop: () => void;
+  stopTestID: string;
+  testID: string;
+}) {
+  const colors = useColorValues();
+  const { barStop, barStopSquare, barMinHeight } = MEMORIZE_SCREEN_CONFIG;
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.bar,
+        {
+          minHeight: barMinHeight,
+          backgroundColor: colors.followBarStart,
+          backgroundImage: `linear-gradient(180deg, ${colors.followBarStart}, ${colors.followBarEnd})`,
+        },
+      ]}
+    >
+      <View style={styles.barText} accessibilityLiveRegion="polite">
+        <AppText variant="headline" color="onFollowBar">
+          {title}
+        </AppText>
+        {detail}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={stopLabel}
+        accessibilityHint={stopHint}
+        onPress={onStop}
+        testID={stopTestID}
+        style={({ pressed }) => [
+          styles.stop,
+          { width: barStop, height: barStop, backgroundColor: colors.followBarControl },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View
+          style={[
+            styles.stopSquare,
+            { width: barStopSquare, height: barStopSquare, backgroundColor: colors.onFollowBar },
+          ]}
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * A line of the bilan that writes itself (« le bilan est une page blanche qui s'écrit », D96): it
+ * comes out of the paper by its opacity and a rise of a few points, `order` lines after the first.
+ * Reduce Motion: every line fades in at once, still (motion.md › Best practices: make motion
+ * optional). It never holds a control: buttons are there from the first frame (direction.md ›
+ * « un moment ne bloque jamais »).
+ */
+export function InkedLine({
+  order,
+  reducedMotion,
+  children,
+}: {
+  order: number;
+  reducedMotion: boolean;
+  children: ReactNode;
+}) {
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    const { revealMs, reducedRevealMs, endLineStaggerMs } = MEMORIZE_SCREEN_CONFIG;
+    shown.set(
+      withDelay(
+        reducedMotion ? 0 : order * endLineStaggerMs,
+        withTiming(1, { duration: reducedMotion ? reducedRevealMs : revealMs, easing: EASE_OUT }),
+      ),
+    );
+  }, [order, reducedMotion, shown]);
+  const rise = reducedMotion ? 0 : MEMORIZE_SCREEN_CONFIG.wordRise;
+  const style = useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    transform: [{ translateY: (1 - shown.get()) * rise }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 const styles = StyleSheet.create({
   top: {
     flexDirection: 'row',
@@ -290,13 +400,8 @@ const styles = StyleSheet.create({
   },
   trailing: { minWidth: layout.touchTarget, alignItems: 'flex-end' },
   pressed: { opacity: stateOpacity.pressed },
-  dots: { flexDirection: 'row', gap: spacing.xs, marginTop: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  dotNow: { width: 14 },
   cartouche: { alignItems: 'center', justifyContent: 'center', direction: 'rtl' },
   innerRule: { position: 'absolute', borderWidth: StyleSheet.hairlineWidth, opacity: 0.7 },
-  star: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  starNumber: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   choice: {
     minHeight: 66,
     borderRadius: radius.xl,
@@ -306,4 +411,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   spent: { opacity: 0.38 },
+  station: { borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  bar: {
+    borderRadius: radius.full,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingStart: spacing.lg,
+    paddingEnd: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  barText: { flex: 1, gap: 2 },
+  stop: { borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  stopSquare: { borderRadius: spacing.xs },
 });
