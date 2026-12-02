@@ -65,8 +65,13 @@ The place of each word on each page is derived from pages/*.json of the npm
 package quran-qcf4 1.1.0 (layout of the Medina mushaf, 1441 AH edition).
     MIT License, Copyright (c) 2026 Mohamad Hajj Rabee
 
-The first verse of each hizb and juz comes from the npm package quran-meta 7.0.0.
+The first verse of each quarter of hizb (rub' al-hizb), hizb and juz comes from
+the npm package quran-meta 7.0.0.
     MIT License, Copyright (c) 2020 Quran-Center
+Every quarter that starts inside a surah is checked against the sign printed at
+its start in verses/uthmani.json and in the page layout; at the one place where
+they disagree (15:49), the sign of the mushaf is kept. As in the Madani mushaf,
+there is no eighth of hizb (thumun).
 
 Both packages carry the same permission notice:
 

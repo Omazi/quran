@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 
 import { PAGE_LAYOUT_FOLDER, sha256, TANZIL_FILE, UTHMANI_FILE } from './sources.mjs';
-import { HIZB_COUNT, JUZ_COUNT, PAGE_COUNT } from './structure.mjs';
+import { HIZB_COUNT, JUZ_COUNT, PAGE_COUNT, QUARTERS_PER_HIZB } from './structure.mjs';
 import { forEachVerse, splitWords, SURAH_COUNT, VERSE_COUNT } from './texts.mjs';
 
 export const DATA_DIR = fileURLToPath(new URL('../../../assets/data', import.meta.url));
@@ -92,6 +92,7 @@ export function writeDataFiles({ uthmani, tanzil, alignment, structure, sourceCh
       pages: PAGE_COUNT,
       juz: JUZ_COUNT,
       hizb: HIZB_COUNT,
+      quarters: HIZB_COUNT * QUARTERS_PER_HIZB,
       lines: alignment.pages.reduce((total, page) => total + page.lines.length, 0),
       uthmaniWords: countWords(uthmani.verses),
       uthmaniMinimalWords: countWords(tanzil.verses),

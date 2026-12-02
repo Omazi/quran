@@ -11,16 +11,23 @@ export { createQuranStructure } from './structure';
 export type { QuranStructure, QuranStructureData } from './structure';
 export {
   DEFAULT_QURAN_SCRIPT,
+  HALVES_PER_HIZB,
   HIZB_COUNT,
   HIZB_PER_JUZ,
   JUZ_COUNT,
   LINES_PER_PAGE,
   PAGE_COUNT,
+  QUARTER_COUNT,
+  QUARTERS_PER_HIZB,
   SURAH_COUNT,
   VERSE_COUNT,
 } from './types';
 export type {
+  DivisionMark,
+  Divisions,
+  DivisionStart,
   HizbPageRange,
+  HizbProgress,
   MushafLine,
   MushafPage,
   MushafWord,
@@ -32,6 +39,11 @@ export type {
   VerseKey,
   VerseRef,
 } from './types';
-export { assertHizbNumber, assertPageNumber, assertSurahNumber } from './validation';
+export {
+  assertHizbNumber,
+  assertPageNumber,
+  assertQuarterNumber,
+  assertSurahNumber,
+} from './validation';
 export { formatVerseKey, parseVerseKey } from './verse-key';
 export { splitVerseWords, WORD_SEPARATOR } from './words';

@@ -18,12 +18,21 @@ import { generateQuranData } from './lib/generate.mjs';
 import { DATA_DIR } from './lib/output.mjs';
 import { readSources, sha256, SOURCES_DIR } from './lib/sources.mjs';
 
-const EXPECTED = Object.freeze({ surahs: 114, verses: 6236, pages: 604, juz: 30, hizb: 60 });
+const EXPECTED = Object.freeze({
+  surahs: 114,
+  verses: 6236,
+  pages: 604,
+  juz: 30,
+  hizb: 60,
+  quarters: 240,
+});
 const LINES_PER_PAGE = 15;
 const LINES_ON_OPENING_PAGES = 8;
 const OPENING_PAGES = [1, 2];
 const SURAHS_WITHOUT_BASMALA_LINE = [1, 9];
 const HIZB_PER_JUZ = 2;
+const QUARTERS_PER_HIZB = 4;
+const QUARTER_MARK = '\u06DE'; // ۞, printed at the start of a quarter of hizb inside a surah
 
 function check(condition, message) {
   if (!condition) fail(message);
@@ -130,6 +139,10 @@ function checkCountsAndFingerprints({
   check(structure.pageStarts.length === EXPECTED.pages, 'structure: wrong number of page starts');
   check(structure.juzStarts.length === EXPECTED.juz, 'structure: wrong number of juz');
   check(structure.hizbStarts.length === EXPECTED.hizb, 'structure: wrong number of hizb');
+  check(
+    Array.isArray(structure.quarterStarts) && structure.quarterStarts.length === EXPECTED.quarters,
+    'structure: wrong number of quarters of hizb',
+  );
   for (const [name, expected] of Object.entries(EXPECTED)) {
     check(integrity.counts[name] === expected, `integrity.json: counts.${name} is not ${expected}`);
   }
@@ -240,7 +253,7 @@ function checkPagesCoverTheText({ integrity, pages, structure, uthmani }) {
   return pageStarts;
 }
 
-function checkJuzAndHizb({ structure }, pageStarts) {
+function checkJuzAndHizb({ structure, uthmani }, pageStarts) {
   const surahOffsets = [];
   let offset = 0;
   for (const info of structure.surahs) {
@@ -270,6 +283,7 @@ function checkJuzAndHizb({ structure }, pageStarts) {
       `Juz ${index + 1} does not start a hizb`,
     );
   });
+  checkQuarters(structure, verseNumber, uthmani);
 
   // Page ranges of the hizb: no gap from page 1 to 604, neighbours share at most one page.
   let previousLastPage = 0;
@@ -287,6 +301,40 @@ function checkJuzAndHizb({ structure }, pageStarts) {
   check(
     previousLastPage === EXPECTED.pages,
     `Hizb ${EXPECTED.hizb} ends on page ${previousLastPage}`,
+  );
+}
+
+/**
+ * Quarters of hizb: in reading order, each hizb starts with one of them, and the ۞ sign of
+ * the Uthmani text is on exactly the quarters that start inside a surah (a quarter that
+ * starts a surah is not marked in the text).
+ */
+function checkQuarters(structure, verseNumber, uthmani) {
+  const quarterStarts = structure.quarterStarts.map(verseNumber);
+  check(quarterStarts[0] === 1, 'Quarter 1 does not start at 1:1');
+  quarterStarts.forEach((start, index) => {
+    check(
+      index === 0 || start > quarterStarts[index - 1],
+      `Quarter ${index + 1} does not follow quarter ${index}`,
+    );
+  });
+  structure.hizbStarts.forEach((key, index) => {
+    check(
+      key === structure.quarterStarts[index * QUARTERS_PER_HIZB],
+      `Hizb ${index + 1} does not start a quarter of hizb`,
+    );
+  });
+
+  const markedVerses = [];
+  structure.surahs.forEach((info) => {
+    uthmani[info.surah].forEach((text, index) => {
+      if (text.includes(QUARTER_MARK)) markedVerses.push(`${info.surah}:${index + 1}`);
+    });
+  });
+  const startingInsideASurah = structure.quarterStarts.filter((key) => !key.endsWith(':1'));
+  check(
+    markedVerses.join() === startingInsideASurah.join(),
+    'The quarters of hizb starting inside a surah are not the verses marked ۞ in the text',
   );
 }
 
@@ -362,7 +410,7 @@ runCommand('data:verify', () => {
     [
       `data:verify passed for ${dataDir}`,
       `  ${counts.surahs} surahs, ${counts.verses} verses, ${counts.pages} pages, ` +
-        `${counts.juz} juz, ${counts.hizb} hizb`,
+        `${counts.juz} juz, ${counts.hizb} hizb, ${counts.quarters} quarters of hizb`,
       `  ${counts.uthmaniWords} Uthmani words placed exactly once on ${counts.lines} lines; ` +
         'every verse rebuilt from its page words equals its text',
       '  the three texts identical to their sources; every file matches its checksum and the build',

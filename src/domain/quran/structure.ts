@@ -1,16 +1,27 @@
+import { divisionsOfQuarter, halvesIn, markOfQuarter } from './divisions';
 import {
   HIZB_COUNT,
   HIZB_PER_JUZ,
   JUZ_COUNT,
   PAGE_COUNT,
+  QUARTER_COUNT,
+  QUARTERS_PER_HIZB,
   SURAH_COUNT,
   VERSE_COUNT,
+  type DivisionStart,
+  type Divisions,
   type HizbPageRange,
+  type HizbProgress,
   type RevelationPlace,
   type SurahInfo,
   type VerseRef,
 } from './types';
-import { assertHizbNumber, assertPageNumber, assertSurahNumber } from './validation';
+import {
+  assertHizbNumber,
+  assertPageNumber,
+  assertQuarterNumber,
+  assertSurahNumber,
+} from './validation';
 import { parseVerseKey } from './verse-key';
 
 /** The shape of `assets/data/structure.json`. Nothing is trusted: see `createQuranStructure`. */
@@ -28,6 +39,8 @@ export interface QuranStructureData {
   readonly juzStarts: readonly string[];
   /** Key of the first verse of each hizb (60 keys). */
   readonly hizbStarts: readonly string[];
+  /** Key of the first verse of each quarter of hizb (240 keys; every 4th is a hizb start). */
+  readonly quarterStarts: readonly string[];
 }
 
 /**
@@ -65,6 +78,29 @@ export interface QuranStructure {
    * at most one page (the page on which one ends and the next starts).
    */
   hizbPageRanges(): readonly HizbPageRange[];
+
+  /** Quarter of hizb of a verse, 1..240. */
+  quarterOfVerse(ref: VerseRef): number;
+  divisionsOfVerse(ref: VerseRef): Divisions;
+  /** Divisions of the first verse of the page (a new quarter may start lower on the page). */
+  divisionsOfPage(page: number): Divisions;
+  /** Start of one of the 240 quarters, with what the margin of the mushaf calls it. */
+  quarterStart(quarter: number): DivisionStart;
+  /** Quarters whose first verse is on the page, in order (often none, at most a few). */
+  divisionStartsOnPage(page: number): readonly DivisionStart[];
+  /**
+   * The last margin marker of the mushaf passed at the verse (the verse included): الجزء,
+   * الحزب, ربع / نصف / ثلاثة أرباع الحزب, with its juz and hizb numbers.
+   */
+  lastMarkerAtVerse(ref: VerseRef): DivisionStart;
+  /** The last marker passed by the end of the page (the one at its last verse). */
+  lastMarkerAtPage(page: number): DivisionStart;
+  /** First quarter start after the verse; null in the last quarter of the Quran. */
+  nextDivisionStart(ref: VerseRef): DivisionStart | null;
+  /** Progress in the hizb of the verse once it is read, the verse included. */
+  hizbProgressAfter(ref: VerseRef): HizbProgress;
+  /** Progress once the whole page is read: the one after its last verse. */
+  hizbProgressAfterPage(page: number): HizbProgress;
 }
 
 const REVELATION_PLACES: readonly RevelationPlace[] = ['meccan', 'medinan'];
@@ -200,6 +236,15 @@ export function createQuranStructure(data: QuranStructureData): QuranStructure {
     }
   });
 
+  const quarterStarts = readStarts(data.quarterStarts, QUARTER_COUNT, 'quarter');
+  hizbStarts.forEach((start, index) => {
+    if (start !== quarterStarts[index * QUARTERS_PER_HIZB]) {
+      throw new RangeError(
+        `Invalid structure data: hizb ${index + 1} does not start quarter ${index * QUARTERS_PER_HIZB + 1}`,
+      );
+    }
+  });
+
   const juzOfHizb = (hizb: number): number => Math.ceil(hizb / HIZB_PER_JUZ);
   const pageOfVerseNumber = (number: number): number => partHolding(pageStarts, number);
 
@@ -246,6 +291,54 @@ export function createQuranStructure(data: QuranStructureData): QuranStructure {
   const hizbOfPage = (page: number): number =>
     partHolding(hizbStarts, firstVerseNumberOfPage(page));
 
+  const divisionStarts: readonly DivisionStart[] = Object.freeze(
+    quarterStarts.map((start, index): DivisionStart => {
+      const divisions = divisionsOfQuarter(index + 1);
+      return Object.freeze({
+        quarter: divisions.quarter,
+        verse: Object.freeze(verseAt(start)),
+        juz: divisions.juz,
+        hizb: divisions.hizb,
+        quarterInHizb: divisions.quarterInHizb,
+        mark: markOfQuarter(divisions),
+      });
+    }),
+  );
+
+  const quarterOfVerseNumber = (number: number): number => partHolding(quarterStarts, number);
+
+  function quarterStart(quarter: number): DivisionStart {
+    assertQuarterNumber(quarter);
+    return itemAt(divisionStarts, quarter - 1);
+  }
+
+  function divisionStartsOnPage(page: number): readonly DivisionStart[] {
+    const first = firstVerseNumberOfPage(page);
+    const last = lastVerseNumberOfPage(page);
+    return divisionStarts.filter((_, index) => {
+      const start = itemAt(quarterStarts, index);
+      return start >= first && start <= last;
+    });
+  }
+
+  function nextDivisionStart(ref: VerseRef): DivisionStart | null {
+    // Quarter q (1-based) is at index q - 1, so the next one is at index q.
+    return divisionStarts[quarterOfVerseNumber(verseNumber(ref))] ?? null;
+  }
+
+  function hizbProgressAfterVerseNumber(number: number): HizbProgress {
+    const quarter = quarterOfVerseNumber(number);
+    const { hizb, quarterInHizb } = divisionsOfQuarter(quarter);
+    const endsItsQuarter = lastVerseNumberOfPart(quarterStarts, quarter - 1) === number;
+    const quartersCompleted = quarterInHizb - 1 + (endsItsQuarter ? 1 : 0);
+    return Object.freeze({
+      hizb,
+      quartersCompleted,
+      halvesCompleted: halvesIn(quartersCompleted),
+      hizbCompleted: quartersCompleted === QUARTERS_PER_HIZB,
+    });
+  }
+
   return Object.freeze({
     surahs,
     surah,
@@ -261,5 +354,19 @@ export function createQuranStructure(data: QuranStructureData): QuranStructure {
     surahsOnPage,
     hizbPageRange,
     hizbPageRanges: () => ranges,
+    quarterOfVerse: (ref: VerseRef) => quarterOfVerseNumber(verseNumber(ref)),
+    divisionsOfVerse: (ref: VerseRef) => divisionsOfQuarter(quarterOfVerseNumber(verseNumber(ref))),
+    divisionsOfPage: (page: number) =>
+      divisionsOfQuarter(quarterOfVerseNumber(firstVerseNumberOfPage(page))),
+    quarterStart,
+    lastMarkerAtVerse: (ref: VerseRef) =>
+      itemAt(divisionStarts, quarterOfVerseNumber(verseNumber(ref)) - 1),
+    lastMarkerAtPage: (page: number) =>
+      itemAt(divisionStarts, quarterOfVerseNumber(lastVerseNumberOfPage(page)) - 1),
+    divisionStartsOnPage,
+    nextDivisionStart,
+    hizbProgressAfter: (ref: VerseRef) => hizbProgressAfterVerseNumber(verseNumber(ref)),
+    hizbProgressAfterPage: (page: number) =>
+      hizbProgressAfterVerseNumber(lastVerseNumberOfPage(page)),
   });
 }

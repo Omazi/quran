@@ -71,6 +71,7 @@ type MutableData = {
   pageStarts: string[];
   juzStarts: string[];
   hizbStarts: string[];
+  quarterStarts: string[];
 };
 
 /** Arabic letters, vowel signs and spaces only. */

@@ -183,9 +183,18 @@ Minimal » de Tanzil. Il est livré sous son vrai nom, `uthmani-minimal`. L'écr
 - **Licence** : MIT, « Copyright (c) 2020 Quran-Center ».
 - **Origine de ses données**, d'après son README : métadonnées de Tanzil, données des
   polices Hafs du complexe du roi Fahd et extraits de quranpedia.net. Non vérifié.
-- **Utilisé** : la liste des 240 quarts de hizb, dont on tire le premier verset des 60 hizb
-  et des 30 juz. Les autres listes (juz, sajda, sourates, pages) servent de contrôle croisé.
-  Rien de ce paquet n'est embarqué dans l'appli, hormis ces 90 débuts de hizb et de juz.
+- **Utilisé** : la liste des 240 quarts de hizb (`HizbQuarterList`), livrée telle quelle
+  (sauf 15:49, voir plus bas) dans `structure.json` (`quarterStarts`, D93) ; on en tire le
+  premier verset des 60 hizb et des 30 juz. Les autres listes (juz, sajda, sourates, pages)
+  servent de contrôle croisé. Rien d'autre de ce paquet n'est embarqué dans l'appli.
+- **Contrôle des quarts** : les 199 quarts qui commencent à l'intérieur d'une sourate sont
+  exactement les 199 versets qui portent le signe ۞ dans le texte du Complexe **et** dans la
+  mise en page (contrôle à la génération et dans `data:verify`, dans les deux sens). Les
+  41 autres commencent une sourate (1:1, 4:1, 5:1, 7:1 … 94:1) : le mushaf n'y imprime pas ۞
+  dans le texte, il les signale dans la marge. Pour ces 41-là, `quran-meta` est la seule
+  source ; aucune autre source sous licence permise n'a pu être lue pour les recouper
+  (métadonnées de Tanzil : hors d'atteinte depuis la machine de travail, et leur page ne
+  donne pas de licence).
 - **Pourquoi une dépendance** : les sources de la maquette ne permettent pas de connaître
   les hizb qui commencent avec une sourate (7:1, 20:1, 22:1, 55:1, 62:1, 72:1, 87:1). Le
   mushaf n'imprime le signe ۞ qu'à l'intérieur des sourates, et le champ `hizb` du fichier
@@ -327,8 +336,8 @@ le ou les mots correspondants du texte de Tanzil.
 
 - **Quart de hizb en 15:49 ou 15:50.** `quran-meta` place un quart de hizb en 15:50 ; la
   mise en page et le texte uthmani portent le signe ۞ en 15:49. Les deux sources du mushaf
-  l'emportent. Aucun début de hizb ou de juz n'est concerné, et les quarts de hizb ne sont
-  pas livrés dans les données.
+  l'emportent : le quart livré commence en 15:49. Aucun début de hizb ou de juz n'est
+  concerné.
 - **Colonne `jozz` du fichier du Complexe.** Elle place 3:92 dans le juz 4 et 9:93 dans le
   juz 10. Le signe ۞ du même fichier, `quran-meta` et le fichier Tanzil donnent 3:93 et 9:93
   comme débuts des juz 4 et 11. La colonne n'est pas utilisée.
@@ -381,7 +390,9 @@ le ou les mots correspondants du texte de Tanzil.
 - `pages/pages-001-020.json` … `pages-601-604.json` : la mise en page, par tranches de
   20 pages. Chaque ligne est un titre de sourate, une basmala, ou une suite de segments
   `[verset, premier mot, dernier mot]`. Le texte n'y est pas répété ;
-- `structure.json` : sourates, premier verset de chaque page, de chaque juz, de chaque hizb ;
+- `structure.json` : sourates, premier verset de chaque page, de chaque juz, de chaque hizb
+  et de chacun des 240 quarts de hizb (`quarterStarts`). Pas de huitièmes (thumun), comme
+  dans le mushaf ;
 - `integrity.json` : compteurs, empreinte de chaque fichier, empreinte des sources et
   empreinte du texte canonique (une ligne `<sourate>|<verset>|<texte>` par verset, UTF-8) ;
 - `NOTICE.txt` : origine et avis de licence de chaque fichier, à garder avec les données.
@@ -396,6 +407,12 @@ Empreintes SHA-256 du texte canonique :
 Le texte uthmani compte 77 430 mots. Il contient, comme sa source, le signe ۞ collé au
 premier mot de 199 versets, le signe ۩ collé au dernier mot de 15 versets, et les signes de
 pause.
+
+## Huitièmes de hizb (thumun) : non livrés
+
+Le mushaf de Médine en Hafs marque le juz, le hizb, le quart, la moitié et les trois quarts
+du hizb, pas de huitième. Décision du propriétaire (D93) : « comme dans le Coran », donc pas
+de huitièmes dans les données.
 
 ## Régénérer et vérifier
 

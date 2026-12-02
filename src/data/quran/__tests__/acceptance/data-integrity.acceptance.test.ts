@@ -107,6 +107,7 @@ describe('Invariant — L’empreinte recalculée est égale à celle de integri
       pages: 604,
       juz: 30,
       hizb: 60,
+      quarters: 240,
       lines: lineCount,
       uthmaniWords: wordCount(uthmani),
       uthmaniMinimalWords: wordCount(minimal),

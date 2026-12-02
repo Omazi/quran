@@ -4047,3 +4047,40 @@ le coût de l'anneau animé sur iPhone X, VoiceOver.
 
 _Changerait si_ le propriétaire veut le jardin encore plus près (la planche est à environ 1,6), la
 bulle de retour (le bouton « montre l'endroit »), ou l'anneau aussi en sécheresse.
+
+## D93 — Divisions du Coran comme dans le mushaf : les 240 quarts de hizb (۞) entrent dans les données, le dernier repère de marge passé est connu ; pas de huitièmes
+
+Décidé le 1er décembre 2026 (développeur, branche `work/divisions`), à la demande du propriétaire
+(« Tu dois aussi indiquer le 1/8, 1/2, 1 hizb etc. comme ça le user sait tout »), puis tranché par
+lui : **« comme dans le Coran »**. Le mushaf de Médine en Hafs marque le juz, le hizb, le quart, la
+moitié et les trois quarts du hizb : ce sont les seules divisions. **Pas de huitièmes (thumun).**
+
+**Quarts (rub' al-hizb), sourcés et vérifiés.** `structure.json` gagne `quarterStarts` : le premier
+verset des 240 quarts de hizb. La liste est `HizbQuarterList` de `quran-meta` 7.0.0 (MIT, déjà
+utilisé pour les hizb et juz), sauf en 15:49 où le ۞ du mushaf l'emporte sur 15:50 (écart déjà
+déclaré). Contrôles, à la génération et dans `data:verify` (code indépendant) : 240 exactement, dans
+l'ordre, le premier en 1:1, chaque hizb commence par un quart ; les 199 quarts qui commencent dans
+une sourate sont exactement les 199 versets marqués ۞ dans le texte du Complexe et dans la mise en
+page, dans les deux sens. Les 41 autres ouvrent une sourate, où le ۞ n'est pas imprimé dans le
+texte : 16 sont des débuts de hizb, 25 des quarts intérieurs ; `quran-meta` est leur seule source
+(les débuts de juz sont aussi recoupés avec Tanzil). Les métadonnées de Tanzil n'ont pas pu être
+lues (connexion refusée depuis la machine ; leur page ne donne pas de licence).
+
+**Domaine** (`src/domain/quran`) : `quarterOfVerse`, `divisionsOfVerse`, `divisionsOfPage`
+(`{ juz, hizb, quarter, quarterInHizb, halfInHizb }`), `quarterStart`, `divisionStartsOnPage`,
+**`lastMarkerAtVerse` et `lastMarkerAtPage`** (le dernier repère de marge passé, verset compris, ou
+à la fin de la page), `nextDivisionStart`, `hizbProgressAfter` et `hizbProgressAfterPage`
+(`quartersCompleted` 0..4, `halvesCompleted` 0..2, `hizbCompleted`). Un repère porte `mark`
+(`juz` → الجزء ١٣, `hizb` → الحزب ٢٥, `quarter` → ربع الحزب ٢٥, `half` → نصف الحزب ٢٥,
+`threeQuarters` → ثلاثة أرباع الحزب ٢٥), son juz et son hizb ; le libellé et ses chiffres sont
+écrits par l'interface. Un début de hizb impair est nommé par son juz, comme dans la marge.
+« Après un verset » : ce verset est lu ; le dernier verset d'un quart le termine.
+
+**Vérifié** : `npm run data:build` puis `npm run data:verify`, `npm run licences:build`,
+`npx tsc --noEmit`, `npm run lint`, `prettier --check .`, jest (`-w 1`) sur `src/domain/quran`,
+`src/domain/khatm`, `src/data/quran`, `src/domain/stats`, `src/domain/understanding`,
+`src/data/understanding`, `tools/quran-data`. Points d'ancrage des tests pris d'un mushaf imprimé
+connu (2:26, 2:44, 2:60, 2:75, 2:92, 2:106, 2:124, juz 13 en 12:53) et non des données.
+
+**Pas vérifié** : les 41 quarts qui ouvrent une sourate n'ont pas été comparés à la marge d'un
+mushaf imprimé ; rien n'est encore affiché (aucun écran : il faudra d'abord une maquette).

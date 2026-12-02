@@ -161,6 +161,27 @@ describe('data:build — regenerates assets/data deterministically', () => {
     expect(files.filter((name) => name.startsWith('pages/'))).toHaveLength(31);
   });
 
+  it('writes the 240 quarters of hizb in order, and every hizb starts with one of them', () => {
+    const structure = JSON.parse(readFileSync(join(firstRun, 'structure.json'), 'utf8'));
+    expect(structure.quarterStarts).toHaveLength(240);
+    expect(structure.quarterStarts.slice(0, 8)).toEqual([
+      '1:1',
+      '2:26',
+      '2:44',
+      '2:60',
+      '2:75',
+      '2:92',
+      '2:106',
+      '2:124',
+    ]);
+    structure.hizbStarts.forEach((key, index) => {
+      expect(structure.quarterStarts[index * 4]).toBe(key);
+    });
+    // The mushaf's ۞ wins over quran-meta (15:50) at the one place where they disagree.
+    expect(structure.quarterStarts).toContain('15:49');
+    expect(structure.quarterStarts).not.toContain('15:50');
+  });
+
   it('keeps verses/uthmani.json in the shape { "<surah>": ["verse 1", ...] }', () => {
     const verses = JSON.parse(readFileSync(join(firstRun, 'verses/uthmani.json'), 'utf8'));
     expect(Object.keys(verses)).toEqual(
@@ -545,6 +566,27 @@ describe('data:verify — checks the generated files without regenerating them',
     // Every word is still there once and in order: only the comparison with the build sees it.
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('pages/pages-001-020.json is not what data:build generates');
+  });
+
+  it('refuses a quarter of hizb moved off its ۞ sign even when its checksum was recomputed', () => {
+    const data = copyOfData();
+    editPagesHidingIt(data, 'structure.json', '"2:26"', '"2:27"');
+
+    const result = verify(data);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('are not the verses marked ۞ in the text');
+  });
+
+  it('refuses a hizb that does not start a quarter even when its checksum was recomputed', () => {
+    const data = copyOfData();
+    // The first "2:75" of the file is the start of hizb 2; the quarter list keeps its own.
+    editPagesHidingIt(data, 'structure.json', '"2:75"', '"2:76"');
+
+    const result = verify(data);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Hizb 2 does not start a quarter of hizb');
   });
 
   it('refuses a missing file and an extra file', () => {

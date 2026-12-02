@@ -1,4 +1,4 @@
-import { HIZB_COUNT, PAGE_COUNT, SURAH_COUNT } from './types';
+import { HIZB_COUNT, PAGE_COUNT, QUARTER_COUNT, SURAH_COUNT } from './types';
 
 /**
  * Guards of the module. Invalid input always raises an explicit error; nothing is silently
@@ -21,4 +21,8 @@ export function assertPageNumber(page: number): void {
 
 export function assertHizbNumber(hizb: number): void {
   assertWholeNumberInRange(hizb, HIZB_COUNT, 'hizb');
+}
+
+export function assertQuarterNumber(quarter: number): void {
+  assertWholeNumberInRange(quarter, QUARTER_COUNT, 'quarter of hizb');
 }

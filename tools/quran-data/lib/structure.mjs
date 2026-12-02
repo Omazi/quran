@@ -8,8 +8,10 @@
  *                  against the publisher's file and quran-meta;
  *   - page starts: the page layout (the pages the app displays), checked against the page
  *                  number the publisher of the Uthmani text gives to each verse;
- *   - hizb starts: quran-meta (every 4th quarter of hizb), checked against the ۞ signs
- *                  of the layout and of the Uthmani text;
+ *   - quarter starts: quran-meta's 240 quarters of hizb, checked against the ۞ signs of
+ *                  the layout and of the Uthmani text (one declared disagreement, where the
+ *                  mushaf wins);
+ *   - hizb starts: every 4th quarter of hizb;
  *   - juz starts:  every 2nd hizb, checked against quran-meta and the Tanzil file.
  */
 import {
@@ -23,7 +25,7 @@ import { VERSE_COUNT, verseKey } from './texts.mjs';
 export const PAGE_COUNT = 604;
 export const JUZ_COUNT = 30;
 export const HIZB_COUNT = 60;
-const QUARTERS_PER_HIZB = 4;
+export const QUARTERS_PER_HIZB = 4;
 const HIZB_PER_JUZ = 2;
 const SAJDA_COUNT = 15;
 
@@ -167,5 +169,5 @@ export function buildStructure({ uthmani, tanzil, alignment, quranMeta }) {
     'the Tanzil file': tanzil.juzStarts,
   });
 
-  return { surahs, pageStarts: alignment.pageStarts, juzStarts, hizbStarts };
+  return { surahs, pageStarts: alignment.pageStarts, juzStarts, hizbStarts, quarterStarts };
 }

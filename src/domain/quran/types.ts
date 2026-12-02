@@ -10,6 +10,10 @@ export const JUZ_COUNT = 30;
 export const HIZB_COUNT = 60;
 export const LINES_PER_PAGE = 15;
 export const HIZB_PER_JUZ = 2;
+/** Quarters of hizb (rub' al-hizb), marked ۞ in the mushaf when they start inside a surah. */
+export const QUARTERS_PER_HIZB = 4;
+export const QUARTER_COUNT = HIZB_COUNT * QUARTERS_PER_HIZB;
+export const HALVES_PER_HIZB = 2;
 
 /**
  * The three texts shipped with the app:
@@ -59,6 +63,55 @@ export interface HizbPageRange {
   readonly hizb: number;
   readonly firstPage: number;
   readonly lastPage: number;
+}
+
+/**
+ * Where a verse sits in the divisions of the mushaf. Like the Madani mushaf in Hafs, there is
+ * no eighth of hizb (thumun) (owner's decision, docs/DECISIONS.md, D93).
+ */
+export interface Divisions {
+  /** 1..30 */
+  readonly juz: number;
+  /** 1..60 */
+  readonly hizb: number;
+  /** Quarter of hizb counted from the start of the Quran, 1..240. */
+  readonly quarter: number;
+  /** 1..4: 1 is the start of the hizb, 3 its second half. */
+  readonly quarterInHizb: number;
+  /** 1..2 */
+  readonly halfInHizb: number;
+}
+
+/**
+ * What the margin of the mushaf names at the start of a quarter: the juz (which is also a
+ * hizb), the hizb, or a quarter, half or three quarters of the hizb.
+ */
+export type DivisionMark = 'juz' | 'hizb' | 'quarter' | 'half' | 'threeQuarters';
+
+/**
+ * The start of one of the 240 quarters of hizb, and the marker the mushaf prints there:
+ * `juz` → الجزء <juz>, `hizb` → الحزب <hizb>, `quarter` → ربع الحزب <hizb>,
+ * `half` → نصف الحزب <hizb>, `threeQuarters` → ثلاثة أرباع الحزب <hizb>.
+ */
+export interface DivisionStart {
+  /** 1..240 */
+  readonly quarter: number;
+  readonly verse: VerseRef;
+  readonly juz: number;
+  readonly hizb: number;
+  /** 1..4 */
+  readonly quarterInHizb: number;
+  readonly mark: DivisionMark;
+}
+
+/** How much of a hizb is read once a verse has been read (that verse included). */
+export interface HizbProgress {
+  readonly hizb: number;
+  /** 0..4 */
+  readonly quartersCompleted: number;
+  /** 0..2 */
+  readonly halvesCompleted: number;
+  readonly hizbCompleted: boolean;
 }
 
 /** One word placed on a line of the printed mushaf. */

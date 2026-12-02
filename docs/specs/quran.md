@@ -52,6 +52,10 @@ trouver la cause et la régler proprement (ou documenter précisément ce qui re
   chaque hizb, sourates présentes sur une page ;
 - `hizbPageRanges()` : tableau des 60 hizb `{ hizb, firstPage, lastPage }`, utilisé par la
   progression.
+- divisions (D93) : quart de hizb (240, signe ۞) et moitié de hizb d'un verset et d'une
+  page, débuts de quart sur une page avec leur repère de marge (juz, hizb, ¼, ½, ¾), dernier
+  repère passé pour un verset ou une page, prochain début de quart, progression dans le hizb
+  en quarts et en moitiés. Pas de huitièmes (thumun) : le mushaf n'en marque pas.
 
 ### 4. Accès aux données `src/data/quran`
 
@@ -60,7 +64,8 @@ cache mémoire borné. Compatible iOS, Android, web et Jest.
 
 ## Invariants à tester
 
-- 114 sourates, 6 236 versets, 604 pages, 30 juz, 60 hizb.
+- 114 sourates, 6 236 versets, 604 pages, 30 juz, 60 hizb, 240 quarts de hizb ; chaque
+  hizb commence par un quart ; les quarts intérieurs aux sourates sont les versets marqués ۞.
 - Chaque page a au plus 15 lignes ; les pages 1 et 2 sont un cas particulier connu.
 - Chaque mot de chaque verset apparaît exactement une fois dans les pages, dans l'ordre.
 - La concaténation des mots d'un verset dans les pages est identique au texte du verset.
