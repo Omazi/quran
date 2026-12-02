@@ -205,6 +205,8 @@ describe('the badge shelf', () => {
       screen.getByLabelText('Khatma 1 badge, Fountain Courtyard, earned on March 7, 2026'),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Oasis, in progress, 9 hizb of 60')).toBeOnTheScreen();
+    // What grows, said under the garden growing (ui-award profile.jpg, D95).
+    expect(screen.getByText('9 hizb of 60')).toBeOnTheScreen();
     expect(screen.getByLabelText('Level 3, coming up')).toBeOnTheScreen();
   });
 

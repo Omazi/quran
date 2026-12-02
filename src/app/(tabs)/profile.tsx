@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { deviceNotificationPermissions } from '@/data/notifications';
@@ -10,8 +10,8 @@ import { deviceWritingDirection, useSettings } from '@/features/settings';
 import { useAppStore } from '@/store';
 
 /**
- * The profile tab: the person's level, garden in progress and badges (D46), the reading
- * statistics, and the row that opens the settings page. A blank profile opens the reader where the
+ * The profile tab: the person's garden under the sky, level and badges (D46), the reading
+ * statistics, and the round button that opens the settings page (D95). A blank profile opens the reader where the
  * person resumes, as the home screen does.
  */
 export default function ProfileRoute() {
@@ -22,6 +22,7 @@ export default function ProfileRoute() {
   const showLevel = useAppStore((state) => state.settings.showLevel);
   const setShowLevel = useAppStore((state) => state.setShowLevel);
   const resumePage = useResumePage();
+  const isFocused = useIsFocused();
   // Only the notice about lost data is shown here; the settings have their own page.
   const { model: settings, actions: settingsActions } = useSettings({
     notifications: deviceNotificationPermissions,
@@ -41,6 +42,7 @@ export default function ProfileRoute() {
       progression={progression}
       showLevel={showLevel}
       displayName={displayName}
+      isFocused={isFocused}
       actions={{
         openSettings: () => router.push('/settings'),
         read: () => router.push(`/reader/${resumePage}`),

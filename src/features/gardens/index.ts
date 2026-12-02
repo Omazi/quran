@@ -8,6 +8,7 @@ export { BadgeShelf, type BadgeShelfProps } from './badge-shelf';
 export { CurrentGardenCard, type CurrentGardenCardProps } from './current-garden-card';
 export { FriendLevelSection, type FriendLevelSectionProps } from './friend-level-section';
 export { GARDEN_STYLE_ART, packLevelOf } from './garden-style-art';
+export { GardenThumb } from './garden-thumb';
 export { useGardenArt, type StyleArt } from './use-garden-art';
 export {
   badgeParam,

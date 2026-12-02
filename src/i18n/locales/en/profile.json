@@ -51,7 +51,8 @@
     "choice": "{{name}}, {{value}}",
     "hasanatSpoken": "about {{value}}",
     "appTime": "Time in the app: {{value}}",
-    "appTimeSpoken": "Time in the app, {{value}}"
+    "appTimeSpoken": "Time in the app, {{value}}",
+    "hint": "The large figure and the columns follow it"
   },
   "chart": {
     "metrics": {

@@ -1915,6 +1915,14 @@ export const chart = {
   /** Share of its slot a bar takes at most: the rest is air between bars. */
   barSlotShare: '60%',
   barCornerRadius: 4,
+  /**
+   * The water columns of the profile (ui-award `profile.jpg`, D95): their height at most, their
+   * width (a capsule), the stub that stands for a day without reading, and the opacity of the
+   * days other than today.
+   */
+  columnsHeight: 64,
+  columnWidth: 14,
+  columnPast: 0.55,
 } as const;
 
 export const layout = {
@@ -1923,6 +1931,11 @@ export const layout = {
    * the friends chip (maquette-wow: down to 180 points), and its fade.
    */
   homeHeaderVeil: 240,
+  /**
+   * The profile's sky (D95): once scrolled past this, the paper is under the status bar, whose
+   * words then follow the phone again.
+   */
+  profileSkyHeight: 220,
   /**
    * Margin between the screen edge and its content: 20 points, everywhere (D74, design-system.jpg
    * « Marge d'écran : 20, partout »; was 16). Titles, cards and the main button share it.
