@@ -2,7 +2,7 @@
  * The memorization screens (docs/design/le-prof, approved 27 November 2026): the section of the
  * Coran tab, the path, a round, and the recital by heart with its red word and its end.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 
 import imlaei from '../../../../assets/data/verses/imlaei.json';
 import uthmani from '../../../../assets/data/verses/uthmani.json';
@@ -12,6 +12,7 @@ import { createRecitalScenarioEngine } from '@/features/listening/simulated/scen
 
 import { MemorizeShortcut } from '../memorize-section';
 import { PathScreen } from '../path-screen';
+import { useMemorizeProgress } from '../progress-store';
 import { RecitalScreen } from '../recital-screen';
 import { RoundScreen } from '../round-screen';
 import { buildRound } from '../rounds';
@@ -58,6 +59,27 @@ describe('the path of a surah', () => {
     expect(screen.getByTestId('memorize-step-read')).not.toBeDisabled();
     expect(screen.getByTestId('memorize-step-gaps')).toBeDisabled();
     expect(screen.getAllByText('S’ouvre à 80 % de l’étape d’avant').length).toBeGreaterThan(0);
+  });
+
+  it('walks five steps on a thread of water that says where the path is, in words too (D96)', async () => {
+    const { result } = await renderHook(() => useMemorizeProgress());
+    await act(async () => {
+      result.current.record(112, 'read', 1);
+      result.current.record(112, 'gaps', 0.9);
+    });
+    await render(<PathScreen surah={112} onOpenStep={() => undefined} onLeave={() => undefined} />);
+    expect(screen.getByRole('header', { name: 'Al-Ikhlas' })).toBeOnTheScreen();
+    expect(screen.getByText('Étape 3 sur 5 : La suite')).toBeOnTheScreen();
+    const thread = screen.getByTestId('memorize-path-thread');
+    expect(thread).toHaveAccessibilityValue({ text: 'Étape 3 sur 5 : La suite' });
+    expect(thread).toHaveProp('accessibilityLabel', 'Chemin de la sourate');
+    // The steps done keep their best score; the step of the day carries the one button.
+    expect(screen.getByText('100 %')).toBeOnTheScreen();
+    expect(screen.getByText('90 %')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorize-path-continue')).toBeOnTheScreen();
+    // Only the next closed step says when it opens; the last one says what it will be.
+    expect(screen.getAllByText('S’ouvre à 80 % de l’étape d’avant')).toHaveLength(1);
+    expect(screen.getByText('Une page blanche : récite, elle s’écrit.')).toBeOnTheScreen();
   });
 });
 
@@ -157,7 +179,8 @@ describe('« Dire la suite » never goes dead (device report, iPhone 13, 28 Nove
     expect(screen.getByRole('button', { name: 'Choisir parmi les réponses' })).toBeOnTheScreen();
     await act(async () => voice.modelLoaded());
     await play(0);
-    expect(screen.getByText('J’écoute… dis la suite du verset.')).toBeOnTheScreen();
+    // The listening bar of the mockup (planche-06): « J'écoute », and its round stop.
+    expect(screen.getByTestId('memorize-listening')).toHaveTextContent(/J’écoute/);
     // Tapping again is never ignored: it ends the listening and judges what was heard (nothing).
     await fireEvent.press(screen.getByRole('button', { name: 'Terminer' }));
     expect(voice.engine.stop).toHaveBeenCalled();
@@ -223,7 +246,62 @@ describe('« Dire la suite » never goes dead (device report, iPhone 13, 28 Nove
     await fireEvent.press(screen.getByRole('button', { name: 'Choisir parmi les réponses' }));
     expect(voice.engine.stop).toHaveBeenCalled();
     expect(screen.getByTestId('memorize-choice-0')).toBeOnTheScreen();
-    expect(screen.queryByText('J’écoute… dis la suite du verset.')).toBeNull();
+    expect(screen.queryByTestId('memorize-listening')).toBeNull();
+  });
+});
+
+/** The words in the mist are kept from VoiceOver: the queries must look at them anyway. */
+const HIDDEN_TOO = { includeHiddenElements: true } as const;
+
+describe('the verse in the middle, its rest in the mist (D96)', () => {
+  it('names the verse under it and keeps the rest hidden, from the eyes and from VoiceOver', async () => {
+    const texts = textsOf(1);
+    const [first] = buildRound('continue', texts.uthmani, 31, texts.elsewhere);
+    if (first?.kind !== 'continuation') throw new Error('a continuation was expected');
+    await continueRound(() => null);
+    expect(screen.getByText(`Al-Fatiha, verset ${first.verse}`)).toBeOnTheScreen();
+    first.rest.forEach((_, index) => {
+      expect(screen.getByTestId(`memorize-rest-${index}`, HIDDEN_TOO)).toHaveProp(
+        'accessibilityElementsHidden',
+        true,
+      );
+      expect(screen.getByTestId(`memorize-rest-${index}-mist`, HIDDEN_TOO)).toBeTruthy();
+    });
+  });
+
+  it('lets each word said leave the mist at once, before any verdict, and all of them on « Juste »', async () => {
+    jest.useFakeTimers();
+    const voice = slowEngine();
+    const texts = textsOf(1);
+    const [first] = buildRound('continue', texts.uthmani, 31, texts.elsewhere);
+    if (first?.kind !== 'continuation') throw new Error('a continuation was expected');
+    const said = (texts.heardVerses[first.verse - 1] ?? []).slice(
+      first.shown.length,
+      first.shown.length + first.rest.length,
+    );
+    await continueRound(() => voice.engine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Dire la suite' }));
+    await play(0);
+    await act(async () => voice.modelLoaded());
+    await play(0);
+    await act(async () => voice.say(said.slice(0, 1)));
+    expect(screen.getByTestId('memorize-rest-0', HIDDEN_TOO)).toHaveProp(
+      'accessibilityElementsHidden',
+      false,
+    );
+    expect(screen.getByTestId('memorize-rest-1', HIDDEN_TOO)).toHaveProp(
+      'accessibilityElementsHidden',
+      true,
+    );
+    expect(screen.queryByText('Juste')).toBeNull();
+    await act(async () => voice.say(said));
+    expect(screen.getByText('Juste')).toBeOnTheScreen();
+    first.rest.forEach((_, index) => {
+      expect(screen.getByTestId(`memorize-rest-${index}`, HIDDEN_TOO)).toHaveProp(
+        'accessibilityElementsHidden',
+        false,
+      );
+    });
   });
 });
 
@@ -250,13 +328,13 @@ describe('the recital by heart', () => {
     }
     expect(sawRed).toBe(true);
     expect(screen.getByTestId('memorize-end')).toBeOnTheScreen();
-    expect(screen.getByText('28 mots sur 29')).toBeOnTheScreen();
+    expect(screen.getByLabelText('28 mots sur 29')).toBeOnTheScreen();
     expect(screen.getByText('Repris')).toBeOnTheScreen();
     expect(screen.queryByText(/arros/)).toBeNull();
     expect(onScore).toHaveBeenCalledWith(28 / 29);
   }, 120_000);
 
-  it('writes its word counter as one isolated left-to-right run, so Arabic does not read "/29 3"', async () => {
+  it('says in words how far the page is written, beside its thread of water (D96)', async () => {
     jest.useFakeTimers();
     const texts = textsOf(1);
     await render(
@@ -270,8 +348,36 @@ describe('the recital by heart', () => {
       />,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Commencer' }));
-    expect(screen.getByText(/^\u2066\d+\/29\u2069$/)).toBeOnTheScreen();
+    const counter = screen.getByText(/^\d+ mots sur 29$/);
+    expect(screen.getByTestId('memorize-recital-thread')).toHaveAccessibilityValue({
+      text: counter.props.children as string,
+    });
   });
+
+  it('ends on a page that writes itself: the count, the surah by heart, and the way back', async () => {
+    jest.useFakeTimers();
+    const texts = textsOf(112);
+    await render(
+      <RecitalScreen
+        title="Al-Ikhlas"
+        texts={texts}
+        createEngine={() => createRecitalScenarioEngine(texts.heardWords, false)}
+        onScore={() => undefined}
+        onReview={() => undefined}
+        onLeave={() => undefined}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Commencer' }));
+    for (let step = 0; step < 80 && screen.queryByTestId('memorize-end') === null; step += 1) {
+      await play(500);
+    }
+    const total = texts.heardWords.length;
+    expect(screen.getByLabelText(`${total} mots sur ${total}`)).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Al-Ikhlas, de mémoire' })).toBeOnTheScreen();
+    expect(screen.getByText('Rien à revoir. Tu la connais par cœur.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Retour au chemin' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Réciter encore' })).toBeOnTheScreen();
+  }, 120_000);
 
   it('says when the phone has no speech engine, with a way back', async () => {
     const onLeave = jest.fn();

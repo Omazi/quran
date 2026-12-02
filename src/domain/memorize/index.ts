@@ -12,6 +12,7 @@ export {
   buildGapExercise,
   buildWhichVerseExercise,
   judgeSpokenContinuation,
+  spokenContinuationReached,
 } from './exercises';
 export type {
   ContinuationExercise,

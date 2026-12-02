@@ -4084,3 +4084,59 @@ connu (2:26, 2:44, 2:60, 2:75, 2:92, 2:106, 2:124, juz 13 en 12:53) et non des d
 
 **Pas vérifié** : les 41 quarts qui ouvrent une sourate n'ont pas été comparés à la marge d'un
 mushaf imprimé ; rien n'est encore affiché (aucun écran : il faudra d'abord une maquette).
+
+## D96 — Refonte « award », étape 8 : Mémoriser (le chemin sur le fil d'eau, le verset au centre, les mots qui sortent de la brume, le bilan qui s'écrit)
+
+Décidé le 1er décembre 2026 (développeur d'interface, branche `work/step8-memorize`), d'après la
+refonte validée par le propriétaire (`/home/claude/gen/ui-award/` : `plan.md` › « Étape 8 :
+Mémoriser », `direction.md` › « Un moment par parcours », `proto/js/s-listen.js`, rendus
+`memorize*`) et la mission : une opacité animée (Reanimated), pas de flou ni de dépendance
+nouvelle ; « Réduire les animations » respecté ; le verdict de la suite dite (D78) inchangé. Le mot
+est « Mémoriser ».
+
+**Ce qui change**
+
+1. **Le chemin** (`path-screen.tsx`, `parts.tsx` › `StationDot`) : le nom de la sourate en grand
+   titre, son nom arabe en or à côté (sauf en arabe), « Étape 3 sur 5 : La suite » dessous. Les cinq
+   étapes sur un **fil d'eau debout** (`ProgressThread` du socle D88) qui va du premier point au
+   dernier ; son eau arrive au point de l'étape du jour (mesurée à la mise en page, `drawnValue`) ;
+   VoiceOver entend « Chemin de la sourate, Étape 3 sur 5 : La suite ». Étape faite : point d'eau
+   coché et son meilleur score (« 90 % ») ; étape du jour : un anneau d'eau autour de son numéro,
+   dans une carte qui porte le seul bouton plein « Continuer » ; étape fermée : anneau vide et
+   cadenas. Seule l'étape fermée qui suit dit quand elle s'ouvre ; les autres disent ce qu'elles
+   seront. L'étoile et le cartouche quittent cet écran (le cartouche reste dans « Lire »).
+2. **La suite, Compléter, Quel verset** (`round-screen.tsx`, `mist-word.tsx`) : en haut la croix,
+   le fil des exercices (les exercices réussis, il avance sur « Juste ») et « 3 sur 7 » ; la
+   question en titre ; **le verset au centre**, dans une carte, son nom dessous
+   (« Al-Fatiha, verset 2 »), le signe de fin de verset pâle jusqu'à la réponse. **La suite attend
+   dans la brume** : chaque mot caché est à sa place, invisible, sous une ellipse d'encre douce, et
+   VoiceOver ne l'atteint pas. **Chaque mot dit juste sort de la brume** dès qu'il est entendu, en
+   vert, en 0,3 s ; à « Juste », les autres sortent à la suite (70 ms d'écart). Le compte des mots
+   entendus vient d'une fonction pure nouvelle, `spokenContinuationReached` (domaine), la même
+   boucle que `judgeSpokenContinuation`, qui n'a pas changé : un test vérifie qu'elle atteint la fin
+   exactement quand le verdict est « juste ». **L'écoute et le verdict n'ont pas changé**
+   (`use-spoken-answer.ts`, `spoken-answer-listening.ts`, délais de D78 : mêmes tests) ; seul
+   l'affichage lit `voice.heard`. En bas : « Dire la suite », puis la barre d'écoute verte
+   (« J'écoute », « Prends ton temps. », un rond d'arrêt nommé « Terminer »), et toujours le lien
+   « Choisir parmi les réponses ». Le score d'une série s'écrit comme le bilan.
+3. **De mémoire** (`recital-screen.tsx`, `recital-word.tsx`) : une page blanche sous le nom de la
+   sourate et « De mémoire » ; le fil compte les mots, « 10 mots sur 15 » à côté (le compteur
+   « 10/15 » isolé devient une phrase, comme la maquette) ; chaque mot s'écrit en 0,3 s
+   (Reanimated au lieu d'`Animated`, 460 ms avant), **le dernier mot dit en vert**. La barre d'écoute
+   est la même que celle de la suite.
+4. **Le bilan** : la page se tourne et une page blanche s'écrit, ligne après ligne (0,14 s
+   d'écart) : « 15 / 15 » en grand chiffre d'eau (VoiceOver : « 15 mots sur 15 »), « Al-Ikhlas, de
+   mémoire », une phrase vraie (« Rien à revoir. Tu la connais par cœur. », ou « 97 % sans aide »),
+   puis les mots à revoir dans leur verset. Un seul bouton plein : « Revoir ces mots » s'il y en a,
+   sinon « Retour au chemin » ; « Réciter encore » en lien. L'anneau de score disparaît.
+5. **Réduire les animations** : brume et mots en fondu simple de 0,18 s, sans montée, sans
+   agrandissement, sans attente ; le bilan paraît d'un coup.
+6. Textes nouveaux (fr, en, ar) : `steps.score`, `path.thread`, `round.verseRef`, `round.thread`,
+   `round.mist`, `recite.thread`. Réglages dans `MEMORIZE_SCREEN_CONFIG`. Le garde des jetons
+   baisse : les quatre fichiers de Mémoriser n'ont plus aucun rayon écrit en dur.
+
+**Écarts** : registre de `docs/design/SKILLS.md`, lignes 288 à 292.
+
+**Pas changé, exprès** : le domaine de Mémoriser hors la fonction d'affichage, l'écoute, le moteur
+de voix, les délais de D78, les routes de `src/app/memorize`, le choix d'une sourate, l'étape
+« Lire ».

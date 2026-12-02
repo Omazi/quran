@@ -230,6 +230,24 @@ export function judgeSpokenContinuation(
 }
 
 /**
+ * How many words of the rest have been heard so far, in order: the count `judgeSpokenContinuation`
+ * reaches before its verdict, for the display only (the words leave the mist as they are said,
+ * D96). It equals `rest.length` exactly when the verdict is "right". It judges nothing.
+ */
+export function spokenContinuationReached(
+  verse: { readonly shown: readonly string[]; readonly rest: readonly string[] },
+  heard: readonly string[],
+): number {
+  let found = 0;
+  for (const word of heard) {
+    if (normalizeArabic(word).length === 0) continue;
+    const expected = verse.rest[found];
+    if (expected !== undefined && isSameWordHeard(word, expected)) found += 1;
+  }
+  return found;
+}
+
+/**
  * The verse that comes after `verse - 1` (or the opening verse), among other verses of the surah
  * of a close length, never one with the same text as the answer, nor the verse shown.
  */

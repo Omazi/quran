@@ -29,10 +29,19 @@
     "byHeartText": "A blank page: recite, and it writes itself.",
     "done": "Done",
     "locked": "Opens at 80% of the step before",
-    "redo": "Do again"
+    "redo": "Do again",
+    "score": "{{percent}}%"
   },
-  "read": { "prompt": "Read the surah at your own pace.", "done": "I’ve read it" },
-  "gaps": { "prompt": "Which word is missing?" },
+  "path": {
+    "thread": "Path of the surah"
+  },
+  "read": {
+    "prompt": "Read the surah at your own pace.",
+    "done": "I’ve read it"
+  },
+  "gaps": {
+    "prompt": "Which word is missing?"
+  },
   "continue": {
     "prompt": "How does this verse go on?",
     "speak": "Say what comes next",
@@ -58,7 +67,10 @@
     "passed": "The next step is open.",
     "notYet": "Almost: the next step opens at 80%.",
     "again": "Start again",
-    "toPath": "Back to the path"
+    "toPath": "Back to the path",
+    "verseRef": "{{name}}, verse {{verse}}",
+    "thread": "Exercises",
+    "mist": "The rest, still hidden"
   },
   "recite": {
     "pill": "By heart",
@@ -73,7 +85,8 @@
     "denied": "The microphone isn’t allowed. Allow it in Settings to recite from memory.",
     "failed": "Listening couldn’t start. Try again in a moment.",
     "unavailable": "Speech recognition isn’t available on this device. The other steps stay open.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "thread": "Words recited"
   },
   "end": {
     "title": "{{name}}, by heart",

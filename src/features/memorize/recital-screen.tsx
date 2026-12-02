@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { SpeechEngine } from '@/domain/listening';
 import { splitVerseWords } from '@/domain/quran';
@@ -9,10 +9,9 @@ import { playFeedback, playHaptic } from '@/features/feedback';
 import {
   ActionButton,
   AppText,
-  ProgressRing,
+  ProgressThread,
   Screen,
   fontFamily,
-  fractionText,
   inkLine,
   inkMetrics,
   layout,
@@ -21,10 +20,11 @@ import {
   radius,
   spacing,
   useColors,
+  useReducedMotion,
 } from '@/ui';
 
 import { MEMORIZE_SCREEN_CONFIG } from './config';
-import { Cartouche, TopBar } from './parts';
+import { CloseButton, InkedLine, ListeningBar } from './parts';
 import { RecitalWord } from './recital-word';
 import { useRecital } from './use-recital';
 import type { SurahTexts } from './use-surah-texts';
@@ -39,10 +39,13 @@ function feel(cue: RecitalCue): void {
 }
 
 /**
- * Step 5, by heart (shots 20 to 29): a blank page with the surah's cartouche; the words write
- * themselves where they belong as they are recited. A wrong word stays red and the recital goes
- * on; the red clears when the word is said again. At the end: the score, "27 mots sur 29", the
- * words to review in their verse. Nothing here changes the khatma or the garden (owner, D8).
+ * Step 5, by heart (ui-award `memorize-recital`, `memorize-end`, D96): a blank page under the
+ * surah's name; the words write themselves where they belong as they are recited, the last one
+ * said in green, and the thread of water at the top counts them, in words beside it. A wrong word
+ * stays red and the recital goes on; the red clears when the word is said again. At the end the
+ * page is turned: a blank page again, on which the bilan writes itself — the count, the surah by
+ * heart, the words to review in their verse. Nothing here changes the khatma or the garden
+ * (owner, D8), nor how the recital is heard and judged (`useRecital`).
  */
 export function RecitalScreen({
   title,
@@ -87,34 +90,58 @@ export function RecitalScreen({
 
   const revealed = state.marks.filter((mark) => mark !== 'hidden' && mark !== 'red').length;
   const redIndex = state.marks.lastIndexOf('red');
+  const latest = state.next - 1;
   const size = MEMORIZE_SCREEN_CONFIG.recitalTextSize;
   const isStarted = status !== 'idle';
   const isListening = status === 'starting' || status === 'listening';
+  const counter = t('recite.counter', { n: revealed, total: words.length });
+
+  if (summary !== null) {
+    return (
+      <EndPage
+        title={title}
+        summary={summary}
+        marks={state.marks}
+        verses={verses}
+        words={words}
+        onReview={onReview}
+        onAgain={recital.reset}
+        onLeave={onLeave}
+      />
+    );
+  }
 
   return (
-    <Screen background="paper" testID="memorize-recital">
-      <TopBar
-        title={title}
-        subtitle={t('recite.pill')}
-        kind="close"
-        label={t('close')}
-        onLeave={onLeave}
-        trailing={
-          isStarted ? (
-            <View style={[styles.counter, { backgroundColor: colors.surface }]}>
-              <AppText
-                variant="headline"
-                color="ink"
-                accessibilityLabel={t('recite.counter', { n: revealed, total: words.length })}
-              >
-                {fractionText(revealed, words.length)}
-              </AppText>
-            </View>
-          ) : null
-        }
-      />
+    <Screen background="canvas" testID="memorize-recital">
+      <View style={styles.top}>
+        <CloseButton label={t('close')} onPress={onLeave} />
+        <View style={styles.thread}>
+          {isStarted ? (
+            <ProgressThread
+              value={{ kind: 'counted', reached: revealed, total: words.length }}
+              hasNotches={false}
+              animatesChange
+              accessibilityLabel={t('recite.thread')}
+              accessibilityValue={counter}
+              testID="memorize-recital-thread"
+            />
+          ) : null}
+        </View>
+        {isStarted ? (
+          <AppText variant="footnote" emphasized color="inkSecondary">
+            {counter}
+          </AppText>
+        ) : null}
+      </View>
       <ScrollView contentContainerStyle={styles.page}>
-        <Cartouche surah={texts.uthmani.surah} />
+        <View style={styles.head}>
+          <AppText variant="title2" color="ink" align="center">
+            {title}
+          </AppText>
+          <AppText variant="footnote" color="inkSecondary" align="center">
+            {t('recite.pill')}
+          </AppText>
+        </View>
         <View style={styles.words} testID="memorize-recital-page">
           {verses.map((verseWords, verse) => {
             const first = starts[verse] ?? 0;
@@ -130,6 +157,7 @@ export function RecitalScreen({
                     mark={state.marks[at] ?? 'hidden'}
                     hint={at === state.next ? state.hint : 0}
                     size={size}
+                    isLatest={isListening && at === latest}
                     testID={`memorize-word-${at}`}
                   />
                 );
@@ -173,48 +201,40 @@ export function RecitalScreen({
       ) : null}
 
       {isListening ? (
-        <View
-          style={[styles.bar, { backgroundColor: colors.followBarStart }]}
-          testID="memorize-bar"
-        >
-          <View style={styles.barText}>
-            <AppText variant="headline" color="onFollowBar">
-              {t('recite.listening')}
-            </AppText>
-            {redIndex >= 0 ? (
-              <View style={styles.sayAgain}>
+        <View style={styles.bottom}>
+          <ListeningBar
+            title={t('recite.listening')}
+            detail={
+              redIndex >= 0 ? (
+                <View style={styles.sayAgain}>
+                  <AppText variant="subhead" color="onFollowBarSecondary">
+                    {t('recite.sayAgain')}
+                  </AppText>
+                  <Text
+                    style={[styles.barWord, { color: colors.onFollowBar }]}
+                    testID="memorize-say-again"
+                  >
+                    {quranDisplayText(words[redIndex] ?? '')}
+                  </Text>
+                </View>
+              ) : state.hint > 0 || recital.heardWords.length === 0 ? (
                 <AppText variant="subhead" color="onFollowBarSecondary">
-                  {t('recite.sayAgain')}
+                  {t('recite.takeTime')}
                 </AppText>
+              ) : (
                 <Text
-                  style={[styles.barWord, { color: colors.onFollowBar }]}
-                  testID="memorize-say-again"
+                  numberOfLines={1}
+                  style={[styles.heard, { color: colors.onFollowBarSecondary }]}
                 >
-                  {quranDisplayText(words[redIndex] ?? '')}
+                  {recital.heardWords.join(' ')}
                 </Text>
-              </View>
-            ) : state.hint > 0 ? (
-              <AppText variant="subhead" color="onFollowBarSecondary">
-                {t('recite.takeTime')}
-              </AppText>
-            ) : (
-              <Text
-                numberOfLines={1}
-                style={[styles.heard, { color: colors.onFollowBarSecondary }]}
-              >
-                {recital.heardWords.join(' ')}
-              </Text>
-            )}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('recite.stop')}
-            onPress={recital.stop}
-            testID="memorize-stop"
-            style={[styles.stop, { backgroundColor: colors.followBarControl }]}
-          >
-            <View style={[styles.stopSquare, { backgroundColor: colors.onFollowBar }]} />
-          </Pressable>
+              )
+            }
+            stopLabel={t('recite.stop')}
+            onStop={recital.stop}
+            stopTestID="memorize-stop"
+            testID="memorize-bar"
+          />
         </View>
       ) : null}
 
@@ -232,24 +252,18 @@ export function RecitalScreen({
           <ActionButton variant="tonal" label={t('round.toPath')} onPress={onLeave} />
         </View>
       ) : null}
-
-      {summary !== null ? (
-        <EndCard
-          title={title}
-          summary={summary}
-          marks={state.marks}
-          verses={verses}
-          words={words}
-          onReview={onReview}
-          onAgain={recital.reset}
-          onLeave={onLeave}
-        />
-      ) : null}
     </Screen>
   );
 }
 
-function EndCard({
+/**
+ * The bilan (ui-award `memorize-end`): the page is turned and a blank one writes itself, line
+ * after line — the words said by heart in a large figure of water, « Al-Ikhlas, de mémoire », one
+ * true sentence, then what is to review, named in its verse, not graded. One filled button
+ * (buttons.md › Best practices): to review when there is something to review, else back to the
+ * path. The buttons are there from the first frame: the writing never holds them.
+ */
+function EndPage({
   title,
   summary,
   marks,
@@ -270,103 +284,121 @@ function EndCard({
 }) {
   const { t } = useGenderedTranslation('memorize');
   const colors = useColors();
+  const reducedMotion = useReducedMotion();
   const percent = Math.round(summary.score * 100);
   const starts = verses.map((_, verse) => verses.slice(0, verse).flat().length);
+  const hasReview = summary.toReview.length > 0;
   return (
-    <View
-      style={[styles.card, styles.end, { backgroundColor: colors.surface }]}
-      testID="memorize-end"
-    >
-      <View style={styles.endHead}>
-        <ProgressRing
-          progress={summary.score}
-          size="large"
-          tone="growth"
-          accessibilityLabel={t('end.percent', { percent })}
-          accessibilityValue={`${percent} %`}
-        >
-          <AppText variant="headline" color="ink">{`${percent} %`}</AppText>
-        </ProgressRing>
-        <View style={styles.endTitle}>
-          <AppText variant="title2" color="ink" accessibilityRole="header">
+    <Screen background="canvas" testID="memorize-end">
+      <View style={styles.top}>
+        <CloseButton label={t('close')} onPress={onLeave} />
+      </View>
+      <ScrollView contentContainerStyle={styles.endPage}>
+        <InkedLine order={0} reducedMotion={reducedMotion}>
+          <View
+            accessible
+            accessibilityLabel={t('end.words', { n: summary.recited, total: summary.total })}
+            style={styles.figure}
+          >
+            <AppText variant="display" color="water">
+              {String(summary.recited)}
+            </AppText>
+            <AppText variant="title2" color="inkSecondary">
+              {` / ${summary.total}`}
+            </AppText>
+          </View>
+        </InkedLine>
+        <InkedLine order={1} reducedMotion={reducedMotion}>
+          <AppText variant="title1" color="ink" align="center">
             {t('end.title', { name: title })}
           </AppText>
-          <AppText variant="subhead" color="inkSecondary">
-            {t('end.words', { n: summary.recited, total: summary.total })}
+        </InkedLine>
+        <InkedLine order={2} reducedMotion={reducedMotion}>
+          <AppText variant="body" color="inkSecondary" align="center">
+            {hasReview ? t('end.percent', { percent }) : t('end.nothing')}
           </AppText>
-        </View>
-      </View>
-      {summary.toReview.length === 0 ? (
-        <AppText variant="subhead" color="inkSecondary">
-          {t('end.nothing')}
-        </AppText>
-      ) : (
-        <View style={styles.review}>
-          <AppText variant="footnote" color="inkSecondary" accessibilityRole="header">
-            {t('end.review')}
-          </AppText>
-          {summary.toReview.map((at) => {
-            const verse = starts.findLastIndex((start) => start <= at);
-            const mark = marks[at];
-            const isHelped = mark === 'helped';
-            const reason = isHelped
-              ? t('end.helped')
-              : mark === 'red'
-                ? t('end.red')
-                : t('end.corrected');
-            return (
-              <View key={at} style={styles.reviewRow} testID={`memorize-review-${at}`}>
-                <View
-                  style={[
-                    styles.reviewWord,
-                    {
-                      backgroundColor: isHelped
-                        ? colors.followCurrentBack
-                        : colors.followRereadBack,
-                    },
-                  ]}
-                >
-                  <Text
-                    allowFontScaling={false}
-                    style={[
-                      styles.reviewText,
-                      { color: isHelped ? colors.ornament : colors.followRereadInk },
-                    ]}
-                  >
-                    {quranDisplayText(words[at] ?? '')}
-                  </Text>
-                </View>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.reviewVerse, { color: colors.inkSecondary }]}
-                >
-                  {quranDisplayText((verses[verse] ?? []).join(' '))}
-                </Text>
-                <AppText variant="footnote" color="inkSecondary">
-                  {reason}
-                </AppText>
-              </View>
-            );
-          })}
-        </View>
-      )}
+        </InkedLine>
+        {hasReview ? (
+          <View style={styles.review}>
+            <InkedLine order={3} reducedMotion={reducedMotion}>
+              <AppText
+                variant="footnote"
+                emphasized
+                color="inkSecondary"
+                accessibilityRole="header"
+              >
+                {t('end.review')}
+              </AppText>
+            </InkedLine>
+            {summary.toReview.map((at, index) => {
+              const verse = starts.findLastIndex((start) => start <= at);
+              const mark = marks[at];
+              const isHelped = mark === 'helped';
+              const reason = isHelped
+                ? t('end.helped')
+                : mark === 'red'
+                  ? t('end.red')
+                  : t('end.corrected');
+              return (
+                <InkedLine key={at} order={4 + index} reducedMotion={reducedMotion}>
+                  <View style={styles.reviewRow} testID={`memorize-review-${at}`}>
+                    <View
+                      style={[
+                        styles.reviewWord,
+                        {
+                          backgroundColor: isHelped
+                            ? colors.followCurrentBack
+                            : colors.followRereadBack,
+                        },
+                      ]}
+                    >
+                      <Text
+                        allowFontScaling={false}
+                        style={[
+                          styles.reviewText,
+                          { color: isHelped ? colors.ornament : colors.followRereadInk },
+                        ]}
+                      >
+                        {quranDisplayText(words[at] ?? '')}
+                      </Text>
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.reviewVerse, { color: colors.inkSecondary }]}
+                    >
+                      {quranDisplayText((verses[verse] ?? []).join(' '))}
+                    </Text>
+                    <AppText variant="footnote" color="inkSecondary">
+                      {reason}
+                    </AppText>
+                  </View>
+                </InkedLine>
+              );
+            })}
+          </View>
+        ) : null}
+      </ScrollView>
       <View style={styles.endButtons}>
-        {summary.toReview.length > 0 ? (
+        {hasReview ? (
           <ActionButton
             label={t('end.reviewThese', { count: summary.toReview.length })}
             onPress={onReview}
             testID="memorize-review"
           />
-        ) : null}
+        ) : (
+          <ActionButton label={t('round.toPath')} onPress={onLeave} testID="memorize-to-path" />
+        )}
         <ActionButton
-          variant="tonal"
+          variant="plain"
           label={t('end.again')}
           onPress={onAgain}
           testID="memorize-again"
         />
-        <ActionButton variant="plain" label={t('round.toPath')} onPress={onLeave} />
+        {hasReview ? (
+          <ActionButton variant="plain" label={t('round.toPath')} onPress={onLeave} />
+        ) : null}
       </View>
-    </View>
+    </Screen>
   );
 }
 
@@ -374,7 +406,18 @@ const REVIEW_WORD_SIZE = 24;
 const REVIEW_LINE = inkLine(inkMetrics.quran, REVIEW_WORD_SIZE);
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: layout.screenMargin, paddingBottom: 220, gap: spacing.md },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s3,
+    paddingStart: spacing.s3,
+    paddingEnd: layout.screenMargin,
+    paddingVertical: spacing.sm,
+    minHeight: layout.touchTarget + spacing.md,
+  },
+  thread: { flex: 1 },
+  page: { paddingHorizontal: layout.screenMargin, paddingBottom: 220, gap: spacing.lg },
+  head: { paddingTop: spacing.lg, gap: spacing.xs },
   words: {
     direction: 'rtl',
     flexDirection: 'row',
@@ -382,12 +425,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     columnGap: spacing.sm,
   },
-  invite: { position: 'absolute', top: 260, start: spacing.xl, end: spacing.xl, gap: spacing.sm },
-  counter: {
-    minHeight: layout.touchTarget,
-    borderRadius: layout.touchTarget / 2,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
+  // Over the blank page, where the first verses will be written (the words are laid out, unseen).
+  invite: {
+    position: 'absolute',
+    top: MEMORIZE_SCREEN_CONFIG.inviteTop,
+    start: spacing.xl,
+    end: spacing.xl,
+    gap: spacing.sm,
   },
   bottom: {
     position: 'absolute',
@@ -395,43 +439,32 @@ const styles = StyleSheet.create({
     end: layout.screenMargin,
     bottom: spacing.xl,
   },
-  bar: {
-    position: 'absolute',
-    start: layout.screenMargin,
-    end: layout.screenMargin,
-    bottom: spacing.lg,
-    minHeight: 76,
-    borderRadius: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingStart: spacing.lg,
-    paddingEnd: spacing.sm,
-  },
-  barText: { flex: 1, gap: 2 },
   sayAgain: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   barWord: { fontFamily: fontFamily.quran, fontSize: 20 },
   heard: { fontFamily: fontFamily.quran, fontSize: 17, writingDirection: 'rtl' },
-  stop: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  stopSquare: { width: 16, height: 16, borderRadius: 4 },
   card: {
     position: 'absolute',
     start: spacing.sm,
     end: spacing.sm,
     bottom: spacing.lg,
-    borderRadius: radius.glassPanel,
+    borderRadius: radius.l,
     padding: spacing.md,
     gap: spacing.sm,
   },
-  end: { gap: spacing.md },
-  endHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  endTitle: { flex: 1, gap: 2 },
-  review: { gap: spacing.xs },
+  endPage: {
+    flexGrow: 1,
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: spacing.xl + spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.sm,
+  },
+  figure: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
+  review: { gap: spacing.xs, paddingTop: spacing.lg },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   reviewWord: {
     minWidth: 88,
     height: 52,
-    borderRadius: 14,
+    borderRadius: radius.s,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
@@ -454,5 +487,9 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
     textAlign: 'right',
   },
-  endButtons: { gap: spacing.sm },
+  endButtons: {
+    gap: spacing.sm,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: spacing.lg,
+  },
 });

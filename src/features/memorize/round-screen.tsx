@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, type ColorValue } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type ColorValue } from 'react-native';
 
 import {
   MEMORIZE_CONFIG,
   judgeSpokenContinuation,
+  spokenContinuationReached,
   type MemorizeStep,
   type SpokenVerdict,
 } from '@/domain/memorize';
@@ -13,17 +14,24 @@ import { playHaptic } from '@/features/feedback';
 import {
   ActionButton,
   AppText,
+  Icon,
+  ProgressThread,
   Screen,
   fontFamily,
   layout,
   quranDisplayText,
   quranVerseMark,
+  radius,
   spacing,
   useColors,
+  useElevation,
+  useReducedMotion,
+  type IconSymbol,
 } from '@/ui';
 
 import { MEMORIZE_SCREEN_CONFIG } from './config';
-import { ChoiceButton, RoundDots, TopBar } from './parts';
+import { MistWord } from './mist-word';
+import { ChoiceButton, CloseButton, InkedLine, ListeningBar } from './parts';
 import { buildRound, roundScore, type RoundExercise } from './rounds';
 import { STEP_COPY } from './steps';
 import { useSpokenAnswer, type SpokenOutcome } from './use-spoken-answer';
@@ -41,6 +49,8 @@ const NOT_HEARD_NOTE: Record<Exclude<SpokenOutcome, 'heard'>, string> = {
 
 /** The end of a verse as Amiri Quran draws it: the ornament around the number (D53). */
 const verseMark = quranVerseMark;
+
+const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
 
 function choiceTexts(exercise: RoundExercise, texts: SurahTexts): string[] {
   if (exercise.kind === 'gap') return [...exercise.choices];
@@ -73,6 +83,8 @@ export function RoundScreen({
 }) {
   const { t } = useGenderedTranslation('memorize');
   const colors = useColors();
+  const floating = useElevation('floating');
+  const reducedMotion = useReducedMotion();
   const [attempt, setAttempt] = useState(0);
   const round = useMemo(
     () => buildRound(step, texts.uthmani, seed + attempt, texts.elsewhere),
@@ -151,28 +163,57 @@ export function RoundScreen({
     setTimeout(() => setStates((current) => ({ ...current, [index]: 'spent' })), 360);
   };
 
+  const top = (reached: number, counter: string | null) => (
+    <View style={styles.top}>
+      <CloseButton label={t('close')} onPress={onLeave} />
+      <View style={styles.thread}>
+        <ProgressThread
+          value={{ kind: 'counted', reached, total: round.length }}
+          animatesChange
+          isGoldWhenComplete={false}
+          accessibilityLabel={t('round.thread')}
+          accessibilityValue={t('round.of', {
+            n: Math.min(at + 1, round.length),
+            total: round.length,
+          })}
+          testID="memorize-round-thread"
+        />
+      </View>
+      {counter === null ? null : (
+        <AppText variant="footnote" emphasized color="inkSecondary">
+          {counter}
+        </AppText>
+      )}
+    </View>
+  );
+
   if (isDone) {
     const passed = score >= MEMORIZE_CONFIG.passScore;
     const right = firstRight.filter(Boolean).length;
     return (
-      <Screen background="paper" testID="memorize-round-done">
-        <TopBar
-          title={t(STEP_COPY[step].name)}
-          subtitle={title}
-          kind="close"
-          label={t('close')}
-          onLeave={onLeave}
-        />
+      <Screen background="canvas" testID="memorize-round-done">
+        {top(round.length, null)}
         <View style={styles.summary}>
-          <AppText variant="largeTitle" color="ink" align="center">
-            {t('round.score', { right, total: round.length })}
-          </AppText>
-          <AppText variant="body" color="inkSecondary" align="center">
-            {passed ? t('round.passed') : t('round.notYet')}
-          </AppText>
+          <InkedLine order={0} reducedMotion={reducedMotion}>
+            <AppText variant="largeTitle" color="ink" align="center">
+              {t('round.score', { right, total: round.length })}
+            </AppText>
+          </InkedLine>
+          <InkedLine order={1} reducedMotion={reducedMotion}>
+            <AppText variant="title2" color="ink" align="center">
+              {t(STEP_COPY[step].name)}
+            </AppText>
+          </InkedLine>
+          <InkedLine order={2} reducedMotion={reducedMotion}>
+            <AppText variant="body" color="inkSecondary" align="center">
+              {passed ? t('round.passed') : t('round.notYet')}
+            </AppText>
+          </InkedLine>
+        </View>
+        <View style={styles.footer}>
           <ActionButton label={t('round.toPath')} onPress={onLeave} testID="memorize-round-path" />
           <ActionButton
-            variant="tonal"
+            variant="plain"
             label={t('round.again')}
             onPress={() => {
               setAttempt((value) => value + 1);
@@ -205,168 +246,253 @@ export function RoundScreen({
           ? t('which.first')
           : t('which.prompt');
   const choices = choiceTexts(exercise, texts);
+  // How far the voice has come in the rest, for the display only: the verdict is not changed.
+  const saidCount =
+    exercise.kind === 'continuation' ? spokenContinuationReached(exercise, voice.heard) : 0;
+  const reference = (verse: number) => (
+    <AppText variant="footnote" emphasized color="inkSecondary" align="center">
+      {t('round.verseRef', { name: title, verse })}
+    </AppText>
+  );
+  // The verse card (ui-award `.vcard`): warm white, lifted, a faint gold rim drawn apart so that
+  // only the rim is faint.
+  const cardFrame = (children: React.ReactNode) => (
+    <View style={[styles.card, { backgroundColor: colors.surface, boxShadow: floating }]}>
+      <View pointerEvents="none" style={[styles.rim, { borderColor: colors.ornamentLine }]} />
+      {children}
+    </View>
+  );
+  const card = (children: React.ReactNode, verse: number) =>
+    cardFrame(
+      <>
+        {children}
+        {reference(verse)}
+      </>,
+    );
+  const waitingMark = (verse: number) => (
+    <Text
+      style={[
+        quran(size, colors.ornament),
+        { opacity: solved ? 1 : MEMORIZE_SCREEN_CONFIG.waitingMarkOpacity },
+      ]}
+    >
+      {verseMark(verse)}
+    </Text>
+  );
 
   return (
-    <Screen background="paper" testID={`memorize-round-${step}`}>
-      <TopBar
-        title={t(STEP_COPY[step].name)}
-        subtitle={t('round.of', { n: at + 1, total: round.length })}
-        kind="close"
-        label={t('close')}
-        onLeave={onLeave}
-      />
-      <View style={styles.body}>
-        <AppText variant="title2" color="ink" accessibilityRole="header">
+    <Screen background="canvas" testID={`memorize-round-${step}`}>
+      {top(at + (solved ? 1 : 0), t('round.of', { n: at + 1, total: round.length }))}
+      <ScrollView contentContainerStyle={styles.body}>
+        <AppText variant="title2" color="ink" align="center" accessibilityRole="header">
           {prompt}
         </AppText>
-        <RoundDots done={at} total={round.length} />
         <View style={styles.middle}>
-          {exercise.kind === 'gap' ? (
-            <View style={styles.verse} testID="memorize-gap-verse">
-              {exercise.words.map((word, index) =>
-                index === exercise.gapIndex ? (
-                  solved ? (
-                    <Text
-                      key={index}
-                      style={[quran(size), styles.filled, { borderColor: colors.ornamentLine }]}
-                    >
+          {exercise.kind === 'gap'
+            ? card(
+                <View style={styles.verse} testID="memorize-gap-verse">
+                  {exercise.words.map((word, index) =>
+                    index === exercise.gapIndex ? (
+                      solved ? (
+                        <InkedLine key={index} order={0} reducedMotion={reducedMotion}>
+                          <Text
+                            style={[
+                              quran(size),
+                              styles.filled,
+                              { borderColor: colors.ornamentLine },
+                            ]}
+                          >
+                            {quranDisplayText(word)}
+                          </Text>
+                        </InkedLine>
+                      ) : (
+                        <View
+                          key={index}
+                          accessibilityLabel="…"
+                          style={[
+                            styles.slot,
+                            {
+                              borderColor: colors.ornamentLine,
+                              backgroundColor: colors.surfaceInset,
+                            },
+                          ]}
+                        />
+                      )
+                    ) : (
+                      <Text key={index} style={quran(size)}>
+                        {quranDisplayText(word)}
+                      </Text>
+                    ),
+                  )}
+                  {waitingMark(exercise.verse)}
+                </View>,
+                exercise.verse,
+              )
+            : null}
+          {exercise.kind === 'continuation'
+            ? card(
+                <View
+                  style={styles.verse}
+                  testID="memorize-continuation-verse"
+                  accessibilityHint={solved ? undefined : t('round.mist')}
+                >
+                  {exercise.shown.map((word, index) => (
+                    <Text key={`shown-${index}`} style={quran(size)}>
                       {quranDisplayText(word)}
                     </Text>
-                  ) : (
-                    <View
-                      key={index}
-                      accessibilityLabel="…"
-                      style={[
-                        styles.slot,
-                        { borderColor: colors.ornamentLine, backgroundColor: colors.surfaceInset },
-                      ]}
+                  ))}
+                  {exercise.rest.map((word, index) => (
+                    <MistWord
+                      key={`${at}-${attempt}-${index}`}
+                      word={word}
+                      size={size}
+                      isRevealed={solved || index < saidCount}
+                      tone={index < saidCount ? 'said' : 'ink'}
+                      delayMs={
+                        solved && index >= saidCount
+                          ? (index - saidCount) * MEMORIZE_SCREEN_CONFIG.mistStaggerMs
+                          : 0
+                      }
+                      reducedMotion={reducedMotion}
+                      testID={`memorize-rest-${index}`}
                     />
-                  )
-                ) : (
-                  <Text key={index} style={quran(size)}>
-                    {quranDisplayText(word)}
-                  </Text>
-                ),
-              )}
-              <Text style={quran(size, colors.ornament)}>{verseMark(exercise.verse)}</Text>
+                  ))}
+                  {waitingMark(exercise.verse)}
+                </View>,
+                exercise.verse,
+              )
+            : null}
+          {exercise.kind === 'which-verse' && (exercise.after !== null || solved)
+            ? cardFrame(
+                <>
+                  {exercise.after === null ? null : (
+                    <Text style={[quran(24), styles.centred]}>
+                      {`${quranDisplayText(texts.uthmani.verses[exercise.after - 1] ?? '')} ${verseMark(exercise.after)}`}
+                    </Text>
+                  )}
+                  {solved ? (
+                    <InkedLine order={0} reducedMotion={reducedMotion}>
+                      <Text style={[quran(24), styles.centred]}>
+                        {`${quranDisplayText(texts.uthmani.verses[exercise.verse - 1] ?? '')} ${verseMark(exercise.verse)}`}
+                      </Text>
+                    </InkedLine>
+                  ) : null}
+                  {reference(solved || exercise.after === null ? exercise.verse : exercise.after)}
+                </>,
+              )
+            : null}
+          {solved ? (
+            <View style={styles.verdict} accessible accessibilityLiveRegion="polite">
+              <Icon symbol={CHECK} textStyle="title3" color="actionTint" />
+              <AppText variant="title3" color="actionTint">
+                {t('round.right')}
+              </AppText>
             </View>
           ) : null}
-          {exercise.kind === 'continuation' ? (
-            <View style={styles.verse} testID="memorize-continuation-verse">
-              {[...exercise.shown, ...(solved ? exercise.rest : [])].map((word, index) => (
-                <Text key={index} style={quran(size)}>
-                  {quranDisplayText(word)}
-                </Text>
+          {!solved && note !== null ? (
+            <AppText variant="subhead" color="inkSecondary" align="center">
+              {note}
+            </AppText>
+          ) : null}
+          {!solved && showChoices ? (
+            <View style={exercise.kind === 'gap' ? styles.grid : styles.list}>
+              {choices.map((text, index) => (
+                <View key={index} style={exercise.kind === 'gap' ? styles.gridCell : undefined}>
+                  <ChoiceButton
+                    text={text}
+                    size={exercise.kind === 'gap' ? 26 : 21}
+                    state={states[index] ?? 'idle'}
+                    onPress={() => choose(index)}
+                    testID={`memorize-choice-${index}`}
+                  />
+                </View>
               ))}
-              {solved ? null : <View style={[styles.tail, { borderColor: colors.ornamentLine }]} />}
-            </View>
-          ) : null}
-          {exercise.kind === 'which-verse' ? (
-            <View style={styles.which}>
-              {exercise.after === null ? null : (
-                <Text style={[quran(24), styles.centred]}>
-                  {`${quranDisplayText(texts.uthmani.verses[exercise.after - 1] ?? '')} ${verseMark(exercise.after)}`}
-                </Text>
-              )}
-              {solved ? (
-                <Text style={[quran(24), styles.centred]}>
-                  {`${quranDisplayText(texts.uthmani.verses[exercise.verse - 1] ?? '')} ${verseMark(exercise.verse)}`}
-                </Text>
-              ) : null}
             </View>
           ) : null}
         </View>
-        {solved ? (
-          <AppText
-            variant="headline"
-            color="actionTint"
-            align="center"
-            accessibilityLiveRegion="polite"
-          >
-            {t('round.right')}
-          </AppText>
-        ) : null}
-        {!solved && note !== null ? (
-          <AppText variant="subhead" color="inkSecondary" align="center">
-            {note}
-          </AppText>
-        ) : null}
-        {!solved && !showChoices ? (
-          <View style={styles.speak}>
-            {voice.status === 'listening' ? (
-              <AppText
-                variant="headline"
-                color="actionTint"
-                align="center"
-                accessibilityLiveRegion="polite"
-                testID="memorize-listening"
-              >
-                {t('continue.listening')}
-              </AppText>
-            ) : null}
-            {voice.status === 'listening' ? (
-              <ActionButton
-                variant="tonal"
-                label={t('continue.finish')}
-                symbol={{ ios: 'stop.fill', android: 'stop' }}
-                accessibilityHint={t('continue.finishHint')}
-                onPress={voice.finish}
-                testID="memorize-speak-finish"
-              />
-            ) : (
-              <ActionButton
-                label={voice.status === 'starting' ? t('continue.starting') : t('continue.speak')}
-                symbol={{ ios: 'mic.fill', android: 'mic' }}
-                isLoading={voice.status === 'starting'}
-                onPress={voice.listen}
-                testID="memorize-speak"
-              />
-            )}
-            <ActionButton
-              variant="plain"
-              label={t('continue.choose')}
-              onPress={() => {
-                voice.reset();
-                setShowChoices(true);
-              }}
-              testID="memorize-choose"
+      </ScrollView>
+      {!solved && !showChoices ? (
+        <View style={styles.footer}>
+          {voice.status === 'listening' ? (
+            <ListeningBar
+              title={t('recite.listening')}
+              detail={
+                <AppText variant="subhead" color="onFollowBarSecondary">
+                  {t('recite.takeTime')}
+                </AppText>
+              }
+              stopLabel={t('continue.finish')}
+              stopHint={t('continue.finishHint')}
+              onStop={voice.finish}
+              stopTestID="memorize-speak-finish"
+              testID="memorize-listening"
             />
-          </View>
-        ) : null}
-        {!solved && showChoices ? (
-          <View style={exercise.kind === 'gap' ? styles.grid : styles.list}>
-            {choices.map((text, index) => (
-              <View key={index} style={exercise.kind === 'gap' ? styles.gridCell : undefined}>
-                <ChoiceButton
-                  text={text}
-                  size={exercise.kind === 'gap' ? 26 : 21}
-                  state={states[index] ?? 'idle'}
-                  onPress={() => choose(index)}
-                  testID={`memorize-choice-${index}`}
-                />
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </View>
+          ) : (
+            <ActionButton
+              label={voice.status === 'starting' ? t('continue.starting') : t('continue.speak')}
+              symbol={{ ios: 'mic.fill', android: 'mic' }}
+              isLoading={voice.status === 'starting'}
+              onPress={voice.listen}
+              testID="memorize-speak"
+            />
+          )}
+          <ActionButton
+            variant="plain"
+            label={t('continue.choose')}
+            onPress={() => {
+              voice.reset();
+              setShowChoices(true);
+            }}
+            testID="memorize-choose"
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s3,
+    paddingStart: spacing.s3,
+    paddingEnd: layout.screenMargin,
+    paddingVertical: spacing.sm,
+  },
+  thread: { flex: 1 },
   summary: {
     flex: 1,
     justifyContent: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     paddingHorizontal: layout.screenMargin,
   },
   body: {
-    flex: 1,
-    gap: spacing.md,
+    flexGrow: 1,
+    gap: spacing.lg,
     paddingHorizontal: layout.screenMargin,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
   },
-  middle: { justifyContent: 'center', minHeight: 160 },
+  // The verse in the middle of the screen (ui-award `.vcard`), whatever is under it.
+  middle: { flexGrow: 1, justifyContent: 'center', gap: spacing.md },
+  card: {
+    borderRadius: radius.l,
+    paddingHorizontal: spacing.s5,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.s5,
+    gap: spacing.sm,
+  },
+  rim: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    start: 0,
+    end: 0,
+    borderRadius: radius.l,
+    borderWidth: StyleSheet.hairlineWidth,
+    opacity: MEMORIZE_SCREEN_CONFIG.cardRimOpacity,
+  },
   verse: {
     direction: 'rtl',
     flexDirection: 'row',
@@ -375,12 +501,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     columnGap: spacing.sm,
   },
-  slot: { width: 84, height: 40, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed' },
+  slot: {
+    width: 84,
+    height: 40,
+    borderRadius: radius.s,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
   filled: { borderBottomWidth: 2 },
-  tail: { width: 110, height: 2, borderTopWidth: 2, borderStyle: 'dotted', marginTop: spacing.md },
-  which: { gap: spacing.sm },
   centred: { textAlign: 'center', writingDirection: 'rtl' },
-  speak: { gap: spacing.sm },
+  verdict: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  footer: {
+    gap: spacing.sm,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: spacing.lg,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   gridCell: { width: '48%' },
   list: { gap: spacing.sm },
