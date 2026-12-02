@@ -1,118 +1,452 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
+import type { UserId } from '@/domain/social';
+import { GardenScene, previewGardenState } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
-import type { Invite } from '@/domain/social';
 import {
   ActionButton,
   AppText,
   Avatar,
   Card,
+  ContentState,
+  friendShapes,
+  GlassRoundButton,
   Icon,
-  SectionHeader,
   layout,
+  SectionHeader,
   spacing,
-  type ActionButtonVariant,
+  useSafeInsets,
   type IconSymbol,
 } from '@/ui';
 
 import { avatarIndexOf, initialOf } from './friend-avatar';
-import { FriendGardenRows } from './friend-garden-rows';
-import { FriendsButtonPair, FriendsPage, FriendsRow, FriendsSeparator } from './friends-kit';
-import type { FriendsModel } from './friends-model';
+import {
+  FriendCardStack,
+  FriendSkyCard,
+  type FriendGesture,
+  type FriendPin,
+} from './friend-card-grid';
+import { FriendRow } from './friend-garden-rows';
+import { canPin } from './closeness';
+import {
+  featuredFriends,
+  filterCountsOf,
+  friendsLayoutOf,
+  indexLettersOf,
+  orderedFriends,
+  sectionsOf,
+  type Closeness,
+  type FriendsFilter,
+} from './friends-list-model';
+import {
+  FriendsButtonPair,
+  FriendsFilters,
+  FriendsPage,
+  FriendsRow,
+  FriendsSeparator,
+  FriendsToast,
+  LetterIndex,
+} from './friends-kit';
+import { requestsLayoutOf, type FriendCard, type FriendsModel } from './friends-model';
 import type { ShownRefusal } from './refusal';
 import type { SocialNotice } from './social-store';
 import type { FriendsListActions } from './use-friends';
 
-const QR_SYMBOL: IconSymbol = { ios: 'qrcode', android: 'qr_code_2' };
 const GROUP_SYMBOL: IconSymbol = { ios: 'person.3', android: 'groups' };
 const PLUS_SYMBOL: IconSymbol = { ios: 'plus', android: 'add' };
+const QR_SYMBOL: IconSymbol = { ios: 'qrcode', android: 'qr_code_2' };
+const SCAN_SYMBOL: IconSymbol = { ios: 'qrcode.viewfinder', android: 'qr_code_scanner' };
 
-/**
- * "Keep the number of prominent buttons to one or two per view" (buttons.md › Style): beyond two
- * requests, "Accepter" takes the soft style and "Refuser" the outlined one.
- */
-const MOST_PROMINENT_REQUESTS = 2;
+/** The garden shown on the empty tab: one already green, the promise of the tab. */
+const EMPTY_GARDEN = previewGardenState({ hizbCompleted: 24, readsToday: true });
 
 export interface FriendsListScreenProps {
   model: FriendsModel;
   refusal: ShownRefusal | null;
   actions: FriendsListActions;
-  /** My invitation, null while it is being made. */
-  invite: Invite | null;
+  /** Who is pinned and how often each friend was encouraged, kept on the phone. */
+  closeness: Closeness;
   /** Why the demonstration shows in a build that wanted real friends (one calm line). */
   notice?: SocialNotice | null;
 }
 
 /**
- * The Proches tab: "how are my friends' gardens, and who is waiting for me?"
+ * The Proches tab, award redesign (ui-award `friends`, approved on 30 November 2026), at every
+ * scale (recommandation.md, section 7, and the owner's decisions of 1 December 2026; D94):
  *
- * v3 (award review, approved by the owner on 28 November 2026): their gardens first, one row
- * each, with no column of streaks, and « Envoyer de l'eau » on a garden that waits for water;
- * then the requests and the groups; one line « Inviter un proche » at the end, which rises to the
- * top as the empty state when there is no one yet. What follows is the earlier description, kept
- * for what did not change.
+ * - the title and « + » (the sheet « Ajouter un proche »), then the requests at the top (one card,
+ *   or one row per person: section 1 of the requests, validated);
+ * - up to six friends, a card of sky each, with one named gesture;
+ * - from seven, the pinned friends stay big in a row that slides (the three encouraged most when
+ *   no one is pinned), then the filters « Tous », « Aujourd’hui », « Ont soif », then one compact
+ *   row per friend, those who watered today first;
+ * - from thirty, « Tous » goes by letter, with the index at the trailing edge;
+ * - the groups, then the line of the demonstration.
  *
- * As the owner validated it without an account (maquettes 2026-11-26, "friends"): a serif title
- * on the warm sky, then white cards on the page's cream. First the card "Ajoute tes proches",
- * the ways to add someone (scanning their QR code, showing mine) and my code to share, because a
- * tab without friends starts there; then the requests waiting for an answer, the gardens (the
- * cards of "Jardins voisins", marked "Exemple" while they are the demonstration's), then the
- * groups (layout.md › Visual hierarchy). No search by name: the owner adds by code and QR code
- * only. The demonstration is said in the first card, beside the code it concerns: discreet, but
- * never hidden (docs/specs/social.md, section 4), and here only.
- *
- * A request is the person, then the answer on one row: "Accepter" and "Refuser" side by side at
- * the same size, the preferred one in the stronger style (buttons.md › Style).
+ * The list is the system's recycled list from seven friends (`SectionList`): 120 rows scroll as
+ * lightly as 8 (lists-and-tables.md › Best practices).
  */
 export function FriendsListScreen({
   model,
   refusal,
   actions,
-  invite,
+  closeness,
   notice = null,
 }: FriendsListScreenProps) {
-  const { t } = useGenderedTranslation('friends');
-  const fewRequests = model.requests.length <= MOST_PROMINENT_REQUESTS;
-  const acceptKind: ActionButtonVariant = fewRequests ? 'filled' : 'tonal';
-  const declineKind: ActionButtonVariant = fewRequests ? 'tonal' : 'outline';
-  return (
-    <FriendsPage testID="friends-list">
-      <View style={styles.title}>
-        <AppText variant="largeTitle" color="heading">
-          {t('title')}
+  const { t, i18n } = useGenderedTranslation('friends');
+  const insets = useSafeInsets();
+  const layoutKind = friendsLayoutOf(model.friends.length);
+  const [filter, setFilter] = useState<FriendsFilter>('all');
+  const [toast, setToast] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const list = useRef<SectionList<FriendCard>>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const say = (message: string) => {
+    setToast(message);
+    AccessibilityInfo.announceForAccessibility(message);
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), friendShapes.toastMs);
+  };
+  const gestureOf = (card: FriendCard, saysIt: boolean): FriendGesture => ({
+    sent: actions.hasSentWater(card.userId),
+    onPress: () => {
+      actions.sendWater(card.userId);
+      if (saysIt) {
+        say(t('row.sentToast', { name: card.name }));
+      }
+    },
+  });
+  const pinOf = (card: FriendCard): FriendPin => {
+    const isPinned = closeness.pinned.includes(card.userId);
+    return {
+      isPinned,
+      toggle: canPin(closeness, card.userId)
+        ? () => actions.setPinned(card.userId, !isPinned)
+        : null,
+    };
+  };
+  const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
+
+  const header = (
+    <View style={styles.header}>
+      <AppText variant="largeTitle" color="heading" accessibilityRole="header" style={styles.title}>
+        {t('title')}
+      </AppText>
+      <GlassRoundButton
+        symbol={PLUS_SYMBOL}
+        label={t('add.title')}
+        onPress={actions.addFriend}
+        testID="friends-add"
+      />
+    </View>
+  );
+  const requests = <Requests model={model} actions={actions} refusal={refusal} />;
+  const groups = <Groups model={model} actions={actions} />;
+  const footer = (
+    <View style={styles.part}>
+      {model.gardensAreExamples && model.friends.length > 0 ? (
+        <AppText variant="footnote" color="muted">
+          {t('list.examples')}
         </AppText>
-      </View>
+      ) : null}
+      {groups}
+      {model.isDemonstration ? (
+        <AppText variant="footnote" color="muted" testID="friends-demo-note">
+          {notice === 'not-connected' ? t('notConnected') : t('demoNote')}
+        </AppText>
+      ) : null}
+    </View>
+  );
+  const toastLayer = <FriendsToast message={toast} bottom={insets.bottom + spacing.md} />;
 
-      {model.friends.length === 0 ? (
-        // No one yet: the invitation is the empty state, at the top (plan 1.7).
-        <InviteLine
-          title={t('list.noFriends')}
-          text={t('list.noFriendsNote')}
-          onPress={actions.addFriend}
-          testID="friends-empty"
-        />
-      ) : (
-        <View style={styles.part}>
-          <FriendGardenRows
-            cards={model.friends}
-            areExamples={model.gardensAreExamples}
-            onOpen={actions.openFriend}
-            onSendWater={actions.sendWater}
-            hasSentWater={actions.hasSentWater}
-          />
-          {model.gardensAreExamples ? (
-            <AppText variant="footnote" color="muted">
-              {t('list.examples')}
+  if (layoutKind === 'cards') {
+    // Pinned friends first, then the others in the order of the list.
+    const pinned = new Set(closeness.pinned);
+    const cards = [
+      ...closeness.pinned
+        .map((id) => model.friends.find((card) => card.userId === id))
+        .filter((card): card is FriendCard => card !== undefined),
+      ...model.friends.filter((card) => !pinned.has(card.userId)),
+    ];
+    return (
+      <FriendsPage isBare testID="friends-list">
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+        >
+          {header}
+          {requests}
+          {model.friends.length === 0 ? (
+            <EmptyFriends onShowCode={actions.addFriend} onScan={actions.scan} />
+          ) : (
+            <FriendCardStack
+              cards={cards}
+              isExample={model.gardensAreExamples}
+              onOpen={actions.openFriend}
+              gestureOf={(card) => gestureOf(card, false)}
+              pinOf={pinOf}
+            />
+          )}
+          {footer}
+        </ScrollView>
+        {toastLayer}
+      </FriendsPage>
+    );
+  }
+
+  const counts = filterCountsOf(model.friends);
+  const ordered = orderedFriends(model.friends, filter, layoutKind, i18n.language);
+  const byLetter = layoutKind === 'indexed' && filter === 'all';
+  const sections = byLetter
+    ? sectionsOf(ordered, i18n.language).map((section) => ({
+        key: section.letter,
+        letter: section.letter,
+        data: section.friends,
+      }))
+    : [{ key: filter, letter: null, data: ordered }];
+  const letters = byLetter ? indexLettersOf(sectionsOf(ordered, i18n.language)) : [];
+  const featured = featuredFriends(model.friends, closeness);
+  const filters = [
+    { value: 'all' as const, label: t('list.filterAll'), count: counts.all },
+    { value: 'today' as const, label: t('list.filterToday'), count: counts.today },
+    { value: 'thirsty' as const, label: t('list.filterThirsty'), count: counts.thirsty },
+  ].map((option) => ({ ...option, countText: number(option.count) }));
+
+  return (
+    <FriendsPage isBare testID="friends-list">
+      <SectionList
+        ref={list}
+        sections={sections}
+        keyExtractor={(card) => card.userId}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.listContent}
+        stickySectionHeadersEnabled={false}
+        initialNumToRender={12}
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            {header}
+            {requests}
+            <Featured
+              cards={featured}
+              isExample={model.gardensAreExamples}
+              onOpen={actions.openFriend}
+              gestureOf={(card) => gestureOf(card, false)}
+              pinOf={pinOf}
+            />
+            <FriendsFilters
+              options={filters}
+              value={filter}
+              onChange={setFilter}
+              countLabel={(count) => t('list.friendsCount', { count })}
+              testID="friends-filters"
+            />
+          </View>
+        }
+        renderSectionHeader={({ section }) =>
+          section.letter === null ? null : (
+            <AppText
+              variant="footnoteEmphasized"
+              color="muted"
+              accessibilityRole="header"
+              style={styles.letter}
+            >
+              {section.letter}
             </AppText>
-          ) : null}
+          )
+        }
+        renderItem={({ item, index, section }) => (
+          <FriendRow
+            card={item}
+            isExample={model.gardensAreExamples}
+            onOpen={actions.openFriend}
+            gesture={gestureOf(item, true)}
+            pin={pinOf(item)}
+            isFirst={index === 0}
+            isLast={index === section.data.length - 1}
+            leavesIndexRoom={byLetter}
+          />
+        )}
+        ListEmptyComponent={
+          <AppText
+            variant="subhead"
+            color="muted"
+            style={styles.none}
+            testID="friends-filter-empty"
+          >
+            {t(filter === 'thirsty' ? 'list.noneThirsty' : 'list.noneToday')}
+          </AppText>
+        }
+        ListFooterComponent={<View style={styles.listFooter}>{footer}</View>}
+        testID="friends-rows"
+      />
+      {byLetter ? (
+        <View pointerEvents="box-none" style={[styles.indexRoom, { bottom: insets.bottom }]}>
+          <LetterIndex
+            letters={letters}
+            label={t('list.index')}
+            onLetter={(sectionIndex) =>
+              list.current?.scrollToLocation({ sectionIndex, itemIndex: 0, viewOffset: 0 })
+            }
+            testID="friends-index"
+          />
         </View>
-      )}
+      ) : null}
+      {toastLayer}
+    </FriendsPage>
+  );
+}
 
-      {model.requests.length === 0 ? null : (
-        <View style={styles.part}>
-          <SectionHeader title={t('list.requestsTitle')} />
-          {model.requests.map((request) => (
-            <Card contentGap="md" key={request.userId}>
+/** The pinned friends, big, in a row that slides: the next card shows past the edge. */
+function Featured({
+  cards,
+  isExample,
+  onOpen,
+  gestureOf,
+  pinOf,
+}: {
+  cards: readonly FriendCard[];
+  isExample: boolean;
+  onOpen: (userId: UserId) => void;
+  gestureOf: (card: FriendCard) => FriendGesture;
+  pinOf: (card: FriendCard) => FriendPin;
+}) {
+  const { width } = useWindowDimensions();
+  const cardWidth = (width - layout.screenMargin * 2) * friendShapes.carouselShare;
+  if (cards.length === 0) return null;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      decelerationRate="fast"
+      snapToInterval={cardWidth + layout.controlGap}
+      style={styles.featuredBand}
+      contentContainerStyle={styles.featured}
+      testID="friends-featured"
+    >
+      {cards.map((card) => (
+        <FriendSkyCard
+          key={card.userId}
+          card={card}
+          isExample={isExample}
+          onOpen={onOpen}
+          gesture={gestureOf(card)}
+          pin={pinOf(card)}
+          width={cardWidth}
+          testID={`friend-featured-${card.userId}`}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** No one yet (ui-award `state-friends`): a garden, what the tab is for, and the two ways in. */
+function EmptyFriends({ onShowCode, onScan }: { onShowCode: () => void; onScan: () => void }) {
+  const { t } = useGenderedTranslation('friends');
+  return (
+    <View testID="friends-empty">
+      <ContentState
+        kind="empty"
+        placement="top"
+        title={t('list.noFriends')}
+        text={t('list.noFriendsNote')}
+        picture={
+          <View style={styles.emptyGarden}>
+            <GardenScene state={EMPTY_GARDEN} size="band" />
+          </View>
+        }
+        primary={{
+          label: t('list.myQr'),
+          symbol: QR_SYMBOL,
+          onPress: onShowCode,
+          testID: 'friends-empty-qr',
+        }}
+        secondary={{
+          label: t('list.scan'),
+          symbol: SCAN_SYMBOL,
+          onPress: onScan,
+          testID: 'friends-empty-scan',
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * The requests, at the top of the tab (recommandation.md, section 1, validated on 1 December
+ * 2026): one request, the validated card, « Accepter » in green and « Refuser » soft side by side
+ * (buttons.md › Style: style, not size, tells the preferred one); two or three, one card with a
+ * row per person and both buttons on the row. From four, the validated design is one line that
+ * opens the page « Demandes », which waits for the server (D94): until then the rows go on.
+ */
+function Requests({
+  model,
+  actions,
+  refusal,
+}: {
+  model: FriendsModel;
+  actions: FriendsListActions;
+  refusal: ShownRefusal | null;
+}) {
+  const { t } = useGenderedTranslation('friends');
+  const layoutKind = requestsLayoutOf(model.requests.length, false);
+  if (layoutKind === 'none') return null;
+  return (
+    <View style={styles.part}>
+      <SectionHeader title={t('list.requestsTitle')} />
+      {layoutKind === 'card' ? (
+        model.requests.map((request) => (
+          <Card contentGap="md" key={request.userId}>
+            <FriendsRow
+              label={request.name}
+              detail={t('list.requestDetail')}
+              leading={
+                <Avatar
+                  content={{ initial: initialOf(request.name) }}
+                  color={avatarIndexOf(request.userId)}
+                  size="large"
+                />
+              }
+              testID={`request-${request.userId}`}
+            />
+            <FriendsButtonPair>
+              <ActionButton
+                variant="filled"
+                label={t('list.acceptShort')}
+                accessibilityLabel={t('list.accept', { name: request.name })}
+                onPress={() => actions.accept(request.userId)}
+                grows
+                testID={`request-accept-${request.userId}`}
+              />
+              <ActionButton
+                variant="tonal"
+                label={t('list.declineShort')}
+                accessibilityLabel={t('list.decline', { name: request.name })}
+                onPress={() => actions.decline(request.userId)}
+                grows
+                testID={`request-decline-${request.userId}`}
+              />
+            </FriendsButtonPair>
+          </Card>
+        ))
+      ) : (
+        <Card contentGap="none" style={styles.requestRows}>
+          {model.requests.map((request, index) => (
+            <View key={request.userId}>
+              {index === 0 ? null : <FriendsSeparator />}
               <FriendsRow
                 label={request.name}
                 detail={t('list.requestDetail')}
@@ -120,127 +454,119 @@ export function FriendsListScreen({
                   <Avatar
                     content={{ initial: initialOf(request.name) }}
                     color={avatarIndexOf(request.userId)}
-                    size="large"
+                    size="medium"
                   />
+                }
+                trailing={
+                  <View style={styles.requestButtons}>
+                    <ActionButton
+                      variant="filled"
+                      isCompact
+                      fullWidth={false}
+                      label={t('list.acceptShort')}
+                      accessibilityLabel={t('list.accept', { name: request.name })}
+                      onPress={() => actions.accept(request.userId)}
+                      testID={`request-accept-${request.userId}`}
+                    />
+                    <ActionButton
+                      variant="plain"
+                      isCompact
+                      fullWidth={false}
+                      label={t('list.declineShort')}
+                      accessibilityLabel={t('list.decline', { name: request.name })}
+                      onPress={() => actions.decline(request.userId)}
+                      testID={`request-decline-${request.userId}`}
+                    />
+                  </View>
                 }
                 testID={`request-${request.userId}`}
               />
-              <FriendsButtonPair>
-                <ActionButton
-                  variant={acceptKind}
-                  label={t('list.acceptShort')}
-                  accessibilityLabel={t('list.accept', { name: request.name })}
-                  onPress={() => actions.accept(request.userId)}
-                  grows
-                  testID={`request-accept-${request.userId}`}
-                />
-                <ActionButton
-                  variant={declineKind}
-                  label={t('list.declineShort')}
-                  accessibilityLabel={t('list.decline', { name: request.name })}
-                  onPress={() => actions.decline(request.userId)}
-                  grows
-                  testID={`request-decline-${request.userId}`}
-                />
-              </FriendsButtonPair>
-            </Card>
+            </View>
           ))}
-          {refusal === null ? null : (
-            <AppText variant="footnote" color="muted">
-              {t(`refusals.${refusal}`)}
-            </AppText>
-          )}
-        </View>
-      )}
-
-      <View style={styles.part}>
-        <SectionHeader title={t('list.groupsTitle')} />
-        <Card contentGap="md" style={styles.groups}>
-          {model.groups.length === 0 ? (
-            <FriendsRow label={t('list.noGroups')} testID="groups-empty" />
-          ) : (
-            model.groups.map((group) => (
-              <View key={group.id}>
-                <FriendsRow
-                  label={group.name}
-                  detail={t('list.members', { count: group.memberCount })}
-                  leading={<Icon symbol={GROUP_SYMBOL} color="actionTint" />}
-                  onPress={() => actions.openGroup(group.id)}
-                  accessibilityLabel={`${group.name}, ${t('list.members', { count: group.memberCount })}`}
-                  testID={`group-${group.id}`}
-                />
-                <FriendsSeparator />
-              </View>
-            ))
-          )}
-          <FriendsRow
-            label={t('list.createGroup')}
-            labelColor="actionTint"
-            leading={<Icon symbol={PLUS_SYMBOL} color="actionTint" />}
-            onPress={actions.createGroup}
-            accessibilityLabel={t('list.createGroup')}
-            testID="groups-create"
-          />
         </Card>
-      </View>
-
-      <View style={styles.part}>
-        {model.friends.length === 0 ? null : (
-          <InviteLine
-            title={t('invite.title')}
-            text={t('invite.text')}
-            onPress={actions.addFriend}
-            testID="friends-invite"
-          />
-        )}
-        {model.isDemonstration ? (
-          <AppText variant="footnote" color="muted" testID="friends-demo-note">
-            {notice === 'not-connected' ? t('notConnected') : t('demoNote')}
-          </AppText>
-        ) : null}
-      </View>
-    </FriendsPage>
+      )}
+      {refusal === null ? null : (
+        <AppText variant="footnote" color="muted">
+          {t(`refusals.${refusal}`)}
+        </AppText>
+      )}
+    </View>
   );
 }
 
-/**
- * « Inviter un proche », v3: the three tiles and the code card become one line, which opens the
- * sheet where everything is (the QR code, sharing my code, scanning theirs, typing their code).
- * One row, one action (apple-design › simplicity; lists-and-tables.md: a disclosure row).
- */
-function InviteLine({
-  title,
-  text,
-  onPress,
-  testID,
-}: {
-  title: string;
-  text: string;
-  onPress: () => void;
-  testID: string;
-}) {
+function Groups({ model, actions }: { model: FriendsModel; actions: FriendsListActions }) {
+  const { t } = useGenderedTranslation('friends');
   return (
-    <Card tone="raised" padding="sm">
-      <FriendsRow
-        label={title}
-        detail={text}
-        leading={<Icon symbol={QR_SYMBOL} textStyle="title2" color="actionTint" />}
-        onPress={onPress}
-        accessibilityLabel={`${title}, ${text}`}
-        testID={testID}
-      />
-    </Card>
+    <View style={styles.part}>
+      <SectionHeader title={t('list.groupsTitle')} />
+      <Card contentGap="md" style={styles.groups}>
+        {model.groups.length === 0 ? (
+          <FriendsRow label={t('list.noGroups')} testID="groups-empty" />
+        ) : (
+          model.groups.map((group) => (
+            <View key={group.id}>
+              <FriendsRow
+                label={group.name}
+                detail={t('list.members', { count: group.memberCount })}
+                leading={<Icon symbol={GROUP_SYMBOL} color="actionTint" />}
+                onPress={() => actions.openGroup(group.id)}
+                accessibilityLabel={`${group.name}, ${t('list.members', { count: group.memberCount })}`}
+                testID={`group-${group.id}`}
+              />
+              <FriendsSeparator />
+            </View>
+          ))
+        )}
+        <FriendsRow
+          label={t('list.createGroup')}
+          labelColor="actionTint"
+          leading={<Icon symbol={PLUS_SYMBOL} color="actionTint" />}
+          onPress={actions.createGroup}
+          accessibilityLabel={t('list.createGroup')}
+          testID="groups-create"
+        />
+      </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // The title of a tab starts at the same place on every tab (`layout.tabTitle`); the page
-  // already keeps `spacing.md` above its content and `layout.screenMargin` beside it.
-  title: {
-    marginTop: layout.tabTitle.top - spacing.md,
-    marginStart: layout.tabTitle.inset - layout.screenMargin,
-    gap: spacing.xs,
+  content: {
+    flexGrow: 1,
+    paddingTop: spacing.md,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
   },
+  listContent: { paddingTop: spacing.md, paddingHorizontal: layout.screenMargin },
+  listHeader: { gap: spacing.lg, paddingBottom: spacing.md },
+  listFooter: { paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  // The title of a tab starts at the same place on every tab (`layout.tabTitle`).
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginTop: layout.tabTitle.top - spacing.md,
+    columnGap: spacing.sm,
+  },
+  title: { flexShrink: 1, marginStart: layout.tabTitle.inset - layout.screenMargin },
   part: { gap: spacing.md },
   groups: { gap: spacing.none, paddingVertical: spacing.sm },
+  requestRows: { paddingVertical: spacing.xs },
+  requestButtons: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xs },
+  featuredBand: { flexGrow: 0, marginHorizontal: -layout.screenMargin },
+  featured: {
+    gap: layout.controlGap,
+    paddingHorizontal: layout.screenMargin,
+    paddingBottom: spacing.md,
+  },
+  letter: { paddingTop: spacing.md, paddingBottom: spacing.sm, paddingHorizontal: spacing.xs },
+  none: { paddingVertical: spacing.lg, textAlign: 'center' },
+  indexRoom: {
+    position: 'absolute',
+    top: 0,
+    end: 0,
+    justifyContent: 'center',
+  },
+  emptyGarden: { width: '80%', alignSelf: 'center' },
 });

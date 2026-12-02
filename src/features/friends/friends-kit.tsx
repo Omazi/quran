@@ -6,7 +6,7 @@
  * one palette (tokens `palette`, D39).
  */
 
-import { type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -14,12 +14,15 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type GestureResponderEvent,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { playHaptic } from '@/features/feedback';
 import {
   AppText,
+  friendShapes,
   getWritingDirection,
   Icon,
   layout,
@@ -32,6 +35,7 @@ import {
   useBackdropGradient,
   useColors,
   useColorValues,
+  useElevation,
   type IconSymbol,
   type TextColorRole,
   type TextFieldRowProps,
@@ -383,4 +387,206 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+});
+
+// --- The list at scale (D94) -----------------------------------------------------------------
+
+export interface FriendsFilterOption<Value extends string> {
+  readonly value: Value;
+  readonly label: string;
+  readonly count: number;
+  /** The count as the language writes it. */
+  readonly countText: string;
+}
+
+/**
+ * The filters of the list (« Tous 8 », « Aujourd’hui 4 », « Ont soif 2 »; recommandation.md,
+ * section 7): capsules in a row that slides, the chosen one in full green, each with its count in
+ * words for VoiceOver and « sélectionné » (segmented-controls.md › Best practices: closely related
+ * choices that change a view, their selection always shown). 36 points high, their touch area 44.
+ */
+export function FriendsFilters<Value extends string>({
+  options,
+  value,
+  onChange,
+  countLabel,
+  testID,
+}: {
+  options: readonly FriendsFilterOption<Value>[];
+  value: Value;
+  onChange: (value: Value) => void;
+  /** « 8 proches », for VoiceOver. */
+  countLabel: (count: number) => string;
+  testID?: string;
+}) {
+  const colors = useColors();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={listStyles.filters}
+      style={listStyles.filtersBand}
+      testID={testID}
+    >
+      {options.map((option) => {
+        const isOn = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityLabel={`${option.label}, ${countLabel(option.count)}`}
+            accessibilityState={{ selected: isOn }}
+            hitSlop={FILTER_SLOP}
+            onPress={() => onChange(option.value)}
+            style={({ pressed }) => [
+              listStyles.filter,
+              isOn
+                ? { backgroundColor: colors.action }
+                : { backgroundColor: colors.card, borderColor: colors.hairlineStrong },
+              !isOn && listStyles.filterOutline,
+              pressed && styles.pressed,
+            ]}
+            testID={testID === undefined ? undefined : `${testID}-${option.value}`}
+          >
+            <AppText variant="subheadEmphasized" color={isOn ? 'onAction' : 'heading'}>
+              {option.label}
+            </AppText>
+            <AppText variant="subhead" color={isOn ? 'onAction' : 'muted'}>
+              {option.countText}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const FILTER_SLOP = (layout.touchTarget - friendShapes.filter) / 2;
+
+/**
+ * The index of letters at the trailing edge, from thirty friends (recommandation.md, section 7;
+ * the index of the phone's Contacts): the letters that have someone; a touch jumps to its letter,
+ * and the finger slides along it, a light tick per letter (playing-haptics.md › Selection). For
+ * VoiceOver it is one adjustable element whose value is the letter, raised or lowered with a
+ * swipe, as in Contacts. Its letters are 16 points high, under the 44 of a button: like the
+ * system's index, it is read by sliding (SKILLS.md, deviation of D94).
+ */
+export function LetterIndex({
+  letters,
+  onLetter,
+  label,
+  testID,
+}: {
+  letters: readonly string[];
+  onLetter: (index: number) => void;
+  label: string;
+  testID?: string;
+}) {
+  const [current, setCurrent] = useState(0);
+  const last = useRef(-1);
+  const choose = (index: number) => {
+    const clamped = Math.max(0, Math.min(letters.length - 1, index));
+    if (clamped === last.current) return;
+    last.current = clamped;
+    setCurrent(clamped);
+    playHaptic('selection');
+    onLetter(clamped);
+  };
+  const fromTouch = (event: GestureResponderEvent) =>
+    choose(Math.floor(event.nativeEvent.locationY / friendShapes.index.letter));
+  return (
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: letters[current] ?? '' }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) =>
+        choose(current + (event.nativeEvent.actionName === 'increment' ? 1 : -1))
+      }
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={(event) => {
+        last.current = -1;
+        fromTouch(event);
+      }}
+      onResponderMove={fromTouch}
+      style={listStyles.index}
+      testID={testID}
+    >
+      {letters.map((letter) => (
+        <View key={letter} style={listStyles.indexLetter}>
+          <AppText variant="caption" color="actionTint" align="center">
+            {letter}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The short message that names what was just done (« Encouragement envoyé à Bambou »;
+ * recommandation.md, section 7): the heart of a row has no word, the message writes it. A capsule
+ * on the paper above the tab bar, which VoiceOver also hears (voiceover.md › Navigation: say what
+ * changed). It goes by itself; nothing to answer.
+ */
+export function FriendsToast({ message, bottom }: { message: string | null; bottom: number }) {
+  const colors = useColors();
+  const shadow = useElevation('floating');
+  if (message === null) return null;
+  return (
+    <View pointerEvents="none" style={[listStyles.toastRoom, { bottom }]}>
+      <View
+        accessibilityLiveRegion="polite"
+        style={[listStyles.toast, { backgroundColor: colors.card, boxShadow: shadow }]}
+        testID="friends-toast"
+      >
+        <Icon symbol={TOAST_CHECK} textStyle="subheadEmphasized" color="waterFill" />
+        <AppText variant="subheadEmphasized" color="heading" style={listStyles.toastWords}>
+          {message}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+const TOAST_CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
+
+const listStyles = StyleSheet.create({
+  filtersBand: { flexGrow: 0, marginHorizontal: -layout.screenMargin },
+  filters: {
+    gap: spacing.sm,
+    paddingHorizontal: layout.screenMargin,
+    paddingVertical: FILTER_SLOP,
+  },
+  filter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.xs + spacing.xs / 2,
+    minHeight: friendShapes.filter,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md - spacing.xs,
+  },
+  filterOutline: { borderWidth: layout.outlineWidth },
+  index: {
+    position: 'absolute',
+    end: 0,
+    width: friendShapes.index.width,
+    alignItems: 'center',
+  },
+  indexLetter: { height: friendShapes.index.letter, justifyContent: 'center' },
+  toastRoom: { position: 'absolute', start: 0, end: 0, alignItems: 'center' },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    minHeight: friendShapes.filter,
+    maxWidth: '90%',
+    borderRadius: radius.full,
+    paddingStart: spacing.md - spacing.xs,
+    paddingEnd: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  toastWords: { flexShrink: 1 },
 });

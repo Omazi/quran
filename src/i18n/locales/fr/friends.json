@@ -43,7 +43,18 @@
     "addText": "Vois leurs jardins pousser et encouragez-vous.",
     "scan": "Scanner",
     "myQr": "Mon QR code",
-    "examples": "Des exemples, pour voir à quoi ça ressemble. Ils disparaissent dès ton premier proche."
+    "examples": "Des exemples, pour voir à quoi ça ressemble. Ils disparaissent dès ton premier proche.",
+    "pin": "Épingler",
+    "unpin": "Ne plus épingler",
+    "openGarden": "Voir le jardin",
+    "filterAll": "Tous",
+    "filterToday": "Aujourd’hui",
+    "filterThirsty": "Ont soif",
+    "friendsCount_one": "{{count}} proche",
+    "friendsCount_other": "{{count}} proches",
+    "noneThirsty": "Personne n’a soif : tous ont eu de l’eau ces trois derniers jours.",
+    "noneToday": "Personne n’a encore arrosé aujourd’hui.",
+    "index": "Aller à une lettre"
   },
   "card": {
     "hizb_one": "{{count}} hizb",
@@ -109,7 +120,10 @@
     "readWith_male": "{{verb}} avec lui",
     "readWith_female": "{{verb}} avec elle",
     "streakShort_one": "{{count}} j",
-    "streakShort_other": "{{count}} j"
+    "streakShort_other": "{{count}} j",
+    "pin": "Épingler en haut de mes proches",
+    "unpin": "Ne plus épingler",
+    "gardenLabel": "Le jardin de {{name}}"
   },
   "add": {
     "title": "Ajouter un proche",
@@ -162,7 +176,8 @@
     "noOneToAdd": "Tous tes proches sont déjà dans ce groupe.",
     "notFoundTitle": "Groupe introuvable",
     "notFoundText": "Tu ne fais pas, ou plus, partie de ce groupe.",
-    "addShort": "Ajouter"
+    "addShort": "Ajouter",
+    "meName": "{{name}} (toi)"
   },
   "newGroup": {
     "title": "Nouveau groupe",
@@ -204,7 +219,12 @@
     "dry_other": "{{count}} jours sans eau",
     "never": "pas encore arrosé",
     "sendWater": "Envoyer de l’eau à {{name}}",
-    "sentWater": "Eau envoyée à {{name}}"
+    "sentWater": "Eau envoyée à {{name}}",
+    "sendWaterShort": "Envoyer de l’eau",
+    "compact": "Hizb {{hizb}} · {{water}}",
+    "dryShort_one": "{{count}} jour sans eau",
+    "dryShort_other": "{{count}} jours sans eau",
+    "sentToast": "Encouragement envoyé à {{name}}"
   },
   "invite": {
     "title": "Inviter un proche",

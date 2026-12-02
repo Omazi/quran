@@ -97,17 +97,28 @@ describe('making a khatma on this phone', () => {
     await fireEvent.press(screen.getByTestId('memorial-choose-later'));
     expect(await screen.findByText('Ta part : juz 17')).toBeOnTheScreen();
     expect(screen.getByText('0 pages sur 20')).toBeOnTheScreen();
-    expect(screen.getByText('0 juz sur 30')).toBeOnTheScreen();
+    // The ring of thirty says its counts in its legend, and its value to VoiceOver (D94).
+    expect(screen.getByText('Lu 0')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorial-ring')).toHaveProp('accessibilityValue', {
+      text: '0 juz sur 30',
+    });
   });
 });
 
 describe('the demonstration khatma', () => {
-  it('shows its garden, who read today, my part, and opens my part in the reader', async () => {
+  it('shows its garden in the ring of thirty, my part under it, and opens my part in the reader', async () => {
     await open(`/memorial/${DEMO_MEMORIAL_ID}`);
     expect(await screen.findByText('Abdallah')).toBeOnTheScreen();
-    expect(screen.getByText('Khatma partagée · Exemple')).toBeOnTheScreen();
-    expect(screen.getByText('Sarah a lu aujourd’hui')).toBeOnTheScreen();
-    expect(screen.getByText('5 juz sur 30')).toBeOnTheScreen();
+    expect(screen.getByText('Khatma partagée')).toBeOnTheScreen();
+    expect(screen.getByText('Exemple')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorial-ring')).toHaveProp('accessibilityValue', {
+      text: '5 juz sur 30',
+    });
+    expect(screen.getByText('Lu 5')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorial-legend')).toHaveProp(
+      'accessibilityLabel',
+      expect.stringMatching(/^5 juz lus, \d+ pris par un proche, \d+ libres$/),
+    );
     expect(screen.getByText('Ta part : juz 16')).toBeOnTheScreen();
     expect(screen.getByText('9 pages sur 20')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('memorial-khatma-read'));

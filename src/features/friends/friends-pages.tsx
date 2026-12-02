@@ -76,7 +76,9 @@ function FriendsListPage({
   share,
   ...navigation
 }: FriendsListNavigation & FriendsListDependencies) {
-  const { state, refusal, invite, notice, actions } = useFriendsList(navigation, { share });
+  const { state, refusal, notice, closeness, actions } = useFriendsList(navigation, {
+    share,
+  });
   if (state.status === 'loading') return <FriendsLoading testID="friends-loading" />;
   if (state.status === 'failed') return <Failed />;
   return (
@@ -84,7 +86,7 @@ function FriendsListPage({
       model={state.value}
       refusal={refusal}
       actions={actions}
-      invite={invite}
+      closeness={closeness}
       notice={notice}
     />
   );
@@ -106,6 +108,7 @@ function FriendPageContent({
   renderOptions,
   isFocused = true,
   openBadgeGarden,
+  onBarAppearance,
 }: {
   userId: UserId;
   goBack(): void;
@@ -119,6 +122,8 @@ function FriendPageContent({
   isFocused?: boolean;
   /** Opens the garden of one of their badges (the garden viewer). */
   openBadgeGarden?: (badge: GardenViewBadge) => void;
+  /** The words of the bar over the sky of the hour: dark by day, light at night (D94). */
+  onBarAppearance?: (appearance: 'light' | 'dark') => void;
 }) {
   const { t } = useGenderedTranslation('friends');
   const { state, refusal, actions } = useFriendPage(userId, { goBack, confirm });
@@ -142,6 +147,7 @@ function FriendPageContent({
       renderOptions={renderOptions}
       isFocused={isFocused}
       openBadgeGarden={openBadgeGarden}
+      onBarAppearance={onBarAppearance}
     />
   );
 }
@@ -221,7 +227,8 @@ function GroupPageContent({
 }) {
   const { t } = useGenderedTranslation('friends');
   const { state, refusal, actions } = useGroup(groupId, { openPerson });
-  useTitle(state.status === 'ready' ? state.value.name : null, onTitle);
+  // The name is the page's own large title (ui-award `group`, D94); the bar keeps its back button.
+  void onTitle;
   if (state.status === 'loading') return <FriendsLoading testID="group-loading" />;
   if (state.status === 'failed') return <Failed />;
   if (state.status === 'not-found') {

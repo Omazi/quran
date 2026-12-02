@@ -90,7 +90,12 @@ Chaque règle a au moins un test qui porte son nom.
    numéro de khatma). Il ne contient aucun numéro de page ni aucune heure.
 6. **Code d'invitation** : forme fixe (`inviteCodeLength` caractères d'un alphabet sans
    caractères ambigus) ; refusé s'il est mal formé, expiré, ou si c'est le sien. Accepter un
-   code crée une amitié acceptée, sauf blocage. **Lien du QR code** (D36) : le QR porte
+   code crée une amitié acceptée, sauf blocage. **Décidé le 1er décembre 2026 (D94) : un code tapé
+   ou scanné créera une demande à accepter** (`requestByInvite`, `src/domain/social/request-rules.ts`,
+   avec les limites validées : 10 utilisations d'un code, 20 demandes envoyées par jour, 50 en
+   attente, pic à 10 par heure, oubli après 30 jours, compte retenu à 3 signalements en 7 jours).
+   La règle est écrite et testée, pas encore branchée : l'appli appelle `acceptInvite` tant que le
+   serveur n'a ni les demandes par code, ni les compteurs, ni les signalements. **Lien du QR code** (D36) : le QR porte
    `quranapp://invite/<CODE>` (`inviteLink`) ; `parseInviteLink` accepte exactement cette forme,
    ou un code seul valide, et refuse tout le reste (majuscule au schéma, chemin ou paramètre en
    plus, espace autour : rien n'est corrigé). Un code lu par scan suit ensuite les mêmes règles

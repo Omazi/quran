@@ -194,7 +194,12 @@ describe('the tab on the real tables', () => {
     await render(
       withStore(store, <AddFriendPage openFriend={openFriend} openScanner={jest.fn()} />),
     );
-    await waitFor(() => expect(screen.getByTestId('add-my-code')).toHaveTextContent(/KQ7M WP3X/));
+    await waitFor(() =>
+      expect(screen.getByTestId('add-my-code')).toHaveProp(
+        'accessibilityLabel',
+        'Mon code, K Q 7 M, W P 3 X',
+      ),
+    );
     const field = await screen.findByLabelText('Code d’invitation');
     await fireEvent.changeText(field, 'zzzz zzzz');
     await fireEvent.press(screen.getByRole('button', { name: 'Ajouter ce proche' }));

@@ -83,6 +83,7 @@ export {
   launchMarkWidth,
   layout,
   memorialShapes,
+  friendShapes,
   memorialSkies,
   type MemorialMood,
   storySkies,

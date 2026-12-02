@@ -21,6 +21,16 @@ export {
 } from './search';
 export type { SearchCandidate } from './search';
 export { sendNudge } from './nudge';
+export {
+  REQUEST_RULES,
+  canSendRequestToday,
+  incomingRequestDelivery,
+  isAccountHeldByReports,
+  isRequestForgotten,
+  isRequestSpike,
+  requestByInvite,
+} from './request-rules';
+export type { RequestReport } from './request-rules';
 export { toBadge, toBadges, toGardenSummary } from './garden-summary';
 export { parseDisplayName } from './display-name';
 export { applyProfileChanges, createProfile } from './profile';

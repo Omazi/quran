@@ -1,31 +1,49 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 
 import type { GardenState } from '@/domain/garden';
 import { styleOfLevel } from '@/domain/levels';
 import { useGenderedTranslation } from '@/features/gender';
 import { genderContext } from '@/i18n';
-import { HIZB_COUNT } from '@/domain/quran';
 import { publishHandle } from '@/features/screen-check/handles';
-import { GARDEN_PICTURE_ASPECT_RATIO, GardenView3D } from '@/features/garden';
+import {
+  GARDEN_PICTURE_ASPECT_RATIO,
+  GardenView3D,
+  gardenLifeOf,
+  mixHex,
+  SkyLights,
+  type LivingGarden,
+  type SkyState,
+  type StageRoom,
+} from '@/features/garden';
+import { useSkyChrome } from '@/features/home/use-sky-chrome';
 import { FriendLevelSection, useGardenArt, type GardenViewBadge } from '@/features/gardens';
 import {
   ActionButton,
+  AppearanceScope,
   AppText,
-  Avatar,
   Card,
+  GlassSurface,
   layout,
   Placeholder,
   radius,
+  SkyGradient,
   spacing,
   useColors,
+  useColorValues,
   type IconSymbol,
-  ProgressThread,
 } from '@/ui';
 
-import { avatarIndexOf, initialOf } from './friend-avatar';
 import { visitSummary } from './friend-words';
-import { FriendsButtonPair, FriendsRow, FriendsSeparator, useSkyStyle } from './friends-kit';
+import { isThirstyFriend } from './friends-list-model';
+import { FriendsButtonPair, FriendsRow, FriendsSeparator } from './friends-kit';
+import { RisingHeart, useRisingHeart } from './rising-heart';
 import type { FriendPageModel } from './friends-model';
 import type { ShownRefusal } from './refusal';
 import { FriendsUnavailable } from './screen-states';
@@ -33,7 +51,10 @@ import type { FriendPageActions } from './use-friends';
 import { useVisibleArea } from './visible-area';
 
 const HEART: IconSymbol = { ios: 'heart', android: 'favorite_border' };
-const HEART_FILLED: IconSymbol = { ios: 'heart.fill', android: 'favorite' };
+const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
+
+/** The foot of the sky, a quarter of the way back to its middle, as the home sky. */
+const SKY_FOOT = 0.25;
 const BOOK: IconSymbol = { ios: 'book', android: 'menu_book' };
 
 /** One item of the More menu of the bar. */
@@ -41,6 +62,8 @@ export interface FriendOptionsItem {
   readonly label: string;
   readonly isDestructive: boolean;
   readonly onPress: () => void;
+  /** For the buttons at the end of the page, where the system menu does not exist (web). */
+  readonly testID?: string;
 }
 
 /** The More menu of the bar (pull-down-buttons.md › Mobile: a More pull-down button). */
@@ -68,6 +91,11 @@ export interface FriendScreenProps {
   isFocused?: boolean;
   /** Opens the garden of a badge of the shelf (the garden viewer). */
   openBadgeGarden?: (badge: GardenViewBadge) => void;
+  /**
+   * Told the appearance of the words over the sky of the hour, for the system bar that floats over
+   * it (its back button and its title: dark by day, light at night).
+   */
+  onBarAppearance?: (appearance: 'light' | 'dark') => void;
 }
 
 /** Numbers in the language of the interface, with the digits the rest of the app uses. */
@@ -98,9 +126,42 @@ export function FriendScreen({
   renderOptions,
   isFocused = true,
   openBadgeGarden,
+  onBarAppearance,
 }: FriendScreenProps) {
   const { t, i18n } = useGenderedTranslation('friends');
-  const sky = useSkyStyle('visit');
+  const isThirsty = model.status === 'friend' && isThirstyFriend(model.card);
+  // The sky of the real hour, grey over a garden without water (D90), as the home's.
+  const chrome = useSkyChrome(undefined, isThirsty);
+  const skyColors = useColorValues(chrome.appearance);
+  const { width } = useWindowDimensions();
+  const [headBottom, setHeadBottom] = useState<number | null>(null);
+  const [sheetTop, setSheetTop] = useState<number | null>(null);
+  const room = useMemo<StageRoom | null>(
+    () =>
+      headBottom === null || sheetTop === null || sheetTop <= headBottom
+        ? null
+        : { top: headBottom, bottom: sheetTop },
+    [headBottom, sheetTop],
+  );
+  const {
+    containerRef: heartRoom,
+    sourceRef: heartSource,
+    setTarget: setFountain,
+    skip: skipHeart,
+    progress: heartProgress,
+    path: heartPath,
+    isMotionReduced,
+  } = useRisingHeart(
+    model.status === 'friend' && model.encouragedToday,
+    // Until the garden tells where its fountain is: the middle of the garden's room.
+    room === null ? null : { x: width / 2, y: (room.top + room.bottom) / 2 },
+  );
+  const onHeadLayout = (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    setHeadBottom(y + height);
+  };
+  const onSheetLayout = (event: LayoutChangeEvent) => setSheetTop(event.nativeEvent.layout.y);
+  useEffect(() => onBarAppearance?.(chrome.appearance), [onBarAppearance, chrome.appearance]);
   // Measured after the first layout; until then the window under both bars, never nothing: a 3D
   // garden asked to fill a flat area makes a context with no pixels (iOS check of 683ad8d).
   const { area, ref: pageRef, onLayout } = useVisibleArea();
@@ -140,7 +201,6 @@ export function FriendScreen({
   // The words about the friend follow what they say they are; those to me follow what I say (the
   // hook adds it unless a text gives this context, which is then the friend's).
   const friendContext = genderContext(card.gender);
-  const colour = avatarIndexOf(card.userId);
   const number = (value: number) => formatNumber(value, i18n.language);
   const confirmation = (kind: 'remove' | 'block') => ({
     title: t(`friend.${kind}Title`, { name, context: friendContext }),
@@ -151,21 +211,47 @@ export function FriendScreen({
   const menu: FriendOptionsMenu = {
     label: t('friend.options'),
     items: [
+      // Pin first; the two that cannot be undone last, in red (context-menus.md › Best practices).
+      ...(actions.pin === undefined || (actions.pin.toggle === null && !actions.pin.isPinned)
+        ? []
+        : [
+            {
+              label: t(actions.pin.isPinned ? 'friend.unpin' : 'friend.pin'),
+              isDestructive: false,
+              onPress: () => actions.pin?.toggle?.(),
+              testID: 'friend-pin',
+            },
+          ]),
       {
         label: t('friend.remove'),
         isDestructive: true,
         onPress: () => actions.remove(confirmation('remove')),
+        testID: 'friend-remove',
       },
       {
         label: t('friend.block', { name }),
         isDestructive: true,
         onPress: () => actions.block(confirmation('block')),
+        testID: 'friend-block',
       },
     ],
   };
 
   return (
-    <View ref={pageRef} onLayout={onLayout} style={[styles.screen, sky]} testID="friend">
+    <View
+      ref={pageRef}
+      onLayout={onLayout}
+      onTouchStart={skipHeart}
+      style={styles.screen}
+      testID="friend"
+    >
+      {/* The sky of the hour behind the whole page, the home's own (D51, D88). */}
+      <SkyGradient
+        top={chrome.sky.top}
+        mid={chrome.sky.mid}
+        low={chrome.sky.low}
+        bottom={mixHex(chrome.sky.low, chrome.sky.mid, SKY_FOOT)}
+      />
       <ScrollView
         ref={scroller}
         // The page keeps clear of the bars itself, with the measured area: the first screen is
@@ -178,92 +264,116 @@ export function FriendScreen({
         scrollIndicatorInsets={{ top: area.top, bottom: area.bottom }}
         testID="friend-scroll"
       >
-        {/* The first screen: the garden, then the card resting at the bottom, as in the mockup. */}
-        <View style={[styles.firstScreen, { minHeight: area.height }]} testID="friend-first-screen">
-          <View style={styles.garden}>
+        {/* The first screen: the garden full under its sky, the glass sheet at the bottom. */}
+        <View
+          ref={heartRoom}
+          collapsable={false}
+          style={[styles.firstScreen, { minHeight: area.height }]}
+          testID="friend-first-screen"
+        >
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <SkyLights sky={chrome.sky} testID="friend-sky-lights" />
             {card.garden === null ? (
-              <Placeholder
-                name={t('card.hidden')}
-                style={styles.hiddenGarden}
-                testID="friend-garden-hidden"
-              />
+              <View style={styles.hiddenRoom}>
+                <Placeholder
+                  name={t('card.hidden')}
+                  style={styles.hiddenGarden}
+                  testID="friend-garden-hidden"
+                />
+              </View>
             ) : (
-              // The garden to visit in 3D (visite.png: « Glisse pour tourner, pince pour zoomer »).
               <FriendGarden
                 state={card.garden}
                 level={level?.level ?? null}
                 isFocused={isFocused}
+                sky={chrome.sky}
+                room={room}
+                onFountain={setFountain}
               />
             )}
           </View>
-          <Card style={styles.sheet} testID="friend-card">
-            <View style={styles.who}>
-              <Avatar content={{ initial: initialOf(name) }} color={colour} size="large" />
-              <View style={styles.whoWords}>
-                <AppText variant="title3" accessibilityRole="header">
-                  {name}
-                </AppText>
-                <AppText variant="subhead" color="muted" testID="friend-summary">
-                  {visitSummary(card, t)}
-                </AppText>
-              </View>
-            </View>
-            {card.hizbCompleted === null ? null : (
-              <ProgressThread
-                value={{ kind: 'counted', reached: card.hizbCompleted, total: HIZB_COUNT }}
-                accessibilityLabel={t('friend.hizbProgress')}
-                accessibilityValue={t('friend.hizbOutOf', { count: card.hizbCompleted })}
-                testID="friend-hizb"
-              />
-            )}
-            <FriendStats
-              streakDays={streakDays}
-              level={level}
-              number={number}
-              isSideBySide={fontScale <= layout.sideBySideMaxFontScale}
-            />
-            <FriendsButtonPair>
-              <ActionButton
-                variant="tonal"
-                symbol={model.encouragedToday ? HEART_FILLED : HEART}
-                label={
-                  model.encouragedToday
-                    ? t('friend.encouraged', { context: friendContext })
-                    : t('friend.encourageShort')
-                }
+          <AppearanceScope appearance={chrome.appearance}>
+            <View style={styles.head} onLayout={onHeadLayout}>
+              <AppText
+                variant="subhead"
+                color="heading"
+                align="center"
                 accessibilityLabel={
-                  model.encouragedToday
-                    ? t('friend.encouraged', { context: friendContext })
-                    : t('friend.encourage', { name })
+                  t('friend.gardenLabel', { name }) + ', ' + visitSummary(card, t)
                 }
-                accessibilityHint={t('friend.encourageNote')}
-                onPress={actions.encourage}
-                isDone={model.encouragedToday}
-                grows
-                testID="friend-encourage"
-              />
-              <ActionButton
-                variant="filled"
-                symbol={BOOK}
-                // "Lire avec lui" / "Lire avec elle", or the name when they have not said; the
-                // Arabic verb ("اقرأ" / "اقرئي") follows the person who reads.
-                label={t('friend.readWith', {
-                  name,
-                  verb: t('friend.readVerb'),
-                  context: friendContext,
-                })}
-                accessibilityHint={t('friend.readHint')}
-                onPress={() => openReader?.()}
-                grows
-                testID="friend-read"
-              />
-            </FriendsButtonPair>
-            {refusal === null ? null : (
-              <AppText variant="footnote" color="muted" testID="friend-refusal">
-                {t(`refusals.${refusal}`)}
+                testID="friend-summary"
+              >
+                {visitSummary(card, t)}
               </AppText>
-            )}
-          </Card>
+              {model.isDemonstration ? (
+                <View style={[styles.example, { backgroundColor: skyColors.exampleChip }]}>
+                  <AppText variant="caption" color="dateLabel">
+                    {t('card.example')}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+            <View style={styles.fill} />
+            <View style={styles.sheetRoom} onLayout={onSheetLayout}>
+              <GlassSurface
+                appearance={chrome.appearance}
+                shape="panel"
+                veil={chrome.panelVeil}
+                style={styles.sheet}
+                testID="friend-card"
+              >
+                <FriendStats
+                  streakDays={streakDays}
+                  level={level}
+                  number={number}
+                  isSideBySide={fontScale <= layout.sideBySideMaxFontScale}
+                />
+                <FriendsButtonPair>
+                  <View ref={heartSource} style={styles.grow} collapsable={false}>
+                    <ActionButton
+                      variant="glassInk"
+                      symbol={model.encouragedToday ? CHECK : HEART}
+                      label={
+                        model.encouragedToday
+                          ? t('friend.encouraged', { context: friendContext })
+                          : t('friend.encourageShort')
+                      }
+                      accessibilityLabel={
+                        model.encouragedToday
+                          ? t('friend.encouraged', { context: friendContext })
+                          : t('friend.encourage', { name })
+                      }
+                      accessibilityHint={t('friend.encourageNote')}
+                      onPress={actions.encourage}
+                      isDone={model.encouragedToday}
+                      testID="friend-encourage"
+                    />
+                  </View>
+                  <ActionButton
+                    variant="filled"
+                    symbol={BOOK}
+                    // "Lire avec lui" / "Lire avec elle", or the name when they have not said; the
+                    // Arabic verb ("اقرأ" / "اقرئي") follows the person who reads.
+                    label={t('friend.readWith', {
+                      name,
+                      verb: t('friend.readVerb'),
+                      context: friendContext,
+                    })}
+                    accessibilityHint={t('friend.readHint')}
+                    onPress={() => openReader?.()}
+                    grows
+                    testID="friend-read"
+                  />
+                </FriendsButtonPair>
+                {refusal === null ? null : (
+                  <AppText variant="footnote" color="muted" testID="friend-refusal">
+                    {t(`refusals.${refusal}`)}
+                  </AppText>
+                )}
+              </GlassSurface>
+            </View>
+          </AppearanceScope>
+          <RisingHeart heart={{ progress: heartProgress, path: heartPath, isMotionReduced }} />
         </View>
 
         {/* Their level and badges (D46, friendProfile.png); nothing when they hide them. */}
@@ -309,14 +419,14 @@ export function FriendScreen({
 
         {renderOptions === undefined ? (
           <Card contentGap="md" style={[styles.more, styles.manage]}>
-            {menu.items.map((item, index) => (
+            {menu.items.map((item) => (
               <ActionButton
                 key={item.label}
-                variant="destructive"
+                variant={item.isDestructive ? 'destructive' : 'plain'}
                 fullWidth={false}
                 label={item.label}
                 onPress={item.onPress}
-                testID={index === 0 ? 'friend-remove' : 'friend-block'}
+                testID={item.testID}
               />
             ))}
           </Card>
@@ -328,27 +438,48 @@ export function FriendScreen({
 }
 
 /**
- * The garden to visit in 3D, in the style of the friend's level (D46). A friend who hides their
- * level shows the first garden: the style would tell the level.
+ * The friend's garden, full under the sky of the hour (ui-award `friend`, D94): the living garden
+ * of the home, framed close, in the style of the friend's level (D46), with no growth and no life
+ * of its own (no birds, no petals: it is someone else's garden, seen). A friend who hides their
+ * level shows the first garden: the style would tell the level. Where the fountain stands is told
+ * to the heart that rises to it.
  */
 function FriendGarden({
   state,
   level,
   isFocused,
+  sky,
+  room,
+  onFountain,
 }: {
   state: GardenState;
   level: number | null;
   isFocused: boolean;
+  sky: SkyState;
+  room: StageRoom | null;
+  onFountain: (point: { x: number; y: number } | null) => void;
 }) {
   const { art, tint } = useGardenArt(level === null ? null : styleOfLevel(level));
+  const living = useMemo<LivingGarden>(
+    () => ({
+      sky,
+      life: gardenLifeOf([], { isLowPower: false, isMotionReduced: true }),
+      room,
+      framing: 'close',
+      growthRing: 'hidden',
+      onAnchors: (anchors) =>
+        onFountain(anchors === null || !anchors.centre.isInFront ? null : anchors.centre),
+    }),
+    [sky, room, onFountain],
+  );
   return (
     <GardenView3D
       state={state}
       isActive={isFocused}
-      hintPlacement="below"
-      fill
+      hintPlacement="none"
       art={art}
       tint={tint}
+      living={living}
       testID="friend-garden-3d"
     />
   );
@@ -403,11 +534,7 @@ function FriendStats({
   if (figures.length === 0) return null;
   return (
     <View
-      style={[
-        styles.stats,
-        isSideBySide ? styles.statsRow : styles.statsColumn,
-        { backgroundColor: colors.field },
-      ]}
+      style={[styles.stats, isSideBySide ? styles.statsRow : styles.statsColumn]}
       testID="friend-stats"
     >
       {figures.map((figure, index) => (
@@ -425,7 +552,7 @@ function FriendStats({
           ]}
           testID={figure.id}
         >
-          <AppText variant="headline" color="heading" align="center">
+          <AppText variant="title2" color="heading" align="center">
             {figure.value}
           </AppText>
           <AppText variant="footnote" color="muted" align="center">
@@ -439,35 +566,42 @@ function FriendStats({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  fill: { flex: 1 },
+  grow: { flexGrow: 1, flexBasis: 0 },
   content: { flexGrow: 1, paddingBottom: spacing.xl, gap: spacing.md },
   firstScreen: { justifyContent: 'space-between' },
-  // The garden takes all the space between the bar and the card (no empty band): its view is
-  // transparent and dissolves at its edges, so a zoom never shows a box (visite.png).
-  garden: { flexGrow: 1 },
+  // Under the bar: the line of the garden and « Exemple », centred on the sky (`.fgarden .head`).
+  head: {
+    alignItems: 'center',
+    gap: spacing.xs + spacing.xs / 2,
+    paddingTop: spacing.sm,
+    paddingHorizontal: layout.screenMargin,
+  },
+  example: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm - spacing.xs / 2,
+    paddingVertical: spacing.xs / 4,
+  },
+  hiddenRoom: { flex: 1, justifyContent: 'center' },
   hiddenGarden: {
     aspectRatio: GARDEN_PICTURE_ASPECT_RATIO,
     marginHorizontal: layout.screenMargin,
   },
-  // 14 points above the tab bar in the mockup: the gap between two controls.
-  sheet: {
-    marginHorizontal: layout.screenMargin,
-    marginBottom: layout.controlGap,
-    gap: spacing.md,
+  // 16 points from the sides, just above the tab bar (`.fpanel`).
+  sheetRoom: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: layout.controlGap,
   },
-  stats: { borderRadius: radius.lg, paddingVertical: layout.controlGap },
+  sheet: {
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md - spacing.xs / 2,
+    paddingBottom: spacing.md - spacing.xs / 2,
+    gap: spacing.md - spacing.xs / 2,
+  },
+  stats: { paddingVertical: spacing.xs },
   statsRow: { flexDirection: 'row' },
   statsColumn: { flexDirection: 'column', paddingVertical: spacing.none },
   stat: { flex: 1, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs / 2 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: layout.controlGap },
-  whoWords: { flex: 1, gap: spacing.xs / 2 },
   more: { marginHorizontal: layout.screenMargin },
   manage: { gap: spacing.none, paddingVertical: spacing.sm },
-  tile: {
-    flexGrow: 1,
-    flexBasis: 0,
-    minWidth: spacing.xxl * 2,
-    borderRadius: radius.md,
-    padding: layout.controlGap,
-    gap: spacing.xs / 2,
-  },
 });

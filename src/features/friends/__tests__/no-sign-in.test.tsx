@@ -46,11 +46,9 @@ describe('the tab with the flag off', () => {
     expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
     expect(screen.queryByTestId('friends-sign-in')).toBeNull();
     expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(/^Démonstration/);
-    // The ways to add someone come first, without an account (maquettes 2026-11-26, "friends").
-    // One line to invite (v3): the QR code, my code and scanning are in its sheet.
-    expect(
-      screen.getByRole('button', { name: 'Inviter un proche, Par QR code, ou avec ton code' }),
-    ).toBeOnTheScreen();
+    // A way to add someone beside the title, without an account (ui-award `friends`, D94): « + »
+    // opens the sheet where the QR code, my code and scanning are.
+    expect(screen.getByRole('button', { name: 'Ajouter un proche' })).toBeOnTheScreen();
   });
 
   it('opens a page reached by a link straight away too', async () => {

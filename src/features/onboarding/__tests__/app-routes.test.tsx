@@ -67,8 +67,8 @@ jest.mock('expo-splash-screen', () => ({
 
 const WINDOW = { x: 0, y: 0, width: 390, height: 700 };
 const LAST_PAGE = 10;
-/** The one line of the Proches tab that opens « Ajouter un proche » (v3). */
-const INVITE = 'Inviter un proche, Par QR code, ou avec ton code';
+/** « + » beside the title of the Proches tab, which opens « Ajouter un proche » (D94). */
+const INVITE = 'Ajouter un proche';
 
 /** The first launch loads every route of the app: it needs more than Jest's five seconds. */
 jest.setTimeout(30_000);

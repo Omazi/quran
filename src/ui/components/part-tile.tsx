@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { Icon } from '../native';
 import {
   appleTextStyles,
   emphasisWeight,
   layout,
   memorialShapes,
+  radius,
   stateOpacity,
   textStyles,
 } from '../tokens';
-import { useColorValues } from '../use-colors';
+import { colorValuesFor, useColorValues } from '../use-colors';
 import { Avatar } from './avatar';
 
 /** Who holds a part: an initial and a colour index, or the person using the app. */
@@ -20,7 +20,7 @@ export interface TileReader {
 }
 
 export interface PartTileProps {
-  /** The number as the language writes it ("١٧" in every language, as the mockup). */
+  /** The number as the language writes it ("17", "١٧" in Arabic: ui-award `memorial-choose`, D94). */
   number: string;
   status: 'free' | 'reading' | 'done';
   /** Up to two readers (a juz shared by two); none when free. */
@@ -40,22 +40,21 @@ export interface PartTileProps {
   testID?: string;
 }
 
-const CHECK = { ios: 'checkmark', android: 'check' } as const;
-
 /**
- * A cell of the grid of the parts (lire-pour-un-defunt `.tile`): the number, then who reads it or
- * « Libre », and the thread of what is read; a part read to its end in pale gold with a check, a
- * free part on a dashed outline, the chosen one outlined in the action colour. Never colour alone:
- * the check, the word « Libre » and the initials say the same (accessibility.md › Vision). The
- * whole cell is one button of at least 44 points (accessibility.md › Mobility).
+ * A cell of the grid of the parts, award redesign (ui-award `memorial-choose`, `.grid30`, D94): a
+ * square of at least 50 points with its number; a part read in gold, a part a relative holds on a
+ * wash of water with the relative's initial at its trailing bottom corner, my part in full green,
+ * the chosen one outlined in green, a free part on the card with a line around it. Never colour
+ * alone: the legend under the grid names the four, and VoiceOver reads each cell's whole label
+ * (accessibility.md › Vision). The whole cell is one button of 44 points at least.
  */
 export function PartTile({
   number,
   status,
   readers,
-  fraction,
-  freeLabel,
-  mineLabel,
+  fraction: _fraction,
+  freeLabel: _freeLabel,
+  mineLabel: _mineLabel,
   isSelected,
   isMine,
   accessibilityLabel,
@@ -63,38 +62,39 @@ export function PartTile({
   testID,
 }: PartTileProps) {
   const colors = useColorValues();
-  const isDone = status === 'done';
-  const isFree = status === 'free' && !isMine;
-  const surface = isSelected
-    ? {
-        backgroundColor: colors.glassVeil,
-        borderColor: colors.actionTint,
-        borderWidth: memorialShapes.selectedEdge,
-      }
-    : isMine
+  const isDone = status === 'done' && !isMine;
+  const isHeld = status === 'reading' && !isMine && !isSelected;
+  const surface = isMine
+    ? { backgroundColor: colors.action }
+    : isSelected
       ? {
-          backgroundColor: colors.memorialMine,
-          borderColor: colors.actionTint,
-          borderWidth: memorialShapes.mineEdge,
+          backgroundColor: colors.card,
+          borderColor: colors.action,
+          borderWidth: memorialShapes.selectedEdge,
         }
       : isDone
         ? {
-            backgroundColor: colors.memorialDoneBottom,
-            backgroundImage: `linear-gradient(160deg, ${colors.memorialDoneTop}, ${colors.memorialDoneBottom})`,
-            borderColor: colors.memorialDoneEdge,
-            borderWidth: 1,
+            backgroundColor: colors.goldB,
+            backgroundImage: `linear-gradient(160deg, ${colors.goldA}, ${colors.goldB})`,
           }
-        : isFree
-          ? {
-              borderColor: colors.memorialFreeEdge,
-              borderWidth: memorialShapes.freeEdge,
-              borderStyle: 'dashed' as const,
-            }
+        : isHeld
+          ? { backgroundColor: colors.card }
           : {
-              backgroundColor: colors.glassTonal,
-              borderColor: colors.glassDivider,
-              borderWidth: 1,
+              backgroundColor: colors.card,
+              borderColor: colors.hairlineStrong,
+              borderWidth: memorialShapes.freeEdge,
             };
+  // Ink on gold in both appearances: the gold is the same by night.
+  const ink = isMine
+    ? colors.onAction
+    : isSelected
+      ? colors.actionInk
+      : isDone
+        ? colorValuesFor('light').heading
+        : isHeld
+          ? colors.water
+          : colors.heading;
+  const reader = readers[0];
   return (
     <Pressable
       accessibilityRole="button"
@@ -105,74 +105,50 @@ export function PartTile({
       testID={testID}
       style={({ pressed }) => [styles.tile, surface, pressed && styles.pressed]}
     >
-      {isDone ? (
-        <View style={styles.check}>
-          <Icon symbol={CHECK} textStyle="caption" tint={colors.memorialCheck} />
-        </View>
+      {isHeld ? (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.wash,
+            { backgroundColor: colors.waterFill, opacity: HELD_WASH },
+          ]}
+        />
       ) : null}
-      <CellText variant="cellNumber" color={isDone ? colors.memorialDoneInk : colors.heading}>
+      <CellText variant="subheadEmphasized" color={ink}>
         {number}
       </CellText>
-      {isMine && mineLabel !== undefined ? (
-        <CellText variant="caption" color={colors.actionTint} isEmphasized style={styles.mine}>
-          {mineLabel}
-        </CellText>
-      ) : readers.length === 0 ? (
-        <CellText variant="caption" color={colors.muted}>
-          {freeLabel}
-        </CellText>
-      ) : (
-        <View style={styles.readers}>
-          {readers.slice(0, 2).map((reader, index) => (
-            <View key={index} style={index > 0 ? styles.overlap : null}>
-              <Avatar content={{ initial: reader.initial }} color={reader.color} size="tiny" />
-            </View>
-          ))}
-        </View>
-      )}
-      {status === 'reading' && !isMine ? (
-        <View style={[styles.bar, { backgroundColor: colors.glassDivider }]}>
-          <View
-            style={[
-              styles.barFill,
-              { backgroundColor: colors.water, width: `${Math.max(6, fraction * 100)}%` },
-            ]}
-          />
+      {isHeld && reader !== undefined ? (
+        <View style={[styles.badge, { borderColor: colors.canvas }]}>
+          <Avatar content={{ initial: reader.initial }} color={reader.color} size="tiny" />
         </View>
       ) : null}
     </Pressable>
   );
 }
 
+/** A part a relative holds: the card washed with 16 % of the water (`.grid30 .take`). */
+const HELD_WASH = 0.16;
+
 const styles = StyleSheet.create({
   tile: {
     flex: 1,
-    minHeight: Math.max(layout.touchTarget, memorialShapes.cellHeight),
+    aspectRatio: 1,
+    minHeight: Math.max(layout.touchTarget, memorialShapes.gridCellLeast),
     borderRadius: memorialShapes.cellRadius,
     alignItems: 'center',
-    paddingTop: memorialShapes.cellTop,
-    rowGap: memorialShapes.cellRowGap,
+    justifyContent: 'center',
   },
   pressed: { opacity: stateOpacity.pressed },
-  check: {
+  // The initial of who reads it, over the corner, ringed with the page's colour (`.take em`).
+  badge: {
     position: 'absolute',
-    top: memorialShapes.cellCheckTop,
-    end: memorialShapes.cellCheckEnd,
+    end: -memorialShapes.cellBadgeOffset,
+    bottom: -memorialShapes.cellBadgeOffset,
+    borderRadius: radius.full,
+    borderWidth: memorialShapes.selectedEdge - layout.outlineWidth / 2,
   },
-  readers: { flexDirection: 'row' },
-  overlap: { marginStart: -memorialShapes.cellReaderOverlap },
-  mine: { marginTop: memorialShapes.cellMineTop },
+  wash: { borderRadius: memorialShapes.cellRadius },
   cellText: { textAlign: 'center' },
-  bar: {
-    position: 'absolute',
-    start: memorialShapes.cellBarInset,
-    end: memorialShapes.cellBarInset,
-    bottom: memorialShapes.cellBarBottom,
-    height: memorialShapes.cellBarHeight,
-    borderRadius: memorialShapes.cellBarHeight,
-    overflow: 'hidden',
-  },
-  barFill: { height: '100%', borderRadius: memorialShapes.cellBarHeight },
 });
 
 /**
@@ -187,7 +163,7 @@ function CellText({
   style,
   children,
 }: {
-  variant: 'cellNumber' | 'caption';
+  variant: 'cellNumber' | 'caption' | 'subheadEmphasized';
   color: string;
   isEmphasized?: boolean;
   style?: StyleProp<TextStyle>;

@@ -5,7 +5,7 @@
  */
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AppState, Linking } from 'react-native';
+import { AppState, Linking, StyleSheet } from 'react-native';
 
 import { DEMO_GROUP_ID, DEMO_USERS } from '@/data/social';
 import { SCREEN_CONDITIONS, showLanguage } from '@/features/garden/test-support/screen-conditions';
@@ -193,6 +193,19 @@ describe("a friend's page", () => {
     expect(await screen.findByRole('button', { name: 'Encouragée aujourd’hui' })).toBeDisabled();
   });
 
+  it('sends the heart up to the fountain once the encouragement is answered, never before', async () => {
+    await showLanguage('fr');
+    const { store } = await signedInDemoForTest();
+    await render(withStore(store, <FriendPage userId={DEMO_USERS.mustapha} goBack={jest.fn()} />));
+    const button = await screen.findByRole('button', { name: 'Encourager Mostapha' });
+    expect(screen.queryByTestId('friend-heart', { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(button);
+    await screen.findByRole('button', { name: 'Encouragé aujourd’hui' });
+    // A picture of what happened: VoiceOver hears the button's new name instead.
+    expect(screen.getByTestId('friend-heart', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('friend-heart')).toBeNull();
+  });
+
   it('asks before removing, in the destructive style, then goes back', async () => {
     await showLanguage('fr');
     const { store, demo } = await signedInDemoForTest();
@@ -243,16 +256,18 @@ describe("a friend's page", () => {
     ]);
   });
 
-  it('says the hizb and the water as the visit does, the sixty hizb as one water gauge (D74)', async () => {
+  it('says the hizb and the water in words on the sky, under the bar (ui-award `friend`, D94)', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendPage userId={DEMO_USERS.mustapha} goBack={jest.fn()} />));
-    const dots = await screen.findByTestId('friend-hizb');
-    expect(dots).toHaveProp('accessibilityRole', 'progressbar');
-    expect(dots.props.accessibilityValue).toMatchObject({ min: 0, max: 60 });
-    expect(screen.getByTestId('friend-summary')).toHaveTextContent(/^\d+ hizb sur 60, /);
-    // Sixty steps are too many to count: the gauge is continuous, no dots.
-    expect(screen.queryAllByTestId(/^friend-hizb-(dot|step)-/)).toHaveLength(0);
+    const summary = await screen.findByTestId('friend-summary');
+    expect(summary).toHaveTextContent(/^42 hizb sur 60, arrosé depuis 21 jours$/);
+    // The garden's name is heard with it: the sheet of glass holds only the figures and the gestures.
+    expect(summary).toHaveProp(
+      'accessibilityLabel',
+      expect.stringMatching(/^Le jardin de Mostapha, /),
+    );
+    expect(screen.queryByTestId('friend-hizb')).toBeNull();
   });
 
   it('opens the reader from its second button', async () => {
@@ -323,16 +338,18 @@ describe("a friend's page", () => {
       ),
     );
     await screen.findByTestId('friend');
-    // Not on the page: in the menu, both destructive (pull-down-buttons.md › Best practices).
+    // Not on the page: in the menu, pinning first, then the two destructive ones
+    // (pull-down-buttons.md › Best practices; context-menus.md › Best practices, D94).
     expect(screen.queryByRole('button', { name: 'Retirer de mes proches' })).toBeNull();
     const menu = menus.at(-1);
     expect(menu?.label).toBe('Plus d’options');
     expect(menu?.items.map(({ label, isDestructive }) => [label, isDestructive])).toEqual([
+      ['Épingler en haut de mes proches', false],
       ['Retirer de mes proches', true],
       ['Bloquer Sarah', true],
     ]);
     // Choosing an item still asks first, with an action sheet.
-    menu?.items[0]?.onPress();
+    menu?.items[1]?.onPress();
     expect(asked[0]).toMatchObject({ title: 'Retirer Sarah de tes proches ?' });
   });
 
@@ -438,59 +455,63 @@ describe('the list', () => {
   });
 });
 
-describe('the list, v3: their gardens first, one line to invite (approved on 28 November 2026)', () => {
+describe('the list, award redesign (D94): requests at the top, a card of sky per friend', () => {
   beforeEach(() => {
     NAVIGATION.addFriend.mockClear();
     NAVIGATION.openScanner.mockClear();
   });
 
-  it('shows the gardens before anything else, the invitation last, and says it is a demonstration', async () => {
+  it('shows the requests first, then the cards, then the groups, and says it is a demonstration', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    await screen.findByTestId('friends-gardens');
+    await screen.findByTestId('friends-cards');
     const list = screen.getByTestId('friends-list');
     const order = list.queryAll(
       ({ props }) =>
-        props.testID === 'friends-gardens' ||
-        props.testID === `group-${DEMO_GROUP_ID}` ||
-        props.testID === 'friends-invite',
+        props.testID === `request-${DEMO_USERS.taghread}` ||
+        props.testID === 'friends-cards' ||
+        props.testID === `group-${DEMO_GROUP_ID}`,
     );
     expect(order.map(({ props }) => props.testID)).toEqual([
-      'friends-gardens',
+      `request-${DEMO_USERS.taghread}`,
+      'friends-cards',
       `group-${DEMO_GROUP_ID}`,
-      'friends-invite',
     ]);
     // Honest while the server is not there: the code does not reach another phone yet.
     expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(
       'Démonstration : les codes ne relient pas encore deux téléphones, et rien ne quitte le tien.',
     );
-    // No more tiles nor code card on the list.
-    expect(screen.queryByTestId('friends-add-card')).toBeNull();
+    // Six friends or fewer: no filters, no index, no row.
+    expect(screen.queryByTestId('friends-filters')).toBeNull();
+    expect(screen.queryByTestId('friends-index')).toBeNull();
     expect(screen.queryByLabelText('Nom à chercher')).toBeNull();
   });
 
-  it('« Inviter un proche » opens the sheet where the QR code, my code, scanning and typing are', async () => {
+  it('« + » opens the sheet where the QR code, my code, scanning and typing are', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    const invite = await screen.findByRole('button', {
-      name: 'Inviter un proche, Par QR code, ou avec ton code',
-    });
-    expect(touchTargetHeight(invite)).toBeGreaterThanOrEqual(44);
-    await fireEvent.press(invite);
+    const add = await screen.findByRole('button', { name: 'Ajouter un proche' });
+    expect(StyleSheet.flatten(add.props.style)).toMatchObject({ width: 44, height: 44 });
+    await fireEvent.press(add);
     expect(NAVIGATION.addFriend).toHaveBeenCalledTimes(1);
     expect(cameraQuestionsShown()).toBe(0);
   });
 
-  it('sends water to a garden that waits for it, once a day', async () => {
+  it('gives each card one gesture with its name: encourage, or send water to a thirsty garden', async () => {
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
-    const send = await screen.findByRole('button', { name: 'Envoyer de l’eau à Sarah' });
+    expect(await screen.findByRole('button', { name: 'Encourager Mostapha' })).toHaveTextContent(
+      'Encourager',
+    );
+    const send = screen.getByRole('button', { name: 'Envoyer de l’eau à Sarah' });
+    expect(send).toHaveTextContent('Envoyer de l’eau');
+    expect(touchTargetHeight(send)).toBeGreaterThanOrEqual(44);
     await fireEvent.press(send);
     const sent = await screen.findByRole('button', { name: 'Eau envoyée à Sarah' });
-    expect(sent).toHaveProp('accessibilityState', { disabled: true });
+    expect(sent).toBeDisabled();
   });
 
   it('without the demonstration, shows real friends without the Exemple mark', async () => {
@@ -526,7 +547,7 @@ describe('adding a friend', () => {
     expect(screen.queryByText(/Par son nom/)).toBeNull();
   });
 
-  it('shows my QR code, then my code, then their code with the scanner beside it (5b)', async () => {
+  it('shows my QR code, then my code in large with Partager and Scanner side by side, then their code (D94)', async () => {
     setDeviceConditions({ fontScale: 1 });
     await showLanguage('fr');
     const { store } = await signedInDemoForTest();
@@ -534,9 +555,9 @@ describe('adding a friend', () => {
     await screen.findByTestId('add-qr-code');
     expect(screen.getByText('Ton proche le scanne depuis Jannatuk.')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Avec son code' })).toBeOnTheScreen();
-    const field = screen.getByLabelText('Code d’invitation');
+    const share = screen.getByRole('button', { name: 'Partager mon code' });
     const scan = screen.getByRole('button', { name: 'Scanner un QR code' });
-    let row = field.parent;
+    let row = share.parent;
     while (row !== null && !row.queryAll(() => true).includes(scan)) row = row.parent;
     expect(row).toHaveStyle({ flexDirection: 'row' });
     const page = screen.getByTestId('add-friend');
@@ -553,7 +574,10 @@ describe('adding a friend', () => {
     const share = jest.fn(async () => undefined);
     await render(withStore(store, addFriendPage({ share })));
     await waitFor(() =>
-      expect(screen.getByTestId('add-my-code')).toHaveTextContent(/[A-Z0-9]{4} [A-Z0-9]{4}/),
+      expect(screen.getByTestId('add-my-code')).toHaveProp(
+        'accessibilityLabel',
+        expect.stringMatching(/^Mon code, (\w ){3}\w, (\w ){3}\w$/),
+      ),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Partager mon code' }));
     expect(share).toHaveBeenCalledWith(expect.stringMatching(/quranapp:\/\/invite\/[A-Z0-9]{8}/));
@@ -585,8 +609,11 @@ describe('adding a friend', () => {
     // The code drawn is the code shown in "Mon code", as the link the scanner reads back.
     const myCode = store.invite()?.code;
     if (myCode === undefined) throw new Error('No invitation was made.');
-    expect(screen.getByTestId('add-my-code')).toHaveTextContent(
-      new RegExp(`${myCode.slice(0, 4)} ${myCode.slice(4)}`),
+    // One cell per character, in two groups of four, read character by character (D94).
+    expect(screen.getByTestId('add-my-code')).toHaveTextContent(myCode);
+    expect(screen.getByTestId('add-my-code')).toHaveProp(
+      'accessibilityLabel',
+      `Mon code, ${[...myCode.slice(0, 4)].join(' ')}, ${[...myCode.slice(4)].join(' ')}`,
     );
     // The path drawn, read back module by module, is the code of that link.
     const path = screen.container.queryAll(({ type }) => type === 'RNSVGPath')[0];

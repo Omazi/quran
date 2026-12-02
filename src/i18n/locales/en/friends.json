@@ -43,7 +43,18 @@
     "addText": "Watch their gardens grow and encourage each other.",
     "scan": "Scan",
     "myQr": "My QR Code",
-    "examples": "Examples, to show what it looks like. They go away with your first friend."
+    "examples": "Examples, to show what it looks like. They go away with your first friend.",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "openGarden": "View garden",
+    "filterAll": "All",
+    "filterToday": "Today",
+    "filterThirsty": "Thirsty",
+    "friendsCount_one": "{{count}} friend",
+    "friendsCount_other": "{{count}} friends",
+    "noneThirsty": "No one is thirsty: everyone had water in the last three days.",
+    "noneToday": "No one has watered yet today.",
+    "index": "Jump to a letter"
   },
   "card": {
     "hizb_one": "{{count}} hizb",
@@ -113,7 +124,10 @@
     "readWith_male": "{{verb}} with him",
     "readWith_female": "{{verb}} with her",
     "streakShort_one": "{{count}} d",
-    "streakShort_other": "{{count}} d"
+    "streakShort_other": "{{count}} d",
+    "pin": "Pin to the top of my friends",
+    "unpin": "Unpin",
+    "gardenLabel": "{{name}}’s garden"
   },
   "add": {
     "title": "Add a Friend",
@@ -166,7 +180,8 @@
     "noOneToAdd": "All your friends are already in this group.",
     "notFoundTitle": "Group Not Found",
     "notFoundText": "You aren’t, or are no longer, a member of this group.",
-    "addShort": "Add"
+    "addShort": "Add",
+    "meName": "{{name}} (you)"
   },
   "newGroup": {
     "title": "New Group",
@@ -208,7 +223,12 @@
     "dry_other": "{{count}} days without water",
     "never": "not watered yet",
     "sendWater": "Send water to {{name}}",
-    "sentWater": "Water sent to {{name}}"
+    "sentWater": "Water sent to {{name}}",
+    "sendWaterShort": "Send Water",
+    "compact": "Hizb {{hizb}} · {{water}}",
+    "dryShort_one": "{{count}} day without water",
+    "dryShort_other": "{{count}} days without water",
+    "sentToast": "Encouragement sent to {{name}}"
   },
   "invite": {
     "title": "Invite someone close",
