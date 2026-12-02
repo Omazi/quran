@@ -4084,3 +4084,59 @@ connu (2:26, 2:44, 2:60, 2:75, 2:92, 2:106, 2:124, juz 13 en 12:53) et non des d
 
 **Pas vérifié** : les 41 quarts qui ouvrent une sourate n'ont pas été comparés à la marge d'un
 mushaf imprimé ; rien n'est encore affiché (aucun écran : il faudra d'abord une maquette).
+
+## D95 — Refonte « award », étape 6 : Coran, profil, jardins, réglages ; les repères du mushaf affichés
+
+Décidé le 2 décembre 2026 (développeur d'interface, branche `work/step6-coran`), d'après la
+maquette validée (`ui-award/renders/coran*.jpg`, `profile*.jpg`, `gardens*.jpg`, `settings*.jpg`)
+et les décisions du propriétaire sur les repères (`divisions/recommandation.md`, 2 décembre) :
+les libellés de la marge du mushaf Hafs, « ¼ » = quart passé, pas de huitièmes.
+
+1. **Les repères du mushaf, en mots** (`src/features/reader/division-label.ts`, public par
+   `@/features/reader` pour l'écran des proches) : `divisionLabel(t, repère, 'written' | 'spoken')`
+   donne l'un des cinq libellés de la marge, jamais une composition « Juz · Hizb · ¼ » : en arabe
+   الجزء 14، الحزب 26، ربع الحزب 25، نصف الحزب 25، ثلاثة أرباع الحزب 25 ; en français « Juz 14 »,
+   « Hizb 26 », « ¼ du hizb 25 », « ½ du hizb 25 », « ¾ du hizb 25 » (anglais « ¼ of hizb 25 ») ;
+   VoiceOver les dit en mots (« Un quart du hizb 25 »). `resumeMarker` : le dernier repère passé en
+   haut d'une page ; `hizbQuartersRead` : les quarts d'un hizb que la khatma tient, comptés depuis
+   le début (un quart compte quand toutes ses pages sont lues).
+2. **Coran** : « Reprendre » dit « Page 245 · ¼ du hizb 25 », montre la première ligne de la page
+   telle que le mushaf l'imprime (mots et signes de verset des données, coupée et fondue à sa fin) et
+   le bouton « Reprendre page 245 » au symbole du livre ; la jauge du jour quitte cette carte (le
+   jardin la porte). « Reconnaître » quitte les raccourcis (c'est la rosace de la barre, D89) :
+   restent « Mémoriser » et « Pour un défunt », deux cartes blanches (`ShortcutTile`, qui gagne une
+   ligne d'état `detail`). Les sourates sont posées sur le papier, un filet qui part des mots. Dans
+   « Juz », chaque hizb a sa médaille, son fil gradué en quatre quarts rempli jusqu'au dernier quart
+   lu, et au bout une coche (lu) ou la fraction passée (« ¼ »).
+3. **Lecteur** : à la page où un quart commence, un losange d'or sur le fil d'eau de la marge, à la
+   hauteur du milieu de la ligne où le verset commence (`margin-markers.ts`, mesuré par
+   `onTextLayout`), « ¼ / ½ / ¾ » dessous en français et en anglais, le losange seul en arabe ; un
+   losange un peu plus grand pour un début de hizb ou de juz. Rien dans le texte, rien dans le titre.
+4. **Profil** : le jardin sous le ciel de l'heure (`useSkyChrome`, le vrai soleil), le bouton rond
+   des réglages dessus ; le nom (le pseudo du compte, sinon « Profil ») et le niveau ; un grand
+   chiffre et ses jours en colonnes d'eau (`BarChart` › `appearance="columns"`) ; les quatre autres
+   chiffres en une ligne, chacun un bouton qui le fait passer en grand ; les badges sur le papier,
+   « 25 hizb sur 60 » sous le jardin en cours (« En cours » avant le premier hizb : jamais de zéro,
+   règle de D90) ; puis « Montrer mon niveau » et « Tes jardins ». La carte « Jardin en cours » et la
+   carte « Réglages » s'en vont. **La question « homme ou femme » quitte le profil** : elle vit dans
+   Réglages (« Je suis »), où elle était déjà ; le choix et son usage (`useGenderedTranslation`) ne
+   changent pas. `GenderQuestionCard` et `CurrentGardenCard` ne sont plus montrés (fichiers gardés).
+5. **Mes jardins** : le ciel de chaque heure traverse la carte en diagonale (120°, miroir en arabe) ;
+   le jardin en cours porte le fil d'eau de ses hizb au lieu de la barre.
+6. **Réglages** : « Apparence » (Celle du téléphone, Claire, Sombre) dans le groupe de « Je suis »,
+   appliquée par `Appearance.setColorScheme` avant le premier écran (`startApp`), gardée sur le
+   téléphone seul (clé `jannatuk.appearance`), ni dans le document (pas de nouvelle version) ni
+   synchronisée. Écart à Apple inscrit (registre, 288).
+
+Écarts : registre `docs/design/SKILLS.md`, 288 à 299.
+
+**Vérifié** : `npm run check` (typage, lint, jest complet) ; tests nouveaux : libellés des 240
+repères dans les trois langues sans huitième, quarts lus, marqueur du lecteur (page 244), carte
+« Reprendre » (page 245), liste des hizb, Apparence, colonnes d'eau, fil des jardins. Rendu web
+(export Expo, Chromium 393 × 852) de Coran, profil, réglages, jardins, lecteur, en français, en
+arabe et en sombre.
+
+**Pas vérifié** : rien sur iPhone. Le repère du lecteur dépend de `onTextLayout`, que le web ne
+donne pas : il n'a été vu que dans les tests ; en mode phonétique il n'est pas posé. Le miroir
+arabe ne se voit pas sur le web (sens fixé au démarrage). L'état des deux raccourcis n'est pas
+branché (dossiers des étapes 5 et 8).

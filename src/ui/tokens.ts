@@ -1898,6 +1898,8 @@ export const pieceSizes = {
   emptyMark: 56,
   /** The golden edge of « Reprendre la lecture » (refonte 6.1, `.qr-resume`: gold-line at 45 %). */
   heroEdgeOpacity: 0.45,
+  /** « Reprendre »: the first line of the page fades over this share of it, from its end (D95). */
+  resumeLineFade: 0.34,
 } as const;
 
 /** Comfortable touch target of each platform (accessibility.md › Mobility; 48 dp on Material). */

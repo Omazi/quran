@@ -331,8 +331,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     start: gardenCard.inset,
     bottom: gardenCard.inset,
-    // As wide as the words above it.
-    width: gardenCard.wordsWidth,
+    width: gardenCard.bar,
   },
   note: { paddingHorizontal: layout.screenMargin + spacing.xs, paddingTop: spacing.lg },
 });

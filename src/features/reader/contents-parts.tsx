@@ -39,6 +39,8 @@ const BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark.fill', android: 'bookmark' 
 const EMPTY_BOOKMARK_SYMBOL: IconSymbol = { ios: 'bookmark', android: 'bookmark_border' };
 const DONE_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
 const { shadowOpacity, shadowRadius } = readerShapes;
+/** How far the first line of « Reprendre » fades from its end: a third of the line. */
+const FIRST_LINE_FADE = `${pieceSizes.resumeLineFade * 100}%`;
 /** The margin mark of the last quarter passed, by quarters passed (1..3). */
 const MARK_OF_QUARTERS_READ: readonly (DivisionMark | null)[] = [
   null,
@@ -111,12 +113,15 @@ export function ResumeHero({
         <View style={styles.firstLine} testID="contents-resume-line">
           <QuranText runs={line} variant="openingWords" align="start" numberOfLines={1} />
           {/* The line fades where the card cuts it, at its end: the left, Arabic reads from the
-              right in every interface. A plain colour: it is a gradient. */}
+              right in every interface. The gradient runs left to right on every platform, over
+              the whole line: no side to mirror. A plain colour: it is a gradient. */}
           <View
             pointerEvents="none"
             style={[
-              styles.firstLineFade,
-              { backgroundImage: `linear-gradient(90deg, ${paper}, ${paper}00)` },
+              StyleSheet.absoluteFill,
+              {
+                backgroundImage: `linear-gradient(90deg, ${paper} 0%, ${paper}00 ${FIRST_LINE_FADE})`,
+              },
             ]}
           />
         </View>
@@ -524,10 +529,7 @@ const styles = StyleSheet.create({
   },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.s3 },
   heroWords: { flex: 1, minWidth: 0 },
-  // Laid out right to left like the line it holds, in every interface: its end is the left.
-  firstLine: { overflow: 'hidden', direction: 'rtl' },
-  // A third of the line, from its end.
-  firstLineFade: { position: 'absolute', top: 0, bottom: 0, end: 0, width: '34%' },
+  firstLine: { overflow: 'hidden' },
   grow: { flex: 1 },
   emphasis: { fontWeight: emphasisWeight },
   arabicName: { fontFamily: fontFamily.quranTitle, writingDirection: 'rtl' },
