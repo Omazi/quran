@@ -324,6 +324,9 @@ export function FriendScreen({
               >
                 <FriendStats
                   streakDays={streakDays}
+                  daysWithoutWater={
+                    card.water !== null && card.water.kind === 'days-ago' ? card.water.days : null
+                  }
                   level={level}
                   number={number}
                   isSideBySide={fontScale <= layout.sideBySideMaxFontScale}
@@ -494,26 +497,42 @@ function FriendGarden({
  */
 function FriendStats({
   streakDays,
+  daysWithoutWater,
   level,
   number,
   isSideBySide,
 }: {
   streakDays: number | null;
+  /** Days since the friend last watered; null when they watered today or never. */
+  daysWithoutWater: number | null;
   level: { readonly level: number; readonly versesRead: number } | null;
   number: (value: number) => string;
   isSideBySide: boolean;
 }) {
   const { t } = useGenderedTranslation('friends');
   const colors = useColors();
+  // A streak at zero is never shown (D90): the state in its short form, « 4 jours sans eau »,
+  // takes its place, and nothing when there are no days to count (never watered).
   const figures = [
     streakDays === null
       ? null
-      : {
-          id: 'friend-streak',
-          value: t('friend.streakShort', { count: streakDays }),
-          spoken: t('friend.streakValue', { count: streakDays }),
-          label: t('friend.streak'),
-        },
+      : streakDays === 0
+        ? daysWithoutWater === null
+          ? null
+          : {
+              id: 'friend-streak',
+              value: number(daysWithoutWater),
+              spoken: t('row.dryShort', { count: daysWithoutWater }),
+              label: t('friend.withoutWater', { count: daysWithoutWater }),
+              isWhole: true,
+            }
+        : {
+            id: 'friend-streak',
+            value: t('friend.streakShort', { count: streakDays }),
+            spoken: t('friend.streakValue', { count: streakDays }),
+            label: t('friend.streak'),
+            isWhole: false,
+          },
     level === null
       ? null
       : {
@@ -521,6 +540,7 @@ function FriendStats({
           value: number(level.versesRead),
           spoken: number(level.versesRead),
           label: t('friend.verses'),
+          isWhole: false,
         },
     level === null
       ? null
@@ -529,6 +549,7 @@ function FriendStats({
           value: number(level.level),
           spoken: number(level.level),
           label: t('friend.level'),
+          isWhole: false,
         },
   ].filter((figure) => figure !== null);
   if (figures.length === 0) return null;
@@ -541,7 +562,7 @@ function FriendStats({
         <View
           key={figure.id}
           accessible
-          accessibilityLabel={`${figure.label}, ${figure.spoken}`}
+          accessibilityLabel={figure.isWhole ? figure.spoken : `${figure.label}, ${figure.spoken}`}
           style={[
             styles.stat,
             index === 0

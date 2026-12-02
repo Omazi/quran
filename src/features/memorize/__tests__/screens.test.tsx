@@ -53,6 +53,35 @@ describe('the shortcut "Mémoriser" of the Coran tab (refonte 6.1)', () => {
   });
 });
 
+describe('the shortcut "Mémoriser" says where the person is', () => {
+  it('says nothing before a surah is under way', async () => {
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    expect(screen.queryByText(/étape/)).toBeNull();
+  });
+
+  it('says the surah and its step, « Al-Mulk, étape 3 sur 5 », for VoiceOver too', async () => {
+    const { result } = await renderHook(() => useMemorizeProgress());
+    await act(async () => {
+      result.current.record(67, 'read', 1);
+      result.current.record(67, 'gaps', 0.9);
+    });
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    expect(screen.getByText('Al-Mulk, étape 3 sur 5')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Mémoriser, Al-Mulk, étape 3 sur 5' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('says it in English and in Arabic', async () => {
+    // The progress of the test before is still there: Al-Mulk, three steps open.
+    await showLanguage('en');
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    expect(screen.getByText('Al-Mulk, step 3 of 5')).toBeOnTheScreen();
+    await showLanguage('ar');
+    expect(screen.getByText(/، الخطوة 3 من ٥$/)).toBeOnTheScreen();
+  });
+});
+
 describe('the path of a surah', () => {
   it('opens with reading only: the next steps say when they open', async () => {
     await render(<PathScreen surah={113} onOpenStep={() => undefined} onLeave={() => undefined} />);
@@ -402,6 +431,6 @@ describe('in Arabic', () => {
   it('names the shortcut الحفظ and uses the plain form when the gender is not said', async () => {
     await showLanguage('ar');
     await render(<MemorizeShortcut onOpen={() => undefined} />);
-    expect(screen.getByRole('button', { name: 'الحفظ' })).toHaveTextContent('احفظ');
+    expect(screen.getByRole('button', { name: /^الحفظ/ })).toHaveTextContent(/^احفظ/);
   });
 });

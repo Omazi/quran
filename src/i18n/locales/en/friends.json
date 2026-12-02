@@ -78,6 +78,8 @@
     "hizb": "Hizb read",
     "hizbValue": "{{count}} of 60",
     "water": "Watering",
+    "withoutWater_one": "day without water",
+    "withoutWater_other": "days without water",
     "streak": "Streak",
     "streakValue_one": "{{count}} day",
     "streakValue_other": "{{count}} days",

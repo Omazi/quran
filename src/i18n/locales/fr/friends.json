@@ -78,6 +78,8 @@
     "hizb": "Hizb lus",
     "hizbValue": "{{count}} sur 60",
     "water": "Arrosage",
+    "withoutWater_one": "jour sans eau",
+    "withoutWater_other": "jours sans eau",
     "streak": "Série",
     "streakValue_one": "{{count}} jour",
     "streakValue_other": "{{count}} jours",

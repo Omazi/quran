@@ -18,6 +18,7 @@
     "row": "{{done}} of 30 juz",
     "rowDone": "All 30 juz are read",
     "rowLabel": "Khatma for {{name}}, {{state}}",
+    "shortcutDetail": "{{name}}, {{done}} of 30 juz",
     "shortcut": "For the Departed"
   },
   "intro": {

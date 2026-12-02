@@ -1,5 +1,11 @@
+import { useTranslation } from 'react-i18next';
+
+import { quranStructure } from '@/data/quran';
+import { openSteps, stepScoresOf } from '@/domain/memorize';
 import { useGenderedTranslation } from '@/features/gender';
 import { ShortcutTile, type IconSymbol } from '@/ui';
+
+import { useMemorizeProgress } from './progress-store';
 
 /** The surah practised furthest along the path, or null before any practice. */
 export function surahInProgress(
@@ -14,6 +20,20 @@ export function surahInProgress(
   return best?.surah ?? null;
 }
 
+/** « Al-Mulk, étape 3 sur 5 »: where the surah in progress is; undefined before any practice. */
+export function useMemorizeShortcutDetail(): string | undefined {
+  const { t } = useGenderedTranslation('memorize');
+  const { i18n } = useTranslation();
+  const { progress } = useMemorizeProgress();
+  const surah = surahInProgress(progress.surahs);
+  if (surah === null) return undefined;
+  const info = quranStructure.surah(surah);
+  return t('section.detail', {
+    name: i18n.language === 'ar' ? info.nameArabic : info.nameTransliterated,
+    n: openSteps(stepScoresOf(progress, surah)).length,
+  });
+}
+
 const PATH_SYMBOL: IconSymbol = {
   ios: 'point.topleft.down.to.point.bottomright.curvepath',
   android: 'route',
@@ -23,13 +43,16 @@ const PATH_SYMBOL: IconSymbol = {
  * « Mémoriser », the second of the Quran tab's shortcuts (refonte 6.1, approved by the owner on 29
  * November 2026; it replaces the card with its sentence and two buttons): the path symbol on pale
  * water, the verb under it. It opens the choice of a surah, which offers first the surah in
- * progress (`PickScreen`), so the resume stays one tap away.
+ * progress (`PickScreen`), so the resume stays one tap away. Once a surah is under way, the tile
+ * says where (« Al-Mulk, étape 3 sur 5 »).
  */
 export function MemorizeShortcut({ onOpen }: { onOpen: () => void }) {
   const { t } = useGenderedTranslation('memorize');
+  const detail = useMemorizeShortcutDetail();
   return (
     <ShortcutTile
       label={t('section.shortcut')}
+      detail={detail}
       accessibilityLabel={t('section.title')}
       symbol={PATH_SYMBOL}
       tone="water"

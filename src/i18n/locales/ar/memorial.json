@@ -21,6 +21,7 @@
     "row": "{{done}} من 30 جزءًا",
     "rowDone": "قُرئت الأجزاء الثلاثون",
     "rowLabel": "ختمة {{name}}، {{state}}",
+    "shortcutDetail": "{{name}}، {{done}} من 30 جزءًا",
     "shortcut": "لمتوفّى"
   },
   "intro": {
