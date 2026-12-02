@@ -1,0 +1,40 @@
+{
+  "garden": {
+    "streak_one": "{{count}} jour de suite",
+    "streak_other": "{{count}} jours de suite",
+    "firstDay": "Premier jour",
+    "paused": "En pause",
+    "goalReached": "Objectif atteint",
+    "resume": "{{surah}}, page {{page}}",
+    "firstPage": "Ta première page fait couler l’eau.",
+    "label": "Ton jardin. {{today}}. {{line}}."
+  },
+  "actions": {
+    "read": "Lire",
+    "continue": "Continuer",
+    "start": "Commencer"
+  },
+  "standby": {
+    "days_one": "{{count}} jour",
+    "days_other": "{{count}} jours",
+    "inARow": "de suite",
+    "withoutWater": "sans eau",
+    "pagesOf_one": "page sur {{goal}}",
+    "pagesOf_other": "pages sur {{goal}}"
+  },
+  "verse": {
+    "kicker": "Verset du jour",
+    "reference": "{{surah}}, verset {{ayah}}",
+    "readPage": "Lire la page {{page}}"
+  },
+  "empty": {
+    "title": "Ouvre Jannatuk",
+    "text": "pour créer ton jardin"
+  },
+  "gallery": {
+    "gardenName": "Mon jardin",
+    "gardenDescription": "Vois ton jardin sous le ciel de l’heure, tes pages du jour et ta série. Reprends ta lecture d’un geste.",
+    "verseName": "Verset du jour",
+    "verseDescription": "Lis un verset court chaque jour, dans l’écriture du mushaf."
+  }
+}

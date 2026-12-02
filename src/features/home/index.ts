@@ -7,6 +7,7 @@
 export { newArrival, type Arrival } from './arrival';
 export {
   buildHomeModel,
+  gardenSourceOf,
   type HomeActions,
   type HomeCompletedKhatma,
   type HomeDrought,
@@ -36,6 +37,7 @@ export {
   type HomeModelResult,
 } from './use-home-model';
 export { deviceLocalDate, useToday, type Clock } from './use-today';
+export { resumePlaceOf, type ResumePlace } from './resume-place';
 export { useHomeScreen, type HomeScreenData } from './use-home-screen';
 export type { NeighbourGarden, NeighbourGardens } from './neighbours';
 export {

@@ -12,6 +12,9 @@
       "bundleIdentifier": "com.omazi.quran",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.omazi.quran"]
+      },
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": true,
         "RCTAsyncStorageExcludeFromBackup": false,
@@ -84,7 +87,8 @@
         }
       ],
       "expo-apple-authentication",
-      "./modules/voice-capture/app.plugin.js"
+      "./modules/voice-capture/app.plugin.js",
+      "@bacons/apple-targets"
     ],
     "extra": {
       "supabase": {

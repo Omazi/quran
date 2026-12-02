@@ -261,6 +261,23 @@ The garden model itself (Quaternius and Kenney, CC0) has its own notice:
 assets/models/garden/NOTICE.txt. It also covers the gardens of levels 2 to 7, downloaded by the
 app (same packs, same licence; each downloaded pack carries a copy of that notice).
 
+@bacons/apple-targets 5.0.0 (devDependency; the widgets, D80)
+--------------------------
+Use:      a config plugin of `npx expo prebuild`: it adds the widget extension written in Swift
+          (targets/widgets) as a second target of the generated Xcode project. A build tool: none
+          of its code runs in the app (the app asks WidgetKit to redraw through its own module,
+          modules/widget-bridge).
+Licence:  MIT. "Copyright (c) 2025 Evan Bacon"
+File:     node_modules/@bacons/apple-targets/LICENSE (read on 30 November 2026, after installation
+          in a separate folder: the working copy's node_modules is shared)
+Its dependencies, as package-lock.json resolves them, all permissive (field `license` of each
+package): @bacons/xcode 1.0.0-alpha.32 (MIT; no LICENSE file in the package), @expo/config,
+@expo/config-plugins, @expo/prebuild-config 55 and their @expo/* helpers (MIT), glob 10, minimatch,
+semver (ISC), lru-cache, path-scurry (BlueOak-1.0.0), typescript 5.9 (Apache-2.0), @xmldom/xmldom
+0.7, xmlbuilder, uuid, getenv, @babel/highlight and chalk 2 (MIT). `npm audit --omit=dev` is
+unchanged: as a devDependency none of them is in the app.
+
+
 The MIT licence asks that its copyright and permission notice be included in all copies or
 substantial portions of the software. The app shows the entries of this file, the sources of
 its data and the licence texts on its "Mentions et licences" page (Réglages, at the bottom;

@@ -13,6 +13,7 @@ import arProfile from './locales/ar/profile.json';
 import arReader from './locales/ar/reader.json';
 import arSettings from './locales/ar/settings.json';
 import arSync from './locales/ar/sync.json';
+import arWidgets from './locales/ar/widgets.json';
 import enAccount from './locales/en/account.json';
 import enCommon from './locales/en/common.json';
 import enFriends from './locales/en/friends.json';
@@ -28,6 +29,7 @@ import enProfile from './locales/en/profile.json';
 import enReader from './locales/en/reader.json';
 import enSettings from './locales/en/settings.json';
 import enSync from './locales/en/sync.json';
+import enWidgets from './locales/en/widgets.json';
 import frAccount from './locales/fr/account.json';
 import frCommon from './locales/fr/common.json';
 import frFriends from './locales/fr/friends.json';
@@ -43,6 +45,7 @@ import frProfile from './locales/fr/profile.json';
 import frReader from './locales/fr/reader.json';
 import frSettings from './locales/fr/settings.json';
 import frSync from './locales/fr/sync.json';
+import frWidgets from './locales/fr/widgets.json';
 
 export const SUPPORTED_LANGUAGES = ['fr', 'en', 'ar'] as const;
 export type AppLanguage = (typeof SUPPORTED_LANGUAGES)[number];
@@ -69,6 +72,7 @@ export const NAMESPACES = [
   'memorize',
   'memorial',
   'account',
+  'widgets',
 ] as const;
 
 export const resources = {
@@ -88,6 +92,7 @@ export const resources = {
     memorize: frMemorize,
     memorial: frMemorial,
     account: frAccount,
+    widgets: frWidgets,
   },
   en: {
     common: enCommon,
@@ -105,6 +110,7 @@ export const resources = {
     memorize: enMemorize,
     memorial: enMemorial,
     account: enAccount,
+    widgets: enWidgets,
   },
   ar: {
     common: arCommon,
@@ -122,5 +128,6 @@ export const resources = {
     memorize: arMemorize,
     memorial: arMemorial,
     account: arAccount,
+    widgets: arWidgets,
   },
 } as const;

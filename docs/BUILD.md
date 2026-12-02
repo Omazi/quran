@@ -243,6 +243,74 @@ Le modèle est hébergé dans le dépôt du propriétaire, sur la branche `voice
 la publication du tiers qui l'a converti (`mano270699/watazawwadu-models`, sans modification du
 modèle de Tarteel, Apache-2.0) reste en seconde adresse. L'empreinte refuse tout fichier changé.
 
+## Les widgets (D80)
+
+« Mon jardin » (petit, moyen, grand ; écran verrouillé rond, rectangle et ligne ; StandBy) et
+« Verset du jour » (petit, moyen). Ils sont écrits en Swift, dans `targets/widgets/`, et ajoutés
+au projet Xcode généré par le plugin `@bacons/apple-targets` (MIT, outil de compilation
+seulement : `devDependencies`). C'est une **deuxième cible** dans l'appli : une extension
+`JannatukWidgets.appex`, identifiant `com.omazi.quran.widgets`, iOS 16.4 au minimum comme l'appli.
+
+Comment ils marchent, en bref :
+
+- L'appli écrit une « photo » de son état dans un dossier partagé avec les widgets, l'App Group
+  `group.com.omazi.quran` : `widgets/snapshot.json` (aujourd'hui et les 21 jours suivants, calculés
+  par le code de l'appli déjà testé, `src/features/widgets`) et les images du jardin
+  (`widgets/pictures/`). Les widgets ne font que lire : **aucune règle du jardin n'est réécrite en
+  Swift**. Puis elle demande à WidgetKit de redessiner (`modules/widget-bridge`).
+- Le verset du jour vient d'une liste livrée avec le widget, `targets/widgets/verses-of-the-day.json`,
+  construite depuis les données de l'appli par `npm run widgets:build` (liste **à valider** par le
+  propriétaire).
+- Les fichiers de `targets/widgets/` qui viennent de l'appli (couleurs des jetons, textes,
+  polices, liste des versets, image de la terre nue) sont vérifiés par
+  `src/features/widgets/__tests__/generated-files.test.ts` ; `npm run widgets:build` les réécrit.
+
+### Ce que le propriétaire fait une seule fois chez Apple (10 minutes)
+
+Apple ne permet pas de créer un App Group par script. Tant que ces trois étapes ne sont pas
+faites, l'envoi TestFlight **s'arrête dès la première étape** (« Check the key, the identifier and
+the app record ») avec la liste de ce qui manque, au lieu d'échouer plus tard à la signature.
+
+Sur [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list), menu
+« Certificates, Identifiers & Profiles », puis « Identifiers » :
+
+1. **Créer l'App Group.** Bouton « + », choisir « App Groups », « Continue ».
+   Description : `Jannatuk widgets`. Identifier : `group.com.omazi.quran`. « Continue »,
+   puis « Register ».
+2. **Le donner à l'appli.** Dans la liste, ouvrir « Jannatuk » (`com.omazi.quran`). Cocher
+   « App Groups », cliquer « Configure » (ou « Edit ») à côté, cocher `group.com.omazi.quran`,
+   « Continue », puis « Save ». Apple prévient que les profils existants deviennent invalides :
+   confirmer, c'est normal (le script en refait un tout seul).
+3. **Créer l'identifiant des widgets.** Bouton « + », « App IDs », « Continue », « App »,
+   « Continue ». Description : `Jannatuk Widgets`. Bundle ID : « Explicit »,
+   `com.omazi.quran.widgets`. Dans la liste des capacités, cocher « App Groups ». « Continue »,
+   « Register ». Puis rouvrir `com.omazi.quran.widgets`, « App Groups » › « Configure », cocher
+   `group.com.omazi.quran`, « Save ».
+
+Rien d'autre : **aucun nouveau secret**, aucun fichier à télécharger, rien à changer dans DishPlay.
+Les deux profils de distribution (l'appli et les widgets) sont créés par le script avec le
+certificat et la clé déjà rangés (`tools/apple/install-signing.py`).
+
+Pour vérifier : lancer « Quran — TestFlight » depuis DishPlay en mode `prepare`. Le résumé dit
+« Widgets : `com.omazi.quran.widgets` existe, et lui comme l'appli ont la capacité App Groups »,
+ou la liste de ce qui manque. À la signature, le script vérifie aussi que chaque profil porte bien
+`group.com.omazi.quran` (sinon : message clair, renvoi ici).
+
+### Ce que la compilation vérifie
+
+- `ios-check.yml` (iPhone build) compile l'appli **et** l'extension (l'appli dépend d'elle), puis
+  vérifie qu'elle est dans l'appli : `PlugIns/JannatukWidgets.appex`, identifiant, point
+  d'extension WidgetKit, iOS 16.4 minimum, et les fichiers qu'elle lit (liste des versets, image de
+  la terre nue, deux polices). Un push sur `targets/` lance aussi la vérification.
+- `testflight-build.yml` donne à l'extension le même numéro de construction que l'appli (Apple
+  refuse sinon) et le vérifie ; `check-app.py` n'accepte qu'**une** extension, la nôtre ;
+  l'appli signée est vérifiée : l'extension est signée pour son identifiant, et les deux portent
+  l'App Group.
+
+**Pas vérifié ici** (aucun Mac) : la compilation du Swift (la première exécution de
+`ios-check.yml` le dira), l'apparence réelle des widgets, le teinté, le verre, StandBy, la mémoire
+du widget, la signature à deux profils.
+
 ## Version d'essai et version publiée
 
 Une compilation faite avec la variable `EXPO_PUBLIC_STATE_PREVIEW=1` affiche en bas de

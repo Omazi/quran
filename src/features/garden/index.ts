@@ -8,6 +8,15 @@
 export { previewGardenState, type GardenPreview } from './garden-preview';
 export { baseAsset, riseAsset, waterAsset } from './garden-images';
 export { GARDEN_PICTURE_PIXELS } from './garden-images.generated';
+// The names of the pictures that show a garden, for what draws it outside the app (the widgets).
+export {
+  baseName,
+  gardenStage,
+  hasStage,
+  waterName,
+  type GardenImageNames,
+  type GardenStage,
+} from './garden-picture';
 export {
   GARDEN_PICTURE_ASPECT_RATIO,
   GARDEN_STEP_COUNT,

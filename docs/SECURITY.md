@@ -89,9 +89,13 @@ la clé Apple. Détail dans `TESTFLIGHT.md`. Ce qui protège cette clé :
   n'utilisent que la bibliothèque standard de Python : rien n'est téléchargé à côté de la clé.
 - L'archive qui passe d'une tâche à l'autre est contrôlée avant signature
   (`tools/apple/check-app.py`, avec ses tests) : une seule appli, qui est un vrai dossier
-  atteint par de vrais dossiers, le bon identifiant, le bon numéro, aucune extension ni autre
-  code rangé dedans (quel que soit le nom qu'on lui donne, lien compris), aucun lien qui sort
-  de l'appli. Les mêmes questions sont reposées à l'appli signée, avant l'envoi.
+  atteint par de vrais dossiers, le bon identifiant, le bon numéro, aucun autre code rangé
+  dedans (quel que soit le nom qu'on lui donne, lien compris) à une exception près : **l'extension
+  des widgets** (D80), une seule, dans `PlugIns/`, un vrai dossier, avec son identifiant
+  (`com.omazi.quran.widgets`), le même numéro et la même version que l'appli, et rien de rangé en
+  elle ; aucun lien qui sort de l'appli. Les mêmes questions sont reposées à l'appli signée, avant
+  l'envoi, avec en plus : l'extension est signée pour son identifiant, et l'appli comme l'extension
+  portent l'App Group `group.com.omazi.quran`.
 - Le certificat vit dans un trousseau temporaire, retiré à la fin de la tâche avec le profil
   et la clé.
 - Les journaux d'un dépôt public sont publics. Les scripts n'y écrivent ni nom, ni adresse,
@@ -227,3 +231,18 @@ configuration, et aucun jeton n'est demandé.
   reconnaissance : l'empreinte l'empêche d'entrer dans l'appli.
 - L'appareil photo garde son seul usage (scanner un QR code) : il n'enregistre jamais de son. La
   clé `NSMicrophoneUsageDescription` est celle de l'appli, pas celle du plugin de l'appareil photo.
+
+## Widgets et App Group (D80)
+
+- L'appli et ses widgets partagent un dossier, l'App Group `group.com.omazi.quran`. L'appli y
+  écrit une photo de son état (`widgets/snapshot.json` : pages du jour, série, jardin sur 21 jours,
+  ciel de l'heure, textes déjà traduits) et les images du jardin ; les widgets ne font que lire. Rien
+  ne quitte le téléphone : ni réseau, ni compte, ni prénom d'un proche dans ces deux widgets.
+- Ce qu'on y voit est ce que l'écran d'accueil montre déjà. Un widget de l'écran verrouillé se lit
+  téléphone verrouillé : il ne dit que les pages du jour et la série. Les prénoms (Proches, et le
+  défunt de la Khatma partagée, plus tard) seront masqués quand le téléphone est verrouillé (décision
+  du propriétaire du 30 novembre 2026, variante B).
+- Les liens des widgets (`quranapp://reader/245?source=widget`, `…?verse=94:5`) entrent par la même
+  porte que tout lien : ils ouvrent un écran, jamais le micro (`in-app-open.ts`).
+- Aucune action ne se fait depuis un widget sans ouvrir l'appli (pas d'App Intent dans ces deux
+  widgets) : rien à protéger côté serveur.

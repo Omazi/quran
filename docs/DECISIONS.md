@@ -4084,3 +4084,79 @@ connu (2:26, 2:44, 2:60, 2:75, 2:92, 2:106, 2:124, juz 13 en 12:53) et non des d
 
 **Pas vérifié** : les 41 quarts qui ouvrent une sourate n'ont pas été comparés à la marge d'un
 mushaf imprimé ; rien n'est encore affiché (aucun écran : il faudra d'abord une maquette).
+
+## D80 — Les widgets « Mon jardin » et « Verset du jour » : une extension Swift, une photo écrite par l'appli, 21 jours d'avance
+
+Décidé le 30 novembre 2026 sur la maquette validée (`gen/widgets/`, `recommandation.md`) et les
+décisions du propriétaire : ces deux widgets d'abord (Proches et Khatma partagée viendront avec les
+comptes) ; le verset en arabe seulement, tiré d'une liste qu'il valide ; la forme courte « N jours
+sans eau » partout ; le signe ۞ n'est pas affiché ; 13:28 est gardé. Branche `work/widgets`.
+
+**Ce qui est construit.**
+
+1. **Une deuxième cible** : `targets/widgets/` (Swift, WidgetKit), ajoutée au projet généré par
+   `@bacons/apple-targets` 5.0.0 (MIT, lu dans son fichier LICENSE ; `devDependencies` : c'est un
+   outil de `prebuild`, et ses dépendances apportaient une faille « high » à `npm audit
+--omit=dev`). Identifiant `com.omazi.quran.widgets`, App Group `group.com.omazi.quran`, iOS 16.4
+   minimum comme l'appli (iPhone X). StandBy, les fonds retirables et le teinté passent par
+   `#available` (iOS 17, 18) ; rien d'interactif (pas d'App Intent) : « Lire » est un lien.
+2. **Une photo écrite par l'appli** (`src/features/widgets/widget-snapshot.ts`, testée) : aujourd'hui
+   par le modèle de l'accueil (`buildHomeModel`), les 21 jours suivants par la prévision du module
+   du jardin (`forecastGardenWithoutReading`) et la série par `getStreak` ; chaque texte déjà écrit
+   dans la langue de l'appli (et au féminin quand la personne l'a dit), le ciel de chaque heure
+   (`skyStateAt`, D51, clair et sombre), les liens. **Aucune règle du jardin n'est réécrite en
+   Swift** : le widget choisit le jour de la date et l'heure de son ciel, rien d'autre. Sans
+   ouvrir l'appli, la sécheresse avance seule jusqu'à la terre morte.
+3. **Les images** : celles du jardin de la personne (l'art de son niveau, comme l'accueil), copiées
+   dans l'App Group sous un nom qui dit leur art (`level-1-base-h25-f0.webp`, l'eau à part,
+   superposée par le widget comme par la scène de l'appli) ; seules celles que la photo nomme
+   (5 à 10 en général), décodées à la taille du widget. Le widget embarque la terre nue pour
+   « Ouvre Jannatuk ». La nuit est la même image sous la matrice de couleur de la maquette. La voie
+   A de la recommandation (l'appli photographie sa scène 3D) n'est pas faite : les images faites
+   d'avance suffisent pour les 7 niveaux (packs déjà sur le téléphone).
+4. **Quand l'appli écrit** (`use-widget-sync.ts`) : à un changement de lecture, d'objectif, de pause,
+   de page à reprendre, de langue ou de jardin, au plus une fois toutes les deux minutes ; tout de
+   suite quand l'objectif est atteint et au passage en arrière-plan ; jamais avant la fin de
+   l'introduction. Puis `modules/widget-bridge` (module local, une fonction) demande à WidgetKit de
+   redessiner. Le widget reçoit 48 heures d'entrées (chaque heure, chaque minuit) et refait son
+   programme seul depuis la photo.
+5. **Verset du jour** : `targets/widgets/verses-of-the-day.json`, les 64 versets de
+   `versets-du-jour.md`, marqué **« à valider »**, construit depuis `assets/data/verses/uthmani.json`
+   (`npm run widgets:build`), affiché par `quranDisplayText` sans ۞. Le petit tire parmi les
+   versets de 6 mots au plus (35), le moyen parmi tous (12 au plus) : numéro du jour dans l'année,
+   moins un, modulo la liste ; la même somme en TypeScript et en Swift, une table de dates fixée
+   par les tests. Un toucher ouvre le lecteur sur le verset (`?verse=`, D56).
+6. **Les liens** portent `source=widget`, pas `from=widget` comme la maquette : le lecteur lit déjà
+   `from` (le verset d'où part une récitation suivie). Aucune route n'a changé.
+7. **« Sans eau depuis N jours » devient « N jours sans eau »** (et « N days without water »,
+   « N أيام بلا ماء », pluriels arabes complets) dans l'accueil et chez les proches. « À sec depuis
+   N jours » reste (autre état de l'eau, pas demandé).
+8. **La signature en CI** : `prepare.py --widgets` vérifie que l'identifiant des widgets existe et
+   que lui comme l'appli ont la capacité App Groups, et arrête l'envoi avec la liste de ce qui
+   manque ; `install-signing.py` crée un profil App Store par identifiant et vérifie que chacun
+   porte l'App Group ; `check-app.py` n'accepte qu'une extension, la nôtre (même numéro, même
+   version) ; l'appli signée est vérifiée (extension signée pour son identifiant, App Group des
+   deux). Aucun nouveau secret. Les trois gestes du propriétaire chez Apple : `docs/BUILD.md`,
+   « Les widgets ».
+9. **Couleurs et mots** : `targets/widgets/Generated.swift` est écrit depuis les jetons
+   (`src/ui/tokens.ts`, `sky-tokens.ts`), `config.ts` et les fichiers de langue ; un test le compare.
+
+**Écarts** (registre `docs/design/SKILLS.md`, 288 à 292) : le grand format ressemble à l'accueil ;
+le jardin reste en StandBy ; Fraunces et Amiri Quran ; bouton de 36 points dans le moyen ; pas
+d'astres dessinés dans le ciel. La ligne « Mostapha et Taghread ont arrosé aujourd'hui » du grand
+format attend Proches : elle dit ce qui pousse, comme la maquette sans compte.
+
+**Vérifié ici** (Linux) : `tsc`, lint, prettier ; les tests de `src/features/widgets` (photo, liens,
+versets, fichiers générés, écriture), de l'accueil et des scripts `tools/apple` ; `expo prebuild`
+dans une copie, qui crée la cible (`JannatukWidgets`, iOS 16.4, App Group dans les droits de
+l'appli et de l'extension).
+
+**Pas vérifié** : la compilation du Swift (aucun Mac, aucun compilateur Swift ici : la première
+exécution de `ios-check.yml` le dira) ; l'apparence réelle (teinté, verre, écran verrouillé,
+StandBy, rouge de nuit), la mémoire du widget, le budget de rafraîchissements ; la signature à deux
+profils et l'envoi (après les gestes du propriétaire) ; l'écriture dans l'App Group sur un iPhone.
+Les phrases arabes nouvelles sont à relire.
+
+_Changerait si_ la mémoire mesurée dépasse 15 Mo (alors une seule image par entrée, plus petite),
+ou si le propriétaire refuse des versets (on les retire de la liste et on relance
+`npm run widgets:build`).

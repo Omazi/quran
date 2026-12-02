@@ -58,6 +58,11 @@ permissions:
 env:
   APP_REPOSITORY: Omazi/quran
   BUNDLE_ID: com.omazi.quran
+  # The widgets (D80): their extension's identifier and the App Group they share with the app. The
+  # owner creates both once in Apple Developer (docs/BUILD.md, « Les widgets »); until then the
+  # step « Check the key, the identifier and the app record » stops with what is missing.
+  WIDGET_BUNDLE_ID: com.omazi.quran.widgets
+  APP_GROUP: group.com.omazi.quran
   APP_ID_NAME: Jannatuk
   TESTERS: Coran - Tests internes
 
@@ -102,7 +107,14 @@ jobs:
           APPLE_KEY_ID: ${{ vars.APPLE_KEY_ID }}
           APPLE_ISSUER_ID: ${{ vars.APPLE_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-        run: python3 tools/apple/prepare.py --bundle "$BUNDLE_ID" --name "$APP_ID_NAME"
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          # The widgets are checked before a send (and when the owner asks for the check alone): the
+          # crash reports do not need them.
+          WIDGETS=()
+          if [ "$MODE" = send ] || [ "$MODE" = prepare ]; then WIDGETS=(--widgets "$WIDGET_BUNDLE_ID"); fi
+          python3 tools/apple/prepare.py --bundle "$BUNDLE_ID" --name "$APP_ID_NAME" "${WIDGETS[@]}"
 
   # The crash reports testers shared through TestFlight (D52): nothing is built or sent. The
   # artifact holds no e-mail, name or comment (tools/apple/crash-logs.py) and is kept one day: an
@@ -177,7 +189,8 @@ jobs:
           tar -xzf "$RUNNER_TEMP/incoming/archive.tar.gz" -C "$RUNNER_TEMP/archive"
           # One app, this identifier, this build number, no other code in it, no link that leaves it.
           # The script hands ARCHIVE and APP_IN_ARCHIVE to the steps below.
-          python3 tools/apple/check-app.py archive "$RUNNER_TEMP/archive/App.xcarchive" --bundle "$BUNDLE_ID" --build "$BUILD"
+          python3 tools/apple/check-app.py archive "$RUNNER_TEMP/archive/App.xcarchive" --bundle "$BUNDLE_ID" --build "$BUILD" \
+            --extension "$WIDGET_BUNDLE_ID"
       - name: Install the certificate and the profile for this job
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -186,7 +199,9 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           IOS_DISTRIBUTION_P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
           IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
-        run: python3 tools/apple/install-signing.py --bundle "$BUNDLE_ID" --name "$APP_ID_NAME"
+        run: |
+          python3 tools/apple/install-signing.py --bundle "$BUNDLE_ID" --name "$APP_ID_NAME" \
+            --extension "$WIDGET_BUNDLE_ID" --app-group "$APP_GROUP"
       - name: Sign and export with Xcode
         id: export
         continue-on-error: true
@@ -212,9 +227,18 @@ jobs:
           cp -R "$APP_IN_ARCHIVE" "$WORK/Payload/"
           APP="$WORK/Payload/$(basename "$APP_IN_ARCHIVE")"
           cp "$SIGNING_PROFILE" "$APP/embedded.mobileprovision"
-          /usr/libexec/PlistBuddy -c "Add :application-identifier string $APPLE_TEAM_ID.$BUNDLE_ID" \
-            -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" \
-            -c "Add :get-task-allow bool false" -c "Add :beta-reports-active bool true" "$WORK/entitlements.plist" > /dev/null
+          # The app and its widget extension share the App Group (D80): each has it in its entitlements.
+          entitlements() {  # file identifier
+            /usr/libexec/PlistBuddy -c "Add :application-identifier string $APPLE_TEAM_ID.$2" \
+              -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" \
+              -c "Add :get-task-allow bool false" -c "Add :beta-reports-active bool true" \
+              -c "Add :com.apple.security.application-groups array" \
+              -c "Add :com.apple.security.application-groups:0 string $APP_GROUP" "$1" > /dev/null
+          }
+          entitlements "$WORK/entitlements.plist" "$BUNDLE_ID"
+          entitlements "$WORK/extension-entitlements.plist" "$WIDGET_BUNDLE_ID"
+          EXTENSION="$APP/PlugIns/$(basename "$EXTENSION_IN_ARCHIVE")"
+          cp "$SIGNING_EXTENSION_PROFILE" "$EXTENSION/embedded.mobileprovision"
           # codesign can name the certificate's holder in what it says. Nothing it says is shown:
           # only that it signed, or which known kind of refusal it gave.
           sign() {
@@ -229,6 +253,8 @@ jobs:
             find "$APP/Frameworks" -mindepth 1 -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -print0 \
               | while IFS= read -r -d '' item; do sign "$item"; done
           fi
+          # Inside out: the extension, then the app that holds it.
+          sign --entitlements "$WORK/extension-entitlements.plist" "$EXTENSION"
           sign --entitlements "$WORK/entitlements.plist" "$APP"
           (cd "$WORK" && zip -qry "$RUNNER_TEMP/export/App.ipa" Payload)
       - name: Check the signed app
@@ -238,7 +264,8 @@ jobs:
           test -s "$IPA"
           mkdir "$RUNNER_TEMP/check" && unzip -q "$IPA" -d "$RUNNER_TEMP/check"
           # The same questions as before the signing, asked of what is about to be uploaded.
-          python3 tools/apple/check-app.py signed "$RUNNER_TEMP/check" --bundle "$BUNDLE_ID" --build "$BUILD"
+          python3 tools/apple/check-app.py signed "$RUNNER_TEMP/check" --bundle "$BUNDLE_ID" --build "$BUILD" \
+            --extension "$WIDGET_BUNDLE_ID"
           APP=$(find "$RUNNER_TEMP/check/Payload" -maxdepth 1 -type d -name "*.app")
           codesign --verify --deep --strict "$APP" > "$RUNNER_TEMP/verify.log" 2>&1 \
             || { echo "::error::The signature of the app does not verify."; python3 tools/apple/redact.py < "$RUNNER_TEMP/verify.log" | cut -c1-300 | head -20; exit 1; }
@@ -247,6 +274,15 @@ jobs:
           codesign -d --entitlements - --xml "$APP" 2> /dev/null > "$RUNNER_TEMP/entitlements.plist"
           /usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/entitlements.plist" | grep -qx "[A-Z0-9]\{10\}\.$BUNDLE_ID"
           test "$(/usr/libexec/PlistBuddy -c 'Print :get-task-allow' "$RUNNER_TEMP/entitlements.plist")" = "false"
+          # The widget extension (D80): signed for its own identifier, and both carry the App Group.
+          EXTENSION=$(find "$APP/PlugIns" -maxdepth 1 -type d -name "*.appex" | head -1)
+          test -s "$EXTENSION/embedded.mobileprovision"
+          codesign -d --entitlements - --xml "$EXTENSION" 2> /dev/null > "$RUNNER_TEMP/extension-entitlements.plist"
+          /usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/extension-entitlements.plist" | grep -qx "[A-Z0-9]\{10\}\.$WIDGET_BUNDLE_ID"
+          for granted in "$RUNNER_TEMP/entitlements.plist" "$RUNNER_TEMP/extension-entitlements.plist"; do
+            /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$granted" | grep -q "$APP_GROUP" \
+              || { echo "::error::The signed app or its widget extension lacks the App Group $APP_GROUP (docs/BUILD.md, « Les widgets »)."; exit 1; }
+          done
           echo "IPA=$IPA" >> "$GITHUB_ENV"
           echo "signed app: $(du -sh "$IPA" | cut -f1)"
       - name: Ask Apple to validate, then upload
