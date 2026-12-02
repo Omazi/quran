@@ -79,7 +79,7 @@ def main() -> int:
 
 
 def has_app_groups(connect: Connect, bundle_id: str) -> bool:
-    capabilities = connect.call("GET", f"/bundleIds/{bundle_id}/bundleIdCapabilities?limit=200").get("data", [])
+    capabilities = connect.call("GET", f"/bundleIds/{bundle_id}/bundleIdCapabilities").get("data", [])
     return any(c.get("attributes", {}).get("capabilityType") == "APP_GROUPS" for c in capabilities)
 
 

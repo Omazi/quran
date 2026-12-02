@@ -56,6 +56,9 @@ class Pretend(BaseHTTPRequestHandler):
         if path == "/v1/bundleIds":
             return self.reply(200, {"data": state["bundles"]})
         if path.startswith("/v1/bundleIds/") and path.endswith("/bundleIdCapabilities"):
+            # As Apple answered on 2 December 2026: this relationship takes no `limit`.
+            if "limit=" in self.path:
+                return self.reply(400, {"errors": [{"code": "PARAMETER_ERROR.ILLEGAL", "detail": "The parameter 'limit' can not be used with this request"}]})
             bundle_id = path.split("/")[3]
             kinds = state.get("capabilities", {}).get(bundle_id, [])
             return self.reply(200, {"data": [{"type": "bundleIdCapabilities", "attributes": {"capabilityType": k}} for k in kinds]})
