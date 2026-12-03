@@ -141,10 +141,19 @@ export async function runFriendScript({
   if (controller !== undefined) {
     await step('pinch in', pinch('pinch in', controller, 1, 2.6));
     await step('drag to turn', async () => {
+      const started = now();
       controller.dragStart();
       for (let frame = 1; frame <= 30; frame += 1) {
         controller.dragMove(frame * 6, frame * 1.5);
         await sleep(FRAME_MS);
+        const spent = now() - started;
+        // Same budget as the pinches: past it, the finger jumps to the end of its path.
+        if (spent > SLOW_PINCH_BUDGET_MS && frame < 30) {
+          log(`friend: drag to turn, hurried after frame ${frame}/30 (${Math.round(spent)} ms)`);
+          controller.dragMove(30 * 6, 30 * 1.5);
+          await sleep(FRAME_MS);
+          break;
+        }
       }
       controller.dragEnd(900, false);
       await sleep(1500);

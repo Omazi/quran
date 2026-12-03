@@ -155,6 +155,23 @@ describe('the script on the demonstration friend page', () => {
     expect(logged.at(-1)).toBe('friend: done');
   });
 
+  it('hurries the drag too when the simulator draws a frame in seconds, and reaches the end', async () => {
+    const { calls, logged, deps } = makeDeps();
+    let clock = 0;
+    await runFriendScript({
+      ...deps,
+      sleep: async (ms: number) => {
+        clock += ms < 100 ? 12_000 : ms;
+      },
+      now: () => clock,
+    });
+    const drag = calls.slice(calls.indexOf('dragStart'), calls.indexOf('dragEnd'));
+    expect(drag.filter((call) => call === 'dragMove').length).toBeLessThan(10);
+    expect(logged.some((line) => line.includes('drag to turn, hurried'))).toBe(true);
+    expect(calls).toContain('encourage');
+    expect(logged.at(-1)).toBe('friend: done');
+  });
+
   it('goes on, and says so, when the garden or the page never shows up', async () => {
     const { logged, deps } = makeDeps();
     await runFriendScript({ ...deps, waitForHandle: async () => undefined });
