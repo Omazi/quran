@@ -120,6 +120,10 @@
     "wifiOnly": "Télécharger en Wi-Fi seulement",
     "offlineTitle": "Hors connexion",
     "offlineBody": "Tu peux écouter les sourates téléchargées. Les autres reviendront avec la connexion.",
+    "wifiWaitTitle": "En attente du Wi-Fi",
+    "wifiWaitCellular": "Tu es en données mobiles : les téléchargements partiront en Wi-Fi. Pour les lancer maintenant, éteins « Télécharger en Wi-Fi seulement ».",
+    "wifiWaitUnknown": "Ce réseau n’est pas reconnu comme du Wi-Fi : les téléchargements attendent. Pour les lancer maintenant, éteins « Télécharger en Wi-Fi seulement ».",
+    "wifiWaitShow": "Voir le réglage",
     "noRoomTitle": "Pas assez de place",
     "noRoomBody": "Il manque {{size}} sur ton iPhone pour télécharger {{surah}}.",
     "megabytes": "{{count}} Mo"

@@ -199,6 +199,31 @@ describe('the downloads', () => {
     expect(screen.getByTestId('downloads-surah-1-state')).toHaveTextContent('Téléchargée');
   });
 
+  it('on mobile data, a band says the downloads wait for Wi-Fi and how to start them now', async () => {
+    fake.setConnection('cellular');
+    await openSheet('downloads');
+    expect(screen.queryByTestId('downloads-wifi-wait')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Télécharger Al-Fatiha' }));
+    await act(settle);
+    expect(screen.getByTestId('downloads-wifi-wait')).toHaveProp(
+      'accessibilityLabel',
+      'En attente du Wi-Fi. Tu es en données mobiles\u00a0: les téléchargements partiront en ' +
+        'Wi-Fi. Pour les lancer maintenant, éteins «\u00a0Télécharger en Wi-Fi seulement\u00a0».',
+    );
+    expect(screen.getByRole('button', { name: 'Voir le réglage' })).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId('downloads-wifi-only'), 'valueChange', false);
+    await act(settle);
+    expect(screen.queryByTestId('downloads-wifi-wait')).toBeNull();
+  });
+
+  it('knows the phone is offline before anything fails (expo-network)', async () => {
+    fake.setConnection('none');
+    await openSheet('downloads');
+    expect(screen.getByTestId('downloads-offline')).toBeOnTheScreen();
+    await act(async () => fake.setConnection('wifi'));
+    expect(screen.queryByTestId('downloads-offline')).toBeNull();
+  });
+
   it('offline, says what still works and steps back what is not on the phone', async () => {
     fake.controller.listenFrom({ surah: 12, verse: 80 });
     await act(async () =>

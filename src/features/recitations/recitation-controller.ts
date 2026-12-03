@@ -63,10 +63,14 @@ export interface RecitationControllerDeps {
   /** What the lock screen says of an item (« Yusuf, verset 80 », the reciter), in the language. */
   readonly nowPlaying: (item: ListeningItem, reciter: Reciter) => NowPlaying;
   /**
-   * The network of the phone. The app has no module that reads it yet (D102): `unknown` until
-   * one is approved; a stream or a download that fails then says the phone is offline.
+   * The network of the phone, read by expo-network (D103, finishings of 3 December): Wi-Fi, mobile
+   * data, none, or `unknown` (counted as mobile data for « Wi-Fi seulement », rule 10).
    */
   readonly connection: () => Connection;
+  /** Calls `listener` each time the network changes; returns the function that stops it. */
+  readonly subscribeToConnection?: (listener: () => void) => () => void;
+  /** The seal of a voice as a picture for the lock screen (a `file://` address), or null. */
+  readonly artworkOf?: (reciterId: ReciterId) => string | null;
 }
 
 /** A surah waiting for its turn or downloading. */
@@ -97,7 +101,12 @@ export interface RecitationSnapshot {
   readonly repeat: RepeatPlan | null;
   /** The word timings of the surah heard, for this reciter; null without them. */
   readonly timings: SurahTimings | null;
-  /** The last stream or download failed for want of network (rule 11), until one succeeds. */
+  /** The network of the phone, as last read. */
+  readonly connection: Connection;
+  /**
+   * The phone is known to be offline, or the last stream or download failed for want of network
+   * (rule 11), until the network comes back or one succeeds.
+   */
   readonly isOffline: boolean;
   readonly downloads: DownloadsSnapshot;
 }
@@ -139,7 +148,8 @@ export function createRecitationController(deps: RecitationControllerDeps) {
     session: IDLE,
     repeat: null,
     timings: null,
-    isOffline: false,
+    connection: deps.connection(),
+    isOffline: deps.connection() === 'none',
     downloads: NO_DOWNLOADS,
   };
   const listeners = new Set<() => void>();
@@ -207,7 +217,8 @@ export function createRecitationController(deps: RecitationControllerDeps) {
     showOnLockScreen(state, reciter);
     if (!isSessionActive(state) && isSessionClaimed) {
       isSessionClaimed = false;
-      void deps.audioSession.release();
+      // The microphone took the session (« Réciter », D64): it is not turned off under it.
+      void deps.audioSession.release({ notifyOthers: !isMicrophoneOpen });
     }
   }
 
@@ -222,10 +233,17 @@ export function createRecitationController(deps: RecitationControllerDeps) {
       return;
     }
     const item = state.item;
-    const key = `${reciter.id}:${item.kind}:${item.kind === 'verse' ? `${item.verse.surah}:${item.verse.verse}` : item.surah}`;
+    // The arrows go from verse to verse, never inside a repetition (they would do nothing there).
+    const canSkip = state.step === null;
+    const key = `${reciter.id}:${item.kind}:${item.kind === 'verse' ? `${item.verse.surah}:${item.verse.verse}` : item.surah}:${canSkip}`;
     if (key === nowPlayingKey) return;
     nowPlayingKey = key;
-    player.setNowPlaying(deps.nowPlaying(item, reciter));
+    const artworkUrl = deps.artworkOf?.(reciter.id) ?? null;
+    player.setNowPlaying({
+      ...deps.nowPlaying(item, reciter),
+      ...(artworkUrl === null ? {} : { artworkUrl }),
+      canSkip,
+    });
   }
 
   function sessionOf(): ListeningSession {
@@ -271,9 +289,34 @@ export function createRecitationController(deps: RecitationControllerDeps) {
     return state.item.kind === 'verse' ? state.item.verse : { surah: state.item.surah, verse: 1 };
   }
 
+  /**
+   * The network changed: known offline at once (the bubble and the band need no failure first);
+   * downloads that wait leave when they may, and one running on Wi-Fi stops when the phone moves
+   * to mobile data with « Wi-Fi seulement » (it keeps its place and resumes, rule 10).
+   */
+  function onConnectionChange(): void {
+    const connection = deps.connection();
+    if (connection === snapshot.connection) return;
+    const isOffline =
+      connection === 'none' ? true : connection === 'unknown' ? snapshot.isOffline : false;
+    update({ connection, isOffline });
+    const running = snapshot.downloads.running;
+    const permission = downloadPermission({ wifiOnly: snapshot.preferences.wifiOnly, connection });
+    if (running !== null && permission !== 'allowed') {
+      runningAbort?.abort();
+      return;
+    }
+    void pump();
+  }
+
+  const stopFollowingConnection = deps.subscribeToConnection?.(onConnectionChange) ?? (() => {});
+
   // The microphone opens (« Réciter »): the voice of the reciter stops (D64).
+  let isMicrophoneOpen = false;
   const stopOnMicrophone = deps.suppression.subscribe((reason, active) => {
-    if (reason === 'microphone' && active) session?.stop();
+    if (reason !== 'microphone') return;
+    isMicrophoneOpen = active;
+    if (active) session?.stop();
   });
 
   // --- Downloads ---------------------------------------------------------------------------
@@ -536,6 +579,7 @@ export function createRecitationController(deps: RecitationControllerDeps) {
 
     dispose(): void {
       stopOnMicrophone();
+      stopFollowingConnection();
       runningAbort?.abort();
       session?.dispose();
       session = null;

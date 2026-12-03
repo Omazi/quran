@@ -1,0 +1,18 @@
+« ÉCOUTER » : SEALS OF THE LOCK SCREEN AND THE SILENCE TO SAY IT BACK
+
+seals/<reciter>.png (600 x 600) are the lock screen's artwork of each voice: the seal of the
+reciter (a star polygon drawn in one line, rings, a dot) on the deep water. They are the
+project's own work, drawn by the app's code (src/ui/reciter-seal-artwork.ts, the same geometry
+as the seal shown in the app), written as SVG (seals/<reciter>.svg) and turned into PNG by
+tools/recitation-assets/build.mjs with rsvg-convert. No photograph, font or third-party picture.
+
+silence.m4a is ten seconds of digital silence (AAC-LC, mono, 22.05 kHz), made by ffmpeg's
+`anullsrc` source. The app plays it, as sound, during the silence of « Répéter » so that iOS
+keeps the app awake while the phone is locked (D103, finishings of 3 December 2026).
+
+Licence: CC0 1.0 Universal (public domain dedication), by the owner of the project. No
+attribution is required.
+
+Tools used to make them, not shipped in the app: rsvg-convert (librsvg, LGPL-2.1+) and ffmpeg
+(LGPL-2.1+ for the parts used), each run as a separate program; nothing of them is linked or
+copied, and the files they write carry no licence of theirs.

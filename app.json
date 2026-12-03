@@ -113,7 +113,7 @@
         "friendsAnonymous": true,
         "memorize": true,
         "verseSheet": true,
-        "recitations": false
+        "recitations": true
       }
     },
     "experiments": {

@@ -40,6 +40,7 @@ ADDRESSES = [
     ("repeat", "/listen?view=repeat&preview=play"),
     ("downloads", "/listen?view=downloads&preview=play"),
     ("downloads-offline", "/listen?view=downloads&preview=offline"),
+    ("downloads-cellular", "/listen?view=downloads&preview=cellular"),
 ]
 SHOTS = [("fr", "light"), ("fr", "dark"), ("ar", "light")]
 LOCALES = {"fr": "fr-FR", "en": "en-US", "ar": "ar"}
@@ -123,7 +124,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("web", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--only", nargs="*", help="names of the addresses to photograph")
     args = parser.parse_args()
+    if args.only:
+        ADDRESSES[:] = [entry for entry in ADDRESSES if entry[0] in args.only]
     from playwright.sync_api import sync_playwright
 
     args.out.mkdir(parents=True, exist_ok=True)

@@ -1,7 +1,8 @@
 # Spécification — Écouter un récitant (cœur, sans écran)
 
 Périmètre : `src/domain/audio` (pur), `src/data/audio` (lecteur `expo-audio`, fichiers
-`expo-file-system`, minutages embarqués, drapeau). Décision : D102. Maquette validée :
+`expo-file-system`, minutages embarqués, drapeau), `src/data/network` (`expo-network`).
+Décisions : D102, D103. Maquette validée :
 « Comprendre et Écouter » du 2 décembre 2026 (partie Écouter : `reciters`, `listen-play`,
 `listen-verse`, `player`, `repeat`, `listen-repeat`, `downloads`, `listen-offline`).
 
@@ -45,21 +46,36 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
    fichiers présents et de la tâche en cours. Tout est **effaçable** : une sourate, un récitant,
    tout. La basmala (1:1) reste tant qu'une sourate téléchargée de ce récitant en a besoin.
 10. **Wi-Fi seulement**, allumé par défaut : sur le réseau mobile, on attend le Wi-Fi ; hors
-    connexion, rien ne part.
+    connexion, rien ne part. Le réseau est lu par **expo-network** (D103, finitions du 3 décembre) :
+    Wi-Fi ou câble = Wi-Fi ; données mobiles ; aucun (ou connecté sans internet) = hors connexion ;
+    le reste (VPN, Bluetooth, web) = inconnu, compté comme mobile. Un téléchargement en cours
+    s'arrête quand le téléphone quitte le Wi-Fi, garde sa place et reprend au retour du Wi-Fi.
 11. **Source de lecture** : le fichier téléchargé s'il est là ; sinon le flux, si l'on est en ligne ;
-    sinon « indisponible » (la bulle `listen-offline`).
+    sinon « indisponible » (la bulle `listen-offline`). Hors connexion est connu à l'avance (règle 10) ; un flux qui ne fait entendre aucune voix en 20 secondes compte comme hors de portée.
 12. **Place** : un téléchargement ne commence pas s'il laisserait moins de la réserve libre
     (`DOWNLOAD_FREE_SPACE_RESERVE_BYTES`) ; on dit combien il manque.
 13. **Mention obligatoire** : « EveryAyah » et le nom du récitant, partout où l'on écoute ; pour un
     récitant suivi au mot, l'attribution CC BY de quran-align (auteur, licence, lien, changement).
 14. **Écouter n'arrose pas** (D82) : le module ne touche ni au journal de lecture ni au jardin.
 15. **Drapeau** `expo.extra.features.recitations` : fermé tant qu'il n'est pas un vrai `true`.
-    Aujourd'hui il vaut `false` dans `app.json` (D103) : le lecteur garde son « Bientôt ».
+    **Ouvert** (`true` dans `app.json`) le 3 décembre 2026, sur décision du propriétaire (D103,
+    finitions du 3 décembre).
 16. **Où l'écoute s'arrête** (réglage « Arrêter » du lecteur audio, D103) : à la fin de la page, à
     la fin de la sourate (par défaut) ou jamais (jusqu'au dernier verset du Coran). Un nouveau
     choix vaut aussitôt pour l'écoute en cours, sans reprendre le verset.
 17. **Vitesse** : lente (0,75), normale (1, par défaut) ou rapide (1,25) ; aussitôt, et pour chaque
     verset qui suit. Les minutages restent ceux de l'enregistrement : le mot suivi ne change pas.
+18. **Écran verrouillé** (D103, finitions du 3 décembre) : le titre (« Yusuf, verset 80 »), le
+    récitant, son sceau en image (`assets/recitations/seals/`, PNG fait à la construction depuis le
+    dessin de l'appli), lecture et pause, et les flèches **précédent** et **suivant**, qui suivent
+    la règle 5 (la basmala sautée en arrière ; au premier verset, « précédent » le reprend au
+    début). Pendant « Répéter », les flèches sont cachées (elles ne feraient rien). Le lecteur
+    tient le verset d'avant, le verset entendu et le suivant : le suivant part sans blanc, même
+    téléphone verrouillé.
+19. **Le silence pour redire est un vrai son** : pendant le silence de « Répéter », l'appli joue un
+    silence enregistré (`assets/recitations/silence.m4a`, 10 secondes, mis bout à bout autant qu'il
+    faut). Ainsi iOS ne suspend pas l'appli, téléphone verrouillé, entre deux écoutes. Le silence
+    se met en pause (dans l'appli, à l'écran verrouillé, aux écouteurs) et reprend en entier.
 
 ## Les écrans (D103)
 
@@ -82,11 +98,12 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
   2 versets, 3 fois chacun, puis le passage 2 fois. ») et la durée quand les minutages la donnent.
 - **Téléchargements** : par récitant, les 114 sourates et leur état en mots, « Tout le Coran »,
   « Wi-Fi seulement » ; aucun poids. Hors connexion : un bandeau, et ce qui n'est pas sur le
-  téléphone se retire.
+  téléphone se retire. En données mobiles avec « Wi-Fi seulement » et des sourates en attente : un
+  bandeau « En attente du Wi-Fi », la raison, quoi faire, et « Voir le réglage ».
 - **Hors connexion dans le lecteur** : la bulle « Hors connexion. Yusuf n'est pas téléchargée pour
   ce récitant. » et « Voir ».
-- **Écran verrouillé** : le lecteur du système, titre « Yusuf, verset 80 », le récitant, lecture et
-  pause. **Arrière-plan** : session audio « lecture » (silencieux ignoré, ne se mélange pas), rendue
+- **Écran verrouillé** : le lecteur du système, titre « Yusuf, verset 80 », le récitant, le sceau,
+  lecture et pause, précédent et suivant (règle 18). **Arrière-plan** : session audio « lecture » (silencieux ignoré, ne se mélange pas), rendue
   aux sons de l'interface à la fin ; plugin d'expo-audio dans `app.json`.
 - **Le micro** (D64) : « Réciter » arrête le récitant ; le récitant ne part pas pendant que le micro
   écoute. Les sons de l'interface se taisent pendant la récitation.

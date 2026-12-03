@@ -257,6 +257,17 @@ It brings native SDKs of Google, fetched at build time (not in node_modules):
     built today.
 
 
+expo-network 58.0.6 (dependency; owner's decision of 3 December 2026, D103 « Finitions du 3 décembre »)
+----------------
+Use:      reads whether the phone is on Wi-Fi, on mobile data or offline (src/data/network), so
+          that « Télécharger en Wi-Fi seulement » really waits for Wi-Fi and the offline state of
+          « Écouter » is known before anything fails. Installed with `npx expo install` (the range
+          ~58.0.5 of Expo SDK 58's bundledNativeModules.json; npm resolved 58.0.6). No dependency of
+          its own (peer dependencies: expo, react). No config plugin; on Android it adds the
+          ACCESS_NETWORK_STATE and ACCESS_WIFI_STATE permissions itself.
+Licence:  MIT. "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+File:     node_modules/expo-network/LICENSE (read on 3 December 2026, after installation)
+
 The garden model itself (Quaternius and Kenney, CC0) has its own notice:
 assets/models/garden/NOTICE.txt. It also covers the gardens of levels 2 to 7, downloaded by the
 app (same packs, same licence; each downloaded pack carries a copy of that notice).
