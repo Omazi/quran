@@ -94,7 +94,7 @@
     "after": "Après ta {{ordinal}} khatma",
     "hizb_one": "{{count}} hizb sur 60",
     "hizb_other": "{{count}} hizb sur 60",
-    "completed": "Khatma {{khatm}}, le {{date}}",
+    "completed": "Khatma {{khatm}}, le {{date}}",
     "label": "{{level}}, {{name}}, {{detail}}",
     "mistLabel": "Jardin {{level}}, encore dans la brume. Il s’ouvre après ta {{ordinal}} khatma."
   },

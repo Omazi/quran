@@ -4367,3 +4367,22 @@ disparaît tout à fait si le proche n'a jamais arrosé (aucun nombre de jours �
 raccourcis de l'onglet Coran disent où l'on en est : « Pour un défunt » (« Ahmed, 12 juz sur 30 »,
 la première khatma non terminée) et « Mémoriser » (« Al-Mulk, étape 3 sur 5 », la sourate la plus
 avancée), seulement quand il y en a une ; sinon ils restent comme avant. Aucun écart nouveau.
+
+## D97 — Choix du propriétaire du 3 décembre 2026 : le profil sans « Temps dans l'appli », la pastille du défunt rendue, « Pas encore arrosé », le chiffre « hero » du bilan, épingler par appui long, trois fichiers retirés ; deux défauts du simulateur
+
+**Contexte** : le propriétaire a tranché les questions laissées par D94 à D96 ; deux défauts sont
+vus sur les captures du simulateur iOS de la CI (`ecran-proche-jardin-fr-clair.png`,
+`ecran-mes-jardins-fr-clair.png`).
+
+**Décisions** (une ligne chacune) :
+
+1. **Profil** : la ligne « Temps dans l'appli » sous les chiffres disparaît ; la phrase sur la source des hasanat, « Montrer mon niveau », « Tes jardins » et le titre (pseudo, ou « Profil ») restent. Les clés `figures.appTime` et `figures.appTimeSpoken` sont retirées des trois langues (la mesure du temps elle-même reste dans les statistiques).
+2. **Khatma pour un défunt** : la pastille « … a lu aujourd'hui » (`TodayChip`, sa forme d'avant D94 : visages et nouvelle du premier, sur le verre) revient sous la formule, centrée ; absente quand personne n'a lu (écart 322).
+3. **Jardin d'un proche qui n'a jamais arrosé** : la case de la série dit « Pas encore arrosé » (« Not watered yet », « لم يُسقَ بعد »), et VoiceOver dit la même chose (`friend.notWatered`).
+4. **Bilan de Mémoriser** : nouveau style de texte `hero` (Fraunces demi-gras, 64 sur 68, approche −2,5 %, rampe Dynamic Type du grand titre comme `display`), inscrit dans la charte (`brand-spec.md`, treize styles) ; il écrit le « 15 » du bilan. La rangée « 15 / 15 » passe à la ligne au très grand texte plutôt que de déborder.
+5. **Épingler par appui long** : sur une carte ou une ligne de la liste Proches, le menu contextuel du système (« Épingler » avec `pin`, « Ne plus épingler » avec `pin.slash`), par un nouveau contrôle natif `ContextMenu` de `src/ui` (Expo UI `ContextMenu` sur iPhone) ; même règle de cinq (`closeness.ts`), « Épingler » caché, pas grisé, au-delà ; l'action VoiceOver reste (écart 321).
+6. **Trois fichiers retirés** (accord du propriétaire) : `gender-question-card.tsx`, `current-garden-card.tsx`, `recognize-card.tsx`, leurs exports, leur test (`gender-question-card.test.tsx`, le bloc du raccourci dans `second-pass-screens.test.tsx`) et les clés devenues orphelines (`profile.genderQuestion`, `reader.contents.recognize`, `reader.contents.shortcut`).
+7. **Défaut : « Encourage / r »** : les deux boutons de la page d'un proche prennent la même largeur et les marges d'un bouton en rangée ; si un libellé demande deux lignes (« Encouragé aujourd'hui »), ils passent l'un sous l'autre, sans réduire la police (`useButtonPairLayout`, écart 323).
+8. **Défaut : « Khatma 1, le / 2 novembre 2026 »** : en français, « le » est lié à la date par une espace insécable ; la date, déjà insécable, ne se sépare plus de son article.
+
+**Gardés tels quels** : « Apparence » dans Réglages, chiffres latins dans les repères arabes, « Lire avec lui » après l'encouragement (écart 314), le fil des exercices de Mémoriser qui compte les réussites.

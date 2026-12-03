@@ -58,11 +58,6 @@
       "hizb": "الحزب {{hizb}}",
       "start": "{{surah}}، الآية {{verse}} · صفحة {{page}}",
       "read": "مقروء"
-    },
-    "recognize": "التعرّف على مقطع",
-    "shortcut": {
-      "recognize": "تعرّف",
-      "recognize_female": "تعرّفي"
     }
   },
   "page": {

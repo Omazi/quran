@@ -6,7 +6,7 @@
  * one palette (tokens `palette`, D39).
  */
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -116,10 +116,48 @@ export function FriendsSeparator() {
  * sizes so that their labels keep whole words (buttons.md › Style: style, not size, tells the
  * preferred one; typography.md › Supporting Dynamic Type).
  */
-export function FriendsButtonPair({ children }: { children: ReactNode }) {
+export function FriendsButtonPair({
+  children,
+  isSideBySide,
+  testID,
+}: {
+  children: ReactNode;
+  /** Set by `useButtonPairLayout` when the labels are measured; otherwise the text size decides. */
+  isSideBySide?: boolean;
+  testID?: string;
+}) {
   const { fontScale } = useWindowDimensions();
-  const isSideBySide = fontScale <= layout.sideBySideMaxFontScale;
-  return <View style={isSideBySide ? styles.pairRow : styles.pairColumn}>{children}</View>;
+  const isRow = isSideBySide ?? fontScale <= layout.sideBySideMaxFontScale;
+  return (
+    <View style={isRow ? styles.pairRow : styles.pairColumn} testID={testID}>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * Two buttons side by side while each label holds on one line; one under the other as soon as a
+ * label needs two (a word is never cut, the font never shrinks: layout.md › Adaptability,
+ * typography.md › wrap rather than truncate), and always from the largest text sizes. `labels`
+ * names what is shown: when it changes, the row is tried again.
+ */
+export function useButtonPairLayout(labels: string): {
+  isSideBySide: boolean;
+  onLabelLineCount: (lines: number) => void;
+} {
+  const { fontScale } = useWindowDimensions();
+  const shown = `${fontScale}|${labels}`;
+  const [wrapped, setWrapped] = useState<string | null>(null);
+  const onLabelLineCount = useCallback(
+    (lines: number) => {
+      if (lines > 1) setWrapped(shown);
+    },
+    [shown],
+  );
+  return {
+    isSideBySide: fontScale <= layout.sideBySideMaxFontScale && wrapped !== shown,
+    onLabelLineCount,
+  };
 }
 
 /**

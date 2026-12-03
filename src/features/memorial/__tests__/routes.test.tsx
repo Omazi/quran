@@ -99,6 +99,8 @@ describe('making a khatma on this phone', () => {
     expect(screen.getByText('0 pages sur 20')).toBeOnTheScreen();
     // The ring of thirty says its counts in its legend, and its value to VoiceOver (D94).
     expect(screen.getByText('Lu 0')).toBeOnTheScreen();
+    // Nobody has read yet: no pastille.
+    expect(screen.queryByTestId('memorial-today')).toBeNull();
     expect(screen.getByTestId('memorial-ring')).toHaveProp('accessibilityValue', {
       text: '0 juz sur 30',
     });
@@ -118,6 +120,12 @@ describe('the demonstration khatma', () => {
     expect(screen.getByTestId('memorial-legend')).toHaveProp(
       'accessibilityLabel',
       expect.stringMatching(/^5 juz lus, \d+ pris par un proche, \d+ libres$/),
+    );
+    // Who read today, back under the name (owner's choice, D97).
+    expect(screen.getByText('Sarah a lu aujourd’hui')).toBeOnTheScreen();
+    expect(screen.getByTestId('memorial-today')).toHaveProp(
+      'accessibilityLabel',
+      expect.stringMatching(/^Ont lu aujourd’hui : Sarah/),
     );
     expect(screen.getByText('Ta part : juz 16')).toBeOnTheScreen();
     expect(screen.getByText('9 pages sur 20')).toBeOnTheScreen();

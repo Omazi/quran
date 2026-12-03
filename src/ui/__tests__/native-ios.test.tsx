@@ -15,6 +15,7 @@ import {
   ChoiceRow,
   ContentRow,
   ContentUnavailable,
+  ContextMenu,
   Gauge,
   GroupedList,
   Icon,
@@ -1159,5 +1160,60 @@ describe('iOS invalid values', () => {
         </InList>,
       ),
     ).rejects.toThrow(RangeError);
+  });
+});
+
+describe('iOS ContextMenu', () => {
+  const PIN: IconSymbol = { ios: 'pin', android: 'keep' };
+  const REMOVE: IconSymbol = { ios: 'trash', android: 'delete' };
+
+  function menuButtons(): RenderedElement[] {
+    return screen.container.queryAll(
+      ({ props }) => typeof props.label === 'string' && typeof props.systemImage === 'string',
+    );
+  }
+
+  it('is the system context menu, each command a label with its SF Symbol, the content kept React Native', async () => {
+    setDeviceConditions();
+    const onPin = jest.fn();
+    await render(
+      <ContextMenu
+        items={[
+          { label: 'Épingler', symbol: PIN, onPress: onPin },
+          { label: 'Retirer', symbol: REMOVE, onPress: jest.fn(), isDestructive: true },
+        ]}
+        previewCornerRadius={24}
+        testID="menu"
+      >
+        <RNText>Amandier</RNText>
+      </ContextMenu>,
+    );
+    expect(screen.getByText('Amandier')).toBeOnTheScreen();
+    const buttons = menuButtons();
+    expect(buttons.map(({ props }) => [props.label, props.systemImage, props.role])).toEqual([
+      ['Épingler', 'pin', undefined],
+      ['Retirer', 'trash', 'destructive'],
+    ]);
+    await fireEvent(buttons[0]!, 'buttonPress');
+    expect(onPin).toHaveBeenCalledTimes(1);
+    const shaped = screen.container.queryAll(
+      (element) => modifierOf(element, 'contentShape') !== undefined,
+    );
+    expect(shaped).toHaveLength(1);
+    expect(JSON.stringify(modifierOf(shaped[0]!, 'contentShape'))).toContain('contextMenuPreview');
+    expect(hosts()).toHaveLength(1);
+    expect(swiftUIViewsWithoutHost()).toEqual([]);
+  });
+
+  it('shows the content alone, with no menu and no host, when there is nothing to offer', async () => {
+    setDeviceConditions();
+    await render(
+      <ContextMenu items={[]} testID="menu">
+        <RNText>Amandier</RNText>
+      </ContextMenu>,
+    );
+    expect(screen.getByText('Amandier')).toBeOnTheScreen();
+    expect(menuButtons()).toEqual([]);
+    expect(hosts()).toHaveLength(0);
   });
 });

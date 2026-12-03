@@ -170,6 +170,7 @@ describe('system colours', () => {
 describe('text styles', () => {
   /** How the charter names each style of the design system in its typography table (D74). */
   const CHARTER_NAMES: Record<DesignTextStyleName, string> = {
+    hero: 'Hero',
     display: 'Display',
     largeTitle: 'Large Title',
     title1: 'Title 1',
@@ -185,7 +186,7 @@ describe('text styles', () => {
   };
   const names = designTextStyleNames;
 
-  it('has the twelve interface styles of the design system', () => {
+  it('has the thirteen interface styles of the design system (hero since D97)', () => {
     expect(names).toEqual(Object.keys(CHARTER_NAMES));
   });
 
@@ -198,6 +199,7 @@ describe('text styles', () => {
 
   it('keeps the weights of the design system: semibold titles and labels, medium captions, regular text', () => {
     expect(names.map((name) => [name, textStyles[name].fontWeight])).toEqual([
+      ['hero', '600'],
       ['display', '600'],
       ['largeTitle', '600'],
       ['title1', '600'],
@@ -213,11 +215,11 @@ describe('text styles', () => {
     ]);
   });
 
-  it('sets the four titles in Fraunces, tighter as they grow, the rest in the system font', () => {
-    const titles = ['display', 'largeTitle', 'title1', 'title2'] as const;
+  it('sets the hero figure and the four titles in Fraunces, tighter as they grow, the rest in the system font', () => {
+    const titles = ['hero', 'display', 'largeTitle', 'title1', 'title2'] as const;
     for (const name of titles) expect(textStyles[name].fontFamily).toBe(fontFamily.display);
     expect(titles.map((name) => textStyles[name].letterSpacing)).toEqual([
-      -0.88, -0.68, -0.45, -0.22,
+      -1.6, -0.88, -0.68, -0.45, -0.22,
     ]);
     for (const name of names.filter((name) => !(titles as readonly string[]).includes(name))) {
       expect(textStyles[name]).not.toHaveProperty('fontFamily');
@@ -265,6 +267,7 @@ describe('text styles', () => {
 
   it("maps every style to Apple's Dynamic Type style nearest in size", () => {
     expect(appleTextStyles).toEqual({
+      hero: 'largeTitle',
       display: 'largeTitle',
       largeTitle: 'largeTitle',
       title1: 'title1',

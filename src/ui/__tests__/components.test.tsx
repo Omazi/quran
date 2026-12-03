@@ -339,6 +339,19 @@ describe('AppText', () => {
     expect(text).toHaveProp('dynamicTypeRamp', 'largeTitle');
   });
 
+  it('sets the hero figure in the display font at 64 points, scaling like a large title (D97)', async () => {
+    setDeviceConditions();
+    await render(<AppText variant="hero">15</AppText>);
+    const text = screen.getByText('15');
+    expect(styleOf(text)).toMatchObject({
+      fontFamily: textStyles.display.fontFamily,
+      fontSize: 64,
+      fontWeight: '600',
+    });
+    expect(text).toHaveProp('dynamicTypeRamp', appleTextStyles.display);
+    expect(text).not.toHaveProp('accessibilityRole', 'header');
+  });
+
   it('never tracks Arabic: its letters join', async () => {
     setDeviceConditions();
     await render(<AppText variant="display">مستعدّ حين تكون</AppText>);

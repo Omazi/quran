@@ -48,10 +48,6 @@
       "hizb": "Hizb {{hizb}}",
       "start": "{{surah}}, verset {{verse}} · Page {{page}}",
       "read": "lu"
-    },
-    "recognize": "Reconnaître un passage",
-    "shortcut": {
-      "recognize": "Reconnaître"
     }
   },
   "page": {

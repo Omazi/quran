@@ -63,5 +63,6 @@ export function switchableControls(
     ContentUnavailable: switchable((controls) => controls.ContentUnavailable),
     Icon: switchable((controls) => controls.Icon),
     Pager: switchable((controls) => controls.Pager),
+    ContextMenu: switchable((controls) => controls.ContextMenu),
   };
 }

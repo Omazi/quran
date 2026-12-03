@@ -113,6 +113,7 @@
     "withoutWater_few": "أيام بلا ماء",
     "withoutWater_many": "يومًا بلا ماء",
     "withoutWater_other": "يوم بلا ماء",
+    "notWatered": "لم يُسقَ بعد",
     "streak": "الأيام المتتالية",
     "streakValue_zero": "{{count}} يوم",
     "streakValue_one": "يوم واحد",

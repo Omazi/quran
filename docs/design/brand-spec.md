@@ -169,14 +169,15 @@ color` (un accent distinct du contenu) est au registre (écarts 75 et 97).
 **Depuis D74 (30 novembre 2026), le système de design de la refonte complète fait foi**
 (`/home/claude/gen/ui-complet/design-system.jpg`, `prototype/css/tokens.css`). Deux familles
 (`typography.md` ; SwiftUI Design, règles 1 et 5) : **Fraunces** (demi-gras, embarquée, licence
-OFL) pour les quatre titres, **San Francisco** pour le reste ; Amiri Quran pour le Coran. Douze
-styles d'interface (25 avant), chacun avec sa taille, son interligne, sa graisse et son approche
+OFL) pour les quatre titres et le chiffre « hero », **San Francisco** pour le reste ; Amiri Quran pour le Coran. Treize
+styles d'interface (25 avant D74, douze jusqu'à D97), chacun avec sa taille, son interligne, sa graisse et son approche
 (plus le texte est grand, plus l'approche se resserre ; jamais d'approche sur l'arabe). Tous
 suivent la taille de texte de la personne, sauf les onglets (le « grand afficheur » du système les
 agrandit). L'emphase est le style en demi-gras (`emphasized`), pas un autre style.
 
 | Style       | Taille / interligne                  | Usage                                        |
 | ----------- | ------------------------------------ | -------------------------------------------- |
+| Hero        | 64 / 68, demi-gras, Fraunces, −2,5 % | Le chiffre d'un moment : « 15 / 15 » (D97)   |
 | Display     | 40 / 44, demi-gras, Fraunces, −2,2 % | Le mot d'un moment : « Khatma terminée »     |
 | Large Title | 34 / 40, demi-gras, Fraunces, −2 %   | Titre d'écran                                |
 | Title 1     | 28 / 34, demi-gras, Fraunces, −1,6 % | Message d'un écran ou d'une feuille          |

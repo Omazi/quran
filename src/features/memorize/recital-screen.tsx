@@ -299,8 +299,9 @@ function EndPage({
             accessible
             accessibilityLabel={t('end.words', { n: summary.recited, total: summary.total })}
             style={styles.figure}
+            testID="memorize-end-figure"
           >
-            <AppText variant="display" color="water">
+            <AppText variant="hero" color="water">
               {String(summary.recited)}
             </AppText>
             <AppText variant="title2" color="inkSecondary">
@@ -458,7 +459,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     gap: spacing.sm,
   },
-  figure: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
+  // At the largest text sizes « 337 / 337 » is wider than the page: « / 337 » goes under the
+  // figure rather than past the edge (typography.md › wrap to multiple lines rather than truncate).
+  figure: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'center',
+  },
   review: { gap: spacing.xs, paddingTop: spacing.lg },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   reviewWord: {

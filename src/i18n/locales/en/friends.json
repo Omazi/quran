@@ -80,6 +80,7 @@
     "water": "Watering",
     "withoutWater_one": "day without water",
     "withoutWater_other": "days without water",
+    "notWatered": "Not watered yet",
     "streak": "Streak",
     "streakValue_one": "{{count}} day",
     "streakValue_other": "{{count}} days",

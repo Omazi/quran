@@ -16,6 +16,7 @@ export const {
   ChoiceRow,
   ContentRow,
   ContentUnavailable,
+  ContextMenu,
   DetailRow,
   Gauge,
   GroupedList,

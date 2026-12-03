@@ -9,6 +9,7 @@ import {
   ActionButton,
   AppearanceScope,
   AppText,
+  ContextMenu,
   friendShapes,
   GradientBackdrop,
   layout,
@@ -18,6 +19,7 @@ import {
   stateOpacity,
   colorValuesFor,
   useElevation,
+  type ContextMenuItem,
   type IconSymbol,
 } from '@/ui';
 
@@ -28,6 +30,8 @@ import type { FriendCard } from './friends-model';
 const HEART: IconSymbol = { ios: 'heart', android: 'favorite_border' };
 const DROP: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
 const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
+const PIN: IconSymbol = { ios: 'pin', android: 'keep' };
+const UNPIN: IconSymbol = { ios: 'pin.slash', android: 'keep_off' };
 
 /** What a card or a row lets one do for a friend, once a day: encourage, or send water. */
 export interface FriendGesture {
@@ -41,6 +45,27 @@ export interface FriendPin {
   readonly isPinned: boolean;
   /** Null when five friends are pinned already: the action is hidden, not dimmed. */
   readonly toggle: (() => void) | null;
+}
+
+/**
+ * The context menu of a friend's card or row (touch and hold; owner's choice, D97): « Épingler »
+ * or « Ne plus épingler », the same command as VoiceOver's action and the friend's page menu
+ * (context-menus.md › Always make context menu items available in the main interface, too). Once
+ * five friends are pinned, « Épingler » is hidden, not dimmed (› Hide unavailable menu items).
+ */
+export function pinMenuItems(
+  pin: FriendPin | undefined,
+  t: (key: 'list.pin' | 'list.unpin') => string,
+): ContextMenuItem[] {
+  const toggle = pin?.toggle;
+  if (pin === undefined || toggle === null || toggle === undefined) return [];
+  return [
+    {
+      label: t(pin.isPinned ? 'list.unpin' : 'list.pin'),
+      symbol: pin.isPinned ? UNPIN : PIN,
+      onPress: toggle,
+    },
+  ];
 }
 
 export interface FriendSkyCardProps {
@@ -90,101 +115,108 @@ export function FriendSkyCard({
       ? []
       : [{ name: 'pin', label: t(pin.isPinned ? 'list.unpin' : 'list.pin') }];
   return (
-    <View
-      style={[styles.card, { boxShadow: shadow }, width === undefined ? null : { width }]}
-      testID={testID ?? `friend-sky-${card.userId}`}
+    <ContextMenu
+      items={pinMenuItems(pin, t)}
+      previewCornerRadius={radius.l}
+      style={width === undefined ? null : { width }}
+      testID={testID === undefined ? `friend-menu-${card.userId}` : `${testID}-menu`}
     >
-      {/* The card opens the garden; its words are read with it, as one element. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={isExample ? t('card.exampleLabel', { label }) : label}
-        accessibilityHint={t('list.openGarden')}
-        accessibilityActions={pinActions}
-        onAccessibilityAction={() => pin?.toggle?.()}
-        onPress={() => onOpen(card.userId)}
-        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
-        testID={testID === undefined ? `friend-card-${card.userId}` : `${testID}-open`}
+      <View
+        style={[styles.card, { boxShadow: shadow }, width === undefined ? null : { width }]}
+        testID={testID ?? `friend-sky-${card.userId}`}
       >
-        <GradientBackdrop
-          name={isThirsty ? 'friendThirsty' : 'friendWatered'}
-          direction="across"
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={styles.garden} pointerEvents="none">
-          {card.garden === null ? (
-            <Placeholder name={t('card.hidden')} style={styles.hidden} />
-          ) : (
-            <GardenScene state={card.garden} size="band" />
-          )}
-        </View>
-        <View
-          style={[
-            styles.words,
-            { maxWidth: isLarge ? friendShapes.card.wordsLarge : friendShapes.card.words },
-          ]}
+        {/* The card opens the garden; its words are read with it, as one element. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isExample ? t('card.exampleLabel', { label }) : label}
+          accessibilityHint={t('list.openGarden')}
+          accessibilityActions={pinActions}
+          onAccessibilityAction={() => pin?.toggle?.()}
+          onPress={() => onOpen(card.userId)}
+          style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+          testID={testID === undefined ? `friend-card-${card.userId}` : `${testID}-open`}
         >
-          <AppearanceScope appearance="light">
-            <View style={styles.nameRow}>
-              <AppText variant="title2" color="heading" style={styles.name}>
-                {card.name}
+          <GradientBackdrop
+            name={isThirsty ? 'friendThirsty' : 'friendWatered'}
+            direction="across"
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.garden} pointerEvents="none">
+            {card.garden === null ? (
+              <Placeholder name={t('card.hidden')} style={styles.hidden} />
+            ) : (
+              <GardenScene state={card.garden} size="band" />
+            )}
+          </View>
+          <View
+            style={[
+              styles.words,
+              { maxWidth: isLarge ? friendShapes.card.wordsLarge : friendShapes.card.words },
+            ]}
+          >
+            <AppearanceScope appearance="light">
+              <View style={styles.nameRow}>
+                <AppText variant="title2" color="heading" style={styles.name}>
+                  {card.name}
+                </AppText>
+                {isExample ? (
+                  <View
+                    style={[styles.example, { backgroundColor: day.exampleChip }]}
+                    testID={`friend-card-${card.userId}-example`}
+                  >
+                    <AppText variant="caption" color="dateLabel">
+                      {t('card.example')}
+                    </AppText>
+                  </View>
+                ) : null}
+              </View>
+              <AppText variant="footnote" color="heading">
+                {rowDetails(card, t)}
               </AppText>
-              {isExample ? (
-                <View
-                  style={[styles.example, { backgroundColor: day.exampleChip }]}
-                  testID={`friend-card-${card.userId}-example`}
-                >
-                  <AppText variant="caption" color="dateLabel">
-                    {t('card.example')}
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-            <AppText variant="footnote" color="heading">
-              {rowDetails(card, t)}
-            </AppText>
-          </AppearanceScope>
-        </View>
-        {/* The room of the button, which is its own element over this corner. */}
-        <View style={{ height: buttonHeight }} />
-      </Pressable>
-      <AppearanceScope appearance="light">
-        <View
-          style={styles.action}
-          onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
-        >
-          {isThirsty && !gesture.sent ? (
-            <ActionButton
-              variant="filled"
-              isCompact
-              fullWidth={false}
-              symbol={DROP}
-              label={t('row.sendWaterShort')}
-              accessibilityLabel={t('row.sendWater', { name: card.name })}
-              onPress={gesture.onPress}
-              testID={`friend-water-${card.userId}`}
-            />
-          ) : (
-            <ActionButton
-              variant="glassInk"
-              isCompact
-              fullWidth={false}
-              symbol={gesture.sent ? CHECK : HEART}
-              label={
-                gesture.sent ? t('friend.encouraged', { context }) : t('friend.encourageShort')
-              }
-              accessibilityLabel={
-                gesture.sent
-                  ? t('row.sentWater', { name: card.name })
-                  : t('friend.encourage', { name: card.name })
-              }
-              onPress={gesture.onPress}
-              isDone={gesture.sent}
-              testID={`friend-encourage-${card.userId}`}
-            />
-          )}
-        </View>
-      </AppearanceScope>
-    </View>
+            </AppearanceScope>
+          </View>
+          {/* The room of the button, which is its own element over this corner. */}
+          <View style={{ height: buttonHeight }} />
+        </Pressable>
+        <AppearanceScope appearance="light">
+          <View
+            style={styles.action}
+            onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}
+          >
+            {isThirsty && !gesture.sent ? (
+              <ActionButton
+                variant="filled"
+                isCompact
+                fullWidth={false}
+                symbol={DROP}
+                label={t('row.sendWaterShort')}
+                accessibilityLabel={t('row.sendWater', { name: card.name })}
+                onPress={gesture.onPress}
+                testID={`friend-water-${card.userId}`}
+              />
+            ) : (
+              <ActionButton
+                variant="glassInk"
+                isCompact
+                fullWidth={false}
+                symbol={gesture.sent ? CHECK : HEART}
+                label={
+                  gesture.sent ? t('friend.encouraged', { context }) : t('friend.encourageShort')
+                }
+                accessibilityLabel={
+                  gesture.sent
+                    ? t('row.sentWater', { name: card.name })
+                    : t('friend.encourage', { name: card.name })
+                }
+                onPress={gesture.onPress}
+                isDone={gesture.sent}
+                testID={`friend-encourage-${card.userId}`}
+              />
+            )}
+          </View>
+        </AppearanceScope>
+      </View>
+    </ContextMenu>
   );
 }
 
