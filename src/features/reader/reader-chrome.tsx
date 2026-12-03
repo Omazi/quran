@@ -406,6 +406,8 @@ export interface ReaderBottomBarProps {
    * given; the reader gives a handler that says « Bientôt » (D83: the owner chose to show it).
    */
   onListenToReciter?: () => void;
+  /** « Écouter » leads to a reciter (flag `recitations` open, D103); otherwise it says « Bientôt ». */
+  isReciterReady?: boolean;
   isMotionReduced: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
   /**
@@ -432,6 +434,7 @@ export function ReaderBottomBar({
   goalPages,
   onListen,
   onListenToReciter,
+  isReciterReady = false,
   isMotionReduced,
   onLayout,
   onCounterCenter,
@@ -514,7 +517,7 @@ export function ReaderBottomBar({
             symbol={HEADPHONES_SYMBOL}
             label={t('bar.reciter')}
             accessibilityLabel={t('bar.reciterSpoken')}
-            accessibilityHint={t('bar.reciterHint')}
+            accessibilityHint={isReciterReady ? t('bar.reciterHintReady') : t('bar.reciterHint')}
             isPrimary={false}
             onPress={onListenToReciter}
             testID="reader-listen-reciter"

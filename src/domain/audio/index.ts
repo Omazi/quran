@@ -7,9 +7,21 @@ export {
   DOWNLOAD_DEFAULTS,
   DOWNLOAD_FREE_SPACE_RESERVE_BYTES,
   EVERYAYAH_BASE_URL,
+  EVERYAYAH_SITE_URL,
+  LISTENING_DEFAULTS,
+  PLAYBACK_SPEEDS,
   RECITATIONS_FOLDER,
   REPEAT_CHOICES,
+  SAY_BACK_DEFAULT,
+  STOP_CHOICES,
 } from './config';
+export {
+  assertPlaybackSpeed,
+  isPlaybackSpeed,
+  isStopChoice,
+  listeningRange,
+} from './listening-range';
+export type { ListeningPlaces, PlaybackSpeed, StopChoice } from './listening-range';
 export {
   checkRoomFor,
   downloadPermission,

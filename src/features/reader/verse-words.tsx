@@ -61,6 +61,8 @@ export function VerseWords({
         };
       case 'upcoming':
         return fadesUpcoming ? { color: values.followNext } : undefined;
+      case 'plain':
+        return undefined;
       default:
         return undefined;
     }

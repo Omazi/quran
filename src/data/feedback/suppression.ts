@@ -7,8 +7,10 @@
  *    sound would enter the recording, and iOS mutes haptics while the microphone is open anyway.
  *  - `interruption`: a call, an alarm or another app took the audio session.
  *  - `app-inactive`: the app is in the background or covered (Control Center, a call banner).
+ *  - `recitation`: a reciter is heard (src/features/recitations): no sound of the interface over
+ *    the Quran.
  */
-export type SuppressionReason = 'microphone' | 'interruption' | 'app-inactive';
+export type SuppressionReason = 'microphone' | 'interruption' | 'app-inactive' | 'recitation';
 
 export type SuppressionListener = (reason: SuppressionReason, active: boolean) => void;
 

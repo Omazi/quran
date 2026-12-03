@@ -18,6 +18,13 @@ import {
   useScriptTexts,
   type ReaderNavigation,
 } from '@/features/reader';
+import {
+  isRecitationsEnabled,
+  isSessionActive,
+  listeningPreview,
+  useReaderRecitation,
+  useRecitationSnapshot,
+} from '@/features/recitations';
 import { useVerseSheetEntry } from '@/features/verse-sheet';
 import { useAppStore } from '@/store';
 import { useBackdropGradient } from '@/ui';
@@ -35,7 +42,7 @@ const READER_SCREEN_OPTIONS = { headerShown: false } as const;
  * the hooks build the model, load the texts and follow the voice; the screen shows it.
  */
 export default function ReaderRoute() {
-  const { page, follow, from, scenario, via, verse, memorial } = useLocalSearchParams<{
+  const { page, follow, from, scenario, via, verse, memorial, listen } = useLocalSearchParams<{
     page: string;
     follow?: string;
     from?: string;
@@ -43,6 +50,7 @@ export default function ReaderRoute() {
     via?: string;
     verse?: string;
     memorial?: string;
+    listen?: string;
   }>();
   const navigation = useReaderNavigation();
   const hasFinishedIntroduction = useAppStore((state) => state.settings.onboardingCompleted);
@@ -63,6 +71,7 @@ export default function ReaderRoute() {
       isAfterPassage={via === PASSAGE_VIA}
       landingVerse={parseLandingParam(verse, initialPage)}
       memorialId={memorial}
+      listenPreview={listen}
     />
   );
 }
@@ -85,7 +94,10 @@ function OpenReader({
   isAfterPassage,
   landingVerse,
   memorialId,
+  listenPreview,
 }: {
+  /** Development and preview builds: a state of « Écouter » made of fakes (`?listen=play`). */
+  listenPreview: string | undefined;
   /** Opened from a khatma read for someone (`?memorial=<id>`, D59): a dedicated reading. */
   memorialId: string | undefined;
   initialPage: number;
@@ -100,7 +112,19 @@ function OpenReader({
   scenario: string | undefined;
 }) {
   const dedicated = useMemorialReading(memorialId);
-  const { model, actions } = useReader(initialPage, { onPageCounted: dedicated.onPageCounted });
+  // « Écouter » (D103): open with its flag, or for a photograph in a preview build.
+  const previewState =
+    listeningPreview !== null && listeningPreview.isPreviewState(listenPreview)
+      ? listenPreview
+      : null;
+  if (previewState !== null) listeningPreview?.installListeningPreview(previewState);
+  const isListeningOffered = isRecitationsEnabled() || previewState !== null;
+  const listening = useRecitationSnapshot();
+  const { model, actions } = useReader(initialPage, {
+    onPageCounted: dedicated.onPageCounted,
+    // Listening counts no page and moves no water (D82).
+    isReadingTimeHeld: isListeningOffered && isSessionActive(listening.session),
+  });
   const pageStops = useBackdropGradient('readerPage');
   const paper = pageStops[pageStops.length - 1]?.[1] ?? 'transparent';
   const fontStatus = useScriptFont(model.script);
@@ -121,6 +145,13 @@ function OpenReader({
     // A link cannot open the microphone: only a follow started inside the app does.
     autoStartFrom: isTrusted ? autoStartFrom : null,
   });
+  const recitation = useReaderRecitation({
+    page: model.page,
+    surah: model.surah,
+    script: model.script,
+    uthmaniTextOf: uthmani.status === 'ready' ? uthmani.textOf : null,
+    onBeforeListen: follow.stop,
+  });
   return (
     <>
       <Stack.Screen options={READER_SCREEN_OPTIONS} />
@@ -137,6 +168,7 @@ function OpenReader({
           uthmaniTextOf={uthmani.status === 'ready' ? uthmani.textOf : null}
           dedication={dedicated.dedication}
           onOpenVerse={openVerse}
+          recitation={isListeningOffered ? recitation : null}
         />
       </PassageEntrance>
     </>

@@ -42,6 +42,7 @@ import {
   useColorValues,
   useStatusBarStyleOf,
   verseSheetShapes,
+  recitationShapes,
 } from '@/ui';
 
 // The app has been closing by itself on some phones with no log to read: before anything else
@@ -245,6 +246,18 @@ function RootStack() {
           options={{
             presentation: 'formSheet',
             sheetAllowedDetents: [...verseSheetShapes.detents],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: colors.canvas },
+          }}
+        />
+        {/* « Écouter » (D103): the system's sheet, full height (its views — the player, the
+            reciters, « Répéter », the downloads — need the room: sheets.md › Mobile, a sheet more
+            useful at full height), with its grabber, swiped down to close. */}
+        <Stack.Screen
+          name="listen"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: [...recitationShapes.sheetDetents],
             sheetGrabberVisible: true,
             contentStyle: { backgroundColor: colors.canvas },
           }}

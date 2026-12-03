@@ -11,6 +11,7 @@ import arNotifications from './locales/ar/notifications.json';
 import arOnboarding from './locales/ar/onboarding.json';
 import arProfile from './locales/ar/profile.json';
 import arReader from './locales/ar/reader.json';
+import arRecitations from './locales/ar/recitations.json';
 import arSettings from './locales/ar/settings.json';
 import arSync from './locales/ar/sync.json';
 import arVerse from './locales/ar/verse.json';
@@ -28,6 +29,7 @@ import enNotifications from './locales/en/notifications.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enProfile from './locales/en/profile.json';
 import enReader from './locales/en/reader.json';
+import enRecitations from './locales/en/recitations.json';
 import enSettings from './locales/en/settings.json';
 import enSync from './locales/en/sync.json';
 import enVerse from './locales/en/verse.json';
@@ -45,6 +47,7 @@ import frNotifications from './locales/fr/notifications.json';
 import frOnboarding from './locales/fr/onboarding.json';
 import frProfile from './locales/fr/profile.json';
 import frReader from './locales/fr/reader.json';
+import frRecitations from './locales/fr/recitations.json';
 import frSettings from './locales/fr/settings.json';
 import frSync from './locales/fr/sync.json';
 import frVerse from './locales/fr/verse.json';
@@ -77,6 +80,7 @@ export const NAMESPACES = [
   'account',
   'widgets',
   'verse',
+  'recitations',
 ] as const;
 
 export const resources = {
@@ -98,6 +102,7 @@ export const resources = {
     account: frAccount,
     widgets: frWidgets,
     verse: frVerse,
+    recitations: frRecitations,
   },
   en: {
     common: enCommon,
@@ -117,6 +122,7 @@ export const resources = {
     account: enAccount,
     widgets: enWidgets,
     verse: enVerse,
+    recitations: enRecitations,
   },
   ar: {
     common: arCommon,
@@ -136,5 +142,6 @@ export const resources = {
     account: arAccount,
     widgets: arWidgets,
     verse: arVerse,
+    recitations: arRecitations,
   },
 } as const;

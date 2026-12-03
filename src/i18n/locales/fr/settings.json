@@ -151,6 +151,7 @@
       "gardenPictures": "Images du jardin",
       "gardenMist": "Jardins à venir, dans la brume",
       "sounds": "Sons",
+      "recitationTimings": "Minutage des mots des récitants (quran-align, CC BY 4.0)",
       "voiceModelLicence": "Licence Apache 2.0 (modèle de la voix)",
       "packages": "Paquets de l’appli"
     }

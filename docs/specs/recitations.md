@@ -54,4 +54,39 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
     récitant suivi au mot, l'attribution CC BY de quran-align (auteur, licence, lien, changement).
 14. **Écouter n'arrose pas** (D82) : le module ne touche ni au journal de lecture ni au jardin.
 15. **Drapeau** `expo.extra.features.recitations` : fermé tant qu'il n'est pas un vrai `true`.
-    Aujourd'hui il est absent de `app.json` : rien n'est visible.
+    Aujourd'hui il vaut `false` dans `app.json` (D103) : le lecteur garde son « Bientôt ».
+16. **Où l'écoute s'arrête** (réglage « Arrêter » du lecteur audio, D103) : à la fin de la page, à
+    la fin de la sourate (par défaut) ou jamais (jusqu'au dernier verset du Coran). Un nouveau
+    choix vaut aussitôt pour l'écoute en cours, sans reprendre le verset.
+17. **Vitesse** : lente (0,75), normale (1, par défaut) ou rapide (1,25) ; aussitôt, et pour chaque
+    verset qui suit. Les minutages restent ceux de l'enregistrement : le mot suivi ne change pas.
+
+## Les écrans (D103)
+
+- **« Écouter »** dans la barre du lecteur : la première fois, la feuille des récitants (avec le
+  verset d'où partir) ; ensuite, l'écoute part du premier verset de la page affichée.
+- **Récitants** : les six récitants prêts seulement ; le nom en arabe et en lettres latines, le
+  sceau de la voix, « mot suivi » ; « Extrait » fait entendre la Fatiha.
+- **Barre d'écoute** (verre, à la place de la barre du lecteur) : sceau, récitant, verset ; verset
+  précédent, lecture ou pause, verset suivant ; pendant « Répéter », le bouton « Répéter » et la
+  ligne d'eau des écoutes, et « À toi : redis le verset » pendant le silence. Un toucher sur le nom
+  ouvre le lecteur audio.
+- **Le mot suivi** : le mot dit dans la flaque de lumière (`followNow`), le reste du texte dans son
+  encre ; le verset entier sans minutage, avant le premier mot et pendant le silence. Le lecteur
+  garde le verset entendu à sa ligne de lecture.
+- **Lecteur audio** (feuille) : sceau sur l'eau profonde, noms, verset, ligne d'eau et temps,
+  précédent, lecture, suivant ; Répéter, Vitesse, Arrêter, Récitant, Téléchargements ; « Écouter
+  ne compte pas dans tes pages du jour. », « EveryAyah · [récitant] » et l'attribution de quran-align.
+- **Répéter pour mémoriser** : du verset, au verset, chaque verset (1, 3, 5, 10 fois), le passage
+  entier (1, 2, 3 fois, sans fin), le silence pour redire ; la phrase de la maquette (« Tu entendras
+  2 versets, 3 fois chacun, puis le passage 2 fois. ») et la durée quand les minutages la donnent.
+- **Téléchargements** : par récitant, les 114 sourates et leur état en mots, « Tout le Coran »,
+  « Wi-Fi seulement » ; aucun poids. Hors connexion : un bandeau, et ce qui n'est pas sur le
+  téléphone se retire.
+- **Hors connexion dans le lecteur** : la bulle « Hors connexion. Yusuf n'est pas téléchargée pour
+  ce récitant. » et « Voir ».
+- **Écran verrouillé** : le lecteur du système, titre « Yusuf, verset 80 », le récitant, lecture et
+  pause. **Arrière-plan** : session audio « lecture » (silencieux ignoré, ne se mélange pas), rendue
+  aux sons de l'interface à la fin ; plugin d'expo-audio dans `app.json`.
+- **Le micro** (D64) : « Réciter » arrête le récitant ; le récitant ne part pas pendant que le micro
+  écoute. Les sons de l'interface se taisent pendant la récitation.

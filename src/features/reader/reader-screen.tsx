@@ -33,6 +33,10 @@ import { quranDisplayText } from '@/ui';
 // Deep import: the listening feature's index imports the reader (its Quran font), so importing
 // that index here would make a cycle. The bar is a leaf component of the listening screens.
 import { FollowBar } from '@/features/listening/follow/follow-bar';
+// Deep imports, as for the follow bar: the listening bar and its bubble are leaves of « Écouter ».
+import { ListeningBar } from '@/features/recitations/listening-bar';
+import { OfflineBubble } from '@/features/recitations/offline-bubble';
+import type { ReaderRecitation } from '@/features/recitations/use-reader-recitation';
 
 import { READER_CONFIG } from './config';
 import { ReaderGlass } from './reader-glass';
@@ -101,6 +105,11 @@ export interface ReaderScreenProps {
    * before.
    */
   onOpenVerse?: ((ref: VerseRef) => void) | null;
+  /**
+   * « Écouter », a reciter reads the page (D103). Null or absent while the flag `recitations` is
+   * closed: the button says « Bientôt », as before.
+   */
+  recitation?: ReaderRecitation | null;
 }
 
 /**
@@ -146,6 +155,7 @@ function ReaderPage({
   uthmaniTextOf = null,
   dedication,
   onOpenVerse = null,
+  recitation = null,
 }: ReaderScreenProps) {
   const { t } = useGenderedTranslation('reader');
   // Once reached, the verse is forgotten: a later script change redraws the list at the page
@@ -182,13 +192,16 @@ function ReaderPage({
   const [ringX, setRingX] = useState<number | null>(null);
   const [counterX, setCounterX] = useState<number | null>(null);
   const isFollowing = follow.status === 'starting' || follow.status === 'following';
+  // A reciter is heard (D103): the page follows the voice and counts nothing (D82).
+  const isListening = !isFollowing && recitation?.isListening === true;
   const followMessage =
     follow.status === 'denied'
       ? t('follow.denied')
       : follow.status === 'failed'
         ? t(followFailureKey(follow.failure))
         : null;
-  // « Écouter » (a reciter reads): not built yet, so it says so calmly and goes nowhere (D83).
+  // « Écouter » (a reciter reads): while its flag is closed, it says so calmly and goes nowhere
+  // (D83).
   const [isSoonShown, setSoonShown] = useState(false);
   useEffect(() => {
     if (!isSoonShown) return undefined;
@@ -199,12 +212,13 @@ function ReaderPage({
   const notice = followMessage ?? (isSoonShown ? t('bar.reciterSoon') : null);
   const { track, state } = follow;
   const script = texts.status === 'ready' ? texts.script : model.script;
+  const recitationLook = isListening ? (recitation?.lookOfVerse ?? null) : null;
   const lookOfVerse = useMemo(
     () =>
       track.length === 0
-        ? null
+        ? recitationLook
         : (ref: VerseRef, wordCount: number) => verseLook(track, state, ref, script, wordCount),
-    [script, state, track],
+    [recitationLook, script, state, track],
   );
   // The word to read again in the script shown: in the simple script, the word at the same place
   // of the verse when both spellings count its words alike, otherwise the Uthmani word.
@@ -222,10 +236,12 @@ function ReaderPage({
       : follow.rereadWord;
   }, [follow.rereadWord, state.reread, texts, track]);
   const { page, surah } = model;
-  const startFollowing = useCallback(
-    () => follow.start(followStartVerse(page, surah)),
-    [follow, page, surah],
-  );
+  const stopRecitation = recitation?.stop;
+  const startFollowing = useCallback(() => {
+    // One voice at a time: the reciter stops before the microphone opens (D64).
+    stopRecitation?.();
+    follow.start(followStartVerse(page, surah));
+  }, [follow, page, stopRecitation, surah]);
 
   const geometryOfDrop = useCallback(
     (event: CountedPageEvent) => ({
@@ -240,7 +256,8 @@ function ReaderPage({
   // The page whose drop follows the scroll (D65): none with Reduce Motion, nor while a voice is
   // followed (the voice drives the scroll and counts the pages), nor before the text is drawn.
   const isTextShown = texts.status === 'ready' && fontStatus === 'ready';
-  const dropPage = isMotionReduced || isFollowing || !isTextShown ? null : model.dropPage;
+  const dropPage =
+    isMotionReduced || isFollowing || isListening || !isTextShown ? null : model.dropPage;
   // The page whose drop was on screen when a page counted: that page's drop is handed to gravity
   // from where it is. Read by the drop moment's effects, then updated after them.
   const shownDropPage = useRef<number | null>(null);
@@ -273,7 +290,7 @@ function ReaderPage({
   const { toggleBars, hideBars } = actions;
   // Dragging the page hides the controls (D91), unless a voice is followed (its bar stays) or a
   // phonetics sheet is open over the page.
-  const onDragStart = isFollowing || shownWord !== null ? undefined : hideBars;
+  const onDragStart = isFollowing || isListening || shownWord !== null ? undefined : hideBars;
   const { recap, dismissRecap } = follow;
   const reviewAgain = useCallback(() => {
     const first = recap?.toReview[0];
@@ -342,7 +359,7 @@ function ReaderPage({
               phonetics={pagePhonetics}
               // Not while a voice is followed: the page belongs to the recitation then.
               onOpenVerse={lookOfVerse === null ? onOpenVerse : null}
-              followTarget={follow.target}
+              followTarget={follow.target ?? (isListening ? (recitation?.target ?? null) : null)}
               landingVerse={landing}
               onLanded={forgetLanding}
               isMotionReduced={isMotionReduced}
@@ -450,6 +467,17 @@ function ReaderPage({
             onStop={follow.stop}
           />
         </View>
+      ) : isListening && recitation !== null ? (
+        <View style={[styles.listeningBar, { bottom: geometry.bottomBarOffset }]}>
+          <ListeningBar
+            snapshot={recitation.snapshot}
+            onOpenPlayer={recitation.openPlayer}
+            onOpenRepeat={recitation.openRepeat}
+            onTogglePlay={recitation.togglePlay}
+            onPrevious={recitation.previous}
+            onNext={recitation.next}
+          />
+        </View>
       ) : (
         <ReaderBottomBar
           isVisible={model.barsVisible && shownWord === null}
@@ -457,12 +485,24 @@ function ReaderPage({
           todayPages={todayShown}
           goalPages={model.today.goalPages}
           onListen={startFollowing}
-          onListenToReciter={showSoon}
+          onListenToReciter={recitation === null ? showSoon : recitation.listen}
+          isReciterReady={recitation !== null}
           isMotionReduced={isMotionReduced}
           onCounterCenter={setCounterX}
         />
       )}
-      {!model.barsVisible && !isFollowing && isTextShown ? (
+      {recitation !== null && !isFollowing ? (
+        <View
+          style={[
+            styles.listeningBar,
+            { bottom: geometry.bottomBarOffset + readerShapes.glassBarHeight + spacing.sm },
+          ]}
+          pointerEvents="box-none"
+        >
+          <OfflineBubble snapshot={recitation.snapshot} onSeeDownloads={recitation.openDownloads} />
+        </View>
+      ) : null}
+      {!model.barsVisible && !isFollowing && !isListening && isTextShown ? (
         // With the controls away, the page number alone stays (ui-award `reader-immersed`).
         <View
           pointerEvents="none"
@@ -683,6 +723,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     start: layout.screenMargin,
     end: layout.screenMargin,
+  },
+  // The listening bar stands where the reader's bar stands (`.playbar`: 12 from the sides).
+  listeningBar: {
+    position: 'absolute',
+    start: readerShapes.glassSideInset,
+    end: readerShapes.glassSideInset,
   },
   centred: { flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin },
   pageNumber: { position: 'absolute', start: 0, end: 0 },

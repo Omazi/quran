@@ -86,6 +86,14 @@
           "motionPermission": false
         }
       ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Jannatuk écoute ta récitation pour retrouver le passage et suivre ta lecture. Ta voix reste sur ton téléphone : rien n’est enregistré ni envoyé.",
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
       "expo-apple-authentication",
       "./modules/voice-capture/app.plugin.js",
       "@bacons/apple-targets"
@@ -104,7 +112,8 @@
         "friendsSignIn": true,
         "friendsAnonymous": true,
         "memorize": true,
-        "verseSheet": false
+        "verseSheet": false,
+        "recitations": false
       }
     },
     "experiments": {

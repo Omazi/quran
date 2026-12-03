@@ -4737,3 +4737,80 @@ paquet qu'il sert, sans toucher au dépôt.
 _Changerait si_ le propriétaire veut le tafsir arabe dans l'appli en français ou en anglais (option B
 de la question 5), un tafsir court arabe (al-Muyassar, avec l'accord du Complexe), ou Ibn Kathir
 téléchargé à la demande plutôt qu'embarqué.
+
+## D103 — Écouter dans le lecteur : les écrans (récitants, barre d'écoute, mot suivi, lecteur audio, Répéter, téléchargements, hors connexion, écran verrouillé), drapeau toujours fermé
+
+**Contexte** : maquette « Comprendre et Écouter », partie Écouter, validée par le propriétaire le
+3 décembre 2026 ; cœur fusionné en D102. Choix du propriétaire pour cette étape : EveryAyah ; la
+récitation arabe seule (Hafs) ; le mot suivi dans la flaque de lumière dorée, le reste du texte dans
+son encre ; écouter ne compte pas dans les pages du jour (D82) ; aucune photo de récitant (nom arabe,
+nom latin, sceau de la maquette) ; « EveryAyah · [récitant] » et l'attribution CC BY de quran-align
+visibles dans l'appli.
+
+**Ce qui est construit** (`src/features/recitations`, route `src/app/listen.tsx`) :
+
+1. **« Écouter »** dans la barre du lecteur : la première fois, la feuille des récitants (avec le
+   premier verset de la page) ; ensuite l'écoute part de la page affichée avec le dernier récitant
+   choisi (gardé sur le téléphone, `recitations.preferences.v1`).
+2. **Récitants** : les six prêts seulement, jamais les trois « à confirmer » ; sceau, nom arabe, nom
+   latin, « mot suivi » ; « Extrait » joue la Fatiha sans changer le choix.
+3. **Barre d'écoute** (verre, à la place de la barre du lecteur) : sceau et nom (ouvrent le lecteur
+   audio), verset précédent, lecture ou pause, verset suivant. Pendant « Répéter » : le bouton
+   « Répéter » avec le nombre de fois, la ligne d'eau des écoutes, « À toi : redis le verset ».
+4. **Mot suivi** : le mot dit dans `followNow`, les autres mots sans style (nouvel aspect `plain`) ;
+   le verset entier sans minutage, avant le premier mot, pendant le silence, ou quand l'écriture
+   simple compte ses mots autrement. Le lecteur garde le verset entendu à sa ligne de lecture
+   (`followTarget`, comme pour la voix). La liste ne se redessine qu'au changement de mot.
+5. **Lecteur audio** : une seule feuille du système, à grande hauteur, dont le contenu change sur
+   place (lecteur, récitants, Répéter, téléchargements). Réglages : Répéter, Vitesse (0,75, 1, 1,25),
+   Arrêter (fin de la page, de la sourate, jamais), Récitant, Téléchargements.
+6. **Répéter pour mémoriser** : D102 gardé (à chaque tour du passage, chaque verset N fois de
+   suite) ; la phrase de la maquette mot pour mot (« Tu entendras 2 versets, 3 fois chacun, puis le
+   passage 2 fois. ») et la durée estimée par les minutages. Le silence peut être mis en pause.
+7. **Téléchargements** : par récitant, les 114 sourates, leur état en mots et en pourcentage (aucun
+   poids), « Tout le Coran », « Wi-Fi seulement », effacer avec confirmation, alerte de place.
+8. **Hors connexion** : la bulle du lecteur (« Hors connexion. Yusuf n'est pas téléchargée pour ce
+   récitant. », « Voir ») et le bandeau des téléchargements.
+9. **Arrière-plan et écran verrouillé** : session audio « lecture » (`playsInSilentMode`,
+   `doNotMix`, `shouldPlayInBackground`) prise au départ et rendue à la fin aux sons de l'interface ;
+   plugin `expo-audio` dans `app.json` (`UIBackgroundModes: audio` vérifié par
+   `npx expo config --type introspect`, le texte du micro inchangé) ; Now Playing : titre « Yusuf,
+   verset 80 », le récitant, lecture et pause. Une pause venue de l'écran verrouillé, des écouteurs
+   ou d'un appel est suivie par la barre.
+10. **Micro (D64)** : « Réciter » arrête le récitant (et la suppression « microphone » l'arrête de
+    toute façon) ; les sons de l'interface se taisent pendant la récitation (nouvelle raison
+    `recitation` de la suppression). Quitter le lecteur arrête la voix.
+11. **D82** : `useReader` reçoit `isReadingTimeHeld` : pendant l'écoute, le temps à l'écran n'est
+    pas du temps de lecture, aucune page ne compte, le fil d'eau ne bouge pas (testé).
+
+**Domaine** (`listening-range.ts`, règles 16 et 17 de `recitations.md`) : où l'écoute s'arrête,
+la vitesse. **Données** : la session suit la durée, les pauses venues du système, les erreurs
+(`offline` pour un flux, `failed` pour un fichier), la vitesse, le remplacement de la file sans
+reprendre le verset ; le lecteur expo-audio gagne l'écran verrouillé ; `recitation-audio-session.ts`.
+**Licences** : `assets/recitation-timings/NOTICE.txt` ajouté à `tools/licences/build.mjs`, page
+régénérée (`npm run licences:build`), titres traduits dans `settings.json`.
+
+**Le drapeau `recitations` reste fermé** (`false`, écrit dans `app.json`). Pourquoi :
+
+- aucun son n'a été joué : le réseau de cette machine refuse everyayah.com, et personne n'a de Mac ;
+  l'arrière-plan, l'écran verrouillé, le passage d'un verset au suivant téléphone verrouillé (et le
+  silence de « Répéter » en arrière-plan, qu'iOS peut suspendre) ne sont essayés nulle part ;
+- « Wi-Fi seulement » ne peut pas marcher : l'appli n'a aucun module qui lit le réseau, le
+  téléchargement attend donc le Wi-Fi pour toujours tant que l'interrupteur est allumé (question :
+  `expo-network`, MIT, module Expo, à approuver) ; le hors-connexion est déduit d'un flux ou d'un
+  téléchargement qui échoue ;
+- l'écran verrouillé n'a ni le sceau ni les flèches de verset en verset (limites d'expo-audio 58,
+  écart 351).
+
+**Écarts** : registre de `SKILLS.md`, 344 à 354.
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, `npx prettier --check .`,
+`npm run licences:verify`, jest `-w 1` sur `src/features/{reader,listening,verse-sheet,recitations,settings}`,
+`src/domain/audio`, `src/data/{audio,feedback}`, `src/ui`, `src/i18n` (115 suites, 1 873 tests) ;
+photos web (`EXPO_PUBLIC_STATE_PREVIEW=1`, 393 × 852, `tools/listening-shots/shoot.py`) en français
+clair et sombre et en arabe : lecteur en écoute, verset entier, Répéter, « À toi », hors connexion ;
+récitants, lecteur audio, Répéter, téléchargements, téléchargements hors connexion.
+
+**Pas vérifié** : rien sur un iPhone (feuille du système, menus des réglages, interrupteurs, VoiceOver,
+grand texte réel, son, arrière-plan, écran verrouillé, interruptions). Sur le web, l'arabe n'est pas
+en miroir partout (même limite que D99) et l'interrupteur de « Répéter » chevauche son texte en arabe.
