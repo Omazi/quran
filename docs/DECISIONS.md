@@ -4659,3 +4659,81 @@ n'y soit pas : expo-file-system n'offre pas ce réglage).
 `src/domain/audio` et `src/data/audio` (dont la lecture des 684 fichiers de minutages), puis la suite
 complète. **Pas vérifié** : rien n'a joué de son ; aucune adresse everyayah.com n'a été ouverte
 (réseau refusé) : l'existence des six dossiers aujourd'hui n'est connue que par quran-align (2016).
+
+## D99 — « Comprendre » : la feuille d'un verset, avec le Sens et le Tafsir (construite, entrée fermée tant que les textes manquent)
+
+**Contexte** : maquette `comprendre-ecouter` validée par le propriétaire le 3 décembre 2026
+(écrans `verse-peek`, `verse`, `verse-ar`, `verse-dark`). Ses choix du même jour : la feuille
+s'ouvre en touchant le numéro doré d'un verset ou par un appui long ; le sens en français est la
+traduction de Hamidullah publiée par QuranEnc (conditions acceptées : texte mot pour mot, source
+citée, mises à jour suivies), en anglais celle de Pickthall (domaine public, Project Gutenberg
+n° 16955), en arabe pas de traduction (un tafsir court à la place s'il existe, sinon rien) ; le
+tafsir est Ibn Kathir de la base du Tafsir Center (CC BY 4.0). Cause de la révélation et Histoires
+ne sont pas dans cette étape.
+
+**Décisions** :
+
+1. **Le tafsir en français et en anglais : masqué.** La recommandation de la maquette (question 5 A)
+   prévoit un tafsir dans la langue de l'interface, sinon pas de partie Tafsir. Ibn Kathir est en
+   arabe : il ne s'affiche que dans l'appli en arabe. Règle dans `src/domain/understanding/verse-sheet.ts`.
+2. **En arabe** : pas de sens ; le tafsir court prendra sa place quand l'appli en aura un (aucun
+   aujourd'hui : al-Muyassar demande l'accord du Complexe du roi Fahd) ; Ibn Kathir ensuite.
+3. **La feuille est celle du système** : une route `formSheet` d'Expo Router (`src/app/verse.tsx`),
+   aux hauteurs moitié et pleine, avec sa poignée ; glisser vers le bas ferme
+   (`sheets.md › Mobile`). Dedans : la sourate et le verset, la page et le juz ; le verset dans le
+   cadre à double filet d'or (`VerseFrame`, nouvelle pièce de `src/ui`, réservée au Coran) ; hors du
+   cadre la phrase « Ce qui suit est une explication écrite par des savants. Ce n'est pas le Coran. »
+   (fr, en, ar) ; puis les blocs (`CommentaryBlock`), chacun signé « Source » et « Auteur », la
+   version de QuranEnc comprise. Le texte et les notes d'une édition s'affichent tels quels.
+4. **L'entrée reste fermée** : drapeau `verseSheet: false` dans `app.json`, et même ouvert, le lecteur
+   n'offre la feuille que dans une langue qui a au moins un texte (`canOpenVerseSheet`). Fermée, la
+   page du lecteur est exactement celle d'avant (aucun toucher, aucun lien VoiceOver de plus) ; l'adresse
+   `/verse` renvoie à l'accueil.
+5. **Ouverture** : toucher le numéro doré (un lien pour VoiceOver : « Comprendre le verset 10 »), ou
+   appui long sur les mots du verset ; un toucher court sur les mots montre ou cache les barres,
+   comme avant. Seulement dans l'affichage en arabe seul, et pas pendant qu'une voix est suivie.
+6. **Pas d'onglets ni de gestes sous le cadre à cette étape** (écarts 335 à 343) : Écouter reste
+   « Bientôt », Cause et Histoire ne sont pas là, chaque langue n'a qu'une partie.
+
+**Données** : aucune n'est dans le dépôt. Le 3 décembre, le réseau de la machine a refusé les trois
+sources officielles (réponse 403 du proxy) ; rien n'a été contourné. Le propriétaire fournit les
+fichiers depuis ces adresses :
+
+- QuranEnc, Hamidullah : les 114 réponses `https://quranenc.com/api/v1/translation/sura/french_hameedullah/1`
+  à `.../114` (enregistrées `001.json` à `114.json`), et la version donnée par
+  `https://quranenc.com/api/v1/translations/list/fr` ;
+- Pickthall : `https://www.gutenberg.org/ebooks/16955` (le fichier texte UTF-8 du livre) ;
+- Tafsir Center : le fichier `quran.db` du jeu `tafsircenter/tafsir-mcp-data` sur Hugging Face
+  (`https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data`, environ 214 Mo, SHA-256
+  `10e61f61…91cc27`, l'empreinte que vérifie leur propre outil).
+
+Puis `python3 -I tools/understanding-data/build.py quranenc <dossier> --edition hamidullah-fr --version <v>`
+et `... tafsir-center <quran.db>` : un fichier JSON compact par sourate et par édition dans
+`assets/understanding/<édition>/`, lu à la demande (rien au démarrage), et la liste
+`src/data/understanding/bundled-commentary.generated.ts` réécrite. La découpe de Pickthall attend le
+fichier : sa mise en page doit être vue avant d'être coupée. Les tailles seront données par l'outil ;
+aucune n'est mesurée aujourd'hui. Avis : `assets/understanding/NOTICE.txt`, `docs/DATA_SOURCES.md`.
+Le dépôt n'a pas de `compliance/THIRD_PARTY_NOTICES.md` : il tient un `NOTICE.txt` à côté de chaque
+contenu tiers, et la page des licences de l'appli (`src/features/settings`, autre étape) devra
+reprendre ces trois sources le jour où leurs fichiers arrivent.
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, `npx prettier --check` ; jest (`-w 1`) sur les
+dossiers touchés (`src/domain/understanding`, `src/data/understanding`, `src/features/verse-sheet`,
+`src/features/reader`, `src/features/listening`, `src/ui`, `src/i18n`) ; les tests de l'outil
+(`python3 -I -m unittest discover tools/understanding-data`) ; photos d'un export web
+(`EXPO_PUBLIC_STATE_PREVIEW=1`, 393 × 852) de la feuille avec les textes d'exemple de l'aperçu
+(`/verse?surah=18&verse=10&preview=sample`) en français clair et sombre, en arabe clair et sombre, en
+anglais (`tools/verse-sheet-shots/shoot.py`).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (la feuille du système, ses hauteurs, la poignée, le
+toucher du numéro doré et l'appui long dans le texte, le lien VoiceOver, le grand texte réel). Sur le
+web, la feuille est une page, et l'arabe n'est pas en miroir (filet du bloc à gauche, lignes de
+source alignées à gauche). Aucun vrai texte n'a été affiché : le format des réponses de QuranEnc et
+le schéma de `quran.db` sont tirés de leur documentation et du code du Tafsir Center, pas de fichiers
+reçus. L'export web s'arrête au lancement à cause de `Appearance.setColorScheme` (« Apparence »,
+D95, absent de React Native pour le web) : l'outil de photos rend cet appel facultatif dans le
+paquet qu'il sert, sans toucher au dépôt.
+
+_Changerait si_ le propriétaire veut le tafsir arabe dans l'appli en français ou en anglais (option B
+de la question 5), un tafsir court arabe (al-Muyassar, avec l'accord du Complexe), ou Ibn Kathir
+téléchargé à la demande plutôt qu'embarqué.

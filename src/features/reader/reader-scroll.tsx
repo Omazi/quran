@@ -101,6 +101,8 @@ export interface ReaderScrollProps {
   followTarget?: TrackWord | null;
   /** The phonetics of the pages (see `PageSectionView`); null for the Arabic alone, as before. */
   phonetics?: PagePhonetics | null;
+  /** Opens the sheet of a verse (D99, see `PageSectionView`); null while it is not offered. */
+  onOpenVerse?: ((ref: VerseRef) => void) | null;
   /** With Reduce Motion, the scroll jumps a line at a time instead of gliding. */
   isMotionReduced?: boolean;
   /**
@@ -146,6 +148,7 @@ export function ReaderScroll({
   lookOfVerse = null,
   followTarget = null,
   phonetics = null,
+  onOpenVerse = null,
   isMotionReduced = false,
   landingVerse = null,
   onLanded,
@@ -366,15 +369,26 @@ export function ReaderScroll({
         onParagraphLayout={onParagraphLayout}
         lookOfVerse={lookOfVerse}
         phonetics={phonetics}
+        onOpenVerse={onOpenVerse}
       />
     ),
-    [lookOfVerse, onParagraphLayout, onSegmentLayout, onTap, phonetics, script, textOf, textScale],
+    [
+      lookOfVerse,
+      onOpenVerse,
+      onParagraphLayout,
+      onSegmentLayout,
+      onTap,
+      phonetics,
+      script,
+      textOf,
+      textScale,
+    ],
   );
 
   // The list draws its cells again when one of these changes, and only then.
   const extraData = useMemo(
-    () => ({ lookOfVerse, phonetics, script, textScale }),
-    [lookOfVerse, phonetics, script, textScale],
+    () => ({ lookOfVerse, onOpenVerse, phonetics, script, textScale }),
+    [lookOfVerse, onOpenVerse, phonetics, script, textScale],
   );
 
   return (

@@ -95,6 +95,12 @@ export interface ReaderScreenProps {
    * « Pour Abdallah » under the surah, with the emblem, in place of the page.
    */
   dedication?: string;
+  /**
+   * Opens the sheet of a verse, « Comprendre » (D99), from its gold number or a long press. Null
+   * or absent while the sheet is not offered (flag off, no text in the language): the page is as
+   * before.
+   */
+  onOpenVerse?: ((ref: VerseRef) => void) | null;
 }
 
 /**
@@ -139,6 +145,7 @@ function ReaderPage({
   landingVerse = null,
   uthmaniTextOf = null,
   dedication,
+  onOpenVerse = null,
 }: ReaderScreenProps) {
   const { t } = useGenderedTranslation('reader');
   // Once reached, the verse is forgotten: a later script change redraws the list at the page
@@ -333,6 +340,8 @@ function ReaderPage({
               accessibilityLabel={t('page.scroll')}
               lookOfVerse={lookOfVerse}
               phonetics={pagePhonetics}
+              // Not while a voice is followed: the page belongs to the recitation then.
+              onOpenVerse={lookOfVerse === null ? onOpenVerse : null}
               followTarget={follow.target}
               landingVerse={landing}
               onLanded={forgetLanding}

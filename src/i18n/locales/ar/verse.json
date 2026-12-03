@@ -1,0 +1,24 @@
+{
+  "title": "{{surah}}، الآية {{verse}}",
+  "place": "الصفحة {{page}} من المصحف، الجزء {{juz}}",
+  "close": "إغلاق",
+  "notQuran": "ما يلي شرحٌ كتبه أهل العلم، وليس من القرآن.",
+  "part": {
+    "meaning": "المعنى",
+    "shortTafsir": "التفسير المختصر",
+    "tafsir": "التفسير"
+  },
+  "notes": "الحواشي",
+  "source": "المصدر:",
+  "author": "المؤلف:",
+  "version": "{{source}}، الإصدار {{version}}",
+  "loading": "جارٍ فتح الآية",
+  "error": {
+    "title": "تعذّر فتح هذه الآية",
+    "description": "أغلق النافذة وحاول مرة أخرى.",
+    "description_female": "أغلقي النافذة وحاولي مرة أخرى."
+  },
+  "empty": "لا تذكر المصادر المختارة شيئًا عن هذه الآية.",
+  "openVerse": "فهم الآية {{verse}}",
+  "workAndSource": "{{work}}، {{source}}"
+}

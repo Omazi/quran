@@ -1,0 +1,23 @@
+{
+  "title": "{{surah}}, verse {{verse}}",
+  "place": "Page {{page}} of the mushaf, juz {{juz}}",
+  "close": "Close",
+  "notQuran": "What follows is an explanation written by scholars. It is not the Quran.",
+  "part": {
+    "meaning": "The meaning",
+    "shortTafsir": "Short tafsir",
+    "tafsir": "Tafsir"
+  },
+  "notes": "Notes",
+  "source": "Source:",
+  "author": "Author:",
+  "version": "{{source}}, version {{version}}",
+  "loading": "Opening the verse",
+  "error": {
+    "title": "This verse won’t open",
+    "description": "Close the sheet and try again."
+  },
+  "empty": "The chosen sources say nothing about this verse.",
+  "openVerse": "Understand verse {{verse}}",
+  "workAndSource": "{{work}}, {{source}}"
+}

@@ -480,6 +480,25 @@ Aucun son n'est dans le dépôt ni dans l'appli. Pour mesurer la reconnaissance 
   d'alquran.cloud, usage personnel et éducatif, droits aux récitants. **Non permissive** : mesure
   locale seulement, hors du dépôt, jamais téléchargée par la CI.
 
+## Comprendre : sens et tafsir (D99)
+
+Choix du propriétaire du 3 décembre 2026, d'après la recherche de licences du 2 décembre
+(`gen/sources-coran/rapport.md`). Les fichiers seront dans `assets/understanding/`, produits par
+`tools/understanding-data/build.py`, avec leur avis `assets/understanding/NOTICE.txt`.
+**Au 3 décembre, aucun fichier n'est dans le dépôt** : les trois sites ont été refusés par le
+réseau de la machine de travail (voir D99, « Données »).
+
+| Édition                                     | Rôle              | Source officielle                                                                                                               | Licence ou conditions                                                                                                        | Conditions à tenir                                                                                                                                                                                                                                                     |
+| ------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hamidullah-fr` : Muhammad Hamidullah       | Sens, en français | QuranEnc.com, traduction `french_hameedullah` (API `https://quranenc.com/api/v1/translation/sura/french_hameedullah/<sourate>`) | Conditions de republication de QuranEnc (`https://quranenc.com/fr/browse/french_hameedullah`), acceptées par le propriétaire | Texte et notes recopiés sans aucun changement ; QuranEnc.com, le traducteur et le numéro de version écrits sous chaque bloc ; mise à jour à chaque nouvelle version de QuranEnc ; signaler à QuranEnc toute remarque sur la traduction ; pas de publicité inappropriée |
+| `pickthall-en` : Marmaduke Pickthall (1930) | Sens, en anglais  | Project Gutenberg, livre n° 16955 (`https://www.gutenberg.org/ebooks/16955`)                                                    | Domaine public aux États-Unis (« Public domain in the USA. »)                                                                | Découper par verset ; retirer l'en-tête, la licence et le nom de Project Gutenberg du texte (rapport, 3.2) ; l'outil de découpe reste à écrire, fichier en main                                                                                                        |
+| `ibn-kathir-ar` : Ibn Kathir (m. 774 H)     | Tafsir, en arabe  | Tafsir Center for Quranic Studies, base `quran.db`, table `tafsir_katheer` (Hugging Face `tafsircenter/tafsir-mcp-data`)        | CC BY 4.0 (`https://github.com/tafsircenter/tafsir-mcp/blob/main/LICENSE-DATA`)                                              | Créditer « Tafsir Center for Quranic Studies (https://tafsir.net) », donner la licence, dire les changements (découpe par sourate seulement) ; empreinte SHA-256 vérifiée par l'outil                                                                                  |
+
+Qui voit quoi (règles du domaine, `src/domain/understanding/verse-sheet.ts`) : en français le sens
+de Hamidullah, en anglais celui de Pickthall, sans tafsir (aucun tafsir dans ces langues,
+recommandation de la maquette, question 5 A) ; en arabe pas de traduction, un tafsir court à la
+place du sens s'il y en a un (aucun pour l'instant), puis Ibn Kathir.
+
 ## Mentions à prévoir dans l'appli
 
 À afficher dans un écran de crédits, sous réserve des points ci-dessus :
@@ -492,7 +511,11 @@ Aucun son n'est dans le dépôt ni dans l'appli. Pour mesurer la reconnaissance 
 - second texte : Tanzil Project, avec un lien vers tanzil.net et son avis de copyright ;
 - mise en page : paquet `quran-qcf4` de Mohamad Hajj Rabee (MIT), d'après le mushaf de
   Médine du complexe du roi Fahd ;
-- structure : paquet `quran-meta` de Quran-Center (MIT).
+- structure : paquet `quran-meta` de Quran-Center (MIT) ;
+- « Comprendre » (D99), quand les fichiers seront là : QuranEnc.com (traduction de Muhammad
+  Hamidullah, avec sa version), Marmaduke Pickthall (1930, domaine public), Tafsir Center for
+  Quranic Studies (https://tafsir.net), CC BY 4.0, pour le tafsir d'Ibn Kathir. La page des
+  licences de l'appli (`src/features/settings`, `tools/licences`) devra les reprendre ce jour-là.
 
 Le texte complet des avis est dans `assets/data/NOTICE.txt` et `assets/fonts/NOTICE.txt`.
 

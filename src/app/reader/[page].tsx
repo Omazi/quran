@@ -18,6 +18,7 @@ import {
   useScriptTexts,
   type ReaderNavigation,
 } from '@/features/reader';
+import { useVerseSheetEntry } from '@/features/verse-sheet';
 import { useAppStore } from '@/store';
 import { useBackdropGradient } from '@/ui';
 
@@ -111,6 +112,8 @@ function OpenReader({
   // The verse named by the address: a new object for the same verse must not start again.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const autoStartFrom = useMemo(() => followFrom, [followFromKey]);
+  // « Comprendre » (D99): null while the sheet is not offered, and the page is as before.
+  const openVerse = useVerseSheetEntry();
   const follow = useRecitationFollow({
     createEngine,
     uthmaniTextOf: uthmani.status === 'ready' ? uthmani.textOf : null,
@@ -133,6 +136,7 @@ function OpenReader({
           landingVerse={landingVerse}
           uthmaniTextOf={uthmani.status === 'ready' ? uthmani.textOf : null}
           dedication={dedicated.dedication}
+          onOpenVerse={openVerse}
         />
       </PassageEntrance>
     </>
