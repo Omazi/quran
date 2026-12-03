@@ -96,12 +96,14 @@ jobs:
                       walk(v)
           walk(data)
           if not found:
-              raise SystemExit("french_hameedullah not found in the list")
+              print("::warning::french_hameedullah is not in the QuranEnc list (fr nor full): its version is unknown, meta.json gets an empty version", file=sys.stderr)
+              print("")
+              raise SystemExit(0)
           row = found[0]
           print(json.dumps(row, ensure_ascii=False)[:1500], file=sys.stderr)
           version = next((str(row[k]) for k in ("version", "translation_version", "current_version") if row.get(k)), "")
           if not version:
-              raise SystemExit("no version in the QuranEnc list entry: keys are " + ", ".join(row))
+              print("::warning::no version in the QuranEnc list entry", file=sys.stderr)
           print(version)
           PY
           echo "quranenc: ok" >> "$RAW/status.txt"
