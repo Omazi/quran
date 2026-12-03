@@ -121,7 +121,7 @@ describe('rule 9 — downloads go to the private storage, from everyayah.com, an
     const { port } = fakeFiles();
     await expect(
       createRecitationDownloads(port).downloadSurah({
-        reciter: reciterById('saad-al-ghamdi'),
+        reciter: { ...reciterById('saad-al-ghamdi'), everyAyahFolder: null },
         surah: 112,
         verseCount: 4,
         ...wifi,

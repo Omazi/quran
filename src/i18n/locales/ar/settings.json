@@ -162,6 +162,8 @@
       "gardenMist": "الحدائق القادمة في الضباب",
       "sounds": "الأصوات",
       "recitationTimings": "توقيت كلمات القرّاء (quran-align، برخصة CC BY 4.0)",
+      "recitationTimingsQuranLab": "توقيت كلمات ثلاثة قرّاء (QuranLab، برخصة CC BY 4.0)",
+      "understanding": "المعنى والتفسير في نافذة الآية (QuranEnc، مركز تفسير، برخصة CC BY 4.0)",
       "voiceModelLicence": "رخصة أباتشي 2.0 (نموذج الصوت)",
       "packages": "حزم التطبيق"
     }

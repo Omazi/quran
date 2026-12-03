@@ -7,6 +7,8 @@ import { quranStructure } from '@/data/quran';
 
 import { BUNDLED_COMMENTARY } from './bundled-commentary.generated';
 import { createCommentaryRepository, type CommentaryRepository } from './commentary-repository';
+import { deviceCommentaryFiles } from './device-commentary-files';
+import { DOWNLOADED_EDITIONS, downloadedSurahs } from './downloaded-commentary';
 import { CHOSEN_EDITIONS } from './editions';
 
 export { UNDERSTANDING_ENTRIES } from './entries';
@@ -17,11 +19,31 @@ export {
   type BundledCommentary,
   type BundledEdition,
   type CommentaryRepository,
+  type DownloadedEditionSource,
 } from './commentary-repository';
+export {
+  CommentaryUnavailableError,
+  DOWNLOADED_EDITIONS,
+  downloadedSurahs,
+  storedPathOf,
+  type CommentaryFilesPort,
+  type DownloadedEdition,
+  type DownloadedSurahs,
+} from './downloaded-commentary';
 
-/** The commentaries bundled with the app (none until the owner provides the files, D99). */
+/**
+ * The commentaries of the app (D99, « Données du 3 décembre »): Rashid Maach in French, inside the
+ * app; Ibn Kathir in Arabic, downloaded a surah at a time from the GitHub Release and kept in the
+ * app's private storage.
+ */
 export const commentaryRepository: CommentaryRepository = createCommentaryRepository({
   structure: quranStructure,
   editions: CHOSEN_EDITIONS,
   bundled: BUNDLED_COMMENTARY,
+  downloaded: Object.fromEntries(
+    DOWNLOADED_EDITIONS.map((edition) => [
+      edition.id,
+      { version: edition.version, surahs: downloadedSurahs(edition, deviceCommentaryFiles) },
+    ]),
+  ),
 });

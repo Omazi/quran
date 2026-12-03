@@ -26,7 +26,7 @@ export interface Reciter {
    */
   readonly everyAyahFolder: string | null;
   /** Where the word timings come from, or null: the whole verse is then followed. */
-  readonly wordTimings: 'quran-align' | null;
+  readonly wordTimings: 'quran-align' | 'quranlab' | null;
 }
 
 /**
@@ -34,12 +34,18 @@ export interface Reciter {
  *
  * The six folders known are the names of the EveryAyah recordings that quran-align timed (its
  * release of 24 November 2016, files checked by their SHA-1): the timings match those exact files,
- * so no other folder of the same reciter may be used. The three others are to confirm: their
- * folders are in everyayah.com/data/recitations.js and their timings at QuranLab, both refused by
- * the network of the machine on 3 December 2026 (D102).
+ * so no other folder of the same reciter may be used. The three others (Maher Al-Muaiqly, Saad
+ * Al-Ghamdi, Yasser Al-Dosari) are ready since 3 December 2026 (D102, « Données du 3 décembre »):
+ * their folders are the ones QuranLab timed word by word (CC BY 4.0), named by its metadata.
  */
 export const RETAINED_RECITERS: readonly Reciter[] = [
-  reciter('maher-al-muaiqly', 'Maher Al-Muaiqly', 'ماهر المعيقلي', null),
+  reciter(
+    'maher-al-muaiqly',
+    'Maher Al-Muaiqly',
+    'ماهر المعيقلي',
+    'MaherAlMuaiqly128kbps',
+    'quranlab',
+  ),
   reciter(
     'abdurrahman-as-sudais',
     'Abdul Rahman Al-Sudais',
@@ -66,18 +72,30 @@ export const RETAINED_RECITERS: readonly Reciter[] = [
     'عبد الباسط عبد الصمد',
     'Abdul_Basit_Murattal_64kbps',
   ),
-  reciter('saad-al-ghamdi', 'Saad Al-Ghamdi', 'سعد الغامدي', null),
-  reciter('yasser-ad-dosari', 'Yasser Al-Dosari', 'ياسر الدوسري', null),
+  reciter('saad-al-ghamdi', 'Saad Al-Ghamdi', 'سعد الغامدي', 'Ghamadi_40kbps', 'quranlab'),
+  reciter(
+    'yasser-ad-dosari',
+    'Yasser Al-Dosari',
+    'ياسر الدوسري',
+    'Yasser_Ad-Dussary_128kbps',
+    'quranlab',
+  ),
 ];
 
-function reciter(id: ReciterId, latin: string, arabic: string, folder: string | null): Reciter {
+function reciter(
+  id: ReciterId,
+  latin: string,
+  arabic: string,
+  folder: string | null,
+  timings: Reciter['wordTimings'] = 'quran-align',
+): Reciter {
   return {
     id,
     name: { latin, arabic },
     language: 'ar',
     riwaya: 'hafs',
     everyAyahFolder: folder,
-    wordTimings: folder === null ? null : 'quran-align',
+    wordTimings: folder === null ? null : timings,
   };
 }
 
@@ -109,8 +127,8 @@ export interface RecitationCredit {
   readonly reciter: Reciter['name'];
   /** The CC BY 4.0 attribution of the word timings, or null without them. */
   readonly wordTimings: {
-    readonly work: 'quran-align';
-    readonly author: 'Collin Fair';
+    readonly work: 'quran-align' | 'QuranLab';
+    readonly author: 'Collin Fair' | 'QuranLab';
     readonly url: string;
     readonly licence: 'CC BY 4.0';
     readonly licenceUrl: string;
@@ -126,14 +144,24 @@ export function recitationCredit(candidate: Reciter): RecitationCredit {
     wordTimings:
       candidate.wordTimings === null
         ? null
-        : {
-            work: 'quran-align',
-            author: 'Collin Fair',
-            url: 'https://github.com/cpfair/quran-align',
-            licence: 'CC BY 4.0',
-            licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
-            changes:
-              'Converted to one compact file per reciter and surah; runs out of order left out.',
-          },
+        : candidate.wordTimings === 'quranlab'
+          ? {
+              work: 'QuranLab',
+              author: 'QuranLab',
+              url: 'https://huggingface.co/datasets/quranlab/quran-audio',
+              licence: 'CC BY 4.0',
+              licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+              changes:
+                'Converted to one compact file per reciter and surah; runs out of order left out.',
+            }
+          : {
+              work: 'quran-align',
+              author: 'Collin Fair',
+              url: 'https://github.com/cpfair/quran-align',
+              licence: 'CC BY 4.0',
+              licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+              changes:
+                'Converted to one compact file per reciter and surah; runs out of order left out.',
+            },
   };
 }

@@ -152,6 +152,8 @@
       "gardenMist": "Gardens to come, in the mist",
       "sounds": "Sounds",
       "recitationTimings": "Word timings of the reciters (quran-align, CC BY 4.0)",
+      "recitationTimingsQuranLab": "Word timings of three reciters (QuranLab, CC BY 4.0)",
+      "understanding": "Meaning and tafsir of the sheet of a verse (QuranEnc, Tafsir Center, CC BY 4.0)",
       "voiceModelLicence": "Apache License 2.0 (voice model)",
       "packages": "Packages of the app"
     }

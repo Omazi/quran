@@ -112,7 +112,7 @@
         "friendsSignIn": true,
         "friendsAnonymous": true,
         "memorize": true,
-        "verseSheet": false,
+        "verseSheet": true,
         "recitations": false
       }
     },
