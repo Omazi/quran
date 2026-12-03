@@ -64,7 +64,7 @@ jobs:
       # ---------------------------------------------------------------- Pickthall
       - name: Project Gutenberg 16955 (find the UTF-8 text link on the page)
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 12
         run: |
           set -u
           code=$(curl -sS -L --connect-timeout 15 --max-time 40 -o "$RAW/gutenberg/ebooks-16955.html" -w '%{http_code}' \
@@ -77,11 +77,14 @@ jobs:
           case "$link" in http*) url="$link" ;; "") url="https://www.gutenberg.org/ebooks/16955.txt.utf-8" ;; *) url="https://www.gutenberg.org$link" ;; esac
           echo "$url" > "$RAW/gutenberg/url.txt"
           code=000
-          for u in "$url" https://www.gutenberg.org/cache/epub/16955/pg16955.txt https://www.gutenberg.org/ebooks/16955.txt.utf-8; do
-            code=$(curl -sS -L --connect-timeout 15 --max-time 40 -A 'Mozilla/5.0 (X11; Linux x86_64) quran-data-fetch' -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$u" || echo 000)
-            echo "gutenberg text $u: HTTP $code" | tee -a "$RAW/status.txt"
-            [ "$code" = 200 ] && { echo "$u" > "$RAW/gutenberg/url.txt"; break; }
-            rm -f "$RAW/gutenberg/pg16955.txt"
+          for round in 1 2 3 4 5; do
+            for u in "$url" https://www.gutenberg.org/cache/epub/16955/pg16955.txt https://www.gutenberg.org/ebooks/16955.txt.utf-8; do
+              code=$(curl -sS -L --connect-timeout 15 --max-time 60 -A 'Mozilla/5.0 (X11; Linux x86_64) quran-data-fetch' -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$u" || echo 000)
+              echo "gutenberg round $round $u: HTTP $code" | tee -a "$RAW/status.txt"
+              [ "$code" = 200 ] && { echo "$u" > "$RAW/gutenberg/url.txt"; break 2; }
+              rm -f "$RAW/gutenberg/pg16955.txt"
+            done
+            sleep 45
           done
           [ "$code" = 200 ]
           echo "gutenberg: ok" >> "$RAW/status.txt"
@@ -199,6 +202,12 @@ jobs:
           echo "=== quranlab selected files"; cat quranlab/selected.txt; grep '^quranlab .*HTTP' status.txt | grep -v 'HTTP 200' || true
           echo "=== quranlab metadata csv heads"; for f in quranlab/files/metadata/*.csv; do echo "--- $f"; head -3 "$f" | cut -c1-600; done
           echo "=== quranlab rows naming the three reciters (metadata/recitations.csv)"; head -1 quranlab/files/metadata/recitations.csv | cut -c1-500; grep -iE 'maher|ghamdi|dosari' quranlab/files/metadata/recitations.csv | cut -c1-700 | head -8
+          echo "=== quranlab configs.csv rows of the three (timing columns)"; python3 -I - <<'PY' || true
+          import csv
+          for r in csv.DictReader(open("quranlab/files/metadata/configs.csv", encoding="utf-8")):
+              if r["config_name"] in ("maher-al-muaiqly", "saad-al-ghamdi", "yasser-al-dosari"):
+                  print(r["config_name"], "| timing_license:", r["timing_license"], "| timing_attribution:", r["timing_attribution"][:500])
+          PY
           echo "=== quranlab parquet"; python3 -m pip install --break-system-packages pyarrow 2>&1 | tail -3; python3 -c 'import pyarrow; print(pyarrow.__version__)'; python3 - <<'PY' || true
           import glob, pyarrow.parquet as pq
           for f in sorted(glob.glob("quranlab/files/*/train-*.parquet")):
@@ -207,6 +216,11 @@ jobs:
               print(t.schema)
               row = t.slice(0, 1).to_pylist()[0]
               print({k: (str(v)[:700]) for k, v in row.items()})
+              rows = t.to_pylist()
+              print("rows with segments:", sum(1 for r in rows if r["segments"]), "| rows without:", sum(1 for r in rows if not r["segments"]), "| timing_source:", {r["timing_source"] for r in rows}, "| alignment_basis:", {r["alignment_basis"] for r in rows}, "| divergence risk rows:", sum(1 for r in rows if r["numbering_divergence_risk"]))
+              for r in rows:
+                  if r["verse_key"] in ("2:1", "9:1", "114:6"):
+                      print(r["verse_key"], "words:", len(r["segments"]), "first/last:", r["segments"][:1], r["segments"][-1:], "duration_ms:", r["duration_ms"], "url:", r["audio_url"])
           PY
           echo "=== everyayah recitations.js (lines naming Maher/Ghamdi/Dosari/Muaiqly)"; grep -niE -B1 -A3 'maher|muaiqly|ghamdi|dosari|dossari|dousari|yasser|saad' everyayah/recitations.js || true
           echo "=== everyayah recitations.js (head)"; head -c 1500 everyayah/recitations.js || true
