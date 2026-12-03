@@ -76,8 +76,12 @@ jobs:
           [ -n "$link" ]
           case "$link" in http*) url="$link" ;; *) url="https://www.gutenberg.org$link" ;; esac
           echo "$url" > "$RAW/gutenberg/url.txt"
-          code=$(curl -sS -L --retry 3 -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$url")
-          echo "gutenberg text: HTTP $code" | tee -a "$RAW/status.txt"
+          code=000
+          for u in "$url" https://www.gutenberg.org/cache/epub/16955/pg16955.txt https://www.gutenberg.org/ebooks/16955.txt.utf-8; do
+            code=$(curl -sS -L --retry 3 -A 'Mozilla/5.0 (X11; Linux x86_64) quran-data-fetch' -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$u" || echo 000)
+            echo "gutenberg text $u: HTTP $code" | tee -a "$RAW/status.txt"
+            [ "$code" = 200 ] && { echo "$u" > "$RAW/gutenberg/url.txt"; break; }
+          done
           [ "$code" = 200 ]
           echo "gutenberg: ok" >> "$RAW/status.txt"
 
@@ -154,7 +158,8 @@ jobs:
           grep -viE '\.(mp3|wav|zip)$' "$RAW/everyayah/timings_files.list.txt" | head -2 > "$RAW/everyayah/samples.txt" || true
           while IFS= read -r name; do
             [ -n "$name" ] || continue
-            code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/timings_files/$name" -w '%{http_code}' "https://everyayah.com/data/timings_files/$name")
+            name=$(basename "$name")
+            code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/timings_files/$name" -w '%{http_code}' "https://everyayah.com/data/timings_files/$name" || echo 000)
             echo "everyayah sample $name: HTTP $code" | tee -a "$RAW/status.txt"
           done < "$RAW/everyayah/samples.txt"
           echo "everyayah: ok" >> "$RAW/status.txt"
@@ -172,6 +177,31 @@ jobs:
           python3 -I tools/understanding-data/build.py quranenc "$RAW/quranenc" \
             --edition hamidullah-fr --version "$(cat "$RAW/quranenc/version.txt")"
           python3 -I tools/understanding-data/build.py tafsir-center "$RAW/tafsir-center/quran.db"
+
+      # The runner's artifacts cannot be downloaded from the owner's machine, so what must be looked
+      # at is also printed in the log (short extracts only, never a whole file).
+      - name: Report (printed in the log)
+        if: always()
+        run: |
+          cd "$RAW"
+          echo "=== status"; grep -v '^quranenc surah' status.txt || true
+          echo "=== sizes"; du -sh . * 2>/dev/null | head -20
+          echo "=== quran.db / pg16955 sha256"; grep -E 'quran\.db|pg16955' SHA256SUMS || true
+          echo "=== tafsir card (head)"; head -30 tafsir-center/README.md || true
+          echo "=== quranlab tree"; python3 -I -c "
+          import json
+          for i in json.load(open('quranlab/tree.json')): print(i['type'], i['path'], i.get('size'))" || true
+          echo "=== quranlab LICENSES.md"; cat quranlab/LICENSES.md || true
+          echo "=== quranlab README.md (head)"; head -80 quranlab/README.md || true
+          echo "=== everyayah recitations.js (lines naming Maher/Ghamdi/Dosari/Muaiqly)"; grep -niE 'maher|muaiqly|ghamdi|dosari|dossari|dousari' everyayah/recitations.js || true
+          echo "=== everyayah recitations.js (head)"; head -c 1500 everyayah/recitations.js || true
+          echo "=== everyayah timings_files listing"; cat everyayah/timings_files.list.txt || true
+          for f in everyayah/timings_files/*; do echo "=== sample $f ($(wc -c < "$f") bytes)"; head -c 1200 "$f"; echo; done 2>/dev/null || true
+          echo "=== gutenberg url"; cat gutenberg/url.txt || true
+          echo "=== gutenberg: first lines"; sed -n 1,60p gutenberg/pg16955.txt || true
+          echo "=== gutenberg: line numbers of markers"; grep -nE 'START OF|END OF|PICKTHALL|YUSUF ALI|SHAKIR|^(Sura|SURA|Surah|CHAPTER)' gutenberg/pg16955.txt | head -60 || true
+          echo "=== gutenberg: occurrences of the first verse (line numbers)"; grep -nE 'Praise be to Allah|All praise is due|Lord of the Worlds|Lord of the Worlds' gutenberg/pg16955.txt | head -12 || true
+          echo "=== gutenberg: around Pickthall sura 1"; n=$(grep -nE 'PICKTHALL' gutenberg/pg16955.txt | sed -n 2p | cut -d: -f1); [ -n "$n" ] && sed -n "${n},$((n+40))p" gutenberg/pg16955.txt || true
 
       - name: Raw files as artifacts (never in the repository)
         if: always()
