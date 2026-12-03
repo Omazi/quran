@@ -193,6 +193,15 @@ function RootStack() {
         {/* Opened from the last row of the profile, with the system bar, its title and its back
             button, (deviation 52). */}
         <Stack.Screen name="settings" options={{ ...pushedPage, title: tSettings('title') }} />
+        {/* Réglages › Notifications and its night (D100), pushed from the settings. */}
+        <Stack.Screen
+          name="notifications"
+          options={{ ...pushedPage, title: tSettings('notifications.title') }}
+        />
+        <Stack.Screen
+          name="notifications-night"
+          options={{ ...pushedPage, title: tSettings('notifications.calm.night') }}
+        />
         {/* "Mes jardins", opened from the profile: the system bar and back button, the large
             title in the page (path.png). */}
         <Stack.Screen name="my-gardens" options={{ ...pushedPage, title: '' }} />

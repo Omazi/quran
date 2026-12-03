@@ -1,4 +1,5 @@
 import { EMPTY_JOURNAL, recordPageRead, type ReadingJournal } from '@/domain/khatm';
+import { READING_MOMENTS, readingMomentTime } from '@/domain/goal-plan';
 import { parseLocalDate } from '@/domain/shared/local-date';
 
 import {
@@ -40,6 +41,7 @@ const SETTINGS: AppSettings = {
     fridayKahfEnabled: false,
     fridayTime: { hour: 7, minute: 45 },
     quietHours: { from: { hour: 22, minute: 0 }, to: { hour: 7, minute: 0 } },
+    prayerQuietEnabled: false,
   },
 };
 
@@ -223,7 +225,12 @@ describe('document written by version 1 of the app', () => {
       settings: {
         ...SETTINGS,
         lastOpenedPage: null,
-        reminders: { ...remindersOfVersion1, fridayTime: { hour: 9, minute: 0 }, quietHours: null },
+        // Version 1 had no quiet hours: it takes the night of the defaults (D100).
+        reminders: {
+          ...remindersOfVersion1,
+          fridayTime: { hour: 9, minute: 0 },
+          quietHours: DEFAULT_REMINDERS.quietHours,
+        },
       },
       journal: JOURNAL,
       timeSpent: {},
@@ -811,5 +818,50 @@ describe('the sound and vibration switches (version 10)', () => {
       journal: JOURNAL,
       discarded: ['settings'],
     });
+  });
+});
+
+/**
+ * The calm of the notifications (D100): the night from 22:00 to 07:00 and the silence around the
+ * prayers, on by default. A document written before them has no `prayerQuietEnabled`: its quiet
+ * hours were never a choice (no screen set them), so it takes the night of the defaults.
+ */
+describe('the calm of the notifications', () => {
+  const NIGHT = { from: { hour: 22, minute: 0 }, to: { hour: 7, minute: 0 } };
+
+  it('is on for a new installation: the night 22:00 to 07:00, and the prayers', () => {
+    expect(DEFAULT_REMINDERS.quietHours).toEqual(NIGHT);
+    expect(DEFAULT_REMINDERS.prayerQuietEnabled).toBe(true);
+  });
+
+  it('comes to a document written before it, whose quiet hours were never chosen', () => {
+    const { prayerQuietEnabled: _prayer, ...before } = { ...DEFAULT_REMINDERS, quietHours: null };
+    const reminders = readStoredData(settingsWith({ reminders: before })).settings?.reminders;
+    expect(reminders?.quietHours).toEqual(NIGHT);
+    expect(reminders?.prayerQuietEnabled).toBe(true);
+  });
+
+  it('keeps what the person chose since: no night, no prayers', () => {
+    const chosen = { ...DEFAULT_REMINDERS, quietHours: null, prayerQuietEnabled: false };
+    const reminders = readStoredData(settingsWith({ reminders: chosen })).settings?.reminders;
+    expect(reminders?.quietHours).toBeNull();
+    expect(reminders?.prayerQuietEnabled).toBe(false);
+  });
+
+  it('refuses a value that is not a yes or a no', () => {
+    const broken = { ...DEFAULT_REMINDERS, prayerQuietEnabled: 'yes' };
+    expect(readStoredData(settingsWith({ reminders: broken })).settings).toBeNull();
+  });
+});
+
+describe('the moments of the first launch and the night of the defaults', () => {
+  it('fall outside it: « Avant de dormir » before 22:00, « Après Fajr » from 07:00 (D100)', () => {
+    const night = DEFAULT_REMINDERS.quietHours;
+    if (night === null) throw new Error('The defaults have a night.');
+    const minutes = ({ hour, minute }: { hour: number; minute: number }) => hour * 60 + minute;
+    for (const moment of READING_MOMENTS) {
+      const time = minutes(readingMomentTime(moment));
+      expect(time >= minutes(night.from) || time < minutes(night.to)).toBe(false);
+    }
   });
 });

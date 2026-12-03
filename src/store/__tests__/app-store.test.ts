@@ -78,7 +78,9 @@ describe('first launch', () => {
       thirstyGardenEnabled: true,
       fridayKahfEnabled: true,
       fridayTime: { hour: 9, minute: 0 },
-      quietHours: null,
+      // The calm of the notifications (D100): the night and the prayers.
+      quietHours: { from: { hour: 22, minute: 0 }, to: { hour: 7, minute: 0 } },
+      prayerQuietEnabled: true,
     });
   });
 
@@ -317,6 +319,7 @@ describe('changes', () => {
     expect(stored(storage).settings?.reminders).toEqual({
       ...DEFAULT_REMINDERS,
       fridayTime: { hour: 11, minute: 30 },
+      quietHours: null,
     });
   });
 

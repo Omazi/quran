@@ -196,15 +196,16 @@ describe('the first launch, "voix" direction', () => {
     expect(settings.dailyGoalPages).toBe(computeGoalPlan({ kind: '1-year' }, TODAY).pagesPerDay);
     expect(settings.reminders).toMatchObject({
       dailyEnabled: true,
-      dailyTime: { hour: 6, minute: 30 },
+      dailyTime: { hour: 7, minute: 0 },
       fridayKahfEnabled: true,
       thirstyGardenEnabled: true,
     });
     expect(settings.onboardingCompleted).toBe(true);
-    expect(notifications.request).toHaveBeenCalledTimes(1);
+    // The system is not asked here: the screen before its alert comes next (D100).
+    expect(notifications.request).not.toHaveBeenCalled();
     // A medium impact on the press (motion spec §13).
     expect(Haptics.impactAsync).toHaveBeenCalledWith('medium');
-    expect(onFinished).toHaveBeenCalledWith({ isReplay: false });
+    expect(onFinished).toHaveBeenCalledWith({ isReplay: false, asksNotifications: true });
   });
 
   it('asks nothing of the system when the permission was already given, or when opened again', async () => {
@@ -222,7 +223,7 @@ describe('the first launch, "voix" direction', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Terminé' }));
     });
     expect(notifications.getStatus).not.toHaveBeenCalled();
-    expect(onFinished).toHaveBeenCalledWith({ isReplay: true });
+    expect(onFinished).toHaveBeenCalledWith({ isReplay: true, asksNotifications: false });
   });
 
   it('slides the next page in from the right, by the whole width (MOTION-SPEC.md §4)', async () => {

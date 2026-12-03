@@ -268,7 +268,8 @@ describe('copy that cannot be trusted', () => {
     expect(restored?.settings.reminders).toEqual({
       ...reminders,
       fridayTime: DEFAULT_REMINDERS.fridayTime,
-      quietHours: null,
+      // Version 1 had no quiet hours: it takes the night of the defaults (D100).
+      quietHours: DEFAULT_REMINDERS.quietHours,
     });
   });
 });

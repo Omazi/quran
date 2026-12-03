@@ -306,7 +306,17 @@ describe('first launch', () => {
     await swipeToPage(LAST_PAGE);
     expect(await screen.findByRole('header', { name: 'Ton objectif du jour.' })).toBeOnTheScreen();
 
+    // The button no longer announces the phone's alert: our own screen comes first (D100).
+    expect(screen.getByRole('button', { name: 'Créer mon jardin' })).not.toHaveProp(
+      'accessibilityHint',
+      expect.stringContaining('notifications'),
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
+    // The screen before the system's alert (D100): tonight's notification, word for word.
+    await waitFor(() => expect(app.getPathname()).toBe('/notification-permission'));
+    expect(screen.getByTestId('notification-ask-preview')).toBeOnTheScreen();
+    expect(requestPermissionsAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Activer mon rappel' }));
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
     expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
     // The garden opens with `?welcome=1`: the home may then offer an account.
@@ -323,9 +333,21 @@ describe('first launch', () => {
     await layOutIntroduction();
     await swipeToPage(LAST_PAGE);
     await fireEvent.press(await screen.findByRole('button', { name: 'Créer mon jardin' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activer mon rappel' }));
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
     expect((await storedSettings()).onboardingCompleted).toBe(true);
     expect(scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('« Pas maintenant » opens the garden without the system alert, kept for later (D100)', async () => {
+    const app = await openApp();
+    await layOutIntroduction();
+    await swipeToPage(LAST_PAGE);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Créer mon jardin' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pas maintenant' }));
+    await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
+    expect(app.getSearchParams()).toMatchObject({ welcome: '1' });
+    expect(requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('does not let a link into the tabs skip the introduction', async () => {

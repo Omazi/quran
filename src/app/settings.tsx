@@ -19,6 +19,7 @@ export default function SettingsRoute() {
       model={model}
       actions={actions}
       onOpenLicences={() => router.push('/licences')}
+      onOpenNotifications={() => router.push('/notifications')}
     />
   );
 }

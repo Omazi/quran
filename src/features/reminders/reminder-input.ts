@@ -6,9 +6,10 @@ import {
   type Pause,
   type ReadingJournal,
 } from '@/domain/khatm';
-import type { LocalMoment, ReminderSettings, RemindersInput } from '@/domain/reminders';
+import type { LocalMoment, PrayerQuietClock, RemindersInput } from '@/domain/reminders';
 import { quranStructure } from '@/data/quran';
 import { pageSurah, resolveResumePage } from '@/features/reader';
+import type { ReminderSettings } from '@/store';
 
 import type { ReminderResume } from './reminder-copy';
 
@@ -25,14 +26,16 @@ export interface ReminderSource {
 
 /**
  * The input of the reminders planner, from the journal and the settings. The garden is the one
- * of the home screen (same feed, same variant); nothing about it is decided here. Throws what the
- * khatm and garden modules throw for a damaged journal: the caller leaves the notifications as
- * they are then.
+ * of the home screen (same feed, same variant); nothing about it is decided here. `phoneClock` is
+ * the time zone and offset of the phone: the prayers are estimated on it when the person keeps
+ * them quiet (D100); null when it is unknown. Throws what the khatm and garden modules throw for a
+ * damaged journal: the caller leaves the notifications as they are then.
  */
 export function buildReminderInput(
   { journal, dailyGoalPages, userSeed, pauses, reminders }: ReminderSource,
   now: LocalMoment,
   hizbPageRanges: readonly HizbPageRange[],
+  phoneClock: PrayerQuietClock | null = null,
 ): RemindersInput {
   const feed = getGardenFeed(journal, hizbPageRanges);
   return {
@@ -50,6 +53,7 @@ export function buildReminderInput(
     // The reminders count the new pages of today, as the goal does (rereading does not count).
     pagesReadToday: getTodayProgress(journal, now.date, dailyGoalPages).pagesRead,
     settings: reminders,
+    prayerQuiet: reminders.prayerQuietEnabled ? phoneClock : null,
   };
 }
 

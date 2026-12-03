@@ -148,7 +148,7 @@ describe('Friday', () => {
     );
     expect(friday?.target).toBe('al-kahf');
     expect(friday?.date.getHours()).toBe(WITH_FRIDAY.fridayTime.hour);
-    expect(friday?.title).toBe('Dix versets qui protègent');
+    expect(friday?.title).toBe('Vendredi, la sourate Al-Kahf');
     expect(friday?.body).toContain(String(AL_KAHF_PAGE));
   });
 
@@ -340,5 +340,28 @@ describe('the notifications and the gender of the person', () => {
       expect(build('female')).toEqual(build(null));
       expect(build('male')).toEqual(build(null));
     }
+  });
+});
+
+describe('the calm and the levels (D100)', () => {
+  const PARIS = { timeZone: 'Europe/Paris', utcOffsetMinutes: 60 } as const;
+
+  it('estimates the prayers on the clock of the phone when the person keeps them quiet', () => {
+    const source = sourceOf('thriving');
+    expect(buildReminderInput(source, MORNING, RANGES, PARIS).prayerQuiet).toEqual(PARIS);
+    const off = sourceOf('thriving', { reminders: { ...WITH_FRIDAY, prayerQuietEnabled: false } });
+    expect(buildReminderInput(off, MORNING, RANGES, PARIS).prayerQuiet).toBeNull();
+    expect(buildReminderInput(source, MORNING, RANGES).prayerQuiet).toBeNull();
+  });
+
+  it('gives each notification its level and its category: the Friday evening one is silent', () => {
+    const notifications = wanted(sourceOf('thriving'));
+    const friday = notifications.filter((item) => item.id.startsWith('reminder.2026-11-27'));
+    expect(friday.map(({ category, level }) => ({ category, level }))).toEqual([
+      { category: 'fridayKahf', level: 'active' },
+      { category: 'readingReminder', level: 'passive' },
+    ]);
+    const tuesday = notifications.find((item) => item.id === 'reminder.2026-11-24.reading');
+    expect(tuesday).toMatchObject({ category: 'readingReminder', level: 'active' });
   });
 });

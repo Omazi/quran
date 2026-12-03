@@ -413,6 +413,28 @@ describe('iOS rows', () => {
     expect(onChange).toHaveBeenCalledWith(false);
   });
 
+  it('SwitchRow with a detail: the system title and subtitle, two texts as its label (D100)', async () => {
+    setDeviceConditions();
+    await render(
+      <InList>
+        <SwitchRow
+          label="Quand le jardin a soif"
+          detail="Remplace le rappel du jour."
+          value
+          onChange={jest.fn()}
+          testID="row"
+        />
+      </InList>,
+    );
+    const toggle = screen.getByTestId('row');
+    expect(toggle.props.label).toBeUndefined();
+    expect(
+      withDescendants(toggle)
+        .map((node) => node.props.text)
+        .filter(Boolean),
+    ).toEqual(['Quand le jardin a soif', 'Remplace le rappel du jour.']);
+  });
+
   it('SwitchRow can be disabled', async () => {
     setDeviceConditions();
     await render(

@@ -1,4 +1,5 @@
-import { diffNotifications, type NotificationRef } from '@/domain/reminders';
+import { diffNotifications, remindersToDismiss, type NotificationRef } from '@/domain/reminders';
+import type { LocalDate } from '@/domain/shared/local-date';
 
 import type {
   NotificationLabels,
@@ -19,6 +20,11 @@ export interface NotificationSyncRequest {
   /** Every notification wanted; an empty list means none, and cancels the app's. */
   readonly notifications: readonly NotificationToSchedule[];
   readonly labels: NotificationLabels;
+  /**
+   * The person's day, given while the app is in front of them: the reminders already shown are
+   * then taken away (`remindersToDismiss`, D100). Left out, those shown stay.
+   */
+  readonly today?: LocalDate;
 }
 
 /**
@@ -62,7 +68,22 @@ export function createNotificationSync({
   scheduler,
   now = () => new Date(),
 }: NotificationSyncDependencies): NotificationSync {
+  /**
+   * Best effort: a system that cannot list or take away what it shows must never keep the
+   * reminders from being scheduled.
+   */
+  async function dismissShown(today: LocalDate | undefined): Promise<void> {
+    if (today === undefined) return;
+    try {
+      const toDismiss = remindersToDismiss(await scheduler.getDelivered(), today);
+      if (toDismiss.length > 0) await scheduler.dismiss(toDismiss);
+    } catch {
+      // Nothing to do: the reminders shown stay, the next opening tries again.
+    }
+  }
+
   async function run(request: NotificationSyncRequest): Promise<NotificationSyncResult> {
+    await dismissShown(request.today);
     let isAllowed: boolean;
     try {
       isAllowed = (await permissions.getStatus()) === 'granted';

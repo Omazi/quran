@@ -30,8 +30,9 @@ computeGoalPlan(goal: Goal, today: LocalDate): GoalPlan
 ## Moment de lecture
 
 `'after-fajr' | 'midday' | 'evening' | 'before-sleep'`, à des heures locales fixes (il n'existe pas
-encore de calcul des heures de prière) : **06:30, 12:30, 19:00, 22:00**
-(`READING_MOMENT_TIMES`). Après Fajr suivra Fajr le jour où l'appli connaîtra les heures de prière.
+encore de calcul des heures de prière) : **07:00, 12:30, 19:00, 21:30**
+(`READING_MOMENT_TIMES`). Depuis D100, les deux bouts du jour restent hors de la nuit par défaut
+(22:00 à 07:00) : 06:30 et 22:00 y tombaient, et un rappel qui y tombe attend sa fin. Après Fajr suivra Fajr le jour où l'appli connaîtra les heures de prière.
 
 Le moment n'est pas un réglage de plus : c'est **l'heure du rappel quotidien**
 (`settings.reminders.dailyTime`), que le planificateur des rappels (`planReminders`) lit déjà. Le

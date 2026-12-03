@@ -153,6 +153,8 @@ export function ListSection({
 
 interface RowLayoutProps {
   label: string;
+  /** A short line under the label, in the secondary colour. */
+  detail?: string;
   /** Decorative symbol before the label, in the accent. */
   symbol?: IconSymbol;
   /** Value or control shown after the label. */
@@ -164,11 +166,22 @@ interface RowLayoutProps {
  * sizes or with a long translation, the trailing part wraps under the label instead of being
  * cut (typography.md › Supporting Dynamic Type).
  */
-export function RowLayout({ label, symbol, trailing }: RowLayoutProps) {
+export function RowLayout({ label, detail, symbol, trailing }: RowLayoutProps) {
   return (
     <View style={styles.row}>
       {symbol === undefined ? null : <Icon symbol={symbol} color="actionTint" />}
-      <AppText style={styles.rowLabel}>{label}</AppText>
+      {detail === undefined ? (
+        <AppText style={styles.rowLabel}>{label}</AppText>
+      ) : (
+        // With a line under it, the label keeps the room before the control: the switch stays at
+        // the end of the row instead of wrapping under a long detail.
+        <View style={[styles.rowLabel, styles.rowLabelWithDetail]}>
+          <AppText>{label}</AppText>
+          <AppText variant="footnote" color="secondaryLabel">
+            {detail}
+          </AppText>
+        </View>
+      )}
       {trailing}
     </View>
   );
@@ -273,5 +286,6 @@ const styles = StyleSheet.create({
     rowGap: spacing.xs,
   },
   rowLabel: { flexGrow: 1, flexShrink: 1 },
+  rowLabelWithDetail: { flexBasis: 0 },
   pressed: { opacity: stateOpacity.pressed },
 });

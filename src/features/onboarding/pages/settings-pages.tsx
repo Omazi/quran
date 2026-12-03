@@ -269,7 +269,6 @@ export function SetupPage(props: PageProps) {
             <View style={styles.finish}>
               <ActionButton
                 label={t(model.isReplay ? 'finish.done' : 'finish.start')}
-                accessibilityHint={model.isReplay ? undefined : t('permissionHint')}
                 onPress={actions.finish}
                 disabled={model.isFinishing}
                 testID="onboarding-finish"
@@ -387,7 +386,6 @@ export function RemindersPage(props: PageProps) {
         <View style={styles.finish}>
           <ActionButton
             label={t(model.isReplay ? 'finish.done' : 'finish.start')}
-            accessibilityHint={model.isReplay ? undefined : t('permissionHint')}
             onPress={actions.finish}
             disabled={model.isFinishing}
             testID="onboarding-finish"

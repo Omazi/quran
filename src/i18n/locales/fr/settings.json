@@ -50,6 +50,38 @@
     "note": "{{pace}} : {{duration}}.",
     "noteWithLandmark": "{{pace}}, {{landmark}} : {{duration}}."
   },
+  "notifications": {
+    "row": "Notifications",
+    "title": "Notifications",
+    "previewLabel": "Prochaine notification",
+    "gardenPlaceholder": "Ton jardin",
+    "reading": {
+      "title": "Ta lecture",
+      "daily": "Rappel du jour",
+      "dailyDetail": "Seulement si ton objectif n’est pas atteint.",
+      "time": "Heure du rappel",
+      "thirsty": "Quand le jardin a soif",
+      "thirstyDetail": "Remplace le rappel du jour.",
+      "friday": "Le vendredi : sourate Al-Kahf",
+      "fridayDetail": "Ce jour-là, le rappel du soir se tait.",
+      "fridayTime": "Heure du vendredi",
+      "footer": "Une seule notification sonne par jour : celle-ci."
+    },
+    "calm": {
+      "title": "Calme",
+      "night": "La nuit",
+      "nightOff": "Désactivée",
+      "prayers": "Autour des prières",
+      "prayersDetail": "Estimé d’après le soleil de ton fuseau horaire, sans ta position.",
+      "footer": "Une notification qui tombe dans un moment calme attend sa fin."
+    },
+    "nightPage": {
+      "from": "Début",
+      "to": "Fin",
+      "footer": "Rien ne sonne la nuit. Un rappel qui tombe dedans arrive à sa fin."
+    },
+    "phone": "Réglages du téléphone"
+  },
   "reminders": {
     "title": "Rappels",
     "daily": "Rappel du jour",

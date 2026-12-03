@@ -102,7 +102,7 @@ describe('the reading moment', () => {
     store.getState().setReadingMoment('after-fajr');
     expect(store.getState().settings.reminders).toMatchObject({
       dailyEnabled: true,
-      dailyTime: { hour: 6, minute: 30 },
+      dailyTime: { hour: 7, minute: 0 },
     });
   });
 

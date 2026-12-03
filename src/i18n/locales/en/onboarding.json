@@ -8,7 +8,6 @@
     "start": "Create my garden",
     "done": "Done"
   },
-  "permissionHint": "Your phone will then ask you to allow notifications.",
   "scenes": {
     "bareEarth": "Garden: bare earth",
     "garden": "Garden at hizb {{hizb}}",

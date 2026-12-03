@@ -17,6 +17,18 @@ export const REMINDERS_CONFIG = Object.freeze({
    * holds at most 35; the rest of the room is for a plan that grows.
    */
   maxPendingNotifications: 60,
+  /**
+   * The silence around the prayers (D100, recommandation.md section 5). Judgment, all of it: half
+   * an hour of margin on each side, for a sun estimated from the time zone (20 minutes apart
+   * within one zone); a quarter of an hour for a prayer, an hour for the Friday sermon and prayer;
+   * dawn and nightfall when the sun is 18° under the horizon, the common estimate of both.
+   */
+  prayerQuiet: Object.freeze({
+    marginMinutes: 30,
+    prayerMinutes: 15,
+    fridayPrayerMinutes: 60,
+    deepTwilightZenith: 108,
+  }),
 });
 
 /**

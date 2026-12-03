@@ -57,6 +57,16 @@ export interface ReminderSettings {
  */
 export type ReminderGardenInput = Omit<GardenInput, 'today'>;
 
+/**
+ * The clock the prayers are estimated on (D100): the phone's IANA time zone, or null when the
+ * system does not say, and its UTC offset in minutes (+60 for Paris in winter). The place of the
+ * sun comes from them (`placeOfTimeZone`, D51): never the location.
+ */
+export interface PrayerQuietClock {
+  readonly timeZone: string | null;
+  readonly utcOffsetMinutes: number;
+}
+
 /** Everything the plan depends on. All of it is injected, including the current time. */
 export interface RemindersInput {
   readonly garden: ReminderGardenInput;
@@ -66,6 +76,11 @@ export interface RemindersInput {
   /** New pages read today, a whole number, 0 or more (see the khatm module). */
   readonly pagesReadToday: number;
   readonly settings: ReminderSettings;
+  /**
+   * When given, no reminder arrives around a prayer: it waits for the end of the moment
+   * (`prayerQuietPeriods`). Absent or null: the prayers are not estimated.
+   */
+  readonly prayerQuiet?: PrayerQuietClock | null;
 }
 
 /**

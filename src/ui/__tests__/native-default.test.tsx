@@ -439,6 +439,24 @@ describe('default SwitchRow', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
+  it('says its detail under the label, and screen readers hear both (D100)', async () => {
+    setDeviceConditions();
+    await render(
+      <InList>
+        <SwitchRow
+          label="Quand le jardin a soif"
+          detail="Remplace le rappel du jour."
+          value
+          onChange={jest.fn()}
+        />
+      </InList>,
+    );
+    expect(
+      screen.getByRole('switch', { name: 'Quand le jardin a soif, Remplace le rappel du jour.' }),
+    ).toBeChecked();
+    expect(screen.getByText('Remplace le rappel du jour.')).toBeOnTheScreen();
+  });
+
   it('reports its state and passes on a change made on the switch itself', async () => {
     setDeviceConditions();
     const onChange = jest.fn();

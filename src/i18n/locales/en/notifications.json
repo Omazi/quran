@@ -23,8 +23,8 @@
       "body": "Your garden is starting to fade. Nothing is lost."
     },
     "last-chance": {
-      "title": "The Quran, an intercessor for you",
-      "body": "Your garden can still revive today."
+      "title": "The Quran intercedes for its own",
+      "body": "One page today is enough for your garden."
     },
     "dead": {
       "title": "Allah gives life to the dead earth",
@@ -39,6 +39,33 @@
       "body": "A moment for Surah Al-Kahf?"
     }
   },
+  "actions": {
+    "readNow": "Read Now",
+    "readPage": "Read a Page",
+    "readKahf": "Read Al-Kahf",
+    "viewGarden": "View My Garden"
+  },
+  "when": {
+    "tonight": "Tonight at {{time}}",
+    "today": "Today at {{time}}",
+    "tomorrow": "Tomorrow at {{time}}",
+    "day": "{{day}} at {{time}}"
+  },
+  "ask": {
+    "caption": "{{when}}, you’ll get this",
+    "previewLabel": "Example notification",
+    "title": "Just one reminder a day.",
+    "text": "At {{time}}, only if your daily goal isn’t reached.",
+    "quiet": {
+      "both": "Nothing at night, nothing around prayers.",
+      "night": "Nothing at night.",
+      "prayers": "Nothing around prayers."
+    },
+    "enable": "Turn On My Reminder",
+    "later": "Not Now",
+    "hint": "Your phone will ask you to confirm. You can turn each reminder off on its own in Settings.",
+    "enableHint": "Opens your phone’s request."
+  },
   "goal": {
     "today_one": "One page today.",
     "today_other": "{{count}} pages today.",
@@ -52,12 +79,12 @@
   "variants": {
     "daily-goal": {
       "1": { "title": "Every letter read: ten hasanat", "body": "{{goal}} {{where}}" },
-      "2": { "title": "Read it: it will intercede for you", "body": "{{goal}} {{where}}" },
-      "3": { "title": "The Quran, made easy to remember", "body": "{{goal}} {{where}}" },
+      "2": { "title": "The Quran intercedes for its own", "body": "{{goal}} {{where}}" },
+      "3": { "title": "Allah made the Quran easy", "body": "{{goal}} {{where}}" },
       "4": { "title": "Dear to Allah: little, but steady", "body": "{{goal}} {{where}}" },
       "5": { "title": "Allah’s remembrance calms the heart", "body": "{{goal}} {{where}}" },
       "6": { "title": "Reading with effort: two rewards", "body": "{{goal}} {{where}}" },
-      "7": { "title": "Remember Me; I will remember you", "body": "{{goal}} {{where}}" },
+      "7": { "title": "“Remember Me; I will remember you”", "body": "{{goal}} {{where}}" },
       "8": { "title": "A blessed Book, to reflect upon", "body": "{{goal}} {{where}}" }
     },
     "water-stopped": {
@@ -72,8 +99,8 @@
     },
     "thirsty": {
       "1": {
-        "title": "A believer who reads, like a citron",
-        "body": "Fine scent, fine taste. Your garden is thirsty. {{where}}"
+        "title": "Reading the Quran: scent and taste",
+        "body": "Your garden is thirsty. {{where}}"
       },
       "2": {
         "title": "The Quran: healing and mercy",
@@ -102,8 +129,8 @@
     },
     "last-chance": {
       "1": {
-        "title": "The Quran, an intercessor for you",
-        "body": "Your garden can still revive today. {{where}}"
+        "title": "The Quran intercedes for its own",
+        "body": "One page today is enough for your garden. {{where}}"
       },
       "2": {
         "title": "Allah’s remembrance calms the heart",
@@ -116,8 +143,8 @@
         "body": "Your garden has dried out. One page, and the water returns."
       },
       "2": {
-        "title": "Remember Me; I will remember you",
-        "body": "The soil remembers everything. One page, and the water returns."
+        "title": "“Remember Me; I will remember you”",
+        "body": "The hizb you read stay yours. One page, and the water returns."
       }
     },
     "come-back": {
@@ -127,10 +154,10 @@
       },
       "2": {
         "title": "Reading with effort: two rewards",
-        "body": "Coming back counts, even with one page. Your garden is waiting."
+        "body": "Coming back counts, even with one page. Your garden is still here."
       },
       "3": {
-        "title": "The Quran, made easy to remember",
+        "title": "Allah made the Quran easy",
         "body": "One page, and the water returns to your garden."
       }
     },
@@ -144,8 +171,8 @@
         "body": "The prayer of the youths of the cave (18:10). Al-Kahf, page {{page}}."
       },
       "3": {
-        "title": "Ten verses that protect",
-        "body": "Memorizing Al-Kahf’s first ten verses shields from the Dajjal. Page {{page}}."
+        "title": "Friday, Surah Al-Kahf",
+        "body": "It begins on page {{page}}."
       }
     }
   }

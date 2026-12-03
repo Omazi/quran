@@ -172,25 +172,31 @@ export function isQuietHours(value: unknown): value is QuietHours | null {
 export function readReminders(value: unknown): ReminderSettings | null {
   if (!isRecord(value)) return null;
   const { dailyEnabled, dailyTime, thirstyGardenEnabled, fridayKahfEnabled } = value;
-  const { fridayTime, quietHours } = value;
+  const { fridayTime, quietHours, prayerQuietEnabled } = value;
   if (
     typeof dailyEnabled !== 'boolean' ||
     typeof thirstyGardenEnabled !== 'boolean' ||
     typeof fridayKahfEnabled !== 'boolean' ||
     !isReminderTime(dailyTime) ||
     !isReminderTime(fridayTime) ||
-    !isQuietHours(quietHours)
+    !isQuietHours(quietHours) ||
+    (prayerQuietEnabled !== undefined && typeof prayerQuietEnabled !== 'boolean')
   ) {
     return null;
   }
+  // Written before the calm of the notifications (D100): no screen set the quiet hours then, so
+  // their null was never a choice. The document takes the night and the prayers of the defaults.
+  // An optional field, not a new version: an older build still reads the document.
+  const isBeforeCalm = prayerQuietEnabled === undefined;
+  const night = isBeforeCalm && quietHours === null ? DEFAULT_REMINDERS.quietHours : quietHours;
   return {
     dailyEnabled,
     dailyTime: copyTime(dailyTime),
     thirstyGardenEnabled,
     fridayKahfEnabled,
     fridayTime: copyTime(fridayTime),
-    quietHours:
-      quietHours === null ? null : { from: copyTime(quietHours.from), to: copyTime(quietHours.to) },
+    quietHours: night === null ? null : { from: copyTime(night.from), to: copyTime(night.to) },
+    prayerQuietEnabled: prayerQuietEnabled ?? DEFAULT_REMINDERS.prayerQuietEnabled,
   };
 }
 

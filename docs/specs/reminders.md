@@ -52,7 +52,18 @@ Rappel du calendrier, envoyé à `fridayTime` (par défaut 9 h) :
 
 - **Au plus un rappel de lecture par jour.** Priorité : `last-chance` > `dead` > `dying` >
   `wilting` > `thirsty` > `water-stopped` > `come-back` > `daily-goal`. Le rappel du
-  vendredi s'ajoute, à son heure.
+  vendredi s'ajoute, à son heure ; **ce jour-là, le rappel de lecture arrive sans son** (D100).
+- **Une seule notification sonne par jour** (D100) : niveau `passive` pour `dead` et `come-back`
+  (on ne sonne pas chez quelqu'un qui a arrêté) et pour le rappel de lecture d'un vendredi où
+  Al-Kahf est allumé ; `active` pour les autres ; jamais « time-sensitive » ni « critical »
+  (`buildNotificationSlots(plan, settings)`, le niveau entre dans la signature).
+- **Calme** (D100) : la nuit (`quietHours`, 22:00 à 07:00 par défaut, réglable) et, si
+  `prayerQuiet` est donné (réglage « Autour des prières », allumé par défaut), cinq moments par jour
+  estimés du soleil du fuseau horaire (`prayerQuietPeriods`) : aube et nuit tombée (soleil à 18°
+  sous l'horizon), midi solaire, mi-chemin entre midi et le coucher, coucher ; d'une demi-heure
+  avant à trois quarts d'heure après (une heure et demie après midi le vendredi). Un rappel qui
+  tombe dans un moment calme est décalé à sa fin, puis à la fin du suivant s'il y retombe, le même
+  jour. Un moment que le soleil ne donne pas ce jour-là est laissé de côté. Rien n'est affiché.
 - **Silence après la mort du jardin** : à partir du lendemain de `dead`, plus de
   `daily-goal` ni de rappel de jardin ; seulement les quatre `come-back`, puis plus rien
   jusqu'à une lecture. Envoyer chaque jour un rappel à quelqu'un qui ne répond plus depuis
@@ -88,7 +99,7 @@ du 25 novembre 2026 : ton spirituel, données utiles). Règles :
 - Jamais deux notifications pour la même chose : chaque rappel de jardin marque un
   changement d'état différent.
 - Phrases complètes et courtes, majuscule en début de phrase, sans le nom de l'appli.
-- Aucun rappel « urgent » : niveau d'interruption normal.
+- Aucun rappel « urgent » : `active` ou `passive` seulement (voir « Une seule notification sonne par jour »).
 - Tous les rappels se règlent dans l'appli (onglet Réglages).
 
 ## Programmation (notifications locales)
@@ -119,10 +130,21 @@ Le plan devient des notifications locales (`expo-notifications`, aucun serveur) 
 - **Premier plan** : une notification reçue appli ouverte n'est pas affichée.
 - **Textes** : espace de noms `notifications` (fr, en, ar), `variants.<type>.<n>`, voix
   spirituelle, sans reproche ([reminders-copy.md](reminders-copy.md)) ; tous les rappels ont un
-  texte de remplacement pour les aperçus masqués (catégories iOS `reading-reminder` et
+  texte de remplacement pour les aperçus masqués (catégories iOS, voir « Actions » plus bas ; avant D100 `reading-reminder` et
   `friday-kahf`).
 - **Android** : canal `reminders`, icône `assets/images/notification-icon.png`, couleur
   d'action `#1F5C45` (plugin `expo-notifications` dans `app.json`).
+
+- **Actions et fil** (D100) : catégories `readingReminder` (« Lire maintenant », « Voir mon
+  jardin »), `gardenReminder` (« Lire une page », « Voir mon jardin »), `gardenRest` (`dead`,
+  `come-back` : « Lire une page »), `fridayKahf` (« Lire Al-Kahf ») ; identifiants sans « - » ni
+  « : » (Expo SDK 58). Chaque action ouvre l'appli et passe par les routes du toucher
+  (`targetOfAction` : lire → lecteur à la page de reprise, ou Al-Kahf ; jardin → accueil). Tous les
+  rappels partagent le fil `reading`.
+- **Retrait des rappels affichés** (D100) : à chaque recalcul appli ouverte (ouverture, page lue),
+  les rappels de lecture déjà affichés sont retirés, et ceux du vendredi des jours passés
+  (`remindersToDismiss`). Au mieux : un système qui ne sait pas les lister n'empêche jamais la
+  programmation.
 
 Code : `src/domain/reminders/notification-schedule.ts`, `src/data/notifications`,
 `src/features/reminders`.

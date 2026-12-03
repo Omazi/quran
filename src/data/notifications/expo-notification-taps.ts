@@ -6,17 +6,24 @@ import {
   type NotificationResponse,
 } from 'expo-notifications';
 
-import { isNotificationTarget } from '@/domain/reminders';
+import { isNotificationTarget, targetOfAction } from '@/domain/reminders';
 
 import type { NotificationTap, SubscribeToNotificationTaps } from './types';
 
-/** The tap in a response, or null for something the app did not schedule or another action. */
+/**
+ * The tap in a response: on the notification itself, or on one of its actions (« Lire
+ * maintenant », « Voir mon jardin »), which leads through the same routes. Null for something
+ * the app did not schedule or an action that is not one of its own.
+ */
 export function tapOf(response: NotificationResponse): NotificationTap | null {
-  if (response.actionIdentifier !== DEFAULT_ACTION_IDENTIFIER) return null;
   const { request } = response.notification;
   const target: unknown = request.content.data?.target;
   if (!isNotificationTarget(target)) return null;
-  return { key: `${request.identifier}@${response.notification.date}`, target };
+  const key = `${request.identifier}@${response.notification.date}`;
+  const action = response.actionIdentifier;
+  if (action === DEFAULT_ACTION_IDENTIFIER) return { key, target };
+  const actionTarget = targetOfAction(target, action);
+  return actionTarget === null ? null : { key: `${key}@${action}`, target: actionTarget };
 }
 
 /**

@@ -9,8 +9,10 @@ export { placeOfTimeZone, type Place } from './place';
 export {
   solarDateAt,
   solarDayOn,
+  sunCrossingsOn,
   type GeoPosition,
   type SolarDay,
+  type SunCrossings,
   type SunPassage,
 } from './solar-day';
 export { sunNoticeAt, type SunNotice } from './sun-notice';

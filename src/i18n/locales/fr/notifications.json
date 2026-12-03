@@ -23,8 +23,8 @@
       "body": "Ton jardin commence à s’effacer. Rien n’est perdu."
     },
     "last-chance": {
-      "title": "Le Coran, un intercesseur pour toi",
-      "body": "Ton jardin peut encore revivre aujourd’hui."
+      "title": "Le Coran intercède pour les siens",
+      "body": "Une page aujourd’hui suffit à ton jardin."
     },
     "dead": {
       "title": "Allah redonne vie à la terre morte",
@@ -39,6 +39,33 @@
       "body": "Un moment pour la sourate Al-Kahf ?"
     }
   },
+  "actions": {
+    "readNow": "Lire maintenant",
+    "readPage": "Lire une page",
+    "readKahf": "Lire Al-Kahf",
+    "viewGarden": "Voir mon jardin"
+  },
+  "when": {
+    "tonight": "Ce soir à {{time}}",
+    "today": "Aujourd’hui à {{time}}",
+    "tomorrow": "Demain à {{time}}",
+    "day": "{{day}} à {{time}}"
+  },
+  "ask": {
+    "caption": "{{when}}, tu recevras ceci",
+    "previewLabel": "Exemple de notification",
+    "title": "Un seul rappel par jour.",
+    "text": "À {{time}}, seulement si ton objectif du jour n’est pas atteint.",
+    "quiet": {
+      "both": "Rien la nuit, rien autour des prières.",
+      "night": "Rien la nuit.",
+      "prayers": "Rien autour des prières."
+    },
+    "enable": "Activer mon rappel",
+    "later": "Pas maintenant",
+    "hint": "Ton téléphone te demandera de confirmer. Chaque rappel se coupe ensuite à part, dans Réglages.",
+    "enableHint": "Ouvre la demande de ton téléphone."
+  },
   "goal": {
     "today_one": "Une page aujourd’hui.",
     "today_other": "{{count}} pages aujourd’hui.",
@@ -52,12 +79,12 @@
   "variants": {
     "daily-goal": {
       "1": { "title": "Chaque lettre lue, dix hasanat", "body": "{{goal}} {{where}}" },
-      "2": { "title": "Lis : le Coran intercédera pour toi", "body": "{{goal}} {{where}}" },
-      "3": { "title": "Le Coran, rendu facile à retenir", "body": "{{goal}} {{where}}" },
+      "2": { "title": "Le Coran intercède pour les siens", "body": "{{goal}} {{where}}" },
+      "3": { "title": "Allah a rendu le Coran facile", "body": "{{goal}} {{where}}" },
       "4": { "title": "Aimé d’Allah : peu, mais régulier", "body": "{{goal}} {{where}}" },
       "5": { "title": "Le rappel d’Allah apaise les cœurs", "body": "{{goal}} {{where}}" },
       "6": { "title": "Lire avec peine : double récompense", "body": "{{goal}} {{where}}" },
-      "7": { "title": "Pensez à Moi, Je penserai à vous", "body": "{{goal}} {{where}}" },
+      "7": { "title": "Pense à Allah, Il pensera à toi", "body": "{{goal}} {{where}}" },
       "8": { "title": "Un Livre béni, pour méditer", "body": "{{goal}} {{where}}" }
     },
     "water-stopped": {
@@ -72,8 +99,8 @@
     },
     "thirsty": {
       "1": {
-        "title": "Le croyant qui lit, tel un agrume",
-        "body": "Bon parfum, bon goût. Ton jardin a soif. {{where}}"
+        "title": "Qui lit le Coran : parfum et saveur",
+        "body": "Ton jardin a soif. {{where}}"
       },
       "2": {
         "title": "Le Coran, guérison et miséricorde",
@@ -102,8 +129,8 @@
     },
     "last-chance": {
       "1": {
-        "title": "Le Coran, un intercesseur pour toi",
-        "body": "Ton jardin peut encore revivre aujourd’hui. {{where}}"
+        "title": "Le Coran intercède pour les siens",
+        "body": "Une page aujourd’hui suffit à ton jardin. {{where}}"
       },
       "2": {
         "title": "Le rappel d’Allah apaise les cœurs",
@@ -116,8 +143,8 @@
         "body": "Ton jardin s’est asséché. Une page, et l’eau revient."
       },
       "2": {
-        "title": "Pensez à Moi, Je penserai à vous",
-        "body": "La terre se souvient de tout. Une page, et l’eau revient."
+        "title": "Pense à Allah, Il pensera à toi",
+        "body": "Tes hizb lus restent acquis. Une page, et l’eau revient."
       }
     },
     "come-back": {
@@ -127,10 +154,10 @@
       },
       "2": {
         "title": "Lire avec peine : double récompense",
-        "body": "Revenir, même par une page, compte. Ton jardin t’attend."
+        "body": "Revenir, même par une page, compte. Ton jardin est toujours là."
       },
       "3": {
-        "title": "Le Coran, rendu facile à retenir",
+        "title": "Allah a rendu le Coran facile",
         "body": "Une page, et l’eau revient dans ton jardin."
       }
     },
@@ -144,8 +171,8 @@
         "body": "L’invocation des gens de la caverne (18:10). Al-Kahf, page {{page}}."
       },
       "3": {
-        "title": "Dix versets qui protègent",
-        "body": "Retenir les dix premiers versets d’Al-Kahf protège du Dajjâl. Page {{page}}."
+        "title": "Vendredi, la sourate Al-Kahf",
+        "body": "Elle commence page {{page}}."
       }
     }
   }

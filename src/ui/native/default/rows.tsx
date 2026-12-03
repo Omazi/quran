@@ -29,13 +29,20 @@ const UNSELECTED_SYMBOL: IconSymbol = { ios: 'circle', android: 'radio_button_un
  * Default switch row: the platform switch at the end of a row. The whole row is the control, as
  * in a Material list, and it is one element for screen readers.
  */
-export function SwitchRow({ label, value, onChange, disabled = false, testID }: SwitchRowProps) {
+export function SwitchRow({
+  label,
+  detail,
+  value,
+  onChange,
+  disabled = false,
+  testID,
+}: SwitchRowProps) {
   useGroupedListGuard('SwitchRow');
   const colors = useColors();
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      accessibilityLabel={detail === undefined ? label : `${label}, ${detail}`}
       accessibilityState={{ checked: value, disabled }}
       android_ripple={{ color: colors.fill }}
       disabled={disabled}
@@ -45,6 +52,7 @@ export function SwitchRow({ label, value, onChange, disabled = false, testID }: 
     >
       <RowLayout
         label={label}
+        detail={detail}
         trailing={
           <Switch
             accessibilityElementsHidden

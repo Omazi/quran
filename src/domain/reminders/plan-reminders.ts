@@ -6,7 +6,8 @@
 import { DAYS_PER_WEEK, isFriday, isPausedOn } from './calendar';
 import { NO_PARAMS, REMINDER_PRIORITY, REMINDERS_CONFIG } from './config';
 import { describeGardenDays, type GardenDay } from './garden-days';
-import { compareTimesOfDay, isLaterInTheDay, outsideQuietHours } from './time-of-day';
+import { prayerQuietPeriods } from './prayer-quiet';
+import { compareTimesOfDay, isLaterInTheDay, outsideQuietPeriods } from './time-of-day';
 import type {
   ReadingReminderKind,
   Reminder,
@@ -76,14 +77,19 @@ function reminder(day: GardenDay, time: TimeOfDay, kind: ReminderKind): Reminder
 export function planReminders(input: RemindersInput): ReminderPlan {
   assertValidInput(input);
   const { now, settings } = input;
-  const readingTime = outsideQuietHours(settings.dailyTime, settings.quietHours);
-  const fridayTime = outsideQuietHours(settings.fridayTime, settings.quietHours);
+  const night = settings.quietHours === null ? [] : [settings.quietHours];
+  const prayerQuiet = input.prayerQuiet ?? null;
 
   const plan: Reminder[] = [];
   for (const day of describeGardenDays(input.garden, now.date)) {
     // No reminder of any kind during a pause.
     if (isPausedOn(day.date, input.garden.pauses)) continue;
     const isToday = day.date === now.date;
+    // The night, and the prayers of that very day when they are estimated (D100).
+    const quiet =
+      prayerQuiet === null ? night : [...night, ...prayerQuietPeriods(day.date, prayerQuiet)];
+    const readingTime = outsideQuietPeriods(settings.dailyTime, quiet);
+    const fridayTime = outsideQuietPeriods(settings.fridayTime, quiet);
 
     const remindersOfDay: Reminder[] = [];
     const readingKind = readingReminderKindOn(day, isToday, input);

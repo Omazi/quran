@@ -10,7 +10,7 @@ import {
   type NotificationSync,
 } from '@/data/notifications';
 import { parseLocalDate } from '@/domain/shared/local-date';
-import type { LocalMoment } from '@/domain/reminders';
+import type { LocalMoment, PrayerQuietClock } from '@/domain/reminders';
 import { getDisplayedLanguage } from '@/i18n';
 import { useAppStore } from '@/store';
 
@@ -47,6 +47,17 @@ function getDeviceSync(): NotificationSync['sync'] {
 
 function twoDigits(value: number): string {
   return String(value).padStart(2, '0');
+}
+
+/**
+ * The clock the prayers are estimated on (D100): the phone's time zone, and its offset at that
+ * instant, from which the sun is placed without the location (D51).
+ */
+export function phoneClockOf(instant: Date, timeZone: string): PrayerQuietClock {
+  return {
+    timeZone: timeZone === '' ? null : timeZone,
+    utcOffsetMinutes: -instant.getTimezoneOffset(),
+  };
 }
 
 /** An instant as the phone's clock shows it: the day and the time of day, to the minute. */
@@ -119,7 +130,13 @@ export function useReminderSync({
     let notifications;
     try {
       const source = { journal, dailyGoalPages, userSeed, pauses, reminders, lastOpenedPage };
-      const input = buildReminderInput(source, momentOf(clock()), hizbPageRanges);
+      const instant = clock();
+      const input = buildReminderInput(
+        source,
+        momentOf(instant),
+        hizbPageRanges,
+        phoneClockOf(instant, getTimeZone()),
+      );
       notifications = buildWantedNotifications(
         input,
         language,
@@ -131,7 +148,11 @@ export function useReminderSync({
       console.warn('The reminders could not be planned.', error);
       return;
     }
-    sync({ notifications, labels: notificationLabels(language) }).catch((error: unknown) => {
+    sync({
+      notifications,
+      labels: notificationLabels(language, gender),
+      today: momentOf(clock()).date,
+    }).catch((error: unknown) => {
       console.warn('The reminders could not be scheduled.', error);
     });
     // `savedLanguage` is not read: a new language is what asks for new texts.
@@ -148,6 +169,7 @@ export function useReminderSync({
     gender,
     wakeUps,
     clock,
+    getTimeZone,
     sync,
     hizbPageRanges,
   ]);

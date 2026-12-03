@@ -214,6 +214,11 @@ export interface ListRowProps {
 export interface SwitchRowProps {
   /** Names what is turned on or off. */
   label: string;
+  /**
+   * One short line under the label, in the secondary colour: what the switch sends or changes
+   * (« Remplace le rappel du jour. »). Screen readers hear it after the label.
+   */
+  detail?: string;
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;

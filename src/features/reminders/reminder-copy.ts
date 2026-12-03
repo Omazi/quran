@@ -72,13 +72,6 @@ const KAHF_LIGHT: HadithSource = {
   reference: 'al-Hakim (al-Mustadrak) and al-Bayhaqi (as-Sunan al-Kubra), from Abu Sa‘id al-Khudri',
   grading: 'sahih (al-Albani, Sahih al-Jami‘ 6470, Sahih at-Targhib 736)',
 };
-/** "Whoever memorises ten verses from the beginning of Surat al-Kahf is protected from the Dajjal." */
-const KAHF_TEN_VERSES: HadithSource = {
-  type: 'hadith',
-  reference: 'Muslim 809, from Abu ad-Darda’',
-  grading: 'sahih (Sahih Muslim)',
-};
-
 /**
  * What each variant rests on, in the order of its texts (`variants.<kind>.1`, `.2`…). Its length
  * is the number of variants of the kind.
@@ -101,7 +94,9 @@ export const REMINDER_COPY_SOURCES: Readonly<Record<ReminderKind, readonly CopyS
   'last-chance': [INTERCESSOR, verse(13, 28)],
   dead: [verse(57, 17), verse(2, 152)],
   'come-back': [verse(2, 186), TWO_REWARDS, verse(54, 17)],
-  'friday-kahf': [KAHF_LIGHT, verse(18, 10), KAHF_TEN_VERSES],
+  // The third no longer quotes the hadith of the Dajjal (fear on a lock screen, audit of
+  // 2 December 2026, D100): it names the Friday reading, which the hadith of the light rests on.
+  'friday-kahf': [KAHF_LIGHT, verse(18, 10), KAHF_LIGHT],
 };
 
 /** Where the person left off: the page the reader opens, and the surah it is named after. */

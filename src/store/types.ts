@@ -3,16 +3,29 @@ import type { Gender } from '@/domain/shared/gender';
 import type { LocalDate } from '@/domain/shared/local-date';
 import type { SecondsByDay } from '@/domain/stats';
 import type { SyncEvent, SyncMeta } from '@/domain/sync';
-import type { QuietHours, ReminderSettings, TimeOfDay } from '@/domain/reminders';
+import type {
+  QuietHours,
+  ReminderSettings as PlannedReminderSettings,
+  TimeOfDay,
+} from '@/domain/reminders';
 import type { Goal, GoalKind, ReadingMoment } from '@/domain/goal-plan';
 import type { AppLanguage } from '@/i18n';
 
 /**
- * Which reminders the person wants: exactly what the reminders planner takes (`planReminders`),
- * so the stored settings can be handed to it as they are. `dailyTime` is the time of the daily
- * reminder and of the garden's; `fridayTime` the time of the Friday one.
+ * Which reminders the person wants: what the reminders planner takes (`planReminders`), so the
+ * stored settings can be handed to it as they are, and whether the prayers are kept quiet.
+ * `dailyTime` is the time of the daily reminder and of the garden's; `fridayTime` the time of the
+ * Friday one; `quietHours` the night, null when the person switched it off.
  */
-export type { QuietHours, ReminderSettings };
+export interface ReminderSettings extends PlannedReminderSettings {
+  /**
+   * No reminder around the prayers, estimated from the sun of the phone's time zone, never the
+   * location (D100): the planner then gets the clock of the phone (`prayerQuiet`).
+   */
+  readonly prayerQuietEnabled: boolean;
+}
+
+export type { QuietHours };
 
 /** A script the reader can show: one of `READER_SCRIPTS`. */
 export type ReaderScript = 'uthmani' | 'imlaei';

@@ -8,7 +8,6 @@
     "start": "Créer mon jardin",
     "done": "Terminé"
   },
-  "permissionHint": "Ton téléphone te demandera ensuite d’autoriser les notifications.",
   "scenes": {
     "bareEarth": "Jardin : terre nue",
     "garden": "Jardin au hizb {{hizb}}",
