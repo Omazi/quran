@@ -136,6 +136,25 @@ describe('the script on the demonstration friend page', () => {
     expect(logged).toContain('friend: pinch in, released');
   });
 
+  it('hurries a pinch to its end when the simulator draws a frame in seconds (CI, 3 December 2026)', async () => {
+    const { calls, logged, deps } = makeDeps();
+    let clock = 0;
+    await runFriendScript({
+      ...deps,
+      // Each frame costs 12 s, as the simulator's software GPU did on a friend's close-up.
+      sleep: async (ms: number) => {
+        clock += ms < 100 ? 12_000 : ms;
+      },
+      now: () => clock,
+    });
+    const firstPinch = calls.slice(0, calls.indexOf('pinchEnd'));
+    const moves = firstPinch.filter((call) => call.startsWith('pinchMove'));
+    expect(moves.length).toBeLessThan(10);
+    expect(Number(moves.at(-1)?.split(' ')[1])).toBeCloseTo(2.6, 1);
+    expect(logged.some((line) => line.includes('pinch in, hurried'))).toBe(true);
+    expect(logged.at(-1)).toBe('friend: done');
+  });
+
   it('goes on, and says so, when the garden or the page never shows up', async () => {
     const { logged, deps } = makeDeps();
     await runFriendScript({ ...deps, waitForHandle: async () => undefined });

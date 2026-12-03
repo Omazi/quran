@@ -79,6 +79,8 @@ export interface FriendScriptDependencies {
 
 const FOCAL = { x: 190, y: 260 };
 const FRAME_MS = 16;
+/** A pinch on a real phone takes under a second; past this it is the simulator's missing GPU. */
+const SLOW_PINCH_BUDGET_MS = 20_000;
 const GARDEN_WAIT_MS = 90_000;
 const PAGE_WAIT_MS = 30_000;
 /** The garden's first frame, its model and its reveal. */
@@ -108,8 +110,18 @@ export async function runFriendScript({
       for (let frame = 1; frame <= frames; frame += 1) {
         controller.pinchMove(from + ((to - from) * frame) / frames, FOCAL);
         await sleep(FRAME_MS);
+        const spent = now() - started;
+        // The simulator has no GPU: on a friend's close-up a frame took 12 s (3 December 2026),
+        // and the hunt never reached the steps after the pinch. Past the budget, the fingers
+        // jump to where they were going, so the pinch still ends where it should.
+        if (spent > SLOW_PINCH_BUDGET_MS && frame < frames) {
+          log(`friend: ${name}, hurried after frame ${frame}/${frames} (${Math.round(spent)} ms)`);
+          controller.pinchMove(to, FOCAL);
+          await sleep(FRAME_MS);
+          break;
+        }
         if (frame % 10 === 0) {
-          log(`friend: ${name}, frame ${frame}/${frames} after ${Math.round(now() - started)} ms`);
+          log(`friend: ${name}, frame ${frame}/${frames} after ${Math.round(spent)} ms`);
         }
       }
       controller.pinchEnd();
