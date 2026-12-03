@@ -101,6 +101,11 @@ export interface ActionButtonProps {
    * means "ready" and nothing else.
    */
   disabledLook?: 'dimmed' | 'off';
+  /**
+   * The number of lines the label was laid out on, each time it is: a row of buttons can then put
+   * them one under the other rather than let a word be cut (layout.md › Adaptability).
+   */
+  onLabelLineCount?: (lines: number) => void;
   testID?: string;
 }
 
@@ -156,6 +161,7 @@ export function ActionButton({
   isDone = false,
   isLoading = false,
   disabledLook = 'dimmed',
+  onLabelLineCount,
   measureRef,
   testID,
 }: ActionButtonProps) {
@@ -224,6 +230,11 @@ export function ActionButton({
             color={look.foreground}
             align="center"
             style={styles.label}
+            onTextLayout={
+              onLabelLineCount === undefined
+                ? undefined
+                : (event) => onLabelLineCount(event.nativeEvent.lines.length)
+            }
           >
             {label}
           </AppText>

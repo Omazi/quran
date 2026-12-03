@@ -50,8 +50,6 @@
     "label": "الرقم المعروض",
     "choice": "{{name}}، {{value}}",
     "hasanatSpoken": "نحو {{value}}",
-    "appTime": "الوقت في التطبيق: {{value}}",
-    "appTimeSpoken": "الوقت في التطبيق، {{value}}",
     "hint": "يتبعه الرقم الكبير والأعمدة"
   },
   "chart": {
@@ -121,12 +119,5 @@
     "minutes_other": "{{count}} دقيقة",
     "join": "{{hours}} و{{minutes}}",
     "lessThanMinute": "أقل من دقيقة"
-  },
-  "genderQuestion": {
-    "title": "ليخاطبك التطبيق بالصيغة الصحيحة",
-    "text": "هل أنت رجل أم امرأة؟ هذا اختياري، ويمكنك تغييره من الإعدادات. يراه أحبّتك أيضًا.",
-    "male": "رجل",
-    "female": "امرأة",
-    "unspecified": "أفضّل ألّا أقول"
   }
 }

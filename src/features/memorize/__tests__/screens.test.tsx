@@ -19,6 +19,13 @@ import { buildRound } from '../rounds';
 import type { SurahTexts } from '../use-surah-texts';
 import { MEMORIZE_SCREEN_CONFIG } from '../config';
 import type { MicrophonePermission, SpeechEngine } from '@/domain/listening';
+import {
+  LARGEST_FONT_SCALE,
+  resetDeviceConditions,
+  setDeviceConditions,
+  styleOf,
+} from '@/ui/test-support/environment';
+import { textStyles } from '@/ui';
 
 const U = uthmani as unknown as Record<string, string[]>;
 const I = imlaei as unknown as Record<string, string[]>;
@@ -361,6 +368,37 @@ describe('the recital by heart', () => {
     expect(screen.getByText('Repris')).toBeOnTheScreen();
     expect(screen.queryByText(/arros/)).toBeNull();
     expect(onScore).toHaveBeenCalledWith(28 / 29);
+  }, 120_000);
+
+  it('writes the words said by heart in the hero figure, which wraps rather than overflow at the largest text (D97)', async () => {
+    jest.useFakeTimers();
+    setDeviceConditions({ fontScale: LARGEST_FONT_SCALE });
+    try {
+      const texts = textsOf(1);
+      await render(
+        <RecitalScreen
+          title="Al-Fatiha"
+          texts={texts}
+          createEngine={() => createRecitalScenarioEngine(texts.heardWords, true)}
+          onScore={() => undefined}
+          onReview={() => undefined}
+          onLeave={() => undefined}
+        />,
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Commencer' }));
+      for (let step = 0; step < 80 && screen.queryByTestId('memorize-end') === null; step += 1) {
+        await play(500);
+      }
+      const figure = screen.getByText('28');
+      expect(styleOf(figure)).toMatchObject({ fontSize: textStyles.hero.fontSize });
+      expect(textStyles.hero.fontSize).toBe(64);
+      expect(figure.props.numberOfLines).toBeUndefined();
+      expect(styleOf(screen.getByTestId('memorize-end-figure'))).toMatchObject({
+        flexWrap: 'wrap',
+      });
+    } finally {
+      await resetDeviceConditions();
+    }
   }, 120_000);
 
   it('says in words how far the page is written, beside its thread of water (D96)', async () => {

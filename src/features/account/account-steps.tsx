@@ -533,7 +533,7 @@ export function NewPasswordStep({ model, actions }: StepProps) {
 // --- 22: the gender ----------------------------------------------------------------------------
 
 /**
- * The words of the profile's card (`genderQuestion`), with the example the owner kept, and the
+ * The words of the question the profile's card once asked, with the example the owner kept, and the
  * three answers: two side by side at the same size (buttons.md › Style), the way out in words.
  */
 export function GenderStep({ actions }: StepProps) {

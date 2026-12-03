@@ -1497,7 +1497,7 @@ function tracking(fontSize: number, em: number): number {
 }
 
 /**
- * The twelve text styles of the design system (D74, design-system.jpg « La typographie »): Fraunces
+ * The thirteen text styles of the design system (D74, plus `hero` since D97; design-system.jpg « La typographie »): Fraunces
  * for the four titles, San Francisco for the rest, each with its size, leading, weight and
  * tracking at the default ("Large") text size (typography.md › Specifications). Every style
  * follows Dynamic Type through its Apple ramp (`appleTextStyles`), except `tab`: a bar does not
@@ -1505,6 +1505,20 @@ function tracking(fontSize: number, em: number): number {
  * Emphasis is the style at semibold (`AppText`'s `emphasized`), not another style.
  */
 const designTextStyles = {
+  /**
+   * The one figure a moment shows, alone above its words (« 15 / 15 » at the end of a recital;
+   * ui-award `memorize-end.jpg`, owner's choice D97): the display font at 64 points, set solid and
+   * tracked tighter than the display title (the larger, the tighter). It follows Dynamic Type on
+   * the large-title ramp like the display title; the row that holds it wraps rather than overflow
+   * at the largest sizes (typography.md › Custom fonts: what you owe back).
+   */
+  hero: {
+    fontFamily: fontFamily.display,
+    fontSize: 64,
+    lineHeight: 68,
+    fontWeight: '600',
+    letterSpacing: tracking(64, -0.025),
+  },
   /** The one word a moment says ("Khatma terminée", "Prêt quand tu l'es"). */
   display: {
     fontFamily: fontFamily.display,
@@ -1555,7 +1569,7 @@ const designTextStyles = {
 
 export type DesignTextStyleName = keyof typeof designTextStyles;
 
-/** The names of the twelve styles, in the design system's order. */
+/** The names of the thirteen styles, in the design system's order. */
 export const designTextStyleNames = Object.keys(designTextStyles) as DesignTextStyleName[];
 
 /** A style at semibold: the design system's `.em`, for a short phrase that leads. */
@@ -1597,6 +1611,7 @@ export type AppleTextStyle = NonNullable<TextProps['dynamicTypeRamp']>;
  * (a large title grows less than a footnote), not by one factor for all styles.
  */
 export const appleTextStyles = {
+  hero: 'largeTitle',
   display: 'largeTitle',
   largeTitle: 'largeTitle',
   title1: 'title1',

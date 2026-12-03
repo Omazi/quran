@@ -133,7 +133,6 @@ export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
         <Hero stats={stats} period={period} metric={metric} />
         <Figures stats={stats} metric={metric} onSelect={actions.selectMetric} />
         <View style={styles.notes}>
-          <AppTime stats={stats} />
           <AppText variant="footnote" color="muted" testID="profile-hasanat-note">
             {t('hasanat.note')}
           </AppText>
@@ -359,23 +358,6 @@ function Figures({
         );
       })}
     </View>
-  );
-}
-
-/** The time in the app, which no chart follows: one line under the figures, said in words. */
-function AppTime({ stats }: { stats: ProfileStats }) {
-  const { t } = useTranslation('profile');
-  return (
-    <AppText
-      variant="footnote"
-      color="muted"
-      accessibilityLabel={t('figures.appTimeSpoken', {
-        value: formatDuration(stats.time.app, t, true),
-      })}
-      testID="profile-app-time"
-    >
-      {t('figures.appTime', { value: formatDuration(stats.time.app, t) })}
-    </AppText>
   );
 }
 

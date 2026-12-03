@@ -1,6 +1,7 @@
 /**
  * A friend who has not read: the card never shows a streak at zero (D90). It says the state in
- * its short form, « 4 jours sans eau », in each language, and VoiceOver says the same words.
+ * its short form, « 4 jours sans eau », in each language, and VoiceOver says the same words; a
+ * friend who has never watered reads « Pas encore arrosé » (D97).
  */
 
 import { render, screen, within } from '@testing-library/react-native';
@@ -72,12 +73,22 @@ describe('a streak at zero is never shown', () => {
     expect(card.getByTestId('friend-streak')).toHaveProp('accessibilityLabel', '1 jour sans eau');
   });
 
-  it('leaves the figure out when the friend has never watered (no zero, no invented days)', async () => {
-    await showLanguage('fr');
-    const card = await showCard(await dryModel(0, { kind: 'never' }));
-    expect(card.queryByTestId('friend-streak')).toBeNull();
-    expect(card.queryByText('0 j')).toBeNull();
-  });
+  it.each([
+    ['fr', 'Pas encore arrosé'],
+    ['en', 'Not watered yet'],
+    ['ar', 'لم يُسقَ بعد'],
+  ] as const)(
+    'says « not watered yet » when the friend has never watered, in %s (D97)',
+    async (language, words) => {
+      setDeviceConditions({ fontScale: 1, rightToLeft: language === 'ar' });
+      await showLanguage(language);
+      const card = await showCard(await dryModel(0, { kind: 'never' }));
+      const figure = card.getByTestId('friend-streak');
+      expect(figure).toHaveTextContent(words);
+      expect(figure).toHaveProp('accessibilityLabel', words);
+      expect(card.queryByText('0 j')).toBeNull();
+    },
+  );
 
   it('keeps the streak when there is one', async () => {
     await showLanguage('fr');

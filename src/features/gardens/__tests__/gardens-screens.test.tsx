@@ -134,6 +134,14 @@ describe('the khatma celebration', () => {
 });
 
 describe('"Mes jardins"', () => {
+  it('never leaves « le » alone at the end of a line: it is bound to the whole date (D97)', async () => {
+    await showLanguage('fr');
+    await render(<MyGardensScreen progression={progression} garden={null} />);
+    const detail = screen.getByText(/^Khatma 1, le/, { normalizer: (text) => text });
+    // Raw text: « le », a no-break space, then the date, itself unbreakable.
+    expect(detail.props.children).toBe('Khatma 1, le\u00a07\u00a0mars\u00a02026');
+  });
+
   it('shows the earned garden, the one in progress, and the gardens to come in the mist (v3)', async () => {
     await showLanguage('fr');
     await render(<MyGardensScreen progression={progression} garden={null} />);

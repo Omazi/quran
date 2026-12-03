@@ -42,7 +42,12 @@ import {
 
 import { visitSummary } from './friend-words';
 import { isThirstyFriend } from './friends-list-model';
-import { FriendsButtonPair, FriendsRow, FriendsSeparator } from './friends-kit';
+import {
+  FriendsButtonPair,
+  FriendsRow,
+  FriendsSeparator,
+  useButtonPairLayout,
+} from './friends-kit';
 import { RisingHeart, useRisingHeart } from './rising-heart';
 import type { FriendPageModel } from './friends-model';
 import type { ShownRefusal } from './refusal';
@@ -178,6 +183,22 @@ export function FriendScreen({
       }),
     [encourage],
   );
+  // The two labels under the figures; the pair goes one under the other when one needs two lines.
+  const encourageLabel =
+    model.status !== 'friend'
+      ? ''
+      : model.encouragedToday
+        ? t('friend.encouraged', { context: genderContext(model.card.gender) })
+        : t('friend.encourageShort');
+  const readLabel =
+    model.status !== 'friend'
+      ? ''
+      : t('friend.readWith', {
+          name: model.card.name,
+          verb: t('friend.readVerb'),
+          context: genderContext(model.card.gender),
+        });
+  const buttons = useButtonPairLayout(`${encourageLabel}|${readLabel}`);
   if (model.status === 'unavailable') {
     return (
       <FriendsUnavailable
@@ -331,40 +352,34 @@ export function FriendScreen({
                   number={number}
                   isSideBySide={fontScale <= layout.sideBySideMaxFontScale}
                 />
-                <FriendsButtonPair>
-                  <View ref={heartSource} style={styles.grow} collapsable={false}>
-                    <ActionButton
-                      variant="glassInk"
-                      symbol={model.encouragedToday ? CHECK : HEART}
-                      label={
-                        model.encouragedToday
-                          ? t('friend.encouraged', { context: friendContext })
-                          : t('friend.encourageShort')
-                      }
-                      accessibilityLabel={
-                        model.encouragedToday
-                          ? t('friend.encouraged', { context: friendContext })
-                          : t('friend.encourage', { name })
-                      }
-                      accessibilityHint={t('friend.encourageNote')}
-                      onPress={actions.encourage}
-                      isDone={model.encouragedToday}
-                      testID="friend-encourage"
-                    />
-                  </View>
+                <FriendsButtonPair isSideBySide={buttons.isSideBySide} testID="friend-buttons">
+                  <ActionButton
+                    variant="glassInk"
+                    symbol={model.encouragedToday ? CHECK : HEART}
+                    label={encourageLabel}
+                    accessibilityLabel={
+                      model.encouragedToday
+                        ? t('friend.encouraged', { context: friendContext })
+                        : t('friend.encourage', { name })
+                    }
+                    accessibilityHint={t('friend.encourageNote')}
+                    onPress={actions.encourage}
+                    isDone={model.encouragedToday}
+                    grows
+                    measureRef={heartSource}
+                    onLabelLineCount={buttons.onLabelLineCount}
+                    testID="friend-encourage"
+                  />
                   <ActionButton
                     variant="filled"
                     symbol={BOOK}
                     // "Lire avec lui" / "Lire avec elle", or the name when they have not said; the
                     // Arabic verb ("اقرأ" / "اقرئي") follows the person who reads.
-                    label={t('friend.readWith', {
-                      name,
-                      verb: t('friend.readVerb'),
-                      context: friendContext,
-                    })}
+                    label={readLabel}
                     accessibilityHint={t('friend.readHint')}
                     onPress={() => openReader?.()}
                     grows
+                    onLabelLineCount={buttons.onLabelLineCount}
                     testID="friend-read"
                   />
                 </FriendsButtonPair>
@@ -488,6 +503,15 @@ function FriendGarden({
   );
 }
 
+/** One figure of the card; `value` null when the figure is said in words alone. */
+interface Figure {
+  readonly id: string;
+  readonly value: string | null;
+  readonly spoken: string;
+  readonly label: string;
+  readonly isWhole: boolean;
+}
+
 /**
  * The three figures of the card, side by side on the page's cream (maquettes 2026-11-26,
  * "friend"): the days in a row, the verses read, the level. Each is one element for VoiceOver,
@@ -512,13 +536,20 @@ function FriendStats({
   const { t } = useGenderedTranslation('friends');
   const colors = useColors();
   // A streak at zero is never shown (D90): the state in its short form, « 4 jours sans eau »,
-  // takes its place, and nothing when there are no days to count (never watered).
-  const figures = [
+  // takes its place; with no days to count (never watered), the words « Pas encore arrosé » alone,
+  // in the cell's place, so the row keeps its three figures (owner's choice, D97).
+  const figures: readonly (Figure | null)[] = [
     streakDays === null
       ? null
       : streakDays === 0
         ? daysWithoutWater === null
-          ? null
+          ? {
+              id: 'friend-streak',
+              value: null,
+              spoken: t('friend.notWatered'),
+              label: t('friend.notWatered'),
+              isWhole: true,
+            }
           : {
               id: 'friend-streak',
               value: number(daysWithoutWater),
@@ -551,20 +582,22 @@ function FriendStats({
           label: t('friend.level'),
           isWhole: false,
         },
-  ].filter((figure) => figure !== null);
-  if (figures.length === 0) return null;
+  ];
+  const shown = figures.filter((figure) => figure !== null);
+  if (shown.length === 0) return null;
   return (
     <View
       style={[styles.stats, isSideBySide ? styles.statsRow : styles.statsColumn]}
       testID="friend-stats"
     >
-      {figures.map((figure, index) => (
+      {shown.map((figure, index) => (
         <View
           key={figure.id}
           accessible
           accessibilityLabel={figure.isWhole ? figure.spoken : `${figure.label}, ${figure.spoken}`}
           style={[
             styles.stat,
+            figure.value === null ? styles.statWords : null,
             index === 0
               ? null
               : isSideBySide
@@ -573,12 +606,20 @@ function FriendStats({
           ]}
           testID={figure.id}
         >
-          <AppText variant="title2" color="heading" align="center">
-            {figure.value}
-          </AppText>
-          <AppText variant="footnote" color="muted" align="center">
-            {figure.label}
-          </AppText>
+          {figure.value === null ? (
+            <AppText variant="subhead" color="heading" align="center">
+              {figure.label}
+            </AppText>
+          ) : (
+            <>
+              <AppText variant="title2" color="heading" align="center">
+                {figure.value}
+              </AppText>
+              <AppText variant="footnote" color="muted" align="center">
+                {figure.label}
+              </AppText>
+            </>
+          )}
         </View>
       ))}
     </View>
@@ -623,6 +664,7 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row' },
   statsColumn: { flexDirection: 'column', paddingVertical: spacing.none },
   stat: { flex: 1, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs / 2 },
+  statWords: { justifyContent: 'center' },
   more: { marginHorizontal: layout.screenMargin },
   manage: { gap: spacing.none, paddingVertical: spacing.sm },
 });

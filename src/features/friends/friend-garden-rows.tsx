@@ -5,6 +5,7 @@ import { GardenScene } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
+  ContextMenu,
   friendShapes,
   GradientBackdrop,
   Icon,
@@ -17,7 +18,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 
-import type { FriendGesture, FriendPin } from './friend-card-grid';
+import { pinMenuItems, type FriendGesture, type FriendPin } from './friend-card-grid';
 import { compactDetails } from './friend-words';
 import { isThirstyFriend } from './friends-list-model';
 import type { FriendCard } from './friends-model';
@@ -85,69 +86,79 @@ export function FriendRow({
     if (event.nativeEvent.actionName === 'gesture') gesture.onPress();
     if (event.nativeEvent.actionName === 'pin') pin?.toggle?.();
   };
+  // Touch and hold: « Épingler » / « Ne plus épingler » (D97). The lifted row takes the corners of
+  // the group's ends (context-menus.md › Ensure that your preview looks good as it animates).
   return (
-    <View
-      style={[
-        styles.row,
-        { backgroundColor: colors.card },
-        isFirst && styles.first,
-        isLast && styles.last,
-        leavesIndexRoom && styles.indexRoom,
-      ]}
-      testID={`friend-row-${card.userId}`}
+    <ContextMenu
+      items={pinMenuItems(pin, t)}
+      previewCornerRadius={radius.m}
+      testID={`friend-menu-${card.userId}`}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={isExample ? t('card.exampleLabel', { label }) : label}
-        accessibilityHint={t('list.openGarden')}
-        accessibilityActions={actions}
-        onAccessibilityAction={onAction}
-        onPress={() => onOpen(card.userId)}
-        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
-        testID={`friend-card-${card.userId}`}
-      >
-        <View style={styles.picture}>
-          <GradientBackdrop
-            name={isThirsty ? 'friendThirsty' : 'friendWatered'}
-            style={StyleSheet.absoluteFill}
-          />
-          {card.garden === null ? (
-            <Placeholder name={t('card.hidden')} style={StyleSheet.absoluteFill} />
-          ) : (
-            <View style={styles.zoomed}>
-              <GardenScene state={card.garden} size="band" />
-            </View>
-          )}
-        </View>
-        <View style={styles.words}>
-          <AppText variant="headline" color="heading">
-            {card.name}
-          </AppText>
-          <AppText variant="subhead" color="muted">
-            {details}
-          </AppText>
-        </View>
-      </Pressable>
-      <Pressable
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        disabled={gesture.sent}
-        onPress={gesture.onPress}
-        style={({ pressed }) => [
-          styles.gesture,
-          gesture.sent ? null : { backgroundColor: isThirsty ? colors.action : colors.actionTonal },
-          pressed && styles.pressed,
+      <View
+        style={[
+          styles.row,
+          { backgroundColor: colors.card },
+          isFirst && styles.first,
+          isLast && styles.last,
+          leavesIndexRoom && styles.indexRoom,
         ]}
-        testID={`friend-gesture-${card.userId}`}
+        testID={`friend-row-${card.userId}`}
       >
-        <Icon
-          symbol={gesture.sent ? CHECK : isThirsty ? DROP : HEART}
-          textStyle="body"
-          color={!gesture.sent && isThirsty ? 'onAction' : 'actionTint'}
-        />
-      </Pressable>
-      {isLast ? null : <View style={[styles.line, { backgroundColor: colors.hairlineStrong }]} />}
-    </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isExample ? t('card.exampleLabel', { label }) : label}
+          accessibilityHint={t('list.openGarden')}
+          accessibilityActions={actions}
+          onAccessibilityAction={onAction}
+          onPress={() => onOpen(card.userId)}
+          style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+          testID={`friend-card-${card.userId}`}
+        >
+          <View style={styles.picture}>
+            <GradientBackdrop
+              name={isThirsty ? 'friendThirsty' : 'friendWatered'}
+              style={StyleSheet.absoluteFill}
+            />
+            {card.garden === null ? (
+              <Placeholder name={t('card.hidden')} style={StyleSheet.absoluteFill} />
+            ) : (
+              <View style={styles.zoomed}>
+                <GardenScene state={card.garden} size="band" />
+              </View>
+            )}
+          </View>
+          <View style={styles.words}>
+            <AppText variant="headline" color="heading">
+              {card.name}
+            </AppText>
+            <AppText variant="subhead" color="muted">
+              {details}
+            </AppText>
+          </View>
+        </Pressable>
+        <Pressable
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          disabled={gesture.sent}
+          onPress={gesture.onPress}
+          style={({ pressed }) => [
+            styles.gesture,
+            gesture.sent
+              ? null
+              : { backgroundColor: isThirsty ? colors.action : colors.actionTonal },
+            pressed && styles.pressed,
+          ]}
+          testID={`friend-gesture-${card.userId}`}
+        >
+          <Icon
+            symbol={gesture.sent ? CHECK : isThirsty ? DROP : HEART}
+            textStyle="body"
+            color={!gesture.sent && isThirsty ? 'onAction' : 'actionTint'}
+          />
+        </Pressable>
+        {isLast ? null : <View style={[styles.line, { backgroundColor: colors.hairlineStrong }]} />}
+      </View>
+    </ContextMenu>
   );
 }
 

@@ -161,11 +161,11 @@ describe('ProfileScreen › statistics', () => {
     expect(verses).toHaveProp('accessibilityHint', 'Le grand chiffre et les colonnes le suivent');
   });
 
-  it('writes the time in the app under the figures', async () => {
+  it('no longer writes the time in the app under the figures, the hasanat note stays (D97)', async () => {
     await renderProfile();
-    expect(screen.getByTestId('profile-app-time')).toHaveTextContent(
-      'Temps dans l’appli : 1 h 45 min',
-    );
+    expect(screen.queryByTestId('profile-app-time')).toBeNull();
+    expect(screen.queryByText(/Temps dans l’appli/)).toBeNull();
+    expect(screen.getByTestId('profile-hasanat-note')).toBeOnTheScreen();
   });
 
   it('reads the times in words, not in abbreviations', async () => {
@@ -173,7 +173,6 @@ describe('ProfileScreen › statistics', () => {
     expect(
       screen.getByRole('button', { name: 'Temps de lecture, 1 heure 35 minutes' }),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Temps dans l’appli, 1 heure 45 minutes')).toBeOnTheScreen();
   });
 
   it('changes every figure with the period', async () => {

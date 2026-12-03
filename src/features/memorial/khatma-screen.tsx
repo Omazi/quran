@@ -19,7 +19,14 @@ import {
   useColorValues,
 } from '@/ui';
 
-import { Blessing, Emblem, MemorialBar, MemorialCard, MemorialScene } from './memorial-kit';
+import {
+  Blessing,
+  Emblem,
+  MemorialBar,
+  MemorialCard,
+  MemorialScene,
+  TodayChip,
+} from './memorial-kit';
 import type { KhatmaModel } from './memorial-model';
 import { useMemorialSky } from './memorial-sky';
 import { TAQABBAL } from './quotes';
@@ -65,7 +72,7 @@ export function MemorialKhatmaScreen(props: MemorialKhatmaScreenProps) {
     <MemorialScene sky={sky} gardenStep={model.gardenStep} room={room} testID="memorial-khatma">
       <MemorialBar appearance={sky.appearance} />
       <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={styles.fill}>
-        <KhatmaHeader model={model} isExample={isExample} />
+        <KhatmaHeader model={model} isExample={isExample} appearance={sky.appearance} />
         <View
           style={styles.ringRoom}
           onLayout={(event) => setRingTop(event.nativeEvent.layout.y)}
@@ -103,7 +110,20 @@ export function MemorialKhatmaScreen(props: MemorialKhatmaScreenProps) {
 const ISLAND_HEIGHT_SHARE = 0.77;
 const STAGE_INSET = 16;
 
-function KhatmaHeader({ model, isExample }: { model: KhatmaModel; isExample: boolean }) {
+/**
+ * The kicker, the name in the display serif, the formula in gold, then, when someone read today,
+ * the glass chip of their faces and the first one's news (owner's choice, D97: back from before
+ * D94), centred under the formula like the rest of the head. It is absent when nobody read.
+ */
+function KhatmaHeader({
+  model,
+  isExample,
+  appearance,
+}: {
+  model: KhatmaModel;
+  isExample: boolean;
+  appearance: 'light' | 'dark';
+}) {
   const { t } = useGenderedTranslation('memorial');
   const colors = useColorValues();
   return (
@@ -124,6 +144,11 @@ function KhatmaHeader({ model, isExample }: { model: KhatmaModel; isExample: boo
         {model.name}
       </AppText>
       <Blessing gender={model.gender} align="center" />
+      {model.readToday.length > 0 ? (
+        <View style={styles.today}>
+          <TodayChip people={model.readToday} appearance={appearance} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -303,6 +328,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm - spacing.xs / 2,
     paddingVertical: spacing.xs / 4,
   },
+  today: { marginTop: spacing.sm },
   ringRoom: { alignItems: 'center', marginTop: spacing.md, rowGap: spacing.md },
   legend: {
     flexDirection: 'row',

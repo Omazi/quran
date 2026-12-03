@@ -7,7 +7,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { previewGardenState } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
-import { touchTargetHeight } from '@/ui/test-support/environment';
+import {
+  renderOnIOS,
+  touchTargetHeight,
+  type RenderedElement,
+} from '@/ui/test-support/environment';
 
 import { NO_CLOSENESS, type Closeness } from '../friends-list-model';
 import { FriendsListScreen } from '../friends-list-screen';
@@ -104,6 +108,67 @@ async function show(count: number, closeness: Closeness = NO_CLOSENESS) {
 
 beforeEach(async () => {
   await showLanguage('fr');
+});
+
+/** The same list, as an iPhone receives it: the system context menus are there. */
+async function showOnIOS(count: number, closeness: Closeness = NO_CLOSENESS) {
+  const actions = actionsFor();
+  await renderOnIOS(
+    <FriendsListScreen
+      model={modelOf(count)}
+      refusal={null}
+      actions={actions}
+      closeness={closeness}
+    />,
+  );
+  return actions;
+}
+
+/** The commands of a friend's context menu (touch and hold), as SwiftUI buttons. */
+function menuOf(userId: string): RenderedElement[] {
+  return screen
+    .getByTestId(`friend-menu-${userId}`)
+    .queryAll(
+      ({ props }) => typeof props.label === 'string' && typeof props.systemImage === 'string',
+    );
+}
+
+describe('touch and hold a friend (owner’s choice, D97)', () => {
+  it('pins a friend from the context menu of their card', async () => {
+    const actions = await showOnIOS(3);
+    const items = menuOf('id-1');
+    expect(items.map(({ props }) => [props.label, props.systemImage])).toEqual([
+      ['Épingler', 'pin'],
+    ]);
+    await fireEvent(items[0]!, 'buttonPress');
+    expect(actions.setPinned).toHaveBeenCalledWith('id-1', true);
+  });
+
+  it('pins a friend from the context menu of their row, and unpins one already pinned', async () => {
+    const actions = await showOnIOS(8, { ...NO_CLOSENESS, pinned: ['id-6'] });
+    const pin = menuOf('id-2');
+    expect(pin.map(({ props }) => props.label)).toEqual(['Épingler']);
+    await fireEvent(pin[0]!, 'buttonPress');
+    expect(actions.setPinned).toHaveBeenCalledWith('id-2', true);
+    const unpin = menuOf('id-6');
+    expect(unpin.map(({ props }) => [props.label, props.systemImage])).toEqual([
+      ['Ne plus épingler', 'pin.slash'],
+    ]);
+    await fireEvent(unpin[0]!, 'buttonPress');
+    expect(actions.setPinned).toHaveBeenCalledWith('id-6', false);
+  });
+
+  it('hides « Épingler » once five friends are pinned, as VoiceOver does', async () => {
+    await showOnIOS(8, {
+      ...NO_CLOSENESS,
+      pinned: ['id-0', 'id-1', 'id-3', 'id-4', 'id-5'],
+    });
+    expect(menuOf('id-2')).toEqual([]);
+    expect(screen.getByTestId('friend-card-id-2').props.accessibilityActions).not.toContainEqual(
+      expect.objectContaining({ name: 'pin' }),
+    );
+    expect(menuOf('id-0').map(({ props }) => props.label)).toEqual(['Ne plus épingler']);
+  });
 });
 
 describe('up to six friends', () => {

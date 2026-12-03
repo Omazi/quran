@@ -6,7 +6,7 @@
  */
 
 import type { ReactElement, ReactNode } from 'react';
-import type { ColorValue } from 'react-native';
+import type { ColorValue, StyleProp, ViewStyle } from 'react-native';
 import type { AndroidSymbol, SFSymbol } from 'expo-symbols';
 
 import type { ColorRole, IconColorRole, TextStyleName } from '../tokens';
@@ -476,6 +476,34 @@ export interface ContentUnavailableProps {
 // --- The set of controls ----------------------------------------------------------------------
 
 /** What each implementation must export: the same components, with the same props. */
+// --- ContextMenu ------------------------------------------------------------------------------
+
+/** One command of a context menu: a short label with the system's icon for it. */
+export interface ContextMenuItem {
+  readonly label: string;
+  readonly symbol: IconSymbol;
+  readonly onPress: () => void;
+  /** Can destroy data: listed last by the caller, drawn in red (context-menus.md › Best practices). */
+  readonly isDestructive?: boolean;
+  readonly testID?: string;
+}
+
+/**
+ * The system context menu of an item, revealed by touch and hold (context-menus.md). Its commands
+ * must also be reachable elsewhere (the item's page, VoiceOver's actions): the menu is hidden by
+ * default. With no items, the content is shown as it is, with no menu (unavailable commands are
+ * hidden, not dimmed).
+ */
+export interface ContextMenuProps {
+  items: readonly ContextMenuItem[];
+  /** The corners of the content, so that the lifted preview keeps its shape. */
+  previewCornerRadius?: number;
+  /** The size of the item in its layout (a card of a row that slides has its own width). */
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  children: ReactNode;
+}
+
 export interface NativeControls {
   Button: (props: ButtonProps) => ReactElement;
   GroupedList: (props: GroupedListProps) => ReactElement;
@@ -499,4 +527,5 @@ export interface NativeControls {
   ContentUnavailable: (props: ContentUnavailableProps) => ReactElement;
   Icon: (props: IconProps) => ReactElement;
   Pager: (props: PagerProps) => ReactElement;
+  ContextMenu: (props: ContextMenuProps) => ReactElement;
 }

@@ -6,7 +6,6 @@
 import { screen } from '@testing-library/react-native';
 
 import { RecoveringBanner } from '@/features/home/notice-banner';
-import { RecognizeShortcut } from '@/features/reader/recognize-card';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
 import type { Gender } from '@/domain/shared/gender';
 import type { AppLanguage } from '@/i18n';
@@ -43,16 +42,4 @@ describe('the notice of a garden that recovers', () => {
       );
     },
   );
-});
-
-describe('the shortcut that recognises a passage', () => {
-  it.each([
-    ['male', 'تعرّف'],
-    [null, 'تعرّف'],
-    ['female', 'تعرّفي'],
-  ] as const)('in Arabic, for a person who is %s', async (gender, action) => {
-    await renderIn(<RecognizeShortcut onRecognize={jest.fn()} />, 'ar', gender);
-
-    expect(screen.getByTestId('contents-recognize')).toHaveTextContent(action);
-  });
 });
