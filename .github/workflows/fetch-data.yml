@@ -67,8 +67,8 @@ jobs:
         timeout-minutes: 4
         run: |
           set -u
-          code=$(curl -sS -L --retry 2 --connect-timeout 20 --max-time 90 -o "$RAW/gutenberg/ebooks-16955.html" -w '%{http_code}' \
-            https://www.gutenberg.org/ebooks/16955)
+          code=$(curl -sS -L --connect-timeout 15 --max-time 40 -o "$RAW/gutenberg/ebooks-16955.html" -w '%{http_code}' \
+            https://www.gutenberg.org/ebooks/16955 || echo "curl exit $?")
           echo "gutenberg page: HTTP $code" | tee -a "$RAW/status.txt"
           [ "$code" = 200 ]
           link=$(grep -oE 'href="[^"]*\.txt\.utf-8"' "$RAW/gutenberg/ebooks-16955.html" | head -1 | sed -E 's/href="([^"]*)"/\1/')
@@ -79,7 +79,7 @@ jobs:
           echo "$url" > "$RAW/gutenberg/url.txt"
           code=000
           for u in "$url" https://www.gutenberg.org/cache/epub/16955/pg16955.txt https://www.gutenberg.org/ebooks/16955.txt.utf-8; do
-            code=$(curl -sS -L --retry 2 --connect-timeout 20 --max-time 90 -A 'Mozilla/5.0 (X11; Linux x86_64) quran-data-fetch' -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$u" || echo 000)
+            code=$(curl -sS -L --connect-timeout 15 --max-time 40 -A 'Mozilla/5.0 (X11; Linux x86_64) quran-data-fetch' -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$u" || echo 000)
             echo "gutenberg text $u: HTTP $code" | tee -a "$RAW/status.txt"
             [ "$code" = 200 ] && { echo "$u" > "$RAW/gutenberg/url.txt"; break; }
           done
@@ -122,14 +122,14 @@ jobs:
           python3 -I - "$RAW/quranlab/tree.json" "$RAW/quranlab/selected.txt" <<'PY'
           import json, re, sys
           tree = json.load(open(sys.argv[1], encoding="utf-8"))
-          audio = re.compile(r"\.(mp3|wav|flac|ogg|opus|m4a|aac|parquet|arrow|tar|zip|gz)$", re.I)
-          who = re.compile(r"(maher|muaiq|ghamdi|gamdi|dosari|dossari|dosary)", re.I)
+          audio = re.compile(r"\.(mp3|wav|flac|ogg|opus|m4a|aac|tar|zip|gz)$", re.I)
+          who = re.compile(r"^(maher-al-muaiqly|saad-al-ghamdi|yasser-al-dosari)/|^metadata/", re.I)
           out = []
           for item in tree:
               if item.get("type") != "file":
                   continue
               path, size = item["path"], item.get("size", 0)
-              if who.search(path) and not audio.search(path) and size < 20_000_000:
+              if who.search(path) and not audio.search(path) and size < 5_000_000:
                   out.append(path)
           open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")
           print(f"{len(out)} timing files selected out of {len(tree)} entries")
@@ -155,7 +155,7 @@ jobs:
           code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/timings_files.html" -w '%{http_code}' https://everyayah.com/data/timings_files/)
           echo "everyayah timings_files/: HTTP $code" | tee -a "$RAW/status.txt"
           [ "$code" = 200 ]
-          grep -oE 'href="[^"?/][^"]*"' "$RAW/everyayah/timings_files.html" | sed -E 's/href="([^"]*)"/\1/' > "$RAW/everyayah/timings_files.list.txt" || true
+          grep -oE '<a href="[^"#?][^"]*"' "$RAW/everyayah/timings_files.html" | sed -E 's/<a href="([^"]*)"/\1/' | grep -vE '^\.\.?/?$' > "$RAW/everyayah/timings_files.list.txt" || true
           echo "everyayah listing: $(wc -l < "$RAW/everyayah/timings_files.list.txt") entries" | tee -a "$RAW/status.txt"
           # Two sample files of that folder: the first two listed (never audio).
           grep -viE '\.(mp3|wav|zip)$' "$RAW/everyayah/timings_files.list.txt" | head -2 > "$RAW/everyayah/samples.txt" || true
@@ -196,7 +196,19 @@ jobs:
           for i in json.load(open('quranlab/tree.json')): print(i['type'], i['path'], i.get('size'))" || true
           echo "=== quranlab LICENSES.md"; cat quranlab/LICENSES.md || true
           echo "=== quranlab README.md (head)"; head -80 quranlab/README.md || true
-          echo "=== everyayah recitations.js (lines naming Maher/Ghamdi/Dosari/Muaiqly)"; grep -niE 'maher|muaiqly|ghamdi|dosari|dossari|dousari' everyayah/recitations.js || true
+          echo "=== quranlab selected files"; cat quranlab/selected.txt; grep '^quranlab .*HTTP' status.txt | grep -v 'HTTP 200' || true
+          echo "=== quranlab metadata csv heads"; for f in quranlab/files/metadata/*.csv; do echo "--- $f"; head -3 "$f" | cut -c1-600; done
+          echo "=== quranlab rows naming the three reciters (metadata/recitations.csv)"; head -1 quranlab/files/metadata/recitations.csv | cut -c1-500; grep -iE 'maher|ghamdi|dosari' quranlab/files/metadata/recitations.csv | cut -c1-700 | head -8
+          echo "=== quranlab parquet"; pip install -q pyarrow >/dev/null 2>&1; python3 -I - <<'PY' || true
+          import glob, pyarrow.parquet as pq
+          for f in sorted(glob.glob("quranlab/files/*/train-*.parquet")):
+              t = pq.read_table(f)
+              print("---", f, t.num_rows, "rows")
+              print(t.schema)
+              row = t.slice(0, 1).to_pylist()[0]
+              print({k: (str(v)[:700]) for k, v in row.items()})
+          PY
+          echo "=== everyayah recitations.js (lines naming Maher/Ghamdi/Dosari/Muaiqly)"; grep -niE -B1 -A3 'maher|muaiqly|ghamdi|dosari|dossari|dousari|yasser|saad' everyayah/recitations.js || true
           echo "=== everyayah recitations.js (head)"; head -c 1500 everyayah/recitations.js || true
           echo "=== everyayah timings_files listing"; cat everyayah/timings_files.list.txt || true
           for f in everyayah/timings_files/*; do echo "=== sample $f ($(wc -c < "$f") bytes)"; head -c 1200 "$f"; echo; done 2>/dev/null || true
