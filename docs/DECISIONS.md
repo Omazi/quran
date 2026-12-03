@@ -4386,3 +4386,35 @@ vus sur les captures du simulateur iOS de la CI (`ecran-proche-jardin-fr-clair.p
 8. **Défaut : « Khatma 1, le / 2 novembre 2026 »** : en français, « le » est lié à la date par une espace insécable ; la date, déjà insécable, ne se sépare plus de son article.
 
 **Gardés tels quels** : « Apparence » dans Réglages, chiffres latins dans les repères arabes, « Lire avec lui » après l'encouragement (écart 314), le fil des exercices de Mémoriser qui compte les réussites.
+
+## D101 — Les défis entre proches : les règles en TypeScript pur (`src/domain/challenges`), sans écran ni serveur
+
+**Contexte** : la maquette des défis est validée (3 décembre 2026) et les recommandations de
+`questions.md` sont retenues : deux sortes d'abord (khatma à plusieurs, sourate du soir), aucun
+classement, invitations jamais d'office, refus silencieux. Supabase n'est pas en service : on écrit
+et teste les règles, on ne montre rien.
+
+**Décision** :
+
+1. **Un module à part**, `src/domain/challenges`, et non dans `social` : état propre (parts, soirs,
+   phases), dépend de `social` (liens, noms) et de `memorial` (parts), jamais l'inverse.
+2. **La khatma à plusieurs réutilise `memorial`** (60 hizb, `takeJuz`, `recordMemorialPage`,
+   `juzCellsOf`, `myPartsOf`) sans le modifier ; il demande un défunt et des noms, on lui passe des
+   valeurs de remplissage jamais lues.
+3. **Chiffres** (`CHALLENGE_RULES`) : 2 à 10 personnes, 2 à 30 pour la khatma ; 7 à 40 jours, la
+   khatma 7 au moins ; 3 défis en cours, 5 créés par jour, 10 invitations en attente ; invitation
+   vivante 7 jours ou jusqu'au premier jour ; prolonger une fois, 10 jours au plus ; avertissement
+   de rythme au-delà de 20 pages par jour et par personne.
+4. **Proches acceptés seulement** (pas « ou membres d'un groupe » de la recommandation).
+5. **Réinviter 7 jours après l'invitation**, refus ou silence : le créateur ne peut pas déduire un refus.
+6. **Aucun classement** : une seule lecture (`viewFor`), personnes dans l'ordre d'arrivée, seuls
+   nombres par personne : les miens. Testé.
+7. **Sourate du soir** : un soir compte s'il est lu par au moins une personne ; réussi quand autant de
+   soirs que de jours prévus.
+
+**Non fait** : écrans, serveur, notifications, signalement, effacement après un an. Rien n'est
+visible dans une version livrée (drapeaux existants).
+
+_Changerait si_ le propriétaire veut qu'un soir compte seulement si tout le monde l'a lu (mais une
+série de groupe qui « casse à cause de quelqu'un » est écartée dans la recommandation), ou les
+membres d'un groupe invitables sans être amis (question 6, option B).
