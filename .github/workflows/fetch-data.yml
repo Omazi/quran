@@ -68,6 +68,17 @@ jobs:
           import json,sys
           d=json.load(open(sys.argv[1],encoding='utf-8'))
           print('top-level keys of a sura answer:',list(d)); print('keys of a row:',list(d['result'][0]))" "$RAW/quranenc/001.json" || true
+          for key in french_rashid french_montada french_hameedullah this_key_does_not_exist; do
+            code=$(curl -sS -L -o "$RAW/quranenc/probe-$key.json" -w '%{http_code}' "https://quranenc.com/api/v1/translation/sura/$key/1" || echo 000)
+            echo "probe $key sura 1: HTTP $code, $(wc -c < "$RAW/quranenc/probe-$key.json") bytes, sha256 $(sha256sum "$RAW/quranenc/probe-$key.json" | cut -c1-12)"
+          done
+          python3 -I -c "
+          import json,sys
+          for key in ('french_rashid','french_montada','french_hameedullah','this_key_does_not_exist'):
+              try: d=json.load(open(f'$RAW/quranenc/probe-{key}.json',encoding='utf-8'))
+              except Exception as e: print(key,'unreadable',e); continue
+              r=d.get('result') if isinstance(d,dict) else d
+              print(key,'->',json.dumps(r[:3] if isinstance(r,list) else r,ensure_ascii=False)[:900])" || true
           echo "=== 001.json head"; head -c 1200 "$RAW/quranenc/001.json"; echo; grep -il 'hameedullah\|hamidullah' "$RAW"/quranenc/*.json | head -3
           set -o pipefail
           python3 -I - "$RAW/quranenc/translations-list-fr.json" <<'PY' | tee "$RAW/quranenc/version.txt"
