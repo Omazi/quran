@@ -30,16 +30,34 @@ import { assertStepperRange, dateToTimeOfDay, timeOfDayToDate } from '../validat
  * green, stated here because the host tints everything else with the accent
  * (toggles.md › Mobile: change the default colour of a switch only if necessary).
  */
-export function SwitchRow({ label, value, onChange, disabled = false, testID }: SwitchRowProps) {
+export function SwitchRow({
+  label,
+  detail,
+  value,
+  onChange,
+  disabled = false,
+  testID,
+}: SwitchRowProps) {
   useGroupedListGuard('SwitchRow');
+  const modifiers = [tint(PlatformColor(iosSwitchColorName)), disabledModifier(disabled)];
+  if (detail === undefined) {
+    return (
+      <Toggle
+        label={label}
+        isOn={value}
+        onIsOnChange={onChange}
+        testID={testID}
+        modifiers={modifiers}
+      />
+    );
+  }
+  // The system's title and subtitle: two texts as the label, the second styled by the list
+  // (Expo UI `Toggle`: « the first represents the title and the second the subtitle »).
   return (
-    <Toggle
-      label={label}
-      isOn={value}
-      onIsOnChange={onChange}
-      testID={testID}
-      modifiers={[tint(PlatformColor(iosSwitchColorName)), disabledModifier(disabled)]}
-    />
+    <Toggle isOn={value} onIsOnChange={onChange} testID={testID} modifiers={modifiers}>
+      <Text>{label}</Text>
+      <Text>{detail}</Text>
+    </Toggle>
   );
 }
 

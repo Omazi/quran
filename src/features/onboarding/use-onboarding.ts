@@ -69,15 +69,18 @@ export interface OnboardingActions {
   chooseReadsArabic: (answer: ReadsArabicAnswer) => void;
   /**
    * "Créer mon jardin": saves the goal, the moment and the reminders, marks the introduction
-   * done, asks the system for the permission to notify (first launch, a reminder on), then ends.
+   * done, then ends, saying whether the system must still be asked to notify (D100).
    */
   finish: () => void;
 }
 
 export interface OnboardingDependencies {
   readonly notifications: NotificationPermissions;
-  /** Called when the flow ends, to show what comes after it. */
-  readonly onFinished: (flow: { isReplay: boolean }) => void;
+  /**
+   * Called when the flow ends, to show what comes after it. `asksNotifications`: the system was
+   * never asked, so the screen before its alert comes next (D100).
+   */
+  readonly onFinished: (flow: { isReplay: boolean; asksNotifications: boolean }) => void;
   readonly pages?: readonly OnboardingPage[];
   /** The page shown first. Defaults to the first one. */
   readonly initialPageIndex?: number;
@@ -142,18 +145,19 @@ export function useOnboarding({
       fridayKahfEnabled: reminders.fridayKahfEnabled,
       thirstyGardenEnabled: reminders.thirstyGardenEnabled,
     });
-    // At the first launch, the system's alert follows the button (privacy.md › Requesting
-    // permission); the daily reminder is always on. Whatever the answer, and even if the system
-    // cannot ask, the flow ends: the settings say later when the system blocks the reminders.
+    // At the first launch, when the system was never asked, the screen before its alert comes
+    // next (D100): it shows tonight's notification, and only its « Activer mon rappel » asks.
+    // Even if the system cannot say, the flow ends: the settings say later what blocks them.
+    let asksNotifications = false;
     if (!isReplay && reminders.dailyEnabled) {
       try {
-        if ((await notifications.getStatus()) === 'undetermined') await notifications.request();
+        asksNotifications = (await notifications.getStatus()) === 'undetermined';
       } catch {
         // Nothing to do: see above.
       }
     }
     completeOnboarding();
-    onFinished({ isReplay });
+    onFinished({ isReplay, asksNotifications });
   };
 
   const tick = () => {

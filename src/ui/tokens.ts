@@ -2829,3 +2829,28 @@ export const launchInk = {
   /** The light where the drop lands: from 14 to 58 points across its radius. */
   bloom: { from: 14, to: 58 },
 } as const;
+
+/**
+ * The notifications as the app shows them (D100, gen/notifications renders `settings.png` and
+ * `ask.png`): a notification drawn as iOS does, its icon, corners and padding; the preview at the
+ * top of Réglages › Notifications, the sky of its hour with the garden; the screen before the
+ * system's alert, its garden and its panel.
+ */
+export const notificationShapes = {
+  /** The notification: the app's icon at the leading edge, as the first launch draws it. */
+  icon: voiceStoryLayout.notificationIcon,
+  iconRadius: voiceStoryLayout.notificationIconRadius,
+  padding: spacing.s3,
+  gap: spacing.s3,
+  radius: radius.m,
+  /** The preview of the settings: its corners, the height of its sky above the notification. */
+  previewRadius: radius.l,
+  previewSky: 120,
+  /** The garden of the preview: its width, as a share of the card, at the trailing side. */
+  previewGardenShare: 0.62,
+  /** The screen before the alert: the garden's width as a share of the screen, the panel. */
+  askGardenShare: 1.1,
+  askPanelRadius: radius.l,
+  askPanelPadding: spacing.s6,
+  askGap: spacing.s4,
+} as const;

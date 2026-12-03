@@ -22,6 +22,8 @@ const SCANNED = ['src/app', 'src/features'];
 const IN_LISTS: Readonly<Record<string, number>> = {
   'src/features/settings/settings-screen.tsx': 2,
   'src/features/settings/reminders-section.tsx': 2,
+  // Réglages › Notifications (D100): the permission's two ways, in a section of its list.
+  'src/features/reminders/notifications-screen.tsx': 2,
 };
 
 function sourceFiles(directory: string): string[] {

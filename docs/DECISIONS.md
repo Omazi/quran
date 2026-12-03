@@ -4386,3 +4386,63 @@ vus sur les captures du simulateur iOS de la CI (`ecran-proche-jardin-fr-clair.p
 8. **Défaut : « Khatma 1, le / 2 novembre 2026 »** : en français, « le » est lié à la date par une espace insécable ; la date, déjà insécable, ne se sépare plus de son article.
 
 **Gardés tels quels** : « Apparence » dans Réglages, chiffres latins dans les repères arabes, « Lire avec lui » après l'encouragement (écart 314), le fil des exercices de Mémoriser qui compte les réussites.
+
+## D100 — Les notifications locales : une seule sonne par jour, des actions, la nuit et les prières au calme, la page Réglages › Notifications, l'écran avant l'alerte
+
+**Contexte** : maquette validée par le propriétaire le 3 décembre 2026 (`gen/notifications/` :
+`audit.md`, `recommandation.md`, `questions.md`, `renders/`), toutes les recommandations de
+`questions.md` retenues. Ce lot construit seulement ce qui marche sans serveur (étape 1 de la
+recommandation, et le silence autour des prières de l'étape 2).
+
+**Décisions** :
+
+1. **Textes** : les réécritures de l'audit (section 3), sans peur ni reproche ni promesse plus large
+   que le hadith ; les textes gardés le restent mot pour mot. Deux titres de l'audit dépassaient
+   la limite de 35 lettres : écart 327. Les exemples du premier lancement (`kinds`) suivent la même
+   réécriture pour `last-chance` et `come-back`.
+2. **Une seule notification sonne par jour** : niveau `passive` pour `dead` et `come-back`, et pour
+   le rappel de lecture d'un vendredi où Al-Kahf est allumé ; `active` pour le reste ; jamais
+   « time-sensitive ». Le niveau entre dans la signature : une notification déjà programmée est
+   remplacée.
+3. **Un fil** (`threadIdentifier` « reading ») pour tous les rappels, et le **retrait des rappels déjà
+   affichés** à chaque ouverture et quand une page est lue : tous les rappels de lecture, et ceux du
+   vendredi des jours passés (`remindersToDismiss`). Sans serveur, un rappel arrivé appli fermée ne
+   peut pas retirer celui de la veille : le fil les range ensemble jusqu'à l'ouverture suivante.
+4. **Catégories et actions** (identifiants sans « - » ni « : », exigence d'Expo SDK 58) :
+   `readingReminder` (Lire maintenant, Voir mon jardin), `gardenReminder` (Lire une page, Voir mon
+   jardin), `gardenRest` (Lire une page), `fridayKahf` (Lire Al-Kahf). Chaque action ouvre l'appli
+   (une action qui ne l'ouvre pas n'est pas reçue appli fermée) et passe par les routes du toucher.
+   Écart 325.
+5. **La nuit** de 22:00 à 07:00 par défaut, réglable (page « La nuit ») ; **autour des prières**,
+   allumé par défaut : cinq moments estimés du soleil du fuseau horaire (D51), sans la position et
+   sans rien afficher : aube (soleil à 18° sous l'horizon), midi solaire, mi-chemin entre midi et le
+   coucher, coucher, nuit tombée (18°), chacun d'une demi-heure avant à trois quarts d'heure après
+   (une heure et demie le vendredi à midi). Un rappel qui tombe dedans attend la fin ; un moment que
+   le soleil ne donne pas ce jour-là est laissé de côté. Nouvelle fonction `sunCrossingsOn` du
+   module soleil. Un document enregistré avant ce lot (sans `prayerQuietEnabled`) prend la nuit et
+   les prières par défaut : ses heures calmes n'avaient jamais été un choix. Pour que les moments du
+   premier lancement ne tombent pas dans la nuit, « Après Fajr » passe de 06:30 à 07:00 et « Avant
+   de dormir » de 22:00 à 21:30.
+6. **Réglages › Notifications** : une ligne « Notifications » remplace le groupe « Rappels » ; la
+   page a en haut la prochaine notification mot pour mot (construite par le code qui la programme)
+   sur le ciel de son heure avec le jardin, puis « Ta lecture », « Calme » et « Réglages du
+   téléphone ». « Tes proches », « Khatma partagée » et « Prénoms des proches » attendent le
+   serveur et ne sont pas montrés. Écart 326 (heure du vendredi gardée).
+7. **L'écran avant l'alerte**, après « Créer mon jardin », quand le système n'a jamais été
+   demandé : la notification exacte de ce soir, ce que fait le rappel, « Activer mon rappel » (puis
+   l'alerte d'iOS) et « Pas maintenant » (sans l'alerte). Écart 324. Le premier lancement ne demande
+   plus lui-même : `useOnboarding` dit seulement s'il faut demander (`asksNotifications`).
+8. **Le nom d'un défunt** n'est dans aucun texte de notification : aucun texte n'a de valeur qui
+   pourrait le porter (test `texts.test.ts`).
+
+**Reste à faire** : l'image du jardin dans le rappel déplié (il faut fabriquer un JPEG ou PNG entier
+à partir des images WebP et de l'eau, et iOS déplace le fichier joint : un fichier par
+notification ; non fait, rien d'essayable sans iPhone) ; la mesure des 22 titres longs sur un
+iPhone (question 8) ; la deuxième demande « Un rappel demain à 20:30 ? » le jour du premier
+objectif atteint ; la source du verset dans l'appli à l'ouverture (question 9) ; la phrase « Ton
+téléphone te demandera ensuite d'autoriser les notifications » de la dernière page du premier
+lancement, que l'écran nouveau remplace (fichier d'un autre agent) ; la relecture de l'arabe et des
+textes religieux.
+
+_Changerait si_ le propriétaire préfère les titres de l'audit malgré la limite, retire l'heure du
+vendredi, ou veut une seule action par rappel.

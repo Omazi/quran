@@ -50,6 +50,38 @@
     "note": "{{pace}}: {{duration}}.",
     "noteWithLandmark": "{{pace}}, {{landmark}}: {{duration}}."
   },
+  "notifications": {
+    "row": "Notifications",
+    "title": "Notifications",
+    "previewLabel": "Next notification",
+    "gardenPlaceholder": "Your garden",
+    "reading": {
+      "title": "Your Reading",
+      "daily": "Daily Reminder",
+      "dailyDetail": "Only if your goal isn’t reached yet.",
+      "time": "Reminder Time",
+      "thirsty": "When the Garden Is Thirsty",
+      "thirstyDetail": "Replaces the daily reminder.",
+      "friday": "Fridays: Surah Al-Kahf",
+      "fridayDetail": "That day, the evening reminder is silent.",
+      "fridayTime": "Friday Time",
+      "footer": "Only one notification makes a sound each day: this one."
+    },
+    "calm": {
+      "title": "Quiet",
+      "night": "At Night",
+      "nightOff": "Off",
+      "prayers": "Around Prayers",
+      "prayersDetail": "Estimated from the sun in your time zone, without your location.",
+      "footer": "A notification that falls in a quiet moment waits until it ends."
+    },
+    "nightPage": {
+      "from": "From",
+      "to": "To",
+      "footer": "Nothing makes a sound at night. A reminder that falls in it arrives when it ends."
+    },
+    "phone": "Phone Settings"
+  },
   "reminders": {
     "title": "Reminders",
     "daily": "Daily Reminder",

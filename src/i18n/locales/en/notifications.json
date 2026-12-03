@@ -45,6 +45,27 @@
     "readKahf": "Read Al-Kahf",
     "viewGarden": "View My Garden"
   },
+  "when": {
+    "tonight": "Tonight at {{time}}",
+    "today": "Today at {{time}}",
+    "tomorrow": "Tomorrow at {{time}}",
+    "day": "{{day}} at {{time}}"
+  },
+  "ask": {
+    "caption": "{{when}}, you’ll get this",
+    "previewLabel": "Example notification",
+    "title": "Just one reminder a day.",
+    "text": "At {{time}}, only if your daily goal isn’t reached.",
+    "quiet": {
+      "both": "Nothing at night, nothing around prayers.",
+      "night": "Nothing at night.",
+      "prayers": "Nothing around prayers."
+    },
+    "enable": "Turn On My Reminder",
+    "later": "Not Now",
+    "hint": "Your phone will ask you to confirm. You can turn each reminder off on its own in Settings.",
+    "enableHint": "Opens your phone’s request."
+  },
   "goal": {
     "today_one": "One page today.",
     "today_other": "{{count}} pages today.",

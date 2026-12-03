@@ -220,3 +220,22 @@ describe('reminders already shown', () => {
     expect(scheduler.delivered).toEqual([]);
   });
 });
+
+it('schedules even when the system cannot list the reminders it shows', async () => {
+  const scheduler = createInertNotificationScheduler();
+  const failing = {
+    ...scheduler,
+    getDelivered: async () => {
+      throw new Error('Not available');
+    },
+  };
+  const permissions = createInertNotificationPermissions({ status: 'granted' });
+  const { sync } = createNotificationSync({ permissions, scheduler: failing, now: () => NOW });
+  const result = await sync({
+    notifications: [TODAY],
+    labels: LABELS,
+    today: parseLocalDate('2026-11-24'),
+  });
+  expect(result.status).toBe('scheduled');
+  expect(scheduler.scheduled.has(TODAY.id)).toBe(true);
+});

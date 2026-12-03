@@ -12,7 +12,8 @@ import { screenCheckPage, screenCheckPagerDriver } from '@/features/screen-check
 
 /**
  * The introduction. At the first launch it has no way out but its last page, and "Créer mon
- * jardin" opens the garden with `?welcome=1` (the home then offers an account); opened again from
+ * jardin" opens the screen before the notifications alert (D100), then the garden with
+ * `?welcome=1` (the home then offers an account); opened again from
  * the settings, it sits on the tabs and shows the system's back button.
  */
 export default function OnboardingRoute() {
@@ -24,8 +25,11 @@ export default function OnboardingRoute() {
   const { model, actions } = useOnboarding({
     notifications: deviceNotificationPermissions,
     initialPageIndex: checkedPage === null ? 0 : checkedPage - 1,
-    onFinished: ({ isReplay }) => {
-      if (!isReplay) router.replace({ pathname: '/(tabs)', params: { welcome: '1' } });
+    onFinished: ({ isReplay, asksNotifications }) => {
+      // First launch: the screen before the notifications alert when the system was never asked
+      // (D100), then the garden with `?welcome=1`.
+      if (!isReplay && asksNotifications) router.replace('/notification-permission');
+      else if (!isReplay) router.replace({ pathname: '/(tabs)', params: { welcome: '1' } });
       // Opened by a link, the introduction has no screen behind it to go back to.
       else if (router.canGoBack()) router.back();
       else router.replace('/(tabs)');

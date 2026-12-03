@@ -39,6 +39,11 @@ export interface SettingsScreenProps {
   actions: SettingsActions;
   /** Opens "Mentions et licences" (the route gives it; the profile's sections have no row). */
   onOpenLicences?: () => void;
+  /**
+   * Opens Réglages › Notifications (D100). Given, the reminders are one row that opens their
+   * page; left out, they stay a section of this page.
+   */
+  onOpenNotifications?: () => void;
 }
 
 const NOTICE_SYMBOL: IconSymbol = { ios: 'info.circle', android: 'info' };
@@ -55,7 +60,12 @@ const NOTICE_SYMBOL: IconSymbol = { ios: 'info.circle', android: 'info' };
  * takes the garden appearance, the warm canvas of the validated mockups with its groups on white
  * cards, so the page belongs to the same app as the profile that opens it.
  */
-export function SettingsScreen({ model, actions, onOpenLicences }: SettingsScreenProps) {
+export function SettingsScreen({
+  model,
+  actions,
+  onOpenLicences,
+  onOpenNotifications,
+}: SettingsScreenProps) {
   const { t } = useTranslation('settings');
   return (
     <Screen background="canvas" hasScrollingList testID="settings">
@@ -63,7 +73,11 @@ export function SettingsScreen({ model, actions, onOpenLicences }: SettingsScree
         <DataResetNoticeSection model={model} actions={actions} />
         {/* The account: how the person is signed in, the pseudo, signing out (docs/design/compte). */}
         <AccountSection />
-        <SettingsSections model={model} actions={actions} />
+        <SettingsSections
+          model={model}
+          actions={actions}
+          onOpenNotifications={onOpenNotifications}
+        />
         {/* The backup of the progress, on the phone and in the account (docs/specs/sync.md). */}
         <SyncStatusSection />
         {/* The last closure the app noted, when there is one (src/features/diagnostics). */}
@@ -144,7 +158,12 @@ export interface SettingsSectionsProps extends SettingsScreenProps {
 }
 
 /** The sections of the settings, to place in a `GroupedList`. */
-export function SettingsSections({ model, actions, title }: SettingsSectionsProps) {
+export function SettingsSections({
+  model,
+  actions,
+  title,
+  onOpenNotifications,
+}: SettingsSectionsProps) {
   const { t } = useGenderedTranslation('settings');
   const appearance = useAppearanceChoice();
   const languageOptions = model.language.options.map((choice) => ({
@@ -206,13 +225,24 @@ export function SettingsSections({ model, actions, title }: SettingsSectionsProp
         model={model.dailyGoal}
         onChange={actions.setDailyGoalPages}
       />
-      <RemindersSection
-        title={t('reminders.title')}
-        model={model.reminders}
-        onChange={actions.changeReminders}
-        onOpenSystemSettings={actions.openSystemSettings}
-        onRequestPermission={actions.requestNotificationPermission}
-      />
+      {onOpenNotifications === undefined ? (
+        <RemindersSection
+          title={t('reminders.title')}
+          model={model.reminders}
+          onChange={actions.changeReminders}
+          onOpenSystemSettings={actions.openSystemSettings}
+          onRequestPermission={actions.requestNotificationPermission}
+        />
+      ) : (
+        // The reminders have their own page (D100, recommandation.md section 4).
+        <ListSection>
+          <ListRow
+            label={t('notifications.row')}
+            onPress={onOpenNotifications}
+            testID="settings-notifications"
+          />
+        </ListSection>
+      )}
       {/* The phonetics of the reader (D58): the answer to « Tu lis l'arabe ? », changeable here. */}
       <PhoneticsSection />
       <FeedbackSection

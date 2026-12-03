@@ -91,9 +91,11 @@ function deviceStorageOrNull(): KeyValueStorage | null {
 
 /** The phone's one appearance store, applied through React Native's `Appearance`. */
 export function sharedAppearanceStore(): AppearanceStore {
-  shared ??= createAppearanceStore(deviceStorageOrNull(), (scheme) =>
-    Appearance.setColorScheme(scheme),
-  );
+  shared ??= createAppearanceStore(deviceStorageOrNull(), (scheme) => {
+    // React Native for the web has no `setColorScheme`: the start of the app failed there (the web
+    // export used for the screen shots). The browser's own appearance then stays.
+    if (typeof Appearance.setColorScheme === 'function') Appearance.setColorScheme(scheme);
+  });
   return shared;
 }
 

@@ -200,3 +200,16 @@ Morceaux insérés : `{{goal}}` = « One page today. » / « {{count}} pages tod
 | `friday-kahf`   | 3   | يوم الجمعة مع سورة الكهف           | «من حفظ عشر آيات من أول سورة الكهف عُصم من الدجال». الصفحة {{page}}. | H7      |
 
 Morceaux insérés : `{{goal}}` = « هدف اليوم: {{count}} صفحة. » / « هدف اليوم: صفحة واحدة. » / « هدف اليوم: صفحتان. » / « هدف اليوم: {{count}} صفحات. » / « هدف اليوم: {{count}} صفحةً. » / « هدف اليوم: {{count}} صفحة. » / « بقيت {{count}} صفحة لهدف اليوم. » / « بقيت صفحة واحدة لهدف اليوم. » / « بقيت صفحتان لهدف اليوم. » / « بقيت {{count}} صفحات لهدف اليوم. » / « بقيت {{count}} صفحةً لهدف اليوم. » / « بقيت {{count}} صفحة لهدف اليوم. » ; `{{where}}` = « المتابعة من سورة {{surah}}، الصفحة {{page}}. » / « البداية من الصفحة الأولى. » ; `{{page}}` = 293 (Al-Kahf).
+
+## Audit du 2 décembre 2026 (D100)
+
+Les textes en défaut de `gen/notifications/audit.md` (section 3) sont réécrits : plus de Dajjâl ni de
+« la terre se souvient de tout » (peur), plus de « t'attend », « تنتظرك », « تحتاج إليك »
+(reproche), plus de « intercédera pour toi » ni « rendu facile à retenir » (promesse plus large que
+le hadith et que 54:17). Le vendredi 3 n'invoque plus le hadith des dix versets : sa source est
+celle de la lumière d'un vendredi à l'autre. Deux titres de l'audit dépassaient 35 lettres (écart
+327 de `SKILLS.md`) : « Pense à Allah, Il pensera à toi » et « Reading the Quran: scent and taste ».
+Les autres textes restent mot pour mot. Les 22 titres de plus de 30 lettres attendent la mesure sur
+un iPhone (question 8 de `gen/notifications/questions.md`). Les boutons des notifications
+(`actions.*`) reprennent les mots de l'appli ; en arabe, au féminin quand la personne l'a dit.
+**Tout l'arabe nouveau reste à relire.**

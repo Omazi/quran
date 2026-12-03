@@ -45,6 +45,27 @@
     "readKahf": "Lire Al-Kahf",
     "viewGarden": "Voir mon jardin"
   },
+  "when": {
+    "tonight": "Ce soir à {{time}}",
+    "today": "Aujourd’hui à {{time}}",
+    "tomorrow": "Demain à {{time}}",
+    "day": "{{day}} à {{time}}"
+  },
+  "ask": {
+    "caption": "{{when}}, tu recevras ceci",
+    "previewLabel": "Exemple de notification",
+    "title": "Un seul rappel par jour.",
+    "text": "À {{time}}, seulement si ton objectif du jour n’est pas atteint.",
+    "quiet": {
+      "both": "Rien la nuit, rien autour des prières.",
+      "night": "Rien la nuit.",
+      "prayers": "Rien autour des prières."
+    },
+    "enable": "Activer mon rappel",
+    "later": "Pas maintenant",
+    "hint": "Ton téléphone te demandera de confirmer. Chaque rappel se coupe ensuite à part, dans Réglages.",
+    "enableHint": "Ouvre la demande de ton téléphone."
+  },
   "goal": {
     "today_one": "Une page aujourd’hui.",
     "today_other": "{{count}} pages aujourd’hui.",
