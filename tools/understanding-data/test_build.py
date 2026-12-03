@@ -76,14 +76,26 @@ class OutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out, index = Path(tmp) / "out", Path(tmp) / "index.ts"
             surahs = [[["[FIXTURE] a"]] for _ in range(114)]
-            build.write_edition("hamidullah-fr", "1.0.4", surahs, out)
+            build.write_edition("rashid-fr", "1.0.3", surahs, out)
             sizes = build.write_index(out, index)
-            first = json.loads((out / "hamidullah-fr" / "001.json").read_text(encoding="utf-8"))
-            self.assertEqual(first, {"edition": "hamidullah-fr", "surah": 1, "verses": [["[FIXTURE] a"]]})
-            self.assertEqual([edition for edition, _ in sizes], ["hamidullah-fr"])
+            first = json.loads((out / "rashid-fr" / "001.json").read_text(encoding="utf-8"))
+            self.assertEqual(first, {"edition": "rashid-fr", "surah": 1, "verses": [["[FIXTURE] a"]]})
+            self.assertEqual([edition for edition, _ in sizes], ["rashid-fr"])
             code = index.read_text(encoding="utf-8")
-            self.assertIn("version: \"1.0.4\"", code)
-            self.assertEqual(code.count("require('../../../assets/understanding/hamidullah-fr/"), 114)
+            # A single-quoted string, as prettier writes it: the generated file passes its check.
+            self.assertIn("version: '1.0.3',", code)
+            self.assertEqual(code.count("require('../../../assets/understanding/rashid-fr/"), 114)
+
+    def test_knows_the_french_meaning_chosen_on_3_december_2026(self):
+        # Owner, 3 December 2026: Rashid Maach (QuranEnc french_rashid), in place of Hamidullah.
+        self.assertIn("rashid-fr", build.EDITIONS)
+        with tempfile.TemporaryDirectory() as tmp:
+            build.write_edition("rashid-fr", "1.0.3", [[["[FIXTURE] a"]] for _ in range(114)], Path(tmp))
+            meta = json.loads((Path(tmp) / "rashid-fr" / "meta.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta, {"edition": "rashid-fr", "version": "1.0.3"})
+
+    def test_writes_a_version_with_a_quote_safely(self):
+        self.assertEqual(build.ts_string("1.0'3\\"), "'1.0\\'3\\\\'")
 
     def test_refuses_an_edition_nobody_chose(self):
         with tempfile.TemporaryDirectory() as tmp:

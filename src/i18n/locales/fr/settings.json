@@ -152,6 +152,8 @@
       "gardenMist": "Jardins à venir, dans la brume",
       "sounds": "Sons",
       "recitationTimings": "Minutage des mots des récitants (quran-align, CC BY 4.0)",
+      "recitationTimingsQuranLab": "Minutage des mots de trois récitants (QuranLab, CC BY 4.0)",
+      "understanding": "Sens et tafsir de la feuille d’un verset (QuranEnc, Tafsir Center, CC BY 4.0)",
       "voiceModelLicence": "Licence Apache 2.0 (modèle de la voix)",
       "packages": "Paquets de l’appli"
     }

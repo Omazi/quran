@@ -1,19 +1,22 @@
 """Turns the sources of « Comprendre » (D99) into small files, one per surah and per edition, that
 the app loads on demand (src/data/understanding).
 
-    python3 -I tools/understanding-data/build.py quranenc  <folder> --edition hamidullah-fr --version <v>
+    python3 -I tools/understanding-data/build.py quranenc  <folder> --edition rashid-fr --version <v>
     python3 -I tools/understanding-data/build.py tafsir-center <quran.db>
     python3 -I tools/understanding-data/build.py index
 
 `quranenc`: the folder holds the 114 answers of QuranEnc's API, `001.json` to `114.json`, each the
-answer of https://quranenc.com/api/v1/translation/sura/french_hameedullah/<surah>, and the version
-is the one QuranEnc gives for the translation (https://quranenc.com/api/v1/translations/list/fr).
+answer of https://quranenc.com/api/v1/translation/sura/french_rashid/<surah>, and the version is
+the one QuranEnc gives for the translation (https://quranenc.com/api/v1/translations/list/fr).
+The French meaning is Rashid Maach's (`rashid-fr`, owner's choice of 3 December 2026, D99);
+`hamidullah-fr` stays known to the tool only.
 QuranEnc's conditions forbid any change: `translation` and `footnotes` are copied character for
 character, and the verse number must match its place.
 
 `tafsir-center`: the base `quran.db` of the Tafsir Center (CC BY 4.0), checked against the SHA-256
 its own loader expects (tafsir-mcp, data_loader.py), then the table `tafsir_katheer` (sura, aya,
-tafsir): Ibn Kathir, copied untouched.
+tafsir): Ibn Kathir, copied untouched. Its files are not bundled: they are published as the GitHub
+Release `data-ibn-kathir-ar-v1` and downloaded by the app, a surah at its first opening (D99).
 
 Each command writes `assets/understanding/<edition>/<sss>.json` and `meta.json`, then `index`
 rewrites src/data/understanding/bundled-commentary.generated.ts, and prints the sizes.
@@ -36,7 +39,7 @@ STRUCTURE = ROOT / "assets" / "data" / "structure.json"
 OUT = ROOT / "assets" / "understanding"
 INDEX = ROOT / "src" / "data" / "understanding" / "bundled-commentary.generated.ts"
 TAFSIR_CENTER_SHA256 = "10e61f615ab5e6a3440e8ecc8ba1dc2273d12cd9048752760fe53a44d191cc27"
-EDITIONS = ("hamidullah-fr", "pickthall-en", "ibn-kathir-ar")
+EDITIONS = ("hamidullah-fr", "rashid-fr", "pickthall-en", "ibn-kathir-ar")
 
 
 def verse_counts(structure: Path = STRUCTURE) -> list[int]:
@@ -107,14 +110,19 @@ def from_tafsir_center(database: Path, counts: list[int], expected_sha256: str |
     return surahs
 
 
+def ts_string(value: str) -> str:
+    """A TypeScript string in single quotes, as prettier writes it."""
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
 def write_index(out: Path, index: Path) -> list[tuple[str, int]]:
     """Rewrites the TypeScript list of bundled files; returns each edition with its size in bytes."""
     lines = [
         "// Written by tools/understanding-data/build.py: do not edit by hand.",
         "import type { BundledCommentary } from './commentary-repository';",
         "",
-        "/* eslint-disable @typescript-eslint/no-require-imports -- a literal `require` per file: the",
-        "   bundler packs each file, and parses it only when a verse of its surah is opened. */",
+        "// A literal `require` per file: the bundler packs each file, and it is parsed only when a",
+        "// verse of its surah is opened.",
         "export const BUNDLED_COMMENTARY: BundledCommentary = {",
     ]
     sizes = []
@@ -127,7 +135,8 @@ def write_index(out: Path, index: Path) -> list[tuple[str, int]]:
         sizes.append((edition, sum(file.stat().st_size for file in files)))
         relative = Path("..", "..", "..", "assets", "understanding", edition).as_posix()
         lines.append(f"  '{edition}': {{")
-        lines.append(f"    version: {json.dumps(meta['version'], ensure_ascii=False)},")
+        version = "null" if meta["version"] is None else ts_string(meta["version"])
+        lines.append(f"    version: {version},")
         lines.append("    surahs: [")
         lines += [f"      () => require('{relative}/{surah:03d}.json')," for surah in range(1, 115)]
         lines.append("    ],")

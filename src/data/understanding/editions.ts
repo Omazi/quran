@@ -1,4 +1,4 @@
-import type { CommentaryEdition } from '@/domain/understanding';
+import type { CommentaryEdition, IntroductionRule } from '@/domain/understanding';
 
 /**
  * Who wrote an edition and where it comes from, as the sheet of a verse writes it under each
@@ -19,27 +19,38 @@ export interface EditionCredit {
 
 export interface ChosenEdition extends CommentaryEdition {
   readonly credit: EditionCredit;
+  /** An introduction the source stores inside the text of a verse, shown apart (folded). */
+  readonly introduction?: IntroductionRule;
+  /**
+   * True when the source repeats one commentary at each verse it explains together: the sheet
+   * then names the group (« Commenté avec les versets X à Y »).
+   */
+  readonly repeatsGroupedCommentary?: boolean;
+  /** True when the text holds the editor's notes between « ¬ » and « ¥ » (Tafsir Center). */
+  readonly marksEditorNotes?: boolean;
 }
 
 /**
- * The editions the owner chose on 3 December 2026 (D99), in the order the sheet prefers them. Only
- * those whose files are bundled (`bundled-commentary.generated.ts`) are offered. Licences and
- * conditions: docs/DATA_SOURCES.md, section « Comprendre ».
+ * The editions the owner chose on 3 December 2026 (D99, « Données du 3 décembre »), in the order
+ * the sheet prefers them. Only those whose files are in the app (`bundled-commentary.generated.ts`)
+ * or downloadable (`downloaded-editions.ts`) are offered. Licences and conditions:
+ * docs/DATA_SOURCES.md, section « Comprendre ».
  */
 export const CHOSEN_EDITIONS: readonly ChosenEdition[] = [
   {
-    // QuranEnc's conditions, accepted by the owner: republished without any change, the publisher
-    // and QuranEnc.com named, the version given, kept up to date with QuranEnc's latest version.
-    id: 'hamidullah-fr',
+    // Rashid Maach (QuranEnc `french_rashid`), the owner's choice of 3 December 2026 in place of
+    // Hamidullah. QuranEnc's conditions, accepted by the owner: republished without any change,
+    // QuranEnc.com named, the version given, kept up to date with QuranEnc's latest version.
+    id: 'rashid-fr',
     role: 'meaning',
     isShort: false,
     language: 'fr',
     credit: {
       work: null,
-      author: 'Muhammad Hamidullah',
+      author: 'Rachid Maach',
       source: 'QuranEnc.com',
       licence: 'republiée sans modification, selon les conditions de QuranEnc.com',
-      termsUrl: 'https://quranenc.com/fr/browse/french_hameedullah',
+      termsUrl: 'https://quranenc.com/fr/browse/french_rashid',
     },
   },
   {
@@ -70,5 +81,14 @@ export const CHOSEN_EDITIONS: readonly ChosenEdition[] = [
       licence: 'CC BY 4.0',
       termsUrl: 'https://github.com/tafsircenter/tafsir-mcp/blob/main/LICENSE-DATA',
     },
+    // The base stores the whole opening of the book (« مقدمة مفيدة ») on 1:1, ended by a line of
+    // three stars before the commentary of the basmala (file 001.json of data-ibn-kathir-ar-v1).
+    introduction: {
+      verse: { surah: 1, verse: 1 },
+      startsWith: 'مقدمة مفيدة',
+      separator: '\r\n***\r\n',
+    },
+    repeatsGroupedCommentary: true,
+    marksEditorNotes: true,
   },
 ];

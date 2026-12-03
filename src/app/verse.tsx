@@ -14,11 +14,12 @@ import {
   type VerseSheetSources,
 } from '@/features/verse-sheet';
 
-/** The commentaries bundled with the app, and the verse as the Quran data layer stores it. */
+/** The commentaries of the app (bundled, or downloaded a surah at a time), and the verse as the Quran data layer stores it. */
 const BUNDLED_SOURCES: VerseSheetSources = {
   editions: commentaryRepository.editions,
   textOf: (editionId, verse) => commentaryRepository.textOf(editionId, verse),
   verseText: loadQuranVerseText,
+  needsDownload: (editionId, verse) => commentaryRepository.needsDownload(editionId, verse),
 };
 
 /**

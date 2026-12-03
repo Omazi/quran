@@ -42,27 +42,38 @@ describe('rule 2 — the nine retained reciters, ready only when their folder is
     for (const { name } of RETAINED_RECITERS) expect(name.arabic).toMatch(/^[؀-ۿ ]+$/);
   });
 
-  it('proposes only the reciters whose EveryAyah folder is known', () => {
+  it('proposes only the reciters whose EveryAyah folder is known: the nine since 3 December', () => {
     expect(readyReciters().map(({ id }) => id)).toEqual([
+      'maher-al-muaiqly',
       'abdurrahman-as-sudais',
       'saud-ash-shuraim',
       'mishary-alafasy',
       'mahmoud-khalil-al-husary',
       'muhammad-siddiq-al-minshawi',
       'abdul-basit-abdus-samad',
+      'saad-al-ghamdi',
+      'yasser-ad-dosari',
     ]);
   });
 
-  it('marks Maher Al-Muaiqly, Al-Ghamdi and Al-Dosari as to confirm', () => {
-    for (const id of ['maher-al-muaiqly', 'saad-al-ghamdi', 'yasser-ad-dosari'] as const) {
-      const reciter = reciterById(id);
-      expect(reciter.everyAyahFolder).toBeNull();
-      expect(isReciterReady(reciter)).toBe(false);
-    }
+  it('Maher Al-Muaiqly, Al-Ghamdi and Al-Dosari: the EveryAyah folders QuranLab timed', () => {
+    const folders = (['maher-al-muaiqly', 'saad-al-ghamdi', 'yasser-ad-dosari'] as const).map(
+      (id) => {
+        const reciter = reciterById(id);
+        expect(isReciterReady(reciter)).toBe(true);
+        expect(reciter.wordTimings).toBe('quranlab');
+        return reciter.everyAyahFolder;
+      },
+    );
+    expect(folders).toEqual([
+      'MaherAlMuaiqly128kbps',
+      'Ghamadi_40kbps',
+      'Yasser_Ad-Dussary_128kbps',
+    ]);
   });
 
   it('gives word timings to every ready reciter', () => {
-    for (const reciter of readyReciters()) expect(reciter.wordTimings).toBe('quran-align');
+    for (const reciter of readyReciters()) expect(reciter.wordTimings).not.toBeNull();
   });
 
   it('refuses an unknown id', () => {
@@ -85,8 +96,10 @@ describe('rule 3 — the address of a recording is on everyayah.com only', () =>
   });
 
   it('refuses a reciter to confirm, a verse 0 and a surah out of the Quran', () => {
-    expect(() => recordingUrl(reciterById('saad-al-ghamdi'), { surah: 1, verse: 1 })).toThrow(
-      RangeError,
+    const toConfirm: Reciter = { ...reciterById('saad-al-ghamdi'), everyAyahFolder: null };
+    expect(() => recordingUrl(toConfirm, { surah: 1, verse: 1 })).toThrow(RangeError);
+    expect(recordingUrl(reciterById('saad-al-ghamdi'), { surah: 1, verse: 1 })).toBe(
+      'https://everyayah.com/data/Ghamadi_40kbps/001001.mp3',
     );
     expect(() => recordingFileName({ surah: 1, verse: 0 })).toThrow(RangeError);
     expect(() => recordingFileName({ surah: 115, verse: 1 })).toThrow(RangeError);
@@ -108,6 +121,17 @@ describe('rule 13 — the mandatory credit: EveryAyah and the reciter', () => {
       work: 'quran-align',
       author: 'Collin Fair',
       url: 'https://github.com/cpfair/quran-align',
+      licence: 'CC BY 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      changes: 'Converted to one compact file per reciter and surah; runs out of order left out.',
+    });
+  });
+
+  it('adds the CC BY attribution of QuranLab for Maher Al-Muaiqly, Al-Ghamdi and Al-Dosari', () => {
+    expect(recitationCredit(reciterById('maher-al-muaiqly')).wordTimings).toEqual({
+      work: 'QuranLab',
+      author: 'QuranLab',
+      url: 'https://huggingface.co/datasets/quranlab/quran-audio',
       licence: 'CC BY 4.0',
       licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
       changes: 'Converted to one compact file per reciter and surah; runs out of order left out.',

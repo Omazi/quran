@@ -38,6 +38,16 @@ const NOTICE_FILES = [
     title: 'Word timings of the reciters (quran-align, CC BY 4.0)',
   },
   {
+    id: 'recitationTimingsQuranLab',
+    source: 'assets/recitation-timings/NOTICE-quranlab.txt',
+    title: 'Word timings of three reciters (QuranLab, CC BY 4.0)',
+  },
+  {
+    id: 'understanding',
+    source: 'assets/understanding/NOTICE.txt',
+    title: 'Meaning and tafsir of the sheet of a verse (QuranEnc, Tafsir Center, CC BY 4.0)',
+  },
+  {
     id: 'voiceModelLicence',
     source: 'modules/voice-capture/MODEL-LICENSE.txt',
     title: 'Apache License 2.0 (voice model)',

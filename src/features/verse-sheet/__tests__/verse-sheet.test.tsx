@@ -40,10 +40,13 @@ afterEach(async () => {
 const KAHF_10: VerseRef = { surah: 18, verse: 10 };
 const EDITIONS: readonly AvailableEdition[] = CHOSEN_EDITIONS.map((edition) => ({
   ...edition,
-  version: edition.id === 'hamidullah-fr' ? '[FIXTURE] 1.0.4' : null,
+  version: edition.id === 'rashid-fr' ? '[FIXTURE] 1.0.4' : null,
 }));
 const TEXTS: Readonly<Record<string, CommentaryText>> = {
-  'hamidullah-fr': { text: '[FIXTURE] Le sens « exact »  ', footnotes: '[FIXTURE] (1) Une note.' },
+  'rashid-fr': {
+    text: '[FIXTURE] Le sens « exact »  ',
+    footnotes: '[FIXTURE] [1] Une note.\n[2] Une autre.',
+  },
   'pickthall-en': { text: '[FIXTURE] The meaning', footnotes: null },
   'ibn-kathir-ar': { text: '[FIXTURE] نص التفسير', footnotes: null },
 };
@@ -80,18 +83,20 @@ describe('the sheet in French (D99)', () => {
     );
     expect(screen.getByText('Le sens')).toBeOnTheScreen();
     // Word for word, spaces included: QuranEnc's conditions forbid any change.
-    expect(screen.getByTestId('verse-sheet-meaning-text').props.children).toBe(
+    expect(screen.getByTestId('verse-sheet-meaning-text-0').props.children).toBe(
       '[FIXTURE] Le sens « exact »  ',
     );
-    expect(screen.getByTestId('verse-sheet-meaning-notes')).toHaveTextContent(
-      '[FIXTURE] (1) Une note.',
+    // The notes are part of QuranEnc's text: each on its own line under the meaning, untouched.
+    expect(screen.getByTestId('verse-sheet-meaning-note-0').props.children).toBe(
+      '[FIXTURE] [1] Une note.',
     );
+    expect(screen.getByTestId('verse-sheet-meaning-note-1').props.children).toBe('[2] Une autre.');
   });
 
   it('signs the block with its source, its version and its author', async () => {
     await openSheet('fr');
     expect(screen.getByText('Source : QuranEnc.com, version [FIXTURE] 1.0.4')).toBeOnTheScreen();
-    expect(screen.getByText('Auteur : Muhammad Hamidullah')).toBeOnTheScreen();
+    expect(screen.getByText('Auteur : Rachid Maach')).toBeOnTheScreen();
   });
 
   it('shows no tafsir: Ibn Kathir is in Arabic (mockup, question 5 A)', async () => {
@@ -99,7 +104,7 @@ describe('the sheet in French (D99)', () => {
     await openSheet('fr', sources);
     expect(screen.queryByTestId('verse-sheet-tafsir')).toBeNull();
     expect(sources.textOf).toHaveBeenCalledTimes(1);
-    expect(sources.textOf).toHaveBeenCalledWith('hamidullah-fr', KAHF_10);
+    expect(sources.textOf).toHaveBeenCalledWith('rashid-fr', KAHF_10);
   });
 
   it('closes', async () => {
@@ -161,9 +166,9 @@ describe('the states of the sheet', () => {
   });
 });
 
-describe('the way in stays shut (D99: nothing unfinished)', () => {
-  it('the app ships with the flag off', () => {
-    expect(readVerseSheetFlag(appJson.expo.extra)).toBe(false);
+describe('the way in (D99: open only where the sheet has something to show)', () => {
+  it('the app ships with the flag on (3 December 2026: Rashid Maach and Ibn Kathir are in)', () => {
+    expect(readVerseSheetFlag(appJson.expo.extra)).toBe(true);
     expect(readVerseSheetFlag({ features: { verseSheet: true } })).toBe(true);
     expect(readVerseSheetFlag({ features: { verseSheet: 'yes' } })).toBe(false);
     expect(readVerseSheetFlag(null)).toBe(false);
@@ -183,7 +188,7 @@ describe('the way in stays shut (D99: nothing unfinished)', () => {
   });
 
   it('the route goes home while the sheet is not offered, and for a verse that does not exist', async () => {
-    await showLanguage('fr');
+    await showLanguage('en');
     const Route = jest.requireActual<{ default: ComponentType }>('@/app/verse').default;
     mockParams = { surah: '18', verse: '10' };
     await render(<Route />);
@@ -199,9 +204,97 @@ describe('the way in stays shut (D99: nothing unfinished)', () => {
     mockParams = { surah: '18', verse: '10', preview: 'sample' };
     await render(<Route />);
     await waitFor(() => expect(screen.getByTestId('verse-sheet-meaning')).toBeOnTheScreen());
-    expect(screen.getByTestId('verse-sheet-meaning-text').props.children).toMatch(
+    expect(screen.getByTestId('verse-sheet-meaning-text-0').props.children).toMatch(
       /^\[Exemple de maquette\]/,
     );
     expect(screen.getByText('Source : [Exemple] QuranEnc.com')).toBeOnTheScreen();
+  });
+});
+
+describe('the data of 3 December 2026 (D99, « Données du 3 décembre »)', () => {
+  const ARABIC_TEXT = (overrides: Partial<CommentaryText>): CommentaryText => ({
+    text: '[FIXTURE] نص التفسير',
+    footnotes: null,
+    ...overrides,
+  });
+
+  it('English stays shut: Pickthall is not in the app, so the sheet has nothing to show', async () => {
+    const { commentaryRepository } =
+      jest.requireActual<typeof import('@/data/understanding')>('@/data/understanding');
+    expect(canOfferVerseSheet(true, 'en', commentaryRepository.editions)).toBe(false);
+    expect(canOfferVerseSheet(true, 'fr', commentaryRepository.editions)).toBe(true);
+    expect(canOfferVerseSheet(true, 'ar', commentaryRepository.editions)).toBe(true);
+    await showLanguage('en');
+    const Route = jest.requireActual<{ default: ComponentType }>('@/app/verse').default;
+    mockParams = { surah: '18', verse: '10' };
+    await render(<Route />);
+    expect(screen.getByTestId('redirect')).toHaveTextContent('/');
+  });
+
+  it('Arabic: the tafsir downloads at the first opening, the verse already shown', async () => {
+    let finish: (text: CommentaryText) => void = () => undefined;
+    const sources = sourcesWith({
+      needsDownload: () => true,
+      textOf: () => new Promise<CommentaryText>((resolve) => (finish = resolve)),
+    });
+    await openSheet('ar', sources);
+    expect(screen.getByTestId('verse-sheet-tafsir-downloading')).toBeOnTheScreen();
+    expect(screen.getByText('جارٍ تنزيل تفسير هذه السورة')).toBeOnTheScreen();
+    finish(ARABIC_TEXT({}));
+    await waitFor(() => expect(screen.getByTestId('verse-sheet-tafsir')).toBeOnTheScreen());
+    expect(screen.queryByTestId('verse-sheet-tafsir-downloading')).toBeNull();
+  });
+
+  it('Arabic offline at the first opening: says so, and tries again on request', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { CommentaryUnavailableError } =
+      jest.requireActual<typeof import('@/data/understanding')>('@/data/understanding');
+    let isOnline = false;
+    const sources = sourcesWith({
+      needsDownload: () => true,
+      textOf: jest.fn(async () => {
+        if (!isOnline) throw new CommentaryUnavailableError('offline', '[FIXTURE] offline');
+        return ARABIC_TEXT({});
+      }),
+    });
+    await openSheet('ar', sources);
+    await waitFor(() => expect(screen.getByTestId('verse-sheet-tafsir-offline')).toBeOnTheScreen());
+    expect(screen.getByText(/اتصل بالإنترنت ثم أعد المحاولة/)).toBeOnTheScreen();
+    isOnline = true;
+    await fireEvent.press(screen.getByTestId('verse-sheet-tafsir-offline-retry'));
+    await waitFor(() => expect(screen.getByTestId('verse-sheet-tafsir')).toBeOnTheScreen());
+  });
+
+  it('Arabic: the introduction of the book is folded under its title, not the commentary of 1:1', async () => {
+    const sources = sourcesWith({
+      textOf: async () =>
+        ARABIC_TEXT({ text: 'بسم الله [FIXTURE]', introduction: 'مقدمة مفيدة [FIXTURE]\r\nثانية' }),
+    });
+    await openSheet('ar', sources);
+    expect(screen.getByTestId('verse-sheet-tafsir-text-0').props.children).toBe(
+      'بسم الله [FIXTURE]',
+    );
+    const disclosure = screen.getByTestId('verse-sheet-tafsir-introduction');
+    expect(disclosure.props.accessibilityLabel).toBe('مقدمة التفسير');
+    expect(disclosure.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.queryByTestId('verse-sheet-tafsir-introduction-text-0')).toBeNull();
+    await fireEvent.press(disclosure);
+    expect(screen.getByTestId('verse-sheet-tafsir-introduction-text-0').props.children).toBe(
+      'مقدمة مفيدة [FIXTURE]',
+    );
+    expect(screen.getByTestId('verse-sheet-tafsir-introduction-text-1').props.children).toBe(
+      'ثانية',
+    );
+  });
+
+  it("Arabic: names the verses Ibn Kathir explains together, and greys the editor's notes", async () => {
+    const sources = sourcesWith({
+      textOf: async () => ARABIC_TEXT({ text: 'أ ¬حاشية¥ ب', sharedWith: { first: 9, last: 12 } }),
+    });
+    await openSheet('ar', sources);
+    expect(screen.getByTestId('verse-sheet-tafsir-group')).toHaveTextContent(
+      'فُسِّرت مع الآيات من 9 إلى 12',
+    );
+    expect(screen.getByTestId('verse-sheet-tafsir-text-0')).toHaveTextContent('أ حاشية ب');
   });
 });

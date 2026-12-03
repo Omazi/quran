@@ -5,14 +5,16 @@ per edition (<edition>/<surah>.json, and <edition>/meta.json), and are never edi
 Decision: docs/DECISIONS.md, D99. Sources and licences in detail (in French): docs/DATA_SOURCES.md,
 section « Comprendre ».
 
-Status on 3 December 2026: NO FILE YET. The three sources refused this machine's network; the
-owner provides the downloaded files, then the tool is run on them.
+Status on 3 December 2026: the files were fetched and converted on GitHub's servers (workflow
+fetch-data). In the app: rashid-fr/ (bundled, version 1.0.3). Ibn Kathir is not in the app: it is
+published as the GitHub Release data-ibn-kathir-ar-v1 and downloaded a surah at a time at its first
+opening. Pickthall is not there yet (Project Gutenberg was in maintenance).
 
 
-hamidullah-fr/  (French meaning: Muhammad Hamidullah)
--------------
-Source:     QuranEnc.com, translation "french_hameedullah"
-            https://quranenc.com/fr/browse/french_hameedullah
+rashid-fr/  (French meaning: Rachid Maach)
+----------
+Source:     QuranEnc.com, translation "french_rashid", version 1.0.3
+            https://quranenc.com/fr/browse/french_rashid
 Terms:      QuranEnc's conditions of republication, accepted by the owner on 3 December 2026:
             "No modification, addition, or deletion of the content." "Clearly referring to the
             publisher and the source (QuranEnc.com)." "Mentioning the version number when
@@ -22,7 +24,9 @@ Terms:      QuranEnc's conditions of republication, accepted by the owner on 3 D
             "Inappropriate advertisements must not be included [...]"
 In the app: each verse's translation and footnotes, copied character for character from
             QuranEnc's API answer; QuranEnc.com, the translator and the version are written under
-            every block of the sheet.
+            every block of the sheet. The footnotes ([1], [2]...) are shown under the meaning, one
+            per line, unchanged. QuranEnc's updates are followed: a new version is fetched with
+            the workflow and rebuilt with the tool.
 
 
 pickthall-en/  (English meaning: Marmaduke Pickthall, 1930)
@@ -35,8 +39,11 @@ In the app: Pickthall's text only, cut verse by verse; the Project Gutenberg hea
             public domain". The splitting tool is not written yet: it needs the file in hand.
 
 
-ibn-kathir-ar/  (Arabic tafsir: Ibn Kathir, d. 774 AH)
---------------
+ibn-kathir-ar  (Arabic tafsir: Ibn Kathir, d. 774 AH) -- downloaded, not bundled
+-------------
+Release:    https://github.com/Omazi/quran/releases/tag/data-ibn-kathir-ar-v1 (001.json to
+            114.json, meta.json, SHA256SUMS); the app checks each file against its SHA-256 and
+            keeps it in its private storage.
 Source:     Tafsir Center for Quranic Studies (https://tafsir.net), database quran.db
             (SHA-256 10e61f615ab5e6a3440e8ecc8ba1dc2273d12cd9048752760fe53a44d191cc27),
             table tafsir_katheer, published with https://github.com/tafsircenter/tafsir-mcp
@@ -44,4 +51,8 @@ Licence:    Creative Commons Attribution 4.0 International (CC BY 4.0)
             https://creativecommons.org/licenses/by/4.0/
             Terms: https://github.com/tafsircenter/tafsir-mcp/blob/main/LICENSE-DATA
             Attribution required: "Tafsir Center for Quranic Studies (https://tafsir.net)"
-Changes:    the text is not changed; it is split into one file per surah and stored as JSON.
+Changes:    the text is not changed; it is split into one file per surah and stored as JSON. In
+            the app, the introduction of the book (stored on 1:1 before a line of three stars) is
+            shown apart, folded under a title; the editor's notes written between the signs
+            "¬" and "¥" are shown in a lighter ink without the signs; verses that carry the same
+            commentary are marked "explained together with verses X to Y".

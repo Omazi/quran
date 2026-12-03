@@ -35,7 +35,7 @@ async function openSheet(view: ListenView, from: { surah: number; verse: number 
 }
 
 describe('the reciters', () => {
-  it('offers the six voices ready, never the three to confirm, each with its seal', async () => {
+  it('offers the nine voices ready (3 December 2026), never one to confirm, each with its seal', async () => {
     await openSheet('reciters', { surah: 12, verse: 80 });
     expect(screen.getByText('Récitants')).toBeOnTheScreen();
     expect(screen.getByText('Lecture de Hafs, celle du texte de l’appli.')).toBeOnTheScreen();
@@ -46,7 +46,7 @@ describe('the reciters', () => {
     for (const reciter of RETAINED_RECITERS.filter((r) => r.everyAyahFolder === null)) {
       expect(screen.queryByText(reciter.name.latin)).toBeNull();
     }
-    expect(screen.getAllByText('mot suivi')).toHaveLength(6);
+    expect(screen.getAllByText('mot suivi')).toHaveLength(9);
     expect(screen.getByTestId('reciters-source')).toHaveTextContent(/EveryAyah/);
   });
 

@@ -61,6 +61,7 @@
     "notCounted": "Écouter ne compte pas dans tes pages du jour.",
     "credit": "EveryAyah · {{reciter}}",
     "timings": "Minutage des mots : quran-align, de Collin Fair, CC BY 4.0, converti pour l’appli.",
+    "timingsQuranLab": "Minutage des mots : QuranLab, CC BY 4.0, converti pour l’appli.",
     "idle": "Rien n’est en écoute.",
     "listenAgain": "Écouter depuis {{surah}}"
   },
