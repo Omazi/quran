@@ -1,0 +1,11 @@
+# Contenus tiers : exceptions et attributions
+
+Ce fichier note les contenus tiers qui ne passent pas par un paquet npm. Les paquets et les
+données déjà en place gardent leurs notices habituelles (`NOTICE.txt` à la racine,
+`assets/data/NOTICE.txt`, `assets/fonts/NOTICE.txt`…), que la page « Mentions et licences » de
+l'appli reprend.
+
+| Contenu                                                                                    | Licence                                                                                                                                   | Usage                                                                                                                                                                                                                                                        | Décision |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| EveryAyah (`https://everyayah.com`), enregistrements verset par verset des récitants       | **Aucune licence publiée.** Utilisé sur décision du propriétaire du 3 décembre 2026 (exception à la règle des licences, assumée par lui). | Écouter : lecture en flux depuis everyayah.com, et téléchargement demandé par la personne dans le stockage privé de l'appli. Aucun fichier copié dans le dépôt, sur GitHub ou dans Supabase. L'appli affiche « EveryAyah » et le nom du récitant.            | D102     |
+| quran-align, de Collin Fair (`https://github.com/cpfair/quran-align`), minutages mot à mot | CC BY 4.0 (`https://creativecommons.org/licenses/by/4.0/`)                                                                                | Le mot suivi pendant l'écoute : `assets/recitation-timings/`, convertis par `tools/recitation-timings/build.mjs` (changements décrits dans `assets/recitation-timings/NOTICE.txt`). Attribution à montrer dans l'appli (auteur, licence, lien, changements). | D102     |

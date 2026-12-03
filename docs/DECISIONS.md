@@ -4386,3 +4386,111 @@ vus sur les captures du simulateur iOS de la CI (`ecran-proche-jardin-fr-clair.p
 8. **Défaut : « Khatma 1, le / 2 novembre 2026 »** : en français, « le » est lié à la date par une espace insécable ; la date, déjà insécable, ne se sépare plus de son article.
 
 **Gardés tels quels** : « Apparence » dans Réglages, chiffres latins dans les repères arabes, « Lire avec lui » après l'encouragement (écart 314), le fil des exercices de Mémoriser qui compte les réussites.
+
+## D102 — Écouter un récitant : le cœur sans écran, EveryAyah (exception de licence assumée), minutages quran-align, récitation arabe seulement
+
+**Contexte** : la maquette « Comprendre et Écouter » du 2 décembre 2026 est validée (partie
+Écouter). Le 3 décembre 2026, le propriétaire a d'abord choisi Quran Foundation, puis, le même
+jour, **EveryAyah**. Ce lot prépare le cœur, sans écran ; les écrans viendront dans le lecteur.
+
+**Exception à la règle des licences, décidée par le propriétaire le 3 décembre 2026.**
+
+- EveryAyah (`https://everyayah.com`) **n'affiche aucune licence**. Le propriétaire a choisi
+  « EveryAyah tout de suite » en connaissant le risque.
+- **Le risque** : un ayant droit (récitant, producteur) peut se plaindre auprès d'Apple ou de Google
+  et obtenir le **retrait de l'appli de l'App Store** (ou de Google Play) tant que l'audio y est.
+- **La voie de repli** : Quran Foundation (Content API, streaming autorisé par écrit dans ses
+  conditions du 20 novembre 2026, avec un relais serveur pour le secret), ou une **autorisation
+  écrite** de l'ayant droit (Complexe du roi Fahd pour Maher Al-Muaiqly). Le domaine ne dépend
+  pas de la source : changer de source change `recordingUrl` et les dossiers, pas les règles.
+- Ce qui est tenu : streaming depuis everyayah.com seulement ; téléchargement demandé par la
+  personne, dans le stockage privé de l'appli seulement ; **aucun fichier audio copié** dans le
+  dépôt, sur GitHub ou dans Supabase ; « EveryAyah » et le nom du récitant affichés là où l'on
+  écoute (`recitationCredit`). Ligne ajoutée dans `compliance/THIRD_PARTY_NOTICES.md`.
+- Le relais Supabase prévu pour Quran Foundation est abandonné : il n'a jamais été écrit.
+
+**Seulement le Coran récité en arabe, lecture de Hafs** (précision du propriétaire, 3 décembre 2026) : aucune traduction lue, aucun audio en français ou en anglais, même si EveryAyah en
+propose. Le catalogue le porte (`language: 'ar'`, `riwaya: 'hafs'`) et un test le vérifie.
+
+**Les minutages mot à mot : quran-align (Collin Fair, CC BY 4.0), retenu pour les six récitants
+prêts.**
+
+- Les trois sources demandées : **quran-align** (mot à mot, CC BY 4.0, calé sur les fichiers
+  d'EveryAyah), **QuranLab** (`huggingface.co/datasets/quranlab/quran-audio`, mot à mot, CC BY 4.0,
+  44 récitations dont les neuf) et **les minutages d'EveryAyah** (`everyayah.com/data/timings_files/`).
+- **Le réseau de la machine refuse** `https://everyayah.com/data/timings_files/`,
+  `https://everyayah.com/data/recitations.js` et `https://huggingface.co/datasets/quranlab/quran-audio`
+  (proxy : « CONNECT tunnel failed, response 403 », 3 décembre 2026). La page des publications de
+  quran-align sur github.com n'est pas ouverte à cette session non plus. Je n'ai pas contourné.
+  Je n'ai donc **pas pu regarder** ce que contiennent les fichiers d'EveryAyah (verset ou mot), ni
+  comparer avec QuranLab.
+- Ce qui a servi : la publication de quran-align du 24 novembre 2016, déjà téléchargée sur cette
+  machine le 27 novembre (recherche sur les récitations), **vérifiée fichier par fichier par les
+  SHA-1 que donne son README** (les douze correspondent) ; README et LICENSE du dépôt relus
+  aujourd'hui sur raw.githubusercontent.com : « These data files are licensed under a Creative
+  Commons Attribution 4.0 International License. »
+- **Pourquoi elle** : c'est la seule source lisible ; elle est au mot près (début et fin de chaque
+  mot, écart moyen de moins de 73 ms d'après son auteur) ; sa licence est permise ; ses fichiers
+  nomment les dossiers EveryAyah exacts sur lesquels elle est calée. Les minutages d'EveryAyah
+  serviront de contrôle s'ils deviennent lisibles ; QuranLab, pour les trois récitants manquants.
+- **Les dossiers** (ceux de quran-align, donc ceux des minutages) : Al-Sudais
+  `Abdurrahmaan_As-Sudais_192kbps`, Al-Shuraim `Saood_ash-Shuraym_128kbps`, Alafasy
+  `Alafasy_128kbps`, Al-Husary `Husary_64kbps`, Al-Minshawi `Minshawy_Murattal_128kbps`, Abdul Basit
+  `Abdul_Basit_Murattal_64kbps`. Un autre dossier du même récitant (autre débit) ne correspondrait
+  pas aux minutages. **À confirmer** : Maher Al-Muaiqly, Saad Al-Ghamdi, Yasser Al-Dosari (dossier
+  dans `recitations.js`, minutages chez QuranLab) ; ils ne sont pas proposés tant que c'est vide.
+- **Basmala** : les minutages montrent que le fichier du verset 1 d'EveryAyah ne la contient pas
+  (premier mot entre 0,03 et 1,3 s chez les six). La file joue `001001.mp3` avant le verset 1 de
+  chaque sourate, sauf 1 et 9.
+- **Défauts de la publication, traités** : le fichier d'As-Sudais commence par le journal d'un
+  calcul planté (la suite JSON est complète, 6 236 versets, et lue) ; un verset sans segments
+  (12:76, Al-Shuraim) ; 11 à 29 segments par récitant qui reculent ou se chevauchent, écartés (sur
+  environ 77 000). Le découpage des mots est celui de Tanzil : 3 à 6 versets par récitant désignent
+  plus de mots que notre texte uthmani ; pour ceux-là, le verset entier s'allume (règle 8).
+- **Taille** : 684 fichiers (6 récitants × 114 sourates), chargés à la demande par un `require`
+  paresseux (comme les pages du mushaf) : **8,6 Mo** dans le dépôt (format prettier), **5,9 Mo**
+  sans espaces (ce qui entre dans le paquet de l'appli), **1,5 Mo** compressés. Al-Baqara : 113 Ko ;
+  Al-Ikhlas : 333 octets.
+
+**Ce qui est construit** (rien n'est branché à un écran ; drapeau `recitations` fermé, absent de
+`app.json`) :
+
+- `docs/specs/recitations.md` : 15 règles, chacune testée.
+- `src/domain/audio` (pur) : récitants, adresse d'un enregistrement, file verset par verset avec
+  la basmala, suivant et précédent, Répéter (1, 3, 5 ou 10 fois chaque verset ; 1, 2, 3 fois ou sans
+  fin le passage ; silence de la durée de l'écoute après chaque écoute, allumé par défaut ; résumé
+  et durée estimée), le mot en cours, l'état et l'effacement des téléchargements, Wi-Fi seulement,
+  la réserve de place (200 Mo), la mention.
+- `src/data/audio` : les minutages embarqués (`timing-files.generated.ts`), les téléchargements
+  (`recitation-downloads.ts`, testé ; `device-recitation-files.ts`, expo-file-system, dossier
+  `Documents/recitations/<récitant>/`, fichier `.part` renommé à la fin), la session d'écoute
+  (`listening-session.ts` : file, Répéter, silences, hors connexion), le lecteur expo-audio
+  (`expo-recitation-player.ts`), le drapeau.
+- `tools/recitation-timings/build.mjs` : la conversion (`node tools/recitation-timings/build.mjs
+--from <dossier de la publication>`), `assets/recitation-timings/NOTICE.txt`.
+- Licences vérifiées dans `node_modules` : expo-audio 58.0.12 et expo-file-system 58.0.14, MIT.
+  Aucune dépendance ajoutée.
+
+**Hypothèses** (à défaut d'autre précision) :
+
+1. « Le passage entier 2 fois » = le passage est joué 2 fois, et à chaque tour chaque verset l'est
+   N fois de suite (la convention des applis de mémorisation). La phrase de la maquette (« 3 fois
+   chacun, puis le passage 2 fois ») peut se lire autrement : à confirmer.
+2. Abdul Basit en **murattal** (comme Al-Husary et Al-Minshawi), pas en mujawwad.
+3. Pendant une répétition, « suivant » et « précédent » ne font rien.
+4. Le mot reste allumé dans le court silence entre deux mots et après la fin du verset.
+
+**Pas branché, à faire avec les écrans** : la mention dans l'appli (sous le lecteur, et l'attribution
+CC BY sur la page « Mentions et licences », qui demande d'ajouter `assets/recitation-timings/NOTICE.txt`
+à `tools/licences/build.mjs` puis `npm run licences:build`, fichier de `src/features/settings` que ce
+lot ne touche pas) ; l'écoute en arrière-plan (plugin d'expo-audio dans `app.json`) ; l'écran
+verrouillé ; le partage de la session audio avec le micro (D64) ; la lecture du type de réseau
+(aucun module dans l'appli : Wi-Fi seulement ne peut pas encore être appliqué) ; la vitesse ; le
+poids d'une sourate avant de la télécharger (EveryAyah ne donne pas de liste des tailles) ;
+l'exclusion des fichiers de la sauvegarde iCloud (Apple demande que le contenu retéléchargeable
+n'y soit pas : expo-file-system n'offre pas ce réglage).
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, `npx prettier --check .`, jest sur
+`src/domain/audio` et `src/data/audio` (dont la lecture des 684 fichiers de minutages), puis la suite
+complète. **Pas vérifié** : rien n'a joué de son ; aucune adresse everyayah.com n'a été ouverte
+(réseau refusé) : l'existence des six dossiers aujourd'hui n'est connue que par quran-align (2016).
