@@ -242,11 +242,11 @@ jobs:
           cp .github/scripts/quranlab-notice.txt assets/recitation-timings/NOTICE-quranlab.txt
           # same layout as the other timing files (prettier, as tools/recitation-timings does)
           pv=$(node -p "require('./package.json').devDependencies.prettier")
-          npm install --no-save --no-package-lock --ignore-scripts "prettier@$pv" >/dev/null 2>&1
-          npx prettier --write assets/recitation-timings/maher-al-muaiqly assets/recitation-timings/saad-al-ghamdi assets/recitation-timings/yasser-ad-dosari >/dev/null
+          mkdir -p "$RUNNER_TEMP/pt" && (cd "$RUNNER_TEMP/pt" && npm init -y >/dev/null && npm install --ignore-scripts "prettier@$pv" 2>&1 | tail -3)
+          "$RUNNER_TEMP/pt/node_modules/.bin/prettier" --version
+          "$RUNNER_TEMP/pt/node_modules/.bin/prettier" --write assets/recitation-timings/maher-al-muaiqly assets/recitation-timings/saad-al-ghamdi assets/recitation-timings/yasser-ad-dosari >/dev/null
           du -sh assets/recitation-timings/maher-al-muaiqly assets/recitation-timings/saad-al-ghamdi assets/recitation-timings/yasser-ad-dosari
           git status --short | grep -v '^??' || true
-          rm -rf node_modules package-lock.json 2>/dev/null || true
 
       # The runner's artifacts cannot be downloaded from the owner's machine, so what must be looked
       # at is also printed in the log (short extracts only, never a whole file).
