@@ -9,6 +9,11 @@ name: Fetch data
 
 on:
   workflow_dispatch:
+  # Temporary: GitHub only registers workflow_dispatch for a workflow that is on the default branch,
+  # and nothing is merged into main. A push to this work branch runs it instead. Remove when merged.
+  push:
+    branches: [work/data-fetch]
+    paths: ['.github/workflows/fetch-data.yml']
 
 permissions:
   contents: write
