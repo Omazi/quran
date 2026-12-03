@@ -89,10 +89,22 @@ function deviceStorageOrNull(): KeyValueStorage | null {
   }
 }
 
+/**
+ * Tells the system the appearance to use. react-native-web has no `setColorScheme`: there the page
+ * follows the browser's `prefers-color-scheme`, and the call is skipped instead of throwing (it
+ * stopped the web export on its first screen, D98).
+ */
+export function applyColorScheme(
+  appearance: { setColorScheme?: (scheme: ColorSchemeOverride) => void },
+  scheme: ColorSchemeOverride,
+): void {
+  if (typeof appearance.setColorScheme === 'function') appearance.setColorScheme(scheme);
+}
+
 /** The phone's one appearance store, applied through React Native's `Appearance`. */
 export function sharedAppearanceStore(): AppearanceStore {
   shared ??= createAppearanceStore(deviceStorageOrNull(), (scheme) =>
-    Appearance.setColorScheme(scheme),
+    applyColorScheme(Appearance, scheme),
   );
   return shared;
 }

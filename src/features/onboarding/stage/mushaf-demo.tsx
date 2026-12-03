@@ -32,6 +32,7 @@ import {
   fixedAmount,
   highlightBox,
   pageLines,
+  paperWordLook,
   readPillLook,
   rereadAmount,
   shakeOffset,
@@ -171,14 +172,14 @@ export function MushafDemo({
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.nightPageTop} />
-              <Stop offset="1" stopColor={colors.nightPageBottom} />
+              <Stop offset="0" stopColor={colors.storyPageTop} />
+              <Stop offset="1" stopColor={colors.storyPageBottom} />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" rx={L.pageRadius} fill={`url(#${id})`} />
         </Svg>
-        <View style={[styles.frame, { borderColor: colors.nightPageRule }]}>
-          <View style={[styles.frameInner, { borderColor: colors.nightPageRuleSoft }]} />
+        <View style={[styles.frame, { borderColor: colors.storyPageRule }]}>
+          <View style={[styles.frameInner, { borderColor: colors.storyPageRuleSoft }]} />
         </View>
         <Corner place={styles.cornerTopStart} colors={colors} />
         <Corner place={styles.cornerTopEnd} colors={colors} />
@@ -194,22 +195,22 @@ export function MushafDemo({
           >
             <Path
               d={CARTOUCHE_OUTER}
-              fill={colors.nightPillRead}
+              fill={colors.storyPillRead}
               fillOpacity={0.27}
-              stroke={colors.nightPageGold}
+              stroke={colors.storyPageGold}
               strokeWidth={D.pageRuleWidth}
               vectorEffect="non-scaling-stroke"
             />
             <Path
               d={CARTOUCHE_INNER}
               fill="none"
-              stroke={colors.nightPageRule}
+              stroke={colors.storyPageRule}
               strokeWidth={D.pageRuleSoftWidth}
               vectorEffect="non-scaling-stroke"
             />
           </Svg>
           <Text
-            style={[styles.headText, { color: colors.nightPageInk }]}
+            style={[styles.headText, { color: colors.storyPageInk }]}
             accessibilityLanguage="ar"
           >
             {t('reader:page.surahTitle', { name: surah.nameArabic })}
@@ -222,7 +223,7 @@ export function MushafDemo({
             recitation={recitation}
             clock={engine.recitationMs}
             toClock={clockOf}
-            color={colors.nightPillRead}
+            color={colors.storyPillRead}
           />
           <StatePill
             boxes={boxes}
@@ -231,8 +232,8 @@ export function MushafDemo({
             clock={engine.recitationMs}
             toClock={clockOf}
             kind="reread"
-            color={colors.nightPillReread}
-            edge={colors.nightPillRereadEdge}
+            color={colors.storyPillReread}
+            edge={colors.storyPillRereadEdge}
           />
           <StatePill
             boxes={boxes}
@@ -241,7 +242,7 @@ export function MushafDemo({
             clock={engine.recitationMs}
             toClock={clockOf}
             kind="fixed"
-            color={colors.nightPillFixed}
+            color={colors.storyPillFixed}
           />
           {lines.map((line, row) => (
             <View
@@ -286,7 +287,7 @@ export function MushafDemo({
                     {end === undefined ? null : (
                       <Text
                         allowFontScaling={false}
-                        style={[textStyle, markStyle, { color: colors.nightPageGold }]}
+                        style={[textStyle, markStyle, { color: colors.storyPageGold }]}
                       >
                         {verseMarkText(end.verse)}
                       </Text>
@@ -368,11 +369,11 @@ function Corner({ place, colors }: { place: object; colors: ColorValues }) {
       <Svg width={L.pageCorner} height={L.pageCorner}>
         <Path
           d={starPath(half, half, half * D.pageStarShare)}
-          fill={colors.nightPageTop}
-          stroke={colors.nightPageGold}
+          fill={colors.storyPageTop}
+          stroke={colors.storyPageGold}
           strokeWidth={D.pageStarWidth}
         />
-        <Circle cx={half} cy={half} r={D.pageStarHeart} fill={colors.nightPageGold} />
+        <Circle cx={half} cy={half} r={D.pageStarHeart} fill={colors.storyPageGold} />
       </Svg>
     </View>
   );
@@ -416,17 +417,17 @@ function MushafWord({
   colors: ColorValues;
   onLayout: (event: LayoutChangeEvent) => void;
 }) {
-  // Opacity only (no colour animated per frame): the gold word is a second layer over the ink.
-  const base = useAnimatedStyle(() => {
-    const look = wordLook(recitation, index, toClock(clock.get()));
-    return { opacity: look.ink * (1 - look.gold) };
-  });
-  const gold = useAnimatedStyle(() => {
-    const look = wordLook(recitation, index, toClock(clock.get()));
-    return { opacity: look.ink * look.gold };
-  });
+  // Opacity only (no colour animated per frame): on paper, as the reader (D98), the ink of the
+  // words to come and of the word heard, the green of the words said, the red of the word to read
+  // again: three layers of the same word.
+  const base = useAnimatedStyle(() => ({
+    opacity: paperWordLook(wordLook(recitation, index, toClock(clock.get()))).ink,
+  }));
+  const said = useAnimatedStyle(() => ({
+    opacity: paperWordLook(wordLook(recitation, index, toClock(clock.get()))).said,
+  }));
   const red = useAnimatedStyle(() => ({
-    opacity: wordLook(recitation, index, toClock(clock.get())).red,
+    opacity: paperWordLook(wordLook(recitation, index, toClock(clock.get()))).red,
   }));
   const isReread = index === recitation.reread;
   // The word read wrong shakes as it turns red (motion spec §8); "reduce motion" stops the clock.
@@ -441,26 +442,25 @@ function MushafWord({
     >
       <Animated.Text
         allowFontScaling={false}
-        style={[textStyle, { color: colors.nightPageInk }, base]}
+        style={[textStyle, { color: colors.storyPageInk }, base]}
         accessibilityLanguage="ar"
+      >
+        {quranDisplayText(text)}
+      </Animated.Text>
+      <Animated.Text
+        allowFontScaling={false}
+        style={[textStyle, styles.overlay, { color: colors.storyPageSaid }, said]}
       >
         {quranDisplayText(text)}
       </Animated.Text>
       {isReread ? (
         <Animated.Text
           allowFontScaling={false}
-          style={[textStyle, styles.overlay, { color: colors.nightPageReread }, red]}
+          style={[textStyle, styles.overlay, { color: colors.storyPageReread }, red]}
         >
           {quranDisplayText(text)}
         </Animated.Text>
-      ) : (
-        <Animated.Text
-          allowFontScaling={false}
-          style={[textStyle, styles.overlay, { color: colors.nightPageCurrent }, gold]}
-        >
-          {quranDisplayText(text)}
-        </Animated.Text>
-      )}
+      ) : null}
     </Animated.View>
   );
 }

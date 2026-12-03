@@ -229,6 +229,32 @@ export function wordLook(
   return { ink: 0.3 + 0.7 * lit, gold: lit - ramp(t, end, fade), red: 0 };
 }
 
+/** The faint ink of a word not yet read on the night page (`wordLook`). */
+const FAINT_INK = 0.3;
+
+function unit(value: number): number {
+  'worklet';
+  return Math.round(Math.min(1, Math.max(0, value)) * 1000) / 1000;
+}
+
+/**
+ * A word of the voice page on paper (ui-award `intro-6`, D98: « exactement ce que fait le
+ * lecteur »), from its look on the night page: the words to come and the word heard now in the
+ * page's ink (the light under the word heard is its pill), the words said in green, the word to
+ * read again in red. Three layers, their opacities: the colours never animate.
+ */
+export function paperWordLook(look: { ink: number; gold: number; red: number }): {
+  ink: number;
+  said: number;
+  red: number;
+} {
+  'worklet';
+  const read = unit((look.ink - FAINT_INK) / (1 - FAINT_INK));
+  const red = unit(look.red);
+  const said = unit((read - look.gold) * (1 - red));
+  return { ink: unit(1 - said - red), said, red };
+}
+
 /** A box on the page: a word's place, for the pills that move under the words. */
 export interface WordBox {
   readonly x: number;

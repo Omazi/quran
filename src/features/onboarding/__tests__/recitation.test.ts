@@ -15,6 +15,7 @@ import {
   surahWords,
   turnsRed,
   wordLook,
+  paperWordLook,
 } from '../recitation';
 import { stageLayout } from '../stage-layout';
 
@@ -93,6 +94,32 @@ describe('the demonstration of the voice page', () => {
     expect(wordLook(recitation, 3, start + 300).gold).toBe(1);
     expect(currentWord(recitation, start + 10)).toBe(3);
     expect(wordLook(recitation, 3, (recitation.wordEnds[3] ?? 0) + 300).gold).toBe(0);
+  });
+
+  it('on paper, as the reader: words to come in full ink, the word heard in ink on its light, words said in green (D98)', () => {
+    const recitation = buildRecitation(page);
+    const start = recitation.wordStarts[3] ?? 0;
+    const end = recitation.wordEnds[3] ?? 0;
+    // To come: the ink, whole.
+    expect(paperWordLook(wordLook(recitation, 3, 0))).toEqual({ ink: 1, said: 0, red: 0 });
+    // Heard now: still the ink (the light under it is the pill).
+    expect(paperWordLook(wordLook(recitation, 3, start + 300))).toEqual({
+      ink: 1,
+      said: 0,
+      red: 0,
+    });
+    // Said: green.
+    expect(paperWordLook(wordLook(recitation, 3, end + 300))).toEqual({ ink: 0, said: 1, red: 0 });
+    // The word to read again is red only, then said.
+    const during = recitation.rereadAt + 600;
+    expect(paperWordLook(wordLook(recitation, recitation.reread, during))).toEqual({
+      ink: 0,
+      said: 0,
+      red: 1,
+    });
+    expect(
+      paperWordLook(wordLook(recitation, recitation.reread, recitation.fixedEnd + 400)),
+    ).toEqual({ ink: 0, said: 1, red: 0 });
   });
 
   it('moves the gold pill from word to word and lets it go at a verse mark', () => {

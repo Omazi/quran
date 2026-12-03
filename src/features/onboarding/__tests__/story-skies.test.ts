@@ -6,11 +6,14 @@
 import {
   colorValuesFor,
   storySkies,
+  storySunShape,
+  storySuns,
   STORY_SKY_STOPS,
   togetherSky,
   voiceStoryLayout as L,
   type StorySky,
 } from '@/ui';
+import { skyLightShapes } from '@/ui/sky-tokens';
 import { contrastRatio } from '@/ui/test-support/contrast';
 import { contrastThresholds, palette } from '@/ui/tokens';
 
@@ -25,7 +28,6 @@ import {
   isSkyTopDark,
   skyIndexOfPage,
   skyLayerOpacity,
-  skyValueAt,
 } from '../story-skies';
 
 type Appearance = 'light' | 'dark';
@@ -105,12 +107,6 @@ describe('how a sky becomes the next: on a clock, by opacity', () => {
     expect(SKY_MOTION.fadeMs).toBe(1400);
     expect(SKY_MOTION.reducedFadeMs).toBeGreaterThan(0);
     expect(SKY_MOTION.reducedFadeMs).toBeLessThan(SKY_MOTION.fadeMs);
-  });
-
-  it('mixes a value of the skies between two of them', () => {
-    expect(skyValueAt([0, 1, 0.5], 0.5)).toBeCloseTo(0.5, 6);
-    expect(skyValueAt([0, 1, 0.5], 2)).toBe(0.5);
-    expect(skyValueAt([0, 1, 0.5], 7)).toBe(0.5);
   });
 });
 
@@ -260,4 +256,36 @@ describe('the golden hour of « Lis avec tes proches » (D81)', () => {
       );
     },
   );
+});
+
+describe('the one light of each sky (D98: « une seule lumière »)', () => {
+  /** A colour seen through a veil of another at `alpha`. */
+  function through(under: string, over: string, alpha: number): string {
+    const channel = (hex: string, index: number) =>
+      Number.parseInt(hex.slice(1 + 2 * index, 3 + 2 * index), 16);
+    const mixed = [0, 1, 2].map((index) =>
+      Math.round(channel(under, index) + (channel(over, index) - channel(under, index)) * alpha),
+    );
+    return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  it('gives every sky of the pages its sun, and the friends’ golden hour its own', () => {
+    for (const name of PAGE_SKIES) expect(storySuns[name]).toBeDefined();
+    expect(storySuns.together.halo).toBeGreaterThan(storySuns.morning.halo);
+  });
+
+  it('keeps the light words of the night skies at 4.5:1 even over the centre of their sun', () => {
+    const colors = colorValuesFor('dark');
+    const failures = PAGE_SKIES.flatMap((name) => {
+      const sun = storySuns[name];
+      const behind = through(
+        skyColorAt(storySkies[name].dark, sun.y),
+        sun.tint,
+        storySunShape.nightHalo * (skyLightShapes.halo[0]?.alpha ?? 1),
+      );
+      const ratio = contrastRatio(colors.skyBody, behind);
+      return ratio < contrastThresholds.text ? [`${name}: ${ratio.toFixed(2)}`] : [];
+    });
+    expect(failures).toEqual([]);
+  });
 });

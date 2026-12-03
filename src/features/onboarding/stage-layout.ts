@@ -7,6 +7,7 @@
 import { GARDEN_PICTURE_PIXELS, islandPictureWidth } from '@/features/garden';
 import {
   firstDropShapes as F,
+  pieceSizes,
   introV2Shapes as V,
   voiceStoryDetails as D,
   voiceStoryLayout as L,
@@ -39,7 +40,6 @@ export interface StageLayout {
   readonly verseTop: number;
   readonly waveY: number;
   readonly copyTop: number;
-  readonly glowTop: number;
   readonly hintTop: number;
   readonly brandTop: number;
   readonly dotsTop: number;
@@ -112,7 +112,6 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     verseTop,
     waveY,
     copyTop,
-    glowTop: gardenTop + gardenHeight / 2 - L.glowHeight / 2,
     hintTop: H - bottom - L.hintFromBottom,
     brandTop: top + L.brandTop,
     dotsTop: H / 2 - L.dotsAboveCentre,
@@ -254,21 +253,37 @@ export function recognitionPageLayout(
  * under the indicator (the goal) or off the screen (the reminders, whose last button takes the
  * indicator's room on the last page). When the measured panel does not fit, it goes up and the
  * garden above it gets smaller, never under `previewScaleMin`.
+ *
+ * The last page (`setup`, D98) is a sheet of glass at the bottom, 8 points over the bottom inset as
+ * the account's sheet (ui-award `intro-11`): the garden a month from now above it, as large as
+ * the room allows up to the story's size, its foot a little under the glass (`lift` moves it there
+ * when it is at its largest).
  */
 export function settingsPageLayout(
   stage: StageLayout,
-  { kind, panelHeight }: { kind: 'goal' | 'reminders'; panelHeight: number },
-): { top: number; scale: number } {
+  { kind, panelHeight }: { kind: 'goal' | 'reminders' | 'setup'; panelHeight: number },
+): { top: number; scale: number; lift: number } {
+  const previewTop = stage.top + L.previewTop;
+  if (kind === 'setup') {
+    const top = stage.height - stage.bottom - pieceSizes.accountPanelMargin - panelHeight;
+    const foot = top + L.setupGardenUnderSheet;
+    const scale = Math.max(
+      L.previewScaleMin,
+      Math.min(L.setupPreviewMax, (foot - previewTop) / stage.garden.height),
+    );
+    const gardenTop = Math.max(previewTop, foot - stage.garden.height * scale);
+    return { top, scale, lift: gardenTop - stage.garden.top };
+  }
   const top = kind === 'goal' ? stage.goalTop : stage.remindersTop;
   const scale = kind === 'goal' ? stage.goalScale : stage.remindersScale;
   const gap = kind === 'goal' ? L.goalPanelGap : L.remindersPanelGap;
+  const lift = stage.previewLift;
   const limit =
     kind === 'goal' ? wordsLimit(stage) : stage.height - stage.bottom - L.indicatorFromBottom;
-  if (top + panelHeight <= limit) return { top, scale };
-  const previewTop = stage.top + L.previewTop;
+  if (top + panelHeight <= limit) return { top, scale, lift };
   const room = limit - panelHeight - gap - previewTop;
   const fitted = Math.max(L.previewScaleMin, Math.min(scale, room / stage.garden.height));
-  return { top: previewTop + stage.garden.height * fitted + gap, scale: fitted };
+  return { top: previewTop + stage.garden.height * fitted + gap, scale: fitted, lift };
 }
 
 export interface FirstDropLayout {

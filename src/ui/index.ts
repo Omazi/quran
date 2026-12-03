@@ -28,6 +28,7 @@ export {
   type ScrollEdgeVeilProps,
   type SkyGradientProps,
 } from './components/sky-gradient';
+export { StorySunLight, type StorySunLightProps } from './components/story-sun';
 export { useSafeInsets } from './safe-insets';
 export {
   tabBarColorSchemeOf,
@@ -88,7 +89,11 @@ export {
   type MemorialMood,
   storySkies,
   togetherSky,
-  storySkyGlow,
+  storySuns,
+  accountDawnShapes,
+  storySunShape,
+  type StorySun,
+  type StorySunName,
   STORY_SKY_STOPS,
   firstNight,
   firstDropShapes,

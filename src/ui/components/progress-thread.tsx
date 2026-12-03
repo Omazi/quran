@@ -6,6 +6,7 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { getWritingDirection } from '../direction';
@@ -49,6 +50,12 @@ export interface ProgressThreadProps {
    * drop to land, D90). Screen readers always hear `value`: the state, not the picture.
    */
   drawnValue?: ThreadValue;
+  /**
+   * A share of the length (0 to 1) moved by a gesture, frame by frame on the UI thread: the water
+   * follows it instead of `value` (the presentation's line follows the finger between two pages,
+   * D98). Screen readers always hear `value`, the page it rests on. Lying threads only.
+   */
+  followedShare?: SharedValue<number>;
   /** Places the thread: its length when it stands (`height`), its margins. */
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -124,6 +131,7 @@ export function ProgressThread({
   isGoldWhenComplete = true,
   animatesChange = false,
   drawnValue,
+  followedShare,
   accessibilityLabel,
   accessibilityValue,
   style,
@@ -159,9 +167,13 @@ export function ProgressThread({
       : { min: 0, max: 100, now: Math.round(heard.share * 100) };
   const length = threadLengthOf(share);
   const isMotionReduced = useReducedMotion();
-  const animates = animatesChange && !isStanding;
-  const shownShare = useSharedValue(share);
+  const isFollowing = followedShare !== undefined && !isStanding;
+  const animates = (animatesChange || isFollowing) && !isStanding;
+  const ownShare = useSharedValue(share);
+  const shownShare = isFollowing ? followedShare : ownShare;
   useEffect(() => {
+    // A followed share is moved by its gesture, never here.
+    if (isFollowing) return;
     if (!animates) {
       shownShare.set(share);
       return;
@@ -173,7 +185,7 @@ export function ProgressThread({
         ? withTiming(share, { duration: reducedMs, easing: Easing.bezier(...motion.curves.out) })
         : withSpring(share, { duration: lineResponseMs, dampingRatio: 1 }),
     );
-  }, [animates, share, isMotionReduced, shownShare]);
+  }, [animates, isFollowing, share, isMotionReduced, shownShare]);
   // Empty, nothing is drawn: no spark of light at the start of a dry channel.
   const advancingStyle = useAnimatedStyle(() => ({
     width: threadLengthOf(shownShare.get()),

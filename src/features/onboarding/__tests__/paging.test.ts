@@ -1,4 +1,4 @@
-import { indicatorDotWidth, pageSlide, pinnedPosition, swipeHintNudge } from '../paging';
+import { indicatorShare, pageSlide, pinnedPosition, swipeHintNudge } from '../paging';
 
 describe('the horizontal pages of the first launch (MOTION-SPEC.md §4)', () => {
   it('slides a page by the whole width with the finger, the next one from the right', () => {
@@ -30,11 +30,15 @@ describe('the horizontal pages of the first launch (MOTION-SPEC.md §4)', () => 
     expect(pinnedPosition(1.5, 3)).toBe(1.5);
   });
 
-  it('draws the current page’s dot 20 pt long and the others 6 pt, changing with the finger', () => {
-    expect(indicatorDotWidth(3, 3)).toBe(20);
-    expect(indicatorDotWidth(4, 3)).toBe(6);
-    expect(indicatorDotWidth(3, 3.5)).toBeCloseTo(13);
-    expect(indicatorDotWidth(4, 3.5)).toBeCloseTo(13);
+  it('fills the line of water up to the page shown, following the finger between two (D98)', () => {
+    // The first page is the first step of eleven, the last fills the line.
+    expect(indicatorShare(0, 11)).toBeCloseTo(1 / 11);
+    expect(indicatorShare(10, 11)).toBe(1);
+    // 40 % of the way from page 5 to page 6.
+    expect(indicatorShare(4.4, 11)).toBeCloseTo(5.4 / 11);
+    // The rubber band past either end does not empty or overfill it.
+    expect(indicatorShare(-0.3, 11)).toBeCloseTo(1 / 11);
+    expect(indicatorShare(10.3, 11)).toBe(1);
   });
 
   it('nudges the swipe hint towards where the page goes, mirrored in right to left', () => {

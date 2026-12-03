@@ -4,6 +4,7 @@
  */
 
 export { picturesMounted } from './intro-pictures';
+export { DawnEarth, type DawnEarthProps } from './stage/dawn-earth';
 export { OnboardingScreen, type OnboardingScreenProps } from './onboarding-screen';
 export {
   ONBOARDING_PAGES,

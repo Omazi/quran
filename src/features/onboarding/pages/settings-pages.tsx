@@ -9,7 +9,11 @@ import type { LocalDate } from '@/domain/shared/local-date';
 import {
   ActionButton,
   AppText,
+  GlassSurface,
   SegmentedChoice,
+  glassVeilMinimum,
+  pieceSizes,
+  useAppearance,
   useColors,
   useElevation,
   voiceStoryLayout as L,
@@ -169,7 +173,8 @@ function PlanResult({ model, reducedMotion }: Pick<PageProps, 'model' | 'reduced
  * vert »): « Finir le Coran en » as one segmented control, the two figures it gives, « Me le
  * rappeler » and its four moments as outlined toggles (the chosen one outlined in ink, not
  * filled: the one green is the button), then « Créer mon jardin ». The decision and the button
- * on one page: one chooses, sees what it gives, and creates the garden. The Friday and thirsty
+ * on one page: one chooses, sees what it gives, and creates the garden. Since D98 (ui-award
+ * `intro-11`) it all lies on a sheet of glass at the bottom, over the garden a month from now. The Friday and thirsty
  * garden reminders keep their defaults (on) and are set in Réglages (onboarding.md › Additional
  * requests: "Postpone nonessential setup flows... Provide reasonable default settings"). Each
  * group of choices is a radio group for VoiceOver; the choices stay two by two so that no word is
@@ -180,85 +185,98 @@ export function SetupPage(props: PageProps) {
   const { t } = useTranslation('onboarding');
   const { fontScale } = useWindowDimensions();
   const style = usePanelStyle(props);
+  const appearance = useAppearance();
   return (
     <>
       <SceneDescription layout={layout} label={sceneLabel} />
       <Animated.View
-        style={[styles.panel, { top: layout.goalTop }, style]}
-        onLayout={(event) => props.onPanelHeight?.('goal', event.nativeEvent.layout.height)}
+        style={[styles.sheet, { top: layout.goalTop }, style]}
+        onLayout={(event) => props.onPanelHeight?.('setup', event.nativeEvent.layout.height)}
         testID="onboarding-setup"
       >
-        <AppText variant="title1" color="heading" accessibilityRole="header">
-          {t(page.title)}
-        </AppText>
-        <AppText variant="body" color="muted" style={styles.lead}>
-          {t(page.text)}
-        </AppText>
-        <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
-          {t('goal.label')}
-        </AppText>
-        <View style={styles.captioned}>
-          {/* One choice, a duration: the system's segmented control (segmented-controls.md ›
+        {/* A sheet of glass over the garden a month from now (ui-award intro-11, D98): it floats
+            over the scene, as the account's panel that follows it (liquid-glass.md › Where the
+            material belongs); the thick glass of that panel, for the words on it. */}
+        <GlassSurface
+          appearance={appearance}
+          shape="sheet"
+          veil={glassVeilMinimum.accountPanel[appearance]}
+          testID="onboarding-setup-glass"
+        >
+          <View style={styles.sheetContent}>
+            <AppText variant="title1" color="heading" accessibilityRole="header">
+              {t(page.title)}
+            </AppText>
+            <AppText variant="body" color="muted" style={styles.lead}>
+              {t(page.text)}
+            </AppText>
+            <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+              {t('goal.label')}
+            </AppText>
+            <View style={styles.captioned}>
+              {/* One choice, a duration: the system's segmented control (segmented-controls.md ›
               Best practices: closely related choices, four segments on iPhone); in the larger
               text sizes its words would be cut, so the choices stay two by two. */}
-          {fontScale > SEGMENTS_UP_TO ? (
-            <ChoiceGrid label={t('goal.label')}>
-              {GOAL_KINDS.map((goal) => (
-                <ChoiceButton
-                  key={goal}
-                  label={t(`goal.options.${goal}`)}
-                  isSelected={model.goal === goal}
-                  onPress={() => actions.chooseGoal(goal)}
-                  isSmall
-                  tone="outline"
-                  testID={`onboarding-goal-${goal}`}
+              {fontScale > SEGMENTS_UP_TO ? (
+                <ChoiceGrid label={t('goal.label')}>
+                  {GOAL_KINDS.map((goal) => (
+                    <ChoiceButton
+                      key={goal}
+                      label={t(`goal.options.${goal}`)}
+                      isSelected={model.goal === goal}
+                      onPress={() => actions.chooseGoal(goal)}
+                      isSmall
+                      tone="outline"
+                      testID={`onboarding-goal-${goal}`}
+                    />
+                  ))}
+                </ChoiceGrid>
+              ) : (
+                <SegmentedChoice
+                  label={t('goal.label')}
+                  options={GOAL_KINDS.map((goal) => ({
+                    value: goal,
+                    label: t(`goal.options.${goal}`),
+                  }))}
+                  value={model.goal}
+                  onChange={actions.chooseGoal}
+                  testID="onboarding-goal"
                 />
-              ))}
-            </ChoiceGrid>
-          ) : (
-            <SegmentedChoice
-              label={t('goal.label')}
-              options={GOAL_KINDS.map((goal) => ({
-                value: goal,
-                label: t(`goal.options.${goal}`),
-              }))}
-              value={model.goal}
-              onChange={actions.chooseGoal}
-              testID="onboarding-goal"
-            />
-          )}
-        </View>
-        <View style={styles.block}>
-          <PlanResult model={model} reducedMotion={reducedMotion} />
-        </View>
-        <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
-          {t('setup.remindLabel')}
-        </AppText>
-        <View style={styles.captioned}>
-          <ChoiceGrid label={t('setup.remindLabel')}>
-            {READING_MOMENTS.map((item) => (
-              <ChoiceButton
-                key={item}
-                label={t(`reminders.moments.${item}`)}
-                symbol={MOMENT_SYMBOLS[item]}
-                isSelected={model.moment === item}
-                onPress={() => actions.chooseMoment(item)}
-                isSmall
-                tone="outline"
-                testID={`onboarding-moment-${item}`}
+              )}
+            </View>
+            <View style={styles.block}>
+              <PlanResult model={model} reducedMotion={reducedMotion} />
+            </View>
+            <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+              {t('setup.remindLabel')}
+            </AppText>
+            <View style={styles.captioned}>
+              <ChoiceGrid label={t('setup.remindLabel')}>
+                {READING_MOMENTS.map((item) => (
+                  <ChoiceButton
+                    key={item}
+                    label={t(`reminders.moments.${item}`)}
+                    symbol={MOMENT_SYMBOLS[item]}
+                    isSelected={model.moment === item}
+                    onPress={() => actions.chooseMoment(item)}
+                    isSmall
+                    tone="outline"
+                    testID={`onboarding-moment-${item}`}
+                  />
+                ))}
+              </ChoiceGrid>
+            </View>
+            <View style={styles.finish}>
+              <ActionButton
+                label={t(model.isReplay ? 'finish.done' : 'finish.start')}
+                accessibilityHint={model.isReplay ? undefined : t('permissionHint')}
+                onPress={actions.finish}
+                disabled={model.isFinishing}
+                testID="onboarding-finish"
               />
-            ))}
-          </ChoiceGrid>
-        </View>
-        <View style={styles.finish}>
-          <ActionButton
-            label={t(model.isReplay ? 'finish.done' : 'finish.start')}
-            accessibilityHint={model.isReplay ? undefined : t('permissionHint')}
-            onPress={actions.finish}
-            disabled={model.isFinishing}
-            testID="onboarding-finish"
-          />
-        </View>
+            </View>
+          </View>
+        </GlassSurface>
       </Animated.View>
     </>
   );
@@ -382,6 +400,12 @@ export function RemindersPage(props: PageProps) {
 
 const styles = StyleSheet.create({
   panel: { position: 'absolute', start: L.margin, end: L.margin },
+  sheet: {
+    position: 'absolute',
+    start: pieceSizes.accountPanelMargin,
+    end: pieceSizes.accountPanelMargin,
+  },
+  sheetContent: { padding: L.setupSheetPadding },
   lead: { marginTop: L.leadGap },
   block: { marginTop: L.panelGap },
   result: { flex: 1, minWidth: 0 },

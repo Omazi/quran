@@ -2,7 +2,7 @@
 and checks that nothing covers anything (owner, 27 November 2026: "no overlaps anywhere").
 
     npx expo export --platform web --output-dir /tmp/web
-    python3 -I tools/onboarding-shots/shoot.py /tmp/web --out /tmp/onboarding-shots [--rtl]
+    python3 -I tools/onboarding-shots/shoot.py /tmp/web --out /tmp/onboarding-shots [--rtl] [--dark]
 
 The pages are turned as a finger does: a horizontal drag on the pager (from right to left, from
 left to right with --rtl). On each page, once it has settled, every visible piece of text and
@@ -31,6 +31,8 @@ from pathlib import Path
 SIZES = {
     "375x667": {"width": 375, "height": 667, "top": 20, "bottom": 0},
     "390x844": {"width": 390, "height": 844, "top": 47, "bottom": 34},
+    # The size of the ui-award mockups (iPhone 15, D98).
+    "393x852": {"width": 393, "height": 852, "top": 59, "bottom": 34},
     "430x932": {"width": 430, "height": 932, "top": 59, "bottom": 34},
 }
 # The eleven pages one turns (D81: src/features/onboarding/pages.ts, ONBOARDING_PAGES).
@@ -242,6 +244,7 @@ def main() -> int:
     parser.add_argument("web", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--rtl", action="store_true", help="the app in Arabic (right to left)")
+    parser.add_argument("--dark", action="store_true", help="the phone in the dark appearance")
     parser.add_argument("--sizes", nargs="*", default=list(SIZES))
     args = parser.parse_args()
     from playwright.sync_api import sync_playwright
@@ -261,6 +264,7 @@ def main() -> int:
                 viewport={"width": size["width"], "height": size["height"]},
                 device_scale_factor=2,
                 locale="ar" if args.rtl else "fr-FR",
+                color_scheme="dark" if args.dark else "light",
                 is_mobile=False,
                 has_touch=False,
             )
