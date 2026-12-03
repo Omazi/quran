@@ -1,0 +1,198 @@
+name: Fetch data
+
+# Manual run (D99, D102). Downloads the texts of « Comprendre » and the word timings of « Écouter »
+# on GitHub's servers (the owner's machine may not reach these sites), converts what the app's
+# tools already convert, and publishes:
+#   - converted files: pushed to the branch `data/fetched` (GITHUB_TOKEN of this run, no pull request);
+#   - raw files: attached to the run as artifacts, never committed.
+# No audio file is ever downloaded or copied.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RAW: ${{ github.workspace }}/../raw
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Prepare folders
+        run: |
+          mkdir -p "$RAW"/{quranenc,gutenberg,tafsir-center,quranlab,everyayah/timings_files}
+          : > "$RAW/status.txt"
+
+      # ---------------------------------------------------------------- QuranEnc (Hamidullah)
+      - name: QuranEnc, Hamidullah (114 surahs and the version)
+        run: |
+          set -u
+          code=$(curl -sS -L --retry 3 -o "$RAW/quranenc/translations-list-fr.json" -w '%{http_code}' \
+            https://quranenc.com/api/v1/translations/list/fr)
+          echo "quranenc list: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          bad=0
+          for s in $(seq 1 114); do
+            f=$(printf '%03d' "$s")
+            code=$(curl -sS -L --retry 3 -o "$RAW/quranenc/$f.json" -w '%{http_code}' \
+              "https://quranenc.com/api/v1/translation/sura/french_hameedullah/$s")
+            if [ "$code" != 200 ]; then echo "quranenc surah $s: HTTP $code" | tee -a "$RAW/status.txt"; bad=1; fi
+          done
+          [ "$bad" = 0 ]
+          python3 -I - "$RAW/quranenc/translations-list-fr.json" <<'PY' | tee "$RAW/quranenc/version.txt"
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          rows = data["translations"] if isinstance(data, dict) else data
+          row = next(r for r in rows if r.get("key") == "french_hameedullah")
+          print(row["version"])
+          PY
+          echo "quranenc: ok" >> "$RAW/status.txt"
+
+      # ---------------------------------------------------------------- Pickthall
+      - name: Project Gutenberg 16955 (find the UTF-8 text link on the page)
+        continue-on-error: true
+        run: |
+          set -u
+          code=$(curl -sS -L --retry 3 -o "$RAW/gutenberg/ebooks-16955.html" -w '%{http_code}' \
+            https://www.gutenberg.org/ebooks/16955)
+          echo "gutenberg page: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          link=$(grep -oE 'href="[^"]*\.txt\.utf-8"' "$RAW/gutenberg/ebooks-16955.html" | head -1 | sed -E 's/href="([^"]*)"/\1/')
+          [ -n "$link" ] || link=$(grep -oE 'href="[^"]*\.txt"' "$RAW/gutenberg/ebooks-16955.html" | head -1 | sed -E 's/href="([^"]*)"/\1/')
+          echo "link found on the page: $link" | tee -a "$RAW/status.txt"
+          [ -n "$link" ]
+          case "$link" in http*) url="$link" ;; *) url="https://www.gutenberg.org$link" ;; esac
+          echo "$url" > "$RAW/gutenberg/url.txt"
+          code=$(curl -sS -L --retry 3 -o "$RAW/gutenberg/pg16955.txt" -w '%{http_code}' "$url")
+          echo "gutenberg text: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          echo "gutenberg: ok" >> "$RAW/status.txt"
+
+      # ---------------------------------------------------------------- Tafsir Center
+      - name: Tafsir Center (dataset card, CC BY 4.0 check, then quran.db)
+        run: |
+          set -u
+          base=https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data
+          code=$(curl -sS -L --retry 3 -o "$RAW/tafsir-center/README.md" -w '%{http_code}' "$base/raw/main/README.md")
+          echo "tafsir card: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          curl -sS -L --retry 3 -o "$RAW/tafsir-center/tree.json" "https://huggingface.co/api/datasets/tafsircenter/tafsir-mcp-data/tree/main" || true
+          # The licence must be CC BY 4.0 in the card's metadata (licence: cc-by-4.0) before the file is taken.
+          grep -iE '^license:\s*cc-by-4\.0\s*$' "$RAW/tafsir-center/README.md" \
+            || { echo "The dataset card does not say license: cc-by-4.0"; head -40 "$RAW/tafsir-center/README.md"; exit 1; }
+          echo "tafsir licence line: $(grep -iE '^license' "$RAW/tafsir-center/README.md" | head -1)" | tee -a "$RAW/status.txt"
+          code=$(curl -sS -L --retry 3 -o "$RAW/tafsir-center/quran.db" -w '%{http_code}' "$base/resolve/main/quran.db")
+          echo "tafsir quran.db: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          echo "tafsir: ok" >> "$RAW/status.txt"
+
+      # ---------------------------------------------------------------- QuranLab (timings only)
+      - name: QuranLab (LICENSES.md and word timings of three reciters, never audio)
+        continue-on-error: true
+        run: |
+          set -u
+          api=https://huggingface.co/api/datasets/quranlab/quran-audio
+          code=$(curl -sS -L --retry 3 -o "$RAW/quranlab/tree.json" -w '%{http_code}' "$api/tree/main?recursive=true&expand=false")
+          echo "quranlab tree: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          for card in README.md LICENSES.md; do
+            code=$(curl -sS -L --retry 3 -o "$RAW/quranlab/$card" -w '%{http_code}' "https://huggingface.co/datasets/quranlab/quran-audio/raw/main/$card")
+            echo "quranlab $card: HTTP $code" | tee -a "$RAW/status.txt"
+          done
+          # Which paths are timings of Maher, Al-Ghamdi, Al-Dosari: never an audio file, never a large file.
+          python3 -I - "$RAW/quranlab/tree.json" "$RAW/quranlab/selected.txt" <<'PY'
+          import json, re, sys
+          tree = json.load(open(sys.argv[1], encoding="utf-8"))
+          audio = re.compile(r"\.(mp3|wav|flac|ogg|opus|m4a|aac|parquet|arrow|tar|zip|gz)$", re.I)
+          who = re.compile(r"(maher|muaiq|ghamdi|gamdi|dosari|dossari|dosary)", re.I)
+          out = []
+          for item in tree:
+              if item.get("type") != "file":
+                  continue
+              path, size = item["path"], item.get("size", 0)
+              if who.search(path) and not audio.search(path) and size < 20_000_000:
+                  out.append(path)
+          open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")
+          print(f"{len(out)} timing files selected out of {len(tree)} entries")
+          PY
+          while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            mkdir -p "$RAW/quranlab/files/$(dirname "$path")"
+            code=$(curl -sS -L --retry 3 -o "$RAW/quranlab/files/$path" -w '%{http_code}' \
+              "https://huggingface.co/datasets/quranlab/quran-audio/resolve/main/$path")
+            echo "quranlab $path: HTTP $code" >> "$RAW/status.txt"
+          done < "$RAW/quranlab/selected.txt"
+          echo "quranlab: ok" >> "$RAW/status.txt"
+
+      # ---------------------------------------------------------------- EveryAyah (timings only)
+      - name: EveryAyah (recitations.js, timings_files listing, two sample files)
+        continue-on-error: true
+        run: |
+          set -u
+          code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/recitations.js" -w '%{http_code}' https://everyayah.com/data/recitations.js)
+          echo "everyayah recitations.js: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/timings_files.html" -w '%{http_code}' https://everyayah.com/data/timings_files/)
+          echo "everyayah timings_files/: HTTP $code" | tee -a "$RAW/status.txt"
+          [ "$code" = 200 ]
+          grep -oE 'href="[^"?/][^"]*"' "$RAW/everyayah/timings_files.html" | sed -E 's/href="([^"]*)"/\1/' > "$RAW/everyayah/timings_files.list.txt" || true
+          echo "everyayah listing: $(wc -l < "$RAW/everyayah/timings_files.list.txt") entries" | tee -a "$RAW/status.txt"
+          # Two sample files of that folder: the first two listed (never audio).
+          grep -viE '\.(mp3|wav|zip)$' "$RAW/everyayah/timings_files.list.txt" | head -2 > "$RAW/everyayah/samples.txt" || true
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/timings_files/$name" -w '%{http_code}' "https://everyayah.com/data/timings_files/$name")
+            echo "everyayah sample $name: HTTP $code" | tee -a "$RAW/status.txt"
+          done < "$RAW/everyayah/samples.txt"
+          echo "everyayah: ok" >> "$RAW/status.txt"
+
+      # ---------------------------------------------------------------- Checks, hashes, conversion
+      - name: SHA-256 of every raw file
+        if: always()
+        run: |
+          cd "$RAW" && find . -type f ! -name SHA256SUMS ! -name status.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS || true
+          wc -l SHA256SUMS; grep -E 'quran\.db|pg16955' SHA256SUMS || true
+
+      - name: Convert (build.py quranenc, build.py tafsir-center)
+        run: |
+          set -eu
+          python3 -I tools/understanding-data/build.py quranenc "$RAW/quranenc" \
+            --edition hamidullah-fr --version "$(cat "$RAW/quranenc/version.txt")"
+          python3 -I tools/understanding-data/build.py tafsir-center "$RAW/tafsir-center/quran.db"
+
+      - name: Raw files as artifacts (never in the repository)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: raw-data
+          path: ${{ env.RAW }}
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Converted files as an artifact too
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: converted
+          path: |
+            assets/understanding
+            src/data/understanding/bundled-commentary.generated.ts
+          retention-days: 14
+
+      # ---------------------------------------------------------------- Publish on data/fetched
+      - name: Push the converted files to the branch data/fetched (no pull request)
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B data/fetched
+          git add assets/understanding src/data/understanding/bundled-commentary.generated.ts
+          git commit -m "Data fetched on GitHub's servers (run ${{ github.run_id }}): Hamidullah (QuranEnc) and Ibn Kathir (Tafsir Center), converted"
+          git push --force origin data/fetched
