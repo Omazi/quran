@@ -91,6 +91,25 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('shows where one is on a line of water, not dots: one notch between two pages (D98)', async () => {
+    await open({ page: 4 });
+    const hidden = { includeHiddenElements: true };
+    const line = screen.getByTestId('onboarding-pager-line', hidden);
+    // A progress of the app's one thread: page 5 of 11, ten notches, filled to the fifth.
+    expect(line).toHaveAccessibilityValue({ now: 5, max: 11 });
+    expect(screen.getByTestId('onboarding-pager-line-notch-9', hidden)).toBeOnTheScreen();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('onboarding-pager-line-water', hidden).props.style)
+        .width,
+    ).toBe(`${(5 / 11) * 100}%`);
+    // The same line in the deep water's values, for the two pages of the voice.
+    expect(screen.getByTestId('onboarding-pager-line-deep', hidden)).toBeOnTheScreen();
+    // VoiceOver still turns the pages with one adjustable element.
+    expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
+      text: 'Page 5 sur 11',
+    });
+  });
+
   it('turns one page per step, with a light tick as each page settles', async () => {
     await open();
     await stepTo(1);

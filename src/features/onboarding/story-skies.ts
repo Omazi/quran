@@ -13,7 +13,7 @@
 
 import { motion, type StorySkyName } from '@/ui';
 
-import { clamp, mix } from './story-math';
+import { clamp } from './story-math';
 
 /**
  * The skies of the day, as layers in the order of the day: dawn, morning, golden afternoon, the
@@ -35,6 +35,13 @@ export const PAGE_SKIES: readonly StorySkyName[] = [
  * as the garden dries 3, 6, 10 then 14 days. The pages after them keep the last.
  */
 export const PAGE_SKY_PLACES: readonly number[] = [0, 1, 2, 4, 5];
+
+/**
+ * The sky the presentation comes back to after the deep water and the friends' golden hour (D98:
+ * « une seule lumière »): the morning of the second page, under « Tu lis l'arabe ? » and the last
+ * page, as the mockup's page 11 (`intro-11`: the day sky, the garden of a month, a sheet of glass).
+ */
+export const RETURN_SKY: StorySkyName = 'morning';
 
 /** How many pages of the flow, from the first, stand under a sky of the day. */
 export const DAY_SKY_PAGES = PAGE_SKY_PLACES.length;
@@ -67,15 +74,6 @@ export function skyIndexOfPage(page: number): number {
 export function skyLayerOpacity(layer: number, at: number): number {
   'worklet';
   return layer === 0 ? 1 : clamp(at - (layer - 1));
-}
-
-/** A number given for each sky, at a place among them. */
-export function skyValueAt(values: readonly number[], at: number): number {
-  'worklet';
-  const last = values.length - 1;
-  const place = clamp(at, 0, last);
-  const from = Math.min(last, Math.floor(place));
-  return mix(values[from] ?? 0, values[Math.min(last, from + 1)] ?? 0, place - from);
 }
 
 /**

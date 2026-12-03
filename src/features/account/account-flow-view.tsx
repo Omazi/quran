@@ -1,15 +1,18 @@
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useGenderedTranslation } from '@/features/gender';
+import { DawnEarth } from '@/features/onboarding';
 import {
   AppText,
   AppearanceScope,
   GlassSheetPanel,
   GlassSurface,
   Icon,
+  glassVeilMinimum,
   spacing,
+  useAppearance,
   useReducedMotion,
   useSafeInsets,
   type IconSymbol,
@@ -58,7 +61,10 @@ const HAS_GRABBER: ReadonlySet<AccountStep['name']> = new Set([
 /**
  * The account flow on its one glass panel (docs/design/compte): the step of the model, the panel
  * growing to the top while the keyboard is up, then "Ton jardin est sauvegardé" alone over the
- * garden. Words take the appearance of the sky (`AppearanceScope`).
+ * garden. Since D98 (ui-award `account`) the panel floats over the dawn of the presentation's
+ * first page, the bare earth and its plan in gold (`DawnEarth`), whatever the hour: its glass and
+ * words then take the phone's appearance (`account-dark`: the same dawn, the night glass). The
+ * saved toast leaves the person's own garden, at its hour, alone again.
  */
 export function AccountFlowView({
   model,
@@ -72,10 +78,24 @@ export function AccountFlowView({
 }: AccountFlowViewProps) {
   const insets = useSafeInsets();
   const reducedMotion = useReducedMotion();
+  const screen = useWindowDimensions();
+  const phone = useAppearance();
   const { step } = model;
+  const isDone = step.name === 'done';
+  // Over the dawn, the phone's appearance and the thick glass of the panel (`.acct.glass.strong`).
+  const shown = isDone ? appearance : phone;
+  const panelVeil = Math.max(veil, glassVeilMinimum.accountPanel[phone]);
   return (
-    <AppearanceScope appearance={appearance}>
-      {step.name === 'done' ? (
+    <AppearanceScope appearance={shown}>
+      {isDone ? null : (
+        <DawnEarth
+          width={screen.width}
+          height={screen.height}
+          top={insets.top}
+          testID="account-dawn"
+        />
+      )}
+      {isDone ? (
         <DoneToast appearance={appearance} veil={veil} onDone={actions.close} />
       ) : (
         <View
@@ -88,8 +108,8 @@ export function AccountFlowView({
           ]}
         >
           <GlassSheetPanel
-            appearance={appearance}
-            veil={veil}
+            appearance={phone}
+            veil={panelVeil}
             isTall={isKeyboardUp}
             hasGrabber={HAS_GRABBER.has(step.name)}
             testID="account-panel"

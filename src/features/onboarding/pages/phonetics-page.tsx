@@ -17,7 +17,8 @@ import {
 import { isSupportedLanguage } from '@/i18n';
 import {
   AppText,
-  GradientBackdrop,
+  SkyGradient,
+  StorySunLight,
   basmalaInkMetrics,
   Icon,
   fontFamily,
@@ -25,6 +26,8 @@ import {
   quranDisplayText,
   spacing,
   stateOpacity,
+  storySkies,
+  useAppearance,
   useBackdropGradient,
   useColorValues,
   useElevation,
@@ -35,6 +38,7 @@ import {
 } from '@/ui';
 
 import { pageSlide } from '../paging';
+import { RETURN_SKY } from '../story-skies';
 import { indicatorTop } from '../stage-layout';
 import type { PageProps } from './page-props';
 
@@ -95,6 +99,7 @@ function useBasmala(repository: QuranRepository = quranRepository): string | nul
 export function ReadsArabicPage({ page, index, position, layout, model, actions }: PageProps) {
   const { t, i18n } = useTranslation('onboarding');
   const values = useColorValues();
+  const appearance = useAppearance();
   const cardShadow = useElevation('card');
   const paper = useBackdropGradient('readerPage');
   const basmala = useBasmala();
@@ -134,7 +139,15 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
     );
   return (
     <Animated.View style={[StyleSheet.absoluteFill, fade]} testID="onboarding-reads-arabic">
-      <GradientBackdrop name="readsArabic" style={StyleSheet.absoluteFill} />
+      {/* The morning the presentation comes back to, with its sun (D98: « une seule lumière »):
+          opaque, it hides the friends' stage this page slides over. */}
+      <SkyGradient {...storySkies[RETURN_SKY][appearance]} />
+      <StorySunLight
+        name={RETURN_SKY}
+        width={layout.width}
+        height={layout.height}
+        testID="onboarding-reads-arabic-sun"
+      />
       <ScrollView
         bounces={false}
         showsVerticalScrollIndicator={false}
@@ -223,7 +236,8 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
         >
           {t(page.title)}
         </AppText>
-        <AppText variant="subhead" color="muted" style={styles.lead}>
+        {/* On a sky of the day, the sky's deeper ink (story-skies.ts: 4.5:1 on every sky). */}
+        <AppText variant="subhead" color="skyBody" style={styles.lead}>
           {t(page.text)}
         </AppText>
         <View
@@ -241,7 +255,7 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
             />
           ))}
         </View>
-        <AppText variant="footnote" color="muted" align="center" style={styles.foot}>
+        <AppText variant="footnote" color="skyBody" align="center" style={styles.foot}>
           {t('readsArabic.foot')}
         </AppText>
       </ScrollView>

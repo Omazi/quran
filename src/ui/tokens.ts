@@ -315,26 +315,26 @@ export const decorColors = {
   notificationSurface: { light: 'rgba(255, 255, 255, 0.72)', dark: 'rgba(44, 48, 46, 0.78)' },
   notificationEdge: { light: 'rgba(255, 255, 255, 0.9)', dark: 'rgba(255, 255, 255, 0.12)' },
   voiceGrey: { light: '#A8A094', dark: '#6E675D' },
-  /** The soft light behind the garden (`.sun`), and the water light of the dusk sky (`.dusk-glow`). */
-  storyGlow: { light: 'rgba(255, 250, 240, 0.75)', dark: 'rgba(255, 236, 210, 0.07)' },
-  duskGlow: { light: 'rgba(92, 200, 214, 0.12)', dark: 'rgba(92, 200, 214, 0.12)' },
   /**
-   * The mushaf page of the voice page, on the dusk sky in both appearances (`.mushaf`): its two
-   * greys of night paper, its gold rules, the words still to come, read and just read, the word
-   * to read again, and the three pills under a word (just read, to read again, read again).
+   * The mushaf page of the voice page, paper laid on the deep water in both appearances (ui-award
+   * `intro-6` `.pcard`, D98: « la page de papier posée sur l'eau profonde, les mots dits en vert :
+   * exactement ce que fait le lecteur »): its two creams, its gold rules and marks (gold ink on
+   * paper, 5.3:1), the ink of the words to come, the green of a word said (`followSaid`, 7.6:1), the
+   * red of the word to read again (`followMiss`), and the three pills under a word: the light of
+   * the word said, the word to read again, the word read again.
    */
-  nightPageTop: { light: '#221E19', dark: '#221E19' },
-  nightPageBottom: { light: '#1B1915', dark: '#1B1915' },
-  nightPageRule: { light: 'rgba(217, 164, 65, 0.5)', dark: 'rgba(217, 164, 65, 0.5)' },
-  nightPageRuleSoft: { light: 'rgba(217, 164, 65, 0.28)', dark: 'rgba(217, 164, 65, 0.28)' },
-  nightPageGold: { light: '#D9A441', dark: '#D9A441' },
-  nightPageInk: { light: '#EFE8D8', dark: '#EFE8D8' },
-  nightPageCurrent: { light: '#F6DFA4', dark: '#F6DFA4' },
-  nightPageReread: { light: '#FF7B72', dark: '#FF7B72' },
-  nightPillRead: { light: 'rgba(217, 164, 65, 0.26)', dark: 'rgba(217, 164, 65, 0.26)' },
-  nightPillReread: { light: 'rgba(255, 95, 85, 0.16)', dark: 'rgba(255, 95, 85, 0.16)' },
-  nightPillRereadEdge: { light: 'rgba(255, 123, 114, 0.9)', dark: 'rgba(255, 123, 114, 0.9)' },
-  nightPillFixed: { light: 'rgba(92, 200, 214, 0.22)', dark: 'rgba(92, 200, 214, 0.22)' },
+  storyPageTop: { light: '#FFFDF6', dark: '#FFFDF6' },
+  storyPageBottom: { light: '#F5ECD8', dark: '#F5ECD8' },
+  storyPageRule: { light: 'rgba(201, 154, 69, 0.5)', dark: 'rgba(201, 154, 69, 0.5)' },
+  storyPageRuleSoft: { light: 'rgba(201, 154, 69, 0.28)', dark: 'rgba(201, 154, 69, 0.28)' },
+  storyPageGold: { light: '#86590F', dark: '#86590F' },
+  storyPageInk: { light: '#18261F', dark: '#18261F' },
+  storyPageSaid: { light: '#1F5C45', dark: '#1F5C45' },
+  storyPageReread: { light: '#A8322A', dark: '#A8322A' },
+  storyPillRead: { light: 'rgba(241, 223, 180, 0.95)', dark: 'rgba(241, 223, 180, 0.95)' },
+  storyPillReread: { light: 'rgba(168, 50, 42, 0.12)', dark: 'rgba(168, 50, 42, 0.12)' },
+  storyPillRereadEdge: { light: 'rgba(168, 50, 42, 0.85)', dark: 'rgba(168, 50, 42, 0.85)' },
+  storyPillFixed: { light: 'rgba(31, 92, 69, 0.14)', dark: 'rgba(31, 92, 69, 0.14)' },
   /** The verse inside the card of the passage found (`.found .q`), light on the dusk sky. */
   foundVerseBack: { light: '#F3EAD5', dark: '#F3EAD5' },
   /** The encouragement that travels to a thirsty friend (`.heart`) and its word (`.enc`). */
@@ -753,58 +753,8 @@ export const backdropGradients = {
     ],
   },
   /**
-   * « Tu lis l'arabe ? » of the first launch (D58, maquette phonétique `.ob-bg`): the peach of the
-   * morning fading to the paper of friends. At night, the friends' night.
-   */
-  readsArabic: {
-    light: [
-      [0, '#F8E9D8'],
-      [0.34, '#F6EFE3'],
-      [0.74, '#EEF0E8'],
-      [1, '#E9EEE7'],
-    ],
-    dark: [
-      [0, '#26231E'],
-      [0.55, '#1D1C19'],
-      [1, '#181817'],
-    ],
-  },
-  /** The prototype's page of friends (`.bg.plain`): the peach paled to paper. */
-  together: {
-    light: [
-      [0, '#EFE9DB'],
-      [0.55, '#F4F1EA'],
-      [1, '#F5F4F1'],
-    ],
-    dark: [
-      [0, '#26231E'],
-      [0.55, '#1D1C19'],
-      [1, '#181817'],
-    ],
-  },
-  /**
-   * The night of the voice and listening pages of the first launch: since D81 the deep water of the
-   * launch (`deep` to `deep2`, ui-complet chapter 2, change 4: « pages 7 et 8 sur l'eau profonde du
-   * lancement »), a little lighter a third of the way down, where the light of the prototype's
-   * `.sky.dusk` was; the same at night.
-   */
-  dusk: {
-    light: [
-      [0, '#0B3C44'],
-      [0.34, '#0E4750'],
-      [0.7, '#093640'],
-      [1, '#072C33'],
-    ],
-    dark: [
-      [0, '#0B3C44'],
-      [0.34, '#0E4750'],
-      [0.7, '#093640'],
-      [1, '#072C33'],
-    ],
-  },
-  /**
-   * The tail of the night curtain of the first launch (motion spec §4): under the deep water, half
-   * a screen that fades it into the sky it uncovers, the same in both appearances.
+   * The tail of the deep water's curtain of the first launch (motion spec §4; D98): under the
+   * deep water, half a screen that fades it into the sky it uncovers, the same in both appearances.
    */
   duskTail: {
     light: [
@@ -952,17 +902,61 @@ export const togetherSky = {
 export const STORY_SKY_STOPS = [0, 0.46, 0.82, 1] as const;
 
 /**
- * How strong the soft light behind the garden is under each sky (`storyGlow`): whole in the
- * morning, low at dawn, nearly gone under the ash.
+ * The account's dawn (ui-award `account`, D98: « le ciel d'aube de la page 1, la terre et son
+ * plan »): the bare earth a little wider than the screen (the mockup's island runs just past both
+ * edges), its top this far under the safe area, the app's name above it.
  */
-export const storySkyGlow: Readonly<Record<StorySkyName, number>> = {
-  dawn: 0.35,
-  morning: 1,
-  afternoon: 0.9,
-  thirst: 0.3,
-  ash: 0.12,
-  dawnAgain: 0.6,
-};
+export const accountDawnShapes = {
+  earthWidthShare: 1.15,
+  earthBelowTop: 100,
+  brandTop: 4,
+} as const;
+
+/** The one light of a sky of the presentation: where its sun stands, its tint, its halo's reach. */
+export interface StorySun {
+  /** The centre, as shares of the screen (mirrored in right to left: it keeps off the title). */
+  readonly x: number;
+  readonly y: number;
+  /** The warm white of its halo and of its disc's rim. */
+  readonly tint: string;
+  /** How far its halo reaches: a share of `storySunShape.haloReach` (the mockup's `--k`). */
+  readonly halo: number;
+}
+
+/**
+ * The sun of each sky of the presentation (ui-award `K.SKIES`, D98: « une seule lumière »): the one
+ * light of a page, where the mockup puts it. Dawn low at the start, morning high at the end, the
+ * dry sky's pale sun with a short halo, the golden hour low at the end with the widest halo. The
+ * golden afternoon and the dawn that comes back are between the mockup's own (judgment: it shows
+ * neither). By night (the dark appearance) the same suns, their halos only (`storySunShape`).
+ */
+export const storySuns = {
+  dawn: { x: 0.1, y: 0.665, tint: '#FFE3C4', halo: 1.05 },
+  morning: { x: 0.8, y: 0.225, tint: '#FFF8E6', halo: 1.1 },
+  afternoon: { x: 0.82, y: 0.3, tint: '#FFEFCF', halo: 1.35 },
+  thirst: { x: 0.8, y: 0.27, tint: '#FFF6E4', halo: 0.55 },
+  ash: { x: 0.8, y: 0.27, tint: '#FFF6E4', halo: 0.55 },
+  dawnAgain: { x: 0.14, y: 0.62, tint: '#FFE3C4', halo: 1.05 },
+  together: { x: 0.86, y: 0.7, tint: '#FFE9B4', halo: 1.7 },
+} as const satisfies Record<StorySkyName | 'together', StorySun>;
+
+export type StorySunName = keyof typeof storySuns;
+
+/**
+ * How a sun of the presentation is drawn (ui-award `.sky .sun i` and `.sky .sun b`): a halo of
+ * 170 points of reach at `halo` 1, its opacity falling as `skyLightShapes.halo`; a disc of 19
+ * points, white to its tint at its rim, with its glow. By night the disc is not drawn and the halo
+ * keeps `nightHalo` of its light: the words over the night skies are light, and stay at 4.5:1
+ * even over its centre (the dawn sun is under the first page's sentence).
+ */
+export const storySunShape = {
+  haloReach: 170,
+  disc: 19,
+  discWhiteUntil: 0.55,
+  glowReach: 45,
+  glowAlpha: 0.55,
+  nightHalo: 0.15,
+} as const;
 
 /**
  * Sizes of the first drop (maquette « La première goutte », `css/first.css` and `js/first.js`, at
@@ -2358,10 +2352,6 @@ export const voiceStoryLayout = {
   captionPadding: 12,
   captionDot: 6,
   captionGap: 7,
-  /** The soft light behind the garden (`.sun`). */
-  glowWidth: 560,
-  glowHeight: 420,
-  duskGlowSize: 520,
   /** The app's name, the page dots on the end edge, and the hint to swipe. */
   brandTop: 16,
   dotsAboveCentre: 50,
@@ -2375,13 +2365,10 @@ export const voiceStoryLayout = {
   hintFromBottom: 74,
   hintGap: 4,
   /**
-   * The horizontal page indicator under the pages (maquette-wow MOTION-SPEC.md §4): 6 pt dots,
-   * the current page's 20 pt long, 5 pt apart, its row 22 pt high, 8 pt above the bottom inset;
-   * the swipe hint above it, its arrow nudged 6 pt towards where the page goes.
+   * The page indicator under the pages: since D98 the line of water (`ProgressThread`, thin,
+   * between the words' margins), centred in a row 22 pt high, 8 pt above the bottom inset; the
+   * swipe hint above it, its arrow nudged 6 pt towards where the page goes.
    */
-  indicatorDot: 6,
-  indicatorDotCurrent: 20,
-  indicatorGap: 5,
   indicatorHeight: 22,
   indicatorFromBottom: 8,
   hintAboveIndicator: 14,
@@ -2453,6 +2440,14 @@ export const voiceStoryLayout = {
   remindersPreviewMax: 0.6,
   goalPanelGap: 14,
   remindersPanelGap: 10,
+  /**
+   * The last page on its sheet of glass (ui-award `intro-11`, D98): the garden a month from now as
+   * large as the story's at most, going this far under the glass, so that the glass floats over a
+   * scene (liquid-glass.md › Where the material belongs); the sheet's inner margins.
+   */
+  setupPreviewMax: 1,
+  setupGardenUnderSheet: 48,
+  setupSheetPadding: 20,
   /** The settings: choice buttons, their corners and gaps; the result and list cards. */
   choiceHeight: 54,
   choiceSmallHeight: 48,

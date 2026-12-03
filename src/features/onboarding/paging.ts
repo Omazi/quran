@@ -55,11 +55,15 @@ export function pinnedPosition(position: number, page: number): number {
   return Math.abs(position - page) < 1 ? page : position;
 }
 
-/** A dot of the horizontal page indicator: 6 pt, the current page's 20 pt, changing with the finger. */
-export function indicatorDotWidth(index: number, position: number): number {
+/**
+ * How much of the line of water under the pages is filled (ui-award « les onze points deviennent
+ * une ligne qui suit le doigt », D98): up to the page shown, one step per page, following the
+ * finger between two pages; the rubber band past either end neither empties nor overfills it.
+ */
+export function indicatorShare(position: number, pageCount: number): number {
   'worklet';
-  const current = clamp01(1 - Math.abs(index - position));
-  return L.indicatorDot + (L.indicatorDotCurrent - L.indicatorDot) * current;
+  const last = pageCount - 1;
+  return (Math.min(last, Math.max(0, position)) + 1) / pageCount;
 }
 
 /**

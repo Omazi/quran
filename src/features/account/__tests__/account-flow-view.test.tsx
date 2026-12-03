@@ -70,6 +70,28 @@ describe('the account states, drawn by the app (docs/design/compte)', () => {
     },
   );
 
+  it('sets the panel at dawn over the bare earth and its plan in gold (ui-award account, D98)', async () => {
+    await showLanguage('fr');
+    await show('choice');
+    const hidden = { includeHiddenElements: true };
+    // The dawn of the presentation's first page, its one sun, the earth and its gold plan.
+    expect(screen.getByTestId('account-dawn', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-dawn-sun', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-dawn-plan', hidden)).toBeOnTheScreen();
+    // A picture: VoiceOver goes straight to the panel's words.
+    expect(screen.getByTestId('account-dawn', hidden)).toHaveProp(
+      'accessibilityElementsHidden',
+      true,
+    );
+    expect(screen.getByTestId('account-panel')).toBeOnTheScreen();
+  });
+
+  it('leaves the person’s own garden alone once saved: no dawn behind « sauvegardé »', async () => {
+    await showLanguage('fr');
+    await show('done');
+    expect(screen.queryByTestId('account-dawn', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('01: Apple first, then Google, the e-mail, "Se connecter", "Plus tard"', async () => {
     await showLanguage('fr');
     const given = await show('choice');

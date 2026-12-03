@@ -155,17 +155,21 @@ export function OnboardingScreen({
     card?: number;
     goal?: number;
     reminders?: number;
+    setup?: number;
   }>({});
-  const onPanelHeight = useCallback((kind: 'goal' | 'reminders', height: number) => {
+  const onPanelHeight = useCallback((kind: 'goal' | 'reminders' | 'setup', height: number) => {
     setMeasured((now) => (now[kind] === height ? now : { ...now, [kind]: height }));
   }, []);
-  // The settings panels, once measured, stay above the indicator (the garden above them shrinks).
+  // The settings panels, once measured, stay above the indicator (the garden above them shrinks);
+  // the last page's sheet of glass sits at the bottom, its garden above it (D98).
   const layout = useMemo(() => {
     if (base === null) return null;
     const goal =
-      measured.goal === undefined
-        ? null
-        : settingsPageLayout(base, { kind: 'goal', panelHeight: measured.goal });
+      measured.setup !== undefined
+        ? settingsPageLayout(base, { kind: 'setup', panelHeight: measured.setup })
+        : measured.goal === undefined
+          ? null
+          : settingsPageLayout(base, { kind: 'goal', panelHeight: measured.goal });
     const reminders =
       measured.reminders === undefined
         ? null
@@ -174,10 +178,11 @@ export function OnboardingScreen({
       ...base,
       goalTop: goal?.top ?? base.goalTop,
       goalScale: goal?.scale ?? base.goalScale,
+      previewLift: goal?.lift ?? base.previewLift,
       remindersTop: reminders?.top ?? base.remindersTop,
       remindersScale: reminders?.scale ?? base.remindersScale,
     };
-  }, [base, measured.goal, measured.reminders]);
+  }, [base, measured.goal, measured.reminders, measured.setup]);
   const onCopyHeight = useCallback(
     (index: number, height: number) => {
       const kind = pages[index]?.kind;

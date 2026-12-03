@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { makeMutable } from 'react-native-reanimated';
 
 import {
   ActionButton,
@@ -73,12 +74,7 @@ describe('the palette of the validated mockups', () => {
     complete: ['heading', 'muted'],
     // The first launch: words over the deep green of the listening page, and over the friends' page.
     listening: ['onAction', 'onActionSecondary'],
-    together: ['heading', 'muted'],
-    // « Tu lis l'arabe ? » (D58): the title and its sentence.
-    readsArabic: ['heading', 'muted'],
-    // The dusk of the first launch's voice and listening pages: light words in both appearances.
-    dusk: ['onAction', 'onActionSecondary'],
-    // The tail of the night curtain carries no words: it only passes over the sky.
+    // The tail of the deep water's curtain carries no words: it only passes over the sky.
     duskTail: [],
     // The reader's page carries the Quran in `ink` and its marks in `ornament` (charter colours,
     // not the palette's): their contrast is checked on both ends of the page below.
@@ -100,9 +96,6 @@ describe('the palette of the validated mockups', () => {
     complete: 0.5,
     // The words of the listening page begin under the scene, from the middle of the screen.
     listening: 0.42,
-    together: 0,
-    readsArabic: 0,
-    dusk: 0,
     duskTail: 0,
     readerPage: 0,
     memorialFade: 0.4,
@@ -342,6 +335,28 @@ describe('ProgressThread that moves on (« la ligne avance », D90)', () => {
     expect(lengthOf(0.6)).toBe('60%');
     expect(lengthOf(1.4)).toBe('100%');
     expect(lengthOf(-1)).toBe('0%');
+  });
+});
+
+describe('ProgressThread that follows the finger (the presentation’s line of water, D98)', () => {
+  it('draws the share the gesture gives, frame by frame; VoiceOver hears the page it rests on', async () => {
+    // Under the finger, 40 % of the way from page 5 to page 6.
+    const share = makeMutable(5.4 / 11);
+    await render(
+      <ProgressThread
+        value={{ kind: 'counted', reached: 5, total: 11 }}
+        followedShare={share}
+        weight="thin"
+        accessibilityLabel="Pages"
+        accessibilityValue="Page 5 sur 11"
+        testID="pager"
+      />,
+    );
+    expect(styleOf(screen.getByTestId('pager-water')).width).toBe(`${(5.4 / 11) * 100}%`);
+    expect(screen.getByRole('progressbar')).toHaveAccessibilityValue({ now: 5, max: 11 });
+    // Ten notches between the eleven pages: each page is a step of the line.
+    expect(screen.getByTestId('pager-notch-9')).toBeOnTheScreen();
+    expect(screen.queryByTestId('pager-notch-10')).toBeNull();
   });
 });
 

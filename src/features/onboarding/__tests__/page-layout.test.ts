@@ -1,4 +1,4 @@
-import { voiceStoryLayout as L } from '@/ui';
+import { pieceSizes, voiceStoryLayout as L } from '@/ui';
 
 import {
   indicatorTop,
@@ -147,10 +147,29 @@ describe('the settings pages: the panel stays above the indicator, the button on
     },
   );
 
+  it.each(SCREENS)(
+    'sets the last page on a sheet of glass at the bottom, over its garden (D98), on %o',
+    (size) => {
+      const stage = stageLayout(size);
+      const panelHeight = 540;
+      const setup = settingsPageLayout(stage, { kind: 'setup', panelHeight });
+      // The sheet sits at the bottom, as the account's: 8 points over the bottom inset.
+      expect(setup.top + panelHeight).toBeCloseTo(
+        size.height - size.bottom - pieceSizes.accountPanelMargin,
+      );
+      // The garden a month from now goes a little under the glass (the glass needs a scene to
+      // float over: liquid-glass.md › Where the material belongs), never under a third of its size.
+      const gardenBottom = stage.top + L.previewTop + stage.garden.height * setup.scale;
+      expect(gardenBottom).toBeGreaterThan(setup.top);
+      expect(gardenBottom).toBeLessThanOrEqual(setup.top + L.setupGardenUnderSheet + 1e-6);
+      expect(setup.scale).toBeGreaterThanOrEqual(L.previewScaleMin);
+    },
+  );
+
   it('changes nothing where there is room', () => {
     const stage = stageLayout(SCREENS[2] as StageSize);
     const goal = settingsPageLayout(stage, { kind: 'goal', panelHeight: PANELS.goal });
-    expect(goal).toEqual({ top: stage.goalTop, scale: stage.goalScale });
+    expect(goal).toEqual({ top: stage.goalTop, scale: stage.goalScale, lift: stage.previewLift });
   });
 });
 

@@ -1,4 +1,9 @@
-import { createAppearanceStore, parseAppearanceChoice, APPEARANCE_KEY } from '../appearance';
+import {
+  applyColorScheme,
+  createAppearanceStore,
+  parseAppearanceChoice,
+  APPEARANCE_KEY,
+} from '../appearance';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -73,5 +78,13 @@ describe('the « Apparence » setting (ui-award settings.jpg, D95)', () => {
     expect(store.get()).toBe('device');
     store.set('dark');
     expect(apply).toHaveBeenLastCalledWith('dark');
+  });
+
+  it('tells the system where it can be told, and starts anyway where it cannot (the web)', () => {
+    const setColorScheme = jest.fn();
+    applyColorScheme({ setColorScheme }, 'dark');
+    expect(setColorScheme).toHaveBeenCalledWith('dark');
+    // react-native-web has no `setColorScheme`: the web export then stuck on its first screen.
+    expect(() => applyColorScheme({}, 'dark')).not.toThrow();
   });
 });

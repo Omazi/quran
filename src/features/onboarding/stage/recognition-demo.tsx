@@ -1,16 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { playHaptic } from '@/features/feedback';
-import { beatHaptic, type Beat } from '@/features/listening/rosette/heartbeat';
-import { Rosette } from '@/features/listening/rosette/rosette';
+import { useVoiceLevel } from '@/features/listening/rosette/use-voice-level';
+import { WaterRosette } from '@/features/listening/rosette/water-rosette';
 import {
   AppText,
   Icon,
   fontFamily,
+  motion,
   quranDisplayText,
   radius,
   textStyles,
@@ -27,14 +33,14 @@ import { useDemoVoice } from '../use-demo-voice';
 import { useSamplePassage } from '../use-sample-passage';
 import { isNear, type StageProps } from './stage-props';
 
-/** Each beat felt in the hand, as in the listening screen (MOTION-SPEC.md §1). */
-const onBeat = (beat: Beat) => playHaptic(beatHaptic(beat));
+/** The rosette's lines turn to gold in the time of Reconnaître's seal (D89: 0.5 s, in and out). */
+const GOLD_MS = 500;
 
 /**
  * The recognition page, told as a story (owner, 27 November 2026; maquette-wow MOTION-SPEC.md §3):
  * a cue (the button "Écouter" with its pulsing ring, a finger coming), the finger taps, the
- * button goes and the app's own rosette listens with its heartbeat, it blooms in gold with
- * « Trouvé », and only then the card of the passage rises, into the room the button had (Al-Kahf
+ * button goes and the rosette of Reconnaître listens on the same deep water (D89, D98: its rings
+ * follow the demonstration's voice), its lines turn to gold with « Trouvé », and only then the card of the passage rises, into the room the button had (Al-Kahf
  * 18:10, the validated mockup's passage, its text from the data layer). Once per visit; it then
  * rests on the card. With reduce motion, the card is shown at once.
  *
@@ -50,7 +56,7 @@ export function RecognitionDemo({
   /** The card's measured height: the page's layout gives it its slot. */
   onCardHeight: (height: number) => void;
 }) {
-  const { engine, layout, marks, pageIndex, reducedMotion } = stage;
+  const { engine, marks, pageIndex, reducedMotion } = stage;
   const { t } = useTranslation('onboarding');
   const light = useColorValues('light');
   const dark = useColorValues('dark');
@@ -68,6 +74,17 @@ export function RecognitionDemo({
   );
   const isListening = isHere && state === 'listening';
   const subscribe = useDemoVoice(isListening && !reducedMotion);
+  const level = useVoiceLevel(subscribe, state !== 'tap');
+  const isFound = state === 'found' || state === 'where';
+  const gold = useSharedValue(isFound ? 1 : 0);
+  useEffect(() => {
+    const to = isFound ? 1 : 0;
+    gold.set(
+      reducedMotion
+        ? to
+        : withTiming(to, { duration: GOLD_MS, easing: Easing.bezier(...motion.curves.inOut) }),
+    );
+  }, [isFound, reducedMotion, gold]);
   const button = useAnimatedStyle(() => {
     const look = recognitionStory(engine.recognitionMs.get(), reducedMotion);
     const pressed = 1 - (1 - S.pressScale) * look.press;
@@ -123,23 +140,15 @@ export function RecognitionDemo({
       importantForAccessibility="no-hide-descendants"
       testID="onboarding-recognition"
     >
-      <Rosette
-        width={layout.width}
-        height={layout.height}
-        subscribeToLevel={subscribe}
-        reducedMotion={reducedMotion}
-        appearance="dark"
-        heartbeat
-        isLive={state !== 'tap'}
-        isFound={state === 'found' || state === 'where'}
-        onBeat={isHere ? onBeat : undefined}
-        frame={{
-          cx: layout.width / 2,
-          cy: recognition.rosetteY,
-          radius: recognition.rosetteRadius,
-        }}
-        testID="onboarding-rosette"
-      />
+      <View style={[styles.rosetteLine, { top: recognition.rosetteY }]}>
+        <WaterRosette
+          starRadius={recognition.rosetteRadius}
+          level={level}
+          found={gold}
+          reducedMotion={reducedMotion}
+          testID="onboarding-rosette"
+        />
+      </View>
       <View
         style={[styles.state, { top: recognition.stateTop, height: L.listenStateHeight }]}
         testID="onboarding-recognition-state"
@@ -207,6 +216,16 @@ export function RecognitionDemo({
 }
 
 const styles = StyleSheet.create({
+  // A line of no height at the rosette's centre: the rosette is centred on it (as Reconnaître's).
+  rosetteLine: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    height: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
   state: { position: 'absolute', start: L.margin, end: L.margin, justifyContent: 'center' },
   tap: {
     position: 'absolute',

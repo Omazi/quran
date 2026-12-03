@@ -4386,3 +4386,76 @@ vus sur les captures du simulateur iOS de la CI (`ecran-proche-jardin-fr-clair.p
 8. **Défaut : « Khatma 1, le / 2 novembre 2026 »** : en français, « le » est lié à la date par une espace insécable ; la date, déjà insécable, ne se sépare plus de son article.
 
 **Gardés tels quels** : « Apparence » dans Réglages, chiffres latins dans les repères arabes, « Lire avec lui » après l'encouragement (écart 314), le fil des exercices de Mémoriser qui compte les réussites.
+
+## D98 — Refonte « award », étape 7 : la présentation (une seule lumière, la ligne d'eau, l'eau profonde des pages 6 et 7, la feuille de verre de la page 11) et le compte à l'aube
+
+Décidé le 2 décembre 2026 (développeur d'interface, branche `work/step7-intro`), d'après la
+refonte validée par le propriétaire : `/home/claude/gen/ui-award/` (`plan.md` › « Étape 7 : la
+présentation », `direction.md`, `renders/intro-*.jpg`, `account*.jpg`, `proto/js/s-intro.js`,
+`proto/js/kit.js` › `K.SKIES`). Les textes et l'ordre des onze pages (D81) ne changent pas : seul
+le rendu change.
+
+**Ce qui est construit**
+
+1. **Une seule lumière.** Chaque ciel de la présentation a son soleil, là où la maquette le met
+   (`storySuns`, `StorySunLight` dans `src/ui`) : l'aube bas au début, le matin haut à la fin, le
+   soleil pâle du ciel sec, l'heure dorée des proches avec le plus large halo. Il remplace la lueur
+   derrière le jardin et la lumière du crépuscule (`storyGlow`, `duskGlow`, `storySkyGlow`,
+   supprimés). Le soleil fait partie de son ciel : le ciel suivant, opaque, couvre les deux en
+   fondu. En arabe il passe de l'autre côté (écart 326). De nuit (mode sombre) il ne reste qu'un
+   halo à 0,15, sans disque (écart 328 ; contraste vérifié par un test).
+2. **La ligne d'eau à la place des points** (`story-overlay.tsx`) : le fil d'eau du socle (D88),
+   fin, onze pas et dix crans, rempli jusqu'à la page montrée et qui suit le doigt entre deux pages
+   (`ProgressThread` reçoit `followedShare`, une valeur partagée lue à chaque image ;
+   `indicatorShare` dans `paging.ts`). En eau de jour sur le ciel, en eau de nuit sur l'eau
+   profonde (deux fils en fondu, comme le nom de l'appli). VoiceOver garde un seul élément réglable
+   qui tourne les pages. Le pageur est celui de l'appli : le système n'impose aucun indicateur
+   (écart 324). `page-dots.tsx` n'existait plus depuis D88 ; les mesures des points sont retirées.
+3. **Pages 6 et 7 dans l'eau profonde** : le rideau qui descend sur les deux pages de la voix est
+   l'eau profonde de Reconnaître (`DeepWater`, D89) au lieu du dégradé `dusk`. Page 6 : la page du
+   mushaf est du papier crème posé sur l'eau (`storyPage*`, ex-`nightPage*`) ; les mots à venir et
+   le mot entendu sont à l'encre, sur la pastille de lumière pour le second, les mots dits passent
+   au vert (`paperWordLook`), le mot à relire en rouge, comme le lecteur (écart 329). Page 7 : la
+   rosace de Reconnaître (`WaterRosette`, ses anneaux suivent la voix de la démonstration, ses
+   lignes passent à l'or en 0,5 s) ; l'histoire (toucher, écoute, « Trouvé », carte) est gardée,
+   le battement ressenti au doigt de l'ancienne rosace est retiré (écart 330).
+4. **Le retour au ciel** : après les proches, la présentation revient au matin de la page 2
+   (`RETURN_SKY`), avec son soleil, au lieu du papier pâle ; la page 10 (« Tu lis l'arabe ? ») le
+   porte elle-même (elle couvre la scène des proches), sa phrase et sa note prennent l'encre du ciel
+   (`skyBody`). Les fonds `together`, `dusk` et `readsArabic` sont supprimés.
+5. **Page 11 sur une feuille de verre** (`SetupPage`) : tout ce que la page contenait, sur le verre
+   épais du panneau du compte, posé en bas à 8 points du bord ; le jardin d'un mois au-dessus, aussi
+   grand que la place le permet (au plus celui de l'histoire), son pied 48 points sous le verre
+   (`settingsPageLayout` › `setup`, écart 325).
+6. **Le compte** (`account-flow-view.tsx`) : le panneau flotte sur l'aube de la page 1, la terre
+   nue et son plan à l'or, le nom de l'appli au-dessus (`DawnEarth`, dans `onboarding`), à toute
+   heure ; le verre et ses mots prennent l'apparence du téléphone, l'aube garde ses couleurs de jour
+   (écart 327). « Ton jardin est sauvegardé » laisse ensuite le vrai jardin seul, à son heure. Ce
+   qui dépend du serveur reste derrière les drapeaux existants (`accountInvitation`, connexion) :
+   rien n'en sort ici.
+7. **Hors périmètre, corrigé parce qu'il bloquait la vérification** : depuis D95, « Apparence »
+   appelait `Appearance.setColorScheme`, absent de react-native-web ; l'export web restait sur son
+   premier écran. L'appel est sauté là où il n'existe pas (`applyColorScheme`, testé).
+8. **Outil** : `tools/onboarding-shots/shoot.py` connaît la taille des maquettes (393 × 852) et
+   l'apparence sombre (`--dark`).
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, prettier sur les fichiers touchés ; jest
+`-w 1` sur `src/ui` (753), `src/features/account` et `src/features/screen-check` (165 avec le test
+d'« Apparence »), `src/features/onboarding` (324, dont `app-routes.test.tsx`),
+`src/features/settings` et `src/features/listening` (431). Nouveaux tests : le fil qui suit une
+valeur partagée, la part de la ligne d'eau, la ligne et ses dix crans dans l'écran, le soleil
+(place, miroir, nuit, décor), le contraste de la phrase sous le halo de nuit, la feuille de la
+page 11, les mots sur le papier, l'aube du compte. Captures de l'export web (Chromium, 393 × 852)
+des onze pages en français clair, français sombre et arabe, et du compte (clair, sombre, arabe),
+comparées aux maquettes `intro-1`, `-2`, `-4`, `-6`, `-7`, `-8`, `-11`, `-1-ar`, `-11-ar`,
+`account`, `account-dark`.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur. Sur le web, react-native-web
+n'a pas de sens droite-à-gauche (`I18nManager.isRTL` absent) : les captures arabes sont en arabe
+mais de gauche à droite ; le miroir (soleil, ligne qui se remplit depuis la droite) n'est vérifié
+que par les tests. Le verre est celui du web, pas celui d'iOS 26. La suite jest entière n'a pas été
+lancée d'une passe (7 Go). Grand texte non photographié.
+
+_Changerait si_ le propriétaire veut sur la page 7 le verset en or sans carte de la maquette, ou
+la carte des deux chiffres de la page 11 en texte nu, ou si le contrôle des écrans montre le
+soleil de l'aube trop près du titre sur un petit iPhone.
