@@ -36,7 +36,13 @@ import {
 import { SyncProvider, useAppSync, type AppSyncDependencies } from '@/features/sync';
 import { useWidgetSync } from '@/features/widgets';
 import { AppStoreProvider } from '@/store';
-import { appFonts, pushedPageOptions, useColorValues, useStatusBarStyleOf } from '@/ui';
+import {
+  appFonts,
+  pushedPageOptions,
+  useColorValues,
+  useStatusBarStyleOf,
+  verseSheetShapes,
+} from '@/ui';
 
 // The app has been closing by itself on some phones with no log to read: before anything else
 // loads, the diagnostics start (the record of a fatal error, the trail, the error screen's
@@ -222,6 +228,17 @@ function RootStack() {
             // Opened by "Lire et arroser", the page has already risen from the button.
             ...passageScreenOptions(route.params),
           })}
+        />
+        {/* « Comprendre », the sheet of a verse (D99): the system's sheet, at half height then
+            full (sheets.md › Mobile: the medium detent, a grabber, swipe to dismiss). */}
+        <Stack.Screen
+          name="verse"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: [...verseSheetShapes.detents],
+            sheetGrabberVisible: true,
+            contentStyle: { backgroundColor: colors.canvas },
+          }}
         />
         {/* « Reconnaître », on the deep water (D89): always dark, so the status bar is light
             whatever the phone's appearance (status-bars.md). Opened by a passage of the home

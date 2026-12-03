@@ -18,6 +18,12 @@ export {
 export { QrCode, qrCodeModules, type QrCodeProps } from './components/qr-code';
 export { ReaderSearchField, type ReaderSearchFieldProps } from './components/reader-search-field';
 export { QuranText, type QuranTextProps, type QuranTextRun } from './components/quran-text';
+export {
+  CommentaryBlock,
+  VerseFrame,
+  type CommentaryBlockProps,
+  type CommentaryCreditLine,
+} from './components/verse-frame';
 export { Screen, type ScreenBackground, type ScreenProps } from './components/screen';
 export { useHighContrast, useReducedMotion, useReducedTransparency } from './device-settings';
 export { GlassSurface, type GlassSurfaceProps } from './components/glass-surface';
@@ -98,6 +104,7 @@ export {
   MINIMUM_FONT_SIZE,
   radius,
   readerShapes,
+  verseSheetShapes,
   shareCardShape,
   gardenShareShape,
   spacing,

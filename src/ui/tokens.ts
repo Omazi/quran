@@ -2103,6 +2103,25 @@ export const layout = {
  * Shapes of the validated mockups for the reader and the Quran tab, measured on
  * docs/design/mushaf.png and accueil.png (390 points wide). Colours in `palette`.
  */
+/**
+ * The verse frame and the commentary block of the sheet of a verse (« Comprendre », D99; maquette
+ * comprendre-ecouter `.matn`, `.gloss`): the Quran on paper inside a double gold rule (a 1-point
+ * rule, then 4 points of paper, then a hairline at 55 % of the gold); the words of people beside a
+ * 2-point rule on their start edge, 12 points from it.
+ */
+export const verseSheetShapes = {
+  frameRule: 1,
+  frameInnerGap: 4,
+  frameInnerRule: 0.5,
+  frameInnerRuleOpacity: 0.55,
+  commentaryRule: 2,
+  /**
+   * The sheet's two resting heights, as fractions of the screen: the system's medium (about half)
+   * and large (sheets.md › Mobile). Expo Router takes numbers only, not the names.
+   */
+  detents: [0.5, 1],
+} as const;
+
 export const readerShapes = {
   /** Height of the sky at the top of the Quran tab, as in accueil.png behind the title. */
   skyHeight: 320,

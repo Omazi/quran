@@ -1,0 +1,23 @@
+{
+  "title": "{{surah}}, verset {{verse}}",
+  "place": "Page {{page}} du mushaf, juz {{juz}}",
+  "close": "Fermer",
+  "notQuran": "Ce qui suit est une explication écrite par des savants. Ce n’est pas le Coran.",
+  "part": {
+    "meaning": "Le sens",
+    "shortTafsir": "Tafsir court",
+    "tafsir": "Tafsir"
+  },
+  "notes": "Notes",
+  "source": "Source :",
+  "author": "Auteur :",
+  "version": "{{source}}, version {{version}}",
+  "loading": "Ouverture du verset",
+  "error": {
+    "title": "Ce verset ne s’ouvre pas",
+    "description": "Ferme la feuille et réessaie."
+  },
+  "empty": "Les sources choisies ne disent rien de ce verset.",
+  "openVerse": "Comprendre le verset {{verse}}",
+  "workAndSource": "{{work}}, {{source}}"
+}

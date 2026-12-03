@@ -17,6 +17,10 @@ export interface VerseWordsProps {
   onWordPress?: (word: number) => void;
   /** The words not yet recited faint (maquette phonétique `.listening .w`), with the Latin line. */
   fadesUpcoming: boolean;
+  /** A long press on the verse opens its sheet, « Comprendre » (D99); undefined: no long press. */
+  onLongPress?: () => void;
+  /** With a long press, a short tap on a word that opens nothing (the bars, as the page does). */
+  onVersePress?: () => void;
   testID: string;
 }
 
@@ -36,6 +40,8 @@ export function VerseWords({
   selectedWord,
   onWordPress,
   fadesUpcoming,
+  onLongPress,
+  onVersePress,
   testID,
 }: VerseWordsProps) {
   const values = useColorValues();
@@ -62,7 +68,13 @@ export function VerseWords({
   const isSplit = look?.kind === 'words' || selectedWord !== null || onWordPress !== undefined;
   if (!isSplit) {
     return (
-      <Text testID={testID} style={look?.kind === 'verse' ? styleOf(look.look) : undefined}>
+      <Text
+        testID={testID}
+        onPress={onVersePress}
+        onLongPress={onLongPress}
+        suppressHighlighting
+        style={look?.kind === 'verse' ? styleOf(look.look) : undefined}
+      >
         {shown(text)}
       </Text>
     );
@@ -73,7 +85,8 @@ export function VerseWords({
         <Text key={index}>
           {index === 0 ? null : WORD_SEPARATOR}
           <Text
-            onPress={onWordPress === undefined ? undefined : () => onWordPress(index)}
+            onPress={onWordPress === undefined ? onVersePress : () => onWordPress(index)}
+            onLongPress={onLongPress}
             suppressHighlighting
             testID={`${testID}-word-${index}`}
             style={[

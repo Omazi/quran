@@ -6,6 +6,14 @@
 export { entryProblems, findUnderstanding, isShownIn, scopeVerses } from './entry-rules';
 export type { VerseCountOf } from './entry-rules';
 export { readingPlace, surahFacts } from './surah-facts';
+export { canOpenVerseSheet, verseSheetBlocks, verseSheetParts } from './verse-sheet';
+export type {
+  CommentaryEdition,
+  CommentaryRole,
+  CommentaryText,
+  SheetBlock,
+  SheetPart,
+} from './verse-sheet';
 export { CONTENT_LANGUAGES, UNDERSTANDING_TOPICS } from './types';
 export type {
   ContentLanguage,

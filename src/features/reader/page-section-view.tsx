@@ -76,6 +76,11 @@ export interface PageSectionViewProps {
    * Otherwise the Latin under each verse, or alone, and the words that open their sheet.
    */
   phonetics: PagePhonetics | null;
+  /**
+   * Opens the sheet of a verse, « Comprendre » (D99): a tap on its gold number, or a long press on
+   * its words. Null (the default) while the sheet is not offered: the page is as before.
+   */
+  onOpenVerse?: ((ref: VerseRef) => void) | null;
 }
 
 /** What a verse of a paragraph needs to draw itself. */
@@ -102,6 +107,7 @@ export const PageSectionView = memo(function PageSectionView({
   onParagraphLayout,
   lookOfVerse,
   phonetics,
+  onOpenVerse = null,
 }: PageSectionViewProps) {
   const { t } = useTranslation('reader');
   const blocks = useMemo((): readonly SectionBlock[] | null => {
@@ -199,6 +205,8 @@ export const PageSectionView = memo(function PageSectionView({
                 textScale={textScale}
                 lookOfVerse={lookOfVerse}
                 phonetics={phonetics}
+                onOpenVerse={onOpenVerse}
+                onTap={onTap}
                 starts={starts}
                 onMarkers={(spots) => placeMarkers(index, spots)}
                 onLayout={
@@ -225,6 +233,10 @@ interface BlockProps {
   textScale: number;
   lookOfVerse: LookOfVerse;
   phonetics: PagePhonetics | null;
+  /** Opens the sheet of a verse (D99); null when it is not offered. */
+  onOpenVerse: ((ref: VerseRef) => void) | null;
+  /** A tap on the text: shows or hides the bars. */
+  onTap: () => void;
   /** The quarters of hizb that start on the page, for their markers in the margin (D95). */
   starts: readonly DivisionStart[];
   /** Where those of this paragraph fall, from the top of its surah segment. */
@@ -250,6 +262,8 @@ function Block({
   textScale,
   lookOfVerse,
   phonetics,
+  onOpenVerse,
+  onTap,
   starts,
   onMarkers,
   onLayout,
@@ -316,6 +330,8 @@ function Block({
       align={align}
       lookOfVerse={lookOfVerse}
       phonetics={phonetics}
+      onOpenVerse={onOpenVerse}
+      onTap={onTap}
       starts={starts}
       onMarkers={onMarkers}
       onLayout={onLayout}
@@ -336,6 +352,8 @@ function ArabicVerses({
   align,
   lookOfVerse,
   phonetics,
+  onOpenVerse,
+  onTap,
   starts,
   onMarkers,
   onLayout,
@@ -395,6 +413,8 @@ function ArabicVerses({
           isLast={index === block.verses.length - 1}
           look={lookOfVerse?.(verse, splitVerseWords(verse.text).length) ?? null}
           phonetics={phonetics}
+          onOpenVerse={onOpenVerse}
+          onTap={onTap}
         />
       ))}
     </ScriptText>
@@ -425,14 +445,23 @@ function VerseRun({
   isLast,
   look,
   phonetics,
+  onOpenVerse,
+  onTap,
 }: {
   verse: SectionVerse;
   shown: (text: string) => string;
   isLast: boolean;
   look: VerseLook | null;
   phonetics: PagePhonetics | null;
+  onOpenVerse: ((ref: VerseRef) => void) | null;
+  onTap: () => void;
 }) {
+  const { t } = useTranslation('verse');
   const colors = useColors();
+  const open =
+    onOpenVerse === null
+      ? undefined
+      : () => onOpenVerse({ surah: verse.surah, verse: verse.verse });
   const selected = phonetics?.selected ?? null;
   const isThisVerse =
     selected !== null && selected.surah === verse.surah && selected.verse === verse.verse;
@@ -450,9 +479,20 @@ function VerseRun({
             : undefined
         }
         fadesUpcoming={false}
+        onLongPress={open}
+        // With a long press the words take the touch: a short one still shows or hides the bars.
+        onVersePress={open === undefined ? undefined : onTap}
         testID={`verse-${verse.surah}:${verse.verse}`}
       />
-      <Text style={{ color: colors.ornament }}>{`${BEFORE_MARK}${verse.mark}`}</Text>
+      <Text
+        style={{ color: colors.ornament }}
+        onPress={open}
+        suppressHighlighting
+        // The gold number opens the sheet of its verse (D99): VoiceOver finds it among the links.
+        accessibilityRole={open === undefined ? undefined : 'link'}
+        accessibilityLabel={open === undefined ? undefined : t('openVerse', { verse: verse.verse })}
+        testID={`verse-mark-${verse.surah}:${verse.verse}`}
+      >{`${BEFORE_MARK}${verse.mark}`}</Text>
       {isLast ? null : BETWEEN_VERSES}
     </>
   );

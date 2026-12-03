@@ -103,7 +103,8 @@
         "accountInvitation": true,
         "friendsSignIn": true,
         "friendsAnonymous": true,
-        "memorize": true
+        "memorize": true,
+        "verseSheet": false
       }
     },
     "experiments": {
