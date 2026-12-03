@@ -55,6 +55,19 @@ jobs:
           echo "=== QuranEnc list (head)"; head -c 1500 "$RAW/quranenc/translations-list-fr.json"; echo; python3 -I -c "
           import json,sys
           for r in json.load(open(sys.argv[1],encoding='utf-8'))['translations']: print(r['key'],'|',r['version'],'|',r['title'],'|',r['description'][:80])" "$RAW/quranenc/translations-list-fr.json" || true
+          code=$(curl -sS -L --retry 3 -o "$RAW/quranenc/translations-list-all.json" -w '%{http_code}' https://quranenc.com/api/v1/translations/list)
+          echo "quranenc full list: HTTP $code" | tee -a "$RAW/status.txt"
+          python3 -I -c "
+          import json,sys
+          d=json.load(open(sys.argv[1],encoding='utf-8'))['translations']
+          print('entries in the full list:',len(d))
+          for r in d:
+              if 'hameed' in r['key'].lower() or 'hamid' in r['key'].lower() or r['language_iso_code']=='fr': print(r['key'],'|',r['language_iso_code'],'|',r['version'],'|',r['title'],'|',r.get('last_update'))" "$RAW/quranenc/translations-list-all.json" || true
+          curl -sS -L -D - -o /dev/null https://quranenc.com/api/v1/translation/sura/french_hameedullah/1 | head -20 || true
+          python3 -I -c "
+          import json,sys
+          d=json.load(open(sys.argv[1],encoding='utf-8'))
+          print('top-level keys of a sura answer:',list(d)); print('keys of a row:',list(d['result'][0]))" "$RAW/quranenc/001.json" || true
           echo "=== 001.json head"; head -c 1200 "$RAW/quranenc/001.json"; echo; grep -il 'hameedullah\|hamidullah' "$RAW"/quranenc/*.json | head -3
           set -o pipefail
           python3 -I - "$RAW/quranenc/translations-list-fr.json" <<'PY' | tee "$RAW/quranenc/version.txt"
