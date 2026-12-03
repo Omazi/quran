@@ -37,7 +37,7 @@ jobs:
           : > "$RAW/status.txt"
 
       # ---------------------------------------------------------------- QuranEnc (Hamidullah)
-      - name: QuranEnc, Hamidullah (114 surahs and the version)
+      - name: QuranEnc, Rashid Maash (114 surahs and the version)
         run: |
           set -u
           code=$(curl -sS -L --retry 3 -o "$RAW/quranenc/translations-list-fr.json" -w '%{http_code}' \
@@ -48,7 +48,7 @@ jobs:
           for s in $(seq 1 114); do
             f=$(printf '%03d' "$s")
             code=$(curl -sS -L --retry 3 -o "$RAW/quranenc/$f.json" -w '%{http_code}' \
-              "https://quranenc.com/api/v1/translation/sura/french_hameedullah/$s")
+              "https://quranenc.com/api/v1/translation/sura/french_rashid/$s")
             if [ "$code" != 200 ]; then echo "quranenc surah $s: HTTP $code" | tee -a "$RAW/status.txt"; bad=1; fi
           done
           [ "$bad" = 0 ]
@@ -68,13 +68,13 @@ jobs:
           import json,sys
           d=json.load(open(sys.argv[1],encoding='utf-8'))
           print('top-level keys of a sura answer:',list(d)); print('keys of a row:',list(d['result'][0]))" "$RAW/quranenc/001.json" || true
-          for key in french_rashid french_montada french_hameedullah this_key_does_not_exist; do
+          for key in french_rashid; do
             code=$(curl -sS -L -o "$RAW/quranenc/probe-$key.json" -w '%{http_code}' "https://quranenc.com/api/v1/translation/sura/$key/1" || echo 000)
             echo "probe $key sura 1: HTTP $code, $(wc -c < "$RAW/quranenc/probe-$key.json") bytes, sha256 $(sha256sum "$RAW/quranenc/probe-$key.json" | cut -c1-12)"
           done
           python3 -I -c "
           import json,sys
-          for key in ('french_rashid','french_montada','french_hameedullah','this_key_does_not_exist'):
+          for key in ('french_rashid',):
               try: d=json.load(open(f'$RAW/quranenc/probe-{key}.json',encoding='utf-8'))
               except Exception as e: print(key,'unreadable',e); continue
               r=d.get('result') if isinstance(d,dict) else d
@@ -87,7 +87,7 @@ jobs:
           found = []
           def walk(x):
               if isinstance(x, dict):
-                  if "french_hameedullah" in x.values() or x.get("key") == "french_hameedullah":
+                  if x.get("key") == "french_rashid":
                       found.append(x)
                   for v in x.values():
                       walk(v)
@@ -96,7 +96,7 @@ jobs:
                       walk(v)
           walk(data)
           if not found:
-              print("::warning::french_hameedullah is not in the QuranEnc list (fr nor full): its version is unknown, meta.json gets an empty version", file=sys.stderr)
+              print("::warning::french_rashid is not in the QuranEnc list", file=sys.stderr)
               print("")
               raise SystemExit(0)
           row = found[0]
@@ -224,12 +224,29 @@ jobs:
           cd "$RAW" && find . -type f ! -name SHA256SUMS ! -name status.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS || true
           wc -l SHA256SUMS; grep -E 'quran\.db|pg16955' SHA256SUMS || true
 
-      - name: Convert (build.py quranenc, build.py tafsir-center)
+      - name: Convert (build.py tafsir-center, build.py quranenc, QuranLab timings)
         run: |
           set -eu
-          python3 -I tools/understanding-data/build.py quranenc "$RAW/quranenc" \
-            --edition hamidullah-fr --version "$(cat "$RAW/quranenc/version.txt")"
+          # Ibn Kathir first: it goes to a Release (downloaded on demand), not to data/fetched, so it is
+          # moved out of the tree before the QuranEnc build rewrites the index of bundled files.
           python3 -I tools/understanding-data/build.py tafsir-center "$RAW/tafsir-center/quran.db"
+          mkdir -p "$RUNNER_TEMP/release-ibn-kathir"
+          cp assets/understanding/ibn-kathir-ar/*.json "$RUNNER_TEMP/release-ibn-kathir/"
+          rm -rf assets/understanding/ibn-kathir-ar
+          version="$(cat "$RAW/quranenc/version.txt")"
+          [ -n "$version" ] || { echo "::error::no QuranEnc version"; exit 1; }
+          python3 -I tools/understanding-data/build.py quranenc "$RAW/quranenc" --edition rashid-fr --version "$version"
+          # QuranLab word timings -> the app's compact format
+          python3 -m pip install -q --break-system-packages pyarrow
+          python3 .github/scripts/quranlab-timings.py "$RAW/quranlab" "$GITHUB_WORKSPACE" | tee "$RAW/quranlab-conversion-report.txt"
+          cp .github/scripts/quranlab-notice.txt assets/recitation-timings/NOTICE-quranlab.txt
+          # same layout as the other timing files (prettier, as tools/recitation-timings does)
+          pv=$(node -p "require('./package.json').devDependencies.prettier")
+          npm install --no-save --no-package-lock --ignore-scripts "prettier@$pv" >/dev/null 2>&1
+          npx prettier --write assets/recitation-timings/maher-al-muaiqly assets/recitation-timings/saad-al-ghamdi assets/recitation-timings/yasser-ad-dosari >/dev/null
+          du -sh assets/recitation-timings/maher-al-muaiqly assets/recitation-timings/saad-al-ghamdi assets/recitation-timings/yasser-ad-dosari
+          git status --short | grep -v '^??' || true
+          rm -rf node_modules package-lock.json 2>/dev/null || true
 
       # The runner's artifacts cannot be downloaded from the owner's machine, so what must be looked
       # at is also printed in the log (short extracts only, never a whole file).
@@ -300,6 +317,10 @@ jobs:
           name: converted
           path: |
             assets/understanding
+            assets/recitation-timings/maher-al-muaiqly
+            assets/recitation-timings/saad-al-ghamdi
+            assets/recitation-timings/yasser-ad-dosari
+            assets/recitation-timings/NOTICE-quranlab.txt
             src/data/understanding/bundled-commentary.generated.ts
           retention-days: 14
 
@@ -310,6 +331,34 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B data/fetched
-          git add assets/understanding src/data/understanding/bundled-commentary.generated.ts
-          git commit -m "Data fetched on GitHub's servers (run ${{ github.run_id }}): Hamidullah (QuranEnc) and Ibn Kathir (Tafsir Center), converted"
+          git add assets/understanding src/data/understanding/bundled-commentary.generated.ts \
+            assets/recitation-timings/maher-al-muaiqly assets/recitation-timings/saad-al-ghamdi \
+            assets/recitation-timings/yasser-ad-dosari assets/recitation-timings/NOTICE-quranlab.txt \
+            tools/understanding-data/build.py
+          git commit -m "Data fetched on GitHub's servers (run ${{ github.run_id }}): Rashid Maash (QuranEnc) converted, QuranLab word timings of Maher, Al-Ghamdi, Al-Dosari"
           git push --force origin data/fetched
+
+      # ---------------------------------------------------------------- Release: Ibn Kathir, downloaded on demand
+      - name: Release data-ibn-kathir-ar-v1 (114 files, CC BY 4.0 attribution in the description)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=data-ibn-kathir-ar-v1
+          dir="$RUNNER_TEMP/release-ibn-kathir"
+          (cd "$dir" && sha256sum [0-9][0-9][0-9].json > SHA256SUMS)
+          sha=$(sha256sum "$RAW/tafsir-center/quran.db" | cut -d' ' -f1)
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          Ibn Kathir (Arabic tafsir), one JSON file per surah (001.json to 114.json) and meta.json, for the Quran app of this repository, downloaded on demand.
+
+          Source: Tafsir Center for Quranic Studies (https://tafsir.net), database quran.db, table tafsir_katheer, published with https://github.com/tafsircenter/tafsir-mcp (dataset https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data).
+          Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/ . Terms: https://github.com/tafsircenter/tafsir-mcp/blob/main/LICENSE-DATA
+          Attribution: "Tafsir Center for Quranic Studies (https://tafsir.net)"
+          SHA-256 of quran.db: $sha
+          Changes: the text is not changed; it is split into one file per surah and stored as JSON ({"edition":"ibn-kathir-ar","surah":N,"verses":[["text"],...]}). SHA-256 of each file: SHA256SUMS.
+          Built by tools/understanding-data/build.py (workflow fetch-data, run ${{ github.run_id }}).
+          EOF
+          gh release delete "$tag" --cleanup-tag -y -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$tag" "$dir"/*.json "$dir/SHA256SUMS" -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Ibn Kathir (ar), data v1" --notes-file "$RUNNER_TEMP/release-notes.md"
+          echo "file URL: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/001.json"

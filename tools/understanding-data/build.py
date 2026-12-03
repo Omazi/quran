@@ -36,7 +36,7 @@ STRUCTURE = ROOT / "assets" / "data" / "structure.json"
 OUT = ROOT / "assets" / "understanding"
 INDEX = ROOT / "src" / "data" / "understanding" / "bundled-commentary.generated.ts"
 TAFSIR_CENTER_SHA256 = "10e61f615ab5e6a3440e8ecc8ba1dc2273d12cd9048752760fe53a44d191cc27"
-EDITIONS = ("hamidullah-fr", "pickthall-en", "ibn-kathir-ar")
+EDITIONS = ("hamidullah-fr", "rashid-fr", "pickthall-en", "ibn-kathir-ar")
 
 
 def verse_counts(structure: Path = STRUCTURE) -> list[int]:
