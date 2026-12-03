@@ -4,7 +4,9 @@ import {
   DEFAULT_ACTION_IDENTIFIER,
   getLastNotificationResponseAsync,
   cancelScheduledNotificationAsync,
+  dismissNotificationAsync,
   getAllScheduledNotificationsAsync,
+  getPresentedNotificationsAsync,
   scheduleNotificationAsync,
   setNotificationCategoryAsync,
   setNotificationChannelAsync,
@@ -16,10 +18,10 @@ import { announcePermissionChange } from '../permission-changes';
 import { expoNotificationPermissions } from '../expo-notification-permissions';
 import {
   expoNotificationScheduler,
-  FRIDAY_CATEGORY_ID,
-  READING_CATEGORY_ID,
+  READING_THREAD_ID,
   REMINDERS_CHANNEL_ID,
 } from '../expo-notification-scheduler';
+import type { NotificationLabels } from '../types';
 import { subscribeToExpoNotificationTaps, tapOf } from '../expo-notification-taps';
 import { subscribeToPermissionChanges } from '..';
 
@@ -32,6 +34,8 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   cancelScheduledNotificationAsync: jest.fn(async () => {}),
   getAllScheduledNotificationsAsync: jest.fn(),
+  getPresentedNotificationsAsync: jest.fn(),
+  dismissNotificationAsync: jest.fn(async () => {}),
   setNotificationChannelAsync: jest.fn(async () => null),
   setNotificationCategoryAsync: jest.fn(async () => ({})),
   setNotificationHandler: jest.fn(),
@@ -53,32 +57,55 @@ describe('the scheduler of the phone', () => {
       title: 'Ton jardin a soif',
       body: 'Ses plantes attendent un peu d’eau.',
       target: 'resume',
-      signature: 'thirsty@09:00@fr',
+      signature: 'thirsty@09:00@fr@active',
+      level: 'active',
+      category: 'gardenReminder',
     });
     expect(scheduleNotificationAsync).toHaveBeenCalledWith({
       identifier: 'reminder.2026-11-27.reading',
       content: {
         title: 'Ton jardin a soif',
         body: 'Ses plantes attendent un peu d’eau.',
-        data: { target: 'resume', signature: 'thirsty@09:00@fr' },
+        data: { target: 'resume', signature: 'thirsty@09:00@fr@active' },
+        // One thread for every reminder: they stack instead of spreading (D100).
+        threadIdentifier: READING_THREAD_ID,
         interruptionLevel: 'active',
-        categoryIdentifier: READING_CATEGORY_ID,
+        categoryIdentifier: 'gardenReminder',
       },
       trigger: { type: 'date', date: DATE, channelId: REMINDERS_CHANNEL_ID },
     });
   });
 
-  it('gives the Friday reminder its hidden-preview category', async () => {
+  it('gives a passive notification its level: it arrives without sound, never time-sensitive', async () => {
     await expoNotificationScheduler.schedule({
-      id: 'reminder.2026-11-27.friday',
+      id: 'reminder.2026-11-27.reading',
       date: DATE,
-      title: 'C’est vendredi',
-      body: 'Un moment pour la sourate Al-Kahf ?',
-      target: 'al-kahf',
-      signature: 'friday-kahf@09:00@fr',
+      title: 'Allah redonne vie à la terre morte',
+      body: 'Ton jardin s’est asséché.',
+      target: 'home',
+      signature: 'dead@20:30@fr@passive',
+      level: 'passive',
+      category: 'gardenRest',
     });
     const request = jest.mocked(scheduleNotificationAsync).mock.calls[0]?.[0];
-    expect(request?.content.categoryIdentifier).toBe(FRIDAY_CATEGORY_ID);
+    expect(request?.content.interruptionLevel).toBe('passive');
+    expect(request?.content.categoryIdentifier).toBe('gardenRest');
+  });
+
+  it('takes away the reminders it is asked to, among those shown', async () => {
+    jest
+      .mocked(getPresentedNotificationsAsync)
+      .mockResolvedValue([
+        { request: { identifier: 'reminder.2026-11-26.reading' } },
+        { request: { identifier: 'other' } },
+      ] as never);
+    expect(await expoNotificationScheduler.getDelivered()).toEqual([
+      'reminder.2026-11-26.reading',
+      'other',
+    ]);
+    await expoNotificationScheduler.dismiss(['reminder.2026-11-26.reading']);
+    expect(dismissNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(dismissNotificationAsync).toHaveBeenCalledWith('reminder.2026-11-26.reading');
   });
 
   it('reads the signature of what is pending, null when there is none', async () => {
@@ -100,18 +127,39 @@ describe('the scheduler of the phone', () => {
     expect(cancelScheduledNotificationAsync).toHaveBeenCalledWith('b');
   });
 
-  it('prepares the Android channel and the hidden-preview text, and stays quiet in the foreground', async () => {
-    await expoNotificationScheduler.prepare({ channelName: 'Rappels', hiddenPreview: 'Un rappel' });
+  it('prepares the Android channel, the categories with their actions, and stays quiet in the foreground', async () => {
+    const labels: NotificationLabels = {
+      channelName: 'Rappels',
+      hiddenPreview: 'Un rappel',
+      actionTitles: {
+        'read-now': 'Lire maintenant',
+        'read-page': 'Lire une page',
+        'read-kahf': 'Lire Al-Kahf',
+        garden: 'Voir mon jardin',
+      },
+    };
+    await expoNotificationScheduler.prepare(labels);
     expect(setNotificationChannelAsync).toHaveBeenCalledWith(
       REMINDERS_CHANNEL_ID,
       expect.objectContaining({ name: 'Rappels' }),
     );
-    // Every reminder names a sourate: each kind has the hidden-preview text.
-    for (const category of [FRIDAY_CATEGORY_ID, READING_CATEGORY_ID]) {
-      expect(setNotificationCategoryAsync).toHaveBeenCalledWith(category, [], {
-        previewPlaceholder: 'Un rappel',
-      });
-    }
+    // Every reminder names a sourate: each category has the hidden-preview text. Each action
+    // opens the app: one that does not is lost when the app is closed (Expo SDK 58).
+    const opens = { opensAppToForeground: true };
+    expect(setNotificationCategoryAsync).toHaveBeenCalledWith(
+      'readingReminder',
+      [
+        { identifier: 'read-now', buttonTitle: 'Lire maintenant', options: opens },
+        { identifier: 'garden', buttonTitle: 'Voir mon jardin', options: opens },
+      ],
+      { previewPlaceholder: 'Un rappel' },
+    );
+    expect(setNotificationCategoryAsync).toHaveBeenCalledWith(
+      'fridayKahf',
+      [{ identifier: 'read-kahf', buttonTitle: 'Lire Al-Kahf', options: opens }],
+      { previewPlaceholder: 'Un rappel' },
+    );
+    expect(setNotificationCategoryAsync).toHaveBeenCalledTimes(4);
     expect(setNotificationHandler).toHaveBeenCalledTimes(1);
     const handler = jest.mocked(setNotificationHandler).mock.calls[0]?.[0];
     await expect(handler?.handleNotification({} as never)).resolves.toMatchObject({
@@ -134,6 +182,18 @@ function response(
 describe('taps on a notification', () => {
   it('reads the target of a tap on the notification itself', () => {
     expect(tapOf(response('al-kahf'))).toEqual({ key: 'n1@1', target: 'al-kahf' });
+  });
+
+  it('reads where an action leads: reading opens the reader, the garden the home screen', () => {
+    expect(tapOf(response('home', { action: 'read-page' }))).toEqual({
+      key: 'n1@1@read-page',
+      target: 'resume',
+    });
+    expect(tapOf(response('resume', { action: 'garden' }))).toEqual({
+      key: 'n1@1@garden',
+      target: 'home',
+    });
+    expect(tapOf(response('al-kahf', { action: 'read-kahf' }))?.target).toBe('al-kahf');
   });
 
   it('ignores another action, an unknown target and a notification without one', () => {

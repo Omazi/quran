@@ -1,4 +1,9 @@
-import type { NotificationTarget } from '@/domain/reminders';
+import type {
+  NotificationAction,
+  NotificationCategory,
+  NotificationLevel,
+  NotificationTarget,
+} from '@/domain/reminders';
 
 /**
  * Whether the system lets the app show notifications.
@@ -34,6 +39,10 @@ export interface NotificationToSchedule {
   readonly target: NotificationTarget;
   /** What it was built from; a pending notification with another one is replaced. */
   readonly signature: string;
+  /** Whether it sounds (`active`) or goes quietly to the list (`passive`). */
+  readonly level: NotificationLevel;
+  /** Its actions and its hidden-preview text (iOS). */
+  readonly category: NotificationCategory;
 }
 
 /** A notification the system holds, as far as the difference with the wanted ones is concerned. */
@@ -47,8 +56,10 @@ export interface PendingNotification {
 export interface NotificationLabels {
   /** Android: the name of the channel in the system settings. */
   readonly channelName: string;
-  /** iOS: what the lock screen shows instead of the Friday reminder when previews are hidden. */
+  /** iOS: what the lock screen shows instead of a reminder when previews are hidden. */
   readonly hiddenPreview: string;
+  /** The buttons under a notification, as titled in the person's language. */
+  readonly actionTitles: Readonly<Record<NotificationAction, string>>;
 }
 
 /**
@@ -64,9 +75,13 @@ export interface NotificationScheduler {
   schedule: (notification: NotificationToSchedule) => Promise<void>;
   /** Cancels these; an identifier that is not scheduled is ignored. */
   cancel: (ids: readonly string[]) => Promise<void>;
+  /** The identifiers of the notifications shown (on the lock screen, in Notification Center). */
+  getDelivered: () => Promise<readonly string[]>;
+  /** Takes these away from those shown; one that is not shown is ignored. */
+  dismiss: (ids: readonly string[]) => Promise<void>;
 }
 
-/** A tap on a notification of the app, or on the one that opened it. */
+/** A tap on a notification of the app, or on one of its actions, or on the one that opened it. */
 export interface NotificationTap {
   /** Identifies the tapped notification, so that a tap reported twice is handled once. */
   readonly key: string;

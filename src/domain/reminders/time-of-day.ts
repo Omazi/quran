@@ -63,3 +63,20 @@ export function outsideQuietHours(time: TimeOfDay, quietHours: QuietHours | null
   if (quietHours === null || !isDuringQuietHours(time, quietHours)) return time;
   return quietHours.to;
 }
+
+/**
+ * The time a reminder wanted at `time` is delivered at when several quiet periods hold (the night
+ * and the prayers, D100): the end of the period it falls in, then of the next one if that end
+ * falls in another, and so on. Only the time of day moves, never the day (see
+ * `outsideQuietHours`). Periods that cover the whole day leave no way out: after one pass per
+ * period the time reached is kept, inside one of them.
+ */
+export function outsideQuietPeriods(time: TimeOfDay, periods: readonly QuietHours[]): TimeOfDay {
+  let delivered = time;
+  for (let pass = 0; pass <= periods.length; pass += 1) {
+    const holding = periods.find((period) => isDuringQuietHours(delivered, period));
+    if (holding === undefined) return delivered;
+    delivered = holding.to;
+  }
+  return delivered;
+}

@@ -1,9 +1,20 @@
+import { parseLocalDate } from '@/domain/shared/local-date';
+
 import { createInertNotificationPermissions } from '../inert-notification-permissions';
 import { createInertNotificationScheduler } from '../inert-notification-scheduler';
 import { createNotificationSync } from '../sync-notifications';
 import type { NotificationLabels, NotificationToSchedule } from '../types';
 
-const LABELS: NotificationLabels = { channelName: 'Rappels', hiddenPreview: 'Un rappel' };
+const LABELS: NotificationLabels = {
+  channelName: 'Rappels',
+  hiddenPreview: 'Un rappel',
+  actionTitles: {
+    'read-now': 'Lire maintenant',
+    'read-page': 'Lire une page',
+    'read-kahf': 'Lire Al-Kahf',
+    garden: 'Voir mon jardin',
+  },
+};
 const NOW = new Date(2026, 10, 24, 8, 0);
 
 function notification(
@@ -16,7 +27,9 @@ function notification(
     title: 'Ton jardin t’attend',
     body: 'Quelques pages, et l’eau continue de couler.',
     target: 'resume',
-    signature: 'daily-goal@20:30@fr',
+    signature: 'daily-goal@20:30@fr@active',
+    level: 'active',
+    category: 'readingReminder',
     ...overrides,
   };
 }
@@ -176,5 +189,34 @@ describe('requests that overlap', () => {
     await expect(sync({ notifications: [TODAY], labels: LABELS })).resolves.toMatchObject({
       status: 'scheduled',
     });
+  });
+});
+
+describe('reminders already shown', () => {
+  it("are taken away when today is given: yesterday's reading reminder does not stay under today's", async () => {
+    const scheduler = createInertNotificationScheduler(
+      [],
+      ['reminder.2026-11-23.reading', 'reminder.2026-11-24.friday', 'not-ours'],
+    );
+    const permissions = createInertNotificationPermissions({ status: 'granted' });
+    const { sync } = createNotificationSync({ permissions, scheduler, now: () => NOW });
+    await sync({ notifications: [TODAY], labels: LABELS, today: parseLocalDate('2026-11-24') });
+    expect(scheduler.delivered).toEqual(['reminder.2026-11-24.friday', 'not-ours']);
+  });
+
+  it('are left alone when no day is given', async () => {
+    const scheduler = createInertNotificationScheduler([], ['reminder.2026-11-23.reading']);
+    const permissions = createInertNotificationPermissions({ status: 'granted' });
+    const { sync } = createNotificationSync({ permissions, scheduler, now: () => NOW });
+    await sync({ notifications: [TODAY], labels: LABELS });
+    expect(scheduler.delivered).toEqual(['reminder.2026-11-23.reading']);
+  });
+
+  it('are taken away even without the permission: the person sees no stale reminder', async () => {
+    const scheduler = createInertNotificationScheduler([], ['reminder.2026-11-23.reading']);
+    const permissions = createInertNotificationPermissions({ status: 'denied' });
+    const { sync } = createNotificationSync({ permissions, scheduler, now: () => NOW });
+    await sync({ notifications: [], labels: LABELS, today: parseLocalDate('2026-11-24') });
+    expect(scheduler.delivered).toEqual([]);
   });
 });

@@ -9,7 +9,7 @@ import {
   type RemindersInput,
 } from '@/domain/reminders';
 import type { NotificationLabels, NotificationToSchedule } from '@/data/notifications';
-import { getTranslator, type AppLanguage } from '@/i18n';
+import { genderContext, getTranslator, type AppLanguage } from '@/i18n';
 
 import { reminderText, type ReminderResume } from './reminder-copy';
 
@@ -34,9 +34,26 @@ function fingerprint(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-export function notificationLabels(language: AppLanguage): NotificationLabels {
-  const t = getTranslator(language, 'notifications');
-  return { channelName: t('channel'), hiddenPreview: t('hiddenPreview') };
+/**
+ * The words the system shows around the notifications: the channel, the hidden-preview text and
+ * the action buttons, which speak to the person (in Arabic, as they say they are).
+ */
+export function notificationLabels(
+  language: AppLanguage,
+  gender: Gender | null = null,
+): NotificationLabels {
+  const translate = getTranslator(language, 'notifications');
+  const t = (key: string) => translate(key, { context: genderContext(gender) });
+  return {
+    channelName: t('channel'),
+    hiddenPreview: t('hiddenPreview'),
+    actionTitles: {
+      'read-now': t('actions.readNow'),
+      'read-page': t('actions.readPage'),
+      'read-kahf': t('actions.readKahf'),
+      garden: t('actions.viewGarden'),
+    },
+  };
 }
 
 /**
@@ -53,19 +70,23 @@ export function buildWantedNotifications(
   resume: ReminderResume | null,
   gender: Gender | null = null,
 ): readonly NotificationToSchedule[] {
-  return buildNotificationSlots(planReminders(input)).map((slot: NotificationSlot) => {
-    const { title, body } = reminderText(slot.kind, slot.date, language, {
-      resume,
-      goal: readingGoalOn(input, slot.date),
-      gender,
-    });
-    return {
-      id: slot.id,
-      date: slotMoment(slot),
-      title,
-      body,
-      target: slot.target,
-      signature: `${notificationSignature(slot, language)}#${fingerprint(`${title}\n${body}`)}`,
-    };
-  });
+  return buildNotificationSlots(planReminders(input), input.settings).map(
+    (slot: NotificationSlot) => {
+      const { title, body } = reminderText(slot.kind, slot.date, language, {
+        resume,
+        goal: readingGoalOn(input, slot.date),
+        gender,
+      });
+      return {
+        id: slot.id,
+        date: slotMoment(slot),
+        title,
+        body,
+        target: slot.target,
+        level: slot.level,
+        category: slot.category,
+        signature: `${notificationSignature(slot, language)}#${fingerprint(`${title}\n${body}`)}`,
+      };
+    },
+  );
 }

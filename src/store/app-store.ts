@@ -178,7 +178,11 @@ function withReminderChange(
     fridayTime: change.fridayTime ?? current.fridayTime,
     // Null is a value here: it removes the quiet hours.
     quietHours: change.quietHours === undefined ? current.quietHours : change.quietHours,
+    prayerQuietEnabled: change.prayerQuietEnabled ?? current.prayerQuietEnabled,
   };
+  if (typeof next.prayerQuietEnabled !== 'boolean') {
+    throw new TypeError('Around the prayers is on or off: a boolean.');
+  }
   if (!isReminderTime(next.dailyTime) || !isReminderTime(next.fridayTime)) {
     throw new RangeError('A reminder time must be an hour from 0 to 23 and a minute from 0 to 59.');
   }

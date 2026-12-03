@@ -211,6 +211,36 @@ export function solarDayOn(date: LocalDate, position: GeoPosition): SolarDay {
   };
 }
 
+/** When the sun crosses an altitude on a date: its passage, then its two crossings or neither. */
+export interface SunCrossings {
+  readonly passage: SunPassage;
+  readonly morning: number | null;
+  readonly evening: number | null;
+}
+
+const MAX_ZENITH_DEGREES = 180;
+
+/**
+ * When the sun's centre is `zenithDegrees` from the zenith on a date at a place: the same crossing
+ * as sunrise (90.833°) and the civil twilight (96°), at any depth. The reminders estimate the
+ * prayers of dawn and nightfall with 108° (18° under the horizon, D100). No crossing that day
+ * (polar day or night, a summer night that never gets that dark): both null, never a wrong hour.
+ */
+export function sunCrossingsOn(
+  date: LocalDate,
+  position: GeoPosition,
+  zenithDegrees: number,
+): SunCrossings {
+  assertPosition(position);
+  if (!Number.isFinite(zenithDegrees) || zenithDegrees < 0 || zenithDegrees > MAX_ZENITH_DEGREES) {
+    throw new RangeError(`A zenith distance is from 0 to 180 degrees, not ${zenithDegrees}.`);
+  }
+  const utcMidnight = utcMidnightOf(date);
+  const solarNoon = solarNoonOf(utcMidnight, position.longitude);
+  const { passage, morning, evening } = crossing(utcMidnight, position, zenithDegrees, solarNoon);
+  return { passage, morning, evening };
+}
+
 /** The place's calendar date at a moment, by its mean solar time (rule 1). */
 export function solarDateAt(instant: number, position: GeoPosition): LocalDate {
   assertInstant(instant);

@@ -63,6 +63,18 @@ function assertSettings(settings: ReminderSettings): void {
   assertQuietHours(settings.quietHours);
 }
 
+/** Absent or null: no prayer is estimated. Otherwise a zone (or null) and a UTC offset. */
+function assertPrayerQuiet(prayerQuiet: RemindersInput['prayerQuiet']): void {
+  if (prayerQuiet === undefined || prayerQuiet === null) return;
+  const isClock =
+    isObject(prayerQuiet) &&
+    (prayerQuiet.timeZone === null || typeof prayerQuiet.timeZone === 'string') &&
+    typeof prayerQuiet.utcOffsetMinutes === 'number';
+  if (!isClock) {
+    throw new TypeError('Reminders: prayerQuiet must be { timeZone, utcOffsetMinutes } or null');
+  }
+}
+
 /** Throws a TypeError or a RangeError unless everything but the garden input is valid. */
 export function assertValidInput(input: RemindersInput): void {
   if (!isObject(input)) throw new TypeError('Reminders: expected an input object');
@@ -71,4 +83,5 @@ export function assertValidInput(input: RemindersInput): void {
   assertWholeNumberAtLeast(input.dailyGoalPages, MIN_DAILY_GOAL_PAGES, 'dailyGoalPages');
   assertWholeNumberAtLeast(input.pagesReadToday, MIN_PAGES_READ, 'pagesReadToday');
   assertSettings(input.settings);
+  assertPrayerQuiet(input.prayerQuiet);
 }

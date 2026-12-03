@@ -9,19 +9,28 @@ export {
   diffNotifications,
   isNotificationTarget,
   isReminderIdentifier,
+  NOTIFICATION_CATEGORY_ACTIONS,
+  notificationCategoryOf,
   notificationSignature,
   notificationTargetOf,
+  remindersToDismiss,
+  targetOfAction,
 } from './notification-schedule';
 export type {
+  NotificationAction,
+  NotificationCategory,
   NotificationDiff,
+  NotificationLevel,
   NotificationRef,
   NotificationSlot,
   NotificationTarget,
 } from './notification-schedule';
+export { prayerQuietPeriods } from './prayer-quiet';
 export { REMINDER_PRIORITY, REMINDERS_CONFIG } from './config';
 export type {
   GardenReminderKind,
   LocalMoment,
+  PrayerQuietClock,
   QuietHours,
   ReadingReminderKind,
   Reminder,

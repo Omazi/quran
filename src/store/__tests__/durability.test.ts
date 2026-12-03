@@ -58,6 +58,7 @@ const SETTINGS: AppSettings = {
     fridayKahfEnabled: true,
     fridayTime: { hour: 8, minute: 30 },
     quietHours: null,
+    prayerQuietEnabled: true,
   },
 };
 

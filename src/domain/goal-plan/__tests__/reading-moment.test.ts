@@ -8,10 +8,10 @@ import {
 
 describe('reading moments', () => {
   it('maps each moment to its fixed local time', () => {
-    expect(readingMomentTime('after-fajr')).toEqual({ hour: 6, minute: 30 });
+    expect(readingMomentTime('after-fajr')).toEqual({ hour: 7, minute: 0 });
     expect(readingMomentTime('midday')).toEqual({ hour: 12, minute: 30 });
     expect(readingMomentTime('evening')).toEqual({ hour: 19, minute: 0 });
-    expect(readingMomentTime('before-sleep')).toEqual({ hour: 22, minute: 0 });
+    expect(readingMomentTime('before-sleep')).toEqual({ hour: 21, minute: 30 });
   });
 
   it('lists the four moments in the order of the day', () => {

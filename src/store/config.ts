@@ -150,7 +150,12 @@ export const DEFAULT_REMINDERS: ReminderSettings = Object.freeze({
   thirstyGardenEnabled: true,
   fridayKahfEnabled: true,
   fridayTime: Object.freeze({ hour: 9, minute: 0 }),
-  quietHours: null,
+  // The calm of the notifications (D100): nothing at night, nothing around the prayers.
+  quietHours: Object.freeze({
+    from: Object.freeze({ hour: 22, minute: 0 }),
+    to: Object.freeze({ hour: 7, minute: 0 }),
+  }),
+  prayerQuietEnabled: true,
 });
 
 /** Bounds of a time of day. */

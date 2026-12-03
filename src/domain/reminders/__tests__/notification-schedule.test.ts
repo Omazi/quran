@@ -30,17 +30,20 @@ import {
 describe('identifiers', () => {
   it('are stable: the same plan always gives the same identifiers', () => {
     const plan = planReminders(remindersInput());
-    expect(buildNotificationSlots(plan).map((slot) => slot.id)).toEqual(
-      buildNotificationSlots(plan).map((slot) => slot.id),
+    expect(buildNotificationSlots(plan, ALL_REMINDERS_ON).map((slot) => slot.id)).toEqual(
+      buildNotificationSlots(plan, ALL_REMINDERS_ON).map((slot) => slot.id),
     );
   });
 
   it('name the day and the slot, so a reminder keeps its identifier when its kind changes', () => {
-    const slots = buildNotificationSlots([
-      planned(day(1), at(20, 30), 'daily-goal'),
-      planned(day(3), at(9, 0), 'friday-kahf'),
-      planned(day(3), at(20, 30), 'thirsty'),
-    ]);
+    const slots = buildNotificationSlots(
+      [
+        planned(day(1), at(20, 30), 'daily-goal'),
+        planned(day(3), at(9, 0), 'friday-kahf'),
+        planned(day(3), at(20, 30), 'thirsty'),
+      ],
+      ALL_REMINDERS_ON,
+    );
     expect(slots.map((slot) => slot.id)).toEqual([
       'reminder.2026-11-25.reading',
       'reminder.2026-11-27.friday',
@@ -49,14 +52,14 @@ describe('identifiers', () => {
   });
 
   it('are all recognised as ours, and nothing else is', () => {
-    const slots = buildNotificationSlots(planReminders(remindersInput()));
+    const slots = buildNotificationSlots(planReminders(remindersInput()), ALL_REMINDERS_ON);
     expect(slots.every((slot) => isReminderIdentifier(slot.id))).toBe(true);
     expect(isReminderIdentifier('something-else')).toBe(false);
     expect(isReminderIdentifier('reminders')).toBe(false);
   });
 
   it('are unique in a full plan', () => {
-    const slots = buildNotificationSlots(planReminders(remindersInput()));
+    const slots = buildNotificationSlots(planReminders(remindersInput()), ALL_REMINDERS_ON);
     expect(new Set(slots.map((slot) => slot.id)).size).toBe(slots.length);
   });
 });
@@ -65,14 +68,14 @@ describe('the limit of pending notifications (64 on iOS)', () => {
   it('keeps the whole plan: it holds at most 35 reminders, well under the limit', () => {
     const plan = planReminders(remindersInput({ garden: bareEarth() }));
     expect(plan.length).toBeLessThanOrEqual(35);
-    expect(buildNotificationSlots(plan)).toHaveLength(plan.length);
+    expect(buildNotificationSlots(plan, ALL_REMINDERS_ON)).toHaveLength(plan.length);
   });
 
   it('never exceeds the limit, keeping the earliest', () => {
     const many = Array.from({ length: 100 }, (_, offset) =>
       planned(day(offset), at(20, 30), 'daily-goal'),
     );
-    const slots = buildNotificationSlots(many);
+    const slots = buildNotificationSlots(many, ALL_REMINDERS_ON);
     expect(slots).toHaveLength(REMINDERS_CONFIG.maxPendingNotifications);
     expect(REMINDERS_CONFIG.maxPendingNotifications).toBeLessThan(64);
     expect(slots[0]?.date).toBe(day(0));
@@ -80,7 +83,7 @@ describe('the limit of pending notifications (64 on iOS)', () => {
   });
 
   it('gives nothing for an empty plan', () => {
-    expect(buildNotificationSlots([])).toEqual([]);
+    expect(buildNotificationSlots([], ALL_REMINDERS_ON)).toEqual([]);
   });
 });
 
@@ -107,7 +110,10 @@ describe('where a tap leads', () => {
   });
 
   it('is carried by every slot', () => {
-    const [slot] = buildNotificationSlots([planned(day(3), FRIDAY_TIME, 'friday-kahf')]);
+    const [slot] = buildNotificationSlots(
+      [planned(day(3), FRIDAY_TIME, 'friday-kahf')],
+      ALL_REMINDERS_ON,
+    );
     expect(slot?.target).toBe('al-kahf');
   });
 });
@@ -122,6 +128,7 @@ describe('with a fake clock: what is planned when', () => {
           settings: DAILY_REMINDER_ONLY,
         }),
       ),
+      ALL_REMINDERS_ON,
     );
     expect(slots[0]?.date).toBe(day(1));
     expect(slots.some((slot) => slot.date === TODAY)).toBe(false);
@@ -131,9 +138,11 @@ describe('with a fake clock: what is planned when', () => {
     const base = { garden: gardenLastReadDaysAgo(0), settings: DAILY_REMINDER_ONLY };
     const some = buildNotificationSlots(
       planReminders(remindersInput({ ...base, pagesReadToday: 2 })),
+      ALL_REMINDERS_ON,
     );
     const all = buildNotificationSlots(
       planReminders(remindersInput({ ...base, pagesReadToday: 5 })),
+      ALL_REMINDERS_ON,
     );
     expect(some[0]?.date).toBe(TODAY);
     expect(all[0]?.date).toBe(day(1));
@@ -147,13 +156,14 @@ describe('with a fake clock: what is planned when', () => {
           settings: DAILY_REMINDER_ONLY,
         }),
       ),
+      ALL_REMINDERS_ON,
     );
     expect(slots[0]?.date).toBe(day(1));
   });
 
   it('a thirsty day carries one reading slot, not two: the thirst replaces the daily reminder', () => {
     const plan = planReminders(remindersInput({ garden: gardenLastReadDaysAgo(3) }));
-    const slots = buildNotificationSlots(plan);
+    const slots = buildNotificationSlots(plan, ALL_REMINDERS_ON);
     const readingSlotsByDay = new Map<string, number>();
     for (const slot of slots) {
       if (slot.kind === 'friday-kahf') continue;
@@ -174,16 +184,25 @@ describe('with a fake clock: what is planned when', () => {
         },
       }),
     );
-    expect(buildNotificationSlots(plan)).toEqual([]);
+    expect(buildNotificationSlots(plan, ALL_REMINDERS_ON)).toEqual([]);
   });
 });
 
 describe('the signature of a notification', () => {
-  const [slot] = buildNotificationSlots([planned(day(1), at(20, 30), 'daily-goal')]);
+  const [slot] = buildNotificationSlots(
+    [planned(day(1), at(20, 30), 'daily-goal')],
+    ALL_REMINDERS_ON,
+  );
 
   it('changes with the time, the kind and the language, the things the text and the moment depend on', () => {
-    const [later] = buildNotificationSlots([planned(day(1), at(21, 0), 'daily-goal')]);
-    const [other] = buildNotificationSlots([planned(day(1), at(20, 30), 'thirsty')]);
+    const [later] = buildNotificationSlots(
+      [planned(day(1), at(21, 0), 'daily-goal')],
+      ALL_REMINDERS_ON,
+    );
+    const [other] = buildNotificationSlots(
+      [planned(day(1), at(20, 30), 'thirsty')],
+      ALL_REMINDERS_ON,
+    );
     if (!slot || !later || !other) throw new Error('slots expected');
     const base = notificationSignature(slot, 'fr');
     expect(notificationSignature(later, 'fr')).not.toBe(base);

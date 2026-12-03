@@ -15,6 +15,7 @@ export {
 export { useNotificationTaps, type NotificationTapsDependencies } from './use-notification-taps';
 export {
   momentOf,
+  phoneClockOf,
   useReminderSync,
   type Clock,
   type ReminderSyncDependencies,

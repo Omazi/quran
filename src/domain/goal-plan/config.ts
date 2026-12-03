@@ -33,10 +33,12 @@ export const READING_MOMENTS: readonly ReadingMoment[] = Object.freeze([
  * follows Fajr; the others stay).
  */
 export const READING_MOMENT_TIMES: Readonly<Record<ReadingMoment, TimeOfDay>> = Object.freeze({
-  'after-fajr': Object.freeze({ hour: 6, minute: 30 }),
+  // Both ends of the day sit outside the night of the defaults, 22:00 to 07:00 (D100): a reminder
+  // inside it would wait for its end.
+  'after-fajr': Object.freeze({ hour: 7, minute: 0 }),
   midday: Object.freeze({ hour: 12, minute: 30 }),
   evening: Object.freeze({ hour: 19, minute: 0 }),
-  'before-sleep': Object.freeze({ hour: 22, minute: 0 }),
+  'before-sleep': Object.freeze({ hour: 21, minute: 30 }),
 });
 
 /** Friday Al-Kahf and the thirsty garden are on unless the person switches them off. */
