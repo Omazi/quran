@@ -254,6 +254,13 @@ jobs:
         if: always()
         run: |
           cd "$RAW"
+          echo "=== quranlab conversion report"; cat quranlab-conversion-report.txt || true
+          echo "=== converted Rashid (meta, 1:1-3)"; cat "$GITHUB_WORKSPACE/assets/understanding/rashid-fr/meta.json" || true
+          python3 -I -c "
+          import json
+          v=json.load(open('$GITHUB_WORKSPACE/assets/understanding/rashid-fr/001.json',encoding='utf-8'))['verses']
+          [print(i+1, json.dumps(v[i],ensure_ascii=False)[:600]) for i in range(3)]" || true
+          echo "=== converted sizes"; du -sh "$GITHUB_WORKSPACE"/assets/understanding/* "$RUNNER_TEMP/release-ibn-kathir" || true
           echo "=== status"; grep -v '^quranenc surah' status.txt || true
           echo "=== sizes"; du -sh . * 2>/dev/null | head -20
           echo "=== quran.db / pg16955 sha256"; grep -E 'quran\.db|pg16955' SHA256SUMS || true
