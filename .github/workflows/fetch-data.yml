@@ -52,7 +52,10 @@ jobs:
             if [ "$code" != 200 ]; then echo "quranenc surah $s: HTTP $code" | tee -a "$RAW/status.txt"; bad=1; fi
           done
           [ "$bad" = 0 ]
-          echo "=== QuranEnc list (head)"; head -c 1500 "$RAW/quranenc/translations-list-fr.json"; echo; grep -o '.\{200\}hameedullah.\{400\}' "$RAW/quranenc/translations-list-fr.json" | head -3 || true
+          echo "=== QuranEnc list (head)"; head -c 1500 "$RAW/quranenc/translations-list-fr.json"; echo; python3 -I -c "
+          import json,sys
+          for r in json.load(open(sys.argv[1],encoding='utf-8'))['translations']: print(r['key'],'|',r['version'],'|',r['title'],'|',r['description'][:80])" "$RAW/quranenc/translations-list-fr.json" || true
+          echo "=== 001.json head"; head -c 1200 "$RAW/quranenc/001.json"; echo; grep -il 'hameedullah\|hamidullah' "$RAW"/quranenc/*.json | head -3
           set -o pipefail
           python3 -I - "$RAW/quranenc/translations-list-fr.json" <<'PY' | tee "$RAW/quranenc/version.txt"
           import json, sys
