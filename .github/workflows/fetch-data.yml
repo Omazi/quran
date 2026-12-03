@@ -26,13 +26,13 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      RAW: ${{ runner.temp }}/raw
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Prepare folders
         run: |
+          echo "RAW=$RUNNER_TEMP/raw" >> "$GITHUB_ENV"
+          RAW="$RUNNER_TEMP/raw"
           mkdir -p "$RAW"/{quranenc,gutenberg,tafsir-center,quranlab,everyayah/timings_files}
           : > "$RAW/status.txt"
 
@@ -178,7 +178,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: raw-data
-          path: ${{ env.RAW }}
+          path: ${{ runner.temp }}/raw
           retention-days: 14
           if-no-files-found: warn
 
