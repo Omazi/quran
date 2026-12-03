@@ -115,6 +115,27 @@ describe('the script on the demonstration friend page', () => {
     expect(logged.at(-1)).toBe('friend: done');
   });
 
+  it('logs its way through a pinch with the time spent, to tell a slow frame from a hang (CI, 2 December 2026)', async () => {
+    const { logged, deps } = makeDeps();
+    let clock = 1000;
+    await runFriendScript({
+      ...deps,
+      sleep: async (ms: number) => {
+        clock += ms;
+      },
+      now: () => clock,
+    });
+    const pinchIn = logged.filter((line) => line.startsWith('friend: pinch in, frame'));
+    expect(pinchIn.map((line) => line.split(',')[1]?.trim().split(' ')[1])).toEqual([
+      '10/40',
+      '20/40',
+      '30/40',
+      '40/40',
+    ]);
+    expect(pinchIn[0]).toMatch(/after \d+ ms$/);
+    expect(logged).toContain('friend: pinch in, released');
+  });
+
   it('goes on, and says so, when the garden or the page never shows up', async () => {
     const { logged, deps } = makeDeps();
     await runFriendScript({ ...deps, waitForHandle: async () => undefined });

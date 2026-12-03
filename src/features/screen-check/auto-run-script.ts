@@ -73,6 +73,8 @@ export interface FriendScriptDependencies {
   waitForHandle: <T>(name: string, timeoutMs: number) => Promise<T | undefined>;
   sleep: (ms: number) => Promise<void>;
   log: (line: string) => void;
+  /** The clock of the progress lines; Date.now on the phone. */
+  now?: () => number;
 }
 
 const FOCAL = { x: 190, y: 260 };
@@ -86,6 +88,7 @@ export async function runFriendScript({
   waitForHandle,
   sleep,
   log,
+  now = Date.now,
 }: FriendScriptDependencies): Promise<void> {
   const step = async (name: string, run: () => Promise<void> | void) => {
     log(`friend: ${name}`);
@@ -95,16 +98,24 @@ export async function runFriendScript({
       log(`friend: error in ${name}: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  const pinch = (controller: GardenControllerHandle, from: number, to: number) => async () => {
-    controller.pinchStart(FOCAL);
-    const frames = 40;
-    for (let frame = 1; frame <= frames; frame += 1) {
-      controller.pinchMove(from + ((to - from) * frame) / frames, FOCAL);
-      await sleep(FRAME_MS);
-    }
-    controller.pinchEnd();
-    await sleep(700);
-  };
+  // Every tenth frame is logged with the time since the pinch began: the crash hunt of 2 December
+  // 2026 stopped inside « pinch in » with the app alive, and a slow frame and a hang looked alike.
+  const pinch =
+    (name: string, controller: GardenControllerHandle, from: number, to: number) => async () => {
+      const started = now();
+      controller.pinchStart(FOCAL);
+      const frames = 40;
+      for (let frame = 1; frame <= frames; frame += 1) {
+        controller.pinchMove(from + ((to - from) * frame) / frames, FOCAL);
+        await sleep(FRAME_MS);
+        if (frame % 10 === 0) {
+          log(`friend: ${name}, frame ${frame}/${frames} after ${Math.round(now() - started)} ms`);
+        }
+      }
+      controller.pinchEnd();
+      log(`friend: ${name}, released`);
+      await sleep(700);
+    };
 
   const controller = await waitForHandle<GardenControllerHandle>(
     'garden-controller',
@@ -116,7 +127,7 @@ export async function runFriendScript({
   await sleep(GARDEN_SETTLE_MS);
 
   if (controller !== undefined) {
-    await step('pinch in', pinch(controller, 1, 2.6));
+    await step('pinch in', pinch('pinch in', controller, 1, 2.6));
     await step('drag to turn', async () => {
       controller.dragStart();
       for (let frame = 1; frame <= 30; frame += 1) {
@@ -132,7 +143,7 @@ export async function runFriendScript({
       controller.doubleTap(FOCAL);
       await sleep(900);
     });
-    await step('pinch out', pinch(controller, 1, 0.7));
+    await step('pinch out', pinch('pinch out', controller, 1, 0.7));
   }
   if (page !== undefined) {
     await step('press Encourager', async () => {
@@ -147,7 +158,10 @@ export async function runFriendScript({
     });
   }
   if (controller !== undefined)
-    await step('pinch again after the scroll', pinch(controller, 1, 2.2));
+    await step(
+      'pinch again after the scroll',
+      pinch('pinch again after the scroll', controller, 1, 2.2),
+    );
   await sleep(2000);
   log('friend: done');
 }
