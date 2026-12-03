@@ -199,7 +199,7 @@ jobs:
           echo "=== quranlab selected files"; cat quranlab/selected.txt; grep '^quranlab .*HTTP' status.txt | grep -v 'HTTP 200' || true
           echo "=== quranlab metadata csv heads"; for f in quranlab/files/metadata/*.csv; do echo "--- $f"; head -3 "$f" | cut -c1-600; done
           echo "=== quranlab rows naming the three reciters (metadata/recitations.csv)"; head -1 quranlab/files/metadata/recitations.csv | cut -c1-500; grep -iE 'maher|ghamdi|dosari' quranlab/files/metadata/recitations.csv | cut -c1-700 | head -8
-          echo "=== quranlab parquet"; python3 -m pip install --break-system-packages pyarrow 2>&1 | tail -3; python3 -c 'import pyarrow; print(pyarrow.__version__)'; python3 -I - <<'PY' || true
+          echo "=== quranlab parquet"; python3 -m pip install --break-system-packages pyarrow 2>&1 | tail -3; python3 -c 'import pyarrow; print(pyarrow.__version__)'; python3 - <<'PY' || true
           import glob, pyarrow.parquet as pq
           for f in sorted(glob.glob("quranlab/files/*/train-*.parquet")):
               t = pq.read_table(f)
@@ -217,7 +217,7 @@ jobs:
           t=open('everyayah/versebyversequran-license.html',encoding='utf-8',errors='replace').read()
           t=re.sub(r'(?s)<(script|style).*?</\\1>','',t); t=html.unescape(re.sub(r'<[^>]+>',' ',t)); print(re.sub(r'\\s+',' ',t)[:3000])" || true
           echo "=== everyayah unzipped"; find everyayah/unzipped -type f | sort | sed -n 1,25p; find everyayah/unzipped -type f | wc -l
-          for d in everyayah/unzipped/*; do echo "--- $d: $(find "$d" -type f | wc -l) files"; for n in 001 002 009 114; do echo "$n.txt: $(wc -l < "$d/$n.txt") lines, last: $(tail -n1 "$d/$n.txt")"; done; head -3 "$d/001.txt"; f=$(find "$d" -type f | sort | sed -n 2p); echo "=== sample $f ($(wc -c < "$f") bytes)"; head -c 900 "$f"; echo; done
+          for d in everyayah/unzipped/*; do echo "--- $d: $(find "$d" -type f | wc -l) files"; for n in 001 002 009 114; do echo "$n.txt: $(wc -l < "$d/$n.txt") lines, last: $(tail -n1 "$d/$n.txt")"; done; for n in 001 002 009 114; do python3 -I -c "import sys;v=open(sys.argv[1]).read().split();print(sys.argv[1].split('/')[-1],'values:',len(v),'first:',v[:3],'last:',v[-1])" "$d/$n.txt"; done; f=$(find "$d" -type f | sort | sed -n 2p); echo "=== sample $f ($(wc -c < "$f") bytes)"; head -c 900 "$f"; echo; done
           echo "=== gutenberg url"; cat gutenberg/url.txt || true
           echo "=== gutenberg: first lines"; sed -n 1,60p gutenberg/pg16955.txt || true
           echo "=== gutenberg: line numbers of markers"; grep -nE 'START OF|END OF|PICKTHALL|YUSUF ALI|SHAKIR|^(Sura|SURA|Surah|CHAPTER)' gutenberg/pg16955.txt | head -60 || true
