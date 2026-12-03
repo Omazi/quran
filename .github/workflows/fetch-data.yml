@@ -64,6 +64,7 @@ jobs:
       # ---------------------------------------------------------------- Pickthall
       - name: Project Gutenberg 16955 (find the UTF-8 text link on the page)
         continue-on-error: true
+        timeout-minutes: 4
         run: |
           set -u
           code=$(curl -sS -L --retry 2 --connect-timeout 20 --max-time 90 -o "$RAW/gutenberg/ebooks-16955.html" -w '%{http_code}' \
@@ -106,6 +107,7 @@ jobs:
       # ---------------------------------------------------------------- QuranLab (timings only)
       - name: QuranLab (LICENSES.md and word timings of three reciters, never audio)
         continue-on-error: true
+        timeout-minutes: 4
         run: |
           set -u
           api=https://huggingface.co/api/datasets/quranlab/quran-audio
@@ -144,6 +146,7 @@ jobs:
       # ---------------------------------------------------------------- EveryAyah (timings only)
       - name: EveryAyah (recitations.js, timings_files listing, two sample files)
         continue-on-error: true
+        timeout-minutes: 4
         run: |
           set -u
           code=$(curl -sS -L --retry 3 -o "$RAW/everyayah/recitations.js" -w '%{http_code}' https://everyayah.com/data/recitations.js)
