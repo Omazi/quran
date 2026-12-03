@@ -12,7 +12,7 @@ import type { VerseSheetSources } from '../verse-sheet-model';
  * `EXPO_PUBLIC_STATE_PREVIEW=1` (see ../verse-sheet-preview.ts).
  */
 const SAMPLE: Readonly<Record<string, CommentaryText>> = {
-  'hamidullah-fr': {
+  'rashid-fr': {
     text: '[Exemple de maquette] Quand les jeunes gens se réfugièrent dans la caverne, ils dirent : « Notre Seigneur, accorde-nous de Ta part une miséricorde, et dispose pour nous une issue droite dans notre affaire. »',
     footnotes: null,
   },

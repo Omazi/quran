@@ -9,7 +9,7 @@ import {
 // [FIXTURE] editions shaped like the three sources the owner chose on 3 December 2026 (D99), plus
 // two that do not exist yet (a short Arabic tafsir, a French tafsir) to test the rules around them.
 const HAMIDULLAH: CommentaryEdition = {
-  id: 'hamidullah-fr',
+  id: 'rashid-fr',
   role: 'meaning',
   isShort: false,
   language: 'fr',
@@ -48,10 +48,8 @@ const MEANING_AR: CommentaryEdition = {
 const CHOSEN = [HAMIDULLAH, PICKTHALL, IBN_KATHIR];
 
 describe('verseSheetParts: which parts the sheet of a verse shows (D99)', () => {
-  it('French: the meaning by Hamidullah, and no tafsir (no tafsir in French)', () => {
-    expect(verseSheetParts('fr', CHOSEN)).toEqual([
-      { role: 'meaning', editionId: 'hamidullah-fr' },
-    ]);
+  it('French: the meaning by Rashid Maach, and no tafsir (no tafsir in French)', () => {
+    expect(verseSheetParts('fr', CHOSEN)).toEqual([{ role: 'meaning', editionId: 'rashid-fr' }]);
   });
 
   it('English: the meaning by Pickthall, and no tafsir (no tafsir in English)', () => {
@@ -77,7 +75,7 @@ describe('verseSheetParts: which parts the sheet of a verse shows (D99)', () => 
 
   it('French: a tafsir written in French would follow the meaning', () => {
     expect(verseSheetParts('fr', [TAFSIR_FR, ...CHOSEN])).toEqual([
-      { role: 'meaning', editionId: 'hamidullah-fr' },
+      { role: 'meaning', editionId: 'rashid-fr' },
       { role: 'tafsir', editionId: 'tafsir-fr' },
     ]);
   });
@@ -111,11 +109,30 @@ describe('verseSheetBlocks: the parts that have a text for this verse', () => {
   it('keeps every part that has a text, in order, with the text exactly as given', () => {
     const texts: Record<string, CommentaryText> = {
       'short-ar': text('  نص قصير  '),
-      'ibn-kathir-ar': { text: 'نص طويل', footnotes: 'حاشية' },
+      'ibn-kathir-ar': {
+        text: 'نص طويل',
+        footnotes: 'حاشية',
+        introduction: 'مقدمة',
+        sharedWith: { first: 2, last: 3 },
+      },
     };
     expect(verseSheetBlocks(parts, (id) => texts[id] ?? null)).toEqual([
-      { role: 'shortTafsir', editionId: 'short-ar', text: '  نص قصير  ', footnotes: null },
-      { role: 'tafsir', editionId: 'ibn-kathir-ar', text: 'نص طويل', footnotes: 'حاشية' },
+      {
+        role: 'shortTafsir',
+        editionId: 'short-ar',
+        text: '  نص قصير  ',
+        footnotes: null,
+        introduction: null,
+        sharedWith: null,
+      },
+      {
+        role: 'tafsir',
+        editionId: 'ibn-kathir-ar',
+        text: 'نص طويل',
+        footnotes: 'حاشية',
+        introduction: 'مقدمة',
+        sharedWith: { first: 2, last: 3 },
+      },
     ]);
   });
 
@@ -127,8 +144,8 @@ describe('verseSheetBlocks: the parts that have a text for this verse', () => {
 
 describe('canOpenVerseSheet: the way in stays shut until it has something to show', () => {
   it('opens only with the flag on and at least one part', () => {
-    expect(canOpenVerseSheet(true, [{ role: 'meaning', editionId: 'hamidullah-fr' }])).toBe(true);
-    expect(canOpenVerseSheet(false, [{ role: 'meaning', editionId: 'hamidullah-fr' }])).toBe(false);
+    expect(canOpenVerseSheet(true, [{ role: 'meaning', editionId: 'rashid-fr' }])).toBe(true);
+    expect(canOpenVerseSheet(false, [{ role: 'meaning', editionId: 'rashid-fr' }])).toBe(false);
     expect(canOpenVerseSheet(true, [])).toBe(false);
   });
 });

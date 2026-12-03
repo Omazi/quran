@@ -19,5 +19,13 @@
   },
   "empty": "Les sources choisies ne disent rien de ce verset.",
   "openVerse": "Comprendre le verset {{verse}}",
-  "workAndSource": "{{work}}, {{source}}"
+  "workAndSource": "{{work}}, {{source}}",
+  "introduction": "Introduction du tafsir",
+  "sharedWith": "Commenté avec les versets {{first}} à {{last}}",
+  "download": {
+    "progress": "Téléchargement du tafsir de cette sourate",
+    "offline": "Le tafsir de cette sourate se télécharge à sa première ouverture, puis reste sur ton téléphone. Connecte-toi à Internet, puis réessaie.",
+    "failed": "Le fichier reçu n’est pas le bon. Réessaie plus tard.",
+    "retry": "Réessayer"
+  }
 }

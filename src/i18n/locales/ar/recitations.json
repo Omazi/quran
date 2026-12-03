@@ -75,6 +75,7 @@
     "notCounted": "الاستماع لا يُحتسب من صفحات اليوم.",
     "credit": "EveryAyah · {{reciter}}",
     "timings": "توقيت الكلمات: quran-align لكولن فير، برخصة CC BY 4.0، محوَّل للتطبيق.",
+    "timingsQuranLab": "توقيت الكلمات: QuranLab، برخصة CC BY 4.0، محوَّل للتطبيق.",
     "idle": "لا شيء قيد الاستماع.",
     "listenAgain": "الاستماع من {{surah}}"
   },

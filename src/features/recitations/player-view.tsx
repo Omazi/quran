@@ -118,7 +118,9 @@ export function PlayerView({
       : t('player.credit', {
           reciter: isArabic ? reciterToShow.name.arabic : reciterToShow.name.latin,
         }),
-    reciterToShow?.wordTimings === null ? null : t('player.timings'),
+    reciterToShow === null || reciterToShow.wordTimings === null
+      ? null
+      : t(reciterToShow.wordTimings === 'quranlab' ? 'player.timingsQuranLab' : 'player.timings'),
   ]
     .filter((line): line is string => line !== null)
     .join('\n');

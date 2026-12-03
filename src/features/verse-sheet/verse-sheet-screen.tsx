@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useGenderedTranslation } from '@/features/gender';
 import { useQuranFont } from '@/features/reader';
 import {
+  ActionButton,
   AppText,
   CommentaryBlock,
   ContentUnavailable,
@@ -21,9 +22,10 @@ import {
 } from '@/ui';
 
 import type { VerseSheetModel } from './use-verse-sheet';
-import type { VerseSheetBlockView } from './verse-sheet-model';
+import type { VerseSheetBlockView, VerseSheetPendingPart } from './verse-sheet-model';
 
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
+const RETRY_SYMBOL: IconSymbol = { ios: 'arrow.clockwise', android: 'refresh' };
 
 export interface VerseSheetScreenProps {
   readonly model: VerseSheetModel;
@@ -92,7 +94,7 @@ export function VerseSheetScreen({ model, onClose }: VerseSheetScreenProps) {
                 testID="verse-sheet-verse"
               />
             </VerseFrame>
-            {model.blocks.length === 0 ? (
+            {model.blocks.length === 0 && model.pending.length === 0 ? (
               <AppText variant="subhead" color="inkSecondary" align="center">
                 {t('empty')}
               </AppText>
@@ -111,13 +113,22 @@ export function VerseSheetScreen({ model, onClose }: VerseSheetScreenProps) {
                   <CommentaryBlock
                     key={block.editionId}
                     title={t(`part.${block.role}`)}
-                    text={block.text}
-                    footnotes={block.footnotes}
+                    paragraphs={block.paragraphs}
+                    footnotes={block.footnoteLines}
                     footnotesTitle={t('notes')}
+                    groupNote={groupNoteOf(block, t)}
+                    introduction={
+                      block.introductionParagraphs === null
+                        ? null
+                        : { title: t('introduction'), paragraphs: block.introductionParagraphs }
+                    }
                     credits={creditLines(block, t)}
                     language={block.language}
                     testID={`verse-sheet-${block.role}`}
                   />
+                ))}
+                {model.pending.map((part) => (
+                  <PendingPart key={part.editionId} part={part} onRetry={model.retry} t={t} />
                 ))}
               </>
             )}
@@ -128,7 +139,60 @@ export function VerseSheetScreen({ model, onClose }: VerseSheetScreenProps) {
   );
 }
 
-/** "Source : QuranEnc.com, version 1.2" and "Auteur : Muhammad Hamidullah", on every block. */
+/** « Commenté avec les versets 2 à 3 », for a text that explains several verses together. */
+function groupNoteOf(block: VerseSheetBlockView, t: TFunction): string | null {
+  const span = block.sharedWith ?? null;
+  return span === null ? null : t('sharedWith', { first: span.first, last: span.last });
+}
+
+/**
+ * A part whose surah is downloading, or could not be downloaded (D99, « Données du 3 décembre »):
+ * its title stays where its text will be (loading.md › Show something as soon as possible), with a
+ * spinner and a precise description (progress-indicators.md › Best practices: no vague
+ * « loading »), or the reason and a way to try again.
+ */
+function PendingPart({
+  part,
+  onRetry,
+  t,
+}: {
+  part: VerseSheetPendingPart;
+  onRetry: () => void;
+  t: TFunction;
+}) {
+  const testID = `verse-sheet-${part.role}-${part.state}`;
+  return (
+    <View style={styles.pending} testID={testID}>
+      <AppText variant="headline" accessibilityRole="header">
+        {t(`part.${part.role}`)}
+      </AppText>
+      {part.state === 'downloading' ? (
+        <View style={styles.downloading}>
+          <ProgressIndicator accessibilityLabel={t('download.progress')} />
+          <AppText variant="subhead" color="inkSecondary" style={styles.downloadingWords}>
+            {t('download.progress')}
+          </AppText>
+        </View>
+      ) : (
+        <>
+          <AppText variant="subhead" color="inkSecondary">
+            {t(part.state === 'offline' ? 'download.offline' : 'download.failed')}
+          </AppText>
+          <ActionButton
+            label={t('download.retry')}
+            symbol={RETRY_SYMBOL}
+            variant="tonal"
+            fullWidth={false}
+            onPress={onRetry}
+            testID={`${testID}-retry`}
+          />
+        </>
+      )}
+    </View>
+  );
+}
+
+/** "Source : QuranEnc.com, version 1.2" and "Auteur : Rachid Maach", on every block. */
 function creditLines(block: VerseSheetBlockView, t: TFunction): readonly CommentaryCreditLine[] {
   const { credit, version } = block;
   const where =
@@ -155,4 +219,7 @@ const styles = StyleSheet.create({
   headerWords: { flex: 1 },
   state: { paddingVertical: spacing.xxl, alignItems: 'center' },
   notQuran: { marginHorizontal: spacing.sm },
+  pending: { rowGap: spacing.sm, alignItems: 'flex-start' },
+  downloading: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.s3 },
+  downloadingWords: { flexShrink: 1 },
 });

@@ -27,6 +27,8 @@ export {
   VerseFrame,
   type CommentaryBlockProps,
   type CommentaryCreditLine,
+  type CommentaryParagraph,
+  type CommentaryRunView,
 } from './components/verse-frame';
 export { Screen, type ScreenBackground, type ScreenProps } from './components/screen';
 export { useHighContrast, useReducedMotion, useReducedTransparency } from './device-settings';

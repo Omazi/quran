@@ -2,7 +2,7 @@ import type { CommentaryText } from '@/domain/understanding';
 
 /**
  * One file of `assets/understanding/<edition>/<surah>.json`, as tools/understanding-data writes
- * it: `{ "edition": "hamidullah-fr", "surah": 103, "verses": [["text"], ["text", "notes"], []] }`,
+ * it: `{ "edition": "rashid-fr", "surah": 103, "verses": [["text"], ["text", "notes"], []] }`,
  * one line per verse; an empty line when the edition says nothing at that verse. The text is the
  * source's, untouched.
  */

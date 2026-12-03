@@ -61,6 +61,7 @@
     "notCounted": "Listening does not count toward your pages of the day.",
     "credit": "EveryAyah · {{reciter}}",
     "timings": "Word timings: quran-align by Collin Fair, CC BY 4.0, converted for the app.",
+    "timingsQuranLab": "Word timings: QuranLab, CC BY 4.0, converted for the app.",
     "idle": "Nothing is playing.",
     "listenAgain": "Listen from {{surah}}"
   },

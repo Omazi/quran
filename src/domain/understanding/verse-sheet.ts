@@ -1,3 +1,4 @@
+import type { VerseSpan } from './commentary-layout';
 import type { ContentLanguage } from './types';
 
 /**
@@ -7,8 +8,8 @@ import type { ContentLanguage } from './types';
  * edition says is shown exactly as stored.
  *
  * The owner's rules of 3 December 2026:
- * - the meaning is a translation in the language of the interface (Hamidullah in French, Pickthall
- *   in English);
+ * - the meaning is a translation in the language of the interface (Rashid Maach in French, chosen
+ *   on 3 December 2026 in place of Hamidullah; Pickthall in English, not in the app yet);
  * - in Arabic there is no translation: a short tafsir stands in place of the meaning when the app
  *   has one, otherwise there is no meaning at all;
  * - the tafsir is shown only in the language of the interface (recommendation of the mockup,
@@ -17,7 +18,7 @@ import type { ContentLanguage } from './types';
 
 /** What an edition is: a translation of the meaning, or a tafsir (a short one, or a full one). */
 export interface CommentaryEdition {
-  /** Stable and unique: `hamidullah-fr`, `ibn-kathir-ar`. */
+  /** Stable and unique: `rashid-fr`, `ibn-kathir-ar`. */
   readonly id: string;
   readonly role: 'meaning' | 'tafsir';
   /** A short tafsir (one or two sentences a verse), which may stand for the meaning in Arabic. */
@@ -38,6 +39,10 @@ export interface SheetPart {
 export interface CommentaryText {
   readonly text: string;
   readonly footnotes: string | null;
+  /** An introduction the edition keeps at this verse, set apart from its text (Ibn Kathir, 1:1). */
+  readonly introduction?: string | null;
+  /** The verses this text explains together with this one, when it explains several. */
+  readonly sharedWith?: VerseSpan | null;
 }
 
 /** A part that has a text for this verse. */
@@ -80,7 +85,13 @@ export function verseSheetBlocks(
   for (const part of parts) {
     const content = textOf(part.editionId);
     if (content === null || content.text.trim() === '') continue;
-    blocks.push({ ...part, text: content.text, footnotes: content.footnotes });
+    blocks.push({
+      ...part,
+      text: content.text,
+      footnotes: content.footnotes,
+      introduction: content.introduction ?? null,
+      sharedWith: content.sharedWith ?? null,
+    });
   }
   return blocks;
 }

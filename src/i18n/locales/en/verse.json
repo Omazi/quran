@@ -19,5 +19,13 @@
   },
   "empty": "The chosen sources say nothing about this verse.",
   "openVerse": "Understand verse {{verse}}",
-  "workAndSource": "{{work}}, {{source}}"
+  "workAndSource": "{{work}}, {{source}}",
+  "introduction": "Introduction to the tafsir",
+  "sharedWith": "Explained together with verses {{first}} to {{last}}",
+  "download": {
+    "progress": "Downloading the tafsir of this surah",
+    "offline": "The tafsir of this surah downloads the first time you open it, then stays on your phone. Connect to the internet, then try again.",
+    "failed": "The file received is not the right one. Try again later.",
+    "retry": "Try Again"
+  }
 }

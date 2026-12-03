@@ -4660,6 +4660,35 @@ n'y soit pas : expo-file-system n'offre pas ce réglage).
 complète. **Pas vérifié** : rien n'a joué de son ; aucune adresse everyayah.com n'a été ouverte
 (réseau refusé) : l'existence des six dossiers aujourd'hui n'est connue que par quran-align (2016).
 
+### Données du 3 décembre
+
+Les minutages des trois derniers récitants ont été récupérés et convertis sur les serveurs de
+GitHub (workflow `fetch-data`, branche `data/fetched`, exécution 47054731227) ; seuls les fichiers
+de données en ont été pris.
+
+- **Choix du propriétaire** : Maher Al-Muaiqly (`MaherAlMuaiqly128kbps`), Saad Al-Ghamdi
+  (`Ghamadi_40kbps`), Yasser Al-Dosari (`Yasser_Ad-Dussary_128kbps`), les dossiers EveryAyah que
+  QuranLab a minutés. Ils passent de « à confirmer » à « prêts » dans `src/domain/audio/reciters.ts`
+  (`wordTimings: 'quranlab'`), sans autre changement de ce fichier. Les neuf récitants de la
+  maquette sont donc proposés, Maher Al-Muaiqly le premier (fin de l'écart 353, écart 357).
+- **Minutages** : QuranLab (`huggingface.co/datasets/quranlab/quran-audio`, mot à mot, alignement
+  forcé, CC BY 4.0), 3 × 114 fichiers au format compact des six autres, dans
+  `assets/recitation-timings/<récitant>/`, avec `NOTICE-quranlab.txt`. Chaque verset est minuté
+  (6 236 par récitant). `tools/recitation-timings/build.mjs` les met dans l'index généré
+  (`--index-only` réécrit l'index sans la publication de quran-align) ; leur conversion depuis
+  QuranLab est celle du workflow, qui reste sur sa branche.
+- **Attribution** : `recitationCredit` donne QuranLab (CC BY 4.0) pour ces trois-là ; le lecteur
+  audio écrit « Minutage des mots : QuranLab, CC BY 4.0, converti pour l'appli. » (une ligne de
+  `src/features/recitations/player-view.tsx`) ; `NOTICE-quranlab.txt` est sur la page « Mentions et
+  licences » (`npm run licences:build`).
+- **Règle 8** : aux versets 15:7, 27:20 et 36:22, les trois minutages désignent un mot de plus que
+  notre texte uthmani (découpage de Tanzil) ; le verset entier s'allume, jamais un mot. Test :
+  `src/data/audio/__tests__/timing-files.test.ts`.
+- **Taille ajoutée à l'appli** : 3,08 Mo sans espaces (ce qui entre dans le paquet), 0,97 Mo
+  compressés ; 4,45 Mo dans le dépôt (format prettier).
+- **Pas vérifié** : aucun son n'a joué ; les trois dossiers d'everyayah.com n'ont pas été ouverts
+  depuis cette machine (réseau refusé) ; le mot suivi de ces trois voix n'a été vu sur aucun écran.
+
 ## D99 — « Comprendre » : la feuille d'un verset, avec le Sens et le Tafsir (construite, entrée fermée tant que les textes manquent)
 
 **Contexte** : maquette `comprendre-ecouter` validée par le propriétaire le 3 décembre 2026
@@ -4737,6 +4766,84 @@ paquet qu'il sert, sans toucher au dépôt.
 _Changerait si_ le propriétaire veut le tafsir arabe dans l'appli en français ou en anglais (option B
 de la question 5), un tafsir court arabe (al-Muyassar, avec l'accord du Complexe), ou Ibn Kathir
 téléchargé à la demande plutôt qu'embarqué.
+
+### Données du 3 décembre
+
+Les textes ont été récupérés et convertis sur les serveurs de GitHub (workflow `fetch-data`,
+branche `data/fetched`) ; seuls les fichiers de données en ont été pris, l'index est régénéré par
+`tools/understanding-data/build.py` (`rashid-fr` ajouté à `EDITIONS`, avec un test).
+
+**Décisions du propriétaire (3 décembre 2026)** :
+
+1. **Le sens en français est celui de Rachid Maach** (QuranEnc `french_rashid`, version 1.0.3), et
+   non Hamidullah : édition `rashid-fr`, auteur « Rachid Maach », dans l'appli (114 fichiers,
+   1,22 Mo). Conditions de QuranEnc : texte sans modification, source et version écrites sous le
+   bloc, mises à jour suivies (nouvelle version : relancer le workflow puis l'outil). **Les notes**
+   (« [1] … ») font partie du texte : elles sont sous le sens, une par ligne, sans changement
+   (1 330 versets en ont).
+2. **Ibn Kathir (arabe) est téléchargé à la demande**, depuis la Release publique
+   `data-ibn-kathir-ar-v1` (`…/releases/download/data-ibn-kathir-ar-v1/<NNN>.json`, 24,8 Mo pour
+   les 114 sourates ; Al-Baqara 3,5 Mo). À la première ouverture d'un verset, l'appli télécharge sa
+   sourate dans un fichier `.part`, vérifie son **SHA-256** contre la liste qu'elle porte
+   (`src/data/understanding/ibn-kathir-release.ts`, les empreintes que l'API de GitHub donne pour
+   les fichiers de la Release, égales à son `SHA256SUMS` et aux fichiers que l'outil écrit depuis
+   `quran.db`), puis la garde dans son stockage privé (`Documents/commentary/ibn-kathir-ar/`) : la
+   suite se lit hors connexion. Le SHA-256 est écrit en TypeScript (`sha256.ts`, vecteurs de FIPS
+   180-4 testés) : aucune dépendance ajoutée. **expo-network n'est pas sur main** : un échec du
+   téléchargement est lu comme « hors connexion ». Sur la feuille : le verset s'affiche tout de
+   suite ; la partie Tafsir dit « جارٍ تنزيل تفسير هذه السورة » avec une roue, puis montre le
+   texte ; hors connexion, elle explique que le tafsir se télécharge à la première ouverture et
+   offre « إعادة المحاولة ». Un fichier qui n'est pas le bon est jeté (« le fichier reçu n'est pas le
+   bon »). Un fichier gardé qui ne se lit plus est oublié et retéléchargé à l'ouverture suivante.
+   Ibn Kathir reste montré **en arabe seulement** (décision 1).
+3. **L'introduction** : le fichier 001.json met toute l'introduction du livre (« مقدمة مفيدة »,
+   75 000 caractères) sur 1:1, avant une ligne de trois étoiles qui ouvre le commentaire de la
+   basmala. Règle : si le texte de 1:1 commence par « مقدمة مفيدة » et contient la ligne `***`, ce
+   qui précède est l'introduction, repliée sous le titre « مقدمة التفسير » au-dessus du tafsir ; ce
+   qui suit est le commentaire de 1:1. Sinon le texte reste entier (`separateIntroduction`).
+4. **Les versets commentés ensemble** : la base du Tafsir Center répète le même commentaire à
+   chaque verset qu'Ibn Kathir explique en groupe (100 groupes, 240 versets ; aucun verset vide).
+   Règle retenue, la plus honnête que les données permettent : des versets voisins au texte
+   identique forment un groupe ; chacun montre le texte entier, précédé de « فُسِّرت مع الآيات من X
+   إلى Y » (« Commenté avec les versets X à Y »). Le texte n'est ni coupé ni attribué à un seul
+   verset, et la personne sait qu'il vaut pour le groupe. Deux textes identiques non voisins ne
+   forment pas un groupe.
+5. **Les notes de l'éditeur** : le texte d'Ibn Kathir porte l'apparat de l'édition imprimée
+   (variantes des manuscrits, références) entre « ¬ » et « ¥ » (33 543 notes). Ces signes sont un
+   balisage : ils ne sont pas affichés, la note est écrite dans l'encre secondaire, dans son
+   paragraphe. Quand les signes d'un texte ne vont pas par paires, chaque ligne est lue seule, et
+   une ligne dont les signes ne vont pas par paires est montrée telle quelle, signes compris
+   (73 paragraphes sur environ 35 000). Les lignes de la source restent des paragraphes. CC BY 4.0
+   demande de dire ces changements de présentation : ils sont dans `assets/understanding/NOTICE.txt`.
+6. **Anglais** : Pickthall n'est pas encore là (Project Gutenberg en maintenance). En anglais la
+   feuille n'a rien à montrer : son entrée reste fermée en anglais seulement (`canOpenVerseSheet`),
+   l'adresse `/verse` renvoie à l'accueil, rien ne casse.
+7. **Le drapeau `verseSheet` est ouvert** dans `app.json` : la feuille s'offre en français et en
+   arabe.
+
+**Autres changements** : `CommentaryBlock` (src/ui) prend des paragraphes, des notes ligne par
+ligne, la ligne du groupe et l'introduction repliée (écarts 355 et 356) ; les états
+`downloading`, `offline`, `failed` d'une partie (`use-verse-sheet.ts`) ; la page « Mentions et
+licences » reprend `assets/understanding/NOTICE.txt` ; `assets/understanding/*/` est ignoré par
+prettier (fichiers compacts de l'outil, comme `assets/data`). L'outil de photos
+(`tools/verse-sheet-shots/shoot.py --real --release <dossier>`) répond lui-même aux demandes de la
+Release avec ses fichiers : un faux téléchargement qui passe par le vrai code (SHA-256 compris).
+
+**Taille ajoutée à l'appli** : Rashid Maach 1,22 Mo (0,48 Mo compressés). Ibn Kathir : rien dans
+l'appli ; sur le téléphone, de 4 Ko à 3,5 Mo par sourate ouverte, 24,8 Mo au plus.
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, prettier, `npm run licences:verify`, jest
+(`-w 1`) sur les dossiers touchés, les tests de l'outil Python ; photos d'un export web
+(393 × 852) avec les vrais textes : Rashid en français (18:10 clair et sombre, 1:7 avec deux
+notes), Ibn Kathir en arabe (18:10 clair et sombre, 18:23 groupe 23-24, 1:1 introduction repliée
+et dépliée, 103:1 en téléchargement et hors connexion), Ibn Kathir servi par le faux
+téléchargement.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone (expo-file-system réel : `downloadFileAsync`, le
+renommage, le stockage ; l'arabe en miroir ; VoiceOver sur la rangée repliable ; grand texte réel) ;
+aucune adresse github.com/releases n'a été ouverte depuis cette machine (les empreintes viennent de
+l'API de GitHub) ; sur le web la feuille est une page et l'arabe n'est pas en miroir. La durée
+d'affichage d'un texte de 55 000 caractères (commentaire de 1:1) sur un téléphone n'est pas mesurée.
 
 ## D103 — Écouter dans le lecteur : les écrans (récitants, barre d'écoute, mot suivi, lecteur audio, Répéter, téléchargements, hors connexion, écran verrouillé), drapeau toujours fermé
 
@@ -4831,12 +4938,12 @@ le drapeau `recitations` quand tout est fait et testé. « Tout, et déployer un
      téléchargement en cours s'arrête quand le téléphone quitte le Wi-Fi, garde sa place et reprend
      au retour du Wi-Fi. L'écran le dit : chaque ligne « En attente du Wi-Fi », et un bandeau en tête
      (« En attente du Wi-Fi », la raison, quoi faire, « Voir le réglage » qui fait venir
-     l'interrupteur ; écart 356).
+     l'interrupteur ; écart 359).
    - **Hors connexion est connu à l'avance** : le bandeau des téléchargements et la bulle du lecteur
      paraissent sans attendre un échec ; une sourate absente n'est même pas demandée. Un flux qui
      ne fait entendre aucune voix en 20 secondes compte comme hors de portée (iOS ne signale aucune
      erreur pour une liste de lecture).
-2. **Écran verrouillé complet** (écart 351 levé, écart 355). expo-audio 58 n'offre les flèches
+2. **Écran verrouillé complet** (écart 351 levé, écart 358). expo-audio 58 n'offre les flèches
    qu'à sa liste de lecture (`MediaController.swift`, `supportsNextTrack`) : le lecteur est passé
    sur `createAudioPlaylist`. La liste tient le verset d'avant, le verset entendu et le suivant ; la
    session décide toujours de tout (`src/data/audio/expo-recitation-player.ts`). Quand la liste
@@ -4859,7 +4966,7 @@ le drapeau `recitations` quand tout est fait et testé. « Tout, et déployer un
 5. **Drapeau `recitations` ouvert** (`true` dans `app.json`). Le plugin d'expo-audio et
    `UIBackgroundModes: audio` restent, vérifiés par `npx expo config --type introspect`.
 
-**Écarts** : registre de `SKILLS.md`, 355 à 357.
+**Écarts** : registre de `SKILLS.md`, 358 à 360.
 
 **Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, `npx prettier --check .`,
 `npm run licences:verify`, `node tools/recitation-assets/build.mjs --verify`, `npx expo config`
