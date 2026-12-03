@@ -151,6 +151,7 @@
       "gardenPictures": "Garden pictures",
       "gardenMist": "Gardens to come, in the mist",
       "sounds": "Sounds",
+      "recitationTimings": "Word timings of the reciters (quran-align, CC BY 4.0)",
       "voiceModelLicence": "Apache License 2.0 (voice model)",
       "packages": "Packages of the app"
     }

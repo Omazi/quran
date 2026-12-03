@@ -33,6 +33,11 @@ const NOTICE_FILES = [
   },
   { id: 'sounds', source: 'assets/sounds/NOTICE.txt', title: 'Sounds' },
   {
+    id: 'recitationTimings',
+    source: 'assets/recitation-timings/NOTICE.txt',
+    title: 'Word timings of the reciters (quran-align, CC BY 4.0)',
+  },
+  {
     id: 'voiceModelLicence',
     source: 'modules/voice-capture/MODEL-LICENSE.txt',
     title: 'Apache License 2.0 (voice model)',

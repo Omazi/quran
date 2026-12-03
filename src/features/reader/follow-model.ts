@@ -25,11 +25,16 @@ export interface TrackWord extends VerseRef {
   readonly text: string;
 }
 
-export type WordLook = 'read' | 'current' | 'reread' | 'upcoming';
+/**
+ * `plain`: a word drawn as on any page, in its own ink. While a reciter is heard (D103) only the
+ * word recited is lit; the rest of the text keeps its ink (owner's decision: the Quran is never
+ * greyed).
+ */
+export type WordLook = 'read' | 'current' | 'reread' | 'upcoming' | 'plain';
 
 export type VerseLook =
   | { readonly kind: 'words'; readonly looks: readonly WordLook[] }
-  | { readonly kind: 'verse'; readonly look: Exclude<WordLook, 'upcoming'> };
+  | { readonly kind: 'verse'; readonly look: Exclude<WordLook, 'upcoming' | 'plain'> };
 
 /** The words of `pageCount` pages from the verse `start`, never past the end of the Quran. */
 export function buildFollowTrack(

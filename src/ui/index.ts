@@ -114,6 +114,7 @@ export {
   radius,
   readerShapes,
   verseSheetShapes,
+  recitationShapes,
   shareCardShape,
   gardenShareShape,
   spacing,
@@ -165,6 +166,7 @@ export {
 } from './use-colors';
 export { StarPattern, type StarPatternProps } from './components/star-pattern';
 export { StarMark, type StarMarkProps } from './components/star-mark';
+export { ReciterSeal, starPolygonPath, type ReciterSealProps } from './components/reciter-seal';
 export { GoogleMark, type GoogleMarkProps } from './components/google-mark';
 export {
   FieldMessage,

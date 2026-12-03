@@ -22,6 +22,7 @@ function fakePlayer() {
       listener = next;
       return () => (listener = null);
     },
+    setRate: (rate) => calls.push(`rate ${rate}`),
     release: () => calls.push('release'),
   };
   return {
@@ -79,10 +80,13 @@ describe('rule 4 — the session plays the queue in turn', () => {
     player.finish(3000);
     expect(player.calls).toEqual([
       'load https://x/112-4.mp3',
+      'rate 1',
       'play',
       'load https://x/1-1.mp3',
+      'rate 1',
       'play',
       'load https://x/113-1.mp3',
+      'rate 1',
       'play',
       'pause',
     ]);
@@ -109,13 +113,98 @@ describe('rule 4 — the session plays the queue in turn', () => {
   it('says when a recording cannot be played (offline, not downloaded)', () => {
     const { session, player } = setUp(() => null);
     session.playQueue(queue, 0);
-    expect(session.state()).toMatchObject({ phase: 'unavailable', index: 0 });
+    expect(session.state()).toMatchObject({ phase: 'unavailable', index: 0, reason: 'offline' });
     expect(player.calls).toEqual(['pause']);
+  });
+
+  it('says a stream that does not play is out of reach (offline)', () => {
+    const { session, player } = setUp();
+    session.playQueue(queue, 0);
+    player.status({ positionMs: 0, durationMs: 0, finished: false, error: 'network' });
+    expect(session.state()).toMatchObject({ phase: 'unavailable', index: 0, reason: 'offline' });
+  });
+
+  it('says a downloaded file that does not play failed, not that the phone is offline', () => {
+    const { session, player } = setUp(() => 'file:///doc/recitations/x/112004.mp3');
+    session.playQueue(queue, 0);
+    player.status({ positionMs: 0, durationMs: 0, finished: false, error: 'decode' });
+    expect(session.state()).toMatchObject({ phase: 'unavailable', reason: 'failed' });
+  });
+
+  it('follows a pause and a play made outside the app (lock screen, headphones)', () => {
+    const { session, player } = setUp();
+    session.playQueue(queue, 0);
+    // Before the player has said it plays, « not playing » is the load, not a pause.
+    player.status({ positionMs: 0, durationMs: 4000, finished: false, isPlaying: false });
+    expect(session.state()).toMatchObject({ phase: 'playing' });
+    player.status({ positionMs: 300, durationMs: 4000, finished: false, isPlaying: true });
+    player.status({ positionMs: 900, durationMs: 4000, finished: false, isPlaying: false });
+    expect(session.state()).toMatchObject({ phase: 'paused', positionMs: 900 });
+    player.status({ positionMs: 900, durationMs: 4000, finished: false, isPlaying: true });
+    expect(session.state()).toMatchObject({ phase: 'playing' });
+  });
+
+  it('after its own resume, waits for the player to play before following its pauses', () => {
+    const { session, player } = setUp();
+    session.playQueue(queue, 0);
+    player.status({ positionMs: 300, durationMs: 4000, finished: false, isPlaying: true });
+    session.pause();
+    session.resume();
+    player.status({ positionMs: 300, durationMs: 4000, finished: false, isPlaying: false });
+    expect(session.state()).toMatchObject({ phase: 'playing' });
   });
 
   it('refuses a start outside the queue', () => {
     const { session } = setUp();
     expect(() => session.playQueue(queue, 3)).toThrow(RangeError);
+  });
+});
+
+describe('rule 17 — the speed of the voice', () => {
+  it('applies the speed now and to every recording loaded after', () => {
+    const { session, player } = setUp();
+    const queue = buildListeningQueue(
+      { surah: 112, verse: 1 },
+      { surah: 112, verse: 2 },
+      verseCountOf,
+    );
+    session.setSpeed(0.75);
+    session.playQueue(queue, 1);
+    expect(player.calls).toEqual(['rate 0.75', 'load https://x/112-1.mp3', 'rate 0.75', 'play']);
+  });
+});
+
+describe('rule 16 — a new stop applies to the queue being heard', () => {
+  it('swaps the queue without starting the verse again', () => {
+    const { session, player } = setUp();
+    const short = buildListeningQueue(
+      { surah: 112, verse: 2 },
+      { surah: 112, verse: 2 },
+      verseCountOf,
+    );
+    const long = buildListeningQueue(
+      { surah: 112, verse: 2 },
+      { surah: 113, verse: 5 },
+      verseCountOf,
+    );
+    session.playQueue(short, 0);
+    session.replaceQueue(long, 0);
+    player.finish(3000);
+    expect(player.calls.filter((call) => call.startsWith('load'))).toEqual([
+      'load https://x/112-2.mp3',
+      'load https://x/112-3.mp3',
+    ]);
+  });
+
+  it('refuses a queue whose item is not the one heard', () => {
+    const { session } = setUp();
+    const queue = buildListeningQueue(
+      { surah: 112, verse: 2 },
+      { surah: 112, verse: 3 },
+      verseCountOf,
+    );
+    session.playQueue(queue, 0);
+    expect(() => session.replaceQueue(queue, 1)).toThrow(RangeError);
   });
 });
 
@@ -178,6 +267,30 @@ describe('rule 6 — the session plays a repetition, with the silence to say it 
       'load https://x/12-80.mp3',
       'load https://x/12-80.mp3',
     ]);
+  });
+
+  it('pauses the silence, and keeps it again whole on resume', () => {
+    const { session, player, silence } = setUp();
+    session.playRepeat(
+      createRepeatPlan(
+        {
+          from: { surah: 112, verse: 1 },
+          to: { surah: 112, verse: 1 },
+          timesPerVerse: 3,
+          passes: 1,
+        },
+        verseCountOf,
+      ),
+    );
+    player.finish(2000);
+    expect(session.state()).toMatchObject({ phase: 'sayBack', silenceMs: 2000 });
+    session.pause();
+    expect(session.state()).toMatchObject({ phase: 'paused', step: { kind: 'sayBack' } });
+    expect(silence.pending[0]?.cancelled).toBe(true);
+    session.resume();
+    expect(session.state()).toMatchObject({ phase: 'sayBack', silenceMs: 2000 });
+    silence.fireLast();
+    expect(session.state()).toMatchObject({ phase: 'playing', step: { listen: 2 } });
   });
 
   it('cancels the silence when stopped', () => {

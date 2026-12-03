@@ -55,6 +55,11 @@ export interface ReaderDependencies {
    * khatma: a dedicated reading records it for its khatma too (« Lire pour un défunt », D59).
    */
   readonly onPageCounted?: (page: number) => void;
+  /**
+   * A reciter is heard (D103): the time on screen is not reading time, and no page counts nor its
+   * water moves until it ends (« Écouter ne compte pas dans tes pages du jour », D82).
+   */
+  readonly isReadingTimeHeld?: boolean;
 }
 
 /** Where the reader stands, and what the bars say about it. */
@@ -166,6 +171,7 @@ export function useReader(
     monotonicClock = systemMonotonicClock,
     clock: givenClock,
     onPageCounted,
+    isReadingTimeHeld = false,
   }: ReaderDependencies = {},
 ): { model: ReaderModel; actions: ReaderActions } {
   assertPageNumber(initialPage);
@@ -288,6 +294,7 @@ export function useReader(
   const [threads] = useState<ThreadStore>(() => createThreadStore());
   useEffect(() => threads.setSource(threadOf), [threadOf, threads]);
 
+  const isTimeHeld = useRef(isReadingTimeHeld);
   /** One look at the screen: credits the time, and records the pages that just counted. */
   const look = useCallback(
     (isAppInForeground: boolean): readonly Told[] => {
@@ -300,7 +307,8 @@ export function useReader(
           now: latest.current.monotonicClock(),
           viewport,
           extents: extents.sections,
-          isForeground: isAppInForeground,
+          // While a reciter is heard the page is on screen but not read (D82).
+          isForeground: isAppInForeground && !isTimeHeld.current,
         },
         latest.current.rules,
       );
@@ -367,6 +375,14 @@ export function useReader(
     },
     [look, tell],
   );
+
+  // The time until the voice starts or stops belongs to the state that ends (`observeReading`):
+  // one look at the change, then the next looks follow the new state.
+  useEffect(() => {
+    if (isTimeHeld.current === isReadingTimeHeld) return;
+    isTimeHeld.current = isReadingTimeHeld;
+    tell(look(isForeground(AppState.currentState)));
+  }, [isReadingTimeHeld, look, tell]);
 
   // The page to resume is the page being read.
   useEffect(() => {

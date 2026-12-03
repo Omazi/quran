@@ -1699,6 +1699,35 @@ export const quranTextStyles = {
   listenedVerse: { fontFamily: fontFamily.quran, fontSize: 30, lineHeight: 64, ramp: 'title1' },
   /** The words heard while it listens, in gold under the title (`.listen .heard`: 28, line 2). */
   heardWords: { fontFamily: fontFamily.quran, fontSize: 28, lineHeight: 56, ramp: 'title2' },
+  /**
+   * A reciter's Arabic name (D103, `.rc .ra`, `.pn-name .a`, `.dl-hero .a`, `.playbar .tx b`):
+   * Amiri bold, the face of the Arabic titles, never the Quran's. Under the seal on the wall, in
+   * the bar, in the downloads, large in the player.
+   */
+  reciterName: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 19,
+    lineHeight: 26,
+    ramp: 'headline',
+  },
+  reciterNameBar: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 18,
+    lineHeight: 24,
+    ramp: 'headline',
+  },
+  reciterNameHero: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 24,
+    lineHeight: 34,
+    ramp: 'title2',
+  },
+  reciterNameLarge: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 30,
+    lineHeight: 44,
+    ramp: 'title1',
+  },
 } as const satisfies Record<string, QuranTextStyleToken>;
 
 export type QuranTextStyleName = keyof typeof quranTextStyles;
@@ -2103,6 +2132,65 @@ export const layout = {
  * rule, then 4 points of paper, then a hairline at 55 % of the gold); the words of people beside a
  * 2-point rule on their start edge, 12 points from it.
  */
+/**
+ * Listening to a reciter (D103; maquette comprendre-ecouter, part Écouter, `ce.css`). The seal of a
+ * reciter is a star drawn in one line ({points / step}), gold on paper, on the deep water for the
+ * player's picture: never a photograph of a person (owner's decision).
+ */
+export const recitationShapes = {
+  /** The seal's sizes: the bar (`.playbar`), the wall of reciters, the downloads, the player. */
+  seal: { bar: 46, wall: 62, hero: 64, art: 132 },
+  /** The seal's drawing, in a box of ±50 (`seal()` of s-ce.js). */
+  sealView: 50,
+  sealRing: 45,
+  sealRingInner: 40.5,
+  sealStar: 37,
+  sealInnerStar: 17,
+  sealDot: 3.2,
+  sealStroke: { ring: 0.9, ringInner: 0.5, star: 1.5, innerStar: 1, deepStar: 1.3 },
+  sealRingOpacity: 0.55,
+  sealRingInnerOpacity: 0.5,
+  /** The dots of the inner ring: a dash of 0.6, a gap of 3. */
+  sealRingDash: [0.6, 3],
+  /**
+   * The paper of the seal: the card warmed by a third of light gold at its rim; at night only a
+   * trace of it, the mockup's dark seal being nearly the card (`#2A2A22` to `#1C1C16`).
+   */
+  sealGroundGold: { light: 0.34, dark: 0.08 },
+  /** Its light comes from above the middle (`radial-gradient(circle at 50% 35%)`), in shares of 50. */
+  sealLight: { paperY: -0.3, deepY: -0.4, reach: 1.3, deepMiddle: 0.55 },
+  /** The fine gold edge of the paper seal. */
+  sealEdge: 0.5,
+  sealEdgeOpacity: 0.6,
+  /** On the deep water the star is drawn smaller in a square with rounded corners (30 %). */
+  deepSealScale: 0.74,
+  deepSealCorner: 0.3,
+  /** The reciter chosen: a ring of the action green around the seal, and the check. */
+  chosenRingGap: 2.5,
+  chosenRing: 2.5,
+  chosenCheck: 22,
+  /** The listening bar (`.playbar`): 68 points, its round buttons 44, the badge of the repeats. */
+  barHeight: 68,
+  barButton: 44,
+  repeatBadge: 17,
+  /** The player's controls (`.pn-ctl`): previous and next, and the play in the middle. */
+  playerButton: 52,
+  playerMainButton: 76,
+  playerControlsGap: 30,
+  /** The choices of « Répéter » (`.chips b`): at least 52 wide, 44 high. */
+  chipMinWidth: 52,
+  chipHeight: 44,
+  /** The column of a surah's number in the downloads (`.dl .sno`). */
+  surahNumberWidth: 26,
+  /** The wall of reciters: three seals to a row, two at a large text size. */
+  wallColumns: 3,
+  wallColumnsLargeText: 2,
+  /** From this text size the wall has two seals to a row (the mockup's note: typography). */
+  wallLargeTextScale: 1.3,
+  /** The listening sheet rests at the system's large height only (sheets.md › Mobile). */
+  sheetDetents: [1],
+} as const;
+
 export const verseSheetShapes = {
   frameRule: 1,
   frameInnerGap: 4,

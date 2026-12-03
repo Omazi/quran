@@ -38,3 +38,17 @@ export const DOWNLOAD_FREE_SPACE_RESERVE_BYTES = 200 * 1024 * 1024;
 export const TIMING_FILE_FORMAT = 1;
 /** Numbers per segment in a compact file: first word, last word, gap, length. */
 export const TIMING_SEGMENT_SIZE = 4;
+
+/**
+ * Where listening started from the reader stops (the setting « Arrêter » of the player, rule 16):
+ * at the end of the page, of the surah, or never (the end of the Quran).
+ */
+export const STOP_CHOICES = ['page', 'surah', 'never'] as const;
+
+/** The speeds of the voice (the setting « Vitesse », rule 17): slower, normal, faster. */
+export const PLAYBACK_SPEEDS = [0.75, 1, 1.25] as const;
+
+export const LISTENING_DEFAULTS = { stopAt: 'surah', speed: 1 } as const;
+
+/** The last verse of the Quran: listening without a stop ends there. */
+export const LAST_VERSE = { surah: 114, verse: 6 } as const;

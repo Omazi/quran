@@ -76,6 +76,8 @@ export function LatinLine({
         return { color: values.followMiss, backgroundColor: values.followMissFill };
       case 'upcoming':
         return { color: values.followNext };
+      case 'plain':
+        return undefined;
       default:
         return looks === null ? undefined : { color: values.ink };
     }
