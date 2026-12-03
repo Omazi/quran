@@ -27,6 +27,7 @@ export function fakePlayer() {
   let listener: ((status: PlayerStatus) => void) | null = null;
   const player: ControllerPlayer = {
     load: (uri) => calls.push(`load ${uri}`),
+    holdSilence: () => calls.push('silence'),
     play: () => calls.push('play'),
     pause: () => calls.push('pause'),
     setRate: (rate) => calls.push(`rate ${rate}`),
@@ -127,14 +128,15 @@ export function fakeController(
   const suppression = createSuppression();
   const modes: string[] = [];
   let connection: Connection = 'unknown';
+  const connectionListeners = new Set<() => void>();
   const controller = createRecitationController({
     createPlayer: () => player.player,
     audioSession: {
       claim: async () => {
         modes.push('claim');
       },
-      release: async () => {
-        modes.push('release');
+      release: async (options) => {
+        modes.push(options?.notifyOthers === false ? 'release, microphone' : 'release');
       },
     },
     timer: silence.timer,
@@ -149,6 +151,11 @@ export function fakeController(
       artist: reciter.name.latin,
     }),
     connection: () => connection,
+    subscribeToConnection(listener) {
+      connectionListeners.add(listener);
+      return () => connectionListeners.delete(listener);
+    },
+    artworkOf: (reciterId) => `file:///app/seals/${reciterId}.png`,
     ...overrides,
   });
   return {
@@ -158,7 +165,11 @@ export function fakeController(
     files,
     suppression,
     modes,
-    setConnection: (next: Connection) => (connection = next),
+    /** The phone's network changes, and says so (expo-network). */
+    setConnection: (next: Connection) => {
+      connection = next;
+      for (const listener of [...connectionListeners]) listener();
+    },
   };
 }
 

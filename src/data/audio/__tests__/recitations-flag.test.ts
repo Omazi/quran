@@ -1,9 +1,9 @@
 import appJson from '../../../../app.json';
 import { readRecitationsFlag } from '../recitations-flag';
 
-describe('rule 15 — the flag stays closed until it is a real true', () => {
-  it('is closed in the app of today: nothing of listening is visible', () => {
-    expect(readRecitationsFlag(appJson.expo.extra)).toBe(false);
+describe('rule 15 — the flag opens only on a real true', () => {
+  it('is open in the app since the owner’s decision of 3 December 2026 (D103, finishings)', () => {
+    expect(readRecitationsFlag(appJson.expo.extra)).toBe(true);
   });
 
   it('opens only on a real true', () => {

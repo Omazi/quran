@@ -51,9 +51,10 @@ describe('listening from the reader (D103)', () => {
     controller.listenFrom({ surah: 114, verse: 5 });
     player.finish(3000);
     controller.stop();
+    const seal = 'file:///app/seals/mishary-alafasy.png';
     expect(player.lockScreen).toEqual([
-      { title: '114:5', artist: 'Mishary Rashid Alafasy' },
-      { title: '114:6', artist: 'Mishary Rashid Alafasy' },
+      { title: '114:5', artist: 'Mishary Rashid Alafasy', artworkUrl: seal, canSkip: true },
+      { title: '114:6', artist: 'Mishary Rashid Alafasy', artworkUrl: seal, canSkip: true },
       null,
     ]);
   });
@@ -76,7 +77,8 @@ describe('D64 — one master of the audio session: the microphone and the recite
     controller.listenFrom({ surah: 12, verse: 80 });
     suppression.set('microphone', true);
     expect(controller.getSnapshot().session).toEqual({ phase: 'idle' });
-    expect(modes).toEqual(['claim', 'release']);
+    // The session is the microphone's now: not turned off under it.
+    expect(modes).toEqual(['claim', 'release, microphone']);
   });
 
   it('leaves the reciter alone when the microphone closes', () => {
@@ -265,5 +267,96 @@ describe('rule 9, 10 — the downloads', () => {
     controller.deleteSurah('mishary-alafasy', 113);
     expect(files.files.size).toBe(0);
     expect(controller.surahStatuses('mishary-alafasy')[112]).toEqual({ state: 'absent' });
+  });
+});
+
+describe('the lock screen, complete (D103, finishings of 3 December)', () => {
+  it('hides the arrows from verse to verse during a repetition', () => {
+    const { controller, player } = fakeController();
+    controller.chooseReciter('mishary-alafasy');
+    controller.startRepeat({
+      from: { surah: 12, verse: 80 },
+      to: { surah: 12, verse: 80 },
+      timesPerVerse: 3,
+      passes: 1,
+    });
+    expect(player.lockScreen.at(-1)).toMatchObject({ canSkip: false });
+  });
+
+  it('plays the silence to say it back as sound', () => {
+    const { controller, player } = fakeController();
+    controller.chooseReciter('mishary-alafasy');
+    controller.startRepeat({
+      from: { surah: 12, verse: 80 },
+      to: { surah: 12, verse: 80 },
+      timesPerVerse: 3,
+      passes: 1,
+    });
+    player.finish(8000);
+    expect(player.calls.slice(-2)).toEqual(['silence', 'play']);
+  });
+});
+
+describe('the network, known in advance (expo-network, D103, finishings of 3 December)', () => {
+  it('says the phone is offline before anything fails, and comes back with the network', () => {
+    const { controller, setConnection } = fakeController();
+    setConnection('none');
+    expect(controller.getSnapshot()).toMatchObject({ connection: 'none', isOffline: true });
+    setConnection('cellular');
+    expect(controller.getSnapshot()).toMatchObject({ connection: 'cellular', isOffline: false });
+  });
+
+  it('offline, a surah not on the phone is not even tried', () => {
+    const { controller, player, setConnection } = fakeController();
+    setConnection('none');
+    controller.chooseReciter('mishary-alafasy');
+    controller.listenFrom({ surah: 12, verse: 80 });
+    expect(controller.getSnapshot().session).toMatchObject({
+      phase: 'unavailable',
+      reason: 'offline',
+    });
+    expect(player.calls.some((call) => call.startsWith('load'))).toBe(false);
+  });
+
+  it('on mobile data with « Wi-Fi seulement », downloads wait, and leave on Wi-Fi', async () => {
+    const { controller, files, setConnection } = fakeController();
+    setConnection('cellular');
+    controller.downloadSurah('mishary-alafasy', 112);
+    await settle();
+    expect(controller.getSnapshot().downloads).toMatchObject({ waiting: 'wifi', running: null });
+    expect(files.fetched).toEqual([]);
+    setConnection('wifi');
+    await settle();
+    expect(controller.surahStatuses('mishary-alafasy')[111]).toEqual({ state: 'downloaded' });
+    expect(controller.getSnapshot().downloads.waiting).toBeNull();
+  });
+
+  it('a download stops when the phone leaves Wi-Fi, keeps its place, and resumes on Wi-Fi', async () => {
+    const { controller, files, setConnection } = fakeController();
+    setConnection('wifi');
+    files.hold();
+    controller.downloadSurah('mishary-alafasy', 112);
+    await settle();
+    setConnection('cellular');
+    files.letGo();
+    await settle();
+    expect(controller.getSnapshot().downloads).toMatchObject({
+      waiting: 'wifi',
+      running: null,
+      queue: [{ reciterId: 'mishary-alafasy', surah: 112 }],
+    });
+    expect(files.fetched).toHaveLength(1);
+    setConnection('wifi');
+    await settle();
+    expect(controller.surahStatuses('mishary-alafasy')[111]).toEqual({ state: 'downloaded' });
+  });
+
+  it('on mobile data, downloads leave at once when « Wi-Fi seulement » is off', async () => {
+    const { controller, setConnection } = fakeController();
+    setConnection('cellular');
+    controller.downloadSurah('mishary-alafasy', 113);
+    controller.setWifiOnly(false);
+    await settle();
+    expect(controller.surahStatuses('mishary-alafasy')[112]).toEqual({ state: 'downloaded' });
   });
 });

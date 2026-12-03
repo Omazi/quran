@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, FlatList, StyleSheet, Switch, View } from 'react-native';
 
 import { reciterById, type ReciterId } from '@/domain/audio';
@@ -19,6 +19,7 @@ import {
   stateOpacity,
   useColors,
   useElevation,
+  useReducedMotion,
   useSafeInsets,
 } from '@/ui';
 
@@ -53,7 +54,10 @@ const ACTION_LABEL: Record<DownloadAction, string> = {
  * its files), « Tout le Coran », then the 114 surahs one under the other, each with its state in
  * words and its one button (progress-indicators.md › Best practices: a determinate water line, a
  * way to halt), and the switch « Wi-Fi seulement » in its row (toggles.md › Mobile). Offline, a
- * band says what still works, and what is not on the phone steps back.
+ * band says what still works, and what is not on the phone steps back. On mobile data with
+ * « Wi-Fi seulement », a band says the downloads wait and how to start them now, with a button
+ * that brings the switch into view (D103, finishings of 3 December: the network is read by
+ * expo-network).
  */
 export function DownloadsView({
   snapshot,
@@ -82,6 +86,12 @@ export function DownloadsView({
   const isOffline = snapshot.isOffline;
   const { waiting, noRoom } = snapshot.downloads;
   const allDone = downloaded === quranStructure.surahs.length;
+  const isReducedMotion = useReducedMotion();
+  const list = useRef<FlatList<(typeof quranStructure.surahs)[number]>>(null);
+  const isWaitingForWifi = waiting === 'wifi' && !isOffline;
+  const wifiWaitBody = t(
+    snapshot.connection === 'cellular' ? 'downloads.wifiWaitCellular' : 'downloads.wifiWaitUnknown',
+  );
 
   // The phone has not the room (rule 12): an alert says what is missing (alerts.md › Best
   // practices: for important information people must act on).
@@ -145,6 +155,32 @@ export function DownloadsView({
           </View>
         </View>
       ) : null}
+      {isWaitingForWifi ? (
+        <View
+          style={[styles.offline, { backgroundColor: colors.inset }]}
+          testID="downloads-wifi-wait-band"
+        >
+          <Icon symbol={SYMBOLS.wifi} textStyle="body" color="actionInk" />
+          <View style={styles.offlineWords}>
+            <View
+              accessible
+              accessibilityLabel={`${t('downloads.wifiWaitTitle')}. ${wifiWaitBody}`}
+              testID="downloads-wifi-wait"
+            >
+              <AppText variant="headline">{t('downloads.wifiWaitTitle')}</AppText>
+              <AppText variant="subhead">{wifiWaitBody}</AppText>
+            </View>
+            <ActionButton
+              label={t('downloads.wifiWaitShow')}
+              variant="plain"
+              isCompact
+              fullWidth={false}
+              onPress={() => list.current?.scrollToEnd({ animated: !isReducedMotion })}
+              testID="downloads-wifi-wait-show"
+            />
+          </View>
+        </View>
+      ) : null}
       <View style={styles.hero}>
         <SealOf reciter={reciter} size={S.seal.hero} />
         <View style={styles.heroWords}>
@@ -195,6 +231,7 @@ export function DownloadsView({
 
   return (
     <FlatList
+      ref={list}
       testID="downloads"
       data={quranStructure.surahs}
       keyExtractor={(info) => String(info.surah)}

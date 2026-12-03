@@ -4814,3 +4814,64 @@ récitants, lecteur audio, Répéter, téléchargements, téléchargements hors 
 **Pas vérifié** : rien sur un iPhone (feuille du système, menus des réglages, interrupteurs, VoiceOver,
 grand texte réel, son, arrière-plan, écran verrouillé, interruptions). Sur le web, l'arabe n'est pas
 en miroir partout (même limite que D99) et l'interrupteur de « Répéter » chevauche son texte en arabe.
+
+### Finitions du 3 décembre
+
+**Décisions du propriétaire (3 décembre 2026)** : ajouter `expo-network` ; un écran verrouillé
+complet (flèches de verset en verset, sceau en pochette), en passant sur la liste de lecture
+d'expo-audio s'il le faut ; traiter le risque du silence de « Répéter » téléphone verrouillé ; ouvrir
+le drapeau `recitations` quand tout est fait et testé. « Tout, et déployer une fois pour de bon. »
+
+1. **expo-network 58.0.6** (MIT, lu dans `node_modules/expo-network/LICENSE` après installation ;
+   `npx expo install` en mode hors ligne, l'outil n'ayant pas pu joindre le serveur de compatibilité
+   d'Expo : il a pris la plage `~58.0.5` de `bundledNativeModules.json`). Noté dans `NOTICE.txt`,
+   page des licences régénérée. `src/data/network` lit le réseau (Wi-Fi ou câble, données mobiles,
+   aucun ou connecté sans internet, inconnu pour un VPN ou le web, compté comme mobile).
+   - **« Télécharger en Wi-Fi seulement » marche** : en données mobiles, les sourates attendent ; un
+     téléchargement en cours s'arrête quand le téléphone quitte le Wi-Fi, garde sa place et reprend
+     au retour du Wi-Fi. L'écran le dit : chaque ligne « En attente du Wi-Fi », et un bandeau en tête
+     (« En attente du Wi-Fi », la raison, quoi faire, « Voir le réglage » qui fait venir
+     l'interrupteur ; écart 356).
+   - **Hors connexion est connu à l'avance** : le bandeau des téléchargements et la bulle du lecteur
+     paraissent sans attendre un échec ; une sourate absente n'est même pas demandée. Un flux qui
+     ne fait entendre aucune voix en 20 secondes compte comme hors de portée (iOS ne signale aucune
+     erreur pour une liste de lecture).
+2. **Écran verrouillé complet** (écart 351 levé, écart 355). expo-audio 58 n'offre les flèches
+   qu'à sa liste de lecture (`MediaController.swift`, `supportsNextTrack`) : le lecteur est passé
+   sur `createAudioPlaylist`. La liste tient le verset d'avant, le verset entendu et le suivant ; la
+   session décide toujours de tout (`src/data/audio/expo-recitation-player.ts`). Quand la liste
+   tourne seule, le lecteur dit « fini » et le chargement suivant du même verset le garde : le
+   verset suivant part **sans blanc**, même téléphone verrouillé. « Précédent » à l'écran verrouillé
+   suit la règle 5 (basmala sautée ; au premier verset, il le reprend). Pendant « Répéter », les
+   flèches sont cachées. La pochette est le **sceau rendu en PNG à la construction**
+   (`assets/recitations/seals/`, 600 × 600, depuis `src/ui/reciter-seal-artwork.ts`, même dessin
+   que dans l'appli ; `node tools/recitation-assets/build.mjs` ; un test vérifie que chaque PNG suit
+   le dessin). Les neuf récitants ont leur image : les trois à venir n'ont rien à faire.
+3. **Le silence de « Répéter » est un vrai son** (règle 19) : `assets/recitations/silence.m4a`,
+   10 secondes de silence numérique (1,6 Ko), mis bout à bout autant qu'il faut, un morceau
+   toujours en avance. Le passage du verset au silence se fait dans la liste, sans JavaScript ;
+   pendant le silence, de l'audio joue, iOS garde l'appli éveillée et le minuteur du silence (un
+   `NSTimer` en arrière-plan, `RCTTiming.mm`) tombe à l'heure. Le silence se met en pause dans
+   l'appli, à l'écran verrouillé et aux écouteurs, et reprend en entier. Testé par les tests du
+   lecteur, de la session et du contrôleur ; **pas essayé sur un iPhone verrouillé**.
+4. **Gardé** : mot suivi, Répéter, silence pour redire, vitesse, arrêt choisi, D64 (le micro arrête
+   le récitant), D82 (écouter ne compte pas). Aucun fichier de `reciters.ts` restructuré.
+5. **Drapeau `recitations` ouvert** (`true` dans `app.json`). Le plugin d'expo-audio et
+   `UIBackgroundModes: audio` restent, vérifiés par `npx expo config --type introspect`.
+
+**Écarts** : registre de `SKILLS.md`, 355 à 357.
+
+**Vérifié** : `npx tsc --noEmit -p .`, `npm run lint`, `npx prettier --check .`,
+`npm run licences:verify`, `node tools/recitation-assets/build.mjs --verify`, `npx expo config`
+(plugin et modes d'arrière-plan), jest `-w 1` sur les dossiers touchés puis la suite complète ;
+photos web (`tools/listening-shots/shoot.py --only …`) en français clair et sombre et en arabe :
+téléchargements, téléchargements hors connexion, téléchargements en données mobiles, bulle hors
+connexion du lecteur, « À toi ».
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni joué de son (réseau de la machine fermé à
+everyayah.com, personne n'a de Mac) : l'écran verrouillé (flèches, pochette), le passage sans blanc,
+le silence téléphone verrouillé, l'arrêt d'un téléchargement au passage en données mobiles, la
+lecture du réseau par expo-network sur un vrai téléphone. Un relecteur d'App Store pourrait
+interroger un silence joué en arrière-plan : il fait partie de l'écoute que la personne a lancée
+(une pause entre deux écoutes, commandée depuis l'écran verrouillé), pas un moyen de rester éveillé
+sans raison. À essayer dans le TestFlight, téléphone verrouillé, avant tout le reste.

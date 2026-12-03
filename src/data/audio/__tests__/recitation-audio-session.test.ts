@@ -7,11 +7,18 @@ import {
 
 function fakeAudio(fails = false) {
   const modes: AudioModeForRecitations[] = [];
+  const steps: string[] = [];
   return {
     modes,
+    steps,
     module: {
       setAudioModeAsync: async (mode: AudioModeForRecitations) => {
         modes.push(mode);
+        steps.push(mode === RECITATION_AUDIO_MODE ? 'recitation mode' : 'interface mode');
+        if (fails) throw new Error('busy');
+      },
+      setIsAudioActiveAsync: async (active: boolean) => {
+        steps.push(active ? 'active' : 'inactive');
         if (fails) throw new Error('busy');
       },
     },
@@ -42,5 +49,31 @@ describe('the audio session of a recitation', () => {
     const audio = fakeAudio(true);
     const session = createRecitationAudioSession(() => audio.module);
     await expect(session.claim()).resolves.toBeUndefined();
+  });
+
+  it('at the end, tells the other apps they may play again, then gives the session back', async () => {
+    const audio = fakeAudio();
+    const session = createRecitationAudioSession(() => audio.module);
+    await session.claim();
+    await session.release();
+    // Deactivated in the recitation's own mode, so that iOS tells the music it may resume
+    // (playing-audio.md › Let other apps know when your app finishes playing temporary audio).
+    expect(audio.steps).toEqual(['recitation mode', 'inactive', 'interface mode', 'active']);
+  });
+
+  it('leaves the session alone when the microphone took it (D64)', async () => {
+    const audio = fakeAudio();
+    const session = createRecitationAudioSession(() => audio.module);
+    await session.claim();
+    await session.release({ notifyOthers: false });
+    expect(audio.steps).toEqual(['recitation mode', 'interface mode']);
+  });
+
+  it('a refused deactivation still gives the session back', async () => {
+    const audio = fakeAudio(true);
+    const session = createRecitationAudioSession(() => audio.module);
+    await session.claim();
+    await expect(session.release()).resolves.toBeUndefined();
+    expect(audio.steps.slice(1)).toEqual(['inactive', 'interface mode', 'active']);
   });
 });

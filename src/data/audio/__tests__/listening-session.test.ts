@@ -7,15 +7,21 @@ import {
   type RecitationPlayerPort,
   type SessionState,
   type SilenceTimer,
+  type TrackNeighbours,
 } from '../listening-session';
 
 const verseCountOf: VerseCounts = (surah) => ({ 12: 111, 112: 4, 113: 5 })[surah] ?? 7;
 
 function fakePlayer() {
   const calls: string[] = [];
+  const around: (TrackNeighbours | undefined)[] = [];
   let listener: ((status: PlayerStatus) => void) | null = null;
   const player: RecitationPlayerPort = {
-    load: (uri) => calls.push(`load ${uri}`),
+    load: (uri, neighbours) => {
+      calls.push(`load ${uri}`);
+      around.push(neighbours);
+    },
+    holdSilence: () => calls.push('silence'),
     play: () => calls.push('play'),
     pause: () => calls.push('pause'),
     onStatus(next) {
@@ -28,6 +34,7 @@ function fakePlayer() {
   return {
     player,
     calls,
+    around,
     status: (status: PlayerStatus) => listener?.(status),
     finish: (durationMs: number) =>
       listener?.({ positionMs: durationMs, durationMs, finished: true }),
@@ -325,5 +332,123 @@ describe('the session lets the player go', () => {
     const { session, player } = setUp();
     session.dispose();
     expect(player.calls).toEqual(['pause', 'release']);
+  });
+});
+
+describe('the lock screen arrows and the gapless turn (D103, finishings of 3 December)', () => {
+  const queue = buildListeningQueue(
+    { surah: 112, verse: 3 },
+    { surah: 113, verse: 1 },
+    verseCountOf,
+  );
+  // 0: 112:3, 1: 112:4, 2: basmala 113, 3: 113:1
+
+  it('puts the verse before (skipping the basmala) and the item after in reach', () => {
+    const { session, player } = setUp();
+    session.playQueue(queue, 1);
+    session.playQueue(queue, 3);
+    expect(player.around).toEqual([
+      {
+        previous: 'https://x/112-3.mp3',
+        next: { kind: 'recording', uri: 'https://x/1-1.mp3' },
+      },
+      { previous: 'https://x/112-4.mp3', next: null },
+    ]);
+  });
+
+  it('leaves out of reach a neighbour that cannot be played (offline, not downloaded)', () => {
+    const { session, player } = setUp((recording) =>
+      recording.verse === 4 ? null : streamOf(recording),
+    );
+    session.playQueue(queue, 0);
+    expect(player.around).toEqual([{ previous: null, next: null }]);
+  });
+
+  it('goes back from the lock screen to the verse before, skipping the basmala', () => {
+    const { session, player } = setUp();
+    session.playQueue(queue, 3);
+    // The player went back by itself to the track before (the basmala, in the queue).
+    player.status({ positionMs: 0, durationMs: 0, finished: false, wentBack: true });
+    expect(session.state()).toMatchObject({ phase: 'playing', index: 1 });
+    expect(player.calls.filter((call) => call.startsWith('load')).at(-1)).toBe(
+      'load https://x/112-4.mp3',
+    );
+  });
+
+  it('starts the first verse again when the lock screen goes back from it', () => {
+    const { session, player } = setUp();
+    session.playQueue(queue, 0);
+    player.status({ positionMs: 0, durationMs: 0, finished: false, wentBack: true });
+    expect(session.state()).toMatchObject({ phase: 'playing', index: 0 });
+    expect(player.calls.filter((call) => call.startsWith('load'))).toEqual([
+      'load https://x/112-3.mp3',
+      'load https://x/112-3.mp3',
+    ]);
+  });
+
+  it('in a repetition, puts the silence next when the say-back follows, the verse otherwise', () => {
+    const { session, player } = setUp();
+    session.playRepeat(
+      createRepeatPlan(
+        {
+          from: { surah: 12, verse: 80 },
+          to: { surah: 12, verse: 80 },
+          timesPerVerse: 2,
+          passes: 1,
+        },
+        verseCountOf,
+      ),
+    );
+    session.stop();
+    session.playRepeat(
+      createRepeatPlan(
+        {
+          from: { surah: 12, verse: 80 },
+          to: { surah: 12, verse: 81 },
+          timesPerVerse: 1,
+          passes: 1,
+          sayBack: false,
+        },
+        verseCountOf,
+      ),
+    );
+    expect(player.around).toEqual([
+      { previous: null, next: { kind: 'silence' } },
+      { previous: null, next: { kind: 'recording', uri: 'https://x/12-81.mp3' } },
+    ]);
+  });
+});
+
+describe('the silence to say it back is a real silence (the phone locked, D103)', () => {
+  const plan = () =>
+    createRepeatPlan(
+      { from: { surah: 112, verse: 1 }, to: { surah: 112, verse: 1 }, timesPerVerse: 3, passes: 1 },
+      verseCountOf,
+    );
+
+  it('plays the silence as sound, so that iOS keeps the app awake, and pauses it', () => {
+    const { session, player } = setUp();
+    session.playRepeat(plan());
+    player.finish(2000);
+    expect(player.calls.slice(-2)).toEqual(['silence', 'play']);
+    session.pause();
+    expect(player.calls.at(-1)).toBe('pause');
+    session.resume();
+    expect(player.calls.slice(-2)).toEqual(['silence', 'play']);
+  });
+
+  it('follows a pause from the lock screen in the silence, and keeps it whole on play', () => {
+    const { session, player, silence } = setUp();
+    session.playRepeat(plan());
+    player.finish(2000);
+    // The silence is heard, then paused from the lock screen.
+    player.status({ positionMs: 100, durationMs: 10000, finished: false, isPlaying: true });
+    player.status({ positionMs: 900, durationMs: 10000, finished: false, isPlaying: false });
+    expect(session.state()).toMatchObject({ phase: 'paused', step: { kind: 'sayBack' } });
+    expect(silence.pending[0]?.cancelled).toBe(true);
+    player.status({ positionMs: 900, durationMs: 10000, finished: false, isPlaying: true });
+    expect(session.state()).toMatchObject({ phase: 'sayBack', silenceMs: 2000 });
+    silence.fireLast();
+    expect(session.state()).toMatchObject({ phase: 'playing', step: { listen: 2 } });
   });
 });

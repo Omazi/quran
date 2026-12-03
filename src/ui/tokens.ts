@@ -2165,6 +2165,11 @@ export const recitationShapes = {
   /** On the deep water the star is drawn smaller in a square with rounded corners (30 %). */
   deepSealScale: 0.74,
   deepSealCorner: 0.3,
+  /**
+   * The seal as the lock screen's artwork (D103, finishings of 3 December): a square picture of
+   * this many pixels, the deep water to its edges (the system rounds the corners itself).
+   */
+  artworkPixels: 600,
   /** The reciter chosen: a ring of the action green around the seal, and the check. */
   chosenRingGap: 2.5,
   chosenRing: 2.5,

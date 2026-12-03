@@ -23,11 +23,42 @@ export interface PlayerStatus {
   readonly isPlaying?: boolean;
   /** The player could not load or play the recording (a stream without network). */
   readonly error?: string | null;
+  /**
+   * The player went back by itself to the track before (the lock screen's « previous »): the
+   * session chooses what is heard then (rule 5: the verse before, the basmala skipped).
+   */
+  readonly wentBack?: boolean;
+}
+
+/** What follows the recording heard, ready in the player (no gap, the lock screen's « next »). */
+export type UpcomingTrack =
+  | { readonly kind: 'recording'; readonly uri: string }
+  /** The silence to say the verse back (rule 6), played as sound. */
+  | { readonly kind: 'silence' };
+
+/**
+ * The tracks around the recording heard: the lock screen's arrows go to them, and the next one
+ * follows without a gap, even while the app sleeps. `null`: nothing there.
+ */
+export interface TrackNeighbours {
+  readonly previous: string | null;
+  readonly next: UpcomingTrack | null;
 }
 
 /** The part of a player the session uses: `expo-recitation-player.ts` on the phone. */
 export interface RecitationPlayerPort {
-  load(uri: string): void;
+  /**
+   * Plays `uri` (after `play`). When the player has just turned by itself to the track `uri`
+   * (the end of the one before, the lock screen's arrows), it keeps it playing instead.
+   */
+  load(uri: string, around?: TrackNeighbours): void;
+  /** Changes what is in reach around the track heard, without starting it again. */
+  updateNeighbours?(around: TrackNeighbours): void;
+  /**
+   * Plays the silence to say the verse back (after `play`): a real silent sound, so that iOS
+   * does not suspend the app, locked, between two listens (D103, finishings of 3 December).
+   */
+  holdSilence?(): void;
   play(): void;
   pause(): void;
   /** Returns the function that stops listening. */
@@ -129,10 +160,40 @@ export function createListeningSession({
       return;
     }
     isLocalFile = uri.startsWith('file:');
-    player.load(uri);
+    player.load(uri, neighboursOf(playing));
     player.setRate?.(rate);
     player.play();
     set({ ...playing, phase: 'playing', positionMs: 0, durationMs: 0 });
+  }
+
+  function recordingTrack(recording: VerseRef): UpcomingTrack | null {
+    const uri = sourceOf(recording);
+    return uri === null ? null : { kind: 'recording', uri };
+  }
+
+  /** What the player keeps around `playing`: rule 5 for the queue, the next step in a repetition. */
+  function neighboursOf(playing: Playing): TrackNeighbours {
+    if (playing.step !== null) {
+      const next = plan === null ? null : nextRepeatStep(plan, playing.step);
+      return {
+        previous: null,
+        next:
+          next === null
+            ? null
+            : next.kind === 'sayBack'
+              ? { kind: 'silence' }
+              : recordingTrack(next.verse),
+      };
+    }
+    if (playing.index === null) return { previous: null, next: null };
+    const before = previousVerseIndex(queue, playing.index);
+    const after = nextItemIndex(queue, playing.index);
+    const beforeItem = before === null ? undefined : queue[before];
+    const afterItem = after === null ? undefined : queue[after];
+    return {
+      previous: beforeItem === undefined ? null : sourceOf(beforeItem.recording),
+      next: afterItem === undefined ? null : recordingTrack(afterItem.recording),
+    };
   }
 
   function end(): void {
@@ -153,6 +214,9 @@ export function createListeningSession({
 
   function keepSilence(step: RepeatStep, listenLengthMs: number): void {
     const silenceMs = sayBackSilenceMs(listenLengthMs);
+    hasStarted = false;
+    player.holdSilence?.();
+    player.play();
     set({
       item: { kind: 'verse', verse: step.verse, recording: step.verse },
       index: null,
@@ -184,7 +248,36 @@ export function createListeningSession({
     else playIndex(next);
   }
 
+  /** The lock screen went back (rule 5): the verse before, or this one again from its start. */
+  function onWentBack(): void {
+    if (state.phase === 'idle' || state.phase === 'ended') return;
+    if (state.index !== null) {
+      playIndex(previousVerseIndex(queue, state.index) ?? state.index);
+      return;
+    }
+    // A repetition hides the arrows; should one still come, the step heard starts again.
+    if (state.step?.kind === 'listen') playStep(state.step);
+  }
+
   function onPlayerStatus(status: PlayerStatus): void {
+    if (status.wentBack) {
+      onWentBack();
+      return;
+    }
+    // The silence to say it back, paused or played again from the lock screen or headphones.
+    if (state.phase === 'sayBack') {
+      if (status.isPlaying === true) hasStarted = true;
+      if (hasStarted && status.isPlaying === false) holdSayBack();
+      return;
+    }
+    if (state.phase === 'paused' && state.step?.kind === 'sayBack') {
+      if (status.isPlaying === true && pausedListenMs !== null) {
+        const listenMs = pausedListenMs;
+        pausedListenMs = null;
+        keepSilence(state.step, listenMs);
+      }
+      return;
+    }
     if (status.finished) {
       onFinished(Math.max(0, status.durationMs));
       return;
@@ -209,6 +302,15 @@ export function createListeningSession({
       hasStarted = true;
       set({ ...state, phase: 'playing', positionMs: status.positionMs });
     }
+  }
+
+  /** The silence stops where it is; it is kept again whole on resume. */
+  function holdSayBack(): void {
+    if (state.phase !== 'sayBack') return;
+    clearSilence();
+    pausedListenMs = lastListenMs;
+    const { item, index, step } = state;
+    set({ item, index, step, phase: 'paused', positionMs: 0, durationMs: 0 });
   }
 
   const stopListening = player.onStatus(onPlayerStatus);
@@ -242,6 +344,7 @@ export function createListeningSession({
       if (!isHeard) throw new RangeError(`Item ${index} is not the one being heard`);
       queue = items;
       set({ ...state, index });
+      player.updateNeighbours?.(neighboursOf({ item: state.item, index, step: null }));
     },
 
     playRepeat(repeatPlan: RepeatPlan): void {
@@ -253,10 +356,8 @@ export function createListeningSession({
     /** Pauses the voice, or the silence to say the verse back (it starts again on resume). */
     pause(): void {
       if (state.phase === 'sayBack') {
-        clearSilence();
-        pausedListenMs = lastListenMs;
-        const { item, index, step } = state;
-        set({ item, index, step, phase: 'paused', positionMs: 0, durationMs: 0 });
+        player.pause();
+        holdSayBack();
         return;
       }
       if (state.phase !== 'playing') return;

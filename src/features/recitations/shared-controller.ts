@@ -7,9 +7,12 @@ import {
   createRecitationDownloads,
   deviceRecitationFiles,
   loadSurahTimings,
+  recitationSilenceUri,
+  sealArtworkUri,
   systemSilenceTimer,
 } from '@/data/audio';
 import { appSuppression } from '@/data/feedback';
+import { createConnectionWatch } from '@/data/network';
 import { quranStructure } from '@/data/quran';
 import { getDisplayedLanguage, getTranslator } from '@/i18n';
 import type { KeyValueStorage } from '@/store';
@@ -33,8 +36,13 @@ function deviceStorageOrNull(): KeyValueStorage | null {
 
 /** The controller of the phone: expo-audio, the private storage, the app's suppression. */
 function createDeviceController(): RecitationController {
+  const network = createConnectionWatch();
   return createRecitationController({
-    createPlayer: () => createExpoRecitationPlayer(),
+    createPlayer: () =>
+      createExpoRecitationPlayer(undefined, {
+        silenceUri: recitationSilenceUri,
+        timer: systemSilenceTimer,
+      }),
     audioSession: createRecitationAudioSession(),
     timer: systemSilenceTimer,
     suppression: appSuppression,
@@ -54,8 +62,9 @@ function createDeviceController(): RecitationController {
         artist: language === 'ar' ? reciter.name.arabic : reciter.name.latin,
       };
     },
-    // No module reads the network yet (D102, D103): a failure tells it.
-    connection: () => 'unknown',
+    connection: network.current,
+    subscribeToConnection: network.subscribe,
+    artworkOf: sealArtworkUri,
   });
 }
 

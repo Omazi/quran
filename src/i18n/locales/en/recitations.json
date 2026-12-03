@@ -119,6 +119,10 @@
     "wifiOnly": "Download on Wi-Fi only",
     "offlineTitle": "You are offline",
     "offlineBody": "You can listen to the surahs you downloaded. The others will be back when you are online.",
+    "wifiWaitTitle": "Waiting for Wi-Fi",
+    "wifiWaitCellular": "You are on mobile data: downloads will start on Wi-Fi. To start them now, turn off “Download on Wi-Fi only”.",
+    "wifiWaitUnknown": "This network is not recognised as Wi-Fi, so downloads are waiting. To start them now, turn off “Download on Wi-Fi only”.",
+    "wifiWaitShow": "Show the setting",
     "noRoomTitle": "Not enough space",
     "noRoomBody": "Your iPhone needs {{size}} more to download {{surah}}.",
     "megabytes": "{{count}} MB"

@@ -11,7 +11,15 @@ import { quranStructure } from '@/data/quran';
 import { replaceRecitationController } from '../shared-controller';
 import { fakeController } from '../test-support/fakes';
 
-export const PREVIEW_STATES = ['play', 'verse', 'repeat', 'sayBack', 'offline', 'idle'] as const;
+export const PREVIEW_STATES = [
+  'play',
+  'verse',
+  'repeat',
+  'sayBack',
+  'offline',
+  'idle',
+  'cellular',
+] as const;
 export type PreviewState = (typeof PREVIEW_STATES)[number];
 
 export function isPreviewState(value: unknown): value is PreviewState {
@@ -51,12 +59,13 @@ export function installListeningPreview(state: PreviewState): void {
   }
   replaceRecitationController(controller);
   controller.chooseReciter(RECITER);
-  // Al-Baqara downloading (held half way), Al Imran waiting its turn.
-  fake.setConnection('wifi');
+  // Al-Baqara downloading (held half way), Al Imran waiting its turn. On mobile data with
+  // « Wi-Fi seulement », both wait for Wi-Fi (the band of the downloads, D103 finishings).
+  fake.setConnection(state === 'cellular' ? 'cellular' : 'wifi');
   files.hold();
   controller.downloadSurah(RECITER, 2);
   controller.downloadSurah(RECITER, 3);
-  if (state === 'idle') return;
+  if (state === 'idle' || state === 'cellular') return;
   if (state === 'repeat' || state === 'sayBack') {
     controller.startRepeat({
       from: VERSE,
@@ -73,11 +82,14 @@ export function installListeningPreview(state: PreviewState): void {
     }
     return;
   }
-  controller.listenFrom(VERSE);
+  // Offline is known before anything is tried (expo-network): Yusuf is not even asked for.
   if (state === 'offline') {
-    player.status({ positionMs: 0, durationMs: 0, finished: false, error: 'offline' });
-    return;
+    // The download running stops with the network and keeps its place (rule 10).
+    fake.setConnection('none');
+    files.letGo();
   }
+  controller.listenFrom(VERSE);
+  if (state === 'offline') return;
   const timings = loadSurahTimings(RECITER, 12, quranStructure.surah(12).verseCount);
   const runs = timings?.verses[VERSE.verse - 1] ?? [];
   const length = verseLengthMs(runs) ?? 8000;
