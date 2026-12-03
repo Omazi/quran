@@ -212,7 +212,19 @@ jobs:
           xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$APPLE_EXPORT_OPTIONS" > "$RUNNER_TEMP/export.log" 2>&1 \
             || { grep -iE "error" "$RUNNER_TEMP/export.log" | python3 tools/apple/redact.py | sort -u | cut -c1-300 | head -30; exit 1; }
-          ls "$RUNNER_TEMP/export" | grep -E '\.ipa$'
+          IPA=$(ls "$RUNNER_TEMP/export"/*.ipa | head -1)
+          echo "$(basename "$IPA")"
+          # An archive built unsigned holds no entitlements, and Xcode can then sign the app and its
+          # widget without the App Group (TestFlight of 3 December 2026). Without it on both, this
+          # export is refused here and the app is signed by hand below, with the group written in.
+          CHECK="$RUNNER_TEMP/export-check" && rm -rf "$CHECK" && mkdir -p "$CHECK"
+          unzip -q "$IPA" -d "$CHECK"
+          for code in "$CHECK"/Payload/*.app "$CHECK"/Payload/*.app/PlugIns/*.appex; do
+            codesign -d --entitlements - --xml "$code" 2> /dev/null > "$CHECK/granted.plist"
+            /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$CHECK/granted.plist" 2> /dev/null \
+              | grep -q "$APP_GROUP" \
+              || { echo "::notice::Xcode signed $(basename "$code") without the App Group: signing by hand instead."; exit 1; }
+          done
       # Xcode can refuse to export an archive that was built unsigned. The same result is then made
       # with Apple's `codesign`: nested code first, then the app with its entitlements and profile.
       - name: Sign by hand if Xcode would not export
