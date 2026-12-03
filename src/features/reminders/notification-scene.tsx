@@ -21,6 +21,11 @@ export interface NotificationSceneProps {
   style?: StyleProp<ViewStyle>;
   /** What lies over the sky, in the appearance its colours need (light words on a night sky). */
   children?: ReactNode;
+  /**
+   * What comes after, in the phone's own appearance: a notification is drawn as the phone shows
+   * it, whatever the sky behind it.
+   */
+  footer?: ReactNode;
 }
 
 /** The sky of the hour a notification arrives at, and the appearance of what lies over it. */
@@ -42,6 +47,7 @@ export function NotificationScene({
   gardenStyle,
   style,
   children,
+  footer,
 }: NotificationSceneProps) {
   const chrome = useNotificationSky(moment);
   return (
@@ -65,6 +71,7 @@ export function NotificationScene({
         )}
       </View>
       <AppearanceScope appearance={chrome.appearance}>{children}</AppearanceScope>
+      {footer}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { GARDEN_PICTURE_ASPECT_RATIO } from '@/features/garden';
+import { GARDEN_PICTURE_ASPECT_RATIO, GardenScene, mixHex } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   ActionButton,
@@ -8,14 +8,14 @@ import {
   AppText,
   NotificationPreview,
   notificationShapes as N,
+  SkyGradient,
   spacing,
-  layout,
   useColors,
   useElevation,
   useSafeInsets,
 } from '@/ui';
 
-import { NotificationScene, useNotificationSky } from './notification-scene';
+import { useNotificationSky } from './notification-scene';
 import type { NotificationAskActions, NotificationAskModel } from './use-notification-ask';
 
 export interface NotificationAskScreenProps {
@@ -37,41 +37,52 @@ export function NotificationAskScreen({ model, actions }: NotificationAskScreenP
   const shadow = useElevation('floating');
   const insets = useSafeInsets();
   const next = model.next;
-  const moment = next?.moment ?? model.now;
-  const sky = useNotificationSky(moment);
+  const sky = useNotificationSky(next?.moment ?? model.now);
   return (
     <View style={styles.screen} testID="notification-ask">
-      <NotificationScene
-        moment={moment}
-        garden={model.garden}
-        placeholderName={t('ask.title')}
-        gardenStyle={styles.garden}
-        style={StyleSheet.absoluteFill}
+      {/* The sky of the hour the reminder comes at, the home's own (D51). */}
+      <SkyGradient
+        top={sky.sky.top}
+        mid={sky.sky.mid}
+        low={sky.sky.low}
+        bottom={mixHex(sky.sky.low, sky.sky.mid, SKY_FOOT)}
       />
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + spacing.s4, paddingBottom: insets.bottom + spacing.s4 },
+          { paddingTop: insets.top + spacing.s4, paddingBottom: insets.bottom + spacing.s3 },
         ]}
       >
         {next === null ? null : (
-          // Over the sky, in the appearance its colours need (light words on a night sky).
-          <AppearanceScope appearance={sky.appearance}>
-            <View style={styles.top}>
-              <NotificationPreview
-                title={next.title}
-                body={next.body}
-                time={next.time}
-                accessibilityPrefix={`${t('ask.previewLabel')}, ${next.when}`}
-                testID="notification-ask-preview"
-              />
+          <View style={styles.top}>
+            {/* The notification as the phone shows it, in the phone's appearance. */}
+            <NotificationPreview
+              title={next.title}
+              body={next.body}
+              time={next.time}
+              accessibilityPrefix={`${t('ask.previewLabel')}, ${next.when}`}
+              testID="notification-ask-preview"
+            />
+            {/* On the sky, in the appearance its colours need (light words on a night sky). */}
+            <AppearanceScope appearance={sky.appearance}>
               <AppText variant="subhead" color="heading" align="center">
                 {t('ask.caption', { when: next.when })}
               </AppText>
-            </View>
-          </AppearanceScope>
+            </AppearanceScope>
+          </View>
         )}
-        <View style={styles.spacer} />
+        {/* Today's garden between the notification and the panel, whole (renders/ask.png). */}
+        <View
+          style={styles.gardenRoom}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {model.garden === null ? null : (
+            <View style={styles.garden}>
+              <GardenScene state={model.garden} size="fill" />
+            </View>
+          )}
+        </View>
         <View
           style={[styles.panel, { backgroundColor: colors.card, boxShadow: shadow }]}
           testID="notification-ask-panel"
@@ -82,20 +93,22 @@ export function NotificationAskScreen({ model, actions }: NotificationAskScreenP
           <AppText variant="body" color="muted">
             {model.text}
           </AppText>
-          <ActionButton
-            label={t('ask.enable')}
-            accessibilityHint={t('ask.enableHint')}
-            onPress={actions.enable}
-            disabled={model.isAsking}
-            testID="notification-ask-enable"
-          />
-          <ActionButton
-            label={t('ask.later')}
-            variant="plain"
-            onPress={actions.later}
-            disabled={model.isAsking}
-            testID="notification-ask-later"
-          />
+          <View style={styles.buttons}>
+            <ActionButton
+              label={t('ask.enable')}
+              accessibilityHint={t('ask.enableHint')}
+              onPress={actions.enable}
+              disabled={model.isAsking}
+              testID="notification-ask-enable"
+            />
+            <ActionButton
+              label={t('ask.later')}
+              variant="plain"
+              onPress={actions.later}
+              disabled={model.isAsking}
+              testID="notification-ask-later"
+            />
+          </View>
           <AppText variant="footnote" color="muted" align="center">
             {t('ask.hint')}
           </AppText>
@@ -105,21 +118,23 @@ export function NotificationAskScreen({ model, actions }: NotificationAskScreenP
   );
 }
 
+/** The foot of the sky, a quarter of the way back to its middle, as the home sky. */
+const SKY_FOOT = 0.25;
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: N.askMargin },
+  top: { rowGap: spacing.s3, paddingHorizontal: N.askTopInset },
+  gardenRoom: { flexGrow: 1, justifyContent: 'center', minHeight: spacing.s12 },
   garden: {
-    position: 'absolute',
-    start: `${((1 - N.askGardenShare) / 2) * 100}%`,
     width: `${N.askGardenShare * 100}%`,
-    top: '30%',
+    alignSelf: 'center',
     aspectRatio: GARDEN_PICTURE_ASPECT_RATIO,
   },
-  content: { flexGrow: 1, paddingHorizontal: layout.screenMargin },
-  top: { rowGap: spacing.s3 },
-  spacer: { flexGrow: 1, minHeight: spacing.s12 },
   panel: {
     borderRadius: N.askPanelRadius,
     padding: N.askPanelPadding,
     rowGap: N.askGap,
   },
+  buttons: { rowGap: spacing.s1 },
 });

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
 import { DEFAULT_REMINDERS } from '@/store';
@@ -51,7 +51,7 @@ export function NotificationsScreen({ model, actions }: NotificationsScreenProps
       <GroupedList appearance="garden" testID="notifications-list">
         {model.next === null ? null : (
           <ListSection isBare>
-            <ContentRow>
+            <ContentRow isEdgeToEdge>
               <NextNotificationCard model={model} />
             </ContentRow>
           </ListSection>
@@ -163,19 +163,20 @@ function NextNotificationCard({ model }: { model: NotificationSettingsModel }) {
       placeholderName={t('notifications.gardenPlaceholder')}
       gardenStyle={styles.garden}
       style={styles.card}
-    >
-      <View style={styles.cardContent}>
-        <AppText variant="subheadEmphasized" color="heading" style={styles.when}>
-          {next.when}
-        </AppText>
+      footer={
         <NotificationPreview
           title={next.title}
           body={next.body}
           time={next.time}
           accessibilityPrefix={`${t('notifications.previewLabel')}, ${next.when}`}
+          style={styles.notification}
           testID="notifications-next"
         />
-      </View>
+      }
+    >
+      <AppText variant="subheadEmphasized" color="heading" style={styles.when}>
+        {next.when}
+      </AppText>
     </NotificationScene>
   );
 }
@@ -189,8 +190,8 @@ const styles = StyleSheet.create({
     width: `${N.previewGardenShare * 100}%`,
     height: N.previewSky,
   },
-  cardContent: { padding: spacing.s4, rowGap: spacing.s3 },
-  when: { minHeight: N.previewSky - spacing.s8 },
+  when: { minHeight: N.previewSky, padding: spacing.s4 },
+  notification: { margin: spacing.s3, marginTop: -spacing.s4 },
 });
 
 export interface NightScreenProps {

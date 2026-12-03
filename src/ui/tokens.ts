@@ -2848,9 +2848,15 @@ export const notificationShapes = {
   previewSky: 120,
   /** The garden of the preview: its width, as a share of the card, at the trailing side. */
   previewGardenShare: 0.62,
-  /** The screen before the alert: the garden's width as a share of the screen, the panel. */
-  askGardenShare: 1.1,
+  /**
+   * The screen before the alert (renders/ask.png): its side margin, narrower than a page's so the
+   * title holds on one line; the notification a little further in; the garden's width as a share
+   * of the room between them; the panel.
+   */
+  askMargin: spacing.s3,
+  askTopInset: spacing.s1,
+  askGardenShare: 1,
   askPanelRadius: radius.l,
-  askPanelPadding: spacing.s6,
+  askPanelPadding: spacing.s5,
   askGap: spacing.s4,
 } as const;

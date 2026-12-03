@@ -173,7 +173,9 @@ export function RowLayout({ label, detail, symbol, trailing }: RowLayoutProps) {
       {detail === undefined ? (
         <AppText style={styles.rowLabel}>{label}</AppText>
       ) : (
-        <View style={styles.rowLabel}>
+        // With a line under it, the label keeps the room before the control: the switch stays at
+        // the end of the row instead of wrapping under a long detail.
+        <View style={[styles.rowLabel, styles.rowLabelWithDetail]}>
           <AppText>{label}</AppText>
           <AppText variant="footnote" color="secondaryLabel">
             {detail}
@@ -284,5 +286,6 @@ const styles = StyleSheet.create({
     rowGap: spacing.xs,
   },
   rowLabel: { flexGrow: 1, flexShrink: 1 },
+  rowLabelWithDetail: { flexBasis: 0 },
   pressed: { opacity: stateOpacity.pressed },
 });
