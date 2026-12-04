@@ -172,9 +172,16 @@ describe('ProfileScreen › statistics', () => {
     expect(within(screen.getByTestId('profile-figure-verses')).getByText('70')).toBeOnTheScreen();
     expect(within(screen.getByTestId('profile-figure-words')).getByText('700')).toBeOnTheScreen();
     expect(within(screen.getByTestId('profile-figure-pages')).getByText('7')).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId('profile-figure-readingTime')).getByText('1 h 35 min'),
-    ).toBeOnTheScreen();
+    // « 95 / Minutes », not « 1 h 35 min / Temps de / lecture » on three lines (audit-az 57).
+    const time = screen.getByTestId('profile-figure-readingTime');
+    expect(within(time).getByText('95')).toBeOnTheScreen();
+    expect(within(time).getByText('Minutes')).toBeOnTheScreen();
+    // The four values on one line: each figure starts from its top, never centred on its name.
+    for (const metric of ['verses', 'words', 'pages', 'readingTime']) {
+      expect(
+        StyleSheet.flatten(screen.getByTestId(`profile-figure-${metric}`).props.style),
+      ).toMatchObject({ justifyContent: 'flex-start' });
+    }
     const verses = screen.getByRole('button', { name: 'Versets, 70' });
     expect(verses).toHaveProp('accessibilityHint', 'Le grand chiffre et les colonnes le suivent');
   });
@@ -201,16 +208,34 @@ describe('ProfileScreen › statistics', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Tout' }));
     expect(screen.getByText('Hasanat depuis le début')).toBeOnTheScreen();
     expect(within(screen.getByTestId('profile-figure-pages')).getByText('611')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-chart-summary')).toHaveTextContent(/^Meilleur mois : /);
+    expect(screen.getByTestId('profile-chart-summary')).toHaveTextContent(/^Meilleur mois/);
+    expect(screen.getByTestId('profile-chart-summary').props.accessibilityLabel).toMatch(
+      /^Meilleur mois : /,
+    );
   });
 
-  it('says what matters right under the figure, then draws each day, read by VoiceOver', async () => {
+  it('says the best day beside the figure, then draws each day, read by VoiceOver', async () => {
     await renderProfile();
-    // The sentence that says what the chart shows comes before it (charts.md › Descriptive
-    // content), in the same block as the figure it explains.
+    // What the chart shows is said before it (charts.md › Descriptive content), beside the figure
+    // it explains (audit-az `05-profil.jpg`): « Meilleur jour », then « lundi, 16 000 ».
+    const best = within(screen.getByTestId('profile-hero')).getByTestId('profile-chart-summary');
+    expect(within(best).getByText('Meilleur jour')).toBeOnTheScreen();
+    expect(plain(within(best).getByTestId('profile-best-value').props.children)).toBe(
+      'lundi, 16 000',
+    );
+    // VoiceOver hears the whole date.
+    expect(best).toHaveProp('accessible', true);
+    expect(plain(best.props.accessibilityLabel)).toBe('Meilleur jour : lundi 23 novembre, 16 000');
+    // The figure, the best day, then the columns, across the whole width.
+    const ids = ['profile-hero-value', 'profile-chart-summary', 'profile-chart'];
+    const all = screen.container.queryAll(
+      (element) => typeof element.props.testID === 'string' && ids.includes(element.props.testID),
+    );
+    const seen = ids.map((id) => all.findIndex((element) => element.props.testID === id));
+    expect([...seen].sort((a, b) => a - b)).toEqual(seen);
     expect(
-      within(screen.getByTestId('profile-hero')).getByTestId('profile-chart-summary'),
-    ).toHaveTextContent(/^Meilleur jour : lundi 23 novembre, 16[\s\u202f]000$/);
+      within(screen.getByTestId('profile-hero-row')).queryByTestId('profile-chart'),
+    ).toBeNull();
     expect(screen.getByLabelText(/^lundi 23 novembre, Hasanat : /)).toBeOnTheScreen();
     // The days still to come are not read.
     expect(screen.queryByLabelText(/^jeudi 26 novembre/)).toBeNull();
@@ -262,19 +287,23 @@ describe('ProfileScreen › statistics', () => {
     expect(openGardens).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the days as columns of water, today lit, read one by one by VoiceOver', async () => {
+  it('draws the days as columns of water, the best day and today lit, read one by one by VoiceOver', async () => {
     await renderProfile();
-    const today = screen.getByTestId('profile-chart-column-2026-11-25', {
-      includeHiddenElements: true,
-    });
-    expect(StyleSheet.flatten(today.props.style)).toMatchObject({ opacity: 1 });
-    expect(String(StyleSheet.flatten(today.props.style).backgroundImage)).toMatch(
-      /^linear-gradient\(180deg, /,
-    );
-    const monday = screen.getByTestId('profile-chart-column-2026-11-23', {
-      includeHiddenElements: true,
-    });
-    expect(StyleSheet.flatten(monday.props.style).opacity).toBeLessThan(1);
+    const column = (date: string) =>
+      StyleSheet.flatten(
+        screen.getByTestId(`profile-chart-column-${date}`, { includeHiddenElements: true }).props
+          .style,
+      );
+    // Hasanat: Monday is the best day, said beside the figure, lit and glowing (D108).
+    expect(column('2026-11-23')).toMatchObject({ opacity: 1 });
+    expect(String(column('2026-11-23').boxShadow)).toMatch(/^0px 0px /);
+    // Today lit, without the glow of the best.
+    expect(column('2026-11-25')).toMatchObject({ opacity: 1 });
+    expect(column('2026-11-25').boxShadow).toBeUndefined();
+    expect(String(column('2026-11-25').backgroundImage)).toMatch(/^linear-gradient\(180deg, /);
+    // Reading time: today is the best, Monday pales.
+    await fireEvent.press(screen.getByRole('button', { name: /^Temps de lecture, / }));
+    await waitFor(() => expect(column('2026-11-23').opacity).toBeLessThan(1));
   });
 
   it('shows the badge earned, the garden in progress and the next level kept a surprise', async () => {

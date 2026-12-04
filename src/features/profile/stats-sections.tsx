@@ -29,8 +29,11 @@ import {
   formatDayOfMonth,
   formatDuration,
   formatMonthLong,
+  formatMonthName,
   formatMonthNarrow,
+  formatDayShort,
   formatNumber,
+  formatWeekdayLong,
   formatWeekdayNarrow,
   SECONDS_PER_MINUTE,
 } from './format';
@@ -157,6 +160,15 @@ function useMetricValue() {
       if (metric === 'hasanat' && value > 0) return t('hasanat.value', { value: number(value) });
       return number(value);
     },
+    /**
+     * As written in the row of four (audit-az 57, D108): the reading time in whole minutes under
+     * « Minutes », so its value has one line like the three others.
+     */
+    inRow: (metric: StatsMetric, value: number) => {
+      if (metric !== 'readingTime') return number(value);
+      if (value > 0 && value < SECONDS_PER_MINUTE) return t('figures.lessThanOneMinute');
+      return number(Math.floor(value / SECONDS_PER_MINUTE));
+    },
     spoken: (metric: StatsMetric, value: number) => {
       if (metric === 'readingTime') return formatDuration(value, t, true);
       if (metric === 'hasanat' && value > 0) {
@@ -190,12 +202,26 @@ function dateOf(chart: StatsChart, bar: ChartBar, language: string): string {
 }
 
 /**
+ * The best slot as written beside the figure, as short as the chart lets it be read: the weekday
+ * in a week (« lundi »), the day and month in a month (« 23 nov. »), the month in the whole
+ * history (« novembre »). VoiceOver hears the whole date (`dateOf`).
+ */
+function shortDateOf(chart: StatsChart, bar: ChartBar, language: string): string {
+  if (chart.unit === 'month') return formatMonthName(bar.start, language);
+  return chart.bars.length <= 7
+    ? formatWeekdayLong(bar.start, language)
+    : formatDayShort(bar.start, language);
+}
+
+/**
  * The figure followed, written large in the serif of the titles (ui-award `profile.jpg`: one
- * strong figure per screen), what it is and over which period, and the sentence that gives the
- * chart's main message (charts.md › Descriptive content; charting-data.md › Aid comprehension by
- * adding descriptive text); beside it, its days as columns of water. The name and the value are
- * read as one element. At the largest text sizes the columns go under the figure rather than
- * squeeze it (layout.md › Adaptability).
+ * strong figure per screen), what it is and over which period; beside it, at the trailing end, the
+ * chart's main message, « Meilleur jour / lundi, 54 420 » (charts.md › Descriptive content;
+ * charting-data.md › Aid comprehension by adding descriptive text; audit-az `05-profil.jpg`, D108);
+ * under them, its days as columns of water across the whole width (charts.md › Best practices:
+ * maximize the width of the plot area). The name and the value are read as one element, the best
+ * day as another, with its whole date. At the largest text sizes the best day goes under the
+ * figure rather than squeeze it (layout.md › Adaptability).
  */
 function Hero({
   stats,
@@ -212,17 +238,11 @@ function Hero({
   const caption = t(`hero.caption.${metric}.${period}`);
   const amount = valueOf(stats, metric);
   const { chart } = stats;
-  const summary =
-    chart.best === null
-      ? t('chart.nothingYet')
-      : t(chart.unit === 'month' ? 'chart.bestMonth' : 'chart.bestDay', {
-          date: dateOf(chart, chart.best, i18n.language),
-          value: value.plain(metric, chart.best.value),
-        });
   const isStacked = fontScale >= PROFILE_STACK_FROM_SCALE;
+  const { best } = chart;
   return (
     <View style={styles.hero} testID="profile-hero">
-      <View style={[styles.heroRow, isStacked && styles.heroStacked]}>
+      <View style={[styles.heroRow, isStacked && styles.heroStacked]} testID="profile-hero-row">
         <View
           accessible
           accessibilityLabel={`${caption}, ${value.spoken(metric, amount)}`}
@@ -242,11 +262,39 @@ function Hero({
             {caption}
           </AppText>
         </View>
-        <Chart chart={chart} metric={metric} isStacked={isStacked} />
+        {best === null ? null : (
+          <View
+            accessible
+            accessibilityLabel={t(chart.unit === 'month' ? 'chart.bestMonth' : 'chart.bestDay', {
+              date: dateOf(chart, best, i18n.language),
+              value: value.plain(metric, best.value),
+            })}
+            style={isStacked ? styles.bestStacked : styles.best}
+            testID="profile-chart-summary"
+          >
+            <AppText variant="footnote" color="ink3" align={isStacked ? 'start' : 'end'}>
+              {t(chart.unit === 'month' ? 'best.month' : 'best.day')}
+            </AppText>
+            <AppText
+              variant="subheadEmphasized"
+              color="ink"
+              align={isStacked ? 'start' : 'end'}
+              testID="profile-best-value"
+            >
+              {t('best.value', {
+                date: shortDateOf(chart, best, i18n.language),
+                value: value.plain(metric, best.value),
+              })}
+            </AppText>
+          </View>
+        )}
       </View>
-      <AppText variant="footnote" color="muted" testID="profile-chart-summary">
-        {summary}
-      </AppText>
+      {best === null ? (
+        <AppText variant="footnote" color="muted" testID="profile-chart-summary">
+          {t('chart.nothingYet')}
+        </AppText>
+      ) : null}
+      <Chart chart={chart} metric={metric} />
     </View>
   );
 }
@@ -263,15 +311,7 @@ function tickLabel(chart: StatsChart, bar: ChartBar, index: number, language: st
  * what was read). Each column is read by VoiceOver with its date and its value in words
  * (charts.md › Enhancing the accessibility of a chart); the total is written large beside it.
  */
-function Chart({
-  chart,
-  metric,
-  isStacked,
-}: {
-  chart: StatsChart;
-  metric: StatsMetric;
-  isStacked: boolean;
-}) {
+function Chart({ chart, metric }: { chart: StatsChart; metric: StatsMetric }) {
   const { t, i18n } = useTranslation('profile');
   const language = i18n.language;
   const value = useMetricValue();
@@ -283,6 +323,7 @@ function Chart({
     tickLabel: tickLabel(chart, bar, index, language),
     isCurrent: bar.isCurrent,
     isFuture: bar.isFuture,
+    isBest: chart.best !== null && bar.start === chart.best.start,
     accessibilityLabel: t('chart.bar', {
       date: dateOf(chart, bar, language),
       metric: metricName,
@@ -290,7 +331,7 @@ function Chart({
     }),
   }));
   return (
-    <View style={isStacked ? styles.chartStacked : styles.chart}>
+    <View>
       <BarChart
         bars={bars}
         appearance="columns"
@@ -348,11 +389,11 @@ function Figures({
               pressed && styles.pressed,
             ]}
           >
-            <AppText variant="title2" color="heading" align="center">
-              {value.written(option, amount)}
+            <AppText variant="title2" color="heading" align="center" numberOfLines={1}>
+              {value.inRow(option, amount)}
             </AppText>
             <AppText variant="footnote" color="muted" align="center">
-              {name}
+              {option === 'readingTime' ? t('figures.minutes') : name}
             </AppText>
           </Pressable>
         );
@@ -451,9 +492,9 @@ const styles = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'flex-end', columnGap: spacing.md },
   heroStacked: { flexDirection: 'column', alignItems: 'stretch', rowGap: spacing.md },
   heroFigure: { flexShrink: 1, flexGrow: 1 },
-  // The week beside the figure: just under half the width.
-  chart: { flexBasis: '42%', flexShrink: 0 },
-  chartStacked: { alignSelf: 'stretch' },
+  // The best day at the trailing end, on the line of the caption.
+  best: { flexShrink: 0, alignItems: 'flex-end', paddingBottom: spacing.xs / 2 },
+  bestStacked: { alignItems: 'flex-start' },
   figures: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -461,11 +502,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.md,
   },
+  // From the top, so the four values share a line whatever their names (audit-az 57).
   figure: {
     flex: 1,
     minHeight: layout.touchTarget,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     paddingHorizontal: spacing.xs,
   },
   figureWrapped: { flexBasis: '50%', paddingVertical: spacing.sm },

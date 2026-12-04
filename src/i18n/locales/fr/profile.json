@@ -50,7 +50,9 @@
     "label": "Chiffre suivi",
     "choice": "{{name}}, {{value}}",
     "hasanatSpoken": "environ {{value}}",
-    "hint": "Le grand chiffre et les colonnes le suivent"
+    "hint": "Le grand chiffre et les colonnes le suivent",
+    "minutes": "Minutes",
+    "lessThanOneMinute": "< 1"
   },
   "chart": {
     "metrics": {
@@ -98,5 +100,10 @@
     "minutes_other": "{{count}} minutes",
     "join": "{{hours}} {{minutes}}",
     "lessThanMinute": "moins d’une minute"
+  },
+  "best": {
+    "day": "Meilleur jour",
+    "month": "Meilleur mois",
+    "value": "{{date}}, {{value}}"
   }
 }

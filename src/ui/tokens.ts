@@ -2106,12 +2106,17 @@ export const chart = {
   barSlotShare: '60%',
   barCornerRadius: 4,
   /**
-   * The water columns of the profile (ui-award `profile.jpg`, D95): their height at most, their
-   * width (a capsule), the stub that stands for a day without reading, and the opacity of the
-   * days other than today.
+   * The water columns of the profile (audit-az `05-profil.jpg`, D108: across the whole width):
+   * their height at most, the widest a column grows in its share of the width (`.colm i`: 30), the
+   * radius of its foot on the baseline (its head is round), the least a day with some reading
+   * rises (and the blur of the best day's glow), the stub that stands for a day without reading,
+   * and the opacity of the days other than the best and today.
    */
-  columnsHeight: 64,
+  columnsHeight: 94,
+  columnMaxWidth: 30,
+  columnFoot: 4,
   columnWidth: 14,
+  columnStub: 4,
   columnPast: 0.55,
 } as const;
 
