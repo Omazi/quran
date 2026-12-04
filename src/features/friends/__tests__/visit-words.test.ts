@@ -38,7 +38,7 @@ describe('the line under a friend’s name on their page', () => {
     expect(visitSummary({ ...IMANE, water: { kind: 'days-ago', days: 6 }, streakDays: 0 }, t)).toBe(
       '38 hizb sur 60, pas arrosé depuis 6 jours',
     );
-    expect(visitSummary({ ...IMANE, streakDays: 1 }, t)).toBe('38 hizb sur 60, arrosé aujourd’hui');
+    expect(visitSummary({ ...IMANE, streakDays: 1 }, t)).toBe('38 hizb sur 60, arrosé\u00a0aujourd’hui');
   });
 
   it('says the garden is not shared when it is hidden', async () => {

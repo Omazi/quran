@@ -82,9 +82,9 @@
     "daysSpoken_few": "{{count}} أيام",
     "daysSpoken_many": "{{count}} يومًا",
     "daysSpoken_other": "{{count}} يوم",
-    "next": "حديقتك الجديدة تنتظرك",
-    "nextDetail": "المستوى {{level}} · {{garden}}، على أرض جرداء",
-    "nextSame": "{{garden}} من جديد، على أرض جرداء",
+    "next": "حديقتك الجديدة تنتظرك",
+    "nextDetail": "المستوى {{level}} · {{garden}}، على أرض جرداء",
+    "nextSame": "{{garden}} من جديد، على أرض جرداء",
     "button": "شاهد حديقتي الجديدة",
     "close": "إغلاق",
     "badgeLabel": "وسام الختمة {{khatm}}، {{garden}}"

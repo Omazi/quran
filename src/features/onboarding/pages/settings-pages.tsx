@@ -240,6 +240,7 @@ export function SetupPage(props: PageProps) {
                   }))}
                   value={model.goal}
                   onChange={actions.chooseGoal}
+                  fit="content"
                   testID="onboarding-goal"
                 />
               )}

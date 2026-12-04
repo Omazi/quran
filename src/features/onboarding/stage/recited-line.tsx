@@ -169,11 +169,15 @@ function VerseLine({ line, index, verse, position, voices, reducedMotion }: Vers
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.verse, look]}>
       <View style={styles.row}>
-        <Animated.View style={[styles.pill, pill]} testID="onboarding-verse-pill">
-          <Animated.View style={[styles.pillPiece, styles.pillStart, tint, pillStart]} />
-          <Animated.View style={[styles.pillPiece, styles.pillMiddle, tint, pillMiddle]} />
-          <Animated.View style={[styles.pillPiece, styles.pillEnd, tint, pillEnd]} />
-        </Animated.View>
+        {/* A lane that reads left to right: the pill is placed with the words' physical
+            coordinates, which a right-to-left interface would otherwise mirror (D105). */}
+        <View style={styles.pillLane} pointerEvents="none">
+          <Animated.View style={[styles.pill, pill]} testID="onboarding-verse-pill">
+            <Animated.View style={[styles.pillPiece, styles.pillStart, tint, pillStart]} />
+            <Animated.View style={[styles.pillPiece, styles.pillMiddle, tint, pillMiddle]} />
+            <Animated.View style={[styles.pillPiece, styles.pillEnd, tint, pillEnd]} />
+          </Animated.View>
+        </View>
         {line.words.map((word, k) => (
           <Word
             key={k}
@@ -264,6 +268,7 @@ const styles = StyleSheet.create({
     transform: [{ translateY: VERSE_TEXT_LINE.translateY }],
   },
   mark: { fontSize: L.verseMarkSize, transform: [{ translateY: MARK_LINE.translateY }] },
+  pillLane: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, direction: 'ltr' },
   // Centred on the row, taller than it: the pill holds the signs over and under its word.
   pill: {
     position: 'absolute',

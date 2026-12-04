@@ -18,7 +18,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 
 /** The screens of the root stack whose status bar follows what they draw. */
-export type StatusBarSurface = 'tabs' | 'reader' | 'onboarding';
+export type StatusBarSurface = 'tabs' | 'reader' | 'onboarding' | 'celebration';
 /** `light` text over a dark background, `dark` over a light one, `auto` with the phone. */
 export type StatusBarStyle = 'light' | 'dark' | 'auto';
 /** The colour scheme of the tab bar (react-native-screens, `TabsHost` › `colorScheme`). */

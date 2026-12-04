@@ -25,6 +25,19 @@ export function isolateLtr(run: string): string {
   return `${LRI}${run}${PDI}`;
 }
 
+/** First-strong isolate: the run takes the direction of its own first strong letter. */
+const FSI = '⁨';
+
+/**
+ * A person's name inside a sentence of another script ("Mostapha" in an Arabic line). The isolate
+ * lays the name out on its own, so it keeps its own letters in order, and it does not count when
+ * the line decides its direction: a Latin first letter would otherwise turn the whole Arabic
+ * sentence left to right and drop the name at its end. Not for VoiceOver labels.
+ */
+export function isolateName(name: string): string {
+  return `${FSI}${name}${PDI}`;
+}
+
 /** "3/5" as one isolated run. */
 export function fractionText(part: number, whole: number): string {
   return isolateLtr(`${part}/${whole}`);
