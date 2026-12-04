@@ -350,5 +350,9 @@
       "half": "نصف الحزب {{hizb}}",
       "threeQuarters": "ثلاثة أرباع الحزب {{hizb}}"
     }
+  },
+  "sajda": {
+    "glyph": "سجدة",
+    "spoken": "آية سجدة"
   }
 }
