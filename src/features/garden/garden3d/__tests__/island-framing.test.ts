@@ -261,6 +261,23 @@ describe('the close home framing (D90)', () => {
     expect(rest.right - view.width).toBeLessThan(view.width * 0.29);
   });
 
+  // Audit A à Z, défaut 19 (« ni entier, ni franchement débordant »), mockup 01-accueil.jpg: its
+  // island runs 66 points (17 %) past each side. On the iPhone of the audit (402 × 874, the
+  // header to 239, the « Aujourd'hui » block from 692, measured on its capture) and on the mockup's
+  // phone, the tips go past both sides at least that far: a clear overflow, not a touch.
+  it.each([
+    ['the iPhone of the audit', { width: 402, height: 874 }, { top: 239, bottom: 692 }],
+    ["the mockup's phone", { width: 393, height: 852 }, { top: 208, bottom: 672 }],
+  ] as const)('%s: the tips go clearly past both sides (at least 15 %%)', (_name, view, room) => {
+    const rest = islandScreenBox(
+      DEFAULT_ORBIT,
+      stageFrameFor(view, room, { framing: 'close' }),
+      view,
+    );
+    expect(-rest.left).toBeGreaterThanOrEqual(view.width * 0.15);
+    expect(rest.right - view.width).toBeGreaterThanOrEqual(view.width * 0.15);
+  });
+
   it('at accessibility text sizes, the height decides: the island is smaller, and whole in height', () => {
     const view = { width: 375, height: 667 };
     const room = { top: 262, bottom: 400 };

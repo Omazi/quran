@@ -1718,13 +1718,17 @@ export const quranTextStyles = {
   /** A verse read on its own. */
   verse: { fontFamily: fontFamily.quran, fontSize: 26, lineHeight: 56, ramp: 'title1' },
   /**
-   * The simple script of the reader's scroll (D41): Amiri Regular, the same size and line as the
-   * Uthmani text in Amiri Quran, so that switching scripts keeps the letters and the rhythm.
+   * The simple script of the reader's scroll (D41): Amiri Regular a size below the Uthmani (audit A
+   * à Z, défaut 25; owner's decision of 4 December 2026, question 6: 23.5 instead of 26), on a line
+   * of 2.2 (the mockup's `.page.simple`: 23.5, line 2.2). Amiri Regular has no kashida in the
+   * reader's justification: at 26 points a line held four or five words and justifying it opened
+   * wide holes; a size below, more words share each line and the spaces stay even. « Aa » still
+   * scales it freely.
    */
   verseSimple: {
     fontFamily: fontFamily.quranSimple,
-    fontSize: 26,
-    lineHeight: 56,
+    fontSize: 23.5,
+    lineHeight: 52,
     ramp: 'title1',
   },
   /**
@@ -1959,6 +1963,11 @@ export const pieceSizes = {
    * its row keeps the 44-point target height around it.
    */
   streakPill: 32,
+  /**
+   * The friend line on glass under the home title (audit A à Z, défaut 20; avant-apres
+   * `.friends`: 36 high); its row keeps the 44-point target height around it.
+   */
+  friendsPill: 36,
   /** The ring that closes under the finger holding the home garden (4.13), and its line. */
   holdRing: 64,
   holdRingStroke: 3,

@@ -109,7 +109,7 @@
     "goal": "of {{goal}}",
     "spoken_one": "Today’s watering: {{count}} page of {{goal}}",
     "spoken_other": "Today’s watering: {{count}} pages of {{goal}}",
-    "caption": "pages today"
+    "caption": "pages"
   },
   "drop": {
     "toward": {

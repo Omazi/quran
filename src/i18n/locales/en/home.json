@@ -35,21 +35,20 @@
     "hizbLeft_one": "{{count}} more page to finish hizb {{hizb}}",
     "hizbLeft_other": "{{count}} more pages to finish hizb {{hizb}}",
     "onePage": "One page is enough to bring the water back",
-    "resume": "Resume at page {{page}}",
-    "start": "Start at page {{page}}",
     "ofGoal": "of {{goal}}",
     "value": "Today: {{pages}}",
     "label": "Today",
     "goalReached": "Goal reached"
   },
   "actions": {
+    "resume": "Continue on page {{page}}",
+    "resumeHint": "Opens {{surah}}",
     "read": "Read and Water",
     "waterNow": "Water Now",
     "readOnePage": "Read a Page",
     "recognize": "Recognize",
     "recognizeLabel": "Recognize a Passage",
-    "giveWater": "Give it water",
-    "continue": "Keep reading"
+    "giveWater": "Give it water"
   },
   "added": {
     "title": "Added at hizb {{hizb}}"

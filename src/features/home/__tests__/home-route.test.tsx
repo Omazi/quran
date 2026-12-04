@@ -50,10 +50,11 @@ describe('the "Jardin" tab', () => {
       'accessibilityValue',
       expect.objectContaining({ text: '0 page sur 5' }),
     );
-    // Nothing read yet: the first page is to start, not to resume.
-    expect(screen.getByTestId('home-read')).toHaveProp(
+    // One name to read, the Coran tab's, even on day one (owner, 4 December 2026, question 5);
+    // VoiceOver hears where it opens.
+    expect(screen.getByRole('button', { name: 'Reprendre page 1' })).toHaveProp(
       'accessibilityHint',
-      'Al-Fatiha, Commencer page 1',
+      'Ouvre Al-Fatiha',
     );
   });
 
@@ -63,7 +64,7 @@ describe('the "Jardin" tab', () => {
   });
 
   // docs/specs/reader.md, section 4: the reader opens on the page to resume.
-  it('"Lire et arroser" opens the reader on the page to resume and reads no page', async () => {
+  it('« Reprendre page N » opens the reader on the page to resume and reads no page', async () => {
     const store = readerStore();
     const journal = store.getState().journal;
     const resumePage = resolveResumePage({
@@ -72,7 +73,7 @@ describe('the "Jardin" tab', () => {
       hizbPageRanges: quranStructure.hizbPageRanges(),
     });
     await renderRoute(store);
-    await fireEvent.press(screen.getByRole('button', { name: /^Lire et arroser/ }));
+    await fireEvent.press(screen.getByRole('button', { name: `Reprendre page ${resumePage}` }));
     // Under Jest the button is not on a screen to be measured: the reader opens the plain way
     // (the passage drawn by the home screen is checked in passage tests).
     await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
@@ -91,12 +92,12 @@ describe('the "Jardin" tab', () => {
     await renderRoute(store);
     // accueil.png: "Al-Kahf · Reprendre page 293", the Arabic name beside it. Page 293 opens on
     // the last verses of Al-Isra: the surah of its first verse names it, as the reader does.
-    expect(screen.getByTestId('home-read')).toHaveProp(
+    expect(screen.getByRole('button', { name: 'Reprendre page 293' })).toHaveProp(
       'accessibilityHint',
-      'Al-Isra, Reprendre page 293',
+      'Ouvre Al-Isra',
     );
     expect(screen.queryByTestId('home-next-page')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: /^Lire et arroser/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reprendre page 293' }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/reader/293'));
   });
 
@@ -108,9 +109,6 @@ describe('the "Jardin" tab', () => {
       journal: store.getState().journal,
       hizbPageRanges: quranStructure.hizbPageRanges(),
     });
-    expect(screen.getByTestId('home-read')).toHaveProp(
-      'accessibilityHint',
-      expect.stringMatching(new RegExp(`Reprendre page ${resumePage}$`)),
-    );
+    expect(screen.getByTestId('home-read')).toHaveTextContent(`Reprendre page ${resumePage}`);
   });
 });

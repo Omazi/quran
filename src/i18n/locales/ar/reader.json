@@ -128,13 +128,13 @@
   },
   "today": {
     "goal": "من {{goal}}",
-    "spoken_zero": "سقي اليوم: {{count}} من {{goal}}",
-    "spoken_one": "سقي اليوم: {{count}} من {{goal}}",
-    "spoken_two": "سقي اليوم: {{count}} من {{goal}}",
-    "spoken_few": "سقي اليوم: {{count}} من {{goal}}",
-    "spoken_many": "سقي اليوم: {{count}} من {{goal}}",
-    "spoken_other": "سقي اليوم: {{count}} من {{goal}}",
-    "caption": "صفحات اليوم"
+    "spoken_zero": "سقي اليوم: {{count}} صفحة من {{goal}}",
+    "spoken_one": "سقي اليوم: صفحة واحدة من {{goal}}",
+    "spoken_two": "سقي اليوم: صفحتان من {{goal}}",
+    "spoken_few": "سقي اليوم: {{count}} صفحات من {{goal}}",
+    "spoken_many": "سقي اليوم: {{count}} صفحة من {{goal}}",
+    "spoken_other": "سقي اليوم: {{count}} صفحة من {{goal}}",
+    "caption": "صفحات"
   },
   "drop": {
     "toward": {

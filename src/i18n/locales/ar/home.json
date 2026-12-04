@@ -69,8 +69,6 @@
     "hizbLeft_many": "بقيت {{count}} صفحة لإتمام الحزب {{hizb}}",
     "hizbLeft_other": "بقيت {{count}} صفحة لإتمام الحزب {{hizb}}",
     "onePage": "صفحة واحدة تكفي ليعود الماء",
-    "resume": "المتابعة من الصفحة {{page}}",
-    "start": "البدء من الصفحة {{page}}",
     "ofGoal": "من {{goal}}",
     "value": "اليوم: {{pages}}",
     "label": "اليوم",
@@ -78,6 +76,8 @@
     "goalReached_female": "بلغتِ هدفك"
   },
   "actions": {
+    "resume": "متابعة من الصفحة {{page}}",
+    "resumeHint": "يفتح {{surah}}",
     "read": "اقرأ واسقِ",
     "read_female": "اقرئي واسقي",
     "waterNow": "اسقِ الآن",
@@ -88,9 +88,7 @@
     "recognize_female": "تعرّفي",
     "recognizeLabel": "التعرّف على مقطع",
     "giveWater": "اسقِ حديقتك",
-    "giveWater_female": "اسقي حديقتك",
-    "continue": "تابع القراءة",
-    "continue_female": "تابعي القراءة"
+    "giveWater_female": "اسقي حديقتك"
   },
   "added": {
     "title": "أُضيف عند الحزب {{hizb}}"

@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
 // The mark alone, not the whole listening module (which reaches the reader, then the home screen).
@@ -13,12 +13,17 @@ import {
   pieceSizes,
   spacing,
   ProgressThread,
+  textStyles,
 } from '@/ui';
+import { arabicTitleStyles } from '@/ui/tokens';
 
 import { HOME_SYMBOLS } from './config';
 import type { HomeReadyModel } from './home-model';
 import { RecoveringBanner } from './notice-banner';
 import { resumePlaceOf } from './resume-place';
+
+/** A value taller than this many lines of its face has broken over two. */
+const VALUE_BROKEN_AT = 1.5;
 
 export interface GardenPanelProps {
   model: HomeReadyModel;
@@ -30,7 +35,7 @@ export interface GardenPanelProps {
    * drop lands (« la ligne avance », D90).
    */
   pagesShown: number;
-  /** "Lire et arroser": given the button, which the page rises from. */
+  /** « Reprendre page N »: given the button, which the page rises from. */
   onRead: (button: ActionButtonView | null) => void;
   /**
    * "Reconnaître": given the button, which the rosette grows out of. Absent since the rosette
@@ -38,17 +43,6 @@ export interface GardenPanelProps {
    * named, should the tab bar's rosette have to go.
    */
   onRecognize?: (button: ActionButtonView | null) => void;
-}
-
-/** What the main button says: the day's goal reached, a thirsty garden, or the usual words. */
-export function readLabelKey(
-  layout: HomeReadyModel['layout'],
-  pagesRead: number,
-  goalPages: number,
-): 'actions.read' | 'actions.readOnePage' | 'actions.continue' {
-  // In a drought the exact effort, which also fits on one line (rendu 4.7, owner's answer 3).
-  if (layout === 'thirsty') return 'actions.readOnePage';
-  return isGoalReached(pagesRead, goalPages) ? 'actions.continue' : 'actions.read';
 }
 
 export function isGoalReached(pagesRead: number, goalPages: number): boolean {
@@ -67,14 +61,19 @@ export function isGoalReached(pagesRead: number, goalPages: number): boolean {
  *   (progress-indicators.md › Best practices: a determinate indicator, a description).
  * - **« Aujourd’hui »**, then « 3 pages sur 5 » in the title face (the mockup's `.quai .val`);
  *   « Objectif atteint » once the goal is reached.
- * - **One button**: « Lire et arroser », filled, with its drop (buttons.md › Style: one prominent
- *   action per view); « Lire une page » in a drought; once the goal is reached the green steps
- *   back, « Continuer la lecture » on glass with a book (planche-02: « rien n’est plus demandé
- *   aujourd’hui »; liquid-glass.md › Color on glass: no colour where nothing is asked).
+ * - **One button**: « Reprendre page 245 », filled, with its drop (buttons.md › Style: one
+ *   prominent action per view). Reading has one name everywhere, the Coran tab's (owner's decision
+ *   of 4 December 2026, audit A à Z question 5; brand-spec › Voix: a button keeps the same name all
+ *   along; writing.md › Getting started: consistent language), in a drought too. Once the goal is
+ *   reached the green steps back: the same words on glass with a book (planche-02: « rien n’est
+ *   plus demandé aujourd’hui »; liquid-glass.md › Color on glass: no colour where nothing is asked).
+ *   VoiceOver hears where it opens as its hint, « Ouvre Al-Baqarah » (voiceover.md › Descriptions).
  * - **« Reconnaître »** is the tab bar's rosette (D89): no button here. The named glass capsule
  *   is kept as the owner's fallback, alone on a row under the dock, only if `onRecognize` is given.
- * - At large text sizes the day's reading goes above the button, both full width
- *   (typography.md › Supporting Dynamic Type: a stacked layout at large sizes).
+ * - At large text sizes, or wherever « 3 pages sur 5 » would break over two lines beside the
+ *   button (« Reprendre page 245 » is wider than « Lire et arroser » was), the day's reading goes
+ *   above the button, both full width (typography.md › Consider adjusting your layout at large
+ *   font sizes: a stacked layout).
  */
 export function GardenPanel({
   model,
@@ -88,17 +87,24 @@ export function GardenPanel({
   const { fontScale } = useWindowDimensions();
   const readButton = useRef<ActionButtonView>(null);
   const recognizeButton = useRef<ActionButtonView>(null);
-  const isSideBySide = fontScale <= layout.sideBySideMaxFontScale;
-  const { today, layout: homeLayout } = model;
+  const { today } = model;
   const pagesToday = t('today.pages', { count: pagesShown, goal: today.goalPages });
+  const resumeLabel = t('actions.resume', { page: model.reading.nextPage });
+  // « 3 pages sur 5 » broke over two lines beside the button: the day goes above it, whole. Kept
+  // for these words in this width; new words are tried side by side again.
+  const fits = `${i18n.language}|${pagesToday}|${resumeLabel}|${fontScale}`;
+  const [brokeFor, setBrokeFor] = useState<string | null>(null);
+  const oneLine =
+    (i18n.language === 'ar' ? arabicTitleStyles.title2 : textStyles.title2).lineHeight * fontScale;
+  const onValueLayout = (event: LayoutChangeEvent) => {
+    if (event.nativeEvent.layout.height > oneLine * VALUE_BROKEN_AT) setBrokeFor(fits);
+  };
+  const isSideBySide = fontScale <= layout.sideBySideMaxFontScale && brokeFor !== fits;
   // VoiceOver hears the day as it is, at once; only the picture waits for the drop (D90).
   const pagesHeard = t('today.pages', { count: today.pagesRead, goal: today.goalPages });
   const isDone = isGoalReached(pagesShown, today.goalPages);
-  // Where the button opens, said to VoiceOver (voiceover.md › Hints).
+  // Where the button opens, said to VoiceOver (voiceover.md › Descriptions).
   const place = resumePlaceOf(model.reading.nextPage, i18n.language);
-  const where = t(model.reading.hasStarted ? 'today.resume' : 'today.start', {
-    page: model.reading.nextPage,
-  });
   const hasGoal = today.goalPages > 0;
   return (
     <View style={styles.inside} testID="home-panel">
@@ -137,6 +143,7 @@ export function GardenPanel({
               variant="title2"
               color="heading"
               accessibilityRole="text"
+              onLayout={isSideBySide ? onValueLayout : undefined}
               testID="home-today-value"
             >
               {pagesToday}
@@ -145,9 +152,9 @@ export function GardenPanel({
         ) : null}
         <ActionButton
           variant={isDone ? 'glassInk' : 'filled'}
-          label={t(readLabelKey(homeLayout, pagesShown, today.goalPages))}
+          label={resumeLabel}
           symbol={isDone ? HOME_SYMBOLS.book : HOME_SYMBOLS.drop}
-          accessibilityHint={`${place.name}, ${where}`}
+          accessibilityHint={t('actions.resumeHint', { surah: place.name })}
           onPress={() => onRead(readButton.current)}
           fullWidth={!isSideBySide || !hasGoal}
           measureRef={readButton}

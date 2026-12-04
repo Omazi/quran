@@ -11,8 +11,9 @@ import { quranRepository } from '@/data/quran';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { AppStoreProvider } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
+import { quranVerseMark } from '@/ui';
 import { styleOf } from '@/ui/test-support/environment';
-import { fontFamily } from '@/ui/tokens';
+import { fontFamily, quranTextStyles } from '@/ui/tokens';
 
 import ReaderRoute from '@/app/reader/[page]';
 
@@ -71,4 +72,28 @@ it('changes the text and its font when the script is switched, and back', async 
   await fireEvent.press(within(group).getByRole('radio', { name: 'Uthmani' }));
   await waitFor(() => expect(screen.getByTestId('verse-18:1').props.children).toBe(uthmani));
   expect(fontOfAlKahf()).toBe(fontFamily.quran);
+});
+
+// Audit A à Z, défauts 25 et 26; owner's decision of 4 December 2026 (question 6): the simple
+// script a size below the Uthmani by default, justified, with the Uthmani's verse mark.
+it('writes the simple script a size below, justified, with the same verse mark as the Uthmani', async () => {
+  await showLanguage('fr');
+  const store = createTestAppStore({
+    settings: { onboardingCompleted: true, readerScript: 'imlaei' },
+  });
+  await render(
+    <AppStoreProvider store={store}>
+      <ReaderRoute />
+    </AppStoreProvider>,
+  );
+  const simple = (await quranRepository.getVerse('18:1', 'imlaei')).text;
+  await waitFor(() => expect(screen.getByTestId('verse-18:1').props.children).toBe(simple));
+  const paragraph = styleOf(screen.getByTestId('verses-18-1'));
+  expect(paragraph.fontSize).toBe(quranTextStyles.verseSimple.fontSize);
+  expect(quranTextStyles.verseSimple.fontSize).toBeLessThan(quranTextStyles.verse.fontSize);
+  expect(paragraph.textAlign).toBe('justify');
+  // The mark is the Uthmani's: the end of ayah drawn by the Quran font around its number.
+  const mark = screen.getByTestId('verse-mark-18:1');
+  expect(String(mark.props.children)).toContain(quranVerseMark(1));
+  expect(styleOf(mark).fontFamily).toBe(fontFamily.quran);
 });

@@ -5,7 +5,10 @@
  */
 
 import type { GardenElementKind } from '@/domain/garden';
-import { motion, type IconSymbol } from '@/ui';
+import { motion, spacing, type IconSymbol } from '@/ui';
+import { skyLightShapes } from '@/ui/sky-tokens';
+
+import { SKY_BODIES } from '@/features/garden/sky/sky-bodies';
 
 export const HOME_SYMBOLS = {
   /**
@@ -147,4 +150,31 @@ export const DROP_HOME_MOTION = {
   wordShowMs: 2000,
   wordFadeMs: 200,
   withoutDropMs: 600,
+} as const;
+
+/** The radius of the bright part of a light: where its gradient falls under the glow (`skyLightShapes`). */
+function brightRadius(size: number, at: number): number {
+  return (size / 2) * Math.SQRT2 * at;
+}
+
+/**
+ * Where the sun and the moon stand in the home sky (audit A à Z, défauts 17 et 18; maquette
+ * avant-apres/01-accueil.jpg and 02-accueil-arabe.jpg, validated by the owner on 4 December 2026):
+ * at the trailing end of the friend line, `inset` points from the screen's trailing edge to their
+ * centre (the mockup's `.sunp`: 36 from the edge for a 46-point disc), never on the title nor on the
+ * friend line. `radius`: the disc as it is seen, its core and its glow, the larger of the sun's
+ * (`skyLightShapes.sun`, the stop at 0.085) and the moon's face (the stop at 0.15). `gap`: the least
+ * air between the disc and the end of the line beside it; `below`: the air between the bottom of
+ * the header and the disc when the line leaves no room beside it (the mockup's Arabic sun).
+ */
+export const HOME_SKY_BODY = {
+  inset: 59,
+  radius: Math.ceil(
+    Math.max(
+      brightRadius(SKY_BODIES.sun.size, skyLightShapes.sun[2].at),
+      brightRadius(SKY_BODIES.moon.size, skyLightShapes.moon[2].at),
+    ),
+  ),
+  gap: spacing.xs,
+  below: spacing.s5,
 } as const;

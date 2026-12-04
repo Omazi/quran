@@ -41,7 +41,7 @@ import {
   type PagePhonetics,
 } from './phonetic-blocks';
 import { pageSection } from './reading-sections';
-import { scriptTextStyle } from './script-fonts';
+import { scriptTextStyle, VERSE_MARK_FONT_FAMILY } from './script-fonts';
 import { ScriptText } from './script-text';
 import { PageThreadView } from './page-thread-view';
 import { buildSectionBlocks, type SectionBlock, type SectionVerse } from './section-content';
@@ -525,7 +525,8 @@ function VerseRun({
         testID={`verse-${verse.surah}:${verse.verse}`}
       />
       <Text
-        style={{ color: colors.ornament }}
+        // The Uthmani's mark in both scripts, drawn by the Quran font (audit A à Z, défaut 26).
+        style={{ color: colors.ornament, fontFamily: VERSE_MARK_FONT_FAMILY }}
         onPress={open}
         suppressHighlighting
         // The gold number opens the sheet of its verse (D99): VoiceOver finds it among the links.

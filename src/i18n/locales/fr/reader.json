@@ -109,7 +109,7 @@
     "goal": "sur {{goal}}",
     "spoken_one": "Arrosage du jour : {{count}} page sur {{goal}}",
     "spoken_other": "Arrosage du jour : {{count}} pages sur {{goal}}",
-    "caption": "pages du jour"
+    "caption": "pages"
   },
   "drop": {
     "toward": {

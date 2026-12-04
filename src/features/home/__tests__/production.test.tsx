@@ -54,7 +54,7 @@ describe('the home screen in a production bundle', () => {
       </AppStoreProvider>,
     );
     expect(screen.getByRole('header', { name: 'Une terre nue' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: /^Lire et arroser/ })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Reprendre page \d+$/ })).toBeOnTheScreen();
     expect(mockLoadDevPreview).not.toHaveBeenCalled();
     expect(screen.queryByTestId('home-dev-preview')).toBeNull();
     expect(screen.queryByText(/Aperçu/i)).toBeNull();
@@ -78,7 +78,7 @@ describe('the home screen in a production bundle', () => {
     expect(
       screen.getByRole('image', { name: /^Jardin assoiffé, 24 hizb sur 60/ }),
     ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Lire une page' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Reprendre page \d+$/ }));
     expect(store.getState().journal).toBe(journal);
     expect(mockLoadDevPreview).not.toHaveBeenCalled();
   });

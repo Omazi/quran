@@ -422,7 +422,9 @@ export interface ReaderBottomBarProps {
 /**
  * The reader's bottom bar, one capsule of glass (refonte 6.2 to 6.4, owner's answer 5: the two
  * actions named): on the leading side the water given today, a ring of water around the drop and
- * « 3 sur 5 · pages du jour »; on the trailing side « Écouter » (when a reciter can be heard) and
+ * « 3 sur 5 » over « pages », two lines (audit A à Z, défaut 24; the counter is one VoiceOver
+ * element that says the whole sentence, « Arrosage du jour : 3 pages sur 5 », voiceover.md ›
+ * Navigation: grouped); on the trailing side « Écouter » (when a reciter can be heard) and
  * « Réciter », the green capsule that follows the recitation, the one coloured control of the
  * screen (buttons.md › Content: text when a short label communicates more clearly than an icon;
  * liquid-glass.md › Color on glass: color the background of the primary action, not its symbol).
@@ -521,7 +523,9 @@ export function ReaderBottomBar({
                 {t('today.goal', { goal: goalPages })}
               </AppText>
             </View>
-            <AppText variant="caption" color="ink2" numberOfLines={2}>
+            {/* One short word, « pages », on one line (audit A à Z, défaut 24: « pages du / jour »
+                took three lines); the whole sentence is the group's label. */}
+            <AppText variant="caption" color="ink2" numberOfLines={1}>
               {t('today.caption')}
             </AppText>
           </View>
