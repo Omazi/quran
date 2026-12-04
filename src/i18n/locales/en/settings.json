@@ -80,7 +80,15 @@
       "to": "To",
       "footer": "Nothing makes a sound at night. A reminder that falls in it arrives when it ends."
     },
-    "phone": "Phone Settings"
+    "phone": "Phone Settings",
+    "summary": {
+      "morning": "Every morning at {{time}}",
+      "day": "Every day at {{time}}",
+      "evening": "Every evening at {{time}}",
+      "friday": "Fridays at {{time}}",
+      "none": "None",
+      "blocked": "Blocked"
+    }
   },
   "reminders": {
     "title": "Reminders",
@@ -160,8 +168,6 @@
   },
   "phonetics": {
     "title": "Phonetics",
-    "display": "Show",
-    "wordTap": "Tap a word for its phonetics",
     "colours": "Hard sounds in colour",
     "note": "A help to pronounce: the Quran is the Arabic. Phonetics written by our own rules from the text of the King Fahd Complex."
   },
@@ -172,5 +178,10 @@
       "light": "Light",
       "dark": "Dark"
     }
+  },
+  "groups": {
+    "reading": "Reading",
+    "display": "Display",
+    "you": "You"
   }
 }

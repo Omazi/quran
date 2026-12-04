@@ -26,7 +26,6 @@ import {
   quranDisplayText,
   spacing,
   stateOpacity,
-  storySkies,
   useAppearance,
   useBackdropGradient,
   useColorValues,
@@ -38,7 +37,7 @@ import {
 } from '@/ui';
 
 import { pageSlide } from '../paging';
-import { RETURN_SKY } from '../story-skies';
+import { introSkyColors, RETURN_SKY } from '../story-skies';
 import { indicatorTop } from '../stage-layout';
 import type { PageProps } from './page-props';
 
@@ -141,7 +140,7 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
     <Animated.View style={[StyleSheet.absoluteFill, fade]} testID="onboarding-reads-arabic">
       {/* The morning the presentation comes back to, with its sun (D98: « une seule lumière »):
           opaque, it hides the friends' stage this page slides over. */}
-      <SkyGradient {...storySkies[RETURN_SKY][appearance]} />
+      <SkyGradient {...introSkyColors(RETURN_SKY, appearance)} />
       <StorySunLight
         name={RETURN_SKY}
         width={layout.width}

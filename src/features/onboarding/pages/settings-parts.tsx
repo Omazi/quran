@@ -21,6 +21,9 @@ import {
 
 import { STORY_MOTION } from '../config';
 
+/** The check that marks a chosen toggle button of the tonal kind (D110). */
+const CHECK_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
+
 /** The strong ease-out of the prototype (`--ease-out`), for the settings' own small motions. */
 const EASE_OUT = Easing.bezier(...STORY_MOTION.easeOutCurve);
 
@@ -45,16 +48,22 @@ export function ChoiceButton({
   onPress: () => void;
   isSmall?: boolean;
   /**
-   * `action`: filled with the action green once chosen. `outline`: on the page's tonal fill,
-   * outlined in ink once chosen, its words unchanged (D81: one green per page, the button).
+   * `action`: filled with the action green once chosen. `tonal`: on the page's tonal fill; once
+   * chosen, the action's light green with a green ring, its words in the action's ink and a check
+   * in place of its symbol (D110; audit A to Z, 2 and mockup `intro-11` `.chip.on`: the black ring
+   * was a third language of selection). The check says it beside the colour
+   * (toggles.md › Best practices: obvious states, not colour alone).
    */
-  tone?: 'action' | 'outline';
+  tone?: 'action' | 'tonal';
   testID?: string;
 }) {
   const colors = useColors();
   const shadow = useElevation('card');
-  const isOutline = tone === 'outline';
-  const isFilled = isSelected && !isOutline;
+  const isTonal = tone === 'tonal';
+  const isFilled = isSelected && !isTonal;
+  const isTonalChosen = isSelected && isTonal;
+  const ink = isFilled ? 'onAction' : isTonalChosen ? 'actionInk' : 'heading';
+  const shownSymbol = isTonalChosen ? CHECK_SYMBOL : symbol;
   const pressed = useSharedValue(0);
   const press = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - (1 - STORY_MOTION.pressScale) * pressed.get() }],
@@ -77,10 +86,10 @@ export function ChoiceButton({
           styles.choice,
           {
             minHeight: isSmall ? L.choiceSmallHeight : L.choiceHeight,
-            ...(isOutline
+            ...(isTonal
               ? {
-                  backgroundColor: isSelected ? colors.surface : colors.inset,
-                  borderColor: isSelected ? colors.heading : colors.inset,
+                  backgroundColor: isSelected ? colors.actionTonal : colors.inset,
+                  borderColor: isSelected ? colors.action : colors.inset,
                   borderWidth: L.choiceOutline,
                 }
               : {
@@ -91,12 +100,12 @@ export function ChoiceButton({
           press,
         ]}
       >
-        {symbol === undefined ? null : (
-          <Icon symbol={symbol} color={isFilled ? 'onAction' : 'heading'} textStyle="subhead" />
+        {shownSymbol === undefined ? null : (
+          <Icon symbol={shownSymbol} color={ink} textStyle="subhead" />
         )}
         <AppText
           variant={(isSmall ? 'subheadEmphasized' : 'calloutEmphasized') satisfies TextStyleName}
-          color={isFilled ? 'onAction' : 'heading'}
+          color={ink}
           numberOfLines={2}
           align="center"
         >

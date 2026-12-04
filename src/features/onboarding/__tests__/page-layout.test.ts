@@ -186,3 +186,27 @@ describe('the story pages’ garden: the whole island, 16 points from each side 
     expect(garden.left + garden.width / 2).toBeCloseTo(size.width / 2, 6);
   });
 });
+
+// Audit A to Z, defect 4 (D110): 128 to 220 points of empty sky between the garden and the title
+// on nine pages. The garden comes down to close it, never onto the words, never higher than before.
+describe('the story pages’ garden: close above the words (D110)', () => {
+  const ALL = [
+    ...SCREENS,
+    { width: 393, height: 852, top: 59, bottom: 34 },
+    { width: 393, height: 852, top: 0, bottom: 0 },
+  ];
+
+  it.each(ALL)('leaves at most the gap of the mockup above the title on %o', (size) => {
+    const { garden, copyTop } = stageLayout(size);
+    const gap = copyTop - (garden.top + garden.height);
+    expect(gap).toBeLessThanOrEqual(L.gardenAboveCopy + 1e-6);
+    expect(gap).toBeGreaterThanOrEqual(L.copyBelowGarden - 1e-6);
+  });
+
+  it.each(ALL)('keeps the garden under the recited line on %o', (size) => {
+    const layout = stageLayout(size);
+    expect(layout.garden.top).toBeGreaterThanOrEqual(
+      layout.verseTop + L.verseLineHeight + L.gardenBelowVerse - 1e-6,
+    );
+  });
+});

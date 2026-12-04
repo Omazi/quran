@@ -25,8 +25,16 @@ const NO_NETWORK: IconSymbol = { ios: 'wifi.slash', android: 'wifi_off' };
 export interface GlassRoundButtonProps {
   /** An SF Symbol (and its Android twin), without a border (toolbars.md › Prefer system-provided symbols without borders). */
   symbol: IconSymbol;
-  /** What VoiceOver says: "Retour", "Fermer", "Partager". Required: the button shows no word. */
+  /**
+   * What VoiceOver says: "Retour", "Fermer", "Partager le badge…". Required: the button may show
+   * no word.
+   */
   label: string;
+  /**
+   * The word written beside the symbol (« Partager »): the button becomes a capsule of the same
+   * glass and height, its words in the glass's ink (D110; audit A to Z, 37). Without it, round.
+   */
+  title?: string;
   onPress: () => void;
   /**
    * `glass`: it floats over content (the sky, a page): the glass of the navigation layer, its rim
@@ -59,6 +67,7 @@ export interface GlassRoundButtonProps {
 export function GlassRoundButton({
   symbol,
   label,
+  title,
   onPress,
   surface = 'glass',
   tone = 'sky',
@@ -86,6 +95,7 @@ export function GlassRoundButton({
       testID={testID}
       style={({ pressed }) => [
         styles.round,
+        title === undefined ? styles.roundWidth : styles.capsule,
         isGlass ? { boxShadow: shadow } : { backgroundColor: toned?.well ?? colors.glassWell },
         pressed && styles.roundPressed,
         disabled && styles.disabled,
@@ -108,6 +118,11 @@ export function GlassRoundButton({
           <Icon symbol={symbol} textStyle="body" tint={toned.ink} />
         )}
       </View>
+      {title === undefined ? null : (
+        <AppText variant="subheadEmphasized" color="glassInk" toneInk={toned?.ink}>
+          {title}
+        </AppText>
+      )}
     </Pressable>
   );
 }
@@ -283,11 +298,20 @@ const ROUND_PRESSED_SCALE = 0.94;
 const styles = StyleSheet.create({
   round: {
     // 44 points on iOS (the design system's round button), the platform's target elsewhere.
-    width: layout.touchTarget,
     height: layout.touchTarget,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  // The capsule keeps the round button's height and grows with its words (the mockup's
+  // `.sharebtn`: 44 high, the symbol then the word).
+  roundWidth: { width: layout.touchTarget },
+  capsule: {
+    minWidth: layout.touchTarget,
+    flexDirection: 'row',
+    columnGap: spacing.sm,
+    paddingStart: spacing.sm + spacing.xs,
+    paddingEnd: spacing.md,
   },
   roundPressed: { transform: [{ scale: ROUND_PRESSED_SCALE }] },
   mirroredOffIos: { transform: [{ scaleX: -1 }] },

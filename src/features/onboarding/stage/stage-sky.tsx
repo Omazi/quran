@@ -6,7 +6,6 @@ import {
   GradientBackdrop,
   SkyGradient,
   StorySunLight,
-  storySkies,
   togetherSky,
   useAppearance,
   type StorySkyName,
@@ -14,7 +13,7 @@ import {
 
 import { STORY_MOTION } from '../config';
 import { clamp, nightLook, smooth } from '../story-math';
-import { PAGE_SKIES, RETURN_SKY, skyLayerOpacity } from '../story-skies';
+import { introSkyColors, PAGE_SKIES, RETURN_SKY, skyLayerOpacity } from '../story-skies';
 import type { StageProps } from './stage-props';
 
 /**
@@ -26,7 +25,8 @@ import type { StageProps } from './stage-props';
  * the screen), a curtain that comes down and goes up under the finger (motion spec §4). After it
  * the presentation comes back to the sky: the golden hour of the friends, then the morning of the
  * last pages, each with its sun. No other light: no glow behind the garden, no light of the dusk.
- * In dark mode every sky takes its night values, and its sun keeps a dim halo only.
+ * In dark mode the skies of the day are one night (D110), the dawns their own low light, and each
+ * sun keeps a dim halo only.
  */
 export function StageSky({
   position,
@@ -62,7 +62,7 @@ export function StageSky({
     };
   });
   const appearance = useAppearance();
-  const returnColors = storySkies[RETURN_SKY][appearance];
+  const returnColors = introSkyColors(RETURN_SKY, appearance);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="onboarding-sky">
       {PAGE_SKIES.map((name, layer) => (
@@ -103,7 +103,7 @@ function DaySky({
   sky: SharedValue<number>;
   size: { width: number; height: number };
 }) {
-  const colors = storySkies[name][useAppearance()];
+  const colors = introSkyColors(name, useAppearance());
   const style = useAnimatedStyle(() => ({ opacity: skyLayerOpacity(layer, sky.get()) }));
   // Its sun is part of it: the next sky, opaque, covers both as it fades in (one light at a time).
   return (

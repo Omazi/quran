@@ -23,10 +23,12 @@ import {
   AppearanceScope,
   ArabicDisplayText,
   GlassCloseButton,
+  GlassRoundButton,
   GlassSurface,
   GradientBackdrop,
   glassVeilMinimum,
   layout,
+  pieceSizes,
   radius,
   spacing,
   useColors,
@@ -144,11 +146,14 @@ export function KhatmaCelebrationScreen({
               tone="night"
               testID="khatma-celebration-close"
             />
-            <ActionButton
-              variant="glass"
+            {/* « Partager » in the same night glass as the cross, its words light: the sky's own
+              glass, monochrome over a colourful background (liquid-glass.md › Color on glass;
+              D110, audit A to Z 37: the green on mauve glass looked switched off). */}
+            <GlassRoundButton
               symbol={SHARE_SYMBOL}
-              label={t('share.button')}
-              accessibilityLabel={t('share.buttonLabel', { khatm: celebration.khatm })}
+              title={t('share.button')}
+              label={t('share.buttonLabel', { khatm: celebration.khatm })}
+              tone="night"
               onPress={() =>
                 sharing.share({
                   khatm: celebration.khatm,
@@ -158,7 +163,6 @@ export function KhatmaCelebrationScreen({
                 })
               }
               disabled={sharing.isBusy}
-              fullWidth={false}
               testID="khatma-celebration-share"
             />
           </View>
@@ -192,7 +196,8 @@ export function KhatmaCelebrationScreen({
             <AppText variant="display" color="heading" align="center" accessibilityRole="header">
               {t('celebration.title')}
             </AppText>
-            <ArabicDisplayText text={t('celebration.dua')} align="center" />
+            {/* The deep gold made for a sky (D106 `goldOnSky`, 5.4:1 on the sunset; D110). */}
+            <ArabicDisplayText text={t('celebration.dua')} align="center" tone="onSky" />
             {i18n.language === 'ar' ? null : (
               <AppText variant="subhead" color="ink" align="center">
                 {t('celebration.duaMeaning')}
@@ -226,12 +231,12 @@ export function KhatmaCelebrationScreen({
             testID="khatma-celebration-next"
           >
             <View style={styles.nextRow}>
-              <View style={styles.nextPicture}>
+              <View style={styles.nextPicture} testID="khatma-celebration-next-picture">
                 <GardenThumb styleId={celebration.next.styleId} state={BARE_EARTH} />
               </View>
               <View style={styles.nextWords}>
                 <AppText variant="headline">{t('celebration.next')}</AppText>
-                <AppText variant="subhead" color="muted">
+                <AppText variant="footnote" color="muted">
                   {celebration.next.isSameStyle
                     ? t('celebration.nextSame', { garden: nextGarden })
                     : t('celebration.nextDetail', {
@@ -467,7 +472,9 @@ const styles = StyleSheet.create({
   figure: { flex: 1, rowGap: 2 },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch' },
   nextRow: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md },
-  nextPicture: { width: '30%' },
+  // A small picture, so that the two lines of words fit beside it, none alone on its line
+  // (ui-award `.next img`, 62 points; D110, audit A to Z 36).
+  nextPicture: { width: pieceSizes.khatmaNextPicture },
   nextWords: { flex: 1, rowGap: 2 },
   petal: { position: 'absolute', top: 0, opacity: 0, borderRadius: radius.full },
 });

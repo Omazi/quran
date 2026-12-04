@@ -8,6 +8,7 @@ import {
   emphasisWeight,
   fixedSizeTextStyles,
   textStyles,
+  type glassTones,
   type ArabicTitleStyleName,
   type TextColorRole,
   type TextStyleName,
@@ -37,6 +38,11 @@ export interface AppTextProps extends Omit<
    * fills, `paper` and `warning` are refused: orange colours an icon, never a word.
    */
   color?: TextColorRole;
+  /**
+   * The ink of a glass tone (`glassTones.night.ink`), for words on the night's or the deep
+   * water's glass, which is dark whatever the appearance (D88). Takes the place of `color`.
+   */
+  toneInk?: (typeof glassTones)[keyof typeof glassTones]['ink'];
   /** Defaults to `start`, which follows the writing direction. */
   align?: TextAlignment;
   /** Layout only (flex, margins). Font, size, colour and alignment always come from the props. */
@@ -82,6 +88,7 @@ export function AppText({
   variant = 'body',
   emphasized = false,
   color = 'label',
+  toneInk,
   align = 'start',
   accessibilityRole,
   style,
@@ -111,7 +118,7 @@ export function AppText({
         token,
         isArabic ? NO_TRACKING : null,
         emphasized ? { fontWeight: emphasisWeight } : null,
-        { color: colors[color], textAlign: align },
+        { color: toneInk ?? colors[color], textAlign: align },
       ]}
     >
       {children}
