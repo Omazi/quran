@@ -109,10 +109,13 @@ describe('the Quran tab (refonte 6.1)', () => {
     await showLanguage('fr');
     await renderContents();
     const hero = screen.getByTestId('contents-resume');
-    expect(within(hero).getByText('Reprendre la lecture')).toBeOnTheScreen();
+    // Each thing said once (audit-az 54, D108): no « Reprendre la lecture » above the name, no
+    // « Page 1 » beside the marker, the button says both.
+    expect(within(hero).queryByText('Reprendre la lecture')).toBeNull();
+    expect(within(hero).queryByText(/^Page 1/)).toBeNull();
     expect(within(hero).getByRole('header', { name: 'Al-Fatiha' })).toBeOnTheScreen();
-    // Where it resumes, with the last marker of the margin passed: the juz at page 1.
-    expect(within(hero).getByText('Page 1 · Juz 1')).toBeOnTheScreen();
+    // The last marker of the margin passed: the juz at page 1.
+    expect(within(hero).getByText('Juz 1')).toBeOnTheScreen();
     expect(within(hero).getByText('الفاتحة')).toBeOnTheScreen();
     const button = within(hero).getByRole('button', { name: 'Reprendre Al-Fatiha, page 1' });
     expect(button).toHaveTextContent('Reprendre page 1');
@@ -147,7 +150,11 @@ describe('the Quran tab (refonte 6.1)', () => {
       color: palette.goldInk.light,
     });
     const title = within(screen.getByTestId('contents-resume')).getByText('Al-Fatiha');
-    expect(styleOf(title)).toMatchObject({ fontFamily: textStyles.title1.fontFamily });
+    // Tightened (audit-az 51, D108): the name in the second title size, as the mockup sets it.
+    expect(styleOf(title)).toMatchObject({
+      fontFamily: textStyles.title2.fontFamily,
+      fontSize: textStyles.title2.fontSize,
+    });
   });
 
   it('resumes at the first unread page, then at the last page opened in the reader', async () => {
@@ -164,7 +171,7 @@ describe('the Quran tab (refonte 6.1)', () => {
     await renderContents(createTestAppStore({ journal, settings: { lastOpenedPage: 293 } }));
     // Named after the surah that begins on it, with its hizb.
     expect(screen.getByRole('button', { name: 'Reprendre Al-Kahf, page 293' })).toBeOnTheScreen();
-    expect(screen.getByText('Page 293 · Hizb 30')).toBeOnTheScreen();
+    expect(screen.getByText('Hizb 30')).toBeOnTheScreen();
   });
 
   it('shows the first line of the page as the mushaf prints it, fading where the card cuts it', async () => {
@@ -178,12 +185,11 @@ describe('the Quran tab (refonte 6.1)', () => {
     const words = within(line).getByText(verse.text.split(' ')[0] ?? '');
     expect(String(words.parent?.props.accessibilityLabel ?? '')).toMatch(new RegExp(`^${opening}`));
     expectInOrder(['contents-resume-where', 'contents-resume-line', 'contents-resume-button']);
-    // Where it resumes: page 245, the first quarter of hizb 25 passed (12:77, page 244).
-    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent(
-      'Page 245 · ¼ du hizb 25',
-    );
+    // Where it resumes: the first quarter of hizb 25 passed (12:77, page 244); the page is the
+    // button's.
+    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent('¼ du hizb 25');
     expect(screen.getByTestId('contents-resume-where').props.accessibilityLabel).toBe(
-      'Page 245, Un quart du hizb 25',
+      'Un quart du hizb 25',
     );
     // No more water gauge of the day on this card: the home garden carries it.
     expect(screen.queryByTestId('contents-today')).toBeNull();
@@ -202,14 +208,12 @@ describe('the Quran tab (refonte 6.1)', () => {
     setDeviceConditions({ os: 'android', rightToLeft: true });
     await showLanguage('ar');
     await renderContents(createTestAppStore({ settings: { lastOpenedPage: 245 } }));
-    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent(
-      'الصفحة 245 · ربع الحزب 25',
-    );
+    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent('ربع الحزب 25');
   });
 });
 
 describe('the shortcuts (ui-award step 6)', () => {
-  it('offers « Mémoriser » and « Pour un défunt » side by side as quiet white cards', async () => {
+  it('offers « Mémoriser » and « Pour un défunt » as quiet white rows that say their state', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents();
@@ -218,13 +222,19 @@ describe('the shortcuts (ui-award step 6)', () => {
     expect(within(row).queryByTestId('contents-recognize')).toBeNull();
     const memorize = within(row).getByRole('button', { name: 'Mémoriser' });
     expect(touchTargetHeight(memorize)).toBeGreaterThanOrEqual(44);
+    // A row (audit-az 52, D108): the symbol, then the word and its state beside it, 60 points.
     expect(styleOf(memorize)).toMatchObject({
       backgroundColor: palette.card.light,
-      borderRadius: radius.l,
+      borderRadius: radius.m,
+      flexDirection: 'row',
+      alignItems: 'center',
     });
-    expect(
-      styleOf(within(row).getByTestId('memorize-section-tile', { includeHiddenElements: true })),
-    ).toMatchObject({ backgroundColor: palette.waterTrack.light });
+    // The symbol in ink, on no tinted tile (audit-az 53): the water stays the progression.
+    const tile = within(row).getByTestId('memorize-section-tile', { includeHiddenElements: true });
+    expect(styleOf(tile).backgroundColor).toBeUndefined();
+    const symbols = tile.queryAll(({ props }) => props.tintColor !== undefined);
+    expect(symbols.length).toBeGreaterThan(0);
+    for (const symbol of symbols) expect(symbol.props.tintColor).toBe(palette.ink.light);
     await fireEvent.press(memorize);
     expect(openMemorize).toHaveBeenCalledTimes(1);
     const memorial = within(row).getByRole('button', { name: 'Lire pour un défunt' });

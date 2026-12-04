@@ -151,7 +151,7 @@ describe('"Mes jardins"', () => {
     expect(detail.props.children).toBe('Khatma 1, le\u00a07\u00a0mars\u00a02026');
   });
 
-  it('shows the earned garden, the one in progress, and the gardens to come in the mist (v3)', async () => {
+  it('shows the earned garden, the one in progress, and the gardens to come as secret rows (D109)', async () => {
     await showLanguage('fr');
     await render(<MyGardensScreen progression={progression} garden={null} />);
     expect(
@@ -163,12 +163,12 @@ describe('"Mes jardins"', () => {
       const ordinal = ordinals[level - 3];
       expect(
         screen.getByLabelText(
-          `Jardin ${level}, encore dans la brume. Il s’ouvre après ta ${ordinal} khatma.`,
+          `Jardin ${level}, encore secret. Il s’ouvre après ta ${ordinal} khatma.`,
         ),
       ).toBeOnTheScreen();
       expect(screen.getByText(`Après ta ${ordinal} khatma`)).toBeOnTheScreen();
     }
-    // No padlock: the gardens to come wait in the mist.
+    // Their names stay secret, and no « À venir » label: the row says how to open each.
     expect(screen.queryByText('À venir')).toBeNull();
     for (const secret of ['Verger au bord de l’eau', 'Jardin de nuit', 'Cerisiers en fleurs']) {
       expect(screen.queryByText(secret)).toBeNull();

@@ -23,23 +23,23 @@ const IMANE: FriendCard = {
 describe('the line under a friend’s name on their page', () => {
   it('says the hizb out of sixty, then how long they have been watering', async () => {
     const t = (await showLanguage('fr')).getFixedT('fr', 'friends');
-    expect(visitSummary(IMANE, t)).toBe('38 hizb sur 60, arrosé depuis 21 jours');
+    expect(visitSummary(IMANE, t)).toBe('Hizb 38 sur 60, arrosé depuis 21 jours');
   });
 
   it('says the same of a friend who watered yesterday: the streak still runs', async () => {
     const t = (await showLanguage('fr')).getFixedT('fr', 'friends');
     expect(visitSummary({ ...IMANE, water: { kind: 'days-ago', days: 1 } }, t)).toBe(
-      '38 hizb sur 60, arrosé depuis 21 jours',
+      'Hizb 38 sur 60, arrosé depuis 21 jours',
     );
   });
 
   it('says when they last watered once the streak is broken, never a streak of zero', async () => {
     const t = (await showLanguage('fr')).getFixedT('fr', 'friends');
     expect(visitSummary({ ...IMANE, water: { kind: 'days-ago', days: 6 }, streakDays: 0 }, t)).toBe(
-      '38 hizb sur 60, pas arrosé depuis 6 jours',
+      'Hizb 38 sur 60, pas arrosé depuis 6 jours',
     );
     expect(visitSummary({ ...IMANE, streakDays: 1 }, t)).toBe(
-      '38 hizb sur 60, arrosé\u00a0aujourd’hui',
+      'Hizb 38 sur 60, arrosé\u00a0aujourd’hui',
     );
   });
 

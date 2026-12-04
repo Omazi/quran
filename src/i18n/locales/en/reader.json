@@ -2,9 +2,6 @@
   "contents": {
     "title": "Quran",
     "resume": {
-      "eyebrow": "Continue Reading",
-      "where": "Page {{page}} · {{marker}}",
-      "whereSpoken": "Page {{page}}, {{marker}}",
       "action": "Continue on page {{page}}",
       "spoken": "Continue {{surah}}, page {{page}}"
     },

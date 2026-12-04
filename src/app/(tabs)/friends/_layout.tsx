@@ -20,8 +20,8 @@ export const unstable_settings = { initialRouteName: 'index' };
  *
  * The root of the tab writes its own large title, as the other tabs do; the pages it opens have
  * the system bar, their title and the system's back button, a chevron alone
- * (toolbars.md › Navigation). The bar takes the top colour of the mockups' sky
- * (docs/design/visite.png), so the page's sky starts under it without a seam, and the colour of
+ * (toolbars.md › Navigation). The bar takes the paper of the pages under it (D109: the tab is on
+ * the paper, as Coran and Profil), so the page starts under it without a seam, and the colour of
  * their title; both follow the dark appearance (deviation 49).
  */
 export default function FriendsLayout() {
@@ -31,7 +31,7 @@ export default function FriendsLayout() {
     headerShown: true,
     headerTintColor: colors.heading,
     headerBackButtonDisplayMode: 'minimal',
-    headerStyle: { backgroundColor: colors.skyTop },
+    headerStyle: { backgroundColor: colors.canvas },
     headerTitleStyle: { color: colors.heading },
     headerShadowVisible: false,
     contentStyle: { backgroundColor: colors.canvas },

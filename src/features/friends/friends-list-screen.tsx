@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   ScrollView,
@@ -76,20 +76,31 @@ export interface FriendsListScreenProps {
   closeness: Closeness;
   /** Why the demonstration shows in a build that wanted real friends (one calm line). */
   notice?: SocialNotice | null;
+  /**
+   * What else is read with others, after the groups under « Ensemble »: the khatma for the
+   * departed (owner, 4 December 2026, question 3 of the A-to-Z audit; D109). Its rows come from
+   * their own feature, which the route puts here.
+   */
+  together?: ReactNode;
 }
 
 /**
  * The Proches tab, award redesign (ui-award `friends`, approved on 30 November 2026), at every
  * scale (recommandation.md, section 7, and the owner's decisions of 1 December 2026; D94):
  *
- * - the title and « + » (the sheet « Ajouter un proche »), then the requests at the top (one card,
- *   or one row per person: section 1 of the requests, validated);
+ * - the title and « + » (the sheet « Ajouter un proche »), then the requests at the top, small,
+ *   without a title of their own (one card, or one row per person: section 1 of the requests,
+ *   validated; made smaller by the A-to-Z audit, board `07-proches`, D109);
  * - up to six friends, a card of sky each, with one named gesture;
  * - from seven, the pinned friends stay big in a row that slides (the three encouraged most when
  *   no one is pinned), then the filters « Tous », « Aujourd’hui », « Ont soif », then one compact
  *   row per friend, those who watered today first;
  * - from thirty, « Tous » goes by letter, with the index at the trailing edge;
- * - the groups, then the line of the demonstration.
+ * - « Ensemble »: the groups, then the khatma for the departed (D109), then the line of the
+ *   demonstration.
+ *
+ * The tab lies on the paper, as Coran and Profil do, and what scrolls dies out in a veil of the
+ * paper before it passes under the tab bar (D106, `EdgeVeil`; audit 42 and 43).
  *
  * The list is the system's recycled list from seven friends (`SectionList`): 120 rows scroll as
  * lightly as 8 (lists-and-tables.md › Best practices).
@@ -100,6 +111,7 @@ export function FriendsListScreen({
   actions,
   closeness,
   notice = null,
+  together,
 }: FriendsListScreenProps) {
   const { t, i18n } = useGenderedTranslation('friends');
   const insets = useSafeInsets();
@@ -155,7 +167,7 @@ export function FriendsListScreen({
     </View>
   );
   const requests = <Requests model={model} actions={actions} refusal={refusal} />;
-  const groups = <Groups model={model} actions={actions} />;
+  const groups = <Together model={model} actions={actions} together={together} />;
   const footer = (
     <View style={styles.part}>
       {model.gardensAreExamples && model.friends.length > 0 ? (
@@ -183,7 +195,7 @@ export function FriendsListScreen({
       ...model.friends.filter((card) => !pinned.has(card.userId)),
     ];
     return (
-      <FriendsPage isBare testID="friends-list">
+      <FriendsPage isBare isUnderTabBar testID="friends-list">
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
@@ -227,7 +239,7 @@ export function FriendsListScreen({
   ].map((option) => ({ ...option, countText: number(option.count) }));
 
   return (
-    <FriendsPage isBare testID="friends-list">
+    <FriendsPage isBare isUnderTabBar testID="friends-list">
       <SectionList
         ref={list}
         sections={sections}
@@ -391,6 +403,11 @@ function EmptyFriends({ onShowCode, onScan }: { onShowCode: () => void; onScan: 
  * (buttons.md › Style: style, not size, tells the preferred one); two or three, one card with a
  * row per person and both buttons on the row. From four, the validated design is one line that
  * opens the page « Demandes », which waits for the server (D94): until then the rows go on.
+ *
+ * Made small by the A-to-Z audit (board `07-proches`, D109; audit 39): no « Demandes » title, the
+ * row says it (« Veut devenir ton proche »); the card's padding and the compact capsules of 44
+ * points (buttons.md › Best practices: 44 by 44 at least), so that the friends come first. The
+ * request stays at the top: it waits for an answer (construct.md, proposal 8).
  */
 function Requests({
   model,
@@ -406,10 +423,14 @@ function Requests({
   if (layoutKind === 'none') return null;
   return (
     <View style={styles.part}>
-      <SectionHeader title={t('list.requestsTitle')} />
       {layoutKind === 'card' ? (
         model.requests.map((request) => (
-          <Card contentGap="md" key={request.userId}>
+          <Card
+            padding="sm"
+            contentGap="sm"
+            key={request.userId}
+            testID={`request-card-${request.userId}`}
+          >
             <FriendsRow
               label={request.name}
               detail={t('list.requestDetail')}
@@ -417,7 +438,7 @@ function Requests({
                 <Avatar
                   content={{ initial: initialOf(request.name) }}
                   color={avatarIndexOf(request.userId)}
-                  size="large"
+                  size="medium"
                 />
               }
               testID={`request-${request.userId}`}
@@ -425,6 +446,7 @@ function Requests({
             <FriendsButtonPair>
               <ActionButton
                 variant="filled"
+                isCompact
                 label={t('list.acceptShort')}
                 accessibilityLabel={t('list.accept', { name: request.name })}
                 onPress={() => actions.accept(request.userId)}
@@ -433,6 +455,7 @@ function Requests({
               />
               <ActionButton
                 variant="tonal"
+                isCompact
                 label={t('list.declineShort')}
                 accessibilityLabel={t('list.decline', { name: request.name })}
                 onPress={() => actions.decline(request.userId)}
@@ -494,11 +517,25 @@ function Requests({
   );
 }
 
-function Groups({ model, actions }: { model: FriendsModel; actions: FriendsListActions }) {
+/**
+ * « Ensemble » (owner, 4 December 2026; construct.md, proposal 3; D109): what is read with others,
+ * in one card. The groups, « Créer un groupe », then what the route adds (the khatma for the
+ * departed), and tomorrow the challenges (D101). A title of the same rank as the friends' cards
+ * would have been heavier than they are: it is the section header of the tab (`SectionHeader`).
+ */
+function Together({
+  model,
+  actions,
+  together,
+}: {
+  model: FriendsModel;
+  actions: FriendsListActions;
+  together: ReactNode;
+}) {
   const { t } = useGenderedTranslation('friends');
   return (
-    <View style={styles.part}>
-      <SectionHeader title={t('list.groupsTitle')} />
+    <View style={styles.part} testID="friends-together">
+      <SectionHeader title={t('list.togetherTitle')} />
       <Card contentGap="md" style={styles.groups}>
         {model.groups.length === 0 ? (
           <FriendsRow label={t('list.noGroups')} testID="groups-empty" />
@@ -525,6 +562,7 @@ function Groups({ model, actions }: { model: FriendsModel; actions: FriendsListA
           accessibilityLabel={t('list.createGroup')}
           testID="groups-create"
         />
+        {together}
       </Card>
     </View>
   );
@@ -535,12 +573,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingTop: spacing.md,
     paddingHorizontal: layout.screenMargin,
-    paddingBottom: spacing.xl,
+    // The last line rests above the veil of the tab bar, not under it (D109).
+    paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
   listContent: { paddingTop: spacing.md, paddingHorizontal: layout.screenMargin },
   listHeader: { gap: spacing.lg, paddingBottom: spacing.md },
-  listFooter: { paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  listFooter: { paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   // The title of a tab starts at the same place on every tab (`layout.tabTitle`).
   header: {
     flexDirection: 'row',

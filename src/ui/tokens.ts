@@ -664,8 +664,9 @@ export const backdropGradients = {
   /**
    * A friend's card in the Proches tab (ui-award `friends`, D94, `.fcard .bg`): the sky of their
    * garden, blue while it is watered, a grey of dust from three days without water. Drawn across
-   * the card from its leading top to the garden; the same at night, where the card stays a
-   * picture of a day sky with ink words (the mockup's `friends-dark`).
+   * the card from its leading top to the garden. At night, the sky of the evening (audit A to Z,
+   * board `07-proches`, D109: `.fc.ok .skyc` and `.fc.dry .skyc` in the dark), its words light:
+   * no card of full day left on the warm black (audit 41; dark-mode.md › Dark Mode colors).
    */
   friendWatered: {
     light: [
@@ -674,9 +675,9 @@ export const backdropGradients = {
       [1, '#F1EBDB'],
     ],
     dark: [
-      [0, '#6FAEE0'],
-      [0.55, '#B9DBF0'],
-      [1, '#F1EBDB'],
+      [0, '#1D2748'],
+      [0.55, '#2F3A62'],
+      [1, '#4E4C6C'],
     ],
   },
   friendThirsty: {
@@ -686,9 +687,9 @@ export const backdropGradients = {
       [1, '#E6DCC8'],
     ],
     dark: [
-      [0, '#98A9B5'],
-      [0.55, '#C9CBC6'],
-      [1, '#E6DCC8'],
+      [0, '#2A2D36'],
+      [0.55, '#3B3B40'],
+      [1, '#4D463E'],
     ],
   },
   /** accueil.png: peach at the top, a misty green under the garden. */
@@ -2061,6 +2062,43 @@ export const pieceSizes = {
   grabberWidth: 36,
   grabberHeight: 5,
   /**
+   * « Mes jardins » as a path (audit A to Z, board `10-mes-jardins`, D109; mes-jardins.html): the
+   * column of the path (`.it` starts 44 points in, its node 29 wide), the cards of the gardens
+   * earned and in progress (128 high, was 176), the rows of the gardens to come (56 high, a swatch
+   * of 40 with corners of 12), and the gap between them. Seven gardens on one screen.
+   */
+  gardenPath: {
+    column: 44,
+    node: 29,
+    doneStar: 27,
+    nowDot: 17,
+    nowHalo: 4,
+    aheadDot: 9,
+    aheadRing: 1.5,
+    cardHeight: 128,
+    cardTop: 13,
+    cardInset: 16,
+    /** The words of a card: « Khatma 1, le 3 novembre 2026 » holds on one line (audit 61). */
+    wordsWidth: 240,
+    rowHeight: 56,
+    swatch: 40,
+    swatchRadius: 12,
+    cardGap: 10,
+    rowGap: 8,
+    /** The share button in the card, 12 from its corner (44 to touch, not the mockup's 38). */
+    shareInset: 12,
+    /** The garden earned (`width: 172`, 8 lower than `top: 42`, so the date stays clear of it)
+     * and the garden growing (`top: 8; width: 230`). */
+    earnedPicture: 172,
+    earnedPictureEnd: -40,
+    earnedPictureTop: 50,
+    growingPicture: 230,
+    growingPictureEnd: -44,
+    growingPictureTop: 8,
+    /** The fil d'eau of the garden growing, 16 from the card's bottom corner. */
+    bar: 132,
+  },
+  /**
    * The account flow (docs/design/compte): the panel's distance to the screen's edges, a field
    * (52 high, as the main button), the password gauge's bars, the star at the top of the first
    * state and the seal of the envelope, the symbol in a field (the eye, the tick).
@@ -2082,13 +2120,8 @@ export const pieceSizes = {
   accountFieldEdge: 1,
   /** The label of a row of the profile group ("Prénom", "Pseudo"), so that both values align. */
   accountRowLabel: 88,
-  /**
-   * A shortcut of the Quran tab (refonte 6.1, `.qr-quick .tile`): the tile, 44 points, and the
-   * share of gold in the gold tile's wash (`color-mix(gold-line 18%)`), so the gold tile follows
-   * `goldLine` in both appearances.
-   */
+  /** A shortcut of the Quran tab (refonte 6.1, `.qr-quick .tile`): the tile, 44 points. */
   shortcutTile: 44,
-  shortcutGoldWash: 0.18,
   /** The eight-pointed medal that holds a surah's number (refonte 6.1, `.medal svg`: 44). */
   surahMedal: 44,
   /** The round mark above an empty state (refonte 13.9, the bookmark disc: 56). */
@@ -2115,12 +2148,17 @@ export const chart = {
   barSlotShare: '60%',
   barCornerRadius: 4,
   /**
-   * The water columns of the profile (ui-award `profile.jpg`, D95): their height at most, their
-   * width (a capsule), the stub that stands for a day without reading, and the opacity of the
-   * days other than today.
+   * The water columns of the profile (audit-az `05-profil.jpg`, D108: across the whole width):
+   * their height at most, the widest a column grows in its share of the width (`.colm i`: 30), the
+   * radius of its foot on the baseline (its head is round), the least a day with some reading
+   * rises (and the blur of the best day's glow), the stub that stands for a day without reading,
+   * and the opacity of the days other than the best and today.
    */
-  columnsHeight: 64,
+  columnsHeight: 94,
+  columnMaxWidth: 30,
+  columnFoot: 4,
   columnWidth: 14,
+  columnStub: 4,
   columnPast: 0.55,
 } as const;
 

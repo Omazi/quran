@@ -50,7 +50,9 @@
     "label": "الرقم المعروض",
     "choice": "{{name}}، {{value}}",
     "hasanatSpoken": "نحو {{value}}",
-    "hint": "يتبعه الرقم الكبير والأعمدة"
+    "hint": "يتبعه الرقم الكبير والأعمدة",
+    "minutes": "الدقائق",
+    "lessThanOneMinute": "⁦< 1⁩"
   },
   "chart": {
     "metrics": {
@@ -119,5 +121,10 @@
     "minutes_other": "{{count}} دقيقة",
     "join": "{{hours}} و{{minutes}}",
     "lessThanMinute": "أقل من دقيقة"
+  },
+  "best": {
+    "day": "أفضل يوم",
+    "month": "أفضل شهر",
+    "value": "{{date}}، {{value}}"
   }
 }

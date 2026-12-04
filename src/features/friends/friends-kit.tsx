@@ -22,6 +22,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { playHaptic } from '@/features/feedback';
 import {
   AppText,
+  EdgeVeil,
   friendShapes,
   getWritingDirection,
   Icon,
@@ -45,8 +46,8 @@ import {
 
 /**
  * `visit`: the sky of the visit, warm at the top, sage at the bottom: the home screen's garden
- * gradient (`backdropGradients.growing`, visite.png). `page`: the same warm top fading into the
- * canvas, as under the home screen's cards (accueil.png).
+ * gradient (`backdropGradients.growing`, visite.png). `page`: the paper, as Coran and Profil are
+ * (audit A to Z, 42: the peach at the top of Proches was the only one among the tabs; D109).
  */
 export type FriendsSky = 'visit' | 'page';
 
@@ -58,10 +59,7 @@ export function useSkyStyle(sky: FriendsSky): ViewStyle {
     const [, bottom] = growing[growing.length - 1] ?? [1, colors.canvas];
     return { backgroundColor: bottom, backgroundImage: `linear-gradient(180deg, ${stops})` };
   }
-  return {
-    backgroundColor: colors.canvas,
-    backgroundImage: `linear-gradient(180deg, ${colors.skyTop} 0%, ${colors.canvas} 45%, ${colors.canvas} 100%)`,
-  };
+  return { backgroundColor: colors.canvas };
 }
 
 export interface FriendsPageProps {
@@ -74,6 +72,11 @@ export interface FriendsPageProps {
   isUnderBar?: boolean;
   /** Content laid out by the caller, without the page's scroll view. */
   isBare?: boolean;
+  /**
+   * The root of the tab, under the floating tab bar: a veil of the paper lies over its foot, so
+   * that what scrolls dies out before it passes under the glass (D106, `EdgeVeil`; audit 43).
+   */
+  isUnderTabBar?: boolean;
   testID?: string;
 }
 
@@ -83,9 +86,11 @@ export function FriendsPage({
   sky = 'page',
   isUnderBar = false,
   isBare = false,
+  isUnderTabBar = false,
   testID,
 }: FriendsPageProps) {
   const skyStyle = useSkyStyle(sky);
+  const ground = useColorValues().canvas;
   const edges: readonly Edge[] = isUnderBar ? ['left', 'right'] : ['top', 'left', 'right'];
   return (
     <SafeAreaView edges={edges} style={[styles.page, skyStyle]} testID={testID}>
@@ -99,6 +104,9 @@ export function FriendsPage({
           {children}
         </ScrollView>
       )}
+      {isUnderTabBar ? (
+        <EdgeVeil bar="tabBar" color={ground} testID={`${testID ?? 'friends-page'}-tab-veil`} />
+      ) : null}
     </SafeAreaView>
   );
 }

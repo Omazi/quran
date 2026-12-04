@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
 import { BarChart, niceAxisTop, type BarChartBar } from '../components/bar-chart';
+import { chart, palette } from '../tokens';
 import {
   directionDependentStyles,
   iosAppColor,
@@ -81,5 +82,50 @@ describe('BarChart', () => {
   it('uses no left or right of its own, so it mirrors in Arabic', async () => {
     await render(<BarChart bars={bars} formatValue={String} testID="chart" />);
     expect(directionDependentStyles(screen.getByTestId('chart'))).toEqual([]);
+  });
+});
+
+// audit-az `05-profil.jpg` (D108): the week as columns of water across the whole width.
+describe('BarChart › columns of water', () => {
+  const week: BarChartBar[] = [
+    { key: 'mon', value: 300, tickLabel: 'L', isBest: true, accessibilityLabel: 'lundi, 300' },
+    { key: 'tue', value: 100, tickLabel: 'M', accessibilityLabel: 'mardi, 100' },
+    { key: 'wed', value: 30, tickLabel: 'M', isCurrent: true, accessibilityLabel: 'mercredi, 30' },
+    { key: 'thu', value: 0, tickLabel: 'J', accessibilityLabel: 'jeudi, 0' },
+    { key: 'fri', value: 0, tickLabel: 'V', isFuture: true, accessibilityLabel: 'vendredi' },
+  ];
+  const column = (key: string) =>
+    styleOf(screen.getByTestId(`chart-column-${key}`, { includeHiddenElements: true }));
+
+  it('lets each column take its share of the width, up to the widest the mockup draws', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(<BarChart bars={week} appearance="columns" formatValue={String} testID="chart" />);
+    expect(column('tue')).toMatchObject({ width: '100%', maxWidth: chart.columnMaxWidth });
+    expect(column('mon').height).toBe(chart.columnsHeight);
+  });
+
+  it('lights the best day and today, the other days paler, a stub for a day without reading', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(<BarChart bars={week} appearance="columns" formatValue={String} testID="chart" />);
+    expect(column('mon')).toMatchObject({ opacity: 1 });
+    expect(String(column('mon').boxShadow)).toMatch(/^0px 0px /);
+    expect(column('wed')).toMatchObject({ opacity: 1 });
+    expect(column('tue')).toMatchObject({ opacity: chart.columnPast });
+    expect(column('thu')).toMatchObject({
+      height: chart.columnStub,
+      backgroundColor: palette.waterTrack.light,
+    });
+  });
+
+  it('stands the columns on a hairline, the letters of the days in readable ink', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(<BarChart bars={week} appearance="columns" formatValue={String} testID="chart" />);
+    expect(
+      styleOf(screen.getByTestId('chart-baseline', { includeHiddenElements: true })),
+    ).toMatchObject({ backgroundColor: palette.hairlineStrong.light });
+    // audit-az 60: the letters were 3.3:1; `ink3` reads at 4.8:1 on the page.
+    expect(styleOf(screen.getByText('V', { includeHiddenElements: true }))).toMatchObject({
+      color: palette.ink3.light,
+    });
   });
 });

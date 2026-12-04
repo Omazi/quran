@@ -124,7 +124,8 @@
     "hizb_other": "{{count}} حزب من 60",
     "completed": "الختمة {{khatm}}، {{date}}",
     "label": "{{level}}، {{name}}، {{detail}}",
-    "mistLabel": "الحديقة {{level}}، ما زالت في الضباب. تُفتح بعد ختمتك {{ordinal}}."
+    "levelCurrent": "الحديقة {{level}} · قيد النمو",
+    "secretLabel": "الحديقة {{level}}، ما زالت سرًّا. تُفتح بعد ختمتك {{ordinal}}."
   },
   "ordinal": {
     "1": "الأولى",

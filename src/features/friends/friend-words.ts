@@ -40,13 +40,14 @@ export function cardDetails(card: FriendCard, t: TFunction<'friends'>): string {
 }
 
 /**
- * The line under a friend's name on their page: "38 hizb sur 60, arrosé depuis 21 jours"
- * (docs/design/visite.png).
+ * The line under a friend's name on their page: "Hizb 38 sur 60, arrosé depuis 21 jours", the
+ * hizb said as on their card in the list (board `08-jardin-proche`, D109; ux-writing: one thing,
+ * one wording; was "38 hizb sur 60", docs/design/visite.png).
  */
 export function visitSummary(card: FriendCard, t: TFunction<'friends'>): string {
   if (card.hizbCompleted === null || card.water === null) return t('card.hidden');
   return t('card.details', {
-    hizb: t('friend.hizbOutOf', { count: card.hizbCompleted }),
+    hizb: t('row.hizbLine', { hizb: card.hizbCompleted }),
     water: waterSince(card, card.water, t),
   });
 }
@@ -72,6 +73,27 @@ export function rowDetails(card: FriendCard, t: TFunction<'friends'>): string {
   else if (water.days === 1) words = t('row.yesterday');
   else words = t('row.dry', { count: water.days });
   return t('row.details', { hizb: card.hizbCompleted, water: words });
+}
+
+/**
+ * The two lines of a friend's card of sky (audit A to Z, board `07-proches`, D109): where the
+ * garden is, « Hizb 42 sur 60 », then its water, « Arrosé aujourd’hui » or « 6 jours sans eau »,
+ * each a whole line (audit 40: « aujourd’hui » and « eau » were left alone at the end of a line;
+ * typography.md › wrap rather than truncate). Null when the friend hides their garden. VoiceOver
+ * keeps the one sentence of `rowLabel`.
+ */
+export function cardLines(
+  card: FriendCard,
+  t: TFunction<'friends'>,
+): { readonly hizb: string; readonly water: string } | null {
+  if (card.hizbCompleted === null || card.water === null) return null;
+  const water = card.water;
+  let words: string;
+  if (water.kind === 'today') words = t('row.todayLine');
+  else if (water.kind === 'never') words = t('row.neverLine');
+  else if (water.days === 1) words = t('row.yesterdayLine');
+  else words = t('row.dry', { count: water.days });
+  return { hizb: t('row.hizbLine', { hizb: card.hizbCompleted }), water: words };
 }
 
 /** What a screen reader says of a friend's garden row: the name, then the same words. */

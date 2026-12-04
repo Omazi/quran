@@ -2,9 +2,6 @@
   "contents": {
     "title": "القرآن",
     "resume": {
-      "eyebrow": "متابعة القراءة",
-      "where": "الصفحة {{page}} · {{marker}}",
-      "whereSpoken": "الصفحة {{page}}، {{marker}}",
       "action": "متابعة من الصفحة {{page}}",
       "spoken": "متابعة {{surah}}، الصفحة {{page}}"
     },

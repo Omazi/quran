@@ -46,7 +46,10 @@ function Failed() {
  * The root of the tab: the list. Sign-in comes first only in a build that shows it (the
  * `friendsSignIn` flag); otherwise the demonstration opens by itself (`useTabSession`).
  */
-export function FriendsHome(props: FriendsListNavigation & FriendsListDependencies) {
+/** The root of the tab; `together` is what the route adds under « Ensemble » (D109). */
+export function FriendsHome(
+  props: FriendsListNavigation & FriendsListDependencies & { together?: ReactNode },
+) {
   const session = useTabSession();
   if (session.status === 'loading') return <FriendsLoading testID="friends-loading" />;
   if (session.status === 'failed') return <Failed />;
@@ -74,8 +77,9 @@ function SignInPage() {
 
 function FriendsListPage({
   share,
+  together,
   ...navigation
-}: FriendsListNavigation & FriendsListDependencies) {
+}: FriendsListNavigation & FriendsListDependencies & { together?: ReactNode }) {
   const { state, refusal, notice, closeness, actions } = useFriendsList(navigation, {
     share,
   });
@@ -88,6 +92,7 @@ function FriendsListPage({
       actions={actions}
       closeness={closeness}
       notice={notice}
+      together={together}
     />
   );
 }
@@ -103,7 +108,6 @@ function FriendPageContent({
   userId,
   goBack,
   confirm,
-  onTitle,
   openReader,
   renderOptions,
   isFocused = true,
@@ -113,7 +117,6 @@ function FriendPageContent({
   userId: UserId;
   goBack(): void;
   confirm?: ConfirmAction;
-  onTitle?: (title: string) => void;
   /** "Lire et arroser": the reader, where the person left off. */
   openReader?: () => void;
   /** Draws the More menu in the navigation bar (see `FriendScreen`). */
@@ -125,17 +128,8 @@ function FriendPageContent({
   /** The words of the bar over the sky of the hour: dark by day, light at night (D94). */
   onBarAppearance?: (appearance: 'light' | 'dark') => void;
 }) {
-  const { t } = useGenderedTranslation('friends');
+  // No title in the bar: the friend's name is the page's own title, in the serif (D109).
   const { state, refusal, actions } = useFriendPage(userId, { goBack, confirm });
-  const name =
-    state.status !== 'ready'
-      ? null
-      : state.value.status === 'friend'
-        ? state.value.card.name
-        : state.value.status === 'not-friend'
-          ? state.value.name
-          : null;
-  useTitle(name === null ? null : t('friend.gardenTitle', { name }), onTitle);
   if (state.status === 'loading') return <FriendsLoading testID="friend-loading" />;
   if (state.status === 'failed') return <Failed />;
   return (

@@ -31,15 +31,14 @@ function renderOptions(menu: FriendOptionsMenu) {
 }
 
 /**
- * A friend's page. The title, "Le jardin de …", goes to the native bar once known; "Lire et
- * arroser" opens the reader where the person resumes, as on the home screen; a badge opens its
- * garden.
+ * A friend's page. The bar keeps the system's back button and the More menu, without a title: the
+ * friend's name is the page's own title (D109); "Lire avec …" opens the reader where the person
+ * resumes, as on the home screen; a badge opens its garden.
  */
 export default function FriendRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const navigation = useNavigation();
   const resumePage = useResumePage();
-  const onTitle = useCallback((title: string) => navigation.setOptions({ title }), [navigation]);
   // The bar floats over the friend's sky (D94): its words take the sky's appearance.
   const onBarAppearance = useCallback(
     (appearance: 'light' | 'dark') => {
@@ -55,7 +54,6 @@ export default function FriendRoute() {
       userId={id}
       isFocused={isFocused}
       goBack={() => router.back()}
-      onTitle={onTitle}
       onBarAppearance={onBarAppearance}
       openReader={() => router.push(`/reader/${resumePage}`)}
       renderOptions={Platform.OS === 'web' ? undefined : renderOptions}
