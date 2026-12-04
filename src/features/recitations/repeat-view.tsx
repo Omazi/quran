@@ -148,7 +148,7 @@ export function RepeatView({
             testID="repeat-from"
           />
           <View style={styles.to}>
-            <Icon symbol={TO} textStyle="footnote" color="ink3" />
+            <Icon symbol={TO} textStyle="footnote" color="inkFaint" />
           </View>
           <VerseStepper
             label={t('repeat.to')}

@@ -28,8 +28,8 @@ export function Avatar({ content, color, size, testID }: AvatarProps) {
   const diameter = DIAMETER[size];
   const background =
     color === 'self'
-      ? colors.avatarSelf
-      : colors[avatarRoles[color % avatarRoles.length] ?? 'avatarSelf'];
+      ? colors.avatar1
+      : colors[avatarRoles[color % avatarRoles.length] ?? 'avatar1'];
   const textStyle =
     size === 'tiny'
       ? textStyles.caption

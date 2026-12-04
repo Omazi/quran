@@ -26,32 +26,39 @@ export interface ColorPair {
  * reward, never a button. One role, one value (color.md › Best practices: use colour consistently),
  * a light and a dark value each (dark-mode.md › Dark Mode colors: the warm dusk the owner chose).
  * 58 roles (51 of D74, five of D88: the thread's glow and notches, the glass's lit rim, the word
- * said and the ink of the word awaited; two of D91: the listening bar's dark red), where the palette had 165. Text roles keep 4.5:1 on the grounds they are drawn on
- * (accessibility.md › Vision), checked in `palette.test.ts`.
+ * said and the ink of the word awaited; two of D91: the listening bar's dark red), 60 since D106 (the
+ * colour audit: `inkFaint` and `goldOnSky`, one warm black at night), where the palette had 165.
+ * Text roles keep 4.5:1 on the grounds they are drawn on (accessibility.md › Vision), checked in
+ * `palette.test.ts`.
  */
 export const colorRoles = {
   // --- Grounds ---------------------------------------------------------------------------------
   /** The page under the cards (Papier). */
-  canvas: { light: '#F4F0E6', dark: '#141615' },
+  canvas: { light: '#F4F0E6', dark: '#171512' },
   /** The reading surface: the mushaf page, a verse card. */
-  paper: { light: '#FBF7EC', dark: '#1B1915' },
+  paper: { light: '#FBF7EC', dark: '#1D1A16' },
   /**
    * A card, a group of rows: a warm white, never pure white (ui-award, `--card`, 30 November 2026),
    * so that a card sits on the paper instead of glaring on it.
    */
-  card: { light: '#FFFDF8', dark: '#202423' },
-  /** A field, a track, a well inside a card. */
-  inset: { light: '#F1ECDF', dark: '#2A2F2D' },
+  card: { light: '#FFFDF8', dark: '#24211C' },
+  /** A field, a track, a well inside a card: 1.10:1 on the page, so that a field is seen (D106). */
+  inset: { light: '#EBE5D5', dark: '#2E2A24' },
   /** The deep water: the app listens (launch, first night, listening). Always dark. */
   deep: { light: '#0B3C44', dark: '#0B3C44' },
   deep2: { light: '#072C33', dark: '#072C33' },
   // --- Words -----------------------------------------------------------------------------------
   /** Titles and text: green-black. */
   ink: { light: '#1D2A23', dark: '#F1EADB' },
-  /** Secondary text: 5.6:1 on canvas. */
-  ink2: { light: '#56615B', dark: '#A9B1AC' },
-  /** Decoration and disabled glyphs: never a sentence. */
-  ink3: { light: '#8C948F', dark: '#6E7672' },
+  /** Secondary text, the titles of a group: 6.7:1 on canvas, 7.3:1 on a card at night. */
+  ink2: { light: '#4B5650', dark: '#B5AEA0' },
+  /**
+   * Notes, the footers of a group, the third level of words (D106): 4.8:1 on canvas, 5.4:1 on a
+   * card; never on `inset`, where it falls under 4.5:1.
+   */
+  ink3: { light: '#626B65', dark: '#9A9386' },
+  /** Chevrons, padlocks, glyphs switched off (the `ink3` of before D106): never a word. */
+  inkFaint: { light: '#8C948F', dark: '#6F695F' },
   /** Words on the deep water. */
   onDeep: { light: '#F6FBF9', dark: '#F6FBF9' },
   /** Secondary words on the deep water: 8.6:1. */
@@ -60,9 +67,9 @@ export const colorRoles = {
   action: { light: '#1F5C45', dark: '#2E7A5B' },
   onAction: { light: '#FFFFFF', dark: '#FFFFFF' },
   /** Green words and symbols. */
-  actionInk: { light: '#1F5C45', dark: '#7FCCA6' },
+  actionInk: { light: '#1F5C45', dark: '#86D2AC' },
   /** The quiet button. */
-  actionTonal: { light: '#E2ECE5', dark: '#213A30' },
+  actionTonal: { light: '#E2ECE5', dark: '#1F382D' },
   /** The filled button while pressed. */
   actionPress: { light: '#17493A', dark: '#256349' },
   // --- Water: the progress of reading, and only that ---------------------------------------
@@ -84,6 +91,11 @@ export const colorRoles = {
   // --- Gold: ink and reward, never a button -------------------------------------------------
   /** Gold words on paper: 5.3:1. */
   goldInk: { light: '#86590F', dark: '#D9A441' },
+  /**
+   * Gold words on a sky (the khatma's sunset, the dead garden's dawn; D106): 5.4:1 on the low
+   * sunset, where `goldInk` reaches only 4.2:1. The value of `memorialDoneInk`.
+   */
+  goldOnSky: { light: '#6E4A12', dark: '#F6E2B8' },
   /** Ornament lines: a decoration that carries no information. */
   goldLine: { light: '#CE9A3C', dark: '#D9A441' },
   /** Gold ink on the night and on the deep water. */
@@ -119,12 +131,19 @@ export const colorRoles = {
   /** A well on the glass: a field, a round button. */
   glassWell: { light: 'rgba(29, 42, 35, 0.07)', dark: 'rgba(241, 234, 219, 0.09)' },
   // --- People ----------------------------------------------------------------------------------
-  /** The person's own colour. */
-  avatar1: { light: '#32785D', dark: '#32785D' },
-  avatar2: { light: '#7C5CD6', dark: '#7C5CD6' },
-  avatar3: { light: '#A05F0C', dark: '#A05F0C' },
-  avatar4: { light: '#2A72B0', dark: '#2A72B0' },
-  avatar5: { light: '#B84C73', dark: '#B84C73' },
+  /**
+   * The person's own colour, then those of friends: five tints taken from the garden and its skies
+   * (D106), white initials at 5.4:1 or more on each. Leaf.
+   */
+  avatar1: { light: '#2F6F56', dark: '#2F6F56' },
+  /** Water. */
+  avatar2: { light: '#256F80', dark: '#256F80' },
+  /** Clay. */
+  avatar3: { light: '#9A5A1E', dark: '#9A5A1E' },
+  /** Fig. */
+  avatar4: { light: '#7A4A6B', dark: '#7A4A6B' },
+  /** Dusk. */
+  avatar5: { light: '#4B5A8A', dark: '#4B5A8A' },
   // --- Reading aids ----------------------------------------------------------------------------
   /**
    * A word said right turns green (ui-award `--said`, « tes mots verdissent »): 7.6:1 on paper.
@@ -432,18 +451,6 @@ export const deprecatedColorAliases = {
   drought: 'thirst',
   /** @deprecated D74: use `ink`. */
   earth: 'ink',
-  /** @deprecated D74: use `avatar1`. */
-  avatarSelf: 'avatar1',
-  /** @deprecated D74: use `avatar2`. */
-  avatarViolet: 'avatar2',
-  /** @deprecated D74: use `avatar3`. */
-  avatarOchre: 'avatar3',
-  /** @deprecated D74: use `avatar4`. */
-  avatarBlue: 'avatar4',
-  /** @deprecated D74: use `avatar1`. */
-  avatarGreen: 'avatar1',
-  /** @deprecated D74: use `avatar5`. */
-  avatarRose: 'avatar5',
   /** @deprecated D74: use `goldB`. */
   gold: 'goldB',
   /** @deprecated D74: use `goldC`. */
@@ -566,7 +573,10 @@ export const droughtLeafColors = ['#C9A13B', '#B5652E', '#9E7A3A', '#D68634', '#
  * value for Increase Contrast for each custom colour that carries meaning).
  */
 export const highContrastRoles = {
-  ink2: { light: '#454D48', dark: '#CDD3CF' },
+  ink2: { light: '#454D48', dark: '#D3CCBD' },
+  /** Notes step up to the secondary level, and glyphs to the notes' (D106). */
+  ink3: { light: '#4B5650', dark: '#B5AEA0' },
+  inkFaint: { light: '#626B65', dark: '#9A9386' },
   action: { light: '#16443A', dark: '#1F5A43' },
   actionInk: { light: '#16443A', dark: '#A6E0C2' },
   water: { light: '#18525F', dark: '#9BE0EA' },
@@ -706,7 +716,7 @@ export const backdropGradients = {
     ],
     dark: [
       [0, '#221E19'],
-      [1, '#1B1915'],
+      [1, '#1D1A16'],
     ],
   },
   /** soif.png: the warmth drained to grey. */
@@ -1206,6 +1216,27 @@ export const glassTones = {
 export type GlassTone = 'sky' | keyof typeof glassTones;
 
 /**
+ * The veil under a floating bar (D106; audit-az mockup, kit.css `.edge-fade` and lecteur.html
+ * `.fade`): what scrolls dies out in the colour of its own ground before it passes under the glass,
+ * instead of mixing its letters with the bar's (audit 27 and 75). Its height from the bottom of the
+ * screen, and where the ground becomes solid, as a share of that height.
+ */
+export const edgeVeils = {
+  /** Under the tab bar of a tab on paper: 132 points, solid from 62 %. */
+  tabBar: { height: 132, solidFrom: 0.62 },
+  /** Under the reader's bottom bar: 150 points, solid from 58 %. */
+  readerBar: { height: 150, solidFrom: 0.58 },
+} as const;
+
+export type EdgeVeilBar = keyof typeof edgeVeils;
+
+/**
+ * How far a dark sky melts into the page under it (D106; couleurs.md, « les ciels en sombre se
+ * fondent dans la page sur 150 points au lieu de 50 »): no band where the sky ends.
+ */
+export const skyFadeLength = 150;
+
+/**
  * The scroll edge's shade behind the date and the title over a sky whose words are light (dawn,
  * sunset, night; ui-award `.on-sky-light .veil-top`): a deep blue, never black, so that the sky
  * keeps its colour under it. Its least opacity is `glassVeilMinimum.titleShade`.
@@ -1282,18 +1313,12 @@ export type IconColorRole = Exclude<
   | 'surfaceInset'
   | 'surfaceInsetBorder'
   | 'actionTonal'
-  | 'avatarSelf'
   | 'waterTrack'
   | 'dotEmpty'
   | 'pillSurface'
   | 'thirstSurface'
   | 'scrim'
   | 'action'
-  | 'avatarViolet'
-  | 'avatarOchre'
-  | 'avatarBlue'
-  | 'avatarGreen'
-  | 'avatarRose'
   | 'skyTop'
   | 'pageGround'
   | 'field'
@@ -1386,14 +1411,8 @@ export type IconColorRole = Exclude<
  */
 export type TextColorRole = Exclude<
   IconColorRole,
-  'warning' | 'waterFill' | 'thirstIcon' | 'orbRays' | 'ink3'
+  'warning' | 'waterFill' | 'thirstIcon' | 'orbRays' | 'inkFaint'
 >;
-
-/**
- * The colour of a switch that is on, on iOS: the system's own green, kept on purpose while the
- * other controls take the accent (toggles.md › Mobile (iOS, iPadOS)).
- */
-export const iosSwitchColorName = 'systemGreen';
 
 /**
  * System roles outside iOS (Android, web): equivalents chosen in JavaScript from the device
@@ -1441,7 +1460,7 @@ export const fontFamily = {
   serif: Platform.select({ ios: 'ui-serif', default: 'serif' }),
   /**
    * The titles: Fraunces SemiBold, bundled (fonts.ts), as in the validated mockups. Arabic has
-   * no glyph in it: the system draws Arabic titles in its own font.
+   * no glyph in it: Arabic titles take Amiri Bold (`quranTitle`, `arabicTitleStyles`, D106).
    */
   display: 'FrauncesSemiBold',
   /**
@@ -1449,7 +1468,7 @@ export const fontFamily = {
    * draws the publisher's signs with the code points this font knows.
    */
   quran: 'AmiriQuran',
-  /** Arabic titles (surah names). */
+  /** Arabic titles: surah names, and the titles of the interface in Arabic (D106). */
   quranTitle: 'Amiri_700Bold',
   /**
    * The reader's simple (imla'i) script (D41): Amiri Regular (`simpleScriptFont`). The Uthmani
@@ -1562,6 +1581,29 @@ const designTextStyles = {
 } as const satisfies Record<string, TextStyleToken>;
 
 export type DesignTextStyleName = keyof typeof designTextStyles;
+
+/**
+ * The four titles when they are Arabic (D106, owner's answer 2 of 4 December 2026): Amiri Bold, the
+ * face that already writes the surah names, bundled and under the SIL Open Font License
+ * (node_modules/@expo-google-fonts/amiri/LICENSE_FONT, compliance/THIRD_PARTY_NOTICES.md). Amiri's
+ * naskh has a smaller eye than Fraunces, so each title goes one step up and gets an Arabic leading
+ * of 1.2 to 1.3 em (audit-az mockup, kit.css: 43, 35 and 27 points; the display title keeps its 40).
+ * No tracking: Arabic letters join. Same Dynamic Type ramps as the Latin titles. The hero figure
+ * stays in the display font: it writes figures, which Fraunces draws.
+ */
+export const arabicTitleStyles = {
+  display: { fontFamily: fontFamily.quranTitle, fontSize: 40, lineHeight: 52, fontWeight: '700' },
+  largeTitle: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 43,
+    lineHeight: 52,
+    fontWeight: '700',
+  },
+  title1: { fontFamily: fontFamily.quranTitle, fontSize: 35, lineHeight: 46, fontWeight: '700' },
+  title2: { fontFamily: fontFamily.quranTitle, fontSize: 27, lineHeight: 35, fontWeight: '700' },
+} as const satisfies Partial<Record<DesignTextStyleName, TextStyleToken>>;
+
+export type ArabicTitleStyleName = keyof typeof arabicTitleStyles;
 
 /** The names of the thirteen styles, in the design system's order. */
 export const designTextStyleNames = Object.keys(designTextStyles) as DesignTextStyleName[];

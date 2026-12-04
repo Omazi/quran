@@ -99,7 +99,7 @@ describe('the palette', () => {
     expect(palette.action.light).toBe('#1F5C45');
     expect(palette.actionTonal.light).toBe('#E2ECE5');
     expect(palette.waterFill.light).toBe('#3FA7B5');
-    expect(palette.avatarViolet.light).toBe('#7C5CD6');
+    expect(palette.avatar2.light).toBe('#256F80');
     expect(palette.surfaceInset.light).toBe(appColors.paper.light);
   });
 
@@ -112,6 +112,120 @@ describe('the palette', () => {
   it.each(APPEARANCES)('sets the cards apart from the grounds (%s)', (appearance) => {
     expect(palette.surface[appearance]).not.toBe(palette.canvas[appearance]);
     expect(palette.surface[appearance]).not.toBe(palette.pageGround[appearance]);
+  });
+});
+
+/**
+ * The values of the colour audit (D106; /home/claude/gen/audit-az/couleurs.md, validated by the
+ * owner on 4 December 2026): one warm black at night, a third readable level of words, a faint
+ * level for glyphs alone, gold that reads on a sky, five tints of friends taken from the garden.
+ */
+describe('the colours of the audit (D106)', () => {
+  it('takes the values of the audit, by day and at night', () => {
+    expect({
+      canvas: palette.canvas,
+      paper: palette.paper,
+      card: palette.card,
+      inset: palette.inset,
+      ink2: palette.ink2,
+      ink3: palette.ink3,
+      inkFaint: palette.inkFaint,
+      actionInk: palette.actionInk,
+      actionTonal: palette.actionTonal,
+      goldOnSky: palette.goldOnSky,
+    }).toEqual({
+      canvas: { light: '#F4F0E6', dark: '#171512' },
+      paper: { light: '#FBF7EC', dark: '#1D1A16' },
+      card: { light: '#FFFDF8', dark: '#24211C' },
+      inset: { light: '#EBE5D5', dark: '#2E2A24' },
+      ink2: { light: '#4B5650', dark: '#B5AEA0' },
+      ink3: { light: '#626B65', dark: '#9A9386' },
+      inkFaint: { light: '#8C948F', dark: '#6F695F' },
+      actionInk: { light: '#1F5C45', dark: '#86D2AC' },
+      actionTonal: { light: '#E2ECE5', dark: '#1F382D' },
+      goldOnSky: { light: '#6E4A12', dark: '#F6E2B8' },
+    });
+  });
+
+  it('gives friends the five tints of the garden: leaf, water, clay, fig, dusk', () => {
+    expect(
+      [palette.avatar1, palette.avatar2, palette.avatar3, palette.avatar4, palette.avatar5].map(
+        (pair) => pair.light,
+      ),
+    ).toEqual(['#2F6F56', '#256F80', '#9A5A1E', '#7A4A6B', '#4B5A8A']);
+  });
+
+  /** Every word level on the grounds the audit measured it on. */
+  const WORDS_ON_GROUNDS: readonly (readonly [PaletteRole, PaletteRole])[] = [
+    ['ink2', 'canvas'],
+    ['ink2', 'paper'],
+    ['ink2', 'card'],
+    ['ink2', 'inset'],
+    ['ink3', 'canvas'],
+    ['ink3', 'paper'],
+    ['ink3', 'card'],
+    ['actionInk', 'canvas'],
+    ['actionInk', 'card'],
+    ['actionInk', 'actionTonal'],
+  ];
+
+  it.each(APPEARANCES)(
+    'keeps the secondary words and the notes at 4.5:1 or more (%s)',
+    (appearance) => {
+      const failures = WORDS_ON_GROUNDS.filter(
+        ([text, ground]) =>
+          contrastRatio(valueOf(text, appearance), valueOf(ground, appearance)) <
+          contrastThresholds.text,
+      ).map(([text, ground]) => `${text} on ${ground}`);
+      expect(failures).toEqual([]);
+    },
+  );
+
+  it('keeps gold words at 4.5:1 on the low sunset sky (#FACF97, the khatma and the dead garden)', () => {
+    expect(contrastRatio(palette.goldOnSky.light, '#FACF97')).toBeGreaterThanOrEqual(
+      contrastThresholds.text,
+    );
+  });
+
+  it.each(APPEARANCES)(
+    'keeps white initials at 4.5:1 on every friend colour (%s)',
+    (appearance) => {
+      for (const role of ['avatar1', 'avatar2', 'avatar3', 'avatar4', 'avatar5'] as const) {
+        expect(
+          contrastRatio(palette.onAction[appearance], palette[role][appearance]),
+        ).toBeGreaterThanOrEqual(contrastThresholds.text);
+      }
+    },
+  );
+
+  it.each(APPEARANCES)(
+    'keeps a switch that is on, in the green of the app, at 3:1 on its card (%s)',
+    (appearance) => {
+      expect(
+        contrastRatio(palette.action[appearance], palette.card[appearance]),
+      ).toBeGreaterThanOrEqual(contrastThresholds.largeTextAndGraphics);
+    },
+  );
+
+  it.each(APPEARANCES)('keeps the three word levels apart (%s)', (appearance) => {
+    const ground = palette.card[appearance];
+    const [ink, ink2, ink3, faint] = (['ink', 'ink2', 'ink3', 'inkFaint'] as const).map((role) =>
+      contrastRatio(palette[role][appearance], ground),
+    );
+    expect(ink).toBeGreaterThan(ink2 ?? 0);
+    expect(ink2).toBeGreaterThan(ink3 ?? 0);
+    expect(ink3).toBeGreaterThan(faint ?? 0);
+  });
+
+  it('has one warm black at night: the page, the paper, the card and the field share a hue', () => {
+    const hueOf = (hex: string): number => {
+      const [r, g, b] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+      // Warm: red over green over blue, for each of the four grounds.
+      return Math.sign((r ?? 0) - (g ?? 0)) + Math.sign((g ?? 0) - (b ?? 0));
+    };
+    for (const role of ['canvas', 'paper', 'card', 'inset'] as const) {
+      expect(hueOf(palette[role].dark)).toBe(2);
+    }
   });
 });
 

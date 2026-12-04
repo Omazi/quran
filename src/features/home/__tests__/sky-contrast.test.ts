@@ -96,6 +96,27 @@ describe('the words over the sky are readable at every hour (accessibility.md â€
   });
 });
 
+// D106 (couleurs.md; audit 22): a day sky dimmed by Dark Mode ended on a dull grey-violet band;
+// it melts into the warm black page instead. The night sky and the light day keep their own foot.
+describe('the dark day sky melts into the page', () => {
+  it('ends on the dark page when Dark Mode dims a day sky', () => {
+    expect(chromeOf(skyStateAt(13), 'dark').pageFoot).toBe(colorValuesFor('dark').canvas);
+  });
+
+  it('keeps its own foot by day in light mode, and at night', () => {
+    expect(chromeOf(skyStateAt(13), 'light').pageFoot).toBeNull();
+    expect(chromeOf(skyStateAt(0), 'dark').pageFoot).toBeNull();
+    expect(chromeOf(skyStateAt(0), 'light').pageFoot).toBeNull();
+  });
+
+  it('counts the page among what the panel lies on', () => {
+    const sky = skyStateAt(13);
+    const foot = colorValuesFor('dark').canvas;
+    expect(skyBehind(sky, foot).panel).toContain(foot);
+    expect(skyBehind(sky).panel).not.toContain(foot);
+  });
+});
+
 describe('the least opacity of the tint', () => {
   const ink: Ink = { color: '#000000', minimum: 4.5 };
 

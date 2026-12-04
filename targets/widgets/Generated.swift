@@ -20,11 +20,11 @@ enum Palette {
     /// tokens › palette.heading
     static let ink = Tone(light: 0x1D2A23, dark: 0xF1EADB, lightOpacity: 1, darkOpacity: 1)
     /// tokens › palette.muted
-    static let inkSecondary = Tone(light: 0x56615B, dark: 0xA9B1AC, lightOpacity: 1, darkOpacity: 1)
+    static let inkSecondary = Tone(light: 0x4B5650, dark: 0xB5AEA0, lightOpacity: 1, darkOpacity: 1)
     /// tokens › palette.earth
     static let skyInkSecondaryDay = Tone(light: 0x1D2A23, dark: 0xF1EADB, lightOpacity: 1, darkOpacity: 1)
     /// tokens › appColors.paper
-    static let paper = Tone(light: 0xFBF7EC, dark: 0x1B1915, lightOpacity: 1, darkOpacity: 1)
+    static let paper = Tone(light: 0xFBF7EC, dark: 0x1D1A16, lightOpacity: 1, darkOpacity: 1)
     /// tokens › appColors.ornament
     static let ornament = Tone(light: 0x86590F, dark: 0xD9A441, lightOpacity: 1, darkOpacity: 1)
     /// tokens › appColors.ornamentLine

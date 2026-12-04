@@ -36,10 +36,8 @@ import type {
   LabelRowProps,
 } from '../types';
 import { Button } from './button';
+import { useListInk } from './list-ink';
 import { ReactNativeContent } from './swiftui-host';
-
-/** The system's own secondary level, which adapts to its context (labels.md › Best practices). */
-const SECONDARY = foregroundStyle({ type: 'hierarchical', style: 'secondary' });
 
 /** A row without the list's own margins, background and separator: its content is the row. */
 const BARE_ROW = [
@@ -64,13 +62,15 @@ const BARE_ROW = [
 export function LabelRow({ label, detail, symbol, tone = 'accent', testID }: LabelRowProps) {
   useGroupedListGuard('LabelRow');
   const colors = useColors();
+  // The system's secondary level, or the app's on the paper of a garden list (D106).
+  const { secondary } = useListInk();
   const tonedSymbol =
     tone === 'accent' ? undefined : (
       <Image
         systemName={symbol.ios}
         modifiers={[
           font({ textStyle: appleTextStyles.body }),
-          tone === 'secondaryLabel' ? SECONDARY : foregroundStyle(colors[tone]),
+          tone === 'secondaryLabel' ? secondary : foregroundStyle(colors[tone]),
           accessibilityHidden(),
         ]}
       />
@@ -85,7 +85,7 @@ export function LabelRow({ label, detail, symbol, tone = 'accent', testID }: Lab
       {detail === undefined ? undefined : (
         <VStack alignment="leading" spacing={spacing.xs}>
           <Text>{label}</Text>
-          <Text modifiers={[font({ textStyle: appleTextStyles.subhead }), SECONDARY]}>
+          <Text modifiers={[font({ textStyle: appleTextStyles.subhead }), secondary]}>
             {detail}
           </Text>
         </VStack>

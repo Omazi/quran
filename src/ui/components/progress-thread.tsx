@@ -214,7 +214,7 @@ export function ProgressThread({
               ? [styles.standingWater, { height: length }]
               : [styles.lyingWater, animates ? advancingStyle : { width: length }],
             isDry
-              ? { backgroundColor: colors.ink3 }
+              ? { backgroundColor: colors.inkFaint }
               : {
                   backgroundColor: deep,
                   backgroundImage: `linear-gradient(${towardsEnd}deg, ${deep}, ${lit})`,

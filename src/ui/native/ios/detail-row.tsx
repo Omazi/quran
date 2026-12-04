@@ -13,11 +13,10 @@ import { appleTextStyles, fontFamily, quranTextStyles, spacing } from '../../tok
 import { useColors } from '../../use-colors';
 import { useGroupedListGuard } from '../grouped-list-scope';
 import type { DetailRowProps } from '../types';
+import { useListInk } from './list-ink';
 
-/** The system's own label levels, which adapt to their context (labels.md › Best practices). */
+/** The system's own label level, which adapts to its context (labels.md › Best practices). */
 const PRIMARY = foregroundStyle({ type: 'hierarchical', style: 'primary' });
-const SECONDARY = foregroundStyle({ type: 'hierarchical', style: 'secondary' });
-const TERTIARY = foregroundStyle({ type: 'hierarchical', style: 'tertiary' });
 
 /**
  * A row of two lines that opens something: the label, a detail line under it in the secondary
@@ -36,6 +35,8 @@ export function DetailRow({
 }: DetailRowProps) {
   useGroupedListGuard('DetailRow');
   const colors = useColors();
+  // The system's levels, or the app's on the paper of a garden list (D106).
+  const ink = useListInk();
   // A Quran value is drawn in the Quran font, in ink, at the size of Title 2, and grows with the
   // person's text size (`Font.custom(_:size:relativeTo:)`; typography.md › Supporting Dynamic Type).
   const valueModifiers =
@@ -48,14 +49,14 @@ export function DetailRow({
           }),
           foregroundStyle(colors.ink),
         ]
-      : undefined;
+      : [ink.secondary];
   return (
     <SwiftUIButton onPress={onPress} testID={testID}>
       <LabeledContent
         label={
           <VStack alignment="leading" spacing={spacing.xs}>
             <Text modifiers={[PRIMARY]}>{label}</Text>
-            <Text modifiers={[font({ textStyle: appleTextStyles.subhead }), SECONDARY]}>
+            <Text modifiers={[font({ textStyle: appleTextStyles.subhead }), ink.secondary]}>
               {detail}
             </Text>
           </VStack>
@@ -71,7 +72,7 @@ export function DetailRow({
             systemName="chevron.forward"
             modifiers={[
               font({ textStyle: appleTextStyles.footnote, weight: 'semibold' }),
-              TERTIARY,
+              ink.faint,
               accessibilityHidden(),
             ]}
           />

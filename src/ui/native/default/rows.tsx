@@ -59,7 +59,7 @@ export function SwitchRow({
             importantForAccessibility="no-hide-descendants"
             disabled={disabled}
             onValueChange={onChange}
-            trackColor={{ true: colors.actionTint, false: colors.fill }}
+            trackColor={{ true: colors.action, false: colors.fill }}
             value={value}
           />
         }

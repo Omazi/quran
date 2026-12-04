@@ -1,5 +1,7 @@
-"""The rosette of the tab bar (D89): the owner's eight-pointed star inside an eight-pointed star,
-with two small waves on each side that say « listen » (award mockup `K.rosetteIcon`, not plain).
+"""The rosette of the tab bar (D89, redrawn by D106): a filled eight-pointed star with two waves
+on each side that say « listen » (audit-az mockup, kit.js `K.rosette`, owner's answer 1 of
+4 December 2026: « la redessiner pleine, à sa place »). The star of D89 was drawn in outline around
+a smaller star, and at 24 points it read as the settings gear (audit 74); filled, it reads as a star.
 
 Writes template images (black on transparent: the system tints them) at 1x, 2x and 3x into
 `assets/images/tabs/`. Run from the repository's root:
@@ -7,7 +9,8 @@ Writes template images (black on transparent: the system tints them) at 1x, 2x a
     python3 tools/tab-icons/rosette.py
 
 Needs `rsvg-convert` (librsvg). The drawing is the mockup's, point for point, in a box one unit
-wider on each side so that the outer waves are not cut by its edge.
+wider on each side so that the outer waves are not cut by its edge (they reach 15.9), at the 28
+points of a tab bar's custom icon.
 """
 
 import math
@@ -32,13 +35,12 @@ def star(radius: float) -> str:
 
 
 SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{POINTS}" height="{POINTS}"
-  viewBox="-13.5 -13.5 27 27" fill="none" stroke="#000" stroke-linejoin="round">
-  <path d="{star(6.6)}" stroke-width="1.45"/>
-  <path d="{star(2.7)}" stroke-width="1.1"/>
-  <path d="M-8.8 -3.3A4.8 4.8 0 0 0 -8.8 3.3M8.8 -3.3A4.8 4.8 0 0 1 8.8 3.3"
-    stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M-11.2 -5.6A7.7 7.7 0 0 0 -11.2 5.6M11.2 -5.6A7.7 7.7 0 0 1 11.2 5.6"
-    stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+  viewBox="-16 -16 32 32" fill="none" stroke="#000" stroke-linecap="round">
+  <path d="{star(7.6)}" fill="#000" stroke="none"/>
+  <path d="M-10.4 -4.2A9.3 9.3 0 0 0 -10.4 4.2M10.4 -4.2A9.3 9.3 0 0 1 10.4 4.2"
+    stroke-width="1.7"/>
+  <path d="M-13.5 -6.4A13.6 13.6 0 0 0 -13.5 6.4M13.5 -6.4A13.6 13.6 0 0 1 13.5 6.4"
+    stroke-width="1.5" opacity=".5"/>
 </svg>
 """
 

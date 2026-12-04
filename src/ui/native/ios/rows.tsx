@@ -18,17 +18,18 @@ import {
   tag,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
-import { PlatformColor } from 'react-native';
-
-import { iosSwitchColorName, spacing } from '../../tokens';
-import { useGroupedListGuard } from '../grouped-list-scope';
+import { spacing } from '../../tokens';
+import { useColors } from '../../use-colors';
+import { useGroupedListAppearance, useGroupedListGuard } from '../grouped-list-scope';
 import type { ChoiceRowProps, StepperRowProps, SwitchRowProps, TimePickerRowProps } from '../types';
 import { assertStepperRange, dateToTimeOfDay, timeOfDayToDate } from '../validation';
+import { useListInk } from './list-ink';
 
 /**
- * The system switch, in a list row, with the row's text as its label. It keeps the system's own
- * green, stated here because the host tints everything else with the accent
- * (toggles.md › Mobile: change the default colour of a switch only if necessary).
+ * The system switch, in a list row, with the row's text as its label. Tinted with the app's one
+ * green (`action`), not the system's: two greens side by side said two things, and the system's
+ * reaches 2.2:1 on a card where `action` reaches 7.7:1 (D106; toggles.md › Mobile: « you might want
+ * to use your app's accent color instead », with enough contrast against the off state).
  */
 export function SwitchRow({
   label,
@@ -39,7 +40,10 @@ export function SwitchRow({
   testID,
 }: SwitchRowProps) {
   useGroupedListGuard('SwitchRow');
-  const modifiers = [tint(PlatformColor(iosSwitchColorName)), disabledModifier(disabled)];
+  const colors = useColors();
+  const ink = useListInk();
+  const isGarden = useGroupedListAppearance() === 'garden';
+  const modifiers = [tint(colors.action), disabledModifier(disabled)];
   if (detail === undefined) {
     return (
       <Toggle
@@ -56,7 +60,8 @@ export function SwitchRow({
   return (
     <Toggle isOn={value} onIsOnChange={onChange} testID={testID} modifiers={modifiers}>
       <Text>{label}</Text>
-      <Text>{detail}</Text>
+      {/* On the paper of a garden list, the subtitle in the app's secondary ink (D106). */}
+      <Text modifiers={isGarden ? [ink.secondary] : undefined}>{detail}</Text>
     </Toggle>
   );
 }
@@ -78,10 +83,11 @@ export function StepperRow({
 }: StepperRowProps) {
   useGroupedListGuard('StepperRow');
   assertStepperRange({ value, min, max, step });
+  const { secondary } = useListInk();
   return (
     <LabeledContent label={label}>
       <HStack spacing={spacing.md}>
-        <Text modifiers={[monospacedDigit(), accessibilityHidden()]}>{valueLabel}</Text>
+        <Text modifiers={[monospacedDigit(), secondary, accessibilityHidden()]}>{valueLabel}</Text>
         <Stepper
           label={label}
           value={value}

@@ -365,7 +365,7 @@ export function SurahRow({
         </AppText>
       </View>
       {isArabic ? (
-        <Icon symbol={CHEVRON_SYMBOL} textStyle="footnote" color="ink3" />
+        <Icon symbol={CHEVRON_SYMBOL} textStyle="footnote" color="inkFaint" />
       ) : (
         <ArabicName name={entry.nameArabic} size="row" />
       )}

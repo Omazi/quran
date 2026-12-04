@@ -63,7 +63,9 @@ d'apparence dans l'appli (`dark-mode.md › Best practices`).
 de la refonte complète** (`design-system.jpg`, `prototype/css/tokens.css`) : 51 au départ, 56 depuis
 D88 (refonte « award » : la lueur et les crans du fil d'eau, le bord éclairé du verre, le mot dit et
 l'encre du mot attendu ; la carte passe au blanc chaud), 58 depuis D91 (le rouge sombre de la barre
-d'écoute quand un mot attend d'être redit), au lieu de 165. Trois
+d'écoute quand un mot attend d'être redit), 60 depuis D106 (l'audit des couleurs du 3 décembre 2026,
+validé le 4 : `inkFaint` pour les glyphes seuls, `goldOnSky` pour l'or sur un ciel, un seul noir chaud
+la nuit, un troisième niveau de mots lisible, cinq teintes de proches prises au jardin), au lieu de 165. Trois
 terres, une eau : chaque écran est sur le ciel, sur le papier ou dans l'eau profonde ; toute
 progression est de l'eau ; un seul vert agit (`action`, un bouton plein par écran) ; l'or est
 l'encre et la récompense, jamais un bouton. Une couleur, un seul sens (`color.md › Best
@@ -73,66 +75,68 @@ propres à une scène ou à une marque (le ciel d'un écran, la page de nuit du 
 boutons Google et Apple) sont dans `decorColors`, à ranger écran par écran. Chaque texte tient
 4,5:1 sur les fonds où il est posé (`palette.test.ts`).
 
-| Rôle                | Groupe          | Jour                        | Nuit                        | Sert à                                                                         |
-| ------------------- | --------------- | --------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
-| `canvas`            | Grounds         | `#F4F0E6`                   | `#141615`                   | The page under the cards (Papier).                                             |
-| `paper`             | Grounds         | `#FBF7EC`                   | `#1B1915`                   | The reading surface: the mushaf page, a verse card.                            |
-| `card`              | Grounds         | `#FFFDF8`                   | `#202423`                   | A card, a group of rows.                                                       |
-| `inset`             | Grounds         | `#F1ECDF`                   | `#2A2F2D`                   | A field, a track, a well inside a card.                                        |
-| `deep`              | Grounds         | `#0B3C44`                   | `#0B3C44`                   | The deep water: the app listens (launch, first night, listening). Always dark. |
-| `deep2`             | Grounds         | `#072C33`                   | `#072C33`                   |                                                                                |
-| `ink`               | Words           | `#1D2A23`                   | `#F1EADB`                   | Titles and text: green-black.                                                  |
-| `ink2`              | Words           | `#56615B`                   | `#A9B1AC`                   | Secondary text: 5.6:1 on canvas.                                               |
-| `ink3`              | Words           | `#8C948F`                   | `#6E7672`                   | Decoration and disabled glyphs: never a sentence.                              |
-| `onDeep`            | Words           | `#F6FBF9`                   | `#F6FBF9`                   | Words on the deep water.                                                       |
-| `onDeep2`           | Words           | `#BFD6D3`                   | `#BFD6D3`                   | Secondary words on the deep water: 8.6:1.                                      |
-| `action`            | Action          | `#1F5C45`                   | `#2E7A5B`                   |                                                                                |
-| `onAction`          | Action          | `#FFFFFF`                   | `#FFFFFF`                   |                                                                                |
-| `actionInk`         | Action          | `#1F5C45`                   | `#7FCCA6`                   | Green words and symbols.                                                       |
-| `actionTonal`       | Action          | `#E2ECE5`                   | `#213A30`                   | The quiet button.                                                              |
-| `actionPress`       | Action          | `#17493A`                   | `#256349`                   | The filled button while pressed.                                               |
-| `water`             | Water           | `#17606F`                   | `#6CCAD8`                   | Water in words: 5.2:1 on canvas.                                               |
-| `waterFill`         | Water           | `#3FA7B5`                   | `#4FB8C6`                   | Water as a shape (the gauge's fill).                                           |
-| `waterLight`        | Water           | `#8BE3EE`                   | `#8BE3EE`                   | The lit lip of the water.                                                      |
-| `waterTrack`        | Water           | `rgba(29, 107, 123, 0.16)`  | `rgba(108, 202, 216, 0.18)` | The empty channel.                                                             |
-| `waterGlow`         | Water           | `rgba(96, 214, 228, 0.55)`  | `rgba(96, 214, 228, 0.55)`  | The soft light the water gives around it.                                      |
-| `threadNotch`       | Water           | `rgba(24, 38, 31, 0.28)`    | `rgba(255, 255, 255, 0.4)`  | A notch of the thread, one per step.                                           |
-| `goldInk`           | Gold            | `#86590F`                   | `#D9A441`                   | Gold words on paper: 5.3:1.                                                    |
-| `goldLine`          | Gold            | `#CE9A3C`                   | `#D9A441`                   | Ornament lines: a decoration that carries no information.                      |
-| `goldLight`         | Gold            | `#F3DCA2`                   | `#F3DCA2`                   | Gold ink on the night and on the deep water.                                   |
-| `goldA`             | Gold            | `#F1D388`                   | `#F1D388`                   | The three golds of the medallion, light to deep.                               |
-| `goldB`             | Gold            | `#C7A05A`                   | `#C7A05A`                   |                                                                                |
-| `goldC`             | Gold            | `#9D7526`                   | `#9D7526`                   |                                                                                |
-| `thirst`            | States          | `#7F4D18`                   | `#E8B27A`                   | Drought, in words.                                                             |
-| `thirstFill`        | States          | `#FBEBD3`                   | `#33261A`                   |                                                                                |
-| `danger`            | States          | `#A8322A`                   | `#FF9C8F`                   | Error, removal.                                                                |
-| `dangerFill`        | States          | `rgba(168, 50, 42, 0.08)`   | `rgba(255, 156, 143, 0.10)` |                                                                                |
-| `ok`                | States          | `#1F6B4A`                   | `#63C794`                   | Success.                                                                       |
-| `hairline`          | Lines and veils | `rgba(29, 42, 35, 0.10)`    | `rgba(241, 234, 219, 0.11)` |                                                                                |
-| `hairlineStrong`    | Lines and veils | `rgba(29, 42, 35, 0.18)`    | `rgba(241, 234, 219, 0.2)`  |                                                                                |
-| `scrim`             | Lines and veils | `rgba(22, 28, 24, 0.38)`    | `rgba(0, 0, 0, 0.56)`       |                                                                                |
-| `glass`             | Glass           | `rgba(255, 253, 248, 0.74)` | `rgba(26, 28, 34, 0.66)`    | Bars, the garden's bubble, the mini player.                                    |
-| `glassStrong`       | Glass           | `rgba(255, 253, 248, 0.88)` | `rgba(26, 28, 34, 0.86)`    |                                                                                |
-| `glassEdge`         | Glass           | `rgba(255, 255, 255, 0.28)` | `rgba(255, 255, 255, 0.06)` | The faint edge all around the glass.                                           |
-| `glassRim`          | Glass           | `rgba(255, 255, 255, 0.85)` | `rgba(255, 255, 255, 0.22)` | The lit rim along the top of the glass.                                        |
-| `glassInk`          | Glass           | `#1D2A23`                   | `#F1EADB`                   | Words on the glass.                                                            |
-| `glassInk2`         | Glass           | `#4A554F`                   | `#B9C0BB`                   |                                                                                |
-| `glassWell`         | Glass           | `rgba(29, 42, 35, 0.07)`    | `rgba(241, 234, 219, 0.09)` | A well on the glass: a field, a round button.                                  |
-| `avatar1`           | People          | `#32785D`                   | `#32785D`                   | The person's own colour.                                                       |
-| `avatar2`           | People          | `#7C5CD6`                   | `#7C5CD6`                   |                                                                                |
-| `avatar3`           | People          | `#A05F0C`                   | `#A05F0C`                   |                                                                                |
-| `avatar4`           | People          | `#2A72B0`                   | `#2A72B0`                   |                                                                                |
-| `avatar5`           | People          | `#B84C73`                   | `#B84C73`                   |                                                                                |
-| `followSaid`        | Reading aids    | `#1F5C45`                   | `#86D2AC`                   | A word said right turns green.                                                 |
-| `followNow`         | Reading aids    | `#F1DFB4`                   | `#4A3D20`                   | The word being listened for: a pool of light.                                  |
-| `followNowInk`      | Reading aids    | `#18261F`                   | `#FFF3D6`                   | Its ink on that pool.                                                          |
-| `followMiss`        | Reading aids    | `#A8322A`                   | `#FF9C8F`                   | The word to say again, always underlined.                                      |
-| `followMissFill`    | Reading aids    | `#F8DEDC`                   | `#4A2522`                   |                                                                                |
-| `followNext`        | Reading aids    | `#B4B1AA`                   | `#5F5B53`                   | Words still to come.                                                           |
-| `followMissBar`     | Reading aids    | `#8E3229`                   | `#7E2B24`                   | The listening bar while a word waits to be said again (D91).                   |
-| `followMissBarDeep` | Reading aids    | `#6B211B`                   | `#5C1C17`                   | Its bottom.                                                                    |
-| `phon`              | Reading aids    | `#45504A`                   | `#C9C2B2`                   | The phonetic line, and its sounds to take care of.                             |
-| `phonHard`          | Reading aids    | `#7C5109`                   | `#DCAE55`                   |                                                                                |
+| Rôle                | Groupe          | Jour                        | Nuit                        | Sert à                                                                             |
+| ------------------- | --------------- | --------------------------- | --------------------------- | ---------------------------------------------------------------------------------- |
+| `canvas`            | Grounds         | `#F4F0E6`                   | `#171512`                   | The page under the cards (Papier). One warm black at night (D106).                 |
+| `paper`             | Grounds         | `#FBF7EC`                   | `#1D1A16`                   | The reading surface: the mushaf page, a verse card.                                |
+| `card`              | Grounds         | `#FFFDF8`                   | `#24211C`                   | A card, a group of rows.                                                           |
+| `inset`             | Grounds         | `#EBE5D5`                   | `#2E2A24`                   | A field, a track, a well inside a card: 1.10:1 on the page.                        |
+| `deep`              | Grounds         | `#0B3C44`                   | `#0B3C44`                   | The deep water: the app listens (launch, first night, listening). Always dark.     |
+| `deep2`             | Grounds         | `#072C33`                   | `#072C33`                   |                                                                                    |
+| `ink`               | Words           | `#1D2A23`                   | `#F1EADB`                   | Titles and text: green-black.                                                      |
+| `ink2`              | Words           | `#4B5650`                   | `#B5AEA0`                   | Secondary text, group titles: 6.7:1 on canvas.                                     |
+| `ink3`              | Words           | `#626B65`                   | `#9A9386`                   | Notes, group footers: 4.8:1 on canvas, 5.4:1 on a card; never on `inset`.          |
+| `inkFaint`          | Words           | `#8C948F`                   | `#6F695F`                   | Chevrons, padlocks, glyphs switched off (the `ink3` of before D106): never a word. |
+| `onDeep`            | Words           | `#F6FBF9`                   | `#F6FBF9`                   | Words on the deep water.                                                           |
+| `onDeep2`           | Words           | `#BFD6D3`                   | `#BFD6D3`                   | Secondary words on the deep water: 8.6:1.                                          |
+| `action`            | Action          | `#1F5C45`                   | `#2E7A5B`                   |                                                                                    |
+| `onAction`          | Action          | `#FFFFFF`                   | `#FFFFFF`                   |                                                                                    |
+| `actionInk`         | Action          | `#1F5C45`                   | `#86D2AC`                   | Green words and symbols.                                                           |
+| `actionTonal`       | Action          | `#E2ECE5`                   | `#1F382D`                   | The quiet button.                                                                  |
+| `actionPress`       | Action          | `#17493A`                   | `#256349`                   | The filled button while pressed.                                                   |
+| `water`             | Water           | `#17606F`                   | `#6CCAD8`                   | Water in words: 5.2:1 on canvas.                                                   |
+| `waterFill`         | Water           | `#3FA7B5`                   | `#4FB8C6`                   | Water as a shape (the gauge's fill).                                               |
+| `waterLight`        | Water           | `#8BE3EE`                   | `#8BE3EE`                   | The lit lip of the water.                                                          |
+| `waterTrack`        | Water           | `rgba(29, 107, 123, 0.16)`  | `rgba(108, 202, 216, 0.18)` | The empty channel.                                                                 |
+| `waterGlow`         | Water           | `rgba(96, 214, 228, 0.55)`  | `rgba(96, 214, 228, 0.55)`  | The soft light the water gives around it.                                          |
+| `threadNotch`       | Water           | `rgba(24, 38, 31, 0.28)`    | `rgba(255, 255, 255, 0.4)`  | A notch of the thread, one per step.                                               |
+| `goldInk`           | Gold            | `#86590F`                   | `#D9A441`                   | Gold words on paper: 5.3:1.                                                        |
+| `goldOnSky`         | Gold            | `#6E4A12`                   | `#F6E2B8`                   | Gold words on a sky (khatma, dead garden): 5.4:1 on the low sunset (D106).         |
+| `goldLine`          | Gold            | `#CE9A3C`                   | `#D9A441`                   | Ornament lines: a decoration that carries no information.                          |
+| `goldLight`         | Gold            | `#F3DCA2`                   | `#F3DCA2`                   | Gold ink on the night and on the deep water.                                       |
+| `goldA`             | Gold            | `#F1D388`                   | `#F1D388`                   | The three golds of the medallion, light to deep.                                   |
+| `goldB`             | Gold            | `#C7A05A`                   | `#C7A05A`                   |                                                                                    |
+| `goldC`             | Gold            | `#9D7526`                   | `#9D7526`                   |                                                                                    |
+| `thirst`            | States          | `#7F4D18`                   | `#E8B27A`                   | Drought, in words.                                                                 |
+| `thirstFill`        | States          | `#FBEBD3`                   | `#33261A`                   |                                                                                    |
+| `danger`            | States          | `#A8322A`                   | `#FF9C8F`                   | Error, removal.                                                                    |
+| `dangerFill`        | States          | `rgba(168, 50, 42, 0.08)`   | `rgba(255, 156, 143, 0.10)` |                                                                                    |
+| `ok`                | States          | `#1F6B4A`                   | `#63C794`                   | Success.                                                                           |
+| `hairline`          | Lines and veils | `rgba(29, 42, 35, 0.10)`    | `rgba(241, 234, 219, 0.11)` |                                                                                    |
+| `hairlineStrong`    | Lines and veils | `rgba(29, 42, 35, 0.18)`    | `rgba(241, 234, 219, 0.2)`  |                                                                                    |
+| `scrim`             | Lines and veils | `rgba(22, 28, 24, 0.38)`    | `rgba(0, 0, 0, 0.56)`       |                                                                                    |
+| `glass`             | Glass           | `rgba(255, 253, 248, 0.74)` | `rgba(26, 28, 34, 0.66)`    | Bars, the garden's bubble, the mini player.                                        |
+| `glassStrong`       | Glass           | `rgba(255, 253, 248, 0.88)` | `rgba(26, 28, 34, 0.86)`    |                                                                                    |
+| `glassEdge`         | Glass           | `rgba(255, 255, 255, 0.28)` | `rgba(255, 255, 255, 0.06)` | The faint edge all around the glass.                                               |
+| `glassRim`          | Glass           | `rgba(255, 255, 255, 0.85)` | `rgba(255, 255, 255, 0.22)` | The lit rim along the top of the glass.                                            |
+| `glassInk`          | Glass           | `#1D2A23`                   | `#F1EADB`                   | Words on the glass.                                                                |
+| `glassInk2`         | Glass           | `#4A554F`                   | `#B9C0BB`                   |                                                                                    |
+| `glassWell`         | Glass           | `rgba(29, 42, 35, 0.07)`    | `rgba(241, 234, 219, 0.09)` | A well on the glass: a field, a round button.                                      |
+| `avatar1`           | People          | `#2F6F56`                   | `#2F6F56`                   | The person's own colour; friends' tints: leaf (D106).                              |
+| `avatar2`           | People          | `#256F80`                   | `#256F80`                   | Water.                                                                             |
+| `avatar3`           | People          | `#9A5A1E`                   | `#9A5A1E`                   | Clay.                                                                              |
+| `avatar4`           | People          | `#7A4A6B`                   | `#7A4A6B`                   | Fig.                                                                               |
+| `avatar5`           | People          | `#4B5A8A`                   | `#4B5A8A`                   | Dusk.                                                                              |
+| `followSaid`        | Reading aids    | `#1F5C45`                   | `#86D2AC`                   | A word said right turns green.                                                     |
+| `followNow`         | Reading aids    | `#F1DFB4`                   | `#4A3D20`                   | The word being listened for: a pool of light.                                      |
+| `followNowInk`      | Reading aids    | `#18261F`                   | `#FFF3D6`                   | Its ink on that pool.                                                              |
+| `followMiss`        | Reading aids    | `#A8322A`                   | `#FF9C8F`                   | The word to say again, always underlined.                                          |
+| `followMissFill`    | Reading aids    | `#F8DEDC`                   | `#4A2522`                   |                                                                                    |
+| `followNext`        | Reading aids    | `#B4B1AA`                   | `#5F5B53`                   | Words still to come.                                                               |
+| `followMissBar`     | Reading aids    | `#8E3229`                   | `#7E2B24`                   | The listening bar while a word waits to be said again (D91).                       |
+| `followMissBarDeep` | Reading aids    | `#6B211B`                   | `#5C1C17`                   | Its bottom.                                                                        |
+| `phon`              | Reading aids    | `#45504A`                   | `#C9C2B2`                   | The phonetic line, and its sounds to take care of.                                 |
+| `phonHard`          | Reading aids    | `#7C5109`                   | `#DCAE55`                   |                                                                                    |
 
 Sur le ciel de nuit et sur l'eau profonde, quelques rôles changent de valeur (`onNightSkyColors`,
 `onDeepColors`, colonnes « Sur le ciel de nuit » et « Sur l'eau profonde » du système de design).
@@ -143,7 +147,9 @@ ces rôles passent à ces valeurs ; leurs alias suivent.
 
 | Rôle         | Jour      | Nuit      |
 | ------------ | --------- | --------- |
-| `ink2`       | `#454D48` | `#CDD3CF` |
+| `ink2`       | `#454D48` | `#D3CCBD` |
+| `ink3`       | `#4B5650` | `#B5AEA0` |
+| `inkFaint`   | `#626B65` | `#9A9386` |
 | `action`     | `#16443A` | `#1F5A43` |
 | `actionInk`  | `#16443A` | `#A6E0C2` |
 | `water`      | `#18525F` | `#9BE0EA` |
@@ -159,6 +165,13 @@ l'accompagne reste dans la couleur du texte, parce que l'orange n'est pas assez 
 sur fond clair (`accessibility.md › Vision`). Action destructive : rouge système. Aucune information
 ne passe par la couleur seule (`accessibility.md › Vision`) : toujours une
 icône et un mot avec.
+
+Depuis D106, un interrupteur allumé prend ce même vert (`action`), sur iOS comme ailleurs, au lieu du
+vert du système (2,2:1 sur une carte, et deux verts côte à côte). Dans les listes posées sur le papier
+(apparence « jardin »), les gris du système laissent la place aux niveaux de l'appli : titres de
+groupe, valeurs et sous-titres en `ink2`, notes en `ink3`, chevrons en `inkFaint`. Sous une barre
+flottante, ce qui défile s'éteint dans la couleur de sa page (`EdgeVeil`) ; la nuit, un ciel se fond
+dans la page sur 150 points (`skyFadeLength`).
 
 L'action est verte depuis D39 (le vert forêt des maquettes) et le reste avec D74 ; l'eau ne dit
 plus que la progression de la lecture. L'écart avec `tab-bars.md` et `color.md › Liquid Glass
@@ -190,6 +203,20 @@ agrandit). L'emphase est le style en demi-gras (`emphasized`), pas un autre styl
 | Footnote    | 13 / 18                              | Notes                                        |
 | Caption     | 12 / 16, moyen                       | Les plus petits mots lus : « pages du jour » |
 | Tab         | 11 / 13, moyen                       | Libellés des onglets, taille fixe            |
+
+**Titres en arabe (D106, réponse 2 du propriétaire, 4 décembre 2026).** Fraunces n'a pas de glyphe
+arabe : en arabe (interface de droite à gauche, ou mots arabes), les quatre titres passent en **Amiri
+Bold** (`arabicTitleStyles`), la police qui écrit déjà les noms des sourates, embarquée et sous licence
+OFL. Le naskh d'Amiri a un œil plus petit que Fraunces : chaque titre monte d'un cran (maquette de
+l'audit, `kit.css`), sans approche, avec un interligne arabe, sur les mêmes rampes Dynamic Type. Le
+chiffre « hero » reste en Fraunces : il écrit des chiffres.
+
+| Style arabe | Taille / interligne  |
+| ----------- | -------------------- |
+| Display     | 40 / 52, gras, Amiri |
+| Large Title | 43 / 52, gras, Amiri |
+| Title 1     | 35 / 46, gras, Amiri |
+| Title 2     | 27 / 35, gras, Amiri |
 
 Les anciens noms (`displayTitle`, `figure`, `pillTitle`, `subheadEmphasized`,
 `footnoteEmphasized`, `calloutEmphasized`, `memorialName`, `cellNumber`) restent comme alias

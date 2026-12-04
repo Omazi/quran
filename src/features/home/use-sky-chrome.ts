@@ -58,6 +58,12 @@ export interface SkyChrome {
   /** Opacity of the glass's tint where the app draws it: chips, and the panel. */
   readonly chipVeil: number;
   readonly panelVeil: number;
+  /**
+   * The page the sky melts into over its last `skyFadeLength` points, or null when it keeps its own
+   * foot (D106; couleurs.md: the day sky dimmed by Dark Mode ended on a dull grey-violet). Only a
+   * day sky in Dark Mode: the night sky and the light day are pictures of their own hour.
+   */
+  readonly pageFoot: string | null;
 }
 
 /**
@@ -73,7 +79,8 @@ export function chromeOf(
   const appearance = chromeAppearanceOf(shownSky.theme, device);
   const sky = options.isDrought === true ? skyInDrought(shownSky, appearance) : shownSky;
   const colors = colorValuesFor(appearance);
-  const behind = skyBehind(sky);
+  const pageFoot = device === 'dark' && hourSky.theme !== 'night' ? colors.canvas : null;
+  const behind = skyBehind(sky, pageFoot);
   // The sun's halo over the date and the title (owner's brief, 29 November 2026): the veil behind
   // them thickens until they read, at every hour.
   const halo = sunHaloBehindTitle(sky);
@@ -84,6 +91,7 @@ export function chromeOf(
   return {
     sky,
     appearance,
+    pageFoot,
     headerVeil: veilOpacityFor(
       header,
       isShade ? scrollEdgeShade : colors.glassVeil,

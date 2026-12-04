@@ -83,7 +83,7 @@ export function MemorialEntry({ onOpen }: { onOpen: (id: string) => void }) {
                     {state}
                   </AppText>
                 </View>
-                <Icon symbol={CHEVRON} textStyle="footnote" color="ink3" />
+                <Icon symbol={CHEVRON} textStyle="footnote" color="inkFaint" />
               </Pressable>
             );
           })}

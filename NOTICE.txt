@@ -75,8 +75,9 @@ File:     node_modules/uqr/LICENSE
 
 @expo-google-fonts/amiri (dependency installed before this file; Amiri Regular used from D41)
 -------------------------
-Use:      Amiri Bold for surah names (since the reader of lot 1); Amiri Regular for the simple
-          (imla'i) script of the reader (D41, src/ui/fonts.ts `simpleScriptFont`).
+Use:      Amiri Bold for surah names (since the reader of lot 1) and, since D106, for the titles
+          of the interface in Arabic (src/ui/tokens.ts `arabicTitleStyles`); Amiri Regular for the
+          simple (imla'i) script of the reader (D41, src/ui/fonts.ts `simpleScriptFont`).
 Licence:  the package code: MIT, "Copyright (c) 2020 Expo" (node_modules/@expo-google-fonts/amiri/LICENSE);
           the fonts: SIL Open Font License 1.1, "Copyright 2010-2022 The Amiri Project Authors
           (https://github.com/aliftype/amiri)" (node_modules/@expo-google-fonts/amiri/LICENSE_FONT).

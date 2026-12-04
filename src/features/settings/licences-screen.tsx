@@ -51,7 +51,7 @@ export function LicencesScreen({ openLink }: LicencesScreenProps) {
 
         <View style={styles.section}>
           <AppText variant="title2">{t('licences.noticesTitle')}</AppText>
-          <AppText color="secondaryLabel">{t('licences.noticesNote')}</AppText>
+          <AppText color="ink2">{t('licences.noticesNote')}</AppText>
         </View>
 
         {LICENCE_NOTICES.map((notice) => (
@@ -59,7 +59,7 @@ export function LicencesScreen({ openLink }: LicencesScreenProps) {
             <AppText variant="headline" accessibilityRole="header">
               {t(`licences.notices.${notice.id}`, { defaultValue: notice.title })}
             </AppText>
-            <AppText variant="footnote" color="secondaryLabel" selectable>
+            <AppText variant="footnote" color="ink3" selectable>
               {notice.text}
             </AppText>
           </View>

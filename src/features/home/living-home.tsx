@@ -311,9 +311,10 @@ export function LivingHome({
     sunNotice,
   );
   const line = homeLineText(homeLine, t);
-  // The signature's ink is read on the foot of the sky, where it sits (`signatureInkOf`).
+  // The signature's ink is read on the foot of the sky, where it sits (`signatureInkOf`): the page,
+  // when a dark day sky melts into it (D106).
   const skyBottom = mixHex(sky.low, sky.mid, 0.25);
-  const signatureInk = signatureInkOf(skyBottom, {
+  const signatureInk = signatureInkOf(chrome.pageFoot ?? skyBottom, {
     dark: colorValuesFor('light').heading,
     light: colorValuesFor('dark').heading,
   });
@@ -350,7 +351,15 @@ export function LivingHome({
 
   return (
     <View style={styles.screen} testID="home">
-      <SkyGradient top={sky.top} mid={sky.mid} low={sky.low} bottom={skyBottom} />
+      {/* A day sky in Dark Mode melts into the page over its last 150 points (D106). */}
+      <SkyGradient
+        top={sky.top}
+        mid={sky.mid}
+        low={sky.low}
+        bottom={skyBottom}
+        fadeInto={chrome.pageFoot ?? undefined}
+        testID="home-sky"
+      />
       {/* The sun stays under the title and the friend line (rapport 4.1 to 4.11). */}
       <SkyLights
         sky={sky}

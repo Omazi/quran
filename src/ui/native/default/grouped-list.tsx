@@ -75,7 +75,8 @@ function GardenSection({ title, footer, children }: ListSectionProps) {
         {children}
       </View>
       {footer === undefined ? null : (
-        <AppText variant="footnote" color="muted" style={styles.gardenText}>
+        // The note in the third level of words, readable on the paper (D106).
+        <AppText variant="footnote" color="ink3" style={styles.gardenText}>
           {footer}
         </AppText>
       )}
@@ -151,6 +152,14 @@ export function ListSection({
   );
 }
 
+/**
+ * The secondary words of a row: the system's grey in a system list, the app's `ink2` on the paper
+ * of a garden list, where the grey falls under 4.5:1 (D106).
+ */
+export function useSecondaryInk(): 'ink2' | 'secondaryLabel' {
+  return useGroupedListAppearance() === 'garden' ? 'ink2' : 'secondaryLabel';
+}
+
 interface RowLayoutProps {
   label: string;
   /** A short line under the label, in the secondary colour. */
@@ -167,6 +176,7 @@ interface RowLayoutProps {
  * cut (typography.md › Supporting Dynamic Type).
  */
 export function RowLayout({ label, detail, symbol, trailing }: RowLayoutProps) {
+  const secondary = useSecondaryInk();
   return (
     <View style={styles.row}>
       {symbol === undefined ? null : <Icon symbol={symbol} color="actionTint" />}
@@ -177,7 +187,7 @@ export function RowLayout({ label, detail, symbol, trailing }: RowLayoutProps) {
         // the end of the row instead of wrapping under a long detail.
         <View style={[styles.rowLabel, styles.rowLabelWithDetail]}>
           <AppText>{label}</AppText>
-          <AppText variant="footnote" color="secondaryLabel">
+          <AppText variant="footnote" color={secondary}>
             {detail}
           </AppText>
         </View>
@@ -198,11 +208,12 @@ export function ListRow({
 }: ListRowProps) {
   useGroupedListGuard('ListRow');
   const colors = useColors();
+  const secondary = useSecondaryInk();
   const content = (
     <RowLayout
       label={label}
       symbol={symbol}
-      trailing={value === undefined ? null : <AppText color="secondaryLabel">{value}</AppText>}
+      trailing={value === undefined ? null : <AppText color={secondary}>{value}</AppText>}
     />
   );
   // An abbreviated value is read in words: the row, one element, says the label and that value.

@@ -26,7 +26,9 @@ import {
   AppText,
   layout,
   spacing,
+  EdgeVeil,
   useColors,
+  useColorValues,
   useSafeInsets,
   useStatusBarStyle,
 } from '@/ui';
@@ -99,6 +101,7 @@ export function ProfileScreen({
   const { t } = useTranslation('profile');
   const { t: tGardens } = useTranslation('gardens');
   const colors = useColors();
+  const { canvas } = useColorValues();
   const insets = useSafeInsets();
   const chrome = useSkyChrome();
   // The time and the battery follow the sky while it is behind them, then the paper (audit of
@@ -199,6 +202,8 @@ export function ProfileScreen({
           {StatsPreviewSection === null ? null : <StatsPreviewSection />}
         </View>
       </ScrollView>
+      {/* What scrolls dies out before it passes under the tab bar (D106, audit 75). */}
+      <EdgeVeil bar="tabBar" color={canvas} testID="profile-tab-veil" />
       {/* The card of a shared badge, off screen while a share runs: nothing otherwise. */}
       {sharing.host}
     </View>
