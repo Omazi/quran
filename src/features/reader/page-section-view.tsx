@@ -11,7 +11,13 @@ import {
 } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
-import { PAGE_COUNT, splitVerseWords, type DivisionStart, type VerseRef } from '@/domain/quran';
+import {
+  PAGE_COUNT,
+  sajdasOnPage,
+  splitVerseWords,
+  type DivisionStart,
+  type VerseRef,
+} from '@/domain/quran';
 import type { ReaderScript } from '@/store';
 import {
   AppText,
@@ -41,7 +47,15 @@ import { PageThreadView } from './page-thread-view';
 import { buildSectionBlocks, type SectionBlock, type SectionVerse } from './section-content';
 import { SurahCartouche } from './surah-cartouche';
 import { MarginMarker } from './margin-marker';
-import { lineMiddleAt, markersInParagraph, type LaidOutLine } from './margin-markers';
+import {
+  lineMiddleAt,
+  markersInParagraph,
+  quarterMarkerKey,
+  sajdaMarkerKey,
+  sajdaMarkersInParagraph,
+  type LaidOutLine,
+} from './margin-markers';
+import { SajdaMarker } from './sajda-marker';
 import { VerseWords } from './verse-words';
 
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
@@ -124,21 +138,23 @@ export const PageSectionView = memo(function PageSectionView({
   // The markers of the margin that fall on this page (D95), placed once their line is laid out:
   // the top of each surah segment in the page, and each marker's height inside its segment.
   const starts = useMemo(() => quranStructure.divisionStartsOnPage(page), [page]);
+  // The verses of prostration on the page (D104), marked in the same margin.
+  const sajdas = useMemo(() => sajdasOnPage(quranStructure, page), [page]);
   const [segmentTops, setSegmentTops] = useState<Readonly<Record<number, number>>>({});
   const [markerSpots, setMarkerSpots] = useState<
-    Readonly<Record<number, { segment: number; y: number }>>
+    Readonly<Record<string, { segment: number; y: number }>>
   >({});
   const placeMarkers = useCallback(
-    (segment: number, spots: readonly { quarter: number; y: number }[]) =>
+    (segment: number, spots: readonly { key: string; y: number }[]) =>
       setMarkerSpots((current) => {
         // Unchanged spots keep the same state: no new draw, no loop with the paragraph's effect.
         const changed = spots.filter((spot) => {
-          const known = current[spot.quarter];
+          const known = current[spot.key];
           return known === undefined || known.segment !== segment || known.y !== spot.y;
         });
         if (changed.length === 0) return current;
         const next = { ...current };
-        for (const spot of changed) next[spot.quarter] = { segment, y: spot.y };
+        for (const spot of changed) next[spot.key] = { segment, y: spot.y };
         return next;
       }),
     [],
@@ -178,10 +194,17 @@ export const PageSectionView = memo(function PageSectionView({
       <View style={styles.body}>
         <PageThreadView page={page} />
         {starts.map((start) => {
-          const spot = markerSpots[start.quarter];
+          const spot = markerSpots[quarterMarkerKey(start.quarter)];
           const top = spot === undefined ? undefined : segmentTops[spot.segment];
           if (spot === undefined || top === undefined) return null;
           return <MarginMarker key={start.quarter} start={start} y={top + spot.y} />;
+        })}
+        {sajdas.map((ref) => {
+          const key = sajdaMarkerKey(ref);
+          const spot = markerSpots[key];
+          const top = spot === undefined ? undefined : segmentTops[spot.segment];
+          if (spot === undefined || top === undefined) return null;
+          return <SajdaMarker key={key} verse={ref} y={top + spot.y} />;
         })}
         {groups.map((group, index) => (
           <View
@@ -208,6 +231,7 @@ export const PageSectionView = memo(function PageSectionView({
                 onOpenVerse={onOpenVerse}
                 onTap={onTap}
                 starts={starts}
+                sajdas={sajdas}
                 onMarkers={(spots) => placeMarkers(index, spots)}
                 onLayout={
                   block.kind === 'verses'
@@ -239,8 +263,10 @@ interface BlockProps {
   onTap: () => void;
   /** The quarters of hizb that start on the page, for their markers in the margin (D95). */
   starts: readonly DivisionStart[];
-  /** Where those of this paragraph fall, from the top of its surah segment. */
-  onMarkers: (spots: readonly { quarter: number; y: number }[]) => void;
+  /** The verses of prostration on the page, for their markers in the margin (D104). */
+  sajdas: readonly VerseRef[];
+  /** Where those of this paragraph fall, from the top of its surah segment, by marker key. */
+  onMarkers: (spots: readonly { key: string; y: number }[]) => void;
   onLayout?: (event: LayoutChangeEvent) => void;
 }
 
@@ -265,6 +291,7 @@ function Block({
   onOpenVerse,
   onTap,
   starts,
+  sajdas,
   onMarkers,
   onLayout,
 }: BlockProps) {
@@ -333,6 +360,7 @@ function Block({
       onOpenVerse={onOpenVerse}
       onTap={onTap}
       starts={starts}
+      sajdas={sajdas}
       onMarkers={onMarkers}
       onLayout={onLayout}
     />
@@ -355,6 +383,7 @@ function ArabicVerses({
   onOpenVerse,
   onTap,
   starts,
+  sajdas,
   onMarkers,
   onLayout,
 }: Omit<BlockProps, 'block' | 'textScale'> & {
@@ -362,29 +391,40 @@ function ArabicVerses({
   align: 'justify' | 'auto';
 }) {
   const shown = shownIn(script);
-  const markers = useMemo(
+  // What the paragraph writes for each verse, its mark and the space after it included.
+  const paragraph = useMemo(
     () =>
-      markersInParagraph(
-        starts,
-        block.verses.map((verse, index) => ({
-          surah: verse.surah,
-          verse: verse.verse,
-          written: `${shown(verse.text)}${BEFORE_MARK}${verse.mark}${
-            index === block.verses.length - 1 ? '' : BETWEEN_VERSES
-          }`,
-        })),
-      ),
-    [block.verses, shown, starts],
+      block.verses.map((verse, index) => ({
+        surah: verse.surah,
+        verse: verse.verse,
+        written: `${shown(verse.text)}${BEFORE_MARK}${verse.mark}${
+          index === block.verses.length - 1 ? '' : BETWEEN_VERSES
+        }`,
+      })),
+    [block.verses, shown],
+  );
+  const markers = useMemo(
+    () => [
+      ...markersInParagraph(starts, paragraph).map(({ start, offset }) => ({
+        key: quarterMarkerKey(start.quarter),
+        offset,
+      })),
+      ...sajdaMarkersInParagraph(sajdas, paragraph).map(({ ref, offset }) => ({
+        key: sajdaMarkerKey(ref),
+        offset,
+      })),
+    ],
+    [paragraph, sajdas, starts],
   );
   // The two measures come in either order: the box in its segment, the lines in the box.
   const [boxTop, setBoxTop] = useState<number | null>(null);
   const [lines, setLines] = useState<readonly LaidOutLine[] | null>(null);
   useEffect(() => {
     if (markers.length === 0 || boxTop === null || lines === null) return;
-    const spots: { quarter: number; y: number }[] = [];
-    for (const { start, offset } of markers) {
+    const spots: { key: string; y: number }[] = [];
+    for (const { key, offset } of markers) {
       const middle = lineMiddleAt(lines, offset);
-      if (middle !== null) spots.push({ quarter: start.quarter, y: boxTop + middle });
+      if (middle !== null) spots.push({ key, y: boxTop + middle });
     }
     if (spots.length > 0) onMarkers(spots);
   }, [boxTop, lines, markers, onMarkers]);

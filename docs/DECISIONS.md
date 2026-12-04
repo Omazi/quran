@@ -4982,3 +4982,16 @@ lecture du réseau par expo-network sur un vrai téléphone. Un relecteur d'App 
 interroger un silence joué en arrière-plan : il fait partie de l'écoute que la personne a lancée
 (une pause entre deux écoutes, commandée depuis l'écran verrouillé), pas un moyen de rester éveillé
 sans raison. À essayer dans le TestFlight, téléphone verrouillé, avant tout le reste.
+
+## D104 — Les sajdas (versets de prosternation) : quinze versets, un repère de marge « سجدة »
+
+- **Liste** : les quinze versets du mushaf de Médine (Hafs), qui imprime quinze sajdas : 7:206, 13:15, 16:50, 17:109, 19:58, 22:18, 22:77, 25:60, 27:26, 32:15, 38:24, 41:38, 53:62, 84:21, 96:19. Module pur `src/domain/quran/sajda.ts` (`SAJDA_VERSES`, `isSajdaVerse`, `sajdasOnPage(structure, page)`) : la page vient de la table du mushaf, passée en paramètre comme pour les divisions.
+- **Texte** : le signe ۩ (U+06E9) est présent dans les quinze versets de la liste, et dans aucun autre verset du texte uthmani ; aucun n'en manque. Rien n'est ajouté au texte. Le commentaire de `src/ui/quran-display.ts` parlait de 11 versets : ce chiffre compte les versets qui portent le trait U+06E4 (quinze, dont onze ont aussi le ۩) ; il est précisé.
+- **Repère** : un losange d'or et le mot « سجدة » dans les trois langues, sur le fil, à la ligne où finit le verset, là où le ۩ est imprimé. Même forme que le repère de quart (composant partagé `MarginNotch`). VoiceOver : « Verset de prosternation » (fr), « Verse of prostration » (en), « آية سجدة » (ar).
+- **Sommaire de l'onglet Coran** : rien ajouté.
+- **Mode phonétique** : pas de repère, comme pour les quarts.
+- **Écart** : le mot s'affiche aussi en arabe, où la règle D95 ne garde que le losange ; registre de `SKILLS.md`, 361.
+
+**Vérifié** : tests du domaine (liste, page de chaque sajda, bornes), du texte (signe dans les quinze versets, données), du placement (la marge de 16:50 sur sa page, une fois la page mesurée, et aucune sur la page 1), et du composant en français, anglais et arabe.
+
+**Pas vérifié** : aucun rendu sur iPhone ni sur Android. La largeur du mot « سجدة » dans la marge de 24 points reste à mesurer sur appareil.
