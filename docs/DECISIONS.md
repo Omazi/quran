@@ -5099,8 +5099,11 @@ partout ; question 6 : l'écriture simple une taille en dessous, justifiée).
    test `one-name-to-read`), dans tous les états ; l'indice VoiceOver dit la sourate (« Ouvre
    Al-Baqarah »). Les clés `today.resume`, `today.start` et `actions.continue` de l'accueil,
    devenues inutiles, sont retirées. Le lecteur n'avait pas de bouton « Lire et arroser ».
+   « Reprendre page 245 » est plus large que « Lire et arroser » : là où « 3 pages sur 5 » se
+   couperait sur deux lignes à côté du bouton, la lecture du jour passe au-dessus, le bouton en
+   pleine largeur, comme au grand texte (mesuré à l'écran, `home-today-value`).
 
-Écarts au registre (`docs/design/SKILLS.md`) : 377 à 382. Hors de ce lot : le Profil (« Lire et
+Écarts au registre (`docs/design/SKILLS.md`) : 377 à 383. Hors de ce lot : le Profil (« Lire et
 arroser », lot 4) et les widgets disent encore l'ancien nom. À voir sur un iPhone : la place du
 soleil et de la lune à côté de la pastille (la largeur réelle de la ligne), la pastille de verre
 sur chaque ciel, la barre du lecteur au grand texte, les blancs de l'écriture simple justifiée.
