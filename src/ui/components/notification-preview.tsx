@@ -26,8 +26,8 @@ export interface NotificationPreviewProps {
 
 /**
  * A notification of the app drawn as iOS shows it on the lock screen (notifications.md › Anatomy):
- * the icon, the title and the time on one line, the body under them, on the translucent surface of
- * the first launch's preview. The words are never written here: they are the notification's own,
+ * the icon, the title and the time on one line (the title on two when it is long), the body
+ * under them, on the translucent surface of the first launch's preview. The words are never written here: they are the notification's own,
  * built by the same code that schedules it (D100: « mot pour mot »). Its body wraps instead of
  * being cut, so the larger text sizes keep every word (typography.md › Supporting Dynamic Type).
  */
@@ -59,12 +59,9 @@ export function NotificationPreview({
       <Image source={APP_ICON} style={styles.icon} accessible={false} />
       <View style={styles.text}>
         <View style={styles.top}>
-          <AppText
-            variant="subheadEmphasized"
-            color="heading"
-            numberOfLines={1}
-            style={styles.title}
-          >
+          {/* The title wraps rather than be cut (D110, audit A to Z 71; typography.md › Supporting
+              Dynamic Type): an example of the words must show them all. */}
+          <AppText variant="subheadEmphasized" color="heading" style={styles.title}>
             {title}
           </AppText>
           <AppText variant="footnote" color="muted">

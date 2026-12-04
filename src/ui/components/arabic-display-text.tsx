@@ -13,6 +13,11 @@ export interface ArabicDisplayTextProps {
    * a name, smaller (lire-pour-un-defunt: « رَحِمَهُ اللَّهُ » after the name, 22 points).
    */
   variant?: 'title' | 'blessing';
+  /**
+   * `ornament` (default): the gold of the ornaments, on cream and sunrise surfaces. `onSky`: the
+   * deep gold made for a sky (`goldOnSky`, D106), on the sunset of « Khatma terminée » (D110).
+   */
+  tone?: 'ornament' | 'onSky';
   testID?: string;
 }
 
@@ -27,6 +32,7 @@ export function ArabicDisplayText({
   text,
   align = 'start',
   variant = 'title',
+  tone = 'ornament',
   testID,
 }: ArabicDisplayTextProps) {
   const colors = useColors();
@@ -40,7 +46,12 @@ export function ArabicDisplayText({
         testID={testID}
         style={[
           styles.text,
-          { fontFamily, fontSize, lineHeight, color: colors.ornament },
+          {
+            fontFamily,
+            fontSize,
+            lineHeight,
+            color: tone === 'onSky' ? colors.goldOnSky : colors.ornament,
+          },
           align === 'center' ? styles.centre : styles.start,
         ]}
       >

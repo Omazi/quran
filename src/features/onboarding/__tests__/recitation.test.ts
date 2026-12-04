@@ -213,13 +213,15 @@ describe('the stage’s layout', () => {
   it('places the stage as the prototype does on a 390 × 844 screen', () => {
     const layout = stageLayout({ width: 390, height: 844, top: 47, bottom: 34 });
     // The prototype's slot is 288.4 points tall from 47 + 13 %; the garden in it is narrower so that
-    // its island keeps 16 points from each edge (« l'île entière », D75), centred in the slot.
+    // its island keeps 16 points from each edge (« l'île entière », D75), centred in the slot…
     const islandWidth = 390 - 2 * 16;
     expect(layout.garden.width).toBeCloseTo(islandWidth / (1 - 32 / 1170), 3);
-    expect(layout.garden.top + layout.garden.height / 2).toBeCloseTo(
+    expect(layout.gardenSlotTop + layout.garden.height / 2).toBeCloseTo(
       47 + 844 * 0.13 + 288.4 / 2,
       0,
     );
+    // … then down towards the words, 40 points above them (D110, audit A to Z 4).
+    expect(layout.copyTop - layout.garden.top - layout.garden.height).toBeCloseTo(40, 6);
     // The words sit 40 points under the thread, or 246 points above the bottom, whichever is lower.
     expect(layout.copyTop).toBeCloseTo(Math.max(layout.waveY + 40, 844 - 246 - 34));
     expect(layout.waveY).toBeGreaterThan(layout.verseTop);

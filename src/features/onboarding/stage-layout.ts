@@ -36,6 +36,12 @@ export interface StageLayout {
     readonly width: number;
     readonly height: number;
   };
+  /**
+   * Where the garden's top would be in the middle of its slot, before it comes down towards the
+   * words (D110): the first page lays its basmala out in the room above this, so it stays on its
+   * band of sky (`SKY_TEXT_BANDS.basmala`) and the drop falls the longer way.
+   */
+  readonly gardenSlotTop: number;
   /** The recited line's top, the thread's centre line, the words' top. */
   readonly verseTop: number;
   readonly waveY: number;
@@ -79,7 +85,7 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     islandPictureWidth(W, GARDEN_PICTURE_PIXELS.width) / PICTURE_RATIO,
   );
   const gardenWidth = gardenHeight * PICTURE_RATIO;
-  const gardenTop = slotTop + (slotHeight - gardenHeight) / 2;
+  const centredTop = slotTop + (slotHeight - gardenHeight) / 2;
   // The thread of the voice no longer runs under the garden on the story's pages (ui-complet
   // chapter 2: no equaliser); its line is where it starts on the way into the voice page's bar.
   const waveY = slotTop + slotHeight + Math.max(L.waveGapMin, H * L.waveGapShare);
@@ -88,6 +94,9 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     H - L.copyFromBottom - bottom,
     H * L.copyTopShare,
   );
+  // The garden comes down towards the words when the sky between them is empty (D110, audit A to
+  // Z 4): at most `gardenAboveCopy` above them, never higher than its slot puts it.
+  const gardenTop = Math.max(centredTop, copyTop - L.gardenAboveCopy - gardenHeight);
   const previewTop = top + L.previewTop;
   const goalScale = Math.min(L.goalPreviewMax, (H * L.goalPreviewShare) / gardenHeight);
   const remindersScale = Math.min(
@@ -109,6 +118,7 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
       width: gardenWidth,
       height: gardenHeight,
     },
+    gardenSlotTop: centredTop,
     verseTop,
     waveY,
     copyTop,
@@ -316,7 +326,9 @@ export function firstDropLayout(stage: StageLayout): FirstDropLayout {
   const inkBelow = BASMALA_INK.ink[3] / em;
   const ky = stage.garden.height / GARDEN_PICTURE_PIXELS.height;
   const kx = stage.garden.width / GARDEN_PICTURE_PIXELS.width;
-  const earthTop = stage.garden.top + EARTH_TOP.top[1] * ky;
+  // The room of the basmala ends at the earth where the slot puts it (D110: the garden then comes
+  // down, the drop falls further).
+  const earthTop = stage.gardenSlotTop + EARTH_TOP.top[1] * ky;
   const roomTop = stage.brandTop + L.brandHeight + F.inkBelowName;
   const room = earthTop - F.dropBelowInk - F.dropAboveEarth - roomTop;
   const widest = ((stage.width - 2 * F.inkSideMargin) * em) / BASMALA_INK.advance;

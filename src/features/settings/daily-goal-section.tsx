@@ -18,6 +18,15 @@ export interface DailyGoalSectionProps {
  * `GroupedList`.
  */
 export function DailyGoalSection({ model, onChange, title }: DailyGoalSectionProps) {
+  return (
+    <ListSection title={title} footer={useGoalNote(model)}>
+      <DailyGoalRow model={model} onChange={onChange} />
+    </ListSection>
+  );
+}
+
+/** What the pace means: the pages a day, a landmark when there is one, the days of a khatma. */
+export function useGoalNote(model: DailyGoalModel): string {
   const { t } = useTranslation('settings');
   const pace = t('goal.pace', { count: model.pages });
   const duration = t('goal.duration', { count: model.khatmaDays });
@@ -29,17 +38,24 @@ export function DailyGoalSection({ model, onChange, title }: DailyGoalSectionPro
           duration,
           landmark: t(`goal.landmark.${model.landmark}`),
         });
+  return note;
+}
+
+/** The row of the pages per day and the stepper that changes them. */
+export function DailyGoalRow({
+  model,
+  onChange,
+}: Pick<DailyGoalSectionProps, 'model' | 'onChange'>) {
+  const { t } = useTranslation('settings');
   return (
-    <ListSection title={title} footer={note}>
-      <StepperRow
-        label={t('goal.pagesPerDay')}
-        value={model.pages}
-        valueLabel={t('goal.value', { pages: model.pages })}
-        min={model.min}
-        max={model.max}
-        onChange={onChange}
-        testID="daily-goal"
-      />
-    </ListSection>
+    <StepperRow
+      label={t('goal.pagesPerDay')}
+      value={model.pages}
+      valueLabel={t('goal.value', { pages: model.pages })}
+      min={model.min}
+      max={model.max}
+      onChange={onChange}
+      testID="daily-goal"
+    />
   );
 }

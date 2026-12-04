@@ -5184,3 +5184,41 @@ défilement de la carte, le cadrage du jardin entier entre le titre et la carte,
 barre d'onglets du jardin d'un proche, les sept jardins sur un écran au plus grand texte, l'arabe en
 miroir. Question au propriétaire : comment commencer une deuxième khatma pour un défunt quand une
 est en cours (le raccourci de Coran le permettait).
+
+## D110 — Lot 6 de l'audit A à Z : Réglages, khatma terminée, présentation, aperçu des notifications
+
+Lot 6 de l'audit A à Z du 3 décembre 2026 (`/home/claude/gen/audit-az/` : `plan.md`, `audit.md`,
+planches `06-reglages`, `09-khatma`, `11-presentation`), maquettes validées par le propriétaire le
+4 décembre 2026 (« Oui, tout »).
+
+1. **Réglages, cinq groupes nommés par usage** : Compte, Lecture (pages par jour et phonétique),
+   Rappels (une ligne « Notifications » qui dit ce que feront les rappels : « Chaque soir à
+   20:30 »), Affichage (langue et apparence), Toi (« Je suis » et sa note). Puis Sons et
+   vibrations, la sauvegarde, « Revoir la présentation » avec « Mentions et licences » (un groupe
+   de deux lignes au lieu de deux groupes d'une), la version. Défauts 66 à 70.
+2. **Les valeurs à l'encre** : sur le papier d'une liste « jardin », le bouton de menu du système
+   est teinté d'`ink2` ; le vert ne dit plus que « agir » (interrupteurs, boutons, heures à toucher).
+3. **La phonétique en un seul choix**, les quatre du panneau « Affichage » du lecteur (D91) :
+   « Aucune », « Au toucher », « Sous chaque verset », « Phonétique seule ». L'interrupteur des
+   couleurs et la phrase du propriétaire (D58) suivent tant que la phonétique est montrée.
+   `settings/phonetic-choice.ts` reprend la correspondance de `reader/display-panel.tsx`, que ce lot
+   ne touche pas : à réunir quand le lecteur sera rouvert.
+4. **Khatma terminée** : « Partager » dans le verre de nuit de la croix, mot et symbole clairs
+   (`GlassRoundButton` prend un `title` et devient capsule) ; l'invocation en `goldOnSky` ;
+   l'image du jardin suivant à 64 points (`pieceSizes.khatmaNextPicture`), le détail en note de
+   bas de page : la carte tient sur deux lignes, sans mot seul. Défauts 36 à 38.
+5. **Présentation** : le choix pris (moment du rappel, et durée au plus grand texte) en vert
+   tonal, anneau vert et coche (`ChoiceButton` ton `tonal`, ancien `outline`) : la règle « un seul
+   vert par page, le bouton » de D81 cède à la maquette validée. La nuit, les quatre ciels du jour
+   deviennent une seule nuit (`introNightSkies`, celle de la maquette `intro-04` sombre) ; les deux
+   aubes gardent la leur, les ciels des widgets (soif, cendre) ne changent pas. Le jardin des pages
+   de l'histoire descend jusqu'à 40 points au-dessus des mots (`gardenAboveCopy`), la basmala de la
+   page 1 reste où elle était (`gardenSlotTop`). Contrastes de nuit remesurés : nom 16,7, ligne
+   récitée 13,7, titre 10,2 à 10,5, phrase 7,8 à 8,1, indication 9,9 à 10,3 (`story-skies.test.ts`).
+   Textes et ordre des pages (D81) et segments de la page 11 (D105) inchangés. Défauts 2, 4, 5.
+6. **Aperçu des notifications** : le titre passe à la ligne au lieu d'être coupé. Défaut 71.
+
+Écarts au registre (`docs/design/SKILLS.md`) : 377 à 383. Ce qui reste à voir sur un iPhone : la
+teinte des menus (valeur et flèches), la forme des groupes d'une ligne (écart 378), le bouton
+« Partager » en capsule sur le couchant, la carte du jardin suivant au plus grand texte, les ciels
+de nuit de la présentation et le jardin abaissé sur l'iPhone SE.

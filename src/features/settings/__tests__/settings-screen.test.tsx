@@ -55,12 +55,24 @@ interface SettingsHarnessProps {
   openSystemSettings: () => void;
   openIntroduction: () => void;
   openLicences?: () => void;
+  openNotifications?: () => void;
 }
 
 /** The settings tab as its route composes it, with dependencies the test controls. */
-function SettingsHarness({ openLicences, ...dependencies }: SettingsHarnessProps) {
+function SettingsHarness({
+  openLicences,
+  openNotifications,
+  ...dependencies
+}: SettingsHarnessProps) {
   const { model, actions } = useSettings(dependencies);
-  return <SettingsScreen model={model} actions={actions} onOpenLicences={openLicences} />;
+  return (
+    <SettingsScreen
+      model={model}
+      actions={actions}
+      onOpenLicences={openLicences}
+      onOpenNotifications={openNotifications}
+    />
+  );
 }
 
 interface RenderSettingsOptions extends RenderWithStoreOptions {
@@ -68,12 +80,15 @@ interface RenderSettingsOptions extends RenderWithStoreOptions {
   rightToLeft?: boolean;
   /** The languages of the phone, most wanted first. Defaults to French only. */
   deviceLanguages?: readonly (string | null)[];
+  /** Given, the reminders are one row that opens their page, as the route does (D100). */
+  openNotifications?: () => void;
 }
 
 async function renderSettings({
   notifications = createInertNotificationPermissions({ status: 'granted' }),
   rightToLeft = false,
   deviceLanguages = ['fr'],
+  openNotifications,
   ...options
 }: RenderSettingsOptions = {}) {
   const direction = createFixedDirection(rightToLeft);
@@ -91,6 +106,7 @@ async function renderSettings({
       openSystemSettings={openSystemSettings}
       openIntroduction={openIntroduction}
       openLicences={openLicences}
+      openNotifications={openNotifications}
     />,
     { settings: { onboardingCompleted: true, ...options.settings }, ...options },
   );
@@ -135,7 +151,7 @@ describe('settings screen', () => {
       expect(screen.getByRole('radio', { name: 'English' })).not.toBeChecked();
       expect(screen.getByRole('radio', { name: 'العربية' })).not.toBeChecked();
 
-      expect(screen.getByRole('header', { name: 'Objectif du jour' })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: 'Lecture' })).toBeOnTheScreen();
       expect(stepper()).toHaveAccessibilityValue({ text: '5' });
       expect(
         screen.getByText(
@@ -215,9 +231,78 @@ describe('settings screen', () => {
     const cards = withDescendants(screen.getByTestId('settings-list')).filter(
       (element) => JSON.stringify(styleOf(element).backgroundColor) === surface,
     );
-    // Account, language, gender, daily goal, reminders, phonetics (D58), sounds and vibrations,
-    // introduction, backup status, notices and licences, version.
-    expect(cards).toHaveLength(11);
+    // The five groups of D110 (account, reading, reminders, display, you), sounds and
+    // vibrations, backup status, the introduction with the notices and licences, version.
+    expect(cards).toHaveLength(9);
+  });
+});
+
+describe('five groups, named by use (D110; audit A to Z, 06-reglages)', () => {
+  it('puts the account, reading, reminders, display and you first, in that order', async () => {
+    await renderSettings({ openNotifications: jest.fn() });
+    const headers = screen.getAllByRole('header');
+    const places = ['Compte', 'Lecture', 'Rappels', 'Affichage', 'Toi'].map((name) =>
+      headers.indexOf(screen.getByRole('header', { name })),
+    );
+    expect(places).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('keeps the pages per day and the phonetics together, under the goal’s note', async () => {
+    await renderSettings({ openNotifications: jest.fn() });
+    expect(stepper()).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Aucune' })).toBeChecked();
+    expect(
+      screen.getByText(
+        `5 pages par jour, soit un demi-hizb${NO_BREAK_SPACE}: une khatma en 121 jours.`,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('adds the owner’s line on the phonetics while phonetics are shown', async () => {
+    await renderSettings({
+      openNotifications: jest.fn(),
+      settings: { phoneticDisplay: 'arabic', phoneticWordTap: true },
+    });
+    expect(screen.getByText(/5 pages par jour[^]*le Coran reste l’arabe/)).toBeOnTheScreen();
+  });
+
+  it('says on the notifications row what the reminders will do, and opens their page', async () => {
+    const openNotifications = jest.fn();
+    await renderSettings({ openNotifications });
+    const row = screen.getByTestId('settings-notifications');
+    expect(within(row).getByText('Chaque soir à 20:30')).toBeOnTheScreen();
+    await fireEvent.press(row);
+    expect(openNotifications).toHaveBeenCalledTimes(1);
+  });
+
+  it('says none on the notifications row when every reminder is off', async () => {
+    await renderSettings({
+      openNotifications: jest.fn(),
+      settings: {
+        reminders: {
+          ...DEFAULT_REMINDERS,
+          dailyEnabled: false,
+          thirstyGardenEnabled: false,
+          fridayKahfEnabled: false,
+        },
+      },
+    });
+    expect(
+      within(screen.getByTestId('settings-notifications')).getByText('Aucune'),
+    ).toBeOnTheScreen();
+  });
+
+  it('puts the introduction and the notices in one group, the version under them', async () => {
+    await renderSettings({ openNotifications: jest.fn() });
+    const buttons = screen.getAllByRole('button');
+    const replay = buttons.indexOf(screen.getByRole('button', { name: 'Revoir la présentation' }));
+    expect(buttons[replay + 1]).toBe(screen.getByRole('button', { name: 'Mentions et licences' }));
+  });
+
+  it('is written in English and in Arabic', async () => {
+    await renderSettings({ openNotifications: jest.fn(), language: 'en' });
+    expect(screen.getByText('Every evening at 8:30 PM')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Reading' })).toBeOnTheScreen();
   });
 });
 

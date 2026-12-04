@@ -22,6 +22,7 @@ import { ONBOARDING_PAGES } from '../pages';
 import { firstDropLayout, stageLayout } from '../stage-layout';
 import {
   DAY_SKY_PAGES,
+  introSkyColors,
   PAGE_SKIES,
   SKY_MOTION,
   SKY_TEXT_BANDS,
@@ -82,8 +83,37 @@ describe('which page has which sky', () => {
 
   it('has six different skies in each appearance: no two pages share a background', () => {
     for (const appearance of ['light', 'dark'] as const) {
-      const seen = new Set(PAGE_SKIES.map((name) => JSON.stringify(storySkies[name][appearance])));
+      const seen = new Set(
+        PAGE_SKIES.map((name) => JSON.stringify(introSkyColors(name, appearance))),
+      );
       expect(seen.size).toBe(PAGE_SKIES.length);
+    }
+  });
+});
+
+// Audit A to Z, defect 5 (D110): at night the presentation had four grounds (night blue, blue
+// green, brown, flat grey). Every page of the day now stands under one night, the mockup's
+// (`intro-04` dark: #14182F at the top), its foot a little warmer as the garden dries.
+describe('one night under the pages, in the dark appearance', () => {
+  const DAY_PAGES = ['morning', 'afternoon', 'thirst', 'ash'] as const;
+
+  it('starts every sky of the day from the same night at the top', () => {
+    for (const name of DAY_PAGES) expect(introSkyColors(name, 'dark').top).toBe('#14182F');
+  });
+
+  it('leaves the widgets’ skies of thirst and ash as they were', () => {
+    expect(storySkies.ash.dark.top).toBe('#1C1C1E');
+    expect(storySkies.thirst.dark.top).toBe('#26292D');
+  });
+
+  it('keeps them dark and blue to violet: no grey, no brown', () => {
+    for (const name of DAY_PAGES) {
+      for (const stop of Object.values(introSkyColors(name, 'dark'))) {
+        const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => parseInt(stop.slice(at, at + 2), 16));
+        expect(b).toBeGreaterThan(g);
+        expect(b).toBeGreaterThanOrEqual(r);
+        expect(Math.max(r, g, b)).toBeLessThan(0x56);
+      }
     }
   });
 });
@@ -148,7 +178,7 @@ describe('the contrast of the words on every sky', () => {
   );
 
   it.each(rows)('$name ($appearance): title, sentence and hint at 4.5:1 or more', (row) => {
-    const sky = storySkies[row.name][row.appearance];
+    const sky = introSkyColors(row.name, row.appearance);
     const inks = inksOf(row.appearance);
     expect(leastContrast(inks.title, sky, SKY_TEXT_BANDS.title)).toBeGreaterThanOrEqual(
       contrastThresholds.text,
@@ -163,7 +193,7 @@ describe('the contrast of the words on every sky', () => {
   });
 
   it.each(rows)('$name ($appearance): the app’s name at 4.5:1 or more', (row) => {
-    const sky = storySkies[row.name][row.appearance];
+    const sky = introSkyColors(row.name, row.appearance);
     const colors = colorValuesFor(row.appearance);
     const ink = isSkyTopDark(row.name, row.appearance) ? colors.onAction : colors.heading;
     expect(leastContrast(ink, sky, SKY_TEXT_BANDS.name)).toBeGreaterThanOrEqual(
@@ -175,7 +205,7 @@ describe('the contrast of the words on every sky', () => {
   it.each(rows.filter((row) => row.page > 0))(
     '$name ($appearance): the recited line, a word read at 4.5:1 or more',
     (row) => {
-      const sky = storySkies[row.name][row.appearance];
+      const sky = introSkyColors(row.name, row.appearance);
       expect(
         leastContrast(inksOf(row.appearance).line, sky, SKY_TEXT_BANDS.line),
       ).toBeGreaterThanOrEqual(contrastThresholds.text);
@@ -199,7 +229,7 @@ describe('the contrast of the words on every sky', () => {
 
   /**
    * The least contrast of each ink over its band, sky by sky (docs/DECISIONS.md, D61, has the same
-   * table; the recited line under the mark since D81): appearance, sky, the app's name, the recited
+   * table; the recited line under the mark since D81; the four night skies of D110): appearance, sky, the app's name, the recited
    * line, the title, the sentence, the hint.
    */
   const MEASURED = [
@@ -210,16 +240,16 @@ describe('the contrast of the words on every sky', () => {
     'light | ash | 7.3 | 7.5 | 10.4 | 8.9 | 11.1',
     'light | dawnAgain | 5.2 | 5.6 | 10.8 | 9.4 | 11.5',
     'dark | dawn | 16.1 | — | 8.0 | 6.3 | 8.1',
-    'dark | morning | 14.0 | 11.4 | 8.2 | 6.4 | 8.3',
-    'dark | afternoon | 14.2 | 11.5 | 7.5 | 5.9 | 7.6',
-    'dark | thirst | 14.4 | 11.8 | 10.2 | 8.0 | 10.2',
-    'dark | ash | 16.7 | 13.9 | 12.6 | 9.9 | 12.6',
+    'dark | morning | 16.7 | 13.7 | 10.2 | 7.8 | 9.9',
+    'dark | afternoon | 16.8 | 13.7 | 10.5 | 8.1 | 10.2',
+    'dark | thirst | 16.7 | 13.7 | 10.5 | 8.1 | 10.3',
+    'dark | ash | 16.7 | 13.7 | 10.4 | 8.0 | 10.2',
     'dark | dawnAgain | 14.2 | 11.3 | 6.9 | 5.4 | 7.0',
   ];
 
   it('measures what the decision record says, sky by sky', () => {
     const table = rows.map((row) => {
-      const sky = storySkies[row.name][row.appearance];
+      const sky = introSkyColors(row.name, row.appearance);
       const colors = colorValuesFor(row.appearance);
       const name = isSkyTopDark(row.name, row.appearance) ? colors.onAction : colors.heading;
       const fixed = (value: number) => value.toFixed(1);
@@ -279,7 +309,7 @@ describe('the one light of each sky (D98: « une seule lumière »)', () => {
     const failures = PAGE_SKIES.flatMap((name) => {
       const sun = storySuns[name];
       const behind = through(
-        skyColorAt(storySkies[name].dark, sun.y),
+        skyColorAt(introSkyColors(name, 'dark'), sun.y),
         sun.tint,
         storySunShape.nightHalo * (skyLightShapes.halo[0]?.alpha ?? 1),
       );

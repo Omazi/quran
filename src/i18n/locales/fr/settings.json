@@ -80,7 +80,15 @@
       "to": "Fin",
       "footer": "Rien ne sonne la nuit. Un rappel qui tombe dedans arrive à sa fin."
     },
-    "phone": "Réglages du téléphone"
+    "phone": "Réglages du téléphone",
+    "summary": {
+      "morning": "Chaque matin à {{time}}",
+      "day": "Chaque jour à {{time}}",
+      "evening": "Chaque soir à {{time}}",
+      "friday": "Le vendredi à {{time}}",
+      "none": "Aucune",
+      "blocked": "Bloquées"
+    }
   },
   "reminders": {
     "title": "Rappels",
@@ -160,8 +168,6 @@
   },
   "phonetics": {
     "title": "Phonétique",
-    "display": "Afficher",
-    "wordTap": "Toucher un mot pour sa phonétique",
     "colours": "Sons à soigner en couleur",
     "note": "Une aide pour prononcer : le Coran reste l’arabe. Phonétique écrite par nos règles à partir du texte du Complexe du roi Fahd."
   },
@@ -172,5 +178,10 @@
       "light": "Claire",
       "dark": "Sombre"
     }
+  },
+  "groups": {
+    "reading": "Lecture",
+    "display": "Affichage",
+    "you": "Toi"
   }
 }

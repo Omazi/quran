@@ -1,52 +1,56 @@
 import { useTranslation } from 'react-i18next';
 
-import type { PhoneticDisplay } from '@/store';
-import { ChoiceRow, ListSection, SwitchRow } from '@/ui';
+import { ChoiceRow, SwitchRow } from '@/ui';
 // Deep import: the reader's phonetics settings, without the reader's screens.
 import { useReaderPhonetics } from '@/features/reader/use-reader-phonetics';
 
-/** The three displays and the words that name them in the reader's panel. */
-const DISPLAYS: readonly { value: PhoneticDisplay; key: string }[] = [
-  { value: 'arabic', key: 'arabic' },
-  { value: 'arabic-phonetic', key: 'arabicPhonetic' },
-  { value: 'phonetic', key: 'phonetic' },
-];
+import { PHONETIC_CHOICES, phoneticChoiceOf, settingsOfPhoneticChoice } from './phonetic-choice';
+
+/** Whether the reader shows phonetics in some way: the colours and the owner's line then apply. */
+export function usePhoneticsShown(): boolean {
+  const { display, wordTap } = useReaderPhonetics();
+  return phoneticChoiceOf(display, wordTap) !== 'none';
+}
 
 /**
- * "Phonétique" (D58): the same three choices as the reader's "Tт" panel, where the first-launch
- * answer « Tu lis l'arabe ? » can be changed at any time — what the reader shows (a pop-up list:
- * pop-up-buttons.md › Best practices, a few mutually exclusive options), the tap on a word and
- * the colour of the hard sounds (two switches in list rows, toggles.md › Mobile). Under them, the
- * owner's line: the Quran is the Arabic.
+ * « Phonétique » (D58): the answer to « Tu lis l'arabe ? », changeable at any time. One pop-up
+ * button with the four choices of the reader's « Affichage » (D91) and their words — none, on a
+ * tap, under each verse, the phonetics alone — so that one setting is named the same in both
+ * places (pop-up-buttons.md › Best practices: a flat list of mutually exclusive options; D110,
+ * audit A to Z mockup « Phonétique · Au toucher »). The colour of the hard sounds follows as a
+ * switch in its row while phonetics are shown, as in the reader (toggles.md › Mobile). Rows of the
+ * « Lecture » group: place them in a `ListSection`.
  */
-export function PhoneticsSection() {
+export function PhoneticsRows() {
   const { t } = useTranslation('settings');
   const { t: tReader } = useTranslation('reader');
   const phonetics = useReaderPhonetics();
+  const chosen = phoneticChoiceOf(phonetics.display, phonetics.wordTap);
+  const choose = (choice: (typeof PHONETIC_CHOICES)[number]) => {
+    const { display, wordTap } = settingsOfPhoneticChoice(choice);
+    phonetics.setDisplay(display);
+    if (wordTap !== undefined) phonetics.setWordTap(wordTap);
+  };
   return (
-    <ListSection title={t('phonetics.title')} footer={t('phonetics.note')}>
+    <>
       <ChoiceRow
-        label={t('phonetics.display')}
-        options={DISPLAYS.map(({ value, key }) => ({
-          value,
-          label: tReader(`phonetics.display.${key}.title`),
+        label={t('phonetics.title')}
+        options={PHONETIC_CHOICES.map((choice) => ({
+          value: choice,
+          label: tReader(`display.${choice}`),
         }))}
-        value={phonetics.display}
-        onChange={phonetics.setDisplay}
-        testID="settings-phonetic-display"
+        value={chosen}
+        onChange={choose}
+        testID="settings-phonetics"
       />
-      <SwitchRow
-        label={t('phonetics.wordTap')}
-        value={phonetics.wordTap}
-        onChange={phonetics.setWordTap}
-        testID="settings-phonetic-word-tap"
-      />
-      <SwitchRow
-        label={t('phonetics.colours')}
-        value={phonetics.colours}
-        onChange={phonetics.setColours}
-        testID="settings-phonetic-colours"
-      />
-    </ListSection>
+      {chosen === 'none' ? null : (
+        <SwitchRow
+          label={t('phonetics.colours')}
+          value={phonetics.colours}
+          onChange={phonetics.setColours}
+          testID="settings-phonetic-colours"
+        />
+      )}
+    </>
   );
 }
