@@ -10,7 +10,12 @@ import { parseLocalDate } from '@/domain/shared/local-date';
 import { renderWithStore } from '@/features/settings/test-support/render-with-store';
 import { basmalaInkMetrics, gapBelowInk, PHONETIC_GAP } from '@/ui';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
-import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
+import {
+  iosPaletteColor,
+  resetDeviceConditions,
+  setDeviceConditions,
+  withDescendants,
+} from '@/ui/test-support/environment';
 
 import { OnboardingScreen } from '../onboarding-screen';
 import { archipelagoLayout, stageLayout } from '../stage-layout';
@@ -217,6 +222,26 @@ describe('the first launch, "voix" direction', () => {
     // A medium impact on the press (motion spec §13).
     expect(Haptics.impactAsync).toHaveBeenCalledWith('medium');
     expect(onFinished).toHaveBeenCalledWith({ isReplay: false, asksNotifications: true });
+  });
+
+  // Audit A to Z, defect 2 (D110): the chosen moment is green with a check, not ringed in black.
+  it('marks the chosen moment with the green of a choice and a check, the others with their symbol', async () => {
+    await open({ page: LAST });
+    await fireEvent.press(screen.getByRole('button', { name: 'Le soir' }));
+    const hidden = { includeHiddenElements: true };
+    const symbols = (testID: string) =>
+      withDescendants(screen.getByTestId(testID))
+        .map((element) => element.props.symbol?.ios ?? element.props.name)
+        .filter((name): name is string => typeof name === 'string');
+    expect(symbols('onboarding-moment-evening')).toContain('checkmark');
+    expect(symbols('onboarding-moment-midday')).toContain('sun.max');
+    expect(symbols('onboarding-moment-midday')).not.toContain('checkmark');
+    const fills = (testID: string) =>
+      withDescendants(screen.getByTestId(testID, hidden)).map(
+        (element) => StyleSheet.flatten(element.props.style)?.backgroundColor,
+      );
+    expect(fills('onboarding-moment-evening')).toContainEqual(iosPaletteColor('actionTonal'));
+    expect(fills('onboarding-moment-midday')).not.toContainEqual(iosPaletteColor('actionTonal'));
   });
 
   it('asks nothing of the system when the permission was already given, or when opened again', async () => {

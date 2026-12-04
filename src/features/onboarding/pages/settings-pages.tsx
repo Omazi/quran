@@ -226,7 +226,7 @@ export function SetupPage(props: PageProps) {
                       isSelected={model.goal === goal}
                       onPress={() => actions.chooseGoal(goal)}
                       isSmall
-                      tone="outline"
+                      tone="tonal"
                       testID={`onboarding-goal-${goal}`}
                     />
                   ))}
@@ -261,7 +261,7 @@ export function SetupPage(props: PageProps) {
                     isSelected={model.moment === item}
                     onPress={() => actions.chooseMoment(item)}
                     isSmall
-                    tone="outline"
+                    tone="tonal"
                     testID={`onboarding-moment-${item}`}
                   />
                 ))}

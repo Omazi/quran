@@ -105,7 +105,11 @@ export function StepperRow({
 
 /**
  * The system's pop-up button: a flat list of mutually exclusive options, whose label lets
- * people guess the options without opening it (pop-up-buttons.md › Best practices).
+ * people guess the options without opening it (pop-up-buttons.md › Best practices). On the paper
+ * of a garden list its value is written in the app's secondary ink, not in the accent: the green
+ * says « here, act », and every value of the settings was green (D110; audit A to Z, 67;
+ * color.md › Best practices: avoid using the same color to mean different things). The row stays
+ * the system's button.
  */
 export function ChoiceRow<Value extends string>({
   label,
@@ -115,13 +119,15 @@ export function ChoiceRow<Value extends string>({
   testID,
 }: ChoiceRowProps<Value>) {
   useGroupedListGuard('ChoiceRow');
+  const colors = useColors();
+  const isGarden = useGroupedListAppearance() === 'garden';
   return (
     <Picker<Value>
       label={label}
       selection={value}
       onSelectionChange={onChange}
       testID={testID}
-      modifiers={[pickerStyle('menu')]}
+      modifiers={[pickerStyle('menu'), ...(isGarden ? [tint(colors.ink2)] : [])]}
     >
       {options.map((option) => (
         <Text key={option.value} modifiers={[tag(option.value)]}>

@@ -12,13 +12,15 @@ import {
 import { getProgression } from '@/domain/levels';
 import { previewGardenState } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
-import { stateOpacity } from '@/ui';
+import { glassTones, pieceSizes, stateOpacity, textStyles } from '@/ui';
+import { palette } from '@/ui/tokens';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import {
   APPEARANCES_AND_DIRECTIONS,
   directionDependentStyles,
   resetDeviceConditions,
   setDeviceConditions,
+  styleOf,
 } from '@/ui/test-support/environment';
 
 import { BadgeShelf, badgeButtonStyle } from '../badge-shelf';
@@ -88,6 +90,33 @@ describe('the khatma celebration', () => {
     const next = screen.getByTestId('khatma-celebration-next');
     expect(within(next).getByRole('button', { name: 'Voir mon nouveau jardin' })).toBeOnTheScreen();
     expect(screen.getByTestId('khatma-celebration-close')).toBeOnTheScreen();
+  });
+
+  // Audit A to Z, defect 38 (D110): the invocation in the deep gold made for a sky (goldOnSky,
+  // 5.4:1 on the sunset), not the ornament's gold (4.2:1).
+  it('writes the invocation in the gold made for a sky', async () => {
+    await show();
+    expect(styleOf(screen.getByText('تقبّل الله منك')).color).toBe(palette.goldOnSky.light);
+  });
+
+  // Audit A to Z, defect 37 (D110): « Partager » in the night's glass, with its light words, like
+  // the close button beside it: it no longer looks switched off on the sunset.
+  it('draws « Partager » in the glass of the night, with its light words and symbol', async () => {
+    await show();
+    const share = screen.getByTestId('khatma-celebration-share');
+    expect(share).toHaveProp('accessibilityLabel', 'Partager le badge de la khatma 1');
+    expect(styleOf(within(share).getByText('Partager')).color).toBe(glassTones.night.ink);
+  });
+
+  // Audit A to Z, defect 36 (D110): the next garden's picture is small, so that its two lines of
+  // words fit beside it without a word alone on a line.
+  it('gives the next garden’s picture a small fixed width, and its detail the footnote size', async () => {
+    await show();
+    const picture = screen.getByTestId('khatma-celebration-next-picture');
+    expect(styleOf(picture).width).toBe(pieceSizes.khatmaNextPicture);
+    expect(styleOf(screen.getByText('Niveau 2 · Oasis, sur une terre nue')).fontSize).toBe(
+      textStyles.footnote.fontSize,
+    );
   });
 
   it('marks the moment with a success haptic', async () => {

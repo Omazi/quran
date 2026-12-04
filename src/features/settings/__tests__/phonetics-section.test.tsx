@@ -1,43 +1,56 @@
 /**
  * « Phonétique » in the settings (D58): the answer to « Tu lis l'arabe ? » can be changed here at
- * any time, as in the reader's Tт panel.
+ * any time. Since D110 it is one choice, the four rows of the reader's « Affichage » (D91), in the
+ * « Lecture » group; the colour of the hard sounds follows while phonetics are shown.
  */
 import { fireEvent, screen, within } from '@testing-library/react-native';
 
-import { GroupedList } from '@/ui';
+import { GroupedList, ListSection } from '@/ui';
 
-import { PhoneticsSection } from '../phonetics-section';
+import { PhoneticsRows } from '../phonetics-section';
 import { renderWithStore } from '../test-support/render-with-store';
 
-async function openSection(settings = {}) {
+async function openRows(settings = {}) {
   return renderWithStore(
     <GroupedList>
-      <PhoneticsSection />
+      <ListSection>
+        <PhoneticsRows />
+      </ListSection>
     </GroupedList>,
     { settings },
   );
 }
 
-describe('the phonetics section of the settings', () => {
-  it('shows what the reader shows, the tap on a word, the colours, and the owner’s line', async () => {
-    await openSection({ phoneticDisplay: 'arabic-phonetic', phoneticWordTap: true });
-    const display = within(screen.getByTestId('settings-phonetic-display'));
-    expect(display.getByRole('radio', { name: 'Arabe + phonétique' })).toBeChecked();
-    expect(display.getByRole('radio', { name: 'Arabe' })).not.toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Toucher un mot pour sa phonétique' })).toBeChecked();
-    expect(screen.getByRole('switch', { name: 'Sons à soigner en couleur' })).toBeChecked();
-    expect(screen.getByText(/le Coran reste l’arabe/)).toBeOnTheScreen();
+describe('the phonetics of the settings', () => {
+  it('names the four choices of the reader, the stored one chosen', async () => {
+    await openRows({ phoneticDisplay: 'arabic', phoneticWordTap: true });
+    const choice = within(screen.getByTestId('settings-phonetics'));
+    expect(choice.getByRole('radio', { name: 'Au toucher' })).toBeChecked();
+    for (const name of ['Aucune', 'Sous chaque verset', 'Phonétique seule']) {
+      expect(choice.getByRole('radio', { name })).not.toBeChecked();
+    }
+    expect(screen.getByTestId('settings-phonetics')).toHaveProp('accessibilityLabel', 'Phonétique');
   });
 
-  it('changes the reader’s display and its two switches', async () => {
-    const store = await openSection();
+  it('stores the display and the tap on a word of each choice', async () => {
+    const store = await openRows();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Au toucher' }));
+    expect(store.getState().settings.phoneticDisplay).toBe('arabic');
+    expect(store.getState().settings.phoneticWordTap).toBe(true);
     await fireEvent.press(screen.getByRole('radio', { name: 'Phonétique seule' }));
     expect(store.getState().settings.phoneticDisplay).toBe('phonetic');
-    await fireEvent.press(
-      screen.getByRole('switch', { name: 'Toucher un mot pour sa phonétique' }),
-    );
-    expect(store.getState().settings.phoneticWordTap).toBe(true);
-    await fireEvent.press(screen.getByRole('switch', { name: 'Sons à soigner en couleur' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Aucune' }));
+    expect(store.getState().settings.phoneticDisplay).toBe('arabic');
+    expect(store.getState().settings.phoneticWordTap).toBe(false);
+  });
+
+  it('offers the colour of the hard sounds only while phonetics are shown', async () => {
+    const store = await openRows({ phoneticDisplay: 'arabic', phoneticWordTap: false });
+    expect(screen.queryByRole('switch', { name: 'Sons à soigner en couleur' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sous chaque verset' }));
+    const colours = screen.getByRole('switch', { name: 'Sons à soigner en couleur' });
+    expect(colours).toBeChecked();
+    await fireEvent.press(colours);
     expect(store.getState().settings.phoneticColours).toBe(false);
   });
 });

@@ -23,14 +23,18 @@ import {
 } from '@/ui';
 
 import { AccountSection } from '@/features/account';
+// Deep import: the time as the notifications write it; the reminders' index imports this feature.
+import { formatReminderTime, momentOfTime } from '@/features/reminders/upcoming';
+import { isSupportedLanguage } from '@/i18n';
 import { DiagnosticsSection } from '@/features/diagnostics';
 import { SyncStatusSection } from '@/features/sync';
 
 import { APPEARANCE_CHOICES, useAppearanceChoice } from './appearance';
-import { DailyGoalSection } from './daily-goal-section';
+import { DailyGoalRow, useGoalNote } from './daily-goal-section';
 import { FeedbackSection } from './feedback-section';
-import { PhoneticsSection } from './phonetics-section';
+import { PhoneticsRows, usePhoneticsShown } from './phonetics-section';
 import { RemindersSection } from './reminders-section';
+import { remindersSummary } from './reminders-summary';
 import type { SettingsActions, SettingsModel } from './use-settings';
 import { VersionSection } from './voice-diagnostics-section';
 
@@ -82,16 +86,23 @@ export function SettingsScreen({
         <SyncStatusSection />
         {/* The last closure the app noted, when there is one (src/features/diagnostics). */}
         <DiagnosticsSection />
-        {/* Who made what the app shows, and the licences (audit of 27 November 2026, L4). */}
-        {onOpenLicences === undefined ? null : (
-          <ListSection>
+        {/* The way back to the introduction (onboarding.md › Best practices), then who made what
+            the app shows and the licences (audit of 27 November 2026, L4): one group of two rows
+            rather than two groups of one (D110: one shape of group). */}
+        <ListSection>
+          <ListRow
+            label={t('introduction.replay')}
+            onPress={actions.replayIntroduction}
+            testID="replay-introduction"
+          />
+          {onOpenLicences === undefined ? null : (
             <ListRow
               label={t('licences.row')}
               onPress={onOpenLicences}
               testID="settings-licences"
             />
-          </ListSection>
-        )}
+          )}
+        </ListSection>
         {/* The version; a long press on it shows the voice diagnostics (hidden). */}
         <VersionSection />
       </GroupedList>
@@ -152,20 +163,24 @@ export function DataResetNoticeCard({ model, actions }: SettingsScreenProps) {
   );
 }
 
-export interface SettingsSectionsProps extends SettingsScreenProps {
-  /** Header of the first section, to name the settings where other content comes before them. */
-  title?: string;
-}
+/** Each group names itself (D110): no header is given from outside any more. */
+export type SettingsSectionsProps = SettingsScreenProps;
 
-/** The sections of the settings, to place in a `GroupedList`. */
-export function SettingsSections({
-  model,
-  actions,
-  title,
-  onOpenNotifications,
-}: SettingsSectionsProps) {
+/**
+ * The sections of the settings, to place in a `GroupedList`, in the five groups of the audit A to
+ * Z (D110; `06-reglages`, validated on 4 December 2026), named by use: « Lecture » (the pages per
+ * day and the phonetics, what changes the reading), « Rappels », « Affichage » (the language and
+ * the appearance, which the note on the gender no longer sits under), « Toi » (« Je suis » and its
+ * note). The account comes before them, the rest of the page after. Few settings, grouped so that
+ * each is found where it is expected (settings.md › Best practices: minimize the number of
+ * settings; lists-and-tables.md › Style: headers and space separate the groups).
+ */
+export function SettingsSections({ model, actions, onOpenNotifications }: SettingsSectionsProps) {
   const { t } = useGenderedTranslation('settings');
+  const { i18n } = useTranslation();
   const appearance = useAppearanceChoice();
+  const goalNote = useGoalNote(model.dailyGoal);
+  const isPhoneticsShown = usePhoneticsShown();
   const languageOptions = model.language.options.map((choice) => ({
     value: choice,
     label: t(`language.options.${choice}`),
@@ -177,9 +192,41 @@ export function SettingsSections({
     : model.language.isDeviceLanguageMissing
       ? t('language.deviceLanguageMissing')
       : undefined;
+  // The owner's line on the phonetics (D58) joins the goal's note while phonetics are shown.
+  const readingNote = isPhoneticsShown ? `${goalNote}\n${t('phonetics.note')}` : goalNote;
+  const summary = remindersSummary(model.reminders);
+  const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en';
   return (
     <>
-      <ListSection title={title} footer={languageNote}>
+      <ListSection title={t('groups.reading')} footer={readingNote}>
+        <DailyGoalRow model={model.dailyGoal} onChange={actions.setDailyGoalPages} />
+        <PhoneticsRows />
+      </ListSection>
+      {onOpenNotifications === undefined ? (
+        <RemindersSection
+          title={t('reminders.title')}
+          model={model.reminders}
+          onChange={actions.changeReminders}
+          onOpenSystemSettings={actions.openSystemSettings}
+          onRequestPermission={actions.requestNotificationPermission}
+        />
+      ) : (
+        // The reminders have their own page (D100); the row says what they will do.
+        <ListSection title={t('reminders.title')}>
+          <ListRow
+            label={t('notifications.row')}
+            value={t(summary.key, {
+              time:
+                summary.time === null
+                  ? undefined
+                  : formatReminderTime(momentOfTime(summary.time), language),
+            })}
+            onPress={onOpenNotifications}
+            testID="settings-notifications"
+          />
+        </ListSection>
+      )}
+      <ListSection title={t('groups.display')} footer={languageNote}>
         <ChoiceRow
           label={t('language.label')}
           options={languageOptions}
@@ -195,20 +242,6 @@ export function SettingsSections({
             testID="restart-app"
           />
         ) : null}
-      </ListSection>
-      {/* "Je suis": so that the words that speak to the person, and of them, agree. It lives
-          here, no longer on the profile (ui-award, step 6). Then « Apparence » (D95). */}
-      <ListSection footer={t('gender.note')}>
-        <ChoiceRow
-          label={t('gender.label')}
-          options={GENDER_CHOICES.map((choice) => ({
-            value: choice,
-            label: t(`gender.options.${choice}`),
-          }))}
-          value={choiceOfGender(model.gender)}
-          onChange={(choice) => actions.setGender(genderOfChoice(choice))}
-          testID="gender"
-        />
         <ChoiceRow
           label={t('appearance.label')}
           options={APPEARANCE_CHOICES.map((choice) => ({
@@ -220,44 +253,26 @@ export function SettingsSections({
           testID="appearance"
         />
       </ListSection>
-      <DailyGoalSection
-        title={t('goal.title')}
-        model={model.dailyGoal}
-        onChange={actions.setDailyGoalPages}
-      />
-      {onOpenNotifications === undefined ? (
-        <RemindersSection
-          title={t('reminders.title')}
-          model={model.reminders}
-          onChange={actions.changeReminders}
-          onOpenSystemSettings={actions.openSystemSettings}
-          onRequestPermission={actions.requestNotificationPermission}
+      {/* "Je suis": so that the words that speak to the person, and of them, agree (ui-award,
+          step 6). Its note is about it alone. */}
+      <ListSection title={t('groups.you')} footer={t('gender.note')}>
+        <ChoiceRow
+          label={t('gender.label')}
+          options={GENDER_CHOICES.map((choice) => ({
+            value: choice,
+            label: t(`gender.options.${choice}`),
+          }))}
+          value={choiceOfGender(model.gender)}
+          onChange={(choice) => actions.setGender(genderOfChoice(choice))}
+          testID="gender"
         />
-      ) : (
-        // The reminders have their own page (D100, recommandation.md section 4).
-        <ListSection>
-          <ListRow
-            label={t('notifications.row')}
-            onPress={onOpenNotifications}
-            testID="settings-notifications"
-          />
-        </ListSection>
-      )}
-      {/* The phonetics of the reader (D58): the answer to « Tu lis l'arabe ? », changeable here. */}
-      <PhoneticsSection />
+      </ListSection>
       <FeedbackSection
         title={t('feedback.title')}
         model={model.feedback}
         onSoundsChange={actions.setSoundsEnabled}
         onHapticsChange={actions.setHapticsEnabled}
       />
-      <ListSection>
-        <ListRow
-          label={t('introduction.replay')}
-          onPress={actions.replayIntroduction}
-          testID="replay-introduction"
-        />
-      </ListSection>
     </>
   );
 }

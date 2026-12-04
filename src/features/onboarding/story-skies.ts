@@ -11,7 +11,7 @@
  * the third sky to the fourth): opacity only, on the UI thread.
  */
 
-import { motion, type StorySkyName } from '@/ui';
+import { introNightSkies, motion, storySkies, type StorySky, type StorySkyName } from '@/ui';
 
 import { clamp } from './story-math';
 
@@ -42,6 +42,15 @@ export const PAGE_SKY_PLACES: readonly number[] = [0, 1, 2, 4, 5];
  * page, as the mockup's page 11 (`intro-11`: the day sky, the garden of a month, a sheet of glass).
  */
 export const RETURN_SKY: StorySkyName = 'morning';
+
+/**
+ * The colours of a page's sky in an appearance: the day's own sky, and at night the presentation's
+ * one night over the four skies of the day (`introNightSkies`, D110), the dawns their own.
+ */
+export function introSkyColors(name: StorySkyName, appearance: 'light' | 'dark'): StorySky {
+  const nights: Partial<Record<StorySkyName, StorySky>> = introNightSkies;
+  return (appearance === 'dark' ? nights[name] : undefined) ?? storySkies[name][appearance];
+}
 
 /** How many pages of the flow, from the first, stand under a sky of the day. */
 export const DAY_SKY_PAGES = PAGE_SKY_PLACES.length;

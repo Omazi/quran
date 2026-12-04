@@ -867,7 +867,8 @@ export interface StorySky {
  * own hours (`skyKeyframes` at 6:00, 8:25, 16:40, then 16:55 and 17:30 under 62 % and 86 % of an
  * overcast, then 6:40). At night (the dark appearance) the same day in a low light: every sky
  * stays dark enough for light words (4.5:1 at least, `__tests__/story-skies.test.ts`), and keeps
- * its hue, so that the pages still differ.
+ * its hue, so that the pages still differ. The widgets draw these (thirst, ash); the presentation
+ * lays one night over the four skies of the day instead (`introNightSkies`, D110).
  */
 export const storySkies = {
   dawn: {
@@ -897,6 +898,20 @@ export const storySkies = {
 } as const satisfies Record<string, Record<'light' | 'dark', StorySky>>;
 
 export type StorySkyName = keyof typeof storySkies;
+
+/**
+ * The night of the presentation in the dark appearance (D110; audit A to Z, defect 5 and mockup
+ * `intro-04` dark: #14182F, #262640, #3E3240): its four skies of the day had four grounds — blue
+ * green, brown, flat grey — that said four things. One night from the same top, its foot a little
+ * warmer as the garden dries (the morning cool, the ash the mockup's dusk), so that the crossfade
+ * still breathes. The two dawns keep their own low light, already a night's.
+ */
+export const introNightSkies = {
+  morning: { top: '#14182F', mid: '#232741', low: '#30334A', bottom: '#353650' },
+  afternoon: { top: '#14182F', mid: '#252640', low: '#363046', bottom: '#3B3249' },
+  thirst: { top: '#14182F', mid: '#262640', low: '#37303F', bottom: '#3D3242' },
+  ash: { top: '#14182F', mid: '#262640', low: '#39313E', bottom: '#3E3240' },
+} as const satisfies Partial<Record<StorySkyName, StorySky>>;
 
 /**
  * The sky of the first launch's page « Lis avec tes proches » (D81; présentation v2, page 8; ui-
@@ -1898,6 +1913,11 @@ export const friendShapes = {
  */
 export const pieceSizes = {
   /**
+   * The next garden's picture on the card of « Khatma terminée » (audit A to Z `khatma.html`,
+   * `.next img`: 62 points; D110): small, so that the card's two lines fit beside it.
+   */
+  khatmaNextPicture: 64,
+  /**
    * « Le fil d'eau », the one progress of the app (ui-award `.fil`, D88): a channel 5 points thick
    * (3 when `thin`, in a bar or a widget), a notch 1.5 × 8 between two steps, and at the water's
    * leading end a spark of light 22 × 11 (16 × 9 when thin). Standing, the channel is 3 wide and its
@@ -2576,6 +2596,12 @@ export const voiceStoryLayout = {
   gardenBelowVerse: 4,
   /** The words: at least this far under the garden (the thread no longer sits between them). */
   copyBelowGarden: 24,
+  /**
+   * And at most this far (D110; audit A to Z, defect 4, mockup `intro-04`: the island about 44
+   * points above the title, where 128 to 220 points of sky were empty): the garden comes down
+   * into the gap, the words stay where they are.
+   */
+  gardenAboveCopy: 40,
   /** And never above 66 % of the height: their band of sky (`SKY_TEXT_BANDS`). */
   copyTopShare: 0.66,
   /**

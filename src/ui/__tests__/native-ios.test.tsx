@@ -531,6 +531,39 @@ describe('iOS rows', () => {
     expect(onChange).toHaveBeenCalledWith('ar');
   });
 
+  // D110 (audit A to Z, 67): green says « here, act »; a value shown is ink, not green.
+  it('ChoiceRow writes its value in ink2 on the paper of a garden list, the system tint elsewhere', async () => {
+    setDeviceConditions();
+    await render(
+      <>
+        <GroupedList appearance="garden">
+          <ListSection>
+            <ChoiceRow
+              label="Langue"
+              options={LANGUAGES}
+              value="fr"
+              onChange={jest.fn()}
+              testID="garden-choice"
+            />
+          </ListSection>
+        </GroupedList>
+        <InList>
+          <ChoiceRow
+            label="Langue"
+            options={LANGUAGES}
+            value="fr"
+            onChange={jest.fn()}
+            testID="system-choice"
+          />
+        </InList>
+      </>,
+    );
+    expect(modifierOf(screen.getByTestId('garden-choice'), 'tint')).toMatchObject({
+      tint: { type: 'color', color: iosPaletteColor('ink2') },
+    });
+    expect(modifierOf(screen.getByTestId('system-choice'), 'tint')).toBeUndefined();
+  });
+
   it('TimePickerRow is the system compact picker for hours and minutes, tinted by its host', async () => {
     setDeviceConditions();
     const onChange = jest.fn();
