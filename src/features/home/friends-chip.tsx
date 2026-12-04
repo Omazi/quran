@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { UserId } from '@/domain/social';
 import { useGenderedTranslation } from '@/features/gender';
-import { AppText, Avatar, Icon, layout, spacing, stateOpacity } from '@/ui';
+import { AppText, Avatar, Icon, isolateName, layout, spacing, stateOpacity } from '@/ui';
 
 import { HOME_SYMBOLS } from './config';
 import type { NeighbourDetail, NeighbourGardens } from './neighbours';
@@ -65,7 +65,7 @@ export function FriendsChip({ neighbours, onOpenFriend }: FriendsChipProps) {
         testID="home-friends-chip-text"
       >
         <AppText variant="footnote" emphasized color="heading">
-          {first.name}
+          {isolateName(first.name)}
         </AppText>
         {` · ${news}`}
       </AppText>

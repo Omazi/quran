@@ -3,7 +3,7 @@
  * line was cut under its letters, the pill cut the signs of its word and looked cramped).
  */
 import { screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { I18nManager, StyleSheet } from 'react-native';
 import { makeMutable } from 'react-native-reanimated';
 
 import { quranRepository } from '@/data/quran';
@@ -174,6 +174,26 @@ describe('the pill holds the ink of its word', () => {
         expect(end.width).toBe(L.versePillRadius);
         for (const step of end.transform ?? []) expect(step).not.toHaveProperty('scaleX');
       }
+    }
+  });
+});
+
+// Audit defect 6 (D105): in Arabic the pill's pieces showed as two grey bars to the right of the
+// verse (intro-02-ar-clair.png). The pill is placed with physical coordinates measured from the
+// row's left edge, but in a right-to-left interface React Native swaps `left` for `start`, and the
+// verse's row is itself right to left: the pieces were anchored to the right edge, and their
+// rounded ends mirrored. The pill therefore lies in a lane that reads left to right.
+describe('the pill, in a right-to-left interface', () => {
+  it('lies in a left-to-right lane, so its physical coordinates and round ends are not mirrored', async () => {
+    jest.replaceProperty(I18nManager, 'isRTL', true);
+    await renderLine();
+    const pills = screen.getAllByTestId('onboarding-verse-pill', { includeHiddenElements: true });
+    for (const pill of pills) {
+      const lane = pill.parent;
+      const laneStyle = StyleSheet.flatten(lane?.props.style as never) as Record<string, unknown>;
+      expect(laneStyle.direction).toBe('ltr');
+      // The lane spans the row on both edges, so the swap of left and right cannot move it.
+      expect(laneStyle).toMatchObject({ position: 'absolute', left: 0, right: 0 });
     }
   });
 });

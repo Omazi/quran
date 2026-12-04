@@ -268,6 +268,12 @@ export interface SegmentedChoiceProps<Value extends string> {
   /** Must be one of the options. */
   value: Value;
   onChange: (value: Value) => void;
+  /**
+   * `equal` (default): the system's control, every segment the same width. `content`: each
+   * segment as wide as its words, for labels of different lengths that the equal share would cut
+   * (D105).
+   */
+  fit?: 'equal' | 'content';
   testID?: string;
 }
 

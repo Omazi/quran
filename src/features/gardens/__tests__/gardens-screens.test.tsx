@@ -13,6 +13,7 @@ import { getProgression } from '@/domain/levels';
 import { previewGardenState } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { stateOpacity } from '@/ui';
+import { currentStatusBarStyle } from '@/ui/status-bar-style';
 import {
   APPEARANCES_AND_DIRECTIONS,
   directionDependentStyles,
@@ -61,6 +62,14 @@ describe('the khatma celebration', () => {
     );
     return { onSeeGarden, onClose };
   }
+
+  // Audit defect 35 (D105): the sky of the celebration is violet at the top, by day and by night
+  // (D91), whatever the phone's appearance; without a wish the time and the battery follow the
+  // phone and are dark over the violet, 1.9:1.
+  it('asks for light status bar text, over its violet sky, whatever the phone shows', async () => {
+    await show();
+    expect(currentStatusBarStyle('celebration')).toBe('light');
+  });
 
   it('shows the badge, the invocation, the numbers and the new garden', async () => {
     await show();

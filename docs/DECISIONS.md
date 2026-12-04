@@ -4995,3 +4995,45 @@ sans raison. À essayer dans le TestFlight, téléphone verrouillé, avant tout 
 **Vérifié** : tests du domaine (liste, page de chaque sajda, bornes), du texte (signe dans les quinze versets, données), du placement (la marge de 16:50 sur sa page, une fois la page mesurée, et aucune sur la page 1), et du composant en français, anglais et arabe.
 
 **Pas vérifié** : aucun rendu sur iPhone ni sur Android. La largeur du mot « سجدة » dans la marge de 24 points reste à mesurer sur appareil.
+
+## D105 — Lot 1 de l'audit de A à Z : ce qui est faux (pluriels arabes, prénom latin, barre d'état, segments, barres fantômes, mots seuls)
+
+Le propriétaire a validé l'audit le 4 décembre 2026. Chaque point a eu un test rouge avant le code.
+
+1. **Pluriels arabes (défaut 14).** Cause prouvée dans le code : i18next 27 choisit le suffixe avec
+   `new Intl.PluralRules(langue)` (`node_modules/i18next/dist/esm/i18next.js`, `PluralResolver.getRule`) ;
+   si cela échoue ou n'existe pas, il prend `dummyRule` (`un` si 1, sinon `autre`) et n'écrit rien. Hermes
+   n'a pas `Intl.PluralRules` (la page « Intl APIs » de Hermes ne le liste pas : Collator, NumberFormat,
+   DateTimeFormat seulement), alors que Node, où tournent les tests, l'a : c'est pourquoi les tests
+   passaient et l'iPhone affichait « 26 يوم متتالٍ » (`_other`) et « 3 صفحة » (`_other`). Correction sans
+   dépendance : `src/i18n/plural-rules.ts` (règles CLDR du fr, de l'en et de l'ar, comparées à
+   `Intl.PluralRules` de Node sur 0 à 1100 et les millions), installé par `initI18n` seulement si le moteur
+   n'a pas la classe ou n'a pas l'arabe. Tests : `src/i18n/__tests__/plural-fallback.test.ts` (sans
+   `Intl.PluralRules`, 0, 1, 2, 3, 11, 26, 100 sur `streakPill`, `today.pages`, `celebration.days`,
+   `celebration.daysSpoken`, `card.hizb`, `badges.count`). Sans le correctif, le test échoue avec
+   exactement les textes de l'audit.
+2. **Prénom latin dans une phrase arabe (défaut 15).** Le prénom est isolé par une marque FSI…PDI
+   (`isolateName`, `src/ui/direction.ts`) : une première lettre latine ne donne plus sa direction à la
+   ligne arabe. Le nom lu par VoiceOver reste sans marques. Test : `friends-chip.test.tsx`.
+3. **Barre d'état.** La nuit, l'accueil : le code est juste (`living-home.tsx` demande `light` quand
+   l'apparence du ciel est sombre, testé dans `home-screen.test.tsx`). Le défaut vu sur la capture vient
+   peut-être de la capture du simulateur ; **à confirmer sur un iPhone à 22 h**. La khatma terminée : le
+   code était faux, l'écran ne demandait aucun style, la barre suivait le téléphone (sombre sur le violet,
+   1,9:1). Elle demande maintenant `light` (surface `celebration`, option `statusBarStyle` de la route
+   `khatma-complete`). Écart 363.
+4. **« À mon ryth… ».** Le contrôle segmenté du système donne la même largeur à chaque segment. Nouvelle
+   option `fit="content"` : segments à la largeur de leurs mots, police inchangée. Écart 362. Au-delà de
+   1,3 de taille de texte, la page garde ses boutons deux par deux.
+5. **Deux barres fantômes (page 2 en arabe).** Ce sont les pièces de la pastille du mot récité : elles sont
+   placées avec `left: 0` et des coordonnées physiques, mais l'interface arabe échange `left` et `start`
+   et la ligne du verset est elle-même `rtl` : les pièces s'accrochaient à droite, leurs bouts arrondis
+   inversés. La pastille est dans une voie `direction: 'ltr'`. Cause déduite du code, **non vue sur
+   iPhone** : à confirmer avec `intro-02-ar-clair.png` refaite.
+6. **Mots seuls à la ligne.** Espaces insécables sur les fins de texte (« jardin t’attend », « sur une
+   terre nue », « arrosé aujourd’hui », « sans eau » et leurs équivalents en et ar) et sur la fin des titres
+   de la présentation (« il se dessèche. », « un nouveau jardin. », « l’appli te suit. », « pour le faire
+   revivre. », « il a soif. »). Aucun mot changé. Non traités ici : « pages du / jour » (barre du lecteur,
+   lot 3) et « Temps de / lecture » (profil, lot 4).
+
+**Vérifié** : voir le rapport de fin de mission. **Pas vérifié** : tout ce qui est dit « à confirmer »
+plus haut, sur un iPhone.

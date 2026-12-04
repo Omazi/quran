@@ -191,6 +191,7 @@ function RootStack() {
   const tabsBar = useStatusBarStyleOf('tabs');
   const readerBar = useStatusBarStyleOf('reader');
   const onboardingBar = useStatusBarStyleOf('onboarding');
+  const celebrationBar = useStatusBarStyleOf('celebration');
   return (
     <DiagnosticBoundary>
       <Stack screenOptions={{ headerShown: false }}>
@@ -223,7 +224,12 @@ function RootStack() {
             one action lead out (khatm.png). */}
         <Stack.Screen
           name="khatma-complete"
-          options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+            gestureEnabled: false,
+            statusBarStyle: celebrationBar,
+          }}
         />
         {/* The reader: the system navigation bar floats over the page (the reader hides and shows
             it), with the system's back button, a chevron alone (toolbars.md › Navigation). */}

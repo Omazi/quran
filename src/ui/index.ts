@@ -55,6 +55,7 @@ export {
   fractionText,
   getWritingDirection,
   isolateLtr,
+  isolateName,
   ltrFigure,
   ltrFiguresRow,
   type WritingDirection,

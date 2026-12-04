@@ -2,6 +2,7 @@ import { Picker, Text } from '@expo/ui/swift-ui';
 import { labelsHidden, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 
 import { assertSegmentedChoice } from '../segmented-choice-validation';
+import { ContentSegmentedChoice } from '../content-segmented-choice';
 import type { SegmentedChoiceProps } from '../types';
 import { SwiftUIHost } from './swiftui-host';
 
@@ -12,7 +13,7 @@ import { SwiftUIHost } from './swiftui-host';
  * (› Content). It works alone on a screen, where it takes the width it is given, and as a row
  * of a `GroupedList`, where the list is its host.
  */
-export function SegmentedChoice<Value extends string>({
+function EqualSegmentedChoice<Value extends string>({
   label,
   options,
   value,
@@ -36,5 +37,14 @@ export function SegmentedChoice<Value extends string>({
         ))}
       </Picker>
     </SwiftUIHost>
+  );
+}
+
+/** The system's equal segments, or, with `fit="content"`, segments as wide as their words. */
+export function SegmentedChoice<Value extends string>(props: SegmentedChoiceProps<Value>) {
+  return props.fit === 'content' ? (
+    <ContentSegmentedChoice {...props} />
+  ) : (
+    <EqualSegmentedChoice {...props} />
   );
 }
