@@ -22,7 +22,7 @@
     "rowDone": "قُرئت الأجزاء الثلاثون",
     "rowLabel": "ختمة {{name}}، {{state}}",
     "shortcutDetail": "{{name}}، {{done}} من 30 جزءًا",
-    "shortcut": "لمتوفّى"
+    "new": "ختمة جديدة لمتوفّى"
   },
   "intro": {
     "title": "القراءة لمتوفّى",

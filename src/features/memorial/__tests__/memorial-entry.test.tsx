@@ -1,8 +1,9 @@
 /**
  * « Pour un défunt » in Proches, under « Ensemble » (owner's decision of 4 December 2026, question
- * 3 of the A-to-Z audit; D109): a reading shared with others sits with the groups, no longer in the
- * Quran tab. One row names it and says where the khatma under way is (« Fatima, 12 juz sur 30 »);
- * the other khatmas already made follow, each opening its own.
+ * 3 of the A-to-Z audit; D109, then « Finitions » of D110): a reading shared with others sits with
+ * the groups. One row per khatma under way (« Fatima, 12 juz sur 30 »), each opening its own, then
+ * « + Nouvelle khatma pour un défunt », which opens the creation: several khatmas live side by
+ * side on a phone.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -52,63 +53,80 @@ async function settle() {
 }
 
 describe('« Pour un défunt » under « Ensemble »', () => {
-  it('names the feature, opens its presentation before any khatma, and is 44 points to touch', async () => {
+  it('offers « Nouvelle khatma pour un défunt » alone before any khatma, 44 points to touch', async () => {
     const onStart = jest.fn();
-    const onOpen = jest.fn();
-    await render(<MemorialTogether onStart={onStart} onOpen={onOpen} />);
-    const row = screen.getByRole('button', { name: 'Lire pour un défunt' });
-    expect(row).toHaveTextContent('Pour un défunt');
+    const onCreate = jest.fn();
+    await render(<MemorialTogether onStart={onStart} onCreate={onCreate} onOpen={jest.fn()} />);
+    const row = screen.getByRole('button', { name: 'Nouvelle khatma pour un défunt' });
+    expect(row).toHaveTextContent('Nouvelle khatma pour un défunt');
     expect(screen.queryByText(/juz sur 30/)).toBeNull();
     expect(touchTargetHeight(row)).toBeGreaterThanOrEqual(44);
+    // Nothing made yet: the presentation comes first.
     await fireEvent.press(row);
     expect(onStart).toHaveBeenCalledTimes(1);
-    expect(onOpen).not.toHaveBeenCalled();
+    expect(onCreate).not.toHaveBeenCalled();
   });
 
-  it('says where the khatma under way is, « Fatima, 0 juz sur 30 », and opens it', async () => {
+  it('says where each khatma under way is, « Fatima, 0 juz sur 30 », and opens it', async () => {
     const khatma = createKhatma('Fatima');
-    const onStart = jest.fn();
     const onOpen = jest.fn();
-    await render(<MemorialTogether onStart={onStart} onOpen={onOpen} />);
+    await render(<MemorialTogether onStart={jest.fn()} onCreate={jest.fn()} onOpen={onOpen} />);
     await settle();
     expect(screen.getByText('Fatima, 0 juz sur 30')).toBeOnTheScreen();
-    const row = screen.getByRole('button', { name: 'Lire pour un défunt, Fatima, 0 juz sur 30' });
-    await fireEvent.press(row);
-    expect(onOpen).toHaveBeenCalledWith(khatma.id);
-    expect(onStart).not.toHaveBeenCalled();
-    // It is not listed a second time.
-    expect(screen.queryByRole('button', { name: 'Khatma pour Fatima, 0 juz sur 30' })).toBeNull();
-  });
-
-  it('lists the other khatmas after it, each opening its own', async () => {
-    createKhatma('Fatima');
-    const second = createKhatma('Ahmed');
-    const onOpen = jest.fn();
-    await render(<MemorialTogether onStart={jest.fn()} onOpen={onOpen} />);
-    await settle();
-    const row = screen.getByRole('button', { name: 'Khatma pour Ahmed, 0 juz sur 30' });
+    const row = screen.getByRole('button', { name: 'Khatma pour Fatima, 0 juz sur 30' });
     expect(touchTargetHeight(row)).toBeGreaterThanOrEqual(44);
     await fireEvent.press(row);
-    expect(onOpen).toHaveBeenCalledWith(second.id);
+    expect(onOpen).toHaveBeenCalledWith(khatma.id);
   });
 
-  it('draws its symbol in ink, not in gold: gold is the reward (audit 53)', async () => {
+  it('gives each khatma under way its own row, then « Nouvelle khatma » last, which opens the creation', async () => {
+    const first = createKhatma('Fatima');
+    const second = createKhatma('Ahmed');
+    const onStart = jest.fn();
+    const onCreate = jest.fn();
+    const onOpen = jest.fn();
+    await render(<MemorialTogether onStart={onStart} onCreate={onCreate} onOpen={onOpen} />);
+    await settle();
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.props.accessibilityLabel as string);
+    expect(names).toEqual([
+      'Khatma pour Fatima, 0 juz sur 30',
+      'Khatma pour Ahmed, 0 juz sur 30',
+      'Nouvelle khatma pour un défunt',
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Khatma pour Ahmed, 0 juz sur 30' }));
+    expect(onOpen).toHaveBeenLastCalledWith(second.id);
+    await fireEvent.press(screen.getByRole('button', { name: 'Khatma pour Fatima, 0 juz sur 30' }));
+    expect(onOpen).toHaveBeenLastCalledWith(first.id);
+    // A khatma already exists: the new one opens the creation, not the presentation again.
+    await fireEvent.press(screen.getByRole('button', { name: 'Nouvelle khatma pour un défunt' }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  it('draws its symbols in ink, not in gold: gold is the reward (audit 53)', async () => {
     setDeviceConditions({ os: 'android' });
-    await render(<MemorialTogether onStart={jest.fn()} onOpen={jest.fn()} />);
-    const symbol = screen.getByTestId('memorial-together-symbol', { includeHiddenElements: true });
-    expect(symbol).toHaveProp('tintColor', colorValuesFor('light').ink);
+    createKhatma('Fatima');
+    await render(<MemorialTogether onStart={jest.fn()} onCreate={jest.fn()} onOpen={jest.fn()} />);
+    await settle();
+    for (const id of ['memorial-together-symbol', 'memorial-together-new-symbol']) {
+      const symbol = screen.getByTestId(id, { includeHiddenElements: true });
+      expect(symbol).toHaveProp('tintColor', colorValuesFor('light').ink);
+    }
   });
 
   it('says it in English and in Arabic, mirrored without a physical side', async () => {
     createKhatma('Fatima');
     await showLanguage('en');
-    await render(<MemorialTogether onStart={jest.fn()} onOpen={jest.fn()} />);
+    await render(<MemorialTogether onStart={jest.fn()} onCreate={jest.fn()} onOpen={jest.fn()} />);
     await settle();
     expect(screen.getByText('Fatima, 0 of 30 juz')).toBeOnTheScreen();
+    expect(screen.getByText('New khatma for the Departed')).toBeOnTheScreen();
     setDeviceConditions({ rightToLeft: true });
     await showLanguage('ar');
     expect(screen.getByText('Fatima، 0 من 30 جزءًا')).toBeOnTheScreen();
-    expect(screen.getByText('لمتوفّى')).toBeOnTheScreen();
+    expect(screen.getByText('ختمة جديدة لمتوفّى')).toBeOnTheScreen();
     expect(directionDependentStyles(screen.getByTestId('memorial-together'))).toEqual([]);
   });
 });

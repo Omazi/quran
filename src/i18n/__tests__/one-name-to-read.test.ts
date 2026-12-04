@@ -30,6 +30,38 @@ describe('one name to read, « Reprendre page N »', () => {
   });
 });
 
+describe('the first words, « Commencer page 1 » (owner, 4 December 2026)', () => {
+  const START = {
+    fr: 'Commencer page 1',
+    en: 'Start on page 1',
+    ar: 'ابدأ من الصفحة 1',
+  } as const;
+
+  it.each(LANGUAGES)('the home and the Coran tab start the same way (%s)', (language) => {
+    const home = resources[language].home as { actions: { start: string } };
+    const reader = resources[language].reader as {
+      contents: { resume: { start: string; startSpoken: string } };
+    };
+    expect(home.actions.start).toBe(reader.contents.resume.start);
+    expect(interpolate(home.actions.start, { page: 1 })).toBe(START[language]);
+    expect(reader.contents.resume.startSpoken).toContain('{{page}}');
+  });
+
+  it('keeps no « Lire et arroser » in the three languages', () => {
+    const home = resources.fr.home as { actions: Record<string, string> };
+    const english = resources.en.home as { actions: Record<string, string> };
+    const arabic = resources.ar.home as { actions: Record<string, string> };
+    for (const actions of [home.actions, english.actions, arabic.actions]) {
+      expect(actions.read).toBeUndefined();
+    }
+  });
+
+  it('says it to a woman in Arabic', () => {
+    const home = resources.ar.home as { actions: Record<string, string> };
+    expect(interpolate(home.actions.start_female ?? '', { page: 1 })).toBe('ابدئي من الصفحة 1');
+  });
+});
+
 describe('the reader’s count of the day, short on screen, whole for VoiceOver (défaut 24)', () => {
   const WORD_OF_PAGES: Readonly<Record<AppLanguage, RegExp>> = {
     fr: /pages?/,

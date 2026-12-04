@@ -43,9 +43,8 @@
   "actions": {
     "resume": "Continue on page {{page}}",
     "resumeHint": "Opens {{surah}}",
-    "read": "Read and Water",
+    "start": "Start on page {{page}}",
     "waterNow": "Water Now",
-    "readOnePage": "Read a Page",
     "recognize": "Recognize",
     "recognizeLabel": "Recognize a Passage",
     "giveWater": "Give it water"

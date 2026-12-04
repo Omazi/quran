@@ -68,6 +68,8 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
     expect(today?.goalPages).toBe(model.today.goalPages);
     expect(today?.readLink).toBe(`quranapp://reader/${model.reading.nextPage}?source=widget`);
     expect(today?.text.top).toBe(`${model.streakDays} jours de suite`);
+    // The button's name is the home's, « Reprendre page N » (owner, 4 December 2026).
+    expect(today?.text.action).toBe(`Reprendre page ${model.reading.nextPage}`);
   });
 
   it('every coming day is the garden module’s own forecast, never a rule of its own', () => {
@@ -101,12 +103,12 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
     expect(days[0]?.sky).toBe('hour');
   });
 
-  it('a drought today says its days without water and offers one page (mockup, renders/18)', () => {
+  it('a drought today says its days without water and keeps « Reprendre page N » (mockup, renders/18)', () => {
     const [today] = snapshotOf(inputOf('thirsty')).days;
     expect(today?.kind).toBe('dry');
     expect(today?.text.top).toMatch(/^\d+ jours sans eau$/);
     expect(today?.text.caption).toBe(today?.text.top);
-    expect(today?.text.action).toBe('Lire une page');
+    expect(today?.text.action).toMatch(/^Reprendre page \d+$/);
     expect(today?.text.lockDetail).toBe(today?.text.pages);
     expect(today?.text.standbyUnit).toBe('sans eau');
   });
@@ -124,11 +126,11 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
     expect(today?.isBare).toBe(true);
     expect(today?.text.top).toBe('Premier jour');
     expect(today?.text.pages).toBe('0 page sur 5');
-    expect(today?.text.action).toBe('Commencer');
+    expect(today?.text.action).toBe('Commencer page 1');
     expect(today?.text.note).toBe('Ta première page fait couler l’eau.');
   });
 
-  it('the goal reached: « Objectif atteint », « Continuer »', () => {
+  it('the goal reached: « Objectif atteint », and still « Reprendre page N »', () => {
     const home = inputOf('thriving');
     const model = buildHomeModel(home);
     let journal: ReadingJournal = home.journal;
@@ -139,7 +141,7 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
     expect(today?.kind).toBe('done');
     expect(today?.text.gauge).toBe('Objectif atteint');
     expect(today?.text.caption).toBe('Objectif atteint');
-    expect(today?.text.action).toBe('Continuer');
+    expect(today?.text.action).toMatch(/^Reprendre page \d+$/);
     // Tomorrow the gauge starts again from zero.
     expect(snapshotOf({ ...home, journal }).days[1]?.pagesRead).toBe(0);
   });
@@ -185,7 +187,10 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
   it('writes the texts in Arabic, for a woman when she said so', () => {
     const snapshot = snapshotOf(inputOf('thriving'), { language: 'ar', gender: 'female' });
     expect(snapshot.language).toBe('ar');
-    expect(snapshot.days[0]?.text.action).toBe('اقرئي');
+    // Not a verb to a woman or a man: « متابعة من الصفحة N » names the action.
+    expect(snapshot.days[0]?.text.action).toMatch(/^متابعة من الصفحة \d+$/);
+    const bare = snapshotOf(inputOf('bare-earth'), { language: 'ar', gender: 'female' });
+    expect(bare.days[0]?.text.action).toBe('ابدئي من الصفحة 1');
     const dry = snapshotOf(inputOf('thirsty'), { language: 'ar' }).days[0];
     expect(dry?.text.top).toMatch(/بلا ماء$/);
   });

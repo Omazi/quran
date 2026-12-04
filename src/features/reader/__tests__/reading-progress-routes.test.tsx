@@ -248,9 +248,12 @@ describe('pages read in the reader, seen on the tabs', () => {
     await act(() => router.navigate('/profile'));
     await waitFor(() => expect(app.getPathname()).toBe('/profile'));
     expect(await screen.findByTestId('profile-stats-empty')).toBeOnTheScreen();
+    // Nothing read yet: the same words on the blank profile and on the home (owner, 4 December 2026).
+    expect(screen.getByTestId('profile-read')).toHaveTextContent('Commencer page 1');
     await act(() => router.navigate('/'));
 
-    // « Reprendre page 1 » opens the reader on the first page.
+    // « Commencer page 1 » opens the reader on the first page.
+    expect(screen.getByTestId('home-read')).toHaveTextContent('Commencer page 1');
     await fireEvent.press(screen.getByTestId('home-read'));
     await waitFor(() => expect(app.getPathname()).toBe(`/reader/${firstPage}`));
 
@@ -277,9 +280,15 @@ describe('pages read in the reader, seen on the tabs', () => {
     ).toBeOnTheScreen();
     expect(screen.getByTestId('profile-hero-value')).toHaveTextContent(/[1-9]/);
     // The time is handed over to the store by batches of a minute (D37): some minutes are there.
-    // « 44 min » today, « 44 / Minutes » once the profile of the audit A à Z (Lot 4) is merged.
-    expect(screen.getByTestId('profile-figure-readingTime')).toHaveTextContent(
-      /[1-9]\s*(?:min|Minutes)/,
+    // The profile writes it as the row of four does (audit-az 57, D108): whole minutes alone in
+    // the value (« 3 »), « Minutes » under it, and VoiceOver hears the unit in full.
+    const time = screen.getByTestId('profile-figure-readingTime');
+    expect(within(time).getByText(/^[1-9]\d*$/)).toBeOnTheScreen();
+    expect(within(time).getByText('Minutes')).toBeOnTheScreen();
+    expect(within(time).queryByText(/\bmin\b/)).toBeNull();
+    expect(time).toHaveProp(
+      'accessibilityLabel',
+      expect.stringMatching(/^Temps de lecture, [1-9]\d* minutes?$/),
     );
 
     // Saved on the device (the next test opens the app on what is saved here).

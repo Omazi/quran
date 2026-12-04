@@ -123,8 +123,13 @@ export function ResumeHero({
       )}
       <ActionButton
         symbol={BOOK_SYMBOL}
-        label={t('contents.resume.action', { page: resume.page })}
-        accessibilityLabel={t('contents.resume.spoken', { surah: name, page: resume.page })}
+        label={t(resume.hasStarted ? 'contents.resume.action' : 'contents.resume.start', {
+          page: resume.page,
+        })}
+        accessibilityLabel={t(
+          resume.hasStarted ? 'contents.resume.spoken' : 'contents.resume.startSpoken',
+          { surah: name, page: resume.page },
+        )}
         onPress={onResume}
         testID="contents-resume-button"
       />
@@ -453,10 +458,12 @@ export function HizbRow({
 export function BookmarksList({
   bookmarks,
   resumePage,
+  hasStarted,
   onOpen,
 }: {
   bookmarks: ContentsModel['bookmarks'];
   resumePage: number;
+  hasStarted: boolean;
   onOpen: (page: number) => void;
 }) {
   const { t } = useTranslation('reader');
@@ -469,7 +476,9 @@ export function BookmarksList({
         text={t('contents.bookmarks.empty.text')}
         placement="top"
         primary={{
-          label: t('contents.resume.action', { page: resumePage }),
+          label: t(hasStarted ? 'contents.resume.action' : 'contents.resume.start', {
+            page: resumePage,
+          }),
           onPress: () => onOpen(resumePage),
           testID: 'contents-bookmarks-empty-resume',
         }}

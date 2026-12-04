@@ -13,13 +13,6 @@
     "firstPage": "صفحتك الأولى تُجري الماء.",
     "label": "حديقتك. {{today}}. {{line}}."
   },
-  "actions": {
-    "read": "اقرأ",
-    "read_female": "اقرئي",
-    "continue": "متابعة",
-    "start": "ابدأ",
-    "start_female": "ابدئي"
-  },
   "standby": {
     "days_zero": "{{count}} يوم",
     "days_one": "يوم واحد",

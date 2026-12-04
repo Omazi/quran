@@ -119,12 +119,16 @@ function propsOf(model: HomeModel, overrides: Partial<HomeScreenProps> = {}): Ho
  * Coran tab's: « Reprendre page N » (owner's decision of 4 December 2026, question 5).
  */
 const RESUME = /^Reprendre page \d+$/;
-const MAIN_ACTION: Readonly<Record<HomeReadyModel['layout'], string | RegExp>> = {
-  growing: RESUME,
-  thirsty: RESUME,
-  dead: RESUME,
-  complete: 'Nouvelle khatma',
-};
+/** The same button before any page was read (owner's decision of 4 December 2026). */
+const START = 'Commencer page 1';
+/** Either name, for the tests that look for the button and not for its words. */
+const READ = /^(Reprendre|Commencer) page \d+$/;
+const MAIN_ACTION_OF = (model: HomeReadyModel): string | RegExp =>
+  model.layout === 'complete'
+    ? 'Nouvelle khatma'
+    : model.reading.hasStarted || model.layout === 'dead'
+      ? RESUME
+      : START;
 
 describe.each(HISTORIES)('HomeScreen, %s', (history) => {
   const model = MODELS[history];
@@ -172,7 +176,7 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
     await showLanguage('fr');
     const props = propsOf(model);
     await render(<HomeScreen {...props} />);
-    const main = screen.getByRole('button', { name: MAIN_ACTION[model.layout] });
+    const main = screen.getByRole('button', { name: MAIN_ACTION_OF(model) });
     expect(touchTargetHeight(main)).toBeGreaterThanOrEqual(layout.touchTarget);
     await fireEvent.press(main);
     if (model.layout === 'complete') {
@@ -293,9 +297,11 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     setDeviceConditions({ fontScale: 1 });
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
-    const read = screen.getByRole('button', { name: RESUME });
+    const read = screen.getByRole('button', { name: READ });
     // The button says what it does and where, as the Coran tab's: no count, no water inside it.
-    expect(read).toHaveTextContent(`Reprendre page ${model.reading.nextPage}`);
+    expect(read).toHaveTextContent(
+      `${model.reading.hasStarted ? 'Reprendre' : 'Commencer'} page ${model.reading.nextPage}`,
+    );
     expect(
       screen.getByTestId('home-today-text', { includeHiddenElements: true }),
     ).toHaveTextContent('Aujourd’hui3 pages sur 5');
@@ -320,7 +326,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
       screen.getByTestId('home-today-text', { includeHiddenElements: true }),
     ).toHaveTextContent('Objectif atteint5 pages sur 5');
     // The same name once the goal is reached: only its style steps back.
-    const continueReading = screen.getByRole('button', { name: RESUME });
+    const continueReading = screen.getByRole('button', { name: READ });
     expect(styleOf(continueReading).backgroundColor).not.toBe(colors.action);
     expect(
       styleOf(screen.getByTestId('home-today-bar-water', { includeHiddenElements: true }))
@@ -334,9 +340,9 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const props = propsOf(model);
     await render(<HomeScreen {...props} />);
     const colors = colorValuesFor('light');
-    const read = screen.getByRole('button', { name: RESUME });
+    const read = screen.getByRole('button', { name: READ });
     expect(styleOf(read).backgroundColor).toBe(colors.action);
-    expect(read).toHaveTextContent(RESUME);
+    expect(read).toHaveTextContent(READ);
     expect(screen.queryByRole('button', { name: 'Reconnaître un passage' })).toBeNull();
     expect(screen.queryByTestId('home-recognize')).toBeNull();
   });
@@ -355,7 +361,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
       nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 56 } },
     });
     expect(screen.getByTestId('home-today')).not.toHaveStyle({ flexDirection: 'row' });
-    expect(screen.getByRole('button', { name: RESUME })).toHaveTextContent(RESUME);
+    expect(screen.getByRole('button', { name: READ })).toHaveTextContent(READ);
   });
 
   it('stacks the day above its button, whole, at the largest text size', async () => {
@@ -363,7 +369,7 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
     expect(screen.getByTestId('home-today')).not.toHaveStyle({ flexDirection: 'row' });
-    expect(screen.getByRole('button', { name: RESUME })).toHaveTextContent(RESUME);
+    expect(screen.getByRole('button', { name: READ })).toHaveTextContent(READ);
     expect(screen.queryByTestId('home-recognize')).toBeNull();
   });
 
@@ -433,7 +439,7 @@ describe('HomeScreen, a thirsty garden (v3: the same places, other words, never 
       expect(styleOf(screen.getByTestId('home-sky-line')).color).toBe(
         colorValuesFor('light').thirst,
       );
-      expect(screen.getByRole('button', { name: RESUME })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: READ })).toBeOnTheScreen();
       // The title says the state, never a reproach, and the line the exact effort; no streak
       // (planche-02, « Dix jours sans eau », D90).
       const titles = {
@@ -457,6 +463,32 @@ describe('HomeScreen, a garden watered again after a drought', () => {
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(MODELS.recovering)} />);
     expect(screen.getByTestId('home-notice-recovering')).toBeOnTheScreen();
+  });
+});
+
+describe('HomeScreen, the name of the reading button (owner, 4 December 2026)', () => {
+  it('says « Commencer page 1 » while no page was read, « Reprendre page N » afterwards', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS['bare-earth'])} />);
+    expect(screen.getByRole('button', { name: START })).toHaveProp(
+      'accessibilityHint',
+      'Ouvre Al-Fatiha',
+    );
+    expect(screen.queryByRole('button', { name: /^Reprendre/ })).toBeNull();
+  });
+
+  it('says it in English', async () => {
+    await showLanguage('en');
+    await render(<HomeScreen {...propsOf(MODELS['bare-earth'])} />);
+    expect(screen.getByRole('button', { name: 'Start on page 1' })).toBeOnTheScreen();
+  });
+
+  it('keeps « Reprendre page N » on the dry earth, even for a model that read nothing', async () => {
+    await showLanguage('fr');
+    const dry = { ...MODELS.dead, reading: { ...MODELS.dead.reading, hasStarted: false } };
+    await render(<HomeScreen {...propsOf(dry)} />);
+    expect(screen.getByRole('button', { name: RESUME })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: START })).toBeNull();
   });
 });
 
@@ -645,7 +677,7 @@ describe('the sound of a screen that opens', () => {
     await showLanguage('fr');
     const actions = actionsSpy();
     await render(<HomeScreen {...propsOf(MODELS.thriving, { actions })} />);
-    await fireEvent.press(screen.getByRole('button', { name: RESUME }));
+    await fireEvent.press(screen.getByRole('button', { name: READ }));
     // Not measurable under Jest: the reader opens the plain way, after the passage's wait.
     await waitFor(() => expect(actions.readAndWater).toHaveBeenCalledTimes(1));
     expect(playFeedback).toHaveBeenLastCalledWith('open');

@@ -5260,3 +5260,46 @@ planches `06-reglages`, `09-khatma`, `11-presentation`), maquettes validées par
 teinte des menus (valeur et flèches), la forme des groupes d'une ligne (écart 378), le bouton
 « Partager » en capsule sur le couchant, la carte du jardin suivant au plus grand texte, les ciels
 de nuit de la présentation et le jardin abaissé sur l'iPhone SE.
+
+**Finitions** (4 décembre 2026, après la fusion des six lots de l'audit A à Z) :
+
+1. **« Commencer page 1 »** (décision du propriétaire) : tant que la personne n'a lu aucune page et
+   n'a pas ouvert le lecteur, le bouton de lecture dit « Commencer page 1 » (en « Start on page 1 »,
+   ar « ابدأ من الصفحة 1 », « ابدئي » à une femme). Ensuite, partout, « Reprendre page N » (D107),
+   dans le jardin sec aussi. L'accueil, la carte « Reprendre » de l'onglet Coran (avec son nom parlé
+   « Commencer Al-Fatiha, page 1 ») et le bouton des marque-pages vides suivent le même fait :
+   `hasStartedReading` (`reader/resume-page.ts`), qui est celui du modèle de l'accueil
+   (`HomeReading.hasStarted`) : une page lue dans la khatma en cours, ou le lecteur déjà ouvert.
+2. **Le Profil et les widgets** disent le même nom : « Lire et arroser » (`home.actions.read`),
+   « Lire une page », « Lire », « Continuer » disparaissent des trois langues. Un widget connaît la
+   page (le même modèle que l'accueil) : « Reprendre page N » ou « Commencer page 1 », quel que soit
+   le jour (terre sèche, objectif atteint compris). Le Swift se régénère avec `npm run widgets:build`
+   (rien n'a changé dans `targets/` : les mots sont dans le fichier de données du widget). Le bouton
+   plus long (« Reprendre page 245 ») n'est pas mesuré dans un vrai widget moyen ou grand.
+3. **Le reste de « Pour un défunt » dans le lecteur** : `MemorialShortcut`, les créneaux
+   `memorialShortcut` et `memorialSection` de `ContentsScreen` (plus rien ne les utilisait : vérifié
+   par recherche dans `src/`), leur test et la clé de texte `entry.shortcut` sont retirés.
+4. **Le panneau « Affichage » du lecteur** emploie `settings/phonetic-choice.ts`
+   (`PHONETIC_CHOICES`, `phoneticChoiceOf`, `settingsOfPhoneticChoice`) : une seule correspondance
+   pour les deux endroits. Même comportement ; un test garde l'absence de copie.
+5. **Chiffres arabes mêlés** : « الخطوة 3 من ٥ » devient « الخطوة 3 من 5 » (chiffres latins, D95), et
+   « عند ٨٠٪ » devient « عند 80٪ » (le signe « ٪ » reste celui de l'appli). Seuls textes de
+   `locales/ar` concernés : les quatre de `memorize.json`. « الفاتحة · ١ » (onboarding) est une
+   marque de verset du mushaf dans un aperçu : gardée. Un test refuse désormais tout chiffre
+   arabe-indien dans les textes arabes, hors cette marque.
+6. **Plusieurs khatmas pour un défunt** (décision du propriétaire) : le domaine le permet déjà.
+   `createMemorialKhatma` ne limite pas leur nombre, chacune a son identifiant et son code
+   d'invitation, `MemorialStore.create` ajoute à la liste du téléphone, et un test les fait vivre
+   côte à côte, relues après un redémarrage, sans que les parts de l'une touchent l'autre. Il ne
+   manquait que l'entrée : sous « Ensemble », une ligne par khatma en cours (« Fatima, 12 juz sur
+   30 »), puis les khatmas terminées, puis « + Nouvelle khatma pour un défunt », qui ouvre la
+   présentation avant la première et la création (`/memorial/new`) ensuite. Réponse à la question
+   du lot 5. Le premier libellé, « Pour un défunt », est remplacé par celui-ci, dit pareil avant la
+   première khatma.
+7. **Le temps de lecture du Profil** : le test de parcours acceptait « min » ou « Minutes ». Le profil
+   écrit en vrai « 3 » seul dans la valeur, « Minutes » dessous, et dit « Temps de lecture, 3
+   minutes » à VoiceOver : le test exige cette forme.
+
+Écarts au registre (`docs/design/SKILLS.md`) : 391 à 393. Ce qui reste à voir sur un iPhone : la
+ligne « + Nouvelle khatma » dans la carte « Ensemble », « Reprendre page N » dans les widgets moyen
+et grand, « Commencer page 1 » sur l'accueil au plus grand texte et en arabe.

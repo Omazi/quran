@@ -4,8 +4,8 @@ import type { PhoneticDisplay } from '@/store';
  * The phonetics as one choice, the four rows of the reader's « Affichage » (ui-award `reader-aa`,
  * D91): none, on a tap on a word, under each verse, the phonetics alone. The settings show the
  * same four (D110; audit A to Z mockup: « Phonétique · Au toucher »), so that one setting has one
- * set of words in both places. The reader keeps its own copy of this mapping
- * (`reader/display-panel.tsx`, not edited by the lot that wrote this one).
+ * set of words in both places. The reader's « Affichage » (`reader/display-panel.tsx`) uses this
+ * file too, since « Finitions » of D110: it keeps no copy of the mapping.
  */
 export const PHONETIC_CHOICES = ['none', 'onTap', 'underVerse', 'only'] as const;
 

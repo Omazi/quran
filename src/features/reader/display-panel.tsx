@@ -3,6 +3,13 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useGenderedTranslation } from '@/features/gender';
 // Deep import: the home feature's index imports the reader; the sheet is a leaf piece of it.
 import { DismissibleSheet } from '@/features/home/dismissible-sheet';
+// Deep import too: the settings show the same four choices, and one mapping serves both (D110).
+import {
+  PHONETIC_CHOICES,
+  phoneticChoiceOf,
+  settingsOfPhoneticChoice,
+  type PhoneticChoice,
+} from '@/features/settings/phonetic-choice';
 import type { PhoneticDisplay, ReaderScript } from '@/store';
 import {
   AppText,
@@ -21,21 +28,6 @@ import { ReaderSegmented, type ReaderChoiceOption } from './contents-parts';
 import { TextSizeRow, type TextSizeRowProps } from './reader-chrome';
 
 const CHECK_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
-
-/**
- * The phonetics, as the mockup names them (ui-award `reader-aa`): none, on a tap on a word, under
- * each verse; and the phonetics alone, kept from D58 (deviation of D91).
- */
-type PhoneticChoice = 'none' | 'onTap' | 'underVerse' | 'only';
-
-const CHOICES: readonly PhoneticChoice[] = ['none', 'onTap', 'underVerse', 'only'];
-
-/** The row checked for the stored display and tap on a word. */
-export function phoneticChoiceOf(display: PhoneticDisplay, wordTap: boolean): PhoneticChoice {
-  if (display === 'phonetic') return 'only';
-  if (display === 'arabic-phonetic') return 'underVerse';
-  return wordTap ? 'onTap' : 'none';
-}
 
 export interface DisplayPanelProps extends TextSizeRowProps {
   /** The script of the Arabic, Uthmani or simple (refonte 6.5: moved here from the bottom bar). */
@@ -80,23 +72,12 @@ export function DisplayPanel({
     { value: 'imlaei', label: t('script.imlaei') },
   ];
   const chosen = phoneticChoiceOf(display, wordTap);
+  // What a choice stores, as the settings store it: the display, and the tap on a word where the
+  // choice decides it (`settings/phonetic-choice.ts`, the one mapping of both places).
   const choose = (choice: PhoneticChoice) => {
-    switch (choice) {
-      case 'none':
-        onChooseDisplay('arabic');
-        onWordTapChange(false);
-        return;
-      case 'onTap':
-        onChooseDisplay('arabic');
-        onWordTapChange(true);
-        return;
-      case 'underVerse':
-        onChooseDisplay('arabic-phonetic');
-        return;
-      case 'only':
-        onChooseDisplay('phonetic');
-        return;
-    }
+    const stored = settingsOfPhoneticChoice(choice);
+    onChooseDisplay(stored.display);
+    if (stored.wordTap !== undefined) onWordTapChange(stored.wordTap);
   };
   return (
     <DismissibleSheet
@@ -130,7 +111,7 @@ export function DisplayPanel({
           accessibilityLabel={t('display.phonetics')}
           style={[styles.group, { backgroundColor: colors.card, boxShadow: cardShadow }]}
         >
-          {CHOICES.map((choice, index) => (
+          {PHONETIC_CHOICES.map((choice, index) => (
             <ChoiceRow
               key={choice}
               label={t(`display.${choice}`)}

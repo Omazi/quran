@@ -39,10 +39,6 @@ export interface ContentsScreenProps {
   actions: ContentsActions;
   /** The « Mémoriser » shortcut (feature flag `memorize`), first. */
   memorizeShortcut?: ReactNode;
-  /** The « Pour un défunt » shortcut (D59), second. */
-  memorialShortcut?: ReactNode;
-  /** The khatmas for a person who died already made on this phone, under the shortcuts. */
-  memorialSection?: ReactNode;
 }
 
 /**
@@ -56,20 +52,14 @@ export interface ContentsScreenProps {
  * - « Reprendre » with the last marker of the mushaf's margin passed and the first line of the
  *   page, the one filled button of the screen (buttons.md › Style), tightened so that five surahs
  *   show under it (audit-az 51, D108);
- * - the quiet shortcuts, low white rows that say where the person is (« Mémoriser », and
- *   « Pour un défunt » until it moves to Proches, lot 5). « Reconnaître » is the rosette of the
- *   tab bar now (D89);
+ * - the quiet shortcut, a low white row that says where the person is (« Mémoriser »; « Pour un
+ *   défunt » is in Proches since D109, and its slot here was removed in D110). « Reconnaître » is
+ *   the rosette of the tab bar now (D89);
  * - the surahs on the paper itself, the juz with their hizb and their quarters, or the bookmarks,
  *   switched by a segmented control (segmented-controls.md › Mobile: closely related subviews).
  *   While something is typed, the results replace them.
  */
-export function ContentsScreen({
-  model,
-  actions,
-  memorizeShortcut,
-  memorialShortcut,
-  memorialSection,
-}: ContentsScreenProps) {
+export function ContentsScreen({ model, actions, memorizeShortcut }: ContentsScreenProps) {
   const { t } = useTranslation('reader');
   const viewOptions: readonly ReaderChoiceOption<ContentsView>[] = [
     { value: 'surahs', label: t('contents.view.surahs') },
@@ -77,7 +67,6 @@ export function ContentsScreen({
     { value: 'bookmarks', label: t('contents.view.bookmarks') },
   ];
   const isSearching = model.query.trim() !== '';
-  const hasShortcuts = memorizeShortcut !== undefined || memorialShortcut !== undefined;
   return (
     <Screen background="canvas" scroll isUnderTabBar testID="contents">
       <View style={styles.content} testID="contents-list">
@@ -101,13 +90,7 @@ export function ContentsScreen({
               line={model.resumeLine}
               onResume={() => actions.openPage(model.resume.page)}
             />
-            {hasShortcuts ? (
-              <ShortcutRow>
-                {memorizeShortcut ?? null}
-                {memorialShortcut ?? null}
-              </ShortcutRow>
-            ) : null}
-            {memorialSection ?? null}
+            {memorizeShortcut === undefined ? null : <ShortcutRow>{memorizeShortcut}</ShortcutRow>}
             <ReaderSegmented
               label={t('contents.view.label')}
               options={viewOptions}
@@ -132,6 +115,7 @@ function ContentsList({ model, actions }: Pick<ContentsScreenProps, 'model' | 'a
       <BookmarksList
         bookmarks={model.bookmarks}
         resumePage={model.resume.page}
+        hasStarted={model.resume.hasStarted}
         onOpen={actions.openPage}
       />
     );

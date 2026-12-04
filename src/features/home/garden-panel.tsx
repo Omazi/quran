@@ -62,9 +62,10 @@ export function isGoalReached(pagesRead: number, goalPages: number): boolean {
  * - **« Aujourd’hui »**, then « 3 pages sur 5 » in the title face (the mockup's `.quai .val`);
  *   « Objectif atteint » once the goal is reached.
  * - **One button**: « Reprendre page 245 », filled, with its drop (buttons.md › Style: one
- *   prominent action per view). Reading has one name everywhere, the Coran tab's (owner's decision
- *   of 4 December 2026, audit A à Z question 5; brand-spec › Voix: a button keeps the same name all
- *   along; writing.md › Getting started: consistent language), in a drought too. Once the goal is
+ *   prominent action per view), and « Commencer page 1 » until a first page is read. Reading has
+ *   one name everywhere, the Coran tab's (owner's decision of 4 December 2026, audit A à Z
+ *   question 5; brand-spec › Voix: a button keeps the same name all along; writing.md › Getting
+ *   started: consistent language), in a drought too. Once the goal is
  *   reached the green steps back: the same words on glass with a book (planche-02: « rien n’est
  *   plus demandé aujourd’hui »; liquid-glass.md › Color on glass: no colour where nothing is asked).
  *   VoiceOver hears where it opens as its hint, « Ouvre Al-Baqarah » (voiceover.md › Descriptions).
@@ -89,7 +90,10 @@ export function GardenPanel({
   const recognizeButton = useRef<ActionButtonView>(null);
   const { today } = model;
   const pagesToday = t('today.pages', { count: pagesShown, goal: today.goalPages });
-  const resumeLabel = t('actions.resume', { page: model.reading.nextPage });
+  // « Commencer page 1 » until a page was read, then « Reprendre page N » (owner, 4 December 2026).
+  const resumeLabel = t(model.reading.hasStarted ? 'actions.resume' : 'actions.start', {
+    page: model.reading.nextPage,
+  });
   // « 3 pages sur 5 » broke over two lines beside the button: the day goes above it, whole. Kept
   // for these words in this width; new words are tried side by side again.
   const fits = `${i18n.language}|${pagesToday}|${resumeLabel}|${fontScale}`;

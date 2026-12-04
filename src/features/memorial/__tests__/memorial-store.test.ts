@@ -33,6 +33,29 @@ describe('the memorial store', () => {
     expect(read?.shares[4]?.readerId).toBe(SELF.id);
   });
 
+  it('keeps several khatmas side by side, each with its own readers and parts (D110, Finitions)', async () => {
+    const storage = createMemoryStorage();
+    const store = createMemorialStore(storage);
+    await store.load();
+    const fatima = store.create({
+      deceasedName: 'Fatima',
+      gender: 'female',
+      self: SELF,
+      today: TODAY,
+    });
+    const ahmed = store.create({ deceasedName: 'Ahmed', gender: 'male', self: SELF, today: TODAY });
+    expect(fatima.id).not.toBe(ahmed.id);
+    expect(fatima.inviteCode).not.toBe(ahmed.inviteCode);
+    store.update(ahmed.id, (khatma) => takeJuz(khatma, 3, SELF.id));
+    await Promise.resolve();
+    const again = createMemorialStore(storage);
+    await again.load();
+    expect(again.get().local.map((khatma) => khatma.deceased.name)).toEqual(['Fatima', 'Ahmed']);
+    // A part taken in one is not taken in the other.
+    expect(findKhatma(again.get(), fatima.id)?.shares[4]?.readerId).not.toBe(SELF.id);
+    expect(findKhatma(again.get(), ahmed.id)?.shares[4]?.readerId).toBe(SELF.id);
+  });
+
   it('shows the demonstration without writing it', async () => {
     const storage = createMemoryStorage();
     const store = createMemorialStore(storage);

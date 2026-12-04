@@ -310,7 +310,7 @@ export function buildHomeModel({
     throw new RangeError(`Khatma ${khatm} is the one to read, yet it has no unread page.`);
   }
   // The page to resume is the reader's (docs/specs/reader.md, section 1): the last page opened,
-  // else the first unread page. The row and the button "Lire et arroser" must name the same page.
+  // else the first unread page. The row and the button « Reprendre page N » must name the same page.
   if (lastOpenedPage !== null) assertPageNumber(lastOpenedPage);
   const estimatedFinishDate = estimateFinishDate(journal, khatm, today, {
     kind: 'daily-goal',

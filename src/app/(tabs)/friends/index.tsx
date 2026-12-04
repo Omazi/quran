@@ -6,8 +6,8 @@ import { MemorialTogether } from '@/features/memorial';
 /**
  * The root of the Proches tab. It only composes: navigation in, the feature page out. The pages
  * it opens are pushed on the tab's own stack (./_layout.tsx), under the tab bar. Under
- * « Ensemble », after the groups, the khatma for the departed (D109), whose pages are over the
- * tabs (src/app/memorial).
+ * « Ensemble », after the groups, the khatmas for the departed (D109, D110): one row each, and the
+ * row that makes a new one, whose pages are over the tabs (src/app/memorial).
  */
 export default function FriendsRoute() {
   return (
@@ -22,6 +22,7 @@ export default function FriendsRoute() {
       together={
         <MemorialTogether
           onStart={() => router.push('/memorial')}
+          onCreate={() => router.push('/memorial/new')}
           onOpen={(id) => router.push(`/memorial/${id}`)}
         />
       }

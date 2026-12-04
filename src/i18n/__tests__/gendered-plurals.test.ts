@@ -69,7 +69,7 @@ describe('the Arabic of the second pass', () => {
   it.each([
     ['garden', 'view3d.hint', 'اسحب للتدوير، واقرص للتكبير', 'اسحبي للتدوير، واقرصي للتكبير'],
     ['reader', 'bar.listen', 'رتّل ويتابعك التطبيق', 'رتّلي ويتابعك التطبيق'],
-    ['home', 'actions.read', 'اقرأ واسقِ', 'اقرئي واسقي'],
+    ['home', 'actions.start', 'ابدأ من', 'ابدئي من'],
     ['settings', 'reminders.notice.denied', 'اسمح بها', 'اسمحي بها'],
     ['listening', 'actions.start', 'ابدأ الاستماع', 'ابدئي الاستماع'],
   ] as const)('%s %s', (ns, key, masculine, feminine) => {

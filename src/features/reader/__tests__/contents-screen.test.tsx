@@ -11,7 +11,6 @@ import { quranRepository } from '@/data/quran';
 import { EMPTY_JOURNAL, recordPageRead } from '@/domain/khatm';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import { SCREEN_CONDITIONS, showLanguage } from '@/features/garden/test-support/screen-conditions';
-import { MemorialShortcut } from '@/features/memorial';
 import { MemorizeShortcut } from '@/features/memorize';
 import { AppStoreProvider, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
@@ -32,7 +31,6 @@ import { useContentsModel } from '../use-contents-model';
 
 const openPage = jest.fn();
 const openMemorize = jest.fn();
-const openMemorial = jest.fn();
 
 function Contents() {
   const { model, actions } = useContentsModel(openPage);
@@ -41,7 +39,6 @@ function Contents() {
       model={model}
       actions={actions}
       memorizeShortcut={<MemorizeShortcut onOpen={openMemorize} />}
-      memorialShortcut={<MemorialShortcut onStart={openMemorial} />}
     />
   );
 }
@@ -76,7 +73,6 @@ function expectInOrder(ids: readonly string[]) {
 beforeEach(() => {
   openPage.mockClear();
   openMemorize.mockClear();
-  openMemorial.mockClear();
 });
 
 afterEach(resetDeviceConditions);
@@ -104,7 +100,7 @@ describe('the Quran tab (refonte 6.1)', () => {
     expect(screen.queryByTestId('contents-recognize-card')).toBeNull();
   });
 
-  it('resumes from the one filled button of the screen, « Reprendre page 1 » for a new person', async () => {
+  it('resumes from the one filled button of the screen, « Commencer page 1 » for a new person', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents();
@@ -117,14 +113,34 @@ describe('the Quran tab (refonte 6.1)', () => {
     // The last marker of the margin passed: the juz at page 1.
     expect(within(hero).getByText('Juz 1')).toBeOnTheScreen();
     expect(within(hero).getByText('الفاتحة')).toBeOnTheScreen();
-    const button = within(hero).getByRole('button', { name: 'Reprendre Al-Fatiha, page 1' });
-    expect(button).toHaveTextContent('Reprendre page 1');
+    const button = within(hero).getByRole('button', { name: 'Commencer Al-Fatiha, page 1' });
+    expect(button).toHaveTextContent('Commencer page 1');
     expect(styleOf(button)).toMatchObject({ backgroundColor: palette.action.light });
     expect(touchTargetHeight(button)).toBeGreaterThanOrEqual(44);
     await fireEvent.press(button);
     expect(openPage).toHaveBeenCalledWith(1);
     // One button: the card itself is not one.
     expect(hero.props.accessibilityRole).toBeUndefined();
+  });
+
+  it('says « Reprendre page N » as soon as a page was read, or the reader was opened', async () => {
+    setDeviceConditions({ os: 'android' });
+    await showLanguage('fr');
+    const journal = recordPageRead(EMPTY_JOURNAL, { page: 1, date: parseLocalDate('2026-11-24') });
+    await renderContents(createTestAppStore({ journal }));
+    const hero = screen.getByTestId('contents-resume');
+    expect(within(hero).getByRole('button', { name: /^Reprendre / })).toHaveTextContent(
+      'Reprendre page 2',
+    );
+  });
+
+  it('says it in English and in Arabic for a new person', async () => {
+    setDeviceConditions({ os: 'android' });
+    await showLanguage('en');
+    await renderContents();
+    expect(screen.getByTestId('contents-resume-button')).toHaveTextContent('Start on page 1');
+    await showLanguage('ar');
+    expect(screen.getByTestId('contents-resume-button')).toHaveTextContent('ابدأ من الصفحة 1');
   });
 
   it('draws « Reprendre » on the reading paper with a golden edge, the Arabic name in gold', async () => {
@@ -213,7 +229,7 @@ describe('the Quran tab (refonte 6.1)', () => {
 });
 
 describe('the shortcuts (ui-award step 6)', () => {
-  it('offers « Mémoriser » and « Pour un défunt » as quiet white rows that say their state', async () => {
+  it('offers « Mémoriser » as a quiet white row that says its state; « Pour un défunt » is in Proches', async () => {
     setDeviceConditions({ os: 'android' });
     await showLanguage('fr');
     await renderContents();
@@ -237,10 +253,8 @@ describe('the shortcuts (ui-award step 6)', () => {
     for (const symbol of symbols) expect(symbol.props.tintColor).toBe(palette.ink.light);
     await fireEvent.press(memorize);
     expect(openMemorize).toHaveBeenCalledTimes(1);
-    const memorial = within(row).getByRole('button', { name: 'Lire pour un défunt' });
-    expect(styleOf(memorial)).toMatchObject({ backgroundColor: palette.card.light });
-    await fireEvent.press(memorial);
-    expect(openMemorial).toHaveBeenCalledTimes(1);
+    // D109, then D110 (Finitions): « Pour un défunt » has no slot here any more.
+    expect(within(row).queryByRole('button', { name: 'Lire pour un défunt' })).toBeNull();
     // Only « Reprendre » is filled.
     expect(
       screen.getAllByRole('button').filter((button) => {
@@ -260,12 +274,11 @@ describe('the shortcuts (ui-award step 6)', () => {
     expect(screen.queryByTestId('contents-shortcuts')).toBeNull();
   });
 
-  it('names them in Arabic', async () => {
+  it('names it in Arabic', async () => {
     await showLanguage('ar');
     await renderContents();
     const row = screen.getByTestId('contents-shortcuts');
     expect(within(row).getByRole('button', { name: 'الحفظ' })).toHaveTextContent('احفظ');
-    expect(within(row).getByRole('button', { name: 'القراءة لمتوفّى' })).toHaveTextContent('لمتوفّى');
   });
 });
 
@@ -287,6 +300,16 @@ describe('the bookmarks (refonte 6.1 and 13.9)', () => {
     await fireEvent.press(within(empty).getByRole('button', { name: 'Reprendre page 245' }));
     expect(openPage).toHaveBeenCalledWith(245);
     expect(screen.queryAllByTestId(/^contents-surah-/)).toHaveLength(0);
+  });
+
+  it('offers « Commencer page 1 » from the empty bookmarks of a new person', async () => {
+    setDeviceConditions();
+    await showLanguage('fr');
+    await renderContents();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Marque-pages' }));
+    const empty = screen.getByTestId('contents-bookmarks-empty');
+    await fireEvent.press(within(empty).getByRole('button', { name: 'Commencer page 1' }));
+    expect(openPage).toHaveBeenCalledWith(1);
   });
 
   it('lists the bookmarks in the order of the pages, each opening its page', async () => {

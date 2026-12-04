@@ -50,12 +50,19 @@ describe('the "Jardin" tab', () => {
       'accessibilityValue',
       expect.objectContaining({ text: '0 page sur 5' }),
     );
-    // One name to read, the Coran tab's, even on day one (owner, 4 December 2026, question 5);
-    // VoiceOver hears where it opens.
-    expect(screen.getByRole('button', { name: 'Reprendre page 1' })).toHaveProp(
+    // Nothing read yet: « Commencer page 1 » (owner, 4 December 2026); VoiceOver hears where it
+    // opens. Once a page is read it is « Reprendre page N », the Coran tab's name.
+    expect(screen.getByRole('button', { name: 'Commencer page 1' })).toHaveProp(
       'accessibilityHint',
       'Ouvre Al-Fatiha',
     );
+  });
+
+  it('says « Commencer page 1 » until a page was read, then « Reprendre page N »', async () => {
+    const store = readerStore();
+    await renderRoute(store);
+    expect(screen.queryByRole('button', { name: /^Commencer/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Reprendre page \d+$/ })).toBeOnTheScreen();
   });
 
   it('shows the garden of what the person read', async () => {

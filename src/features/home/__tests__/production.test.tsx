@@ -54,7 +54,8 @@ describe('the home screen in a production bundle', () => {
       </AppStoreProvider>,
     );
     expect(screen.getByRole('header', { name: 'Une terre nue' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: /^Reprendre page \d+$/ })).toBeOnTheScreen();
+    // A new person has read nothing: « Commencer page 1 » (owner, 4 December 2026).
+    expect(screen.getByRole('button', { name: 'Commencer page 1' })).toBeOnTheScreen();
     expect(mockLoadDevPreview).not.toHaveBeenCalled();
     expect(screen.queryByTestId('home-dev-preview')).toBeNull();
     expect(screen.queryByText(/Aperçu/i)).toBeNull();
