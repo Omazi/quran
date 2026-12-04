@@ -16,9 +16,9 @@ import {
 } from '@/ui';
 
 /**
- * The rosette of « Reconnaître », with its two waves (award mockup `K.rosetteIcon`): a template
- * image the bar tints, drawn by `tools/tab-icons/rosette.py` (SKILLS.md, deviation 248: the
- * owner's symbol is not an SF Symbol).
+ * The rosette of « Reconnaître », a filled star with its two waves (audit-az mockup `K.rosette`,
+ * D106: in outline it read as the settings gear): a template image the bar tints, drawn by
+ * `tools/tab-icons/rosette.py` (SKILLS.md, deviation 248: the owner's symbol is not an SF Symbol).
  */
 const ROSETTE_ICON: number = require('../../../assets/images/tabs/recognize.png');
 

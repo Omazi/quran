@@ -644,6 +644,17 @@ describe('the bottom bar: today’s water and the two named actions (refonte 6.2
     expect(screen.queryByTestId('follow-bar')).toBeNull();
   });
 
+  // D106 (audit-az, audit 27): the text dies out on the paper before it passes under the bar.
+  it('lays a veil of the page, 150 points high, under the bar, down to the bottom of the screen', async () => {
+    await openReader(createTestAppStore(), 293);
+    const bar = screen.getByTestId('reader-bottom-bar');
+    const veil = within(bar).getByTestId('reader-bar-veil', { includeHiddenElements: true });
+    expect(veil).toHaveProp('pointerEvents', 'none');
+    expect(styleOf(veil).height).toBe(150);
+    expect(Number(styleOf(veil).bottom)).toBe(-Number(styleOf(bar).bottom));
+    expect(styleOf(veil).backgroundImage).toContain('rgba(246, 240, 225, 1) 58%');
+  });
+
   it('shows « Écouter » and, when pressed, says « Bientôt » and goes nowhere', async () => {
     await openReader(createTestAppStore(), 293);
     const button = screen.getByRole('button', { name: 'Écouter un récitant' });

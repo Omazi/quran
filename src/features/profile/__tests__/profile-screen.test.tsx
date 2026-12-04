@@ -127,6 +127,24 @@ describe('ProfileScreen › the garden under its sky (ui-award step 6)', () => {
     expect(screen.getByLabelText('Niveau 2, Oasis')).toBeOnTheScreen();
   });
 
+  // D106 (couleurs.md, audit 59): at night the sky melts into the page over 150 points, no band.
+  it('melts its sky into the warm black page over 150 points in Dark Mode', async () => {
+    setDeviceConditions({ scheme: 'dark' });
+    await renderProfile();
+    const fade = screen.getByTestId('profile-sky-gradient-fade', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(fade.props.style)).toMatchObject({ height: 150 });
+    expect(StyleSheet.flatten(fade.props.style).backgroundImage).toContain('rgba(23, 21, 18, 1)');
+  });
+
+  // D106 (audit 75): what scrolls dies out before it passes under the tab bar.
+  it('lays the veil of the page under the tab bar', async () => {
+    await renderProfile();
+    expect(screen.getByTestId('profile-tab-veil', { includeHiddenElements: true })).toHaveProp(
+      'pointerEvents',
+      'none',
+    );
+  });
+
   it('no longer asks « homme ou femme »: that lives in Réglages (« Je suis »)', async () => {
     await renderProfile();
     expect(screen.queryByTestId('gender-question')).toBeNull();

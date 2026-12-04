@@ -14,6 +14,7 @@ import Animated, { FadeIn, ReduceMotion, cubicBezier } from 'react-native-reanim
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
+  EdgeVeil,
   Icon,
   ProgressRing,
   getWritingDirection,
@@ -22,6 +23,7 @@ import {
   readerShapes,
   spacing,
   stateOpacity,
+  useBackdropGradient,
   useColors,
   useElevation,
   useReducedMotion,
@@ -444,6 +446,8 @@ export function ReaderBottomBar({
   const colors = useColors();
   // With very large text the counter takes its own row above the two buttons: nothing is cut.
   const isTextLarge = useWindowDimensions().fontScale >= READER_CONFIG.stackBarFontScale;
+  const pageStops = useBackdropGradient('readerPage');
+  const pageFoot = pageStops[pageStops.length - 1]?.[1];
   return (
     <Animated.View
       testID="reader-bottom-bar"
@@ -451,6 +455,16 @@ export function ReaderBottomBar({
       onLayout={onLayout}
       style={[styles.bottomRoom, { bottom }, stepAside(isVisible, barsAway, isMotionReduced)]}
     >
+      {/* The text dies out on the page before it passes under the bar, down to the bottom of the
+          screen; it leaves with the bar (D106, audit 27; `EdgeVeil`). */}
+      {pageFoot === undefined ? null : (
+        <EdgeVeil
+          bar="readerBar"
+          color={pageFoot}
+          style={{ bottom: -bottom }}
+          testID="reader-bar-veil"
+        />
+      )}
       <ReaderGlass style={[styles.bottomBar, isTextLarge && styles.bottomBarStacked]}>
         <View
           accessible

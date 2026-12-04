@@ -30,11 +30,11 @@ import {
   useGroupedListGuard,
 } from '../grouped-list-scope';
 import type { GroupedListProps, ListRowProps, ListSectionProps } from '../types';
+import { useListInk } from './list-ink';
 import { SwiftUIHost } from './swiftui-host';
 
-/** The system's own label levels, which adapt to their context (SwiftUI Pro, design.md). */
+/** The system's own label level, which adapts to its context (SwiftUI Pro, design.md). */
 const PRIMARY = foregroundStyle({ type: 'hierarchical', style: 'primary' });
-const TERTIARY = foregroundStyle({ type: 'hierarchical', style: 'tertiary' });
 
 /**
  * The system's grouped list: headers, footers and space separate the groups
@@ -85,40 +85,49 @@ export function ListSection({ title, titleQuran, footer, children }: ListSection
   useGroupedListGuard('ListSection');
   const colors = useColors();
   const appearance = useGroupedListAppearance();
+  const ink = useListInk();
+  const isGarden = appearance === 'garden';
   // With Quran text in the header, the header is built here: the title as the system draws it,
   // the Arabic at the trailing end in the Quran font, growing with the text size. The system's
   // increased header prominence raises the title next to the Arabic, which is larger: otherwise
   // the number would be the smallest text of the group (layout.md › Visual hierarchy).
-  const header =
-    title !== undefined && titleQuran !== undefined ? (
-      <HStack>
-        <Text>{title}</Text>
-        <Spacer />
-        <Text
-          modifiers={[
-            font({
-              family: fontFamily.quranPostScript,
-              size: quranTextStyles.openingWords.fontSize,
-              textStyle: appleTextStyles.title2,
-            }),
-            foregroundStyle(colors.ink),
-          ]}
-        >
-          {quranDisplayText(titleQuran)}
-        </Text>
-      </HStack>
-    ) : undefined;
+  const hasQuranHeader = title !== undefined && titleQuran !== undefined;
+  const header = hasQuranHeader ? (
+    <HStack>
+      <Text>{title}</Text>
+      <Spacer />
+      <Text
+        modifiers={[
+          font({
+            family: fontFamily.quranPostScript,
+            size: quranTextStyles.openingWords.fontSize,
+            textStyle: appleTextStyles.title2,
+          }),
+          foregroundStyle(colors.ink),
+        ]}
+      >
+        {quranDisplayText(titleQuran)}
+      </Text>
+    </HStack>
+  ) : isGarden && title !== undefined ? (
+    // On the paper, the title in the app's secondary ink, still styled by the list (D106).
+    <Text modifiers={[ink.secondary]}>{title}</Text>
+  ) : undefined;
   const modifiers = [
-    ...(header === undefined ? [] : [headerProminence('increased')]),
+    ...(hasQuranHeader ? [headerProminence('increased')] : []),
     // Applied to the section, the row background reaches each of its rows.
-    ...(appearance === 'garden' ? [listRowBackground(colors.surface)] : []),
+    ...(isGarden ? [listRowBackground(colors.surface)] : []),
   ];
   return (
     <Section
       modifiers={modifiers.length === 0 ? undefined : modifiers}
       title={header === undefined ? title : undefined}
       header={header}
-      footer={footer === undefined ? undefined : <Text>{footer}</Text>}
+      footer={
+        footer === undefined ? undefined : (
+          <Text modifiers={isGarden ? [ink.note] : undefined}>{footer}</Text>
+        )
+      }
     >
       {children}
     </Section>
@@ -141,18 +150,17 @@ export function ListRow({
   testID,
 }: ListRowProps) {
   useGroupedListGuard('ListRow');
+  const ink = useListInk();
+  const isGarden = useGroupedListAppearance() === 'garden';
+  const valueModifiers = [
+    // The system draws a value in its secondary grey; on the paper, the app's (D106).
+    ...(isGarden ? [ink.secondary] : []),
+    ...(valueAccessibilityLabel === undefined ? [] : [accessibilityLabel(valueAccessibilityLabel)]),
+  ];
   // The value as written, and as VoiceOver says it when its written form is abbreviated.
   const valueText =
     value === undefined ? null : (
-      <Text
-        modifiers={
-          valueAccessibilityLabel === undefined
-            ? undefined
-            : [accessibilityLabel(valueAccessibilityLabel)]
-        }
-      >
-        {value}
-      </Text>
+      <Text modifiers={valueModifiers.length === 0 ? undefined : valueModifiers}>{value}</Text>
     );
   // A hidden gesture adds no look of its own (the version row opens the voice diagnostics).
   const hidden = onLongPress === undefined ? undefined : [onLongPressGesture(onLongPress)];
@@ -201,7 +209,7 @@ export function ListRow({
             systemName="chevron.forward"
             modifiers={[
               font({ textStyle: appleTextStyles.footnote, weight: 'semibold' }),
-              TERTIARY,
+              ink.faint,
               accessibilityHidden(),
             ]}
           />

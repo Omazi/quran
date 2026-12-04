@@ -77,7 +77,7 @@ export function ContentsScreen({
   const isSearching = model.query.trim() !== '';
   const hasShortcuts = memorizeShortcut !== undefined || memorialShortcut !== undefined;
   return (
-    <Screen background="canvas" scroll testID="contents">
+    <Screen background="canvas" scroll isUnderTabBar testID="contents">
       <View style={styles.content} testID="contents-list">
         <AppText variant="largeTitle" color="ink" style={styles.title} accessibilityRole="header">
           {t('contents.title')}

@@ -38,20 +38,20 @@ export const GARDEN_STYLE_ART: Readonly<Record<GardenStyleId, GardenStyleArt>> =
     source: { packLevel: 3 },
     placeholderTint: { role: 'waterFill', opacity: 0.24 },
   },
-  // Cool mountain air.
+  // Cool mountain air: the dusk tint of friends (D106).
   'mountain-garden': {
     source: { packLevel: 4 },
-    placeholderTint: { role: 'avatarBlue', opacity: 0.24 },
+    placeholderTint: { role: 'avatar5', opacity: 0.24 },
   },
-  // Blossom pink.
+  // Blossom pink: the fig tint of friends (D106).
   'cherry-blossoms': {
     source: { packLevel: 5 },
-    placeholderTint: { role: 'avatarRose', opacity: 0.26 },
+    placeholderTint: { role: 'avatar4', opacity: 0.26 },
   },
   // Deep pine green.
   'pine-clearing': {
     source: { packLevel: 6 },
-    placeholderTint: { role: 'avatarGreen', opacity: 0.28 },
+    placeholderTint: { role: 'avatar1', opacity: 0.28 },
   },
   // Night water.
   'night-garden': {

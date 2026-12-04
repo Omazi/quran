@@ -4,9 +4,11 @@ import { Text, type StyleProp, type TextProps, type TextStyle } from 'react-nati
 import { getWritingDirection } from '../direction';
 import {
   appleTextStyles,
+  arabicTitleStyles,
   emphasisWeight,
   fixedSizeTextStyles,
   textStyles,
+  type ArabicTitleStyleName,
   type TextColorRole,
   type TextStyleName,
 } from '../tokens';
@@ -62,6 +64,16 @@ function canTrack(children: ReactNode): boolean {
   return !(typeof children === 'string' && ARABIC_LETTER.test(children));
 }
 
+/** The Arabic title of each title style, its deprecated names included (D106). */
+const ARABIC_TITLE_OF: Partial<Record<TextStyleName, ArabicTitleStyleName>> = {
+  display: 'display',
+  displayTitle: 'display',
+  memorialName: 'display',
+  largeTitle: 'largeTitle',
+  title1: 'title1',
+  title2: 'title2',
+};
+
 /**
  * The text component of the interface: one variant per text style of the design system.
  * Not for Quran text, which keeps its own fonts and is rendered as the data layer provides it.
@@ -77,7 +89,12 @@ export function AppText({
   ...rest
 }: AppTextProps) {
   const colors = useColors();
-  const token = textStyles[variant];
+  // Arabic (the right-to-left interface, or Arabic words) is never tracked, and its titles take
+  // Amiri Bold, one step larger (D106).
+  const isArabic = !canTrack(children);
+  const arabicTitle = ARABIC_TITLE_OF[variant];
+  const token =
+    isArabic && arabicTitle !== undefined ? arabicTitleStyles[arabicTitle] : textStyles[variant];
   const isFixed = fixedSizeTextStyles.has(variant);
   return (
     <Text
@@ -92,7 +109,7 @@ export function AppText({
         style,
         SYSTEM_FONT,
         token,
-        'letterSpacing' in token && !canTrack(children) ? NO_TRACKING : null,
+        isArabic ? NO_TRACKING : null,
         emphasized ? { fontWeight: emphasisWeight } : null,
         { color: colors[color], textAlign: align },
       ]}

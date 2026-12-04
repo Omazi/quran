@@ -5037,3 +5037,35 @@ Le propriétaire a validé l'audit le 4 décembre 2026. Chaque point a eu un tes
 
 **Vérifié** : voir le rapport de fin de mission. **Pas vérifié** : tout ce qui est dit « à confirmer »
 plus haut, sur un iPhone.
+
+## D106 — Le socle de l'audit A à Z : les couleurs, un seul noir chaud, les listes, les interrupteurs, les voiles, la rosace, les titres arabes
+
+Lot 2 de l'audit A à Z du 3 décembre 2026 (`/home/claude/gen/audit-az/` : `couleurs.md`, `plan.md`,
+`audit.md`), validé par le propriétaire le 4 décembre 2026 (« Oui, tout » ; rosace redessinée
+pleine, à sa place ; un seul noir chaud ; titres arabes en Amiri Bold).
+
+1. **Les couleurs de `couleurs.md`** dans `colorRoles` : `inset` #EBE5D5, `ink2` #4B5650 (6,7:1),
+   `ink3` devient le troisième niveau de mots lisible (#626B65, 4,8:1 sur la page, 5,4:1 sur une
+   carte ; jamais sur `inset`), le nouveau rôle `inkFaint` reprend l'ancien `ink3` pour les glyphes
+   seuls (chevrons, fil sec), le nouveau rôle `goldOnSky` (#6E4A12, 5,4:1 sur le couchant) pour l'or
+   sur un ciel. Cinq teintes de proches prises au jardin : feuille, eau, argile, figue, crépuscule.
+   Contraste élevé : `ink3` et `inkFaint` montent d'un cran ; `ink2` de nuit se réchauffe (#D3CCBD).
+   60 rôles. Les six alias d'avatar dépréciés disparaissent (garde des jetons : 62 alias → 56).
+2. **Un seul noir chaud la nuit** : page #171512, papier #1D1A16, carte #24211C, champ #2E2A24 ;
+   `ink2` #B5AEA0, `ink3` #9A9386, `actionInk` #86D2AC, `actionTonal` #1F382D. La page du lecteur
+   finit sur le papier.
+3. **Listes sur le papier** (apparence « jardin ») : titres de groupe, valeurs et sous-titres en
+   `ink2`, notes en `ink3`, chevrons en `inkFaint`, au lieu des gris du système (3,3:1). Les valeurs
+   vertes des menus restent pour le lot 6 (« valeurs à l'encre »).
+4. **Interrupteurs** au vert de l'appli (`action`) : `iosSwitchColorName` disparaît.
+5. **Voiles** (`EdgeVeil`) sous la barre d'onglets (Coran, Profil) et sous la barre du lecteur ;
+   Proches attend son lot 5 (fond papier).
+6. **La rosace** de « Reconnaître » redessinée pleine (`tools/tab-icons/rosette.py`).
+7. **Titres arabes** en Amiri Bold, un cran plus grands (`arabicTitleStyles`, `AppText`).
+8. **Ciels en sombre** : fondus dans la page sur 150 points (`skyFadeLength`) : le Profil dès que
+   son ciel est sombre, l'accueil quand le mode sombre assombrit un ciel de jour (`pageFoot`).
+
+Écarts au registre (`docs/design/SKILLS.md`) : 364 à 367. Ce qui reste à voir sur un iPhone : le
+voile au repos (la dernière ligne doit rester lisible), les interrupteurs teintés, la rosace à 28
+points dans la barre, les titres arabes à toutes les tailles de texte, les ciels de nuit et de jour
+en sombre.

@@ -38,14 +38,19 @@ export function ProfileHero({ chrome, progression, garden, onOpenSettings }: Pro
   const { canvas } = useColorValues();
   const insets = useSafeInsets();
   const { sky } = chrome;
+  // A dark sky melts into the page over 150 points (D106; couleurs.md): its last stop stays the
+  // low sky, and the fade does the rest. By day the gradient's own last stop is the page.
+  const isDark = chrome.appearance === 'dark';
   return (
     <View style={styles.hero} testID="profile-sky">
       <SkyGradient
         top={sky.top}
         mid={sky.mid}
         low={sky.low}
-        bottom={canvas}
+        bottom={isDark ? sky.low : canvas}
+        fadeInto={isDark ? canvas : undefined}
         style={{ top: -(insets.top + spacing.xxl * PROFILE_PULL_ROOM_STEPS) }}
+        testID="profile-sky-gradient"
       />
       <View style={styles.bar}>
         <GlassRoundButton

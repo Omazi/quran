@@ -31,6 +31,7 @@ export {
   type CommentaryRunView,
 } from './components/verse-frame';
 export { Screen, type ScreenBackground, type ScreenProps } from './components/screen';
+export { EdgeVeil, type EdgeVeilProps } from './components/edge-veil';
 export { useHighContrast, useReducedMotion, useReducedTransparency } from './device-settings';
 export { GlassSurface, type GlassSurfaceProps } from './components/glass-surface';
 export { WaterButton, waterLevel, type WaterButtonProps } from './components/water-button';

@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { scrollEdgeShade } from '../tokens';
+import { scrollEdgeShade, skyFadeLength } from '../tokens';
 import { useColorValues } from '../use-colors';
 import { veilColor } from './glass-rim';
 
@@ -10,20 +10,27 @@ export interface SkyGradientProps {
   mid: string;
   low: string;
   bottom: string;
+  /**
+   * The page under the sky, as a plain `#rrggbb` value: the sky melts into it over its last
+   * `skyFadeLength` points (D106: 150 points, where a dark sky made a band in 50).
+   */
+  fadeInto?: string;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 /**
  * The sky behind the home garden (maquette-wow `.sky-grad`): its gradient at 0, 46, 82 and 100 %.
  * A background only: screen readers skip it, touches go through.
  */
-export function SkyGradient({ top, mid, low, bottom, style }: SkyGradientProps) {
+export function SkyGradient({ top, mid, low, bottom, fadeInto, style, testID }: SkyGradientProps) {
   return (
     <View
       pointerEvents="none"
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      testID={testID}
       style={[
         StyleSheet.absoluteFill,
         {
@@ -32,9 +39,25 @@ export function SkyGradient({ top, mid, low, bottom, style }: SkyGradientProps) 
         },
         style,
       ]}
-    />
+    >
+      {fadeInto === undefined ? null : (
+        <View
+          testID={testID === undefined ? undefined : `${testID}-fade`}
+          style={[
+            styles.fade,
+            {
+              backgroundImage: `linear-gradient(180deg, ${veilColor(fadeInto, 0)} 0%, ${veilColor(fadeInto, 1)} 100%)`,
+            },
+          ]}
+        />
+      )}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fade: { position: 'absolute', start: 0, end: 0, bottom: 0, height: skyFadeLength },
+});
 
 export interface ScrollEdgeVeilProps {
   appearance: 'light' | 'dark';

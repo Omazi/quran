@@ -54,17 +54,25 @@ export function veilOpacityFor(
   return 1;
 }
 
-/** Where each piece floats, as colours of the sky behind it (the gradient at 0, 46, 82, 100 %). */
-export function skyBehind(sky: SkyState): {
+/**
+ * Where each piece floats, as colours of the sky behind it (the gradient at 0, 46, 82, 100 %).
+ * `pageFoot`: the page the sky melts into at its foot, when it does (`SkyChrome.pageFoot`, D106):
+ * the panel then lies on it too, and on the way between the low sky and it.
+ */
+export function skyBehind(
+  sky: SkyState,
+  pageFoot: string | null = null,
+): {
   readonly header: readonly string[];
   readonly panel: readonly string[];
 } {
   const bottom = mixHex(sky.low, sky.mid, 0.25);
+  const panel = [mixHex(sky.mid, sky.low, 0.4), sky.low, bottom];
   return {
     // The date and title, from the top of the screen down to a quarter of it.
     header: [sky.top, mixHex(sky.top, sky.mid, 0.55)],
     // The panel, from about 60 % of the height to the tab bar.
-    panel: [mixHex(sky.mid, sky.low, 0.4), sky.low, bottom],
+    panel: pageFoot === null ? panel : [...panel, mixHex(bottom, pageFoot, 0.5), pageFoot],
   };
 }
 

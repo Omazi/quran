@@ -422,7 +422,8 @@ function Petal({
       ],
     };
   });
-  const colour = petal.delay % 2 === 0 ? values.avatarRose : values.goldA;
+  // Fig and gold: the fig of friends' tints is the pink the petals had before D106.
+  const colour = petal.delay % 2 === 0 ? values.avatar4 : values.goldA;
   return (
     <Animated.View
       style={[

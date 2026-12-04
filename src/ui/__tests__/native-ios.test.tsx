@@ -308,6 +308,42 @@ describe('iOS GroupedList', () => {
     });
   });
 
+  // D106: the system's grey is made for a white ground; on the warm paper it reads at 3.3:1.
+  it('in the garden appearance, writes group titles in ink2, notes in ink3, chevrons in inkFaint', async () => {
+    setDeviceConditions();
+    await render(
+      <GroupedList appearance="garden" testID="list">
+        <ListSection title="Rappels" footer="Un seul rappel par jour.">
+          <ListRow label="Langue" value="Celle du téléphone" testID="value-row" />
+          <ListRow label="Notifications" onPress={jest.fn()} testID="open-row" />
+        </ListSection>
+      </GroupedList>,
+    );
+    const section = firstChild(screen.getByTestId('list'));
+    expect(section.props.title).toBeUndefined();
+    const texts = section.queryAll(({ props }) => typeof props.text === 'string');
+    const inkOf = (text: string) =>
+      modifierOf(
+        texts.find(({ props }) => props.text === text)!,
+        'foregroundStyle',
+      );
+    expect(inkOf('Rappels')).toMatchObject({
+      style: { type: 'color', color: iosPaletteColor('ink2') },
+    });
+    expect(inkOf('Un seul rappel par jour.')).toMatchObject({
+      style: { type: 'color', color: iosPaletteColor('ink3') },
+    });
+    expect(inkOf('Celle du téléphone')).toMatchObject({
+      style: { type: 'color', color: iosPaletteColor('ink2') },
+    });
+    const chevron = screen
+      .getByTestId('open-row')
+      .queryAll(({ props }) => props.systemName === 'chevron.forward')[0];
+    expect(modifierOf(chevron!, 'foregroundStyle')).toMatchObject({
+      style: { type: 'color', color: iosPaletteColor('inkFaint') },
+    });
+  });
+
   it('leaves the system backgrounds alone by default', async () => {
     setDeviceConditions();
     await render(
@@ -405,9 +441,9 @@ describe('iOS rows', () => {
     const toggle = screen.getByTestId('row');
     expect(toggle).toHaveProp('label', 'Mon jardin a soif');
     expect(toggle).toHaveProp('isOn', true);
-    // Stated on the switch, because the host tints everything else with the accent.
+    // The green of the app, not the system's (D106: two greens side by side; 2.2:1 on a card).
     expect(modifierOf(toggle, 'tint')).toMatchObject({
-      tint: { type: 'color', color: PlatformColor('systemGreen') },
+      tint: { type: 'color', color: iosPaletteColor('action') },
     });
     await fireEvent(toggle, 'isOnChange', { nativeEvent: { isOn: false } });
     expect(onChange).toHaveBeenCalledWith(false);

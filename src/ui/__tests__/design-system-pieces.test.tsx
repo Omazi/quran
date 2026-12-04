@@ -147,7 +147,9 @@ describe("ProgressThread, « le fil d'eau » (D88)", () => {
       </>,
     );
     expect(screen.queryByTestId('empty-water')).toBeNull();
-    expect(styleOf(screen.getByTestId('dry-water')).backgroundColor).toBe(colorRoles.ink3.light);
+    expect(styleOf(screen.getByTestId('dry-water')).backgroundColor).toBe(
+      colorRoles.inkFaint.light,
+    );
     expect(screen.queryByTestId('dry-spark')).toBeNull();
   });
 

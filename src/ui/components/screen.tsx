@@ -3,7 +3,8 @@ import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import type { ColorRole } from '../tokens';
-import { useColors } from '../use-colors';
+import { useColors, useColorValues } from '../use-colors';
+import { EdgeVeil } from './edge-veil';
 
 /**
  * `background` for an ordinary screen, `groupedBackground` when the screen shows a grouped list
@@ -38,6 +39,11 @@ export interface ScreenProps {
    * group, the last note cut above the home indicator).
    */
   hasScrollingList?: boolean;
+  /**
+   * The screen is a tab, under the floating tab bar: a veil of its own ground lies over its foot,
+   * so that what scrolls dies out before it passes under the glass (D106, `EdgeVeil`).
+   */
+  isUnderTabBar?: boolean;
   testID?: string;
 }
 
@@ -51,9 +57,13 @@ export function Screen({
   edges,
   scroll = false,
   hasScrollingList = false,
+  isUnderTabBar = false,
   testID,
 }: ScreenProps) {
   const colors = useColors();
+  // A gradient takes a plain colour, not the system's dynamic one: the app's grounds have one.
+  const values = useColorValues();
+  const groundValue = background in values ? values[background as keyof typeof values] : undefined;
   const backgroundColor = colors[background];
   // Only iOS can inset a scroll view for the bars by itself; elsewhere the safe area does it.
   const scrollsUnderBars = (scroll || hasScrollingList) && Platform.OS === 'ios';
@@ -73,6 +83,9 @@ export function Screen({
       ) : (
         children
       )}
+      {isUnderTabBar && groundValue !== undefined ? (
+        <EdgeVeil bar="tabBar" color={groundValue} testID={`${testID ?? 'screen'}-tab-veil`} />
+      ) : null}
     </SafeAreaView>
   );
 }

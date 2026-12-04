@@ -166,7 +166,8 @@ describe('default controls, together', () => {
       )
       .map(({ props }) => props.trackColorForTrue ?? props.onTintColor);
     expect(onTracks.length).toBeGreaterThan(0);
-    for (const color of onTracks) expect(color).toBe(action);
+    // A switch that is on is filled with the app's one green, as on iOS (D106): a shape at 3:1.
+    for (const color of onTracks) expect(color).toBe(palette.action[scheme]);
     const timeTexts = screen
       .getByTestId('time')
       .queryAll(({ type, props }) => type === 'Text' && /30/.test(String(props.children)));
@@ -350,6 +351,20 @@ describe('default GroupedList', () => {
     expect(card).not.toHaveTextContent(/Rappels|Tu peux/);
     expect(screen.getByRole('header', { name: 'Rappels' })).toBeOnTheScreen();
     expect(directionDependentStyles(screen.getByTestId('list'))).toEqual([]);
+  });
+
+  it('in the garden appearance, writes titles and values in ink2 and notes in ink3 (D106)', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(
+      <GroupedList appearance="garden">
+        <ListSection title="Affichage" footer="Un seul rappel par jour.">
+          <ListRow label="Langue" value="Celle du téléphone" />
+        </ListSection>
+      </GroupedList>,
+    );
+    expect(styleOf(screen.getByText('Affichage')).color).toBe(palette.ink2.light);
+    expect(styleOf(screen.getByText('Celle du téléphone')).color).toBe(palette.ink2.light);
+    expect(styleOf(screen.getByText('Un seul rappel par jour.')).color).toBe(palette.ink3.light);
   });
 
   it('shows a section without header or footer', async () => {

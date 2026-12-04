@@ -14,7 +14,7 @@ import {
 import { AppStoreProvider } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { quranDisplayText } from '@/ui/quran-display';
-import { colorRoles, palette } from '@/ui/tokens';
+import { arabicTitleStyles, colorRoles, palette, textStyles } from '@/ui/tokens';
 import {
   directionDependentStyles,
   renderOnIOS,
@@ -151,13 +151,15 @@ describe.each(MATRIX)(
       expect(screen.getByRole('button', { name: text.close })).toBeOnTheScreen();
     });
 
-    it(`${label(conditions)}: the title is the message title, Fraunces at 28 points, as a heading`, async () => {
+    it(`${label(conditions)}: the title is the message title, Fraunces at 28 points (Amiri Bold at 35 in Arabic, D106), as a heading`, async () => {
       await showScenario('listening', conditions, 500);
       const title = screen.getByRole('header');
+      const { fontFamily, fontSize, fontWeight } =
+        language(conditions) === 'ar' ? arabicTitleStyles.title1 : textStyles.title1;
       expect(styleOf(title)).toMatchObject({
-        fontFamily: 'FrauncesSemiBold',
-        fontSize: 28,
-        fontWeight: '600',
+        fontFamily,
+        fontSize,
+        fontWeight,
         color: palette.onDeep.dark,
       });
       expect(title.props.dynamicTypeRamp).toBe('title1');
@@ -420,11 +422,10 @@ describe.each(OUTCOMES)('$scenario', (outcome) => {
     const lang = language(conditions);
     // The same world (D89): the deep water, the rosette still and dimmed, the message title.
     const title = screen.getByRole('header', { name: outcome[lang] });
-    expect(styleOf(title)).toMatchObject({
-      fontFamily: 'FrauncesSemiBold',
-      fontSize: 28,
-      fontWeight: '600',
-    });
+    // Fraunces at 28 points; Amiri Bold, one step larger, in Arabic (D106).
+    const { fontFamily, fontSize, fontWeight } =
+      lang === 'ar' ? arabicTitleStyles.title1 : textStyles.title1;
+    expect(styleOf(title)).toMatchObject({ fontFamily, fontSize, fontWeight });
     expect(screen.getByTestId('still-rosette', HIDDEN)).toBeOnTheScreen();
     expect(screen.queryByTestId('rosette', HIDDEN)).toBeNull();
     expect(
@@ -486,7 +487,10 @@ describe('keep reciting, when the recognition hesitates (D55)', () => {
       await showScenario('keep-reciting', conditions, HESITATING_MS);
       const hint = screen.getByTestId('listening-keep-reciting');
       expect(hint).toHaveTextContent(HINT[language(conditions)]);
-      expect(styleOf(hint)).toMatchObject({ fontSize: 28, color: palette.onDeep.dark });
+      // Title 1: 28 points, or Amiri Bold at 35 in Arabic (D106).
+      const fontSize = (language(conditions) === 'ar' ? arabicTitleStyles : textStyles).title1
+        .fontSize;
+      expect(styleOf(hint)).toMatchObject({ fontSize, color: palette.onDeep.dark });
       // Still the listening screen: its title is that line, and its one button.
       expect(screen.getByRole('header')).toBe(hint);
       expect(

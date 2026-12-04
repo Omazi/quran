@@ -22,6 +22,7 @@ import {
   palette,
   appleTextStyles,
   fallbackSystemColors,
+  fontFamily,
   highContrastAppColors,
   iosSystemColorNames,
   textStyles,
@@ -362,6 +363,51 @@ describe('AppText', () => {
     setDeviceConditions({ os: 'android', rightToLeft: true });
     await render(<AppText variant="largeTitle">Jannatuk</AppText>);
     expect(styleOf(screen.getByText('Jannatuk')).letterSpacing).toBe(0);
+  });
+
+  // D106 (owner's answer 2 of 4 December 2026): Arabic titles in Amiri Bold, one step larger,
+  // because Amiri's naskh has a smaller eye than Fraunces (audit-az proto, kit.css).
+  it.each([
+    ['largeTitle', 43, 52],
+    ['title1', 35, 46],
+    ['title2', 27, 35],
+    ['display', 40, 52],
+  ] as const)(
+    'sets an Arabic %s in Amiri Bold at %i points, untracked',
+    async (variant, size, line) => {
+      setDeviceConditions({ rightToLeft: true });
+      await render(<AppText variant={variant}>حديقتك</AppText>);
+      const text = screen.getByText('حديقتك');
+      expect(styleOf(text)).toMatchObject({
+        fontFamily: fontFamily.quranTitle,
+        fontSize: size,
+        lineHeight: line,
+        fontWeight: '700',
+        letterSpacing: 0,
+      });
+      expect(text).toHaveProp('dynamicTypeRamp', appleTextStyles[variant]);
+      expect(text).toHaveProp('accessibilityRole', 'header');
+    },
+  );
+
+  it('sets an Arabic title in Amiri Bold in a left-to-right interface too', async () => {
+    setDeviceConditions();
+    await render(<AppText variant="title2">الفاتحة</AppText>);
+    expect(styleOf(screen.getByText('الفاتحة')).fontFamily).toBe(fontFamily.quranTitle);
+  });
+
+  it('keeps a French title in Fraunces, and the Arabic of body text in the system font', async () => {
+    setDeviceConditions();
+    await render(
+      <>
+        <AppText variant="title1">Ton jardin</AppText>
+        <AppText variant="body">بسم الله</AppText>
+        <AppText variant="hero">15</AppText>
+      </>,
+    );
+    expect(styleOf(screen.getByText('Ton jardin')).fontFamily).toBe(fontFamily.display);
+    expect(styleOf(screen.getByText('بسم الله')).fontFamily).toBeUndefined();
+    expect(styleOf(screen.getByText('15')).fontFamily).toBe(fontFamily.display);
   });
 
   it('emphasizes a style at semibold, without changing its size', async () => {

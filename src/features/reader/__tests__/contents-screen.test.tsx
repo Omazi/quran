@@ -189,6 +189,15 @@ describe('the Quran tab (refonte 6.1)', () => {
     expect(screen.queryByTestId('contents-today')).toBeNull();
   });
 
+  // D106 (audit-az, audit 75): what scrolls dies out before it passes under the tab bar.
+  it('lays the veil of the page under the tab bar', async () => {
+    await renderContents();
+    expect(screen.getByTestId('contents-tab-veil', { includeHiddenElements: true })).toHaveProp(
+      'pointerEvents',
+      'none',
+    );
+  });
+
   it('names the marker as the Arabic margin does', async () => {
     setDeviceConditions({ os: 'android', rightToLeft: true });
     await showLanguage('ar');
