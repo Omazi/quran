@@ -5,14 +5,10 @@
  * least opacity of the tint that lets every word reach its contrast out.
  */
 
-import {
-  SKY_BODIES,
-  mixHex,
-  relativeLuminance,
-  skyBodiesOf,
-  type SkyState,
-} from '@/features/garden';
+import { mixHex, relativeLuminance, skyBodiesOf, type SkyState } from '@/features/garden';
 import { skyLights, skyLightShapes } from '@/ui/sky-tokens';
+
+import { homeSkyBodyCentre } from './sky-place';
 
 /** A colour of words and the contrast it needs (4.5 for text, 3 for large text). */
 export interface Ink {
@@ -79,32 +75,31 @@ export function skyBehind(
 /**
  * Where the date and the title sit on the mockup's phone (393 × 852 points, maquette-wow): what
  * the sun's halo must not wash out (owner's brief of 29 November 2026: the light behind the date
- * and « Ton jardin » made them hard to read).
+ * and « Ton jardin » made them hard to read). The title may run to the screen's margin.
  */
 export const TITLE_REGION = {
   view: { width: 393, height: 852 },
   left: 20,
-  right: 240,
+  right: 373,
   top: 70,
   bottom: 150,
 } as const;
 
 /**
- * How far under the header the sun's centre stays (rapport ui-complet 4.1 to 4.11, « le soleil
- * hors du titre »): the radius of its bright core and inner glow, out to the ring where the halo
- * has faded to its soft tint (`skyLightShapes.sun`, the stop at 26 %). Beyond it only the faint
- * tint reaches the words, and the veil behind them is made thick enough for it (`chromeOf`).
+ * The friend line on the mockup's phone (avant-apres/proto/accueil.html, `.friends`): the sun
+ * stands at its end (`homeSkyBodyCentre`), as close to the title as it ever comes. The veil behind
+ * the title is worked out for that place, so it is never too thin where the sun stands lower.
  */
-export function sunClearance(): number {
-  const stops = skyLightShapes.sun;
-  const soft = stops[stops.length - 2];
-  const halfDiagonal = (SKY_BODIES.sun.size / 2) * Math.SQRT2;
-  return (soft?.at ?? 0) * halfDiagonal;
-}
+const MOCKUP_FRIEND_LINE = { left: 20, right: 292, top: 172, bottom: 208 } as const;
 
-/** The highest the home sun climbs: under the header's bottom (title and friend line), cleared. */
-export function homeSunApex(headerBottom: number): number {
-  return headerBottom + sunClearance();
+/** Where the home sun stands on the mockup's phone, beside its friend line. */
+export function mockupSunCentre(): { x: number; y: number } {
+  return homeSkyBodyCentre({
+    viewWidth: TITLE_REGION.view.width,
+    isRightToLeft: false,
+    headerBottom: MOCKUP_FRIEND_LINE.bottom,
+    friends: MOCKUP_FRIEND_LINE,
+  });
 }
 
 /** The halo's opacity `distance` points from the sun's centre (the gradient of `SkyLights`). */
@@ -149,9 +144,7 @@ export function wideHaloAlphaAt(distance: number, radius: number): number {
  */
 export function sunHaloBehindTitle(sky: SkyState): string | null {
   const { view, left, right, top, bottom } = TITLE_REGION;
-  // The sun is kept under the header (`homeSunApex`); here under the title alone, which puts it
-  // higher than the friend line would: the veil this asks for is never too thin.
-  const { sun } = skyBodiesOf(sky, view, { sunApex: homeSunApex(bottom) });
+  const { sun } = skyBodiesOf(sky, view, { centre: mockupSunCentre() });
   if (sun === null) return null;
   const nearestX = Math.min(Math.max(sun.center.x, left), right);
   const nearestY = Math.min(Math.max(sun.center.y, top), bottom);

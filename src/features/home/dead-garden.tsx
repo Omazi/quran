@@ -5,6 +5,7 @@ import { ActionButton, AppText, Card, IconTile, layout, spacing } from '@/ui';
 
 import { HOME_SYMBOLS } from './config';
 import type { HomeReadyModel } from './home-model';
+import { resumePlaceOf } from './resume-place';
 
 export interface DeadGardenProps {
   model: HomeReadyModel;
@@ -13,11 +14,11 @@ export interface DeadGardenProps {
 
 /**
  * Under the dry earth (mort.png): what happened, in a large serif title and one sentence; the
- * reassurance that the hizb read stay counted, in a quiet card with a leaf; one button to read a
- * page. No reproach, a clear next step (writing.md › Best practices; charter, voice).
+ * reassurance that the hizb read stay counted, in a quiet card with a leaf; one button to read,
+ * « Reprendre page N », the one name of reading (owner, 4 December 2026). No reproach, a clear next step (writing.md › Best practices; charter, voice).
  */
 export function DeadGarden({ model, onRead }: DeadGardenProps) {
-  const { t } = useGenderedTranslation('home');
+  const { t, i18n } = useGenderedTranslation('home');
   const days = model.drought?.daysWithoutReading ?? model.garden.missedDaysInARow;
   const kept = t('dead.kept', { count: model.hizb.completed });
   const comeBack = t('dead.comeBack');
@@ -44,7 +45,10 @@ export function DeadGarden({ model, onRead }: DeadGardenProps) {
         </View>
       </Card>
       <ActionButton
-        label={t('actions.readOnePage')}
+        label={t('actions.resume', { page: model.reading.nextPage })}
+        accessibilityHint={t('actions.resumeHint', {
+          surah: resumePlaceOf(model.reading.nextPage, i18n.language).name,
+        })}
         symbol={HOME_SYMBOLS.drop}
         onPress={onRead}
         testID="home-read"

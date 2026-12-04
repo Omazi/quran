@@ -12,6 +12,8 @@ export interface SkyLightsProps {
   sky: SkyState;
   /** The highest the sun's centre may climb, in points (`SkyBodiesOptions.sunApex`). */
   sunApex?: number;
+  /** Where the sun and the moon stand, whatever the hour (`SkyBodiesOptions.centre`). */
+  centre?: { readonly x: number; readonly y: number };
   testID?: string;
 }
 
@@ -25,10 +27,11 @@ export interface SkyLightsProps {
 export const SkyLights = memo(function SkyLights({
   sky,
   sunApex,
+  centre,
   testID = 'sky-lights',
 }: SkyLightsProps) {
   const view = useWindowDimensions();
-  const { sun, moon } = skyBodiesOf(sky, view, { sunApex });
+  const { sun, moon } = skyBodiesOf(sky, view, { sunApex, centre });
   // One drawing over the whole screen: the sky's positions are physical (the sun rises on the
   // left of the mockup), they do not follow the writing direction.
   return (

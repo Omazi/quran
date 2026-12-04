@@ -19,6 +19,7 @@ import { READER_CONFIG } from './config';
 import type { VerseLook, WordLook } from './follow-model';
 import { LatinLine } from './latin-line';
 import { latinMemory } from './phonetics';
+import { VERSE_MARK_FONT_FAMILY } from './script-fonts';
 import { ScriptText } from './script-text';
 import type { SectionVerse } from './section-content';
 import { VerseWords } from './verse-words';
@@ -192,7 +193,12 @@ export function PhoneticVerses({
 
 function MarkText({ mark }: { mark: string }) {
   const colors = useColors();
-  return <Text style={{ color: colors.goldInk }}>{`${BEFORE_MARK}${mark}`}</Text>;
+  // The Uthmani's mark in both scripts, drawn by the Quran font (audit A à Z, défaut 26).
+  return (
+    <Text style={{ color: colors.goldInk, fontFamily: VERSE_MARK_FONT_FAMILY }}>
+      {`${BEFORE_MARK}${mark}`}
+    </Text>
+  );
 }
 
 /** The verse number of the Latin alone, in a thin gold ring (`.mode-ph .vb .num`). */

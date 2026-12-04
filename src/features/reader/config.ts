@@ -161,13 +161,6 @@ export const READER_CONFIG = Object.freeze({
   justifyUpToScale: 1.2,
 
   /**
-   * The end-of-verse mark of the simple script: the verse number in Arabic-Indic digits between
-   * the ornate parentheses of Unicode (U+FD3F, U+FD3E), first the one that opens on the right.
-   * The simple font has no verse-mark glyph of its own, unlike Amiri Quran (`quranVerseMark`).
-   */
-  simpleVerseMark: { open: '﴿', close: '﴾' },
-
-  /**
    * The surah header in the scroll, the framed gold title of the validated mockup of 27 November
    * 2026 (`.rd-head .frame`: a 54-point frame, a 30-point name over a 25-point text): the frame is
    * at least this many times the line height of the text tall, the name this share of the text size,

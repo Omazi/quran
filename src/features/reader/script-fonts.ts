@@ -11,13 +11,20 @@ import { useQuranFont, type QuranFontStatus } from './use-quran-font';
 /** The font of the simple (imla'i) script (D41), by its token. */
 export const SIMPLE_SCRIPT_FONT_FAMILY = fontFamily.quranSimple;
 
+/**
+ * The font of the end-of-verse mark, in both scripts: Amiri Quran draws its ornament around the
+ * number (audit A à Z, défaut 26: the simple script had ornate brackets, the Uthmani a circle).
+ * Amiri Quran is loaded at launch (`appFonts`), so the simple script never waits for it.
+ */
+export const VERSE_MARK_FONT_FAMILY = fontFamily.quran;
+
 /** The text style of each script in the scroll, at the default text size. */
 export type ScriptTextStyle = (typeof quranTextStyles)['verse' | 'verseSimple'];
 
 /**
  * The Uthmani text takes the token of a verse read on its own (`quranTextStyles.verse`: Amiri
  * Quran, 26 points on a 56-point line, the Title 1 ramp of Dynamic Type, D53); the simple script
- * its own (`quranTextStyles.verseSimple`: Amiri Regular, same line and ramp).
+ * its own (`quranTextStyles.verseSimple`: Amiri Regular a size below, same ramp).
  */
 export function scriptTextStyle(script: ReaderScript): ScriptTextStyle {
   return script === 'uthmani' ? quranTextStyles.verse : quranTextStyles.verseSimple;

@@ -589,7 +589,7 @@ describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', (
 });
 
 describe('the bottom bar: today’s water and the two named actions (refonte 6.2 to 6.4)', () => {
-  it('counts the new pages of the day toward the goal, in a ring of water, « 5 sur 8 · pages du jour »', async () => {
+  it('counts the new pages of the day toward the goal, in a ring of water, « 5 sur 8 · pages »', async () => {
     const store = createTestAppStore({
       journal: readPages([1, 2, 3, 4, 5]),
       settings: { dailyGoalPages: 8 },
@@ -598,7 +598,10 @@ describe('the bottom bar: today’s water and the two named actions (refonte 6.2
     const today = screen.getByTestId('reader-today');
     expect(within(today).getByText('5', { includeHiddenElements: true })).toBeTruthy();
     expect(within(today).getByText('sur 8', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(today).getByText('pages du jour', { includeHiddenElements: true })).toBeTruthy();
+    // Two lines, never three (audit A à Z, défaut 24): « pages » on one line under the figures;
+    // VoiceOver hears the whole sentence.
+    const caption = within(today).getByText('pages', { includeHiddenElements: true });
+    expect(caption).toHaveProp('numberOfLines', 1);
     expect(today).toHaveProp('accessibilityLabel', 'Arrosage du jour : 5 pages sur 8');
     const ring = screen.getByTestId('reader-today-ring', { includeHiddenElements: true });
     expect(ring.props.accessibilityRole).toBe('progressbar');
@@ -614,7 +617,12 @@ describe('the bottom bar: today’s water and the two named actions (refonte 6.2
       styleOf(within(figures).getByText('3', { includeHiddenElements: true })).writingDirection,
     ).toBe('ltr');
     expect(within(figures).getByText('من 5', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText('صفحات اليوم', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('صفحات', { includeHiddenElements: true })).toBeTruthy();
+    // VoiceOver hears the whole sentence, with its unit and the right plural (défaut 24).
+    expect(screen.getByTestId('reader-today')).toHaveProp(
+      'accessibilityLabel',
+      'سقي اليوم: 3 صفحات من 5',
+    );
   });
 
   it('keeps the count and the goal on one baseline, the drop inside the ring (iOS photo of 27 November 2026)', async () => {

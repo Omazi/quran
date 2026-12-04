@@ -1,8 +1,18 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutRectangle } from 'react-native';
 
 import type { UserId } from '@/domain/social';
 import { useGenderedTranslation } from '@/features/gender';
-import { AppText, Avatar, Icon, isolateName, layout, spacing, stateOpacity } from '@/ui';
+import {
+  AppText,
+  Avatar,
+  GlassSurface,
+  Icon,
+  isolateName,
+  layout,
+  pieceSizes,
+  spacing,
+  stateOpacity,
+} from '@/ui';
 
 import { HOME_SYMBOLS } from './config';
 import type { NeighbourDetail, NeighbourGardens } from './neighbours';
@@ -13,22 +23,32 @@ const FACES = 3;
 export interface FriendsChipProps {
   neighbours: NeighbourGardens;
   onOpenFriend: (userId: UserId) => void;
+  /** The glass of the sky of the hour: its appearance and the opacity of its tint (`useSkyChrome`). */
+  glass: { readonly appearance: 'light' | 'dark'; readonly veil: number };
+  /** Where the line lies in its parent: the home sun stands beside it (`homeSkyBodyCentre`). */
+  onLayout?: (frame: LayoutRectangle) => void;
+}
+
+/** Whether the line is shown: once there are friends to show. */
+export function hasFriendLine(neighbours: NeighbourGardens): boolean {
+  return neighbours.status === 'ready' && neighbours.gardens.length > 0;
 }
 
 /**
- * The line of the close ones under the title (rapport ui-complet 4.1, approved by the owner on
- * 29 November 2026): their faces, the first one's name, then their news with its unit, « Mostapha
- * · 42 hizb · 21 j de suite », and a chevron, on the sky itself. It is no longer a glass capsule:
- * a line of the page that leads somewhere, as a row's chevron says (lists-and-tables.md › Best
- * practices), while the glass is kept for what floats and acts (liquid-glass.md › Where the
- * material belongs: use it sparingly). Its words are a size below the person's own progress
- * (ux-writing › clarity: whose number this is, said first). The whole line is one 44-point button
- * (buttons.md › Best practices). Shown only once there are friends to show; signed out or alone,
- * the Proches tab says how to add one. The faces only decorate the names VoiceOver reads.
+ * The line of the close ones under the title (rapport ui-complet 4.1): their faces, the first
+ * one's name, then their news with its unit, « Mostapha · hizb 43 · 21 j de suite », and a chevron.
+ * Since the audit A à Z (défaut 20, maquette 01-accueil.jpg validated on 4 December 2026) it lies in
+ * a pill of glass again: as a bare line of text on the sky nobody saw that it could be touched. The
+ * glass floats over the garden and leads somewhere (liquid-glass.md › Where the material belongs:
+ * the functional layer), the chevron says where (lists-and-tables.md › Best practices). Its words
+ * are a size below the person's own progress (ux-writing › clarity). The whole row is one
+ * 44-point button around the 36-point pill (buttons.md › Best practices), with a pressed state.
+ * Shown only once there are friends to show; signed out or alone, the Proches tab says how to add
+ * one. The faces only decorate the names VoiceOver reads.
  */
-export function FriendsChip({ neighbours, onOpenFriend }: FriendsChipProps) {
+export function FriendsChip({ neighbours, onOpenFriend, glass, onLayout }: FriendsChipProps) {
   const { t } = useGenderedTranslation('home');
-  if (neighbours.status !== 'ready' || neighbours.gardens.length === 0) return null;
+  if (!hasFriendLine(neighbours) || neighbours.status !== 'ready') return null;
   const gardens = neighbours.gardens;
   const first = gardens[0];
   if (first === undefined) return null;
@@ -43,33 +63,42 @@ export function FriendsChip({ neighbours, onOpenFriend }: FriendsChipProps) {
       accessibilityLabel={`${t('friendsChip.label', { names })}. ${first.name}, ${news}`}
       accessibilityHint={t('friendsChip.hint', { name: first.name })}
       onPress={() => onOpenFriend(first.userId)}
-      style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+      onLayout={onLayout === undefined ? undefined : (event) => onLayout(event.nativeEvent.layout)}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       testID="home-friends-chip"
     >
-      <View style={styles.faces}>
-        {gardens.slice(0, FACES).map((garden, index) => (
-          <View key={garden.userId} style={index > 0 ? styles.overlap : null}>
-            <Avatar
-              content={garden.initial === null ? { initial: '·' } : { initial: garden.initial }}
-              color={garden.colorIndex}
-              size="small"
-            />
-          </View>
-        ))}
-      </View>
-      <AppText
-        variant="footnote"
-        color="heading"
-        numberOfLines={2}
-        style={styles.text}
-        testID="home-friends-chip-text"
+      <GlassSurface
+        appearance={glass.appearance}
+        shape="capsule"
+        veil={glass.veil}
+        style={styles.pill}
+        testID="home-friends-chip-glass"
       >
-        <AppText variant="footnote" emphasized color="heading">
-          {isolateName(first.name)}
+        <View style={styles.faces}>
+          {gardens.slice(0, FACES).map((garden, index) => (
+            <View key={garden.userId} style={index > 0 ? styles.overlap : null}>
+              <Avatar
+                content={garden.initial === null ? { initial: '·' } : { initial: garden.initial }}
+                color={garden.colorIndex}
+                size="small"
+              />
+            </View>
+          ))}
+        </View>
+        <AppText
+          variant="footnote"
+          color="heading"
+          numberOfLines={2}
+          style={styles.text}
+          testID="home-friends-chip-text"
+        >
+          <AppText variant="footnote" emphasized color="heading">
+            {isolateName(first.name)}
+          </AppText>
+          {` · ${news}`}
         </AppText>
-        {` · ${news}`}
-      </AppText>
-      <Icon symbol={HOME_SYMBOLS.chevron} textStyle="footnote" color="heading" />
+        <Icon symbol={HOME_SYMBOLS.chevron} textStyle="footnote" color="heading" />
+      </GlassSurface>
     </Pressable>
   );
 }
@@ -93,13 +122,21 @@ function detailText(
 }
 
 const styles = StyleSheet.create({
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  row: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
-    columnGap: spacing.sm,
     minHeight: layout.touchTarget,
+    justifyContent: 'center',
+  },
+  // The mockup's `.friends`: 5 before the faces, 10 after the chevron, 8 between.
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    minHeight: pieceSizes.friendsPill,
+    paddingStart: spacing.xs + spacing.xs / 4,
+    paddingEnd: spacing.sm + spacing.xs / 2,
+    paddingVertical: spacing.xs / 2,
   },
   pressed: { opacity: stateOpacity.pressed },
   faces: { flexDirection: 'row' },

@@ -35,21 +35,20 @@
     "hizbLeft_one": "Encore {{count}} page pour finir le hizb {{hizb}}",
     "hizbLeft_other": "Encore {{count}} pages pour finir le hizb {{hizb}}",
     "onePage": "Une page suffit pour que l’eau revienne",
-    "resume": "Reprendre page {{page}}",
-    "start": "Commencer page {{page}}",
     "ofGoal": "sur {{goal}}",
     "value": "Aujourd’hui : {{pages}}",
     "label": "Aujourd’hui",
     "goalReached": "Objectif atteint"
   },
   "actions": {
+    "resume": "Reprendre page {{page}}",
+    "resumeHint": "Ouvre {{surah}}",
     "read": "Lire et arroser",
     "waterNow": "Arroser maintenant",
     "readOnePage": "Lire une page",
     "recognize": "Reconnaître",
     "recognizeLabel": "Reconnaître un passage",
-    "giveWater": "Lui donner de l’eau",
-    "continue": "Continuer la lecture"
+    "giveWater": "Lui donner de l’eau"
   },
   "added": {
     "title": "Ajouté au hizb {{hizb}}"

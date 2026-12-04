@@ -5,7 +5,9 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
   type LayoutChangeEvent,
+  type LayoutRectangle,
 } from 'react-native';
 import Animated, {
   FadeIn,
@@ -39,6 +41,7 @@ import {
   ScrollEdgeVeil,
   SkyGradient,
   colorValuesFor,
+  getWritingDirection,
   layout,
   pieceSizes,
   spacing,
@@ -53,7 +56,7 @@ import { ContemplateTip, useContemplateTip } from './contemplate-tip';
 import { signatureInkOf } from './contemplation';
 import { formatInlineDate, formatClockTime } from './format-date';
 import { playFeedback } from './feedback-events';
-import { FriendsChip } from './friends-chip';
+import { FriendsChip, hasFriendLine } from './friends-chip';
 import { GardenPanel } from './garden-panel';
 import { useGardenShare } from './garden-share';
 import { HoldRing } from './hold-ring';
@@ -63,7 +66,7 @@ import { homeTitleOf } from './home-title';
 import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
 import { useHomePassage } from './transitions/use-home-passage';
-import { homeSunApex } from './sky-contrast';
+import { homeSkyBodyCentre } from './sky-place';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
 import { useShownPages } from './use-shown-pages';
@@ -209,15 +212,45 @@ export function LivingHome({
   // overlay, which covers the screen from its top: their positions are the screen's, safe area
   // included.
   const [headerBottom, setHeaderBottom] = useState<number | null>(null);
+  // Where the friend line lies: the top of its row in the header, and the pill across the screen.
+  const [headerTop, setHeaderTop] = useState<number | null>(null);
+  const [friendsRowTop, setFriendsRowTop] = useState<number | null>(null);
+  const [friendsPill, setFriendsPill] = useState<LayoutRectangle | null>(null);
   const [panelTop, setPanelTop] = useState<number | null>(null);
   const onHeaderLayout = useCallback((event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
+    setHeaderTop(y);
     setHeaderBottom(y + height);
   }, []);
   const onPanelLayout = useCallback((event: LayoutChangeEvent) => {
     // The panel starts below the scroll view's own padding.
     setPanelTop(event.nativeEvent.layout.y + PANEL_INSET);
   }, []);
+  const onFriendsRowLayout = useCallback((event: LayoutChangeEvent) => {
+    setFriendsRowTop(event.nativeEvent.layout.y);
+  }, []);
+  const { width: viewWidth } = useWindowDimensions();
+  const showsFriendLine = hasFriendLine(neighbours);
+  // The sun and the moon stand in the sky, at the end of the friend line or under it, never on
+  // the words nor behind the trees (audit A à Z, défauts 17 et 18; 01-accueil.jpg).
+  const skyBodyCentre = useMemo(() => {
+    if (headerBottom === null || headerTop === null) return undefined;
+    const friends =
+      showsFriendLine && friendsPill !== null && friendsRowTop !== null
+        ? {
+            left: friendsPill.x,
+            right: friendsPill.x + friendsPill.width,
+            top: headerTop + friendsRowTop + friendsPill.y,
+            bottom: headerTop + friendsRowTop + friendsPill.y + friendsPill.height,
+          }
+        : null;
+    return homeSkyBodyCentre({
+      viewWidth,
+      isRightToLeft: getWritingDirection() === 'rtl',
+      headerBottom,
+      friends,
+    });
+  }, [headerBottom, headerTop, showsFriendLine, friendsPill, friendsRowTop, viewWidth]);
   const room = useMemo<StageRoom | null>(
     () =>
       headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
@@ -360,12 +393,11 @@ export function LivingHome({
         fadeInto={chrome.pageFoot ?? undefined}
         testID="home-sky"
       />
-      {/* The sun stays under the title and the friend line (rapport 4.1 to 4.11). */}
-      <SkyLights
-        sky={sky}
-        sunApex={headerBottom === null ? undefined : homeSunApex(headerBottom)}
-        testID="home-sky-lights"
-      />
+      {/* The sun and the moon in the sky, beside or under the friend line (audit A à Z). Until
+          the header is laid out, none: they never show where they would not stay. */}
+      {skyBodyCentre === undefined ? null : (
+        <SkyLights sky={sky} centre={skyBodyCentre} testID="home-sky-lights" />
+      )}
       <Animated.View style={[StyleSheet.absoluteFill, gardenStyle]} testID="home-garden-layer">
         <GardenView3D
           state={model.garden}
@@ -426,8 +458,13 @@ export function LivingHome({
               isMotionReduced={isMotionReduced}
               datePreview={datePreview}
             />
-            <View style={styles.friends} pointerEvents="box-none">
-              <FriendsChip neighbours={neighbours} onOpenFriend={openFriend} />
+            <View style={styles.friends} pointerEvents="box-none" onLayout={onFriendsRowLayout}>
+              <FriendsChip
+                neighbours={neighbours}
+                onOpenFriend={openFriend}
+                glass={{ appearance, veil: chrome.chipVeil }}
+                onLayout={setFriendsPill}
+              />
             </View>
           </Animated.View>
           {dropWord !== null && headerBottom !== null ? (

@@ -5069,3 +5069,38 @@ pleine, à sa place ; un seul noir chaud ; titres arabes en Amiri Bold).
 voile au repos (la dernière ligne doit rester lisible), les interrupteurs teintés, la rosace à 28
 points dans la barre, les titres arabes à toutes les tailles de texte, les ciels de nuit et de jour
 en sombre.
+
+## D107 — Lot 3 de l'audit A à Z : l'accueil et le lecteur (le ciel à sa place, une barre sur deux lignes, l'écriture simple, un seul nom pour lire)
+
+Lot 3 de l'audit A à Z du 3 décembre 2026 (`/home/claude/gen/audit-az/` : `plan.md`, `audit.md`,
+`questions.md`, maquettes `avant-apres/01-accueil.jpg`, `02-accueil-arabe.jpg`, `03-lecteur.jpg`),
+validé par le propriétaire le 4 décembre 2026 (« Oui, tout » ; question 5 : « Reprendre page N »
+partout ; question 6 : l'écriture simple une taille en dessous, justifiée).
+
+1. **Le soleil et la lune dans le ciel** (défauts 17 et 18) : au bout de la ligne des proches, sur
+   son milieu, à 59 points du bord de fin ; sous l'en-tête quand la ligne ne leur laisse pas la
+   place, ou sans ligne. En arabe, à gauche, au bout libre de la ligne. Leur lumière suit l'heure,
+   plus leur place (`homeSkyBodyCentre`, `SkyLights centre`). Le voile du titre est calculé pour
+   cette place (`mockupSunCentre`).
+2. **La ligne des proches en pastille de verre** (défaut 20) : 36 points dans une ligne de 44,
+   le verre du ciel de l'heure (`chipVeil`).
+3. **Le débord du jardin** (défaut 19) : déjà franc depuis D90 (les pointes de l'île dépassent
+   chaque bord de 75 à 83 points, 19 à 21 % de la largeur, sur l'iPhone de l'audit comme sur le
+   web ; la maquette : 66). Mesuré sur la capture iPhone du 3 décembre (la coupe de la dalle, à
+   gauche, fait 110 points) ; un test le garde désormais (au moins 15 % de chaque côté). Rien n'a
+   été changé dans le cadrage.
+4. **La barre du lecteur** (défaut 24) : l'anneau, « 3 sur 5 », « pages » sur une ligne, Écouter et
+   Réciter ; VoiceOver dit la phrase entière, avec le pluriel arabe (« سقي اليوم: 3 صفحات من 5 »).
+5. **L'écriture simple** (défauts 25 et 26) : 23,5 points sur 52 au lieu de 26 sur 56, justifiée
+   comme avant ; le signe de fin de verset est celui de l'uthmani, dessiné par Amiri Quran
+   (`VERSE_MARK_FONT_FAMILY`) ; les crochets ornés disparaissent (`simpleVerseMark`).
+6. **Un seul nom pour lire** (défaut 23) : le bouton de l'accueil et celui de la terre sèche disent
+   « Reprendre page N », les mots du bouton de Coran (`home.actions.resume` = `reader.contents.resume.action`,
+   test `one-name-to-read`), dans tous les états ; l'indice VoiceOver dit la sourate (« Ouvre
+   Al-Baqarah »). Les clés `today.resume`, `today.start` et `actions.continue` de l'accueil,
+   devenues inutiles, sont retirées. Le lecteur n'avait pas de bouton « Lire et arroser ».
+
+Écarts au registre (`docs/design/SKILLS.md`) : 368 à 373. Hors de ce lot : le Profil (« Lire et
+arroser », lot 4) et les widgets disent encore l'ancien nom. À voir sur un iPhone : la place du
+soleil et de la lune à côté de la pastille (la largeur réelle de la ligne), la pastille de verre
+sur chaque ciel, la barre du lecteur au grand texte, les blancs de l'écriture simple justifiée.

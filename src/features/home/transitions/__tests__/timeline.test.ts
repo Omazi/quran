@@ -10,7 +10,7 @@ import {
 const BUTTON = { left: 28, top: 672, width: 186, height: 52 };
 const SCREEN = { left: 0, top: 0, width: 390, height: 844 };
 
-describe('the page that rises from "Lire et arroser" (maquette-wow toReader)', () => {
+describe('the page that rises from « Reprendre page N » (maquette-wow toReader)', () => {
   it('starts as the button and ends as the screen', () => {
     expect(lerpRect(BUTTON, SCREEN, 0)).toEqual(BUTTON);
     expect(lerpRect(BUTTON, SCREEN, 1)).toEqual(SCREEN);

@@ -187,7 +187,7 @@ function homeHizbCount(text: string) {
   });
 }
 
-/** The day's pages, as VoiceOver hears them on "Lire et arroser", the home's gauge (v3). */
+/** The day's pages, as VoiceOver hears them by « Reprendre page N », the home's gauge (v3). */
 function todayOnHome(): string {
   return String(screen.getByTestId('home-today-bar').props.accessibilityValue?.text);
 }
@@ -250,7 +250,7 @@ describe('pages read in the reader, seen on the tabs', () => {
     expect(await screen.findByTestId('profile-stats-empty')).toBeOnTheScreen();
     await act(() => router.navigate('/'));
 
-    // "Lire et arroser" opens the reader on the first page.
+    // « Reprendre page 1 » opens the reader on the first page.
     await fireEvent.press(screen.getByTestId('home-read'));
     await waitFor(() => expect(app.getPathname()).toBe(`/reader/${firstPage}`));
 
@@ -277,7 +277,10 @@ describe('pages read in the reader, seen on the tabs', () => {
     ).toBeOnTheScreen();
     expect(screen.getByTestId('profile-hero-value')).toHaveTextContent(/[1-9]/);
     // The time is handed over to the store by batches of a minute (D37): some minutes are there.
-    expect(screen.getByTestId('profile-figure-readingTime')).toHaveTextContent(/[1-9] min/);
+    // « 44 min » today, « 44 / Minutes » once the profile of the audit A à Z (Lot 4) is merged.
+    expect(screen.getByTestId('profile-figure-readingTime')).toHaveTextContent(
+      /[1-9]\s*(?:min|Minutes)/,
+    );
 
     // Saved on the device (the next test opens the app on what is saved here).
     expect(await storedPages(pageCount)).toEqual(

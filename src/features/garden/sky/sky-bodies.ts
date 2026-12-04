@@ -53,6 +53,11 @@ export interface SkyBodiesOptions {
    * so the sun still crosses the sky smoothly with the hour. Absent: the mockup's arc.
    */
   readonly sunApex?: number;
+  /**
+   * Where the sun and the moon stand, in points, whatever the hour (the home sky of the audit A à
+   * Z, `homeSkyBodyCentre`): only their light follows the hour. Absent: the mockup's arc.
+   */
+  readonly centre?: { readonly x: number; readonly y: number };
 }
 
 /**
@@ -82,7 +87,7 @@ export function skyBodiesOf(
     sun:
       sunOpacity > SKY_BODIES.minOpacity
         ? {
-            center: {
+            center: options.centre ?? {
               x: sky.sun.x * view.width,
               y: loweredSunY(sky.sun.y, view.height, options.sunApex),
             },
@@ -95,7 +100,7 @@ export function skyBodiesOf(
     moon:
       moonOpacity > SKY_BODIES.minOpacity
         ? {
-            center: { x: sky.moon.x * view.width, y: sky.moon.y * view.height },
+            center: options.centre ?? { x: sky.moon.x * view.width, y: sky.moon.y * view.height },
             size: SKY_BODIES.moon.size,
             opacity: moonOpacity,
             shadow: sky.top,
