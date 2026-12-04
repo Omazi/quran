@@ -1,0 +1,619 @@
+VERDICT: OK
+Process alive at the end of the run: yes
+Run finished: yes
+Last step reached: 2026-12-04T10:55:10.301Z auto-run: DONE (handles: kept)
+Run's process: pid 25350
+
+Voice proof (recitations played to the real speech engine in the simulator):
+  voice-proof: follow start, 4 clips
+  voice-proof: follow faraj-15__83-1-3.wav | reader followed 0/13, false red 0, lag median - p90 - (0 words timed) | Le prof followed 0/13, false red 0, hints while the voice was heard 0 | 2 readings, median 6324 ms | finished
+  voice-proof: follow faraj-2__83-1-3.wav | reader followed 13/13, false red 0, lag median 9.8 s p90 12.3 s (13 words timed) | Le prof followed 13/13, false red 0, hints while the voice was heard 0 | 4 readings, median 5922 ms | finished
+  voice-proof: follow faraj-27__83-1-3.wav | reader followed 9/13, false red 0, lag median 9.8 s p90 15.1 s (9 words timed) | Le prof followed 9/13, false red 0, hints while the voice was heard 0 | 3 readings, median 7189 ms | finished
+  voice-proof: follow faraj-39__83-1-3.wav | reader followed 0/13, false red 0, lag median 9.7 s p90 14.2 s (8 words timed) | Le prof followed 0/13, false red 0, hints while the voice was heard 0 | 3 readings, median 6770 ms | finished
+  voice-proof: follow DONE reader followed 22/52, false red 0, lag median 9.8 s p90 13.3 s | Le prof followed 22/52, false red 0, hints while the voice was heard 0
+  voice-proof: start, 5 clips
+  voice-proof: yardstick, one reading of 5 s of silence took 4838 ms on this Mac (two runs compare by their readings divided by it)
+  voice-proof: faraj-15__83-1-3.wav expected 83:1-3 | nothing found (10 words heard) | 3 readings, median 5483 ms, max 5712 ms | 2 audio checks, max 7286 ms | finished | MISS
+  voice-proof: faraj-2__83-1-3.wav expected 83:1-3 | found 83:1-83:2 at 15.7 s after 10 words | 3 readings, median 4946 ms, max 4990 ms | stopped at the answer | OK
+  voice-proof: faraj-27__83-1-3.wav expected 83:1-3 | nothing found (12 words heard) | 4 readings, median 3639 ms, max 5083 ms | 2 audio checks, max 9520 ms | finished | MISS
+  voice-proof: faraj-39__83-1-3.wav expected 83:1-3 | nothing found (1 words heard) | 3 readings, median 6604 ms, max 6660 ms | finished | MISS
+  voice-proof: faraj-51__83-1-3.wav expected 83:1-3 | found 83:1-83:2 at 13.6 s after 8 words | 2 readings, median 5238 ms, max 6767 ms | stopped at the answer | OK
+  voice-proof: DONE right 2/5, wrong 0
+
+Memory of the app's process (sampled from the Mac each second; MB, footprint when known, else resident):
+  peak 469 MB at 2026-12-04T10:54:10.000Z
+  fast flicks: peak 327 MB at 2026-12-04T10:48:26.000Z, from 327 MB at their start (+0 MB), 285 MB at their end
+  2026-12-04T10:51:55.000Z     459 MB  <- friend: double tap
+  2026-12-04T10:51:58.000Z     459 MB
+  2026-12-04T10:52:02.000Z     459 MB
+  2026-12-04T10:52:05.000Z     459 MB
+  2026-12-04T10:52:07.000Z     459 MB
+  2026-12-04T10:52:09.000Z     459 MB
+  2026-12-04T10:52:12.000Z     460 MB
+  2026-12-04T10:52:14.000Z     460 MB
+  2026-12-04T10:52:17.000Z     460 MB
+  2026-12-04T10:52:19.000Z     460 MB  <- friend: pinch out
+  2026-12-04T10:52:22.000Z     460 MB
+  2026-12-04T10:52:24.000Z     460 MB
+  2026-12-04T10:52:27.000Z     460 MB
+  2026-12-04T10:52:30.000Z     460 MB
+  2026-12-04T10:52:36.000Z     460 MB
+  2026-12-04T10:52:39.000Z     460 MB
+  2026-12-04T10:52:42.000Z     460 MB
+  2026-12-04T10:52:44.000Z     460 MB
+  2026-12-04T10:52:46.000Z     460 MB
+  2026-12-04T10:52:48.000Z     460 MB  <- friend: pinch out, hurried after frame 2/40 (27996 ms)
+  2026-12-04T10:52:50.000Z     460 MB
+  2026-12-04T10:52:52.000Z     460 MB
+  2026-12-04T10:52:54.000Z     453 MB  <- friend: pinch out, released
+  2026-12-04T10:52:56.000Z     453 MB
+  2026-12-04T10:52:58.000Z     453 MB
+  2026-12-04T10:53:03.000Z     455 MB  <- friend: press Encourager
+  2026-12-04T10:53:05.000Z     455 MB
+  2026-12-04T10:53:08.000Z     455 MB  <- friend: scroll down and up
+  2026-12-04T10:53:11.000Z     455 MB
+  2026-12-04T10:53:13.000Z     455 MB
+  2026-12-04T10:53:16.000Z     455 MB
+  2026-12-04T10:53:18.000Z     455 MB
+  2026-12-04T10:53:20.000Z     455 MB
+  2026-12-04T10:53:24.000Z     456 MB
+  2026-12-04T10:53:26.000Z     456 MB
+  2026-12-04T10:53:29.000Z     456 MB
+  2026-12-04T10:53:32.000Z     456 MB
+  2026-12-04T10:53:34.000Z     456 MB
+  2026-12-04T10:53:36.000Z     456 MB
+  2026-12-04T10:53:38.000Z     456 MB
+  2026-12-04T10:53:41.000Z     456 MB
+  2026-12-04T10:53:44.000Z     456 MB
+  2026-12-04T10:53:48.000Z     456 MB  <- friend: pinch again after the scroll
+  2026-12-04T10:53:50.000Z     456 MB
+  2026-12-04T10:53:53.000Z     456 MB
+  2026-12-04T10:53:56.000Z     456 MB
+  2026-12-04T10:53:58.000Z     456 MB
+  2026-12-04T10:54:00.000Z     456 MB
+  2026-12-04T10:54:02.000Z     456 MB
+  2026-12-04T10:54:04.000Z     456 MB
+  2026-12-04T10:54:06.000Z     456 MB
+  2026-12-04T10:54:08.000Z     456 MB
+  2026-12-04T10:54:10.000Z     469 MB
+  2026-12-04T10:54:12.000Z     469 MB
+  2026-12-04T10:54:14.000Z     469 MB  <- friend: pinch again after the scroll, hurried after frame 4/40 (27851 ms)
+  2026-12-04T10:54:17.000Z     469 MB
+  2026-12-04T10:54:19.000Z     469 MB
+  2026-12-04T10:54:22.000Z     469 MB
+  2026-12-04T10:54:24.000Z     469 MB
+  2026-12-04T10:54:26.000Z     469 MB
+  2026-12-04T10:54:28.000Z     469 MB
+  2026-12-04T10:54:29.000Z     469 MB  <- friend: pinch again after the scroll, released
+  2026-12-04T10:54:31.000Z     469 MB
+  2026-12-04T10:54:34.000Z     469 MB
+  2026-12-04T10:54:36.000Z     469 MB
+  2026-12-04T10:54:38.000Z     469 MB
+  2026-12-04T10:54:40.000Z     469 MB
+  2026-12-04T10:54:42.000Z     469 MB
+  2026-12-04T10:54:44.000Z     469 MB
+  2026-12-04T10:54:46.000Z     469 MB
+  2026-12-04T10:54:48.000Z     469 MB
+  2026-12-04T10:54:51.000Z     469 MB
+  2026-12-04T10:54:54.000Z     469 MB
+  2026-12-04T10:54:56.000Z     469 MB
+  2026-12-04T10:55:00.000Z     458 MB
+  2026-12-04T10:55:03.000Z     458 MB
+  2026-12-04T10:55:05.000Z     458 MB
+  2026-12-04T10:55:06.000Z     458 MB
+  2026-12-04T10:55:08.000Z     458 MB
+  2026-12-04T10:55:10.000Z     458 MB
+
+JavaScript record (the app's own error recorder): none. With no JavaScript record, a process that died was ended by something native.
+
+UI-thread errors caught (D71): none
+Session journal, its last 30 lines:
+  native 3D garden: GPU behind, a frame waited 12752 ms
+  native 3D garden: GPU behind, a frame waited 15124 ms
+  native 3D garden: GPU behind, a frame waited 14184 ms
+  native 3D garden: GPU behind, a frame waited 12389 ms
+  native 3D garden: GPU behind, a frame waited 10589 ms
+  native 3D garden: GPU behind, a frame waited 10843 ms
+  native 3D garden: GPU behind, a frame waited 8579 ms
+  native 3D garden: GPU behind, a frame waited 8179 ms
+  native 3D garden: GPU behind, a frame waited 8135 ms
+  native 3D garden: GPU behind, a frame waited 6929 ms
+  native 3D garden: GPU behind, a frame waited 6390 ms
+  native 3D garden: GPU behind, a frame waited 6433 ms
+  native 3D garden: GPU behind, a frame waited 5684 ms
+  native 3D garden: pinch released under the rest (zoom 0.98, min 1.00)
+  native 3D garden: GPU behind, a frame waited 3422 ms
+  native 3D garden: GPU behind, a frame waited 3921 ms
+  native 3D garden: GPU behind, a frame waited 4109 ms
+  native 3D garden: GPU behind, a frame waited 3839 ms
+  native 3D garden: GPU behind, a frame waited 4209 ms
+  native 3D garden: GPU behind, a frame waited 4123 ms
+  native 3D garden: GPU behind, a frame waited 3873 ms
+  native 3D garden: GPU behind, a frame waited 3627 ms
+  native 3D garden: GPU behind, a frame waited 3973 ms
+  native 3D garden: GPU behind, a frame waited 4485 ms
+  native 3D garden: GPU behind, a frame waited 4607 ms
+  native 3D garden: GPU behind, a frame waited 10409 ms
+  native 3D garden: GPU behind, a frame waited 10376 ms
+  native 3D garden: GPU behind, a frame waited 10110 ms
+  native 3D garden: GPU behind, a frame waited 10149 ms
+  native 3D garden: GPU behind, a frame waited 10520 ms
+
+Crash reports (.ips): 0 (the run's process: pid 25350)
+
+Capture (what the crash hunt looked through):
+  run's process: pid 25350, launched 2026-12-04 10:47:49 (Mac time), last seen alive 2026-12-04T10:55:06Z, checked 2026-12-04T10:55:12Z, alive at the end: 1
+  crash reports looked for until 2026-12-04T10:55:14Z
+  /Users/runner/Library/Logs/DiagnosticReports: (nothing newer than the run) 
+  /Users/runner/Library/Logs/DiagnosticReports/Retired: (nothing newer than the run) 
+  /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Library/Logs/CrashReporter: (nothing newer than the run) 
+  /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Library/Logs/DiagnosticReports: (no such folder)
+
+Exit reasons (exit-reasons-simulator.txt): 353 lines, last 80:
+  2026-12-04 10:48:20.478 Df runningboardd[4815:516bc] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}: running-suspended (role: None) (endowments: (null))
+  2026-12-04 10:48:20.478 Df runningboardd[4815:50bdf] [com.apple.runningboard:ttl] Attempting to rename power assertion 65535 for target xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]} to xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875]
+  2026-12-04 10:48:20.479 Df SpringBoard[4812:5121e] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, running-suspended-NotVisible
+  2026-12-04 10:48:20.486 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353] Set darwin role to: None
+  2026-12-04 10:48:20.518 Df mediaremoted[4819:4c627] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, running-suspended-NotVisible
+  2026-12-04 10:48:20.519 Df locationd[62626:50be6] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, running-suspended-NotVisible
+  2026-12-04 10:48:30.683 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2066 target:25350 attributes:[
+  2026-12-04 10:48:30.684 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Assertion 4815-25350-2066 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:30.686 Df runningboardd[4815:5142c] [com.apple.runningboard:assertion] Assertion did invalidate due to timeout: 4815-4875-2065 (target:[xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353])
+  2026-12-04 10:48:30.713 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2066 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:31.082 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2067 target:25350 attributes:[
+  2026-12-04 10:48:31.082 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Assertion 4815-25350-2067 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:31.103 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2067 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:31.793 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2068 target:25350 attributes:[
+  2026-12-04 10:48:31.793 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Assertion 4815-25350-2068 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:31.864 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2068 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:34.198 Df runningboardd[4815:518c3] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2069 target:25350 attributes:[
+  2026-12-04 10:48:34.198 Df runningboardd[4815:518c3] [com.apple.runningboard:ttl] Assertion 4815-25350-2069 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:34.198 Df runningboardd[4815:516bc] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}: running-suspended (role: None) (endowments: (null))
+  2026-12-04 10:48:34.199 Df SpringBoard[4812:516c8] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, running-suspended-NotVisible
+  2026-12-04 10:48:34.209 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2069 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:34.211 Df mediaremoted[4819:4c627] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, running-suspended-NotVisible
+  2026-12-04 10:48:34.212 Df locationd[62626:50d27] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, running-suspended-NotVisible
+  2026-12-04 10:48:34.838 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2070 target:25350 attributes:[
+  2026-12-04 10:48:34.838 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Assertion 4815-25350-2070 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:38.904 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2070 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:39.402 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2071 target:25350 attributes:[
+  2026-12-04 10:48:39.402 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Assertion 4815-25350-2071 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:39.434 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2071 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:45.588 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2072 target:25350 attributes:[
+  2026-12-04 10:48:45.588 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Assertion 4815-25350-2072 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:45.633 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2072 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:46.222 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2073 target:25350 attributes:[
+  2026-12-04 10:48:46.223 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Assertion 4815-25350-2073 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:46.235 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2073 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:46.820 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2074 target:25350 attributes:[
+  2026-12-04 10:48:46.820 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Assertion 4815-25350-2074 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:46.834 Df runningboardd[4815:5142c] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2074 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:48:48.082 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "systemAnimationFence" ID:4815-25350-2075 target:25350 attributes:[
+  2026-12-04 10:48:48.082 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Assertion 4815-25350-2075 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:48:48.096 Df runningboardd[4815:516bc] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2075 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:50:24.670 Df runningboardd[4815:52482] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:4815-25350-2089 target:25350 attributes:[
+  2026-12-04 10:50:24.672 Df runningboardd[4815:52482] [com.apple.runningboard:ttl] Assertion 4815-25350-2089 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:50:25.785 Df runningboardd[4815:516be] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2089 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:50:33.990 Df chronod[4875:53974] [com.apple.chrono:extensions] Killing com.omazi.quran.widgets.
+  2026-12-04 10:50:35.127 Df pkd[4926:5387d] [com.apple.PlugInKit:holds] com.omazi.quran.widgets: requesting termination from launchd, version [1]
+  2026-12-04 10:50:35.127 Df launchd_sim[4806:53159] [system:] remove all extension instances: caller = pkd.4926, extension = com.omazi.quran.widgets
+  2026-12-04 10:50:35.128 Df launchd_sim[4806:53159] [system:] total of 1 extension (com.omazi.quran.widgets) instances were found to remove, of which 1 were removed instantly
+  2026-12-04 10:50:35.140 Df launchd_sim[4806:53159] [pid/4875 [chronod]:] service inactive: com.omazi.quran.widgets.349319D6-4AA0-44AE-8B59-DD56EE97CDB5
+  2026-12-04 10:51:27.995 Df pkd[4926:537ef] [com.apple.PlugInKit:holds] com.omazi.quran.widgets: one or more plugins have been terminated
+  2026-12-04 10:51:29.132 Df runningboardd[4815:53991] [com.apple.runningboard:ttl] [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353] termination reported by launchd (2, 9, 9)
+  2026-12-04 10:51:29.132 Df runningboardd[4815:53991] [com.apple.runningboard:process] Removing process: [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.498 Df runningboardd[4815:53991] [com.apple.runningboard:process] Removing assertions for terminated process: [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.499 Df runningboardd[4815:5408e] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:4812] that process [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353] exited with context <RBSProcessExitContex
+  2026-12-04 10:51:29.499 Df runningboardd[4815:5408e] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.chronod>:4875] that process [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353] exited with context <RBSProcessExitContext| s
+  2026-12-04 10:51:29.499 Df runningboardd[4815:5408e] [com.apple.runningboard:monitor] Calculated state for xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}: none (role: None) (endowments: (null))
+  2026-12-04 10:51:29.501 Df chronod[4875:51c52] [com.apple.runningboard:process] Calling process death completion block for handle [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.501 Df chronod[4875:51c52] [com.apple.runningboard:process] Calling process death completion block for handle [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.501 Df chronod[4875:51c52] [com.apple.runningboard:process] Calling process death completion block for handle [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.510 Df SpringBoard[4812:540a3] [com.apple.runningboard:process] Calling process death completion block for handle [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.510 Df SpringBoard[4812:55188] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, none-NotVisible
+  2026-12-04 10:51:29.511 Df SpringBoard[4812:540a3] [com.apple.FrontBoard:Process] [xpcservice<com.omazi.quran.widgets>:25353] Now flagged as pending exit for reason: launch failed
+  2026-12-04 10:51:29.512 Df SpringBoard[4812:540a3] [com.apple.FrontBoard:Process] [xpcservice<com.omazi.quran.widgets>:25353] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGKILL(9)>>.
+  2026-12-04 10:51:29.513 Df SpringBoard[4812:55188] [com.apple.FrontBoard:ProcessWorkspace] [xpcservice<com.omazi.quran.widgets>:25353] Invalidating workspace.
+  2026-12-04 10:51:29.515 Df runningboardd[4815:53992] [com.apple.runningboard:process] XPC connection invalidated: [xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}:25353]
+  2026-12-04 10:51:29.522 Df locationd[62626:54102] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, none-NotVisible
+  2026-12-04 10:51:29.524 Df locationd[62626:50d29] [com.apple.locationd.Core:Core] {"msg":"RBS #dic AppMonitor received Termination", "pid":25353, "bundleId":com.omazi.quran.widgets, "isUserKill":0}
+  2026-12-04 10:51:29.524 Df locationd[62626:50d29] [com.apple.locationd.Core:Core] {"msg":"RBS #AppMonitor Post Application State Change Notification", "notification":Terminated, "pid":25353, "bundleId":com.omazi.quran.widgets}
+  2026-12-04 10:51:29.527 Df mediaremoted[4819:54101] [com.apple.runningboard:monitor] Received state update for 25353 (xpcservice<com.omazi.quran.widgets([osservice<com.apple.chronod>:4875])>{vt hash: 223758611}[uuid:349319D6-4AA0-44AE-8B59-DD56EE97CDB5]{definition:com.omazi.quran.widgets[extension][client]}, none-NotVisible
+  2026-12-04 10:52:56.143 I  runningboardd[4815:57f03] [com.apple.runningboard:message] PERF: Received request from [app<com.omazi.quran((null))>:25350] (euid 501, auid 501) (persona (null)): acquireAssertionWithDescriptor:error:
+  2026-12-04 10:52:56.157 Df runningboardd[4815:57f03] [com.apple.runningboard:ttl] Acquiring assertion targeting [app<com.omazi.quran((null))>:25350] from originator [app<com.omazi.quran((null))>:25350] with description <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:4815-25350-2098 target:25350 attributes:[
+  2026-12-04 10:52:56.158 Df runningboardd[4815:57f03] [com.apple.runningboard:ttl] Assertion 4815-25350-2098 (target:[app<com.omazi.quran((null))>:25350]) will be created as inactive as start-time-defining assertions exist
+  2026-12-04 10:52:56.158 I  runningboardd[4815:57f03] [com.apple.runningboard:assertion] app<com.omazi.quran((null))> is now targeted by 7 assertions
+  2026-12-04 10:52:56.158 I  runningboardd[4815:57f03] [com.apple.runningboard:assertion] Finished acquiring assertion 4815-25350-2098 (target:[app<com.omazi.quran((null))>:25350])
+  2026-12-04 10:52:56.159 I  runningboardd[4815:586e3] [com.apple.runningboard:message] PERF: Received request from [app<com.omazi.quran((null))>:25350] (euid 501, auid 501) (persona (null)): limitationsForInstance:error:
+  2026-12-04 10:52:57.205 I  runningboardd[4815:586e2] [com.apple.runningboard:message] PERF: Received request from [app<com.omazi.quran((null))>:25350] (euid 501, auid 501) (persona (null)): async_invalidateAssertionWithIdentifier:
+  2026-12-04 10:52:57.205 Df runningboardd[4815:586e2] [com.apple.runningboard:ttl] Invalidating assertion 4815-25350-2098 (target:[app<com.omazi.quran((null))>:25350]) from originator [app<com.omazi.quran((null))>:25350]
+  2026-12-04 10:52:57.451 I  runningboardd[4815:57f03] [com.apple.runningboard:assertion] app<com.omazi.quran((null))> is now targeted by 6 assertions
+  2026-12-04 10:55:16.310 Df log[44130:0] [com.apple.log:] log run noninteractively, parent: 4806 (launchd_sim), args: 'log' 'show' '--style' 'compact' '--info' '--debug' '--start' '2026-12-04 10:47:49' '--predicate' 'process == "Jannatuk"'
+  2026-12-04 10:55:19.641 Df log[44455:0] [com.apple.log:] log run noninteractively, parent: 4806 (launchd_sim), args: 'log' 'show' '--style' 'compact' '--info' '--start' '2026-12-04 10:47:49' '--predicate' 'eventMessage CONTAINS "Jannatuk" OR eventMessage CONTAINS "com.omazi.quran"'
+Exit reasons (exit-reasons-mac.txt): 44 lines, last 80:
+  2026-12-04 10:47:50.471 Df kernel[0:516ad] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Jannatuk' is adhoc signed.
+  2026-12-04 10:47:50.491 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Jannatuk not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserInfo={NSURL=file:///Users/runner/L
+  2026-12-04 10:47:50.504 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoCamera.framework/ExpoCamera' is adhoc signed.
+  2026-12-04 10:47:50.507 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoCamera.framework/ExpoCamera not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" User
+  2026-12-04 10:47:50.509 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoCameraBarcodeScanning.framework/ExpoCameraBarcodeScanning' is adhoc signed.
+  2026-12-04 10:47:50.512 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoCameraBarcodeScanning.framework/ExpoCameraBarcodeScanning not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an u
+  2026-12-04 10:47:50.516 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoFileSystem.framework/ExpoFileSystem' is adhoc signed.
+  2026-12-04 10:47:50.519 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoFileSystem.framework/ExpoFileSystem not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate cha
+  2026-12-04 10:47:50.521 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoFont.framework/ExpoFont' is adhoc signed.
+  2026-12-04 10:47:50.523 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoFont.framework/ExpoFont not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserInfo
+  2026-12-04 10:47:50.526 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoImage.framework/ExpoImage' is adhoc signed.
+  2026-12-04 10:47:50.530 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoImage.framework/ExpoImage not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserIn
+  2026-12-04 10:47:50.532 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoModulesCore.framework/ExpoModulesCore' is adhoc signed.
+  2026-12-04 10:47:50.535 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoModulesCore.framework/ExpoModulesCore not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate c
+  2026-12-04 10:47:50.538 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoModulesJSI.framework/ExpoModulesJSI' is adhoc signed.
+  2026-12-04 10:47:50.542 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoModulesJSI.framework/ExpoModulesJSI not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate cha
+  2026-12-04 10:47:50.544 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoModulesWorklets.framework/ExpoModulesWorklets' is adhoc signed.
+  2026-12-04 10:47:50.547 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ExpoModulesWorklets.framework/ExpoModulesWorklets not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certi
+  2026-12-04 10:47:50.551 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/React.framework/React' is adhoc signed.
+  2026-12-04 10:47:50.553 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/React.framework/React not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserInfo={NSUR
+  2026-12-04 10:47:50.554 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies' is adhoc signed.
+  2026-12-04 10:47:50.557 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unkno
+  2026-12-04 10:47:50.559 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImage.framework/SDWebImage' is adhoc signed.
+  2026-12-04 10:47:50.568 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImage.framework/SDWebImage not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" User
+  2026-12-04 10:47:50.572 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImageAVIFCoder.framework/SDWebImageAVIFCoder' is adhoc signed.
+  2026-12-04 10:47:50.574 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImageAVIFCoder.framework/SDWebImageAVIFCoder not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certi
+  2026-12-04 10:47:50.576 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImageSVGCoder.framework/SDWebImageSVGCoder' is adhoc signed.
+  2026-12-04 10:47:50.579 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImageSVGCoder.framework/SDWebImageSVGCoder not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certifi
+  2026-12-04 10:47:50.581 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImageWebPCoder.framework/SDWebImageWebPCoder' is adhoc signed.
+  2026-12-04 10:47:50.584 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/SDWebImageWebPCoder.framework/SDWebImageWebPCoder not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certi
+  2026-12-04 10:47:50.587 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ZXingObjC.framework/ZXingObjC' is adhoc signed.
+  2026-12-04 10:47:50.590 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/ZXingObjC.framework/ZXingObjC not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserIn
+  2026-12-04 10:47:50.593 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/hermesvm.framework/hermesvm' is adhoc signed.
+  2026-12-04 10:47:50.596 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/hermesvm.framework/hermesvm not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserInfo
+  2026-12-04 10:47:50.603 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/libavif.framework/libavif' is adhoc signed.
+  2026-12-04 10:47:50.605 Df amfid[102:481e1] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/libavif.framework/libavif not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserInfo={
+  2026-12-04 10:47:50.607 Df kernel[0:516b9] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/rnwhisper.framework/rnwhisper' is adhoc signed.
+  2026-12-04 10:47:50.610 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/Frameworks/rnwhisper.framework/rnwhisper not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" UserIn
+  2026-12-04 10:47:52.489 Df kernel[0:516c2] (AppleMobileFileIntegrity) AMFI: '/Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/PlugIns/JannatukWidgets.appex/JannatukWidgets' is adhoc signed.
+  2026-12-04 10:47:52.494 Df amfid[102:516bb] /Users/runner/Library/Developer/CoreSimulator/Devices/7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA/data/Containers/Bundle/Application/DC778318-690B-434C-BF0B-AD2A7C4DA1E0/Jannatuk.app/PlugIns/JannatukWidgets.appex/JannatukWidgets not valid: Error Domain=AppleMobileFileIntegrityError Code=-423 "The file is adhoc signed or signed by an unknown certificate chain" U
+    Jannatuk[25350] () used 90.00s of CPU over 95.05 seconds (averaging 94%), violating a CPU usage limit of 90.00s over 180 seconds.
+  2026-12-04 10:54:30.942 Df symptomsd[221:52bd0] [com.apple.symptomsd:debuggability] RESOURCE_NOTIFY trigger for Jannatuk [25350] (90000000041 nanoseconds of CPU usage over 95.00s seconds, violating limit of 90000000000 nanoseconds of CPU usage over 180.00s seconds)
+  2026-12-04 10:54:30.952 I  symptomsd[221:52bd0] [com.apple.symptomsd:debuggability] Could not find a record for key RESOURCE_NOTIFY|EXC_CPU_USAGE|NON-FATAL|Jannatuk
+  2026-12-04 10:54:30.957 I  symptomsd[221:52bd0] [com.apple.symptomsd:debuggability] Creating record for RESOURCE_NOTIFY|EXC_CPU_USAGE|NON-FATAL|Jannatuk (lastSeen: 1796381671, count: 1)
+
+Progress (last 60 lines):
+  2026-12-04T10:47:55.306Z auto-run: start
+  2026-12-04T10:47:56.272Z pager: 10 swipes planned over 11 pages
+  2026-12-04T10:48:01.616Z pager: swipe 1/10 from page 1
+  2026-12-04T10:48:03.189Z pager: swipe 2/10 from page 2
+  2026-12-04T10:48:04.755Z pager: swipe 3/10 from page 3
+  2026-12-04T10:48:06.341Z pager: swipe 4/10 from page 4
+  2026-12-04T10:48:07.906Z pager: swipe 5/10 from page 5
+  2026-12-04T10:48:08.623Z pager: swipe 6/10 from page 6
+  2026-12-04T10:48:15.357Z pager: swipe 7/10 from page 7
+  2026-12-04T10:48:16.022Z pager: swipe 8/10 from page 8
+  2026-12-04T10:48:16.672Z pager: swipe 9/10 from page 9
+  2026-12-04T10:48:17.307Z pager: swipe 10/10 from page 10
+  2026-12-04T10:48:20.072Z pager: done, page 11 of 11 shown
+  2026-12-04T10:48:20.076Z pager: flicks start (30 back and forth, 450 ms apart), 5 pictures mounted (~10 MB)
+  2026-12-04T10:48:28.472Z pager: flick 5/30, page 9, 5 pictures mounted (~10 MB)
+  2026-12-04T10:48:31.623Z pager: flick 10/30, page 8, 5 pictures mounted (~10 MB)
+  2026-12-04T10:48:34.739Z pager: flick 15/30, page 5, 6 pictures mounted (~11 MB)
+  2026-12-04T10:48:41.723Z pager: flick 20/30, page 4, 4 pictures mounted (~8 MB)
+  2026-12-04T10:48:44.890Z pager: flick 25/30, page 3, 21 pictures mounted (~40 MB)
+  2026-12-04T10:48:48.055Z pager: flick 30/30, page 1, 9 pictures mounted (~17 MB)
+  2026-12-04T10:48:50.572Z pager: flicks done, page 2, 11 pictures mounted (~21 MB)
+  2026-12-04T10:48:51.038Z auto-run: opening the demonstration friend page
+  2026-12-04T10:49:27.914Z friend: pinch in
+  2026-12-04T10:49:55.132Z friend: pinch in, hurried after frame 3/40 (27215 ms)
+  2026-12-04T10:50:14.008Z friend: pinch in, released
+  2026-12-04T10:50:33.784Z friend: drag to turn
+  2026-12-04T10:50:57.934Z friend: drag to turn, hurried after frame 1/30 (24149 ms)
+  2026-12-04T10:51:40.064Z friend: double tap
+  2026-12-04T10:52:18.854Z friend: pinch out
+  2026-12-04T10:52:46.855Z friend: pinch out, hurried after frame 2/40 (27996 ms)
+  2026-12-04T10:52:52.605Z friend: pinch out, released
+  2026-12-04T10:52:59.336Z friend: press Encourager
+  2026-12-04T10:53:07.309Z friend: scroll down and up
+  2026-12-04T10:53:45.834Z friend: pinch again after the scroll
+  2026-12-04T10:54:13.687Z friend: pinch again after the scroll, hurried after frame 4/40 (27851 ms)
+  2026-12-04T10:54:28.758Z friend: pinch again after the scroll, released
+  2026-12-04T10:55:10.295Z friend: done
+  2026-12-04T10:55:10.301Z auto-run: DONE (handles: kept)
+
+Simulator log of the run's process (pid 25350, 6280 lines from 2026-12-04 10:47:53.230 to 2026-12-04 10:55:10.330; the last 300: the end is where it stopped):
+  2026-12-04 10:48:53.181 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C2.1.1.1:2][0x136655460] Client handshake state: TLS 1.3 client send_client_encrypted_extensions
+  2026-12-04 10:48:53.184 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C2.1.1.1:2][0x136655460] Client handshake state: TLS 1.3 client send_client_certificate
+  2026-12-04 10:48:53.184 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C2.1.1.1:2][0x136655460] Client handshake state: TLS 1.3 client complete_second_flight
+  2026-12-04 10:48:53.184 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C2.1.1.1:2][0x136655460] Client handshake state: TLS 1.3 client done
+  2026-12-04 10:48:53.185 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C2.1.1.1:2][0x136655460] Client handshake state: TLS client finish_client_handshake
+  2026-12-04 10:48:53.185 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C2.1.1.1:2][0x136655460] Client handshake state: TLS client done
+  2026-12-04 10:48:53.185 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] boringssl_context_info_handler(2812) [C2.1.1.1:2][0x136655460] Client handshake done
+  2026-12-04 10:48:53.185 A  Jannatuk[25350:5264c] (Security) SecKeyCopyPublicBytes
+  2026-12-04 10:48:53.185 Df Jannatuk[25350:5264c] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C2.1.1.1:2][0x136655460] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_128_GCM_SHA256) group(0x11ec) signature_alg(0x0804) alpn(h2) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0) false_started(0) ocsp_received(0) sct_received(0) connect_ti
+  2026-12-04 10:48:53.185 Df Jannatuk[25350:5264c] [com.apple.network:connection] nw_flow_connected [C2.1.1.1 IPv4#a3b76872:443 in_progress socket-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (CFNetworkConnection-3027067556)
+  2026-12-04 10:48:53.185 Df Jannatuk[25350:5264c] [com.apple.network:connection] [C2.1.1.1 IPv4#a3b76872:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.460s
+  2026-12-04 10:48:53.186 Df Jannatuk[25350:5264c] [com.apple.network:connection] [C2.1.1 Hostname#a13edd8e:443 ready resolver (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.460s
+  2026-12-04 10:48:53.186 Df Jannatuk[25350:5264c] [com.apple.network:connection] [C2.1 Hostname#a13edd8e:443 ready transform (satisfied (Path is satisfied), interface: en0)] event: flow:child_finish_connect @0.460s
+  2026-12-04 10:48:53.186 Df Jannatuk[25350:5264c] [com.apple.network:connection] nw_flow_connected [C2 IPv4#a3b76872:443 in_progress parent-flow (satisfied (Path is satisfied), interface: en0)] Output protocol connected (endpoint_flow)
+  2026-12-04 10:48:53.186 Df Jannatuk[25350:5264c] [com.apple.network:connection] [C2 IPv4#a3b76872:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] event: flow:finish_connect @0.460s
+  2026-12-04 10:48:53.186 Df Jannatuk[25350:5264c] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C2] reporting state ready
+  2026-12-04 10:48:53.186 A  Jannatuk[25350:5264c] (Security) SecKeyCopyPublicBytes
+  2026-12-04 10:48:53.187 Df Jannatuk[25350:5264c] [com.apple.xpc:connection] [0x13155b480] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+  2026-12-04 10:48:53.187 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Connection 2: connected successfully
+  2026-12-04 10:48:53.187 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Connection 2: TLS handshake complete
+  2026-12-04 10:48:53.187 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Connection 2: ready C(N) E(N)
+  2026-12-04 10:48:53.189 Df Jannatuk[25350:5264c] [com.apple.network:connection] [C2] event: client:connection_reused @0.463s
+  2026-12-04 10:48:53.190 Df Jannatuk[25350:5264c] [com.apple.network:connection] nw_protocol_socket_notify [C2.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+  2026-12-04 10:48:53.197 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> now using Connection 2
+  2026-12-04 10:48:53.198 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> now using Connection 2
+  2026-12-04 10:48:53.199 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> sent request, body N 0
+  2026-12-04 10:48:53.199 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> sent request, body N 0
+  2026-12-04 10:48:53.329 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> received response, status 200 content K
+  2026-12-04 10:48:53.342 Df Jannatuk[25350:5264c] [com.apple.CFNetwork:Default] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> received response, status 200 content K
+  2026-12-04 10:48:53.722 Df Jannatuk[25350:517da] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:48:53.728 Df Jannatuk[25350:517da] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:48:53.728 Df Jannatuk[25350:517da] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:459   AQME Default-InputOutput: client stopping: <AudioQueueObject@0x12987d400; Unknown FigPlayer; [25350]; play>; running count now 1
+  2026-12-04 10:48:54.557 Df Jannatuk[25350:51d28] [com.apple.CFNetwork:Default] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> done using Connection 2
+  2026-12-04 10:48:54.558 Df Jannatuk[25350:51d28] [com.apple.CFNetwork:Default] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> response ended
+  2026-12-04 10:48:54.595 Df Jannatuk[25350:52619] [com.apple.CFNetwork:Summary] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> summary for task success {transaction_duration_ms=1876, response_status=200, connection=2, reused=1, reused_after_ms=0, request_start_ms=480, request_duration_ms=0, response_start_ms=623, response_duration_ms=1216, request_bytes=50, request_throughput_kbps=1834, response_b
+  2026-12-04 10:48:54.595 Df Jannatuk[25350:52619] [com.apple.CFNetwork:Default] Task <579F69AF-E3EB-4F79-96CB-3205E3CF90B8>.<2> finished successfully
+  2026-12-04 10:48:54.633 Df Jannatuk[25350:5264b] [com.apple.CFNetwork:Default] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> done using Connection 2
+  2026-12-04 10:48:54.678 Df Jannatuk[25350:5264b] [com.apple.network:connection] [C2] event: client:connection_idle @1.953s
+  2026-12-04 10:48:54.679 Df Jannatuk[25350:5264b] [com.apple.network:connection] nw_protocol_socket_notify [C2.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+  2026-12-04 10:48:54.679 Df Jannatuk[25350:5264b] [com.apple.CFNetwork:Default] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> response ended
+  2026-12-04 10:48:54.701 Df Jannatuk[25350:51c5e] [com.apple.CFNetwork:Summary] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> summary for task success {transaction_duration_ms=1985, response_status=200, connection=2, protocol="h2", domain_lookup_duration_ms=52, connect_duration_ms=389, secure_connection_duration_ms=337, private_relay=false, request_start_ms=482, request_duration_ms=0, response_st
+  2026-12-04 10:48:54.703 Df Jannatuk[25350:51c5e] [com.apple.CFNetwork:Default] Task <C2A2A42B-2267-4638-A89E-51E6C3822B6B>.<1> finished successfully
+  2026-12-04 10:49:05.108 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:49:23.059 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:50:05.041 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:50:14.011 A  Jannatuk[25350:53020] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:50:14.024 Df Jannatuk[25350:53020] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+  2026-12-04 10:50:14.029 A  Jannatuk[25350:53020] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:50:14.030 A  Jannatuk[25350:53020] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:50:24.463 Df Jannatuk[25350:538db] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> resuming, timeouts(0.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+  2026-12-04 10:50:24.469 Df Jannatuk[25350:53d43] [com.apple.network:connection] [C1] event: client:connection_reused @147.446s
+  2026-12-04 10:50:24.470 Df Jannatuk[25350:53d43] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+  2026-12-04 10:50:24.470 Df Jannatuk[25350:53d43] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> now using Connection 1
+  2026-12-04 10:50:24.475 Df Jannatuk[25350:53d43] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> sent request, body S 11
+  2026-12-04 10:50:24.656 Df Jannatuk[25350:53d42] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> received response, status 422 content K
+  2026-12-04 10:50:24.657 Df Jannatuk[25350:53d42] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> done using Connection 1
+  2026-12-04 10:50:24.657 Df Jannatuk[25350:53d42] [com.apple.network:connection] [C1] event: client:connection_idle @147.635s
+  2026-12-04 10:50:24.657 Df Jannatuk[25350:53d42] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+  2026-12-04 10:50:24.660 Df Jannatuk[25350:53d42] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> response ended
+  2026-12-04 10:50:24.663 Df Jannatuk[25350:53d43] [com.apple.CFNetwork:Summary] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> summary for task success {transaction_duration_ms=198, response_status=422, connection=1, reused=1, reused_after_ms=147204, request_start_ms=7, request_duration_ms=3, response_start_ms=191, response_duration_ms=5, request_bytes=57, request_throughput_kbps=125, response_byt
+  2026-12-04 10:50:24.663 Df Jannatuk[25350:53d43] [com.apple.CFNetwork:Default] Task <3B7CD158-D397-45C9-A0B4-2B5D3C28DABB>.<2> finished successfully
+  2026-12-04 10:51:09.510 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:51:09.651 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:51:09.747 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:51:10.792 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:51:13.940 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:51:27.734 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:52:52.604 A  Jannatuk[25350:5803c] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:52:52.610 Df Jannatuk[25350:5803c] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+  2026-12-04 10:52:52.614 A  Jannatuk[25350:5803c] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:52:52.616 A  Jannatuk[25350:5803c] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:52:53.267 Df Jannatuk[25350:58539] [com.apple.CFNetwork:Default] Connection 2: cleaning up
+  2026-12-04 10:52:53.270 Df Jannatuk[25350:58539] [com.apple.network:connection] [C2 21F8207F-5D89-4662-927A-9F5FB0B59381 Hostname#a13edd8e:443 quic-connection, url: https://raw.githubusercontent.com/Omazi/quran/garden-art/level-3.gardenpack, definite, attribution: developer] cancel
+  2026-12-04 10:52:53.270 Df Jannatuk[25350:58539] [com.apple.network:connection] [C2 21F8207F-5D89-4662-927A-9F5FB0B59381 Hostname#a13edd8e:443 quic-connection, url: https://raw.githubusercontent.com/Omazi/quran/garden-art/level-3.gardenpack, definite, attribution: developer] cancelled
+  2026-12-04 10:52:53.270 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2 IPv4#a3b76872:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)]
+  2026-12-04 10:52:53.271 I  Jannatuk[25350:58539] [com.apple.network:boringssl] boringssl_context_handle_warning_alert(2764) [C2.1.1.1:2][0x136655460] write alert, level: warning, description: close notify
+  2026-12-04 10:52:53.272 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2.1 Hostname#a13edd8e:443 ready transform (satisfied (Path is satisfied), interface: en0)]
+  2026-12-04 10:52:53.272 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_association_schedule_deactivation <nw_association Hostname#a13edd8e:443> will become dormant after 10000ms of inactivity
+  2026-12-04 10:52:53.272 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2.1.1 Hostname#a13edd8e:443 ready resolver (satisfied (Path is satisfied), interface: en0)]
+  2026-12-04 10:52:53.272 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_association_schedule_deactivation <nw_association Hostname#a13edd8e:443> will become dormant after 10000ms of inactivity
+  2026-12-04 10:52:53.272 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2.1.1.1 IPv4#a3b76872:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)]
+  2026-12-04 10:52:53.272 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_association_schedule_deactivation <nw_association IPv4#a3b76872:443> will become dormant after 10000ms of inactivity
+  2026-12-04 10:52:53.273 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2.1.1.2 IPv4#a03fc49e:443 cancelled path ((null))]
+  2026-12-04 10:52:53.273 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2.1.1.3 IPv4#e682fc6f:443 cancelled path ((null))]
+  2026-12-04 10:52:53.273 I  Jannatuk[25350:58539] [com.apple.network:connection] nw_endpoint_handler_cancel [C2.1.1.4 IPv4#fbf3776c:443 cancelled path ((null))]
+  2026-12-04 10:52:53.274 Df Jannatuk[25350:58539] [com.apple.network:connection] nw_connection_report_state_with_handler_on_nw_queue [C2] reporting state cancelled
+  2026-12-04 10:52:53.274 Df Jannatuk[25350:58539] [com.apple.CFNetwork:Default] Connection 2: done
+  2026-12-04 10:52:53.274 I  Jannatuk[25350:58539] [com.apple.network:connection] [C2 Hostname#a13edd8e:443 quic-connection, url: https://raw.githubusercontent.com/Omazi/quran/garden-art/level-3.gardenpack, definite, attribution: developer] dealloc
+  2026-12-04 10:52:55.887 Df Jannatuk[25350:5803c] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> resuming, timeouts(0.0, 604800.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+  2026-12-04 10:52:55.894 Df Jannatuk[25350:5803c] [com.apple.network:connection] [C1] event: client:connection_reused @298.872s
+  2026-12-04 10:52:55.894 I  Jannatuk[25350:5803c] [com.apple.network:connection] nw_endpoint_handler_report_connection_idle [C1 IPv4#590ca00d:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] Reporting connection not idle to protocols
+  2026-12-04 10:52:55.894 I  Jannatuk[25350:5803c] [com.apple.network:connection] nw_flow_passthrough_notify [C1.1.1.1 IPv4#590ca00d:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] received notification connection_idle
+  2026-12-04 10:52:55.894 Df Jannatuk[25350:5803c] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is false
+  2026-12-04 10:52:55.895 Df Jannatuk[25350:5803c] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> now using Connection 1
+  2026-12-04 10:52:55.896 Df Jannatuk[25350:5803c] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> sent request, body S 11
+  2026-12-04 10:52:56.140 Df Jannatuk[25350:56910] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> received response, status 422 content K
+  2026-12-04 10:52:56.140 Df Jannatuk[25350:56910] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> done using Connection 1
+  2026-12-04 10:52:56.140 Df Jannatuk[25350:56910] [com.apple.network:connection] [C1] event: client:connection_idle @299.118s
+  2026-12-04 10:52:56.140 I  Jannatuk[25350:56910] [com.apple.network:connection] nw_endpoint_handler_report_connection_idle [C1 IPv4#590ca00d:443 ready parent-flow (satisfied (Path is satisfied), interface: en0)] Reporting connection idle to protocols
+  2026-12-04 10:52:56.140 I  Jannatuk[25350:56910] [com.apple.network:connection] nw_flow_passthrough_notify [C1.1.1.1 IPv4#590ca00d:443 ready socket-flow (satisfied (Path is satisfied), interface: en0)] received notification connection_idle
+  2026-12-04 10:52:56.140 Df Jannatuk[25350:56910] [com.apple.network:connection] nw_protocol_socket_notify [C1.1.1.1:3] nw_protocol_notification_type_connection_idle is true
+  2026-12-04 10:52:56.140 Df Jannatuk[25350:56910] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> response ended
+  2026-12-04 10:52:56.141 Df Jannatuk[25350:5803c] [com.apple.CFNetwork:Summary] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> summary for task success {transaction_duration_ms=253, response_status=422, connection=1, reused=1, reused_after_ms=151237, request_start_ms=7, request_duration_ms=0, response_start_ms=252, response_duration_ms=0, request_bytes=57, request_throughput_kbps=984, response_byt
+  2026-12-04 10:52:56.141 Df Jannatuk[25350:5803c] [com.apple.CFNetwork:Default] Task <C6812537-A82F-4E08-9505-F1F3153B7342>.<3> finished successfully
+  2026-12-04 10:52:56.142 I  Jannatuk[25350:586e1] [com.apple.runningboard:assertion] Acquiring assertion: <RBSAssertionDescriptor| "com.apple.CFNetwork.StorageDB" ID:(null) target:25350>
+  2026-12-04 10:52:59.377 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigPlayerSurrogate >>>> surrogatePlayer_setActionAtEndOnRealPlayerOnQ: [0x1158d8900|P/PM] actionAtEnd Stop
+  2026-12-04 10:52:59.378 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> FigPlaybackBossSetStopAtEnd: <0x129833b80|I/GQP.01> TRUE
+  2026-12-04 10:52:59.386 Df Jannatuk[25350:5173a] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _setRate:rateChangeReason:figPlayerSetRateHandler:]_block_invoke: P/PM setting timeControlStatus=1, reasonForWaitingToPlay=AVPlayerWaitingWhileEvaluatingBufferingRateReason
+  2026-12-04 10:52:59.387 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_getNextPlaybackState: [0x116ed1900] P/PM new playback state: Playing (Player) (playerRate: 1.000), NEED TO update boss rate (1.000), previous state: Paused, change reason: ClientInitiated, playthrough prediction: likely, options: DiscourageWaiting
+  2026-12-04 10:52:59.390 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_setBossRateWithFade: [0x116ed1900] P/PM called, new rate = 1.000, previous rate = 0.000, fadeDuration = nan, itemTime nan, hostClockTime nan (now 4474.352 + nan)
+  2026-12-04 10:52:59.390 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_applySoftwareVolume: [0x116ed1900] P/PM rp: [FigRenderPipeline 0x116d49dc0], propertyName = SoftwareVolume1, targetVolume = 0.00, rampDuration = 0.00, synchronous = YES
+  2026-12-04 10:52:59.391 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_applySoftwareVolume: [0x116ed1900] P/PM rp: [FigRenderPipeline 0x116d49dc0], propertyName = SoftwareVolume5, targetVolume = 1.00, rampDuration = 0.00, synchronous = YES
+  2026-12-04 10:52:59.391 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Alt >>>> FPSupport_GetDisplayRefreshInformation: displayMaxRefreshInterval:1/60 displayMinRefreshInterval:1/60 displayRefreshStep:0/0
+  2026-12-04 10:52:59.391 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> FigPlaybackBossSetRateAndAnchorTime: <0x129833b80|I/GQP.01> called, newRate = 1.000, itemTime = nan, hostClockTime = nan = now (4474.353) + nan
+  2026-12-04 10:52:59.393 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForTime: <0x129833b80|I/GQP.01> called, endTime = nan
+  2026-12-04 10:52:59.393 Df Jannatuk[25350:516b9] [com.apple.coremedia:] <<<< AVPlayer >>>> avplayer_fpNotificationCallback_block_invoke_9: P/PM setting timeControlStatus=2, reasonForWaitingToPlay=(null) triggeredByNotificationName=PlaybackStateDidChange
+  2026-12-04 10:52:59.394 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleAdvanceForOverlappedPlaybackCallbackForTime: <0x129833b80|I/GQP.01> called, advanceTime = nan
+  2026-12-04 10:52:59.394 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> bossConfigureRatePlan: requested rate 1.000 => will use audio time compression rate 1.000, timebase rate 1.000, NON-snippetised playback
+  2026-12-04 10:52:59.394 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossSetRateToNonZero: <0x129833b80|I/GQP.01> last preroll is not compatible: no previous preroll
+  2026-12-04 10:52:59.397 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossStartPrerollAndSetPlayState: <0x129833b80|I/GQP.01> called, prerollRate == 1.000, itemTime = nan, hostClockTime = nan, prerollTime = nan, useSnippetPlayback = NO, currentTimebaseTime == 0.000, newPlayState = PrerollingWillPlay
+  2026-12-04 10:52:59.397 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> bossSetMentorModesToForwardPlayback: <0x129833b80|I/GQP.01> called, tracks 0...0, start time 0.000, end time nan, rate 1.00, previousOutputDisposition=3
+  2026-12-04 10:52:59.398 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossSetRateToNonZero: <0x129833b80|I/GQP.01> playState set to PrerollingWillPlay
+  2026-12-04 10:52:59.400 Df Jannatuk[25350:51815] [com.apple.coremedia:] <<<< FAQ >>>> faq_reset: [0x12982df80:0x12982e300] RP/PM.01 calling FigAudioQueueTimingShimReset
+  2026-12-04 10:52:59.401 Df Jannatuk[25350:51815] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimReset: [0x11356c820] Calling AudioQueueReset(0x6306006)
+  2026-12-04 10:52:59.404 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> itemfig_ReportAudioPlaybackThroughFigLog: [QE Critical][0x116ed1900|P/PM]: <0x1162a0a00|I/GQP.01>: [AudioFormat aac ] [AudioChannels 1] [Spatialization Eligible yes] [Client permits multi: no, stereo: no] [Spatialization no] [StereoSpatialization no] [item requires immersive rendering no]
+  2026-12-04 10:52:59.404 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_applySoftwareVolume: [0x116ed1900] P/PM rp: [FigRenderPipeline 0x116d49dc0], propertyName = SoftwareVolume1, targetVolume = 0.80, rampDuration = 0.00, synchronous = NO
+  2026-12-04 10:52:59.405 Df Jannatuk[25350:51815] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.406 Df Jannatuk[25350:51815] [com.apple.coremedia:] <<<< FAQ >>>> faq_reset: [0x12982df80:0x12982e300] RP/PM.01 calling FigAudioQueueTimingShimReset
+  2026-12-04 10:52:59.406 Df Jannatuk[25350:51815] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimReset: [0x11356c820] Calling AudioQueueReset(0x6306006)
+  2026-12-04 10:52:59.407 Df Jannatuk[25350:51815] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.410 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_MentorPrerollComplete: <0x129833b80|I/GQP.01> track 1 s, currentOrder 0xa826cb5a2d24c755 (1003), orderFromPayload 0xa826cb5a2d24c755 (1003), OrderComplete, CURRENT, masterOrder 0xa826cb5a2a841355 (1000003), waitingForMentorPreroll
+  2026-12-04 10:52:59.411 Df Jannatuk[25350:517fb] [com.apple.coreaudio:AudioConverter] AudioConverter -> 0x1137ea220: The in-process SetProperty call returned 1886547824 for property 1633842276 with size 4.
+  2026-12-04 10:52:59.412 Df Jannatuk[25350:517fb] [com.apple.coreaudio:AudioConverter] AudioConverter -> 0x1137ea220: The in-process SetProperty call returned 1886547824 for property 1633842276 with size 4.
+  2026-12-04 10:52:59.422 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_beginPrerollPhase2: <0x129833b80|I/GQP.01> Beginning Preroll Phase 2, masterOrder 0xa826cb5a2a841355 (1000003)
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossPrerollCompleted: <0x129833b80|I/GQP.01> called
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQRP >>>> figAudioQueueRenderPipelineSetRateAndAnchorTime: (0x116d49dc0 RP/PM.01) timebase 0x116c07600, set to timebaseRate 1.00, pipelineRate 1.00, itemTime nan, hostClockTime nan (nownan)
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5177  SetProperty: AQ Time-stretcher: ionc@0x116f41e00 TimePitchProperty set qtpb: 1
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> FigAudioQueuePrime: [0x12982df80:0x12982e300] RP/PM.01 called, mediaStartTime = 0.000, FRESH START
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_setTimesInFAQPrime: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: aqTime_SampleTimeAtQueueStart = 0.000 (currentAQTime), mediaStartTime = 0.000, wasPaused = NO
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_setTimesInFAQPrime: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: aqTime_SampleTimeAtTrackStart = 0.000 (currentAQTime), mediaStartTime = 0.000, wasPaused = NO
+  2026-12-04 10:52:59.423 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_setTimesInFAQPrime: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: aqTime_SampleTimeAtFirstStart = 0.000, mediaTime_StartTimeAtFirstStart = 0.000, mediaStartTime = 0.000, wasPaused = NO
+  2026-12-04 10:52:59.424 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> subaq_enqueueAQBufferIntoAudioQueue: [0x12982df80:0x12982e300:0x11356c820] RP/PM.01 enqueueing #1 from 0.000 to 1.200 (duration: 1.200000, total: 1.200000) start time:(requested media: 0.000, actual host: nan)
+  2026-12-04 10:52:59.424 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimFlush: [0x11356c820] Calling AudioQueueFlush(0x6306006)
+  2026-12-04 10:52:59.432 Df Jannatuk[25350:587ba] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:52:59.432 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimPrime: [0x11356c820] Calling AudioQueuePrime(0x6306006)
+  2026-12-04 10:52:59.439 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseAndAudioQueue: (0x116d49dc0 RP/PM.01) with timebase 0x116c07600, calling FigAudioQueueStart2(itemTime = 0.000, hostClockTime = nan = now nan)
+  2026-12-04 10:52:59.439 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> figAudioQueueStartCommon: [0x12982df80:0x12982e300] RP/PM.01 called, faq->mediaStartTime = 0.000, timebaseRate = 1.00, hostStartTime: nan, ignoring passed-in mediaStartTime 0.000
+  2026-12-04 10:52:59.439 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> figAudioQueueStartCommon: [0x12982df80:0x12982e300:0x11356c820] RP/PM.01 starting active audio queue mediaStartTime:0.000 hostStartTime:nan (hostTimeNow:4474.401 + nan) timebaseRate:1.000000
+  2026-12-04 10:52:59.439 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< FAQ >>>> subaq_startAudioQueueIfReady: [0x12982df80:0x12982e300] RP/PM.01 starting with no timestamp
+  2026-12-04 10:52:59.439 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> faqts_audioQueueStartInternal: [0x11356c820] Calling AudioQueueStartWithFlags(0x6306006, 0x1), aqStartTimeStampPtr NULL
+  2026-12-04 10:52:59.441 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForRate: <0x129833b80|I/GQP.01> endTime is duration 1.175
+  2026-12-04 10:52:59.441 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForTime: <0x129833b80|I/GQP.01> called, endTime = 1.175
+  2026-12-04 10:52:59.442 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleAdvanceForOverlappedPlaybackCallbackForTime: <0x129833b80|I/GQP.01> called, advanceTime = nan
+  2026-12-04 10:52:59.442 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.442 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossPrerollCompleted: <0x129833b80|I/GQP.01> PrerollingWillPlay -> Playing; rate 1.0
+  2026-12-04 10:52:59.442 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_MentorStopping: <0x129833b80|I/GQP.01> all mentors are now idle
+  2026-12-04 10:52:59.443 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AudioConverter]        AudioConverter.cpp:1077  Created a new in process converter -> 0x12fb4b7b0, from  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32) to  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32)
+  2026-12-04 10:52:59.443 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_sendBecameIdleNotificationIfNowIdle: <0x129833b80|I/GQP.01> posting BecameIdle notification now that all mentors have finished prerolling
+  2026-12-04 10:52:59.444 Df Jannatuk[25350:587ba] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_prepareNextItemForTransition: [0x116ed1900|P/PM] <0x1162a0a00|I/GQP.01> called
+  2026-12-04 10:52:59.444 Df Jannatuk[25350:587ba] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_doingGapless: P/PM NO, because actionAtEnd (1) is not kFigPlayerActionCode_Advance
+  2026-12-04 10:52:59.445 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.448 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5764  ApplyParameters: aq@0x12983de00 volume 0.800 1.000 1.000 1.000 1.000 1.000, 1.000
+  2026-12-04 10:52:59.448 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:245   AQME Default-InputOutput: client starting: <AudioQueueObject@0x12983de00; Unknown FigPlayer; [25350]; play>; running count now 2
+  2026-12-04 10:52:59.465 Df Jannatuk[25350:56910] [com.apple.coremedia:] <<<< FAQ >>>> subaq_startStopListener: [0x6306006] AudioQueue signaled 'IsRunning' change for token: 5e700dd35.
+  2026-12-04 10:52:59.466 Df Jannatuk[25350:56910] [com.apple.coremedia:] <<<< FAQ >>>> subaq_startStopListener: [0x12982df80:0x12982e300:0x6306006] RP/PM.01 AudioQueue has started
+  2026-12-04 10:52:59.467 Df Jannatuk[25350:517fb] [com.apple.coreaudio:default] AQSTL aq(0x12983de00) start time resolved to: 13268360 ioTS st: 13268360 ht: 4474.464457
+  2026-12-04 10:52:59.468 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_getAudioQueueLatencyFigTime: [0x12982df80:0x12982e300] RP/PM.01 Returning audio device latency as 0.000 sec
+  2026-12-04 10:52:59.468 Df Jannatuk[25350:587bd] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:9137  GetCurrentQueueTime: AQSTL AudioQueueObject(0x12983de00)::GetCurrentQueueTime 
+  2026-12-04 10:52:59.468 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_performStartupSync: [0x12982df80:0x12982e300] RP/PM.01 AudioQueueGetCurrentTime -> timeStamp { mFlags 0x7, mSampleTime -1491 (-0.034 seconds), faq->srcASBD->mSampleRate 44100, mHostTime 107386335404 (4474.431 seconds) }
+  2026-12-04 10:52:59.469 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_performStartupSync: [0x12982df80:0x12982e300] RP/PM.01 FigAudioQueueTimingShimGetCurrentTime -> timeStamp { mFlags 0x7, mSampleTime -1491 (-0.034 seconds), faq->srcASBD->mSampleRate 44100, mHostTime 107386335404 (4474.431 seconds) }
+  2026-12-04 10:52:59.469 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_getAudioQueueLatencyFigTime: [0x12982df80:0x12982e300] RP/PM.01 Returning audio device latency as 0.000 sec
+  2026-12-04 10:52:59.469 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_getMediaTimeInStartupSync: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: deviceLatencyAtPlayRateSpeed: 0.000, sampleTimeWithLatency: -0.034, SinceQueueStart: -0.034, WithPauseOffset: -0.034, SinceTrackStart: -0.034
+  2026-12-04 10:52:59.469 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_performStartupSync: [0x12982df80:0x12982e300] RP/PM.01 calling startedCallback with (AQ time -0.034) media time -0.034 / host time 4474.431
+  2026-12-04 10:52:59.469 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseAtAnchorAudioTimeStamp: (0x116d49dc0 RP/PM.01) mediaTime = -0.034, hostTime = 4474.431, rate = 1.00 at lastStartedMediaTime = 0.000, currentHostTime = 4474.431
+  2026-12-04 10:52:59.469 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseCommon: (0x116d49dc0 RP/PM.01) adjusting: now mediaTime = 0.000, hostTime = 4474.464, rate = 1.00 at currentMediaTime = 0.000, currentHostTime = 4474.432
+  2026-12-04 10:52:59.470 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseCommon: (0x116d49dc0 RP/PM.01) converted host time 4474.464 to source time 4474.464 (host clock 0x1161c9420, source 0x11347cc00)
+  2026-12-04 10:52:59.470 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseCommon: (0x116d49dc0 RP/PM.01) calling CMTimebaseSetRateAndAnchorTime for timebase 0x116c07600 with rate 1.00, media time 0.000, source time 4474.464
+  2026-12-04 10:52:59.470 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_timebaseRateChangedCallback: (0x116d49dc0 RP/PM.01) timebase 0x116c07600 effective rate changed, new rate 1.000, current time -0.032, current host time 4474.433 (ignoring because this faqrp is timebase starter)
+  2026-12-04 10:52:59.470 E  Jannatuk[25350:587bc] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> signalled err=-12864 at <>:10127
+  2026-12-04 10:52:59.470 Df Jannatuk[25350:587ba] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_timebaseRateChangedDeferredWork: <0x129833b80|I/GQP.01> Timebase rate changed to non-zero @-0.032s. Will reach preroll time 0.000s in 0.032s
+  2026-12-04 10:52:59.471 Df Jannatuk[25350:587b7] [com.apple.coremedia:] << FigPlayMonitor >> fpm_likelyToKeepUpUsingDynamicAlgorithm: [0x116349030] bandwidth: 0 kbps; smoothedBandwidth: 0 kbps; bwInflationFactor: 1.00; (movieDuration - durToPlayThrough): 0.00; durationAhead: 1.20; timeToLikelyToKeepUp: 0.00
+  2026-12-04 10:52:59.495 Df Jannatuk[25350:587b6] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> itemfig_setCurrentTimeWithRangeAndIDGuts: <0x1162a0a00|I/GQP.01> called, time = 0.000, flags = 0x3, range = [-inf, inf], seekID = 1
+  2026-12-04 10:52:59.495 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> FigPlaybackBossSetTimeWithRange: <0x129833b80|I/GQP.01> newTime: 0.000000, scruboption = 0x4, range = [-inf, inf] seekID 1
+  2026-12-04 10:52:59.496 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossStartPrerollAndSetPlayState: <0x129833b80|I/GQP.01> called, prerollRate == 1.000, itemTime = nan, hostClockTime = nan, prerollTime = 0.000, useSnippetPlayback = NO, currentTimebaseTime == -0.006, newPlayState = PlayingAndPrerollingWillPlay
+  2026-12-04 10:52:59.496 Df Jannatuk[25350:587b6] [com.apple.coremedia:] <<<< Boss >>>> bossSetMentorModesToForwardPlayback: <0x129833b80|I/GQP.01> called, tracks 0...0, start time 0.000, end time nan, rate 1.00, previousOutputDisposition=2
+  2026-12-04 10:52:59.497 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_MentorPrerollComplete: <0x129833b80|I/GQP.01> track 1 s, currentOrder 0xa826cb5a2d24c5d5 (1006), orderFromPayload 0xa826cb5a2d24c5d5 (1006), OrderComplete, CURRENT, masterOrder 0xa826cb5a2a8411d5 (1000006), waitingForMentorPreroll
+  2026-12-04 10:52:59.499 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQRP >>>> figAudioQueueRenderPipelineSetRateAndAnchorTime: (0x116d49dc0 RP/PM.01) timebase 0x116c07600, set to timebaseRate 0.00, pipelineRate 1.00, itemTime nan, hostClockTime nan (nownan)
+  2026-12-04 10:52:59.499 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_stopTimebaseAndAudioQueue: (0x116d49dc0 RP/PM.01) stopping timebase 0x116c07600 (no stop time but clamp above anchor time)
+  2026-12-04 10:52:59.499 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_timebaseRateChangedCallback: (0x116d49dc0 RP/PM.01) timebase 0x116c07600 effective rate changed, new rate 0.000, current time 0.000, current host time 4474.462 (ignoring because this faqrp is timebase starter)
+  2026-12-04 10:52:59.500 E  Jannatuk[25350:587ba] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> signalled err=-12864 at <>:10127
+  2026-12-04 10:52:59.500 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> FigAudioQueuePause: [0x12982df80:0x12982e300] RP/PM.01 calling FigAudioQueueTimingShimPause() at AQ time: 0.001
+  2026-12-04 10:52:59.501 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimPause: [0x11356c820] Calling AudioQueuePause(0x6306006)
+  2026-12-04 10:52:59.528 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:52:59.540 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5177  SetProperty: AQ Time-stretcher: ionc@0x116f41e00 TimePitchProperty set qtpb: 1
+  2026-12-04 10:52:59.540 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> faq_reset: [0x12982df80:0x12982e300] RP/PM.01 calling FigAudioQueueTimingShimReset
+  2026-12-04 10:52:59.540 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimReset: [0x11356c820] Calling AudioQueueReset(0x6306006)
+  2026-12-04 10:52:59.542 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.543 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.544 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AudioConverter]        AudioConverter.cpp:1077  Created a new in process converter -> 0x12fb495c0, from  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32) to  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32)
+  2026-12-04 10:52:59.545 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.545 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5764  ApplyParameters: aq@0x12983de00 volume 0.800 1.000 1.000 1.000 1.000 1.000, 1.000
+  2026-12-04 10:52:59.545 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.545 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimPause: [0x11356c820] Calling AudioQueuePause(0x6306006)
+  2026-12-04 10:52:59.545 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> faq_reset: [0x12982df80:0x12982e300] RP/PM.01 calling FigAudioQueueTimingShimReset
+  2026-12-04 10:52:59.545 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimReset: [0x11356c820] Calling AudioQueueReset(0x6306006)
+  2026-12-04 10:52:59.547 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.547 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.548 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AudioConverter]        AudioConverter.cpp:1077  Created a new in process converter -> 0x12fb4b7b0, from  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32) to  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32)
+  2026-12-04 10:52:59.548 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.548 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5764  ApplyParameters: aq@0x12983de00 volume 0.800 1.000 1.000 1.000 1.000 1.000, 1.000
+  2026-12-04 10:52:59.548 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.548 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimPause: [0x11356c820] Calling AudioQueuePause(0x6306006)
+  2026-12-04 10:52:59.548 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_beginPrerollPhase2: <0x129833b80|I/GQP.01> Beginning Preroll Phase 2, masterOrder 0xa826cb5a2a8411d5 (1000006)
+  2026-12-04 10:52:59.549 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossPrerollCompleted: <0x129833b80|I/GQP.01> called
+  2026-12-04 10:52:59.549 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQRP >>>> figAudioQueueRenderPipelineSetRateAndAnchorTime: (0x116d49dc0 RP/PM.01) timebase 0x116c07600, set to timebaseRate 1.00, pipelineRate 1.00, itemTime nan, hostClockTime nan (nownan)
+  2026-12-04 10:52:59.549 Df Jannatuk[25350:587bc] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5177  SetProperty: AQ Time-stretcher: ionc@0x116f41e00 TimePitchProperty set qtpb: 1
+  2026-12-04 10:52:59.549 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.550 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> FigAudioQueuePrime: [0x12982df80:0x12982e300] RP/PM.01 called, mediaStartTime = 0.000, FRESH START
+  2026-12-04 10:52:59.550 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_setTimesInFAQPrime: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: aqTime_SampleTimeAtQueueStart = 0.093 (currentAQTime), mediaStartTime = 0.000, wasPaused = NO
+  2026-12-04 10:52:59.550 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_setTimesInFAQPrime: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: aqTime_SampleTimeAtTrackStart = 0.093 (currentAQTime), mediaStartTime = 0.000, wasPaused = NO
+  2026-12-04 10:52:59.550 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_setTimesInFAQPrime: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: aqTime_SampleTimeAtFirstStart = 0.093, mediaTime_StartTimeAtFirstStart = 0.000, mediaStartTime = 0.000, wasPaused = NO
+  2026-12-04 10:52:59.551 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> subaq_enqueueAQBufferIntoAudioQueue: [0x12982df80:0x12982e300:0x11356c820] RP/PM.01 enqueueing #2 from 0.000 to 1.200 (duration: 1.200000, total: 1.200000) start time:(requested media: 0.093, actual host: nan)
+  2026-12-04 10:52:59.551 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimFlush: [0x11356c820] Calling AudioQueueFlush(0x6306006)
+  2026-12-04 10:52:59.552 Df Jannatuk[25350:587bc] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:52:59.552 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimPrime: [0x11356c820] Calling AudioQueuePrime(0x6306006)
+  2026-12-04 10:52:59.553 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseAndAudioQueue: (0x116d49dc0 RP/PM.01) with timebase 0x116c07600, calling FigAudioQueueStart2(itemTime = 0.000, hostClockTime = nan = now nan)
+  2026-12-04 10:52:59.553 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> figAudioQueueStartCommon: [0x12982df80:0x12982e300] RP/PM.01 called, faq->mediaStartTime = 0.000, timebaseRate = 1.00, hostStartTime: nan, ignoring passed-in mediaStartTime 0.000
+  2026-12-04 10:52:59.553 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> figAudioQueueStartCommon: [0x12982df80:0x12982e300:0x11356c820] RP/PM.01 starting active audio queue mediaStartTime:0.000 hostStartTime:nan (hostTimeNow:4474.516 + nan) timebaseRate:1.000000
+  2026-12-04 10:52:59.553 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< FAQ >>>> subaq_startAudioQueueIfReady: [0x12982df80:0x12982e300] RP/PM.01 starting with no timestamp
+  2026-12-04 10:52:59.554 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForRate: <0x129833b80|I/GQP.01> endTime is duration 1.175
+  2026-12-04 10:52:59.554 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> faqts_audioQueueStartInternal: [0x11356c820] Calling AudioQueueStartWithFlags(0x6306006, 0x1), aqStartTimeStampPtr NULL
+  2026-12-04 10:52:59.554 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_getAudioQueueLatencyFigTime: [0x12982df80:0x12982e300] RP/PM.01 Returning audio device latency as 0.000 sec
+  2026-12-04 10:52:59.555 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForTime: <0x129833b80|I/GQP.01> called, endTime = 1.175
+  2026-12-04 10:52:59.555 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleAdvanceForOverlappedPlaybackCallbackForTime: <0x129833b80|I/GQP.01> called, advanceTime = nan
+  2026-12-04 10:52:59.556 Df Jannatuk[25350:587b7] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.556 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossPrerollCompleted: <0x129833b80|I/GQP.01> PrerollingWillPlay -> Playing; rate 1.0
+  2026-12-04 10:52:59.558 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossPostSeekDidComplete: <0x129833b80|I/GQP.01> called for seekID 1 seekErr 0
+  2026-12-04 10:52:59.559 Df Jannatuk[25350:587bc] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> itemfig_BossSeekDidComplete: <0x1162a0a00|I/GQP.01> posting SeekDidComplete (seekID 1, seekError 0)
+  2026-12-04 10:52:59.559 Df Jannatuk[25350:587b7] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:52:59.560 Df Jannatuk[25350:587b7] [com.apple.coreaudio:AudioConverter]        AudioConverter.cpp:1077  Created a new in process converter -> 0x12fb4afa0, from  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32) to  1 ch,  44100 Hz, Float32 (actually:  1 ch,  44100 Hz, Float32)
+  2026-12-04 10:52:59.562 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_MentorStopping: <0x129833b80|I/GQP.01> all mentors are now idle
+  2026-12-04 10:52:59.562 Df Jannatuk[25350:587bc] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_sendBecameIdleNotificationIfNowIdle: <0x129833b80|I/GQP.01> posting BecameIdle notification now that all mentors have finished prerolling
+  2026-12-04 10:52:59.562 Df Jannatuk[25350:587bc] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_prepareNextItemForTransition: [0x116ed1900|P/PM] <0x1162a0a00|I/GQP.01> called
+  2026-12-04 10:52:59.563 Df Jannatuk[25350:587b7] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:4741  AQ Time-stretcher: ionc@0x12983de00 Set parameter 2 as 1.000000
+  2026-12-04 10:52:59.563 Df Jannatuk[25350:587b7] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5764  ApplyParameters: aq@0x12983de00 volume 0.800 1.000 1.000 1.000 1.000 1.000, 1.000
+  2026-12-04 10:52:59.563 Df Jannatuk[25350:587bc] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_doingGapless: P/PM NO, because actionAtEnd (1) is not kFigPlayerActionCode_Advance
+  2026-12-04 10:52:59.569 Df Jannatuk[25350:517fb] [com.apple.coreaudio:AudioConverter] AudioConverter -> 0x1137ea220: The in-process SetProperty call returned 1886547824 for property 1633842276 with size 4.
+  2026-12-04 10:52:59.569 Df Jannatuk[25350:517fb] [com.apple.coreaudio:AudioConverter] AudioConverter -> 0x1137ea220: The in-process SetProperty call returned 1886547824 for property 1633842276 with size 4.
+  2026-12-04 10:52:59.573 Df Jannatuk[25350:587b7] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:52:59.573 Df Jannatuk[25350:5180b] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:9137  GetCurrentQueueTime: AQSTL AudioQueueObject(0x12983de00)::GetCurrentQueueTime 
+  2026-12-04 10:52:59.574 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_performStartupSync: [0x12982df80:0x12982e300] RP/PM.01 AudioQueueGetCurrentTime -> timeStamp { mFlags 0x7, mSampleTime 1529 (0.035 seconds), faq->srcASBD->mSampleRate 44100, mHostTime 107388867437 (4474.536 seconds) }
+  2026-12-04 10:52:59.574 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_performStartupSync: [0x12982df80:0x12982e300] RP/PM.01 FigAudioQueueTimingShimGetCurrentTime -> timeStamp { mFlags 0x7, mSampleTime 1529 (0.035 seconds), faq->srcASBD->mSampleRate 44100, mHostTime 107388867437 (4474.536 seconds) }
+  2026-12-04 10:52:59.575 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_getAudioQueueLatencyFigTime: [0x12982df80:0x12982e300] RP/PM.01 Returning audio device latency as 0.000 sec
+  2026-12-04 10:52:59.575 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> faqTimelineWrangler_getMediaTimeInStartupSync: [0x12982df80] RP/PM.01 TimelineWrangler 0x12982e120: deviceLatencyAtPlayRateSpeed: 0.000, sampleTimeWithLatency: 0.035, SinceQueueStart: -0.058, WithPauseOffset: -0.058, SinceTrackStart: 0.035
+  2026-12-04 10:52:59.576 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQ >>>> subaq_performStartupSync: [0x12982df80:0x12982e300] RP/PM.01 calling startedCallback with (AQ time 0.035) media time -0.058 / host time 4474.536
+  2026-12-04 10:52:59.576 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseAtAnchorAudioTimeStamp: (0x116d49dc0 RP/PM.01) mediaTime = -0.058, hostTime = 4474.536, rate = 1.00 at lastStartedMediaTime = 0.000, currentHostTime = 4474.539
+  2026-12-04 10:52:59.577 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseCommon: (0x116d49dc0 RP/PM.01) adjusting: now mediaTime = 0.000, hostTime = 4474.594, rate = 1.00 at currentMediaTime = 0.000, currentHostTime = 4474.539
+  2026-12-04 10:52:59.577 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseCommon: (0x116d49dc0 RP/PM.01) converted host time 4474.594 to source time 4474.594 (host clock 0x1161c9420, source 0x11347cc00)
+  2026-12-04 10:52:59.578 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_startTimebaseCommon: (0x116d49dc0 RP/PM.01) calling CMTimebaseSetRateAndAnchorTime for timebase 0x116c07600 with rate 1.00, media time 0.000, source time 4474.594
+  2026-12-04 10:52:59.579 Df Jannatuk[25350:587bd] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_timebaseRateChangedCallback: (0x116d49dc0 RP/PM.01) timebase 0x116c07600 effective rate changed, new rate 1.000, current time -0.053, current host time 4474.541 (ignoring because this faqrp is timebase starter)
+  2026-12-04 10:52:59.579 E  Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> signalled err=-12864 at <>:10127
+  2026-12-04 10:52:59.579 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBoss_timebaseRateChangedDeferredWork: <0x129833b80|I/GQP.01> Timebase rate changed to non-zero @-0.054s. Will reach preroll time 0.000s in 0.053s
+  2026-12-04 10:52:59.601 Df Jannatuk[25350:517fb] [com.apple.coreaudio:default] AQSTL aq(0x12983de00) start time resolved to: 13269950 ioTS st: 13273534 ht: 4474.581791
+  2026-12-04 10:52:59.731 Df Jannatuk[25350:516b9] [com.apple.UIKit:Feedback] generator <UINotificationFeedbackGenerator: 0x137371720> cannot play feedback <nil: 0x0> (enabled=0)
+  2026-12-04 10:53:00.002 Df Jannatuk[25350:587b7] [com.apple.coremedia:] << FigPlayMonitor >> fpm_likelyToKeepUpUsingDynamicAlgorithm: [0x116349030] bandwidth: 0 kbps; smoothedBandwidth: 0 kbps; bwInflationFactor: 1.00; (movieDuration - durToPlayThrough): 0.37; durationAhead: 0.83; timeToLikelyToKeepUp: 0.00
+  2026-12-04 10:53:00.809 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> figPlaybackBossReachedEndWithContext: <0x129833b80|I/GQP.01> Triggering stopAtEnd at 1.175
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForTime: <0x129833b80|I/GQP.01> called, endTime = nan
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleAdvanceForOverlappedPlaybackCallbackForTime: <0x129833b80|I/GQP.01> called, advanceTime = nan
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< FAQRP >>>> figAudioQueueRenderPipelineSetRateAndAnchorTime: (0x116d49dc0 RP/PM.01) timebase 0x116c07600, set to timebaseRate 0.00, pipelineRate 1.00, itemTime 1.175, hostClockTime nan (nownan)
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_stopTimebaseAndAudioQueue: (0x116d49dc0 RP/PM.01) stopping timebase 0x116c07600 at 1.175
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< FAQRP >>>> faqrp_timebaseRateChangedCallback: (0x116d49dc0 RP/PM.01) timebase 0x116c07600 effective rate changed, new rate 0.000, current time 1.175, current host time 4475.772 (ignoring because this faqrp is timebase starter)
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< FAQ >>>> FigAudioQueuePause: [0x12982df80:0x12982e300] RP/PM.01 calling FigAudioQueueTimingShimPause() at AQ time: 1.276
+  2026-12-04 10:53:00.810 E  Jannatuk[25350:587bc] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> signalled err=-12864 at <>:10127
+  2026-12-04 10:53:00.810 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< FAQ TIMING SHIM >>>> FigAudioQueueTimingShimPause: [0x11356c820] Calling AudioQueuePause(0x6306006)
+  2026-12-04 10:53:00.838 Df Jannatuk[25350:587b7] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:53:00.841 Df Jannatuk[25350:587b7] [com.apple.coreaudio:AQ]      AudioQueueObject.cpp:5177  SetProperty: AQ Time-stretcher: ionc@0x116f41e00 TimePitchProperty set qtpb: 1
+  2026-12-04 10:53:00.841 Df Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> itemfig_ReachedEndGuts: [0x116ed1900|P/PM] <0x1162a0a00|I/GQP.01> stopping (because ActionAtEnd == Stop)
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_setRateForReason: [0x116ed1900] P/PM called, rate = 0.000, current playback state Playing (rate = 1.000), reason: StopAtEnd
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_getNextPlaybackState: [0x116ed1900] P/PM new playback state: Paused (Player) (playerRate: 0.000), NEED TO update boss rate (0.000), previous state: Playing, change reason: StopAtEnd, playthrough prediction: likely, options: None
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_setBossRateWithFade: [0x116ed1900] P/PM called, new rate = 0.000, previous rate = 1.000, fadeDuration = nan, itemTime nan, hostClockTime nan (now 4475.804 + nan)
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_applySoftwareVolume: [0x116ed1900] P/PM rp: [FigRenderPipeline 0x116d49dc0], propertyName = SoftwareVolume1, targetVolume = 0.00, rampDuration = 0.00, synchronous = YES
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> FigPlaybackBossSetRateAndAnchorTime: <0x129833b80|I/GQP.01> called, newRate = 0.000, itemTime = nan, hostClockTime = nan = now (4475.804) + nan
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleReachedEndCallbackForTime: <0x129833b80|I/GQP.01> called, endTime = nan
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:] <<<< Boss >>>> bossScheduleAdvanceForOverlappedPlaybackCallbackForTime: <0x129833b80|I/GQP.01> called, advanceTime = nan
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:587b7] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> playerfig_getNextPlaybackState: [0x116ed1900] P/PM new playback state: Paused (Player) (playerRate: 0.000), WILL NOT update boss rate (nan), previous state: Paused, change reason: CurrentItemChanged, playthrough prediction: likely, options: None
+  2026-12-04 10:53:00.842 Df Jannatuk[25350:516b9] [com.apple.coremedia:] <<<< AVPlayer >>>> avplayer_fpNotificationCallback_block_invoke_9: P/PM setting timeControlStatus=2, reasonForWaitingToPlay=(null) triggeredByNotificationName=RateDidChange
+  2026-12-04 10:53:00.843 Df Jannatuk[25350:516b9] [com.apple.coremedia:] <<<< AVPlayer >>>> avplayer_fpNotificationCallback_block_invoke_9: P/PM setting timeControlStatus=0, reasonForWaitingToPlay=(null) triggeredByNotificationName=PlaybackStateDidChange
+  2026-12-04 10:53:01.294 Df Jannatuk[25350:587b7] [com.apple.coremedia:] << FigPlayMonitor >> fpm_likelyToKeepUpUsingDynamicAlgorithm: [0x116349030] bandwidth: 0 kbps; smoothedBandwidth: 0 kbps; bwInflationFactor: 1.00; (movieDuration - durToPlayThrough): 1.18; durationAhead: 0.02; timeToLikelyToKeepUp: 0.00
+  2026-12-04 10:53:06.339 Df Jannatuk[25350:5803c] [com.apple.coreaudio:aqme]            AQMEIO_HAL.cpp:2857  FetchAndLogFrameSize GetCurrentIOBufferFrameSize deviceID=110, frame size is 512
+  2026-12-04 10:53:06.346 Df Jannatuk[25350:5803c] [com.apple.coreaudio:aqme]        MEMixerChannel.cpp:3273  1-channel audio content is NOT eligible for spatialization
+  2026-12-04 10:53:06.346 Df Jannatuk[25350:5803c] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:459   AQME Default-InputOutput: client stopping: <AudioQueueObject@0x12983de00; Unknown FigPlayer; [25350]; play>; running count now 1
+  2026-12-04 10:53:27.247 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:53:27.330 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:53:38.429 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:53:43.935 E  Jannatuk[25350:5175b] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+  2026-12-04 10:55:10.318 A  Jannatuk[25350:5b9c9] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:55:10.318 Df Jannatuk[25350:5b9c9] [com.apple.securityd:thread-local-client-debug] SecSecurityClientGet new thread!
+  2026-12-04 10:55:10.329 A  Jannatuk[25350:5b9c9] (Security) SecItemCopyMatching_ios
+  2026-12-04 10:55:10.330 A  Jannatuk[25350:5b9c9] (Security) SecItemCopyMatching_ios
