@@ -54,7 +54,8 @@
     "friendsCount_other": "{{count}} proches",
     "noneThirsty": "Personne n’a soif : tous ont eu de l’eau ces trois derniers jours.",
     "noneToday": "Personne n’a encore arrosé aujourd’hui.",
-    "index": "Aller à une lettre"
+    "index": "Aller à une lettre",
+    "togetherTitle": "Ensemble"
   },
   "card": {
     "hizb_one": "{{count}} hizb",
@@ -110,8 +111,6 @@
     "notFriend": "{{name}} n’est pas dans tes proches.",
     "unavailableTitle": "Personne à afficher",
     "unavailableText": "Ce compte n’est pas disponible.",
-    "hizbOutOf_one": "{{count}} hizb sur 60",
-    "hizbOutOf_other": "{{count}} hizb sur 60",
     "hizbProgress": "Hizb lus",
     "readHint": "Ouvre le Coran là où tu en étais.",
     "readHint_male": "Ouvre le Coran où tu t’es arrêté.",
@@ -126,7 +125,8 @@
     "streakShort_other": "{{count}} j",
     "pin": "Épingler en haut de mes proches",
     "unpin": "Ne plus épingler",
-    "gardenLabel": "Le jardin de {{name}}"
+    "gardenLabel": "Le jardin de {{name}}",
+    "more": "Voir la suite du jardin de {{name}}"
   },
   "add": {
     "title": "Ajouter un proche",
@@ -227,7 +227,11 @@
     "compact": "Hizb {{hizb}} · {{water}}",
     "dryShort_one": "{{count}} jour sans eau",
     "dryShort_other": "{{count}} jours sans eau",
-    "sentToast": "Encouragement envoyé à {{name}}"
+    "sentToast": "Encouragement envoyé à {{name}}",
+    "hizbLine": "Hizb {{hizb}} sur 60",
+    "todayLine": "Arrosé aujourd’hui",
+    "yesterdayLine": "Arrosé hier",
+    "neverLine": "Pas encore arrosé"
   },
   "invite": {
     "title": "Inviter un proche",

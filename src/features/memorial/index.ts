@@ -4,7 +4,7 @@
  * grows with every page and never fades, the dedicated reading, the duas of the Quran and the end.
  * Rules: `src/domain/memorial`. Everything else in this folder is private.
  */
-export { MemorialEntry, MemorialShortcut } from './memorial-entry';
+export { MemorialShortcut, MemorialTogether } from './memorial-entry';
 export {
   memorialInviteLink,
   MemorialBornPage,

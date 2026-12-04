@@ -8,6 +8,11 @@ export interface EdgeVeilProps {
   bar: EdgeVeilBar;
   /** The ground it fades into, as a plain `#rrggbb` value: the page under the content. */
   color: string;
+  /**
+   * The veil's height, when the page measures the bar's room itself (a friend's garden, whose card
+   * rests just above the tab bar and must never be veiled; D109). Defaults to the bar's token.
+   */
+  height?: number;
   /** Position only: by default it lies on the bottom edge of its parent. */
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -21,8 +26,9 @@ export interface EdgeVeilProps {
  * material: the veil is the content's ground, not a background painted for the bar (SKILLS.md,
  * deviation). Touches go through it and VoiceOver does not see it.
  */
-export function EdgeVeil({ bar, color, style, testID }: EdgeVeilProps) {
-  const { height, solidFrom } = edgeVeils[bar];
+export function EdgeVeil({ bar, color, height: measured, style, testID }: EdgeVeilProps) {
+  const { solidFrom } = edgeVeils[bar];
+  const height = measured ?? edgeVeils[bar].height;
   return (
     <View
       pointerEvents="none"

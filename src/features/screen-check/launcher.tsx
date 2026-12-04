@@ -57,9 +57,11 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
 
   useEffect(() => {
     if (!isReady || !isPushedOverTabs(launch)) return;
-    // Over the tabs, as a person reaches them: with the back button behind.
+    // Over the tabs, as a person reaches them: with the back button behind. A friend's page sits
+    // on the Proches list, as when it is opened from it (the anchor: without it, the tab's stack
+    // held the friend's page alone and the bar had no back button, audit 44; D109).
     router.replace('/(tabs)');
-    router.push(checkAddress(launch) as never);
+    router.push(checkAddress(launch) as never, { withAnchor: launch.screen === 'friend' });
   }, [isReady, launch, router]);
 
   if (!isReady || isPushedOverTabs(launch)) return null;

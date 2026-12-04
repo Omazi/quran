@@ -2,13 +2,13 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import { usePreloadVoiceModel } from '@/features/listening';
-import { MemorialEntry, MemorialShortcut } from '@/features/memorial';
 import { MemorizeShortcut, isMemorizeEnabled } from '@/features/memorize';
 import { ContentsScreen, useContentsModel } from '@/features/reader';
 
 /**
- * The Quran tab: the table of contents and its two shortcuts (« Reconnaître » is the rosette of the
- * tab bar, D89). It only composes.
+ * The Quran tab: the table of contents and its shortcut « Mémoriser » (« Reconnaître » is the
+ * rosette of the tab bar, D89; « Pour un défunt » lives in Proches, under « Ensemble », since the
+ * owner's decision of 4 December 2026, D109). It only composes.
  */
 export default function QuranRoute() {
   const router = useRouter();
@@ -27,8 +27,6 @@ export default function QuranRoute() {
           <MemorizeShortcut onOpen={() => router.push('/memorize')} />
         ) : undefined
       }
-      memorialShortcut={<MemorialShortcut onStart={() => router.push('/memorial')} />}
-      memorialSection={<MemorialEntry onOpen={(id) => router.push(`/memorial/${id}`)} />}
     />
   );
 }

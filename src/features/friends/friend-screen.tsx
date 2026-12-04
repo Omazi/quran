@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 
 import type { GardenState } from '@/domain/garden';
@@ -29,12 +32,15 @@ import {
   AppearanceScope,
   AppText,
   Card,
+  EdgeVeil,
   GlassSurface,
   layout,
+  pieceSizes,
   Placeholder,
   radius,
   SkyGradient,
   spacing,
+  stateOpacity,
   useColors,
   useColorValues,
   type IconSymbol,
@@ -60,6 +66,10 @@ const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
 
 /** The foot of the sky, a quarter of the way back to its middle, as the home sky. */
 const SKY_FOOT = 0.25;
+/** How often the page tells where it is scrolled, for the grabber (one frame at 60 Hz). */
+const SCROLL_EVENT_THROTTLE_MS = 16;
+/** The grabber's bar under the top edge of the sheet (`.sheet` padding-top, ui-award). */
+const GRABBER_TOP = spacing.sm + spacing.xs / 2;
 const BOOK: IconSymbol = { ios: 'book', android: 'menu_book' };
 
 /** One item of the More menu of the bar. */
@@ -109,16 +119,26 @@ function formatNumber(value: number, language: string): string {
 }
 
 /**
- * A friend's page, as the owner validated it (maquettes 2026-11-26, "friend", after visite.png).
+ * A friend's page, as the owner validated it (maquettes 2026-11-26, "friend", after visite.png),
+ * with the A-to-Z audit (board `08-jardin-proche`, D109): the friend's name is the page's title, in
+ * the serif at the leading edge, « Exemple » beside it and the line of the garden under it (audit
+ * 45; typography.md: one strong text to start); the bar keeps the system's back button and the
+ * More menu, without a title of its own (toolbars.md › Titles: an empty title area when titling
+ * would repeat the content); the garden whole, framed as an island (audit 46: it was cut on three
+ * sides); the card a sheet with its grabber (sheets.md › Include a grabber in a resizable sheet:
+ * pressing it, or dragging the page, raises the card to show the rest); and a veil of the sky under
+ * the tab bar, so that nothing reads through its glass (audit 47; liquid-glass.md › Review
+ * checklist, 6).
+ *
  * The first screen is the part the bars leave visible (`useVisibleArea`; layout.md › Guides and
  * safe areas): the garden fills it edge to edge down to the card, which rests just above the tab
  * bar, so both buttons show without scrolling and no empty band is left. The card: the friend's
  * initial and name, the line "42 hizb sur 60, arrosé depuis 21 jours", sixty dots for the sixty
  * hizb, three figures side by side (the streak, the verses read, the level), and two capsule
  * buttons, "Encourager" soft and "Lire avec …" green (buttons.md › Style: style, not size, tells
- * the preferred one). The title and back button are the system's navigation bar; the ellipsis is
- * the system's More menu (pull-down-buttons.md › Mobile), whose items, both destructive, still
- * ask with an action sheet (› Best practices; action-sheets.md › Best practices).
+ * the preferred one). The back button is the system's navigation bar's; the ellipsis is the
+ * system's More menu (pull-down-buttons.md › Mobile), whose items, both destructive, still ask
+ * with an action sheet (› Best practices; action-sheets.md › Best practices).
  *
  * Below the first screen, the rest of what the friend shares (D23, D37): khatmas, words and the
  * hasanat as an estimate, in a card of the same kind.
@@ -172,6 +192,17 @@ export function FriendScreen({
   const { area, ref: pageRef, onLayout } = useVisibleArea();
   const { fontScale } = useWindowDimensions();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // How far the page is scrolled: the grabber raises the card, or lays it back down.
+  const scrolled = useRef(0);
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrolled.current = event.nativeEvent.contentOffset.y;
+  };
+  const raiseOrLower = () => {
+    // The card rises to the top of what the bars leave (a sheet at its large detent), or back.
+    const raised = sheetTop ?? area.height;
+    const target = scrolled.current >= raised / 2 ? 0 : raised;
+    scroller.current?.scrollTo({ y: target, animated: !isMotionReduced });
+  };
   const { encourage } = actions;
   // The iOS check's automatic run presses Encourager and scrolls the page through these; nothing
   // in any other build (the handle is only kept when the check opened it).
@@ -219,6 +250,7 @@ export function FriendScreen({
   }
   const { card, level, streakDays } = model;
   const name = card.name;
+  const skyFoot = mixHex(chrome.sky.low, chrome.sky.mid, SKY_FOOT);
   // The words about the friend follow what they say they are; those to me follow what I say (the
   // hook adds it unless a text gives this context, which is then the friend's).
   const friendContext = genderContext(card.gender);
@@ -271,7 +303,7 @@ export function FriendScreen({
         top={chrome.sky.top}
         mid={chrome.sky.mid}
         low={chrome.sky.low}
-        bottom={mixHex(chrome.sky.low, chrome.sky.mid, SKY_FOOT)}
+        bottom={skyFoot}
       />
       <ScrollView
         ref={scroller}
@@ -283,6 +315,8 @@ export function FriendScreen({
           { paddingTop: area.top, paddingBottom: area.bottom + spacing.xl },
         ]}
         scrollIndicatorInsets={{ top: area.top, bottom: area.bottom }}
+        onScroll={onScroll}
+        scrollEventThrottle={SCROLL_EVENT_THROTTLE_MS}
         testID="friend-scroll"
       >
         {/* The first screen: the garden full under its sky, the glass sheet at the bottom. */}
@@ -315,10 +349,26 @@ export function FriendScreen({
           </View>
           <AppearanceScope appearance={chrome.appearance}>
             <View style={styles.head} onLayout={onHeadLayout}>
+              <View style={styles.nameRow}>
+                <AppText
+                  variant="largeTitle"
+                  color="heading"
+                  style={styles.name}
+                  testID="friend-name"
+                >
+                  {name}
+                </AppText>
+                {model.isDemonstration ? (
+                  <View style={[styles.example, { backgroundColor: skyColors.exampleChip }]}>
+                    <AppText variant="caption" color="dateLabel">
+                      {t('card.example')}
+                    </AppText>
+                  </View>
+                ) : null}
+              </View>
               <AppText
                 variant="subhead"
                 color="heading"
-                align="center"
                 accessibilityLabel={
                   t('friend.gardenLabel', { name }) + ', ' + visitSummary(card, t)
                 }
@@ -326,13 +376,6 @@ export function FriendScreen({
               >
                 {visitSummary(card, t)}
               </AppText>
-              {model.isDemonstration ? (
-                <View style={[styles.example, { backgroundColor: skyColors.exampleChip }]}>
-                  <AppText variant="caption" color="dateLabel">
-                    {t('card.example')}
-                  </AppText>
-                </View>
-              ) : null}
             </View>
             <View style={styles.fill} />
             <View style={styles.sheetRoom} onLayout={onSheetLayout}>
@@ -343,6 +386,18 @@ export function FriendScreen({
                 style={styles.sheet}
                 testID="friend-card"
               >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('friend.more', { name })}
+                  onPress={raiseOrLower}
+                  style={({ pressed }) => [styles.grabber, pressed && styles.pressed]}
+                  testID="friend-grabber"
+                >
+                  <View
+                    style={[styles.grabberBar, { backgroundColor: skyColors.hairlineStrong }]}
+                    testID="friend-grabber-bar"
+                  />
+                </Pressable>
                 <FriendStats
                   streakDays={streakDays}
                   daysWithoutWater={
@@ -450,17 +505,39 @@ export function FriendScreen({
           </Card>
         ) : null}
       </ScrollView>
+      {/* Under the tab bar only, never over the card at rest: the height of the bar's room. */}
+      <EdgeVeil bar="tabBar" color={skyFoot} height={area.bottom} testID="friend-tab-veil" />
       {renderOptions?.(menu)}
     </View>
   );
 }
 
 /**
+ * How the friend's garden lives on their page: under the sky of the hour, whole, as an island in
+ * the room between the title and the card (audit A to Z, 46: the close-up of the home cut it on
+ * three sides by chance; D109), with no growth and no life of its own (no birds, no petals: it is
+ * someone else's garden, seen). Where the fountain stands is told to the heart that rises to it.
+ */
+export function friendGardenLiving(
+  sky: SkyState,
+  room: StageRoom | null,
+  onFountain: (point: { x: number; y: number } | null) => void,
+): LivingGarden {
+  return {
+    sky,
+    life: gardenLifeOf([], { isLowPower: false, isMotionReduced: true }),
+    room,
+    framing: 'island',
+    growthRing: 'hidden',
+    onAnchors: (anchors) =>
+      onFountain(anchors === null || !anchors.centre.isInFront ? null : anchors.centre),
+  };
+}
+
+/**
  * The friend's garden, full under the sky of the hour (ui-award `friend`, D94): the living garden
- * of the home, framed close, in the style of the friend's level (D46), with no growth and no life
- * of its own (no birds, no petals: it is someone else's garden, seen). A friend who hides their
- * level shows the first garden: the style would tell the level. Where the fountain stands is told
- * to the heart that rises to it.
+ * of the home, in the style of the friend's level (D46). A friend who hides their level shows the
+ * first garden: the style would tell the level.
  */
 function FriendGarden({
   state,
@@ -479,15 +556,7 @@ function FriendGarden({
 }) {
   const { art, tint } = useGardenArt(level === null ? null : styleOfLevel(level));
   const living = useMemo<LivingGarden>(
-    () => ({
-      sky,
-      life: gardenLifeOf([], { isLowPower: false, isMotionReduced: true }),
-      room,
-      framing: 'close',
-      growthRing: 'hidden',
-      onAnchors: (anchors) =>
-        onFountain(anchors === null || !anchors.centre.isInFront ? null : anchors.centre),
-    }),
+    () => friendGardenLiving(sky, room, onFountain),
     [sky, room, onFountain],
   );
   return (
@@ -587,6 +656,8 @@ function FriendStats({
   if (shown.length === 0) return null;
   return (
     <View
+      // Nothing here is pressed: the grabber's room above reaches under the figures (D109).
+      pointerEvents="none"
       style={[styles.stats, isSideBySide ? styles.statsRow : styles.statsColumn]}
       testID="friend-stats"
     >
@@ -632,13 +703,15 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1, flexBasis: 0 },
   content: { flexGrow: 1, paddingBottom: spacing.xl, gap: spacing.md },
   firstScreen: { justifyContent: 'space-between' },
-  // Under the bar: the line of the garden and « Exemple », centred on the sky (`.fgarden .head`).
+  // Under the bar: the name, « Exemple » beside it, the line of the garden (`.head`, D109).
   head: {
-    alignItems: 'center',
-    gap: spacing.xs + spacing.xs / 2,
+    alignItems: 'stretch',
+    gap: spacing.xs / 2,
     paddingTop: spacing.sm,
     paddingHorizontal: layout.screenMargin,
   },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
+  name: { flexShrink: 1 },
   example: {
     borderRadius: radius.full,
     paddingHorizontal: spacing.sm - spacing.xs / 2,
@@ -654,8 +727,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: layout.controlGap,
   },
+  // The grabber's room is the sheet's top: 44 points to press, its bar near the top edge.
   sheet: {
-    paddingTop: spacing.md,
+    paddingTop: spacing.none,
     paddingHorizontal: spacing.md - spacing.xs / 2,
     paddingBottom: spacing.md - spacing.xs / 2,
     gap: spacing.md - spacing.xs / 2,
@@ -666,5 +740,20 @@ const styles = StyleSheet.create({
   stat: { flex: 1, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs / 2 },
   statWords: { justifyContent: 'center' },
   more: { marginHorizontal: layout.screenMargin },
+  // 44 points to press (accessibility.md › Mobility), its bar 10 points under the sheet's edge
+  // (`.grab`); the figures rise into the lower part of that room, and let its touches through.
+  grabber: {
+    minHeight: layout.touchTarget,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    paddingTop: GRABBER_TOP,
+    marginBottom: -(layout.touchTarget - GRABBER_TOP - pieceSizes.grabberHeight),
+  },
+  grabberBar: {
+    width: pieceSizes.grabberWidth,
+    height: pieceSizes.grabberHeight,
+    borderRadius: radius.full,
+  },
+  pressed: { opacity: stateOpacity.pressed },
   manage: { gap: spacing.none, paddingVertical: spacing.sm },
 });

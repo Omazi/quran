@@ -18,12 +18,13 @@ import {
   spacing,
   stateOpacity,
   colorValuesFor,
+  useAppearance,
   useElevation,
   type ContextMenuItem,
   type IconSymbol,
 } from '@/ui';
 
-import { rowLabel, rowDetails } from './friend-words';
+import { cardLines, rowLabel } from './friend-words';
 import { isThirstyFriend } from './friends-list-model';
 import type { FriendCard } from './friends-model';
 
@@ -88,8 +89,12 @@ export interface FriendSkyCardProps {
  * « Encourager » on the glass, or « Envoyer de l’eau » in green to a garden that waits for it.
  *
  * The card opens the friend's garden; its button is a separate element, so that VoiceOver reaches
- * both (voiceover.md › Navigation). The words stay ink on the day sky in both appearances: the
- * card is a picture of the garden's sky, as the mockup draws it at night (`friends-dark`).
+ * both (voiceover.md › Navigation).
+ *
+ * Audit A to Z (board `07-proches`, D109): the garden's place and its water on two whole lines
+ * (`cardLines`); at night, the sky of the evening and light words, the card in the dark appearance
+ * like the rest of the tab (audit 41; dark-mode.md › Dark Mode colors: dimmer backgrounds, brighter
+ * foregrounds), where it stayed a card of full day on the warm black.
  */
 export function FriendSkyCard({
   card,
@@ -101,13 +106,15 @@ export function FriendSkyCard({
   testID,
 }: FriendSkyCardProps) {
   const { t } = useGenderedTranslation('friends');
-  // The card is a picture of a day sky in both appearances: its words and its glass are the day's.
-  const day = colorValuesFor('light');
+  // The card's sky follows the appearance: the day's by day, the evening's at night (D109).
+  const appearance = useAppearance();
+  const ground = colorValuesFor(appearance);
   const shadow = useElevation('skyCard');
   const { fontScale } = useWindowDimensions();
   const isLarge = fontScale > layout.sideBySideMaxFontScale;
   const isThirsty = isThirstyFriend(card);
   const label = rowLabel(card, t);
+  const lines = cardLines(card, t);
   const context = genderContext(card.gender);
   const [buttonHeight, setButtonHeight] = useState<number>(layout.touchTarget);
   const pinActions =
@@ -154,14 +161,14 @@ export function FriendSkyCard({
               { maxWidth: isLarge ? friendShapes.card.wordsLarge : friendShapes.card.words },
             ]}
           >
-            <AppearanceScope appearance="light">
+            <AppearanceScope appearance={appearance}>
               <View style={styles.nameRow}>
                 <AppText variant="title2" color="heading" style={styles.name}>
                   {card.name}
                 </AppText>
                 {isExample ? (
                   <View
-                    style={[styles.example, { backgroundColor: day.exampleChip }]}
+                    style={[styles.example, { backgroundColor: ground.exampleChip }]}
                     testID={`friend-card-${card.userId}-example`}
                   >
                     <AppText variant="caption" color="dateLabel">
@@ -170,15 +177,26 @@ export function FriendSkyCard({
                   </View>
                 ) : null}
               </View>
-              <AppText variant="footnote" color="heading">
-                {rowDetails(card, t)}
-              </AppText>
+              {lines === null ? (
+                <AppText variant="footnote" color="heading">
+                  {t('card.hidden')}
+                </AppText>
+              ) : (
+                <View>
+                  <AppText variant="footnote" color="heading">
+                    {lines.hizb}
+                  </AppText>
+                  <AppText variant="footnote" color="heading">
+                    {lines.water}
+                  </AppText>
+                </View>
+              )}
             </AppearanceScope>
           </View>
           {/* The room of the button, which is its own element over this corner. */}
           <View style={{ height: buttonHeight }} />
         </Pressable>
-        <AppearanceScope appearance="light">
+        <AppearanceScope appearance={appearance}>
           <View
             style={styles.action}
             onLayout={(event) => setButtonHeight(event.nativeEvent.layout.height)}

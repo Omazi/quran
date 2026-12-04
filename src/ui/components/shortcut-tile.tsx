@@ -3,25 +3,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '../native';
 import type { IconSymbol } from '../native/types';
-import {
-  layout,
-  pieceSizes,
-  radius,
-  spacing,
-  stateOpacity,
-  type IconColorRole,
-  type PaletteRole,
-} from '../tokens';
+import { layout, pieceSizes, radius, spacing, stateOpacity, type IconColorRole } from '../tokens';
 import { useColors, useElevation } from '../use-colors';
 import { AppText } from './app-text';
 
 /**
  * What the shortcut is, for its symbol. `action` and `water` draw it in ink, on no tile (audit-az
- * 53, D108: the water stays the progression, the green the one action). `gold` keeps its wash of
- * `goldLine` until « Pour un défunt » leaves the Quran tab (lot 5 of the audit): its own tests
- * still hold it, and its folder is not this lot's.
+ * 53, D108: the water stays the progression, the green the one action). The gold wash went with
+ * « Pour un défunt », which left the Quran tab for Proches (D109).
  */
-export type ShortcutTone = 'action' | 'water' | 'gold';
+export type ShortcutTone = 'action' | 'water';
 
 export interface ShortcutTileProps {
   /** The verb or noun of the card: "Mémoriser". */
@@ -41,12 +32,9 @@ export interface ShortcutTileProps {
   testID?: string;
 }
 
-const TONES: Readonly<
-  Record<ShortcutTone, { background: PaletteRole | null; symbol: IconColorRole }>
-> = {
-  action: { background: null, symbol: 'ink' },
-  water: { background: null, symbol: 'ink' },
-  gold: { background: 'goldLine', symbol: 'goldInk' },
+const TONES: Readonly<Record<ShortcutTone, { symbol: IconColorRole }>> = {
+  action: { symbol: 'ink' },
+  water: { symbol: 'ink' },
 };
 
 /**
@@ -92,12 +80,6 @@ export function ShortcutTile({
         testID={testID === undefined ? undefined : `${testID}-tile`}
         style={styles.tile}
       >
-        {look.background !== null ? (
-          <View
-            style={[styles.wash, { backgroundColor: colors[look.background] }]}
-            testID={testID === undefined ? undefined : `${testID}-wash`}
-          />
-        ) : null}
         {mark ??
           (symbol === undefined ? null : (
             <Icon symbol={symbol} textStyle="title3" color={look.symbol} />
@@ -144,6 +126,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  wash: { ...StyleSheet.absoluteFill, opacity: pieceSizes.shortcutGoldWash },
   pressed: { opacity: stateOpacity.pressed },
 });

@@ -5108,3 +5108,79 @@ propriétaire le 4 décembre 2026 (« Oui, tout »).
 Écarts au registre (`docs/design/SKILLS.md`) : 368 et 369. Ce qui reste à voir sur un iPhone : les
 deux raccourcis côte à côte jusqu'au lot 5 (l'état de « Mémoriser » tient sur deux lignes à cette
 largeur), les colonnes et le meilleur jour au plus grand texte, l'arabe en miroir.
+
+## D109 — Lot 5 de l'audit A à Z : Proches, jardin d'un proche, Mes jardins, « Pour un défunt » sous « Ensemble »
+
+Lot 5 de l'audit A à Z du 3 décembre 2026 (`/home/claude/gen/audit-az/` : `plan.md`, `audit.md`,
+défauts 39 à 49 et 61 à 63, `construct.md`), planches `avant-apres/07-proches.jpg`,
+`08-jardin-proche.jpg` et `10-mes-jardins.jpg` validées par le propriétaire le 4 décembre 2026
+(« Oui, tout »), et sa décision sur la question 3 : « Pour un défunt » va dans Proches, sous
+« Ensemble ».
+
+**Proches**
+
+1. **La demande réduite** (audit 39) : plus de titre « Demandes », une carte serrée, pastille de 36,
+   « Accepter » et « Refuser » en capsules compactes de 44 points côte à côte. Elle reste en haut.
+2. **Deux lignes pleines par carte** (audit 40) : « Hizb 42 sur 60 » puis « Arrosé aujourd'hui »
+   ou « 6 jours sans eau » (`cardLines`, clés `row.hizbLine`, `todayLine`, `yesterdayLine`,
+   `neverLine`). VoiceOver garde une seule phrase.
+3. **Les ciels du soir en sombre** (audit 41) : `backdropGradients.friendWatered` et
+   `friendThirsty` prennent en sombre les ciels de la planche ; la carte suit l'apparence du
+   téléphone, ses mots deviennent clairs (au moins 7:1 sur chaque arrêt, testé).
+4. **Le fond papier** (audit 42) : toutes les pages de l'onglet sont sur `canvas`, comme Coran et
+   Profil ; la barre de navigation de l'onglet aussi.
+5. **Le voile sous la barre d'onglets** (audit 43, D106) : `FriendsPage isUnderTabBar` pose
+   l'`EdgeVeil` du papier.
+6. **« Ensemble »** remplace « Groupes » : les groupes, « Créer un groupe », puis ce que la route
+   ajoute (`together`), aujourd'hui la khatma pour un défunt, demain les défis (D101).
+
+**Jardin d'un proche**
+
+7. **Le prénom en titre** (audit 45) : grand titre en Fraunces au bord de tête, « Exemple » à côté,
+   la ligne du jardin dessous, dite comme sur la carte : « Hizb 42 sur 60, arrosé depuis 21 jours »
+   (au lieu de « 42 hizb sur 60 » ; clé `friend.hizbOutOf` retirée). La barre n'a plus de titre.
+8. **Le retour** (audit 44) : le bouton retour du système était bien là quand on vient de la liste ;
+   la capture n'en avait pas parce que le contrôle des écrans ouvrait la page seule dans la pile de
+   l'onglet (expo-router n'y met la liste qu'avec `withAnchor`). Le lanceur du contrôle pousse
+   désormais la page avec `withAnchor` (`src/features/screen-check/launcher.tsx`).
+9. **Le jardin entier** (audit 46) : cadrage `island` au lieu de `close` (`friendGardenLiving`).
+10. **La feuille à poignée** : une poignée de 44 points en haut de la carte, qui fait monter la carte
+    ou la redescend (écart 370).
+11. **Plus de texte fantôme sous la barre** (audit 47) : un voile du pied du ciel, de la hauteur de
+    la barre seulement, pour ne jamais voiler la carte au repos (`EdgeVeil`, nouvelle option
+    `height`).
+
+**Mes jardins**
+
+12. **Le chemin en fil d'eau** : `PathThread` (nouvelle pièce de `src/ui`) dessine à côté de chaque
+    jardin son nœud (étoile d'or, perle d'eau, petit anneau) et les moitiés du canal qui le relient
+    aux autres ; `pathMarksOf` (`src/features/gardens/garden-path.ts`) dit lesquelles. Or entre les
+    khatmas finies, or puis eau jusqu'au jardin en cours, canal vide ensuite. Décoration : VoiceOver
+    ne l'entend pas, les mots disent tout.
+13. **Les jardins à venir en lignes** : 56 points, le ciel de leur heure en pastille, « Jardin 3 »,
+    « Après ta deuxième khatma », un cadenas ; leur nom reste secret (D46). Le cadenas revient avec
+    la planche validée (la v3 n'en avait pas : la brume le remplaçait). Libellé VoiceOver
+    `card.secretLabel` ; `card.mistLabel` retiré. Les images de brume
+    (`assets/images/garden/mist/`) ne sont plus utilisées ; elles restent dans le dépôt.
+14. **« Partager » dans la carte** (audit 62) : un rond de 44 points au coin de la carte, élément à
+    part pour VoiceOver. **Le jardin en cours** dit « Jardin 2 · en cours » (`card.levelCurrent`).
+15. **Les sept jardins sur un écran** (audit 63) : cartes de 128 points (au lieu de 176), lignes de
+    56 (`pieceSizes.gardenPath`).
+
+**« Pour un défunt »**
+
+16. L'entrée quitte l'onglet Coran (`src/app/(tabs)/quran.tsx` ne passe plus `memorialShortcut` ni
+    `memorialSection`) et vient dans Proches, sous « Ensemble » (`MemorialTogether`) : une rangée
+    « Pour un défunt », symbole à l'encre, avec « Fatima, 12 juz sur 30 » quand une khatma est en
+    cours ; elle ouvre cette khatma, ou la présentation avant la première. Les autres khatmas
+    suivent, chacune ouvre la sienne. L'accueil n'avait pas d'accès au défunt : rien à garder.
+    `MemorialEntry` disparaît ; `MemorialShortcut` reste exporté, à l'encre et sans lavis d'or, pour
+    le seul test de `ContentsScreen` (dossier `reader`, hors de ce lot) : à retirer avec la place
+    `memorialShortcut` de `ContentsScreen`. La teinte `gold` de `ShortcutTile` et
+    `pieceSizes.shortcutGoldWash` sont retirées (fin de l'écart 369).
+
+Écarts au registre (`docs/design/SKILLS.md`) : 370 à 376. À voir sur un iPhone : la poignée et le
+défilement de la carte, le cadrage du jardin entier entre le titre et la carte, le voile sous la
+barre d'onglets du jardin d'un proche, les sept jardins sur un écran au plus grand texte, l'arabe en
+miroir. Question au propriétaire : comment commencer une deuxième khatma pour un défunt quand une
+est en cours (le raccourci de Coran le permettait).
