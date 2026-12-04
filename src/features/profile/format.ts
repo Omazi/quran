@@ -49,6 +49,21 @@ export function formatDayLong(date: LocalDate, language: string): string {
   return format(date, language, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+/** "lundi". */
+export function formatWeekdayLong(date: LocalDate, language: string): string {
+  return format(date, language, { weekday: 'long' });
+}
+
+/** "23 nov.". */
+export function formatDayShort(date: LocalDate, language: string): string {
+  return format(date, language, { day: 'numeric', month: 'short' });
+}
+
+/** "novembre". */
+export function formatMonthName(date: LocalDate, language: string): string {
+  return format(date, language, { month: 'long' });
+}
+
 /** "novembre 2026". */
 export function formatMonthLong(date: LocalDate, language: string): string {
   return format(date, language, { month: 'long', year: 'numeric' });

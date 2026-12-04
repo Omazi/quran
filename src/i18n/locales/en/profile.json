@@ -50,7 +50,9 @@
     "label": "Figure Shown",
     "choice": "{{name}}, {{value}}",
     "hasanatSpoken": "about {{value}}",
-    "hint": "The large figure and the columns follow it"
+    "hint": "The large figure and the columns follow it",
+    "minutes": "Minutes",
+    "lessThanOneMinute": "< 1"
   },
   "chart": {
     "metrics": {
@@ -98,5 +100,10 @@
     "minutes_other": "{{count}} minutes",
     "join": "{{hours}} {{minutes}}",
     "lessThanMinute": "less than a minute"
+  },
+  "best": {
+    "day": "Best Day",
+    "month": "Best Month",
+    "value": "{{date}}, {{value}}"
   }
 }

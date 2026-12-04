@@ -5069,3 +5069,42 @@ pleine, à sa place ; un seul noir chaud ; titres arabes en Amiri Bold).
 voile au repos (la dernière ligne doit rester lisible), les interrupteurs teintés, la rosace à 28
 points dans la barre, les titres arabes à toutes les tailles de texte, les ciels de nuit et de jour
 en sombre.
+
+## D108 — Lot 4 de l'audit A à Z : Coran et Profil
+
+Lot 4 de l'audit A à Z du 3 décembre 2026 (`/home/claude/gen/audit-az/` : `plan.md`, `audit.md`,
+défauts 51 à 60), maquettes `avant-apres/04-coran.jpg` et `05-profil.jpg` validées par le
+propriétaire le 4 décembre 2026 (« Oui, tout »).
+
+**Coran**
+
+1. **La carte « Reprendre » resserrée** : le nom de la sourate en `title2`, sous lui le seul repère
+   de marge passé (« ¼ du hizb 25 »), la première ligne, puis « Reprendre page 245 ». « Reprendre la
+   lecture » et « Page 245 » disparaissent : le bouton dit déjà les deux (audit 54 ; « Reprendre
+   page N » est le seul nom du bouton, question 5). Clés `contents.resume.eyebrow`, `where` et
+   `whereSpoken` retirées.
+2. **Les raccourcis en lignes avec leur état** (`ShortcutTile`) : 60 points, symbole à l'encre sans
+   pavé, mot puis état dessous (« Al-Mulk, étape 3 sur 5 », déjà branché). Les teintes `action` et
+   `water` dessinent à l'encre ; `gold` garde son lavis jusqu'au lot 5 (écart 369).
+3. **Cinq sourates visibles au lieu de deux et demie** (audit 51) : la carte et les raccourcis
+   rendent 120 points à la liste.
+4. « Pour un défunt » reste où il est : le lot 5 le déplace dans Proches, sous « Ensemble »
+   (question 3). `src/app/(tabs)/quran.tsx` n'est pas touché.
+
+**Profil**
+
+5. **Les colonnes d'eau sur toute la largeur** (`BarChart`, apparence `columns`) : chaque jour prend
+   sa part de la largeur, 30 points au plus, 94 de haut, tête ronde et pied presque carré sur un
+   filet ; le meilleur jour allumé et nimbé, aujourd'hui allumé, les autres plus pâles. Les lettres
+   des jours passent en `ink3` (4,8:1 au lieu de 3,3:1, audit 60).
+6. **Le meilleur jour à côté du chiffre** : « Meilleur jour » puis « lundi, 54 420 » au bout de la
+   ligne du grand chiffre (« 23 nov. » sur un mois, « novembre » sur tout l'historique) ; VoiceOver
+   entend la phrase entière avec la date complète.
+7. **Les quatre chiffres alignés** : chacun part du haut ; le temps de lecture s'y écrit en minutes
+   entières, « 44 / Minutes », au lieu de « 44 min / Temps de / lecture » sur trois lignes (audit
+   57). Le grand chiffre, quand on le choisit, garde « 1 h 35 min ». VoiceOver dit toujours « Temps
+   de lecture, 1 heure 35 minutes ».
+
+Écarts au registre (`docs/design/SKILLS.md`) : 368 et 369. Ce qui reste à voir sur un iPhone : les
+deux raccourcis côte à côte jusqu'au lot 5 (l'état de « Mémoriser » tient sur deux lignes à cette
+largeur), les colonnes et le meilleur jour au plus grand texte, l'arabe en miroir.

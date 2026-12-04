@@ -17,6 +17,8 @@ export interface BarChartBar {
   readonly isCurrent?: boolean;
   /** A slot still to come: room is kept, no bar is drawn, VoiceOver skips it. */
   readonly isFuture?: boolean;
+  /** The highest slot, said beside the chart: lit and glowing in `columns`. */
+  readonly isBest?: boolean;
 }
 
 export interface BarChartProps {
@@ -184,14 +186,18 @@ export function BarChart({
 }
 
 /**
- * The week as columns of water (ui-award `profile.jpg`): each day a capsule filled to its share of
- * the highest day, today's lit and glowing, the others paler; a day without reading keeps a stub
- * so the week reads whole; a day to come keeps its room. The letters of the days under them, today's
- * in the water's ink, so it is told by more than its colour (accessibility.md › Vision). Laid out
- * with flex: the week runs from the leading edge, right to left in Arabic.
+ * The week as columns of water across the whole width (audit-az `05-profil.jpg`, D108;
+ * charts.md › Best practices: in a compact environment, maximize the width of the plot area):
+ * each day a column filled to its share of the highest day, standing on a hairline, the best day
+ * lit and glowing, today lit, the others paler; a day without reading keeps a stub so the week
+ * reads whole; a day to come keeps its room. The letters of the days under them in readable ink
+ * (audit-az 60), today's in the water's ink and bold, so it is told by more than its colour
+ * (accessibility.md › Vision; charts.md › Color). Laid out with flex: the week runs from the
+ * leading edge, right to left in Arabic.
  */
 function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) {
   const values = useColorValues();
+  const colors = useColors();
   for (const bar of bars) {
     if (!Number.isFinite(bar.value) || bar.value < 0) {
       throw new RangeError(`Invalid bar value for ${bar.key}: ${bar.value}`);
@@ -204,6 +210,7 @@ function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) 
         {bars.map((bar) => {
           const share = highest === 0 ? 0 : bar.value / highest;
           const height = Math.max(chart.columnWidth, share * chart.columnsHeight);
+          const isLit = bar.isCurrent === true || bar.isBest === true;
           return (
             <View
               key={bar.key}
@@ -219,13 +226,13 @@ function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) 
                   style={[
                     styles.column,
                     bar.value === 0
-                      ? { height: chart.columnWidth, backgroundColor: values.waterTrack }
+                      ? [styles.stub, { backgroundColor: values.waterTrack }]
                       : {
                           height,
                           backgroundColor: values.waterFill,
                           backgroundImage: `linear-gradient(180deg, ${values.waterLight}, ${values.waterFill})`,
-                          opacity: bar.isCurrent ? 1 : chart.columnPast,
-                          boxShadow: bar.isCurrent
+                          opacity: isLit ? 1 : chart.columnPast,
+                          boxShadow: bar.isBest
                             ? `0px 0px ${chart.columnWidth}px ${values.waterGlow}`
                             : undefined,
                         },
@@ -235,9 +242,14 @@ function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) 
             </View>
           );
         })}
+        <View
+          pointerEvents="none"
+          style={[styles.baseline, { backgroundColor: colors.hairlineStrong }]}
+          testID={testID === undefined ? undefined : `${testID}-baseline`}
+        />
       </View>
       <View
-        style={styles.ticks}
+        style={[styles.ticks, styles.columnTicks]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
@@ -247,7 +259,7 @@ function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) 
               <AppText
                 variant="caption"
                 emphasized={bar.isCurrent === true}
-                color={bar.isCurrent ? 'water' : 'secondaryLabel'}
+                color={bar.isCurrent ? 'water' : 'ink3'}
                 align="center"
                 numberOfLines={1}
               >
@@ -263,9 +275,37 @@ function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) 
 
 const styles = StyleSheet.create({
   columns: { paddingVertical: spacing.s1 },
-  columnsPlot: { height: chart.columnsHeight, flexDirection: 'row', alignItems: 'flex-end' },
+  columnsPlot: {
+    height: chart.columnsHeight,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    columnGap: spacing.s1,
+  },
   columnSlot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  column: { width: chart.columnWidth, borderRadius: chart.columnWidth / 2 },
+  // A round head, a foot nearly square on the baseline (`.colm i`: 15 15 4 4).
+  column: {
+    width: '100%',
+    maxWidth: chart.columnMaxWidth,
+    borderTopLeftRadius: chart.columnMaxWidth / 2,
+    borderTopRightRadius: chart.columnMaxWidth / 2,
+    borderBottomLeftRadius: chart.columnFoot,
+    borderBottomRightRadius: chart.columnFoot,
+  },
+  stub: {
+    height: chart.columnStub,
+    borderTopLeftRadius: chart.columnStub / 2,
+    borderTopRightRadius: chart.columnStub / 2,
+    borderBottomLeftRadius: chart.columnStub / 2,
+    borderBottomRightRadius: chart.columnStub / 2,
+  },
+  baseline: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
+  },
+  columnTicks: { columnGap: spacing.s1, paddingTop: spacing.s2 },
   chart: { flexDirection: 'row', paddingVertical: spacing.sm },
   plotColumn: { flex: 1 },
   plot: { height: chart.plotHeight },

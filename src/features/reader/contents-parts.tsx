@@ -50,14 +50,15 @@ const MARK_OF_QUARTERS_READ: readonly (DivisionMark | null)[] = [
 ];
 
 /**
- * « Reprendre la lecture », the hero of the Quran tab (ui-award `coran.jpg`, step 6): on the
- * reading paper with a thin golden edge, the surah being read in the title face and its Arabic name
- * in gold, where it resumes with the last marker of the mushaf's margin passed (« Page 245 · ¼ du
- * hizb 25 », D95), the first line of that page as the mushaf prints it, fading where the card cuts
- * it, then the one filled button of the screen, « Reprendre page 245 » (buttons.md › Style: one
- * prominent button for the most likely action; writing.md › Be action oriented). The card is not
- * a button: the button is (one action, one target). In Arabic the surah is already named in
- * Arabic, so the gold name is not repeated.
+ * « Reprendre », the hero of the Quran tab (ui-award `coran.jpg`, step 6; audit-az `04-coran.jpg`,
+ * D108): on the reading paper with a thin golden edge, the surah being read in the title face and
+ * its Arabic name in gold, the last marker of the mushaf's margin passed (« ¼ du hizb 25 »), the
+ * first line of that page as the mushaf prints it, fading where the card cuts it, then the one
+ * filled button of the screen, « Reprendre page 245 » (buttons.md › Style: one prominent button for
+ * the most likely action; writing.md › Be action oriented). Each thing is said once
+ * (writing.md › Be clear): no « Reprendre la lecture » above the name, no « Page 245 » beside the
+ * marker, the button says both. The card is not a button: the button is (one action, one target).
+ * In Arabic the surah is already named in Arabic, so the gold name is not repeated.
  */
 export function ResumeHero({
   resume,
@@ -89,22 +90,16 @@ export function ResumeHero({
       />
       <View style={styles.heroTop}>
         <View style={styles.heroWords}>
-          <AppText variant="footnote" emphasized color="goldInk">
-            {t('contents.resume.eyebrow')}
-          </AppText>
-          <AppText variant="title1" color="ink" numberOfLines={1} accessibilityRole="header">
+          <AppText variant="title2" color="ink" numberOfLines={1} accessibilityRole="header">
             {name}
           </AppText>
           <AppText
-            variant="subhead"
+            variant="footnote"
             color="ink2"
-            accessibilityLabel={t('contents.resume.whereSpoken', {
-              page: resume.page,
-              marker: divisionLabel(t, resume.marker, 'spoken'),
-            })}
+            accessibilityLabel={divisionLabel(t, resume.marker, 'spoken')}
             testID="contents-resume-where"
           >
-            {t('contents.resume.where', { page: resume.page, marker })}
+            {marker}
           </AppText>
         </View>
         {isArabic ? null : <ArabicName name={quranStructure.surah(resume.surah).nameArabic} />}
@@ -156,8 +151,9 @@ function ArabicName({ name, size = 'large' }: { name: string; size?: 'large' | '
 }
 
 /**
- * The shortcuts under « Reprendre » (refonte 6.1): side by side, equal shares, the most likely
- * first (layout.md › Visual hierarchy). Each child is a `ShortcutTile`.
+ * The shortcuts under « Reprendre » (refonte 6.1; audit-az `04-coran.jpg`, D108): low rows side by
+ * side, equal shares, the most likely first (layout.md › Visual hierarchy); one alone takes the
+ * width. Each child is a `ShortcutTile`.
  */
 export function ShortcutRow({ children }: { children: ReactNode }) {
   return (
@@ -516,10 +512,13 @@ export function BookmarksList({
 }
 
 const styles = StyleSheet.create({
+  // Tightened (audit-az 51, D108): the mockup's `.resume`, 14 above, 16 at the sides and below.
   hero: {
     borderRadius: radius.l,
-    padding: spacing.s4,
-    gap: spacing.s3 + spacing.s1 / 2,
+    paddingTop: spacing.s3 + spacing.s1 / 2,
+    paddingHorizontal: spacing.s4,
+    paddingBottom: spacing.s4,
+    gap: spacing.s2,
   },
   heroEdge: {
     ...StyleSheet.absoluteFill,

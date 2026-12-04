@@ -53,10 +53,12 @@ export interface ContentsScreenProps {
  * - the title, in the title face;
  * - the inline search field, above the list it searches (search-fields.md › Search as an inline
  *   field). A number from 1 to 604 puts a "Page n" row at the top of the results;
- * - « Reprendre la lecture » with the first line of the page and the last marker of the mushaf's
- *   margin passed, the one filled button of the screen (buttons.md › Style);
- * - two quiet shortcuts, « Mémoriser » and « Pour un défunt », white cards that say where the
- *   person is. « Reconnaître » is the rosette of the tab bar now (D89);
+ * - « Reprendre » with the last marker of the mushaf's margin passed and the first line of the
+ *   page, the one filled button of the screen (buttons.md › Style), tightened so that five surahs
+ *   show under it (audit-az 51, D108);
+ * - the quiet shortcuts, low white rows that say where the person is (« Mémoriser », and
+ *   « Pour un défunt » until it moves to Proches, lot 5). « Reconnaître » is the rosette of the
+ *   tab bar now (D89);
  * - the surahs on the paper itself, the juz with their hizb and their quarters, or the bookmarks,
  *   switched by a segmented control (segmented-controls.md › Mobile: closely related subviews).
  *   While something is typed, the results replace them.
