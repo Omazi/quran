@@ -56,6 +56,8 @@ export interface StatsSectionsProps {
   actions: ProfileStatsActions;
   /** The next step of a blank profile: opens the reader. */
   onRead: () => void;
+  /** Where the reader opens, and whether anything was read: « Commencer page 1 » or « Reprendre ». */
+  resume: { readonly page: number; readonly hasStarted: boolean };
 }
 
 /**
@@ -70,7 +72,7 @@ export interface StatsSectionsProps {
  * value is on screen without a touch (charts.md › Best practices). Then each khatma, as the
  * garden it grows.
  */
-export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
+export function StatsSections({ model, actions, onRead, resume }: StatsSectionsProps) {
   const { t } = useGenderedTranslation('profile');
   const { t: tHome } = useGenderedTranslation('home');
   if (model.status === 'loading') {
@@ -101,7 +103,8 @@ export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
   if (!stats.hasAnything) {
     // A blank screen gives its next step, with a button to take it (writing.md › Provide clear
     // next steps on any blank screens). Same action and same name as on the home screen
-    // (brand-spec, section 3, Voix): it opens the reader where the person resumes.
+    // (brand-spec, section 3, Voix): « Commencer page 1 », or « Reprendre page N » if the reader was
+    // opened already; it opens the reader where the person resumes.
     return (
       <Card tone="raised" testID="profile-stats-empty">
         <View style={styles.message}>
@@ -113,7 +116,9 @@ export function StatsSections({ model, actions, onRead }: StatsSectionsProps) {
           </AppText>
         </View>
         <ActionButton
-          label={tHome('actions.read')}
+          label={tHome(resume.hasStarted ? 'actions.resume' : 'actions.start', {
+            page: resume.page,
+          })}
           symbol={PROFILE_SYMBOLS.drop}
           onPress={onRead}
           testID="profile-read"

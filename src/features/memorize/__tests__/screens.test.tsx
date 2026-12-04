@@ -85,7 +85,7 @@ describe('the shortcut "Mémoriser" says where the person is', () => {
     await render(<MemorizeShortcut onOpen={() => undefined} />);
     expect(screen.getByText('Al-Mulk, step 3 of 5')).toBeOnTheScreen();
     await showLanguage('ar');
-    expect(screen.getByText(/، الخطوة 3 من ٥$/)).toBeOnTheScreen();
+    expect(screen.getByText(/، الخطوة 3 من 5$/)).toBeOnTheScreen();
   });
 });
 

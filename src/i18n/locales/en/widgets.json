@@ -9,11 +9,6 @@
     "firstPage": "Your first page brings the water.",
     "label": "Your garden. {{today}}. {{line}}."
   },
-  "actions": {
-    "read": "Read",
-    "continue": "Continue",
-    "start": "Start"
-  },
   "standby": {
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",

@@ -9,11 +9,6 @@
     "firstPage": "Ta première page fait couler l’eau.",
     "label": "Ton jardin. {{today}}. {{line}}."
   },
-  "actions": {
-    "read": "Lire",
-    "continue": "Continuer",
-    "start": "Commencer"
-  },
   "standby": {
     "days_one": "{{count}} jour",
     "days_other": "{{count}} jours",

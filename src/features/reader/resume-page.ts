@@ -1,6 +1,7 @@
 import {
   getCurrentKhatm,
   getKhatmProgress,
+  getReadPages,
   type HizbPageRange,
   type ReadingJournal,
 } from '@/domain/khatm';
@@ -32,4 +33,17 @@ export function resolveResumePage({
   const progress = getKhatmProgress(journal, getCurrentKhatm(journal), hizbPageRanges);
   // The khatma in progress always has an unread page: a complete one gives way to the next.
   return progress.firstUnreadPage ?? FIRST_PAGE;
+}
+
+/**
+ * Whether the person has started reading: the reader was opened on a page, or a page of the khatma
+ * in progress is read. Until then the button says « Commencer page 1 », afterwards « Reprendre
+ * page N » (owner's decision of 4 December 2026). The home screen's model holds the same fact
+ * (`HomeReading.hasStarted`).
+ */
+export function hasStartedReading({
+  lastOpenedPage,
+  journal,
+}: Pick<ResumePageInput, 'lastOpenedPage' | 'journal'>): boolean {
+  return lastOpenedPage !== null || getReadPages(journal, getCurrentKhatm(journal)).size > 0;
 }

@@ -3,7 +3,9 @@
     "title": "القرآن",
     "resume": {
       "action": "متابعة من الصفحة {{page}}",
-      "spoken": "متابعة {{surah}}، الصفحة {{page}}"
+      "spoken": "متابعة {{surah}}، الصفحة {{page}}",
+      "start": "ابدأ من الصفحة {{page}}",
+      "startSpoken": "ابدأ من {{surah}}، الصفحة {{page}}"
     },
     "today": {
       "label": "اليوم",

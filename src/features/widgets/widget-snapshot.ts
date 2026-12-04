@@ -252,13 +252,12 @@ function textsOf(
         ? ''
         : upperFirst(t('garden', `growing.${growing}`, { defaultValue: '' }), language);
   const resumePage = model.reading.nextPage;
-  const action = isDry
-    ? t('home', 'actions.readOnePage', { context })
-    : kind === 'start'
-      ? t('widgets', 'actions.start', { context })
-      : kind === 'done'
-        ? t('widgets', 'actions.continue', { context })
-        : t('widgets', 'actions.read', { context });
+  // The home's own words, whatever the day: « Commencer page 1 » until a page is read, then
+  // « Reprendre page N », in a drought and once the goal is reached too (owner, 4 December 2026).
+  const action = t('home', model.reading.hasStarted ? 'actions.resume' : 'actions.start', {
+    context,
+    page: resumePage,
+  });
   const counted = isDry || streakDays > 0;
   return {
     top,

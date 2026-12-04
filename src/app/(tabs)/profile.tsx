@@ -5,7 +5,7 @@ import { deviceNotificationPermissions } from '@/data/notifications';
 import { useSelfDisplayName } from '@/features/friends';
 import { badgeParam, useProgression } from '@/features/gardens';
 import { ProfileScreen, useProfileGarden, useProfileStats } from '@/features/profile';
-import { useResumePage } from '@/features/reader';
+import { useResumeState } from '@/features/reader';
 import { deviceWritingDirection, useSettings } from '@/features/settings';
 import { useAppStore } from '@/store';
 
@@ -21,7 +21,7 @@ export default function ProfileRoute() {
   const displayName = useSelfDisplayName();
   const showLevel = useAppStore((state) => state.settings.showLevel);
   const setShowLevel = useAppStore((state) => state.setShowLevel);
-  const resumePage = useResumePage();
+  const resume = useResumeState();
   const isFocused = useIsFocused();
   // Only the notice about lost data is shown here; the settings have their own page.
   const { model: settings, actions: settingsActions } = useSettings({
@@ -41,11 +41,12 @@ export default function ProfileRoute() {
       garden={garden}
       progression={progression}
       showLevel={showLevel}
+      resume={resume}
       displayName={displayName}
       isFocused={isFocused}
       actions={{
         openSettings: () => router.push('/settings'),
-        read: () => router.push(`/reader/${resumePage}`),
+        read: () => router.push(`/reader/${resume.page}`),
         openGardens: () => router.push('/my-gardens'),
         setShowLevel,
         openBadgeGarden: (badge) =>

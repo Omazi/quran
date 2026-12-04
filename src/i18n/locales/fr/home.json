@@ -43,9 +43,8 @@
   "actions": {
     "resume": "Reprendre page {{page}}",
     "resumeHint": "Ouvre {{surah}}",
-    "read": "Lire et arroser",
+    "start": "Commencer page {{page}}",
     "waterNow": "Arroser maintenant",
-    "readOnePage": "Lire une page",
     "recognize": "Reconnaître",
     "recognizeLabel": "Reconnaître un passage",
     "giveWater": "Lui donner de l’eau"

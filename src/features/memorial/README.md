@@ -3,17 +3,17 @@
 Maquette validée : `docs/design/lire-pour-un-defunt` (branche `work/defunt-mockup`), huit écrans ;
 décision D59 ; écarts 213 à 225 de `docs/design/SKILLS.md`. Règles : `src/domain/memorial`.
 
-| Écran de la maquette                                  | Route                          | Fichier                   |
-| ----------------------------------------------------- | ------------------------------ | ------------------------- |
-| Entrée « En mémoire » (onglet Coran)                  | `/(tabs)/quran`                | `memorial-entry.tsx`      |
-| 1. Présentation                                       | `/memorial`                    | `intro-screen.tsx`        |
-| (Son prénom, il ou elle)                              | `/memorial/new`                | `name-screen.tsx`         |
-| 2. Son jardin est né, inviter                         | `/memorial/<id>/born`          | `born-screen.tsx`         |
-| 3. Choisis ta part                                    | `/memorial/<id>/choose`        | `choose-screen.tsx`       |
-| 4, 5. La khatma (jour, nuit) ; 8. Les 30 juz sont lus | `/memorial/<id>`               | `khatma-screen.tsx`       |
-| 6. Lire sa part, dédiée                               | `/reader/<page>?memorial=<id>` | `use-memorial-reading.ts` |
-| 7. Douas                                              | `/memorial/<id>/duas`          | `duas-screen.tsx`         |
-| Lien d'invitation                                     | `/khatma/<CODE>`               | `memorial-pages.tsx`      |
+| Écran de la maquette                                   | Route                          | Fichier                   |
+| ------------------------------------------------------ | ------------------------------ | ------------------------- |
+| Entrée « Pour un défunt » (Proches, sous « Ensemble ») | `/(tabs)/friends`              | `memorial-entry.tsx`      |
+| 1. Présentation                                        | `/memorial`                    | `intro-screen.tsx`        |
+| (Son prénom, il ou elle)                               | `/memorial/new`                | `name-screen.tsx`         |
+| 2. Son jardin est né, inviter                          | `/memorial/<id>/born`          | `born-screen.tsx`         |
+| 3. Choisis ta part                                     | `/memorial/<id>/choose`        | `choose-screen.tsx`       |
+| 4, 5. La khatma (jour, nuit) ; 8. Les 30 juz sont lus  | `/memorial/<id>`               | `khatma-screen.tsx`       |
+| 6. Lire sa part, dédiée                                | `/reader/<page>?memorial=<id>` | `use-memorial-reading.ts` |
+| 7. Douas                                               | `/memorial/<id>/duas`          | `duas-screen.tsx`         |
+| Lien d'invitation                                      | `/khatma/<CODE>`               | `memorial-pages.tsx`      |
 
 - **Sans serveur** (« ne cache rien », comme les Proches, D33) : une khatma créée vit sur ce
   téléphone (`memorial-store.ts`, clé `memorial.khatmas.v1`) et « Son jardin est né » le dit ; un

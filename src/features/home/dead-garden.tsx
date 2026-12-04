@@ -15,7 +15,10 @@ export interface DeadGardenProps {
 /**
  * Under the dry earth (mort.png): what happened, in a large serif title and one sentence; the
  * reassurance that the hizb read stay counted, in a quiet card with a leaf; one button to read,
- * « Reprendre page N », the one name of reading (owner, 4 December 2026). No reproach, a clear next step (writing.md › Best practices; charter, voice).
+ * « Reprendre page N », the one name of reading (owner, 4 December 2026), which the dry earth keeps
+ * (the owner's decision: « Commencer page 1 » is for a person who has read nothing, and a dry earth
+ * means pages were read). No reproach, a clear next step (writing.md › Best practices; charter,
+ * voice).
  */
 export function DeadGarden({ model, onRead }: DeadGardenProps) {
   const { t, i18n } = useGenderedTranslation('home');

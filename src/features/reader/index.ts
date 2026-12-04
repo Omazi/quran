@@ -35,4 +35,4 @@ export {
   type RecitationFollowDependencies,
 } from './use-recitation-follow';
 export { useScriptTexts, type ScriptTexts } from './use-script-texts';
-export { useResumePage } from './use-resume-page';
+export { useResumePage, useResumeState, type ResumeState } from './use-resume-page';

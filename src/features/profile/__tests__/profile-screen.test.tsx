@@ -7,6 +7,7 @@ import {
   createFixedDirection,
   renderWithStore,
 } from '@/features/settings/test-support/render-with-store';
+import { useResumeState } from '@/features/reader';
 import { useSettings } from '@/features/settings';
 import type { AppLanguage } from '@/i18n';
 import {
@@ -55,6 +56,7 @@ function ProfileHarness() {
   const progression = useProgression();
   const showLevel = useAppStore((state) => state.settings.showLevel);
   const setShowLevel = useAppStore((state) => state.setShowLevel);
+  const resume = useResumeState();
   const { model: settings, actions: settingsActions } = useSettings({
     notifications: createInertNotificationPermissions({ status: 'granted' }),
     direction: createFixedDirection(false).platform,
@@ -71,6 +73,7 @@ function ProfileHarness() {
       garden={garden}
       progression={progression}
       showLevel={showLevel}
+      resume={resume}
       actions={{ openSettings, read, openGardens, setShowLevel }}
     />
   );
@@ -90,12 +93,13 @@ async function renderProfile(
   options: {
     language?: AppLanguage;
     empty?: boolean;
+    lastOpenedPage?: number;
     dataResetNotice?: 'journal' | null;
   } = {},
 ) {
   const store = await renderWithStore(<ProfileHarness />, {
     language: options.language ?? 'fr',
-    settings: { onboardingCompleted: true },
+    settings: { onboardingCompleted: true, lastOpenedPage: options.lastOpenedPage ?? null },
     journal: options.empty ? undefined : readingJournal,
     timeSpent: options.empty ? undefined : readingTime,
     dataResetNotice: options.dataResetNotice ?? null,
@@ -352,8 +356,21 @@ describe('ProfileScreen › statistics', () => {
 
   it('gives a blank profile its next step: the button that opens the reader', async () => {
     await renderProfile({ empty: true });
-    await fireEvent.press(screen.getByRole('button', { name: 'Lire et arroser' }));
+    // The home's name for a person who has read nothing (owner, 4 December 2026).
+    await fireEvent.press(screen.getByRole('button', { name: 'Commencer page 1' }));
     expect(read).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Lire et arroser' })).toBeNull();
+  });
+
+  it('says « Reprendre page N » on a blank profile once the reader was opened', async () => {
+    await renderProfile({ empty: true, lastOpenedPage: 245 });
+    await fireEvent.press(screen.getByRole('button', { name: 'Reprendre page 245' }));
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it in English', async () => {
+    await renderProfile({ empty: true, language: 'en' });
+    expect(screen.getByRole('button', { name: 'Start on page 1' })).toBeOnTheScreen();
   });
 
   it('is written in Arabic, mirrored, with Western digits', async () => {

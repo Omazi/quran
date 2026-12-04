@@ -3,7 +3,9 @@
     "title": "Quran",
     "resume": {
       "action": "Continue on page {{page}}",
-      "spoken": "Continue {{surah}}, page {{page}}"
+      "spoken": "Continue {{surah}}, page {{page}}",
+      "start": "Start on page {{page}}",
+      "startSpoken": "Start {{surah}}, page {{page}}"
     },
     "today": {
       "label": "Today",

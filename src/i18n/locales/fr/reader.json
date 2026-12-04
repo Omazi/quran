@@ -3,7 +3,9 @@
     "title": "Coran",
     "resume": {
       "action": "Reprendre page {{page}}",
-      "spoken": "Reprendre {{surah}}, page {{page}}"
+      "spoken": "Reprendre {{surah}}, page {{page}}",
+      "start": "Commencer page {{page}}",
+      "startSpoken": "Commencer {{surah}}, page {{page}}"
     },
     "today": {
       "label": "Aujourd’hui",

@@ -42,7 +42,7 @@ import type { ProfileStatsActions, ProfileStatsModel } from './use-profile-stats
 export interface ProfileActions {
   /** Opens the settings page. */
   readonly openSettings: () => void;
-  /** Opens the reader where the person resumes, as "Lire et arroser" does on the home screen. */
+  /** Opens the reader where the person resumes, as « Reprendre page N » does on the home screen. */
   readonly read: () => void;
   /** Opens "Mes jardins", the path of the levels (D46). */
   readonly openGardens: () => void;
@@ -64,6 +64,8 @@ export interface ProfileScreenProps {
   progression: Progression | null;
   /** Whether friends see the level and badges. */
   showLevel: boolean;
+  /** Where the reader opens from a blank profile, and whether anything was read yet. */
+  resume: { readonly page: number; readonly hasStarted: boolean };
   /**
    * The name of the person's account, if any: the title of the profile, and offered for a shared
    * badge, never put there unasked. Without one, the title is the tab's, « Profil ».
@@ -94,6 +96,7 @@ export function ProfileScreen({
   garden,
   progression,
   showLevel,
+  resume,
   displayName = null,
   isFocused = false,
   actions,
@@ -155,7 +158,12 @@ export function ProfileScreen({
             )}
           </View>
           <DataResetNoticeCard model={settings} actions={settingsActions} />
-          <StatsSections model={stats} actions={statsActions} onRead={actions.read} />
+          <StatsSections
+            model={stats}
+            actions={statsActions}
+            onRead={actions.read}
+            resume={resume}
+          />
           {progression === null ? null : (
             <>
               <View style={styles.sectionHeader}>

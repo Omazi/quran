@@ -19,7 +19,7 @@ import {
 import { READER_CONFIG } from './config';
 import { hizbQuartersRead, resumeMarker } from './division-label';
 import { pageSurah } from './page-surah';
-import { useResumePage } from './use-resume-page';
+import { useResumeState } from './use-resume-page';
 
 /** The three lists the segmented choice switches between (refonte 6.1). */
 export type ContentsView = 'surahs' | 'juz' | 'bookmarks';
@@ -33,6 +33,8 @@ export interface ContentsModel {
     readonly page: number;
     readonly surah: number;
     readonly marker: DivisionStart;
+    /** False until a page is read or opened: the button then says « Commencer page 1 ». */
+    readonly hasStarted: boolean;
   };
   /**
    * The first line of the page to resume as the mushaf prints it, words and verse marks, once
@@ -90,7 +92,7 @@ export function useContentsModel(
   model: ContentsModel;
   actions: ContentsActions;
 } {
-  const resumePage = useResumePage();
+  const { page: resumePage, hasStarted } = useResumeState();
   const resumeLine = useOpeningLine(repository, resumePage);
   const hizbQuarters = useHizbQuarters();
   const [view, setShownView] = useState<ContentsView>('surahs');
@@ -111,6 +113,7 @@ export function useContentsModel(
         page: resumePage,
         surah: pageSurah(quranStructure, resumePage),
         marker: resumeMarker(quranStructure, resumePage),
+        hasStarted,
       },
       resumeLine,
       hizbQuarters,

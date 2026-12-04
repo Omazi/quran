@@ -2,95 +2,65 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
-import {
-  AppText,
-  getWritingDirection,
-  Icon,
-  layout,
-  ShortcutTile,
-  spacing,
-  stateOpacity,
-  useColors,
-} from '@/ui';
+import { AppText, getWritingDirection, Icon, layout, spacing, stateOpacity, useColors } from '@/ui';
 
 import { Blessing, EMBLEM_SYMBOL } from './memorial-kit';
 import { useMyMemorials } from './use-memorial';
 
 const CHEVRON = { ios: 'chevron.forward', android: 'chevron_right' } as const;
-
-/**
- * The former shortcut of the Quran tab (refonte 10.1). No screen of the app places it since D109:
- * « Pour un défunt » moved to Proches (`MemorialTogether`). It stays exported only for the test of
- * the Quran tab's slot (`ContentsScreen.memorialShortcut`, in src/features/reader, outside lot 5),
- * in ink like the tab's other shortcuts (the gold wash is gone, D109); to remove with that slot.
- *
- * @deprecated D109: use `MemorialTogether` in Proches.
- */
-export function MemorialShortcut({ onStart }: { onStart: () => void }) {
-  const { t } = useGenderedTranslation('memorial');
-  return (
-    <ShortcutTile
-      label={t('entry.shortcut')}
-      accessibilityLabel={t('entry.title')}
-      symbol={EMBLEM_SYMBOL}
-      tone="action"
-      onPress={onStart}
-      testID="memorial-entry-start"
-    />
-  );
-}
+const PLUS = { ios: 'plus', android: 'add' } as const;
 
 /**
  * « Pour un défunt » in Proches, under « Ensemble » (owner's decision of 4 December 2026, question 3
- * of the A-to-Z audit; construct.md, proposal 3; D109): a khatma for a person who died is read with
- * others, so it sits with the groups, no longer among the Quran tab's shortcuts. The rows go into
- * the card of « Ensemble », after its groups, each with a hairline above it, in the rows' own shape
- * (a symbol, a label and its detail, a chevron: lists-and-tables.md › Best practices).
+ * of the A-to-Z audit; construct.md, proposal 3; D109, then « Finitions » of D110): a khatma for a
+ * person who died is read with others, so it sits with the groups. The rows go into the card of
+ * « Ensemble », after its groups, each with a hairline above it, in the rows' own shape (a symbol,
+ * a label and its detail, a chevron: lists-and-tables.md › Best practices).
  *
- * - « Pour un défunt », its emblem in ink (audit 53: gold is the reward, never a wash behind an
- *   entry), and where the khatma under way is, « Fatima, 12 juz sur 30 »: it opens that khatma, or
- *   the presentation of a new one before the first.
- * - Then each other khatma made on this phone, its name and the rahma, how many juz are read.
+ * - One row per khatma under way, « Fatima, 12 juz sur 30 », each opening its own: a phone holds
+ *   several khatmas, one for each person.
+ * - Each khatma already finished follows, its name and the rahma, « Les 30 juz sont lus ».
+ * - Last, « Nouvelle khatma pour un défunt » with a plus (the symbol of adding, in ink): before the
+ *   first khatma it opens the presentation (`onStart`), afterwards it opens the creation
+ *   (`onCreate`), the presentation having been seen.
  */
 export function MemorialTogether({
   onStart,
+  onCreate,
   onOpen,
 }: {
   onStart: () => void;
+  onCreate: () => void;
   onOpen: (id: string) => void;
 }) {
   const { t } = useGenderedTranslation('memorial');
   const khatmas = useMyMemorials();
-  const underWay = khatmas.find((khatma) => khatma.completion === null);
-  const others = khatmas.filter((khatma) => khatma !== underWay);
-  const detail =
-    underWay === undefined
-      ? undefined
-      : t('entry.shortcutDetail', { name: underWay.name, done: underWay.juzDone });
+  const underWay = khatmas.filter((khatma) => khatma.completion === null);
+  const finished = khatmas.filter((khatma) => khatma.completion !== null);
   return (
     <View testID="memorial-together">
-      <TogetherRow
-        label={t('entry.shortcut')}
-        detail={detail}
-        leading={
-          <Icon
-            symbol={EMBLEM_SYMBOL}
-            color="ink"
-            textStyle="body"
-            testID="memorial-together-symbol"
+      {underWay.map((khatma) => {
+        const state = t('entry.row', { done: khatma.juzDone });
+        return (
+          <TogetherRow
+            key={khatma.id}
+            label={t('entry.shortcutDetail', { name: khatma.name, done: khatma.juzDone })}
+            leading={
+              <Icon
+                symbol={EMBLEM_SYMBOL}
+                color="ink"
+                textStyle="body"
+                testID="memorial-together-symbol"
+              />
+            }
+            accessibilityLabel={t('entry.rowLabel', { name: khatma.name, state })}
+            onPress={() => onOpen(khatma.id)}
+            testID={`memorial-entry-${khatma.id}`}
           />
-        }
-        accessibilityLabel={
-          detail === undefined ? t('entry.title') : `${t('entry.title')}, ${detail}`
-        }
-        onPress={underWay === undefined ? onStart : () => onOpen(underWay.id)}
-        testID="memorial-together-start"
-      />
-      {others.map((khatma) => {
-        const state =
-          khatma.completion !== null
-            ? t('entry.rowDone')
-            : t('entry.row', { done: khatma.juzDone });
+        );
+      })}
+      {finished.map((khatma) => {
+        const state = t('entry.rowDone');
         return (
           <TogetherRow
             key={khatma.id}
@@ -103,6 +73,15 @@ export function MemorialTogether({
           />
         );
       })}
+      <TogetherRow
+        label={t('entry.new')}
+        leading={
+          <Icon symbol={PLUS} color="ink" textStyle="body" testID="memorial-together-new-symbol" />
+        }
+        accessibilityLabel={t('entry.new')}
+        onPress={khatmas.length === 0 ? onStart : onCreate}
+        testID="memorial-together-start"
+      />
     </View>
   );
 }
