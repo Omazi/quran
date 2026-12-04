@@ -64,13 +64,19 @@ describe('a streak at zero is never shown', () => {
   it('gives the short form to VoiceOver, in French', async () => {
     await showLanguage('fr');
     const card = await showCard(await dryModel(0, { kind: 'days-ago', days: 4 }));
-    expect(card.getByTestId('friend-streak')).toHaveProp('accessibilityLabel', '4 jours sans\u00a0eau');
+    expect(card.getByTestId('friend-streak')).toHaveProp(
+      'accessibilityLabel',
+      '4 jours sans\u00a0eau',
+    );
   });
 
   it('says « 1 jour sans eau » the day after', async () => {
     await showLanguage('fr');
     const card = await showCard(await dryModel(0, { kind: 'days-ago', days: 1 }));
-    expect(card.getByTestId('friend-streak')).toHaveProp('accessibilityLabel', '1 jour sans\u00a0eau');
+    expect(card.getByTestId('friend-streak')).toHaveProp(
+      'accessibilityLabel',
+      '1 jour sans\u00a0eau',
+    );
   });
 
   it.each([

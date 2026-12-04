@@ -31,7 +31,10 @@ export const AMIRI_QURAN_SUBSTITUTIONS: Readonly<Record<string, string>> = Objec
  * Left out of the text shown: Amiri Quran draws it as a small madda, a sign of length; its
  * combining overline (U+0305, one after each letter) does join into one line, but 1.6 em above the
  * baseline, where on the reader's 2.15 em lines it reads as underlining the words of the line
- * above (web render of page 293, 17:107). The sign of prostration ۩ stays, in 11 of these verses.
+ * above (web render of page 293, 17:107). The sign of prostration ۩ stays. Checked on the stored
+ * text (D104): all fifteen verses of prostration carry ۩; of the fifteen verses that carry the
+ * line, eleven also carry ۩, and four (16:49, 17:107, 27:25, 41:37) do not, because the line
+ * there is over a word whose verse of prostration comes later.
  */
 export const SAJDA_LINE = '\u06E4';
 /** U+06DD ARABIC END OF AYAH: Amiri Quran draws its ornament around the digits that follow it. */

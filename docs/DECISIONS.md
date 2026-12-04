@@ -4983,6 +4983,19 @@ interroger un silence joué en arrière-plan : il fait partie de l'écoute que l
 (une pause entre deux écoutes, commandée depuis l'écran verrouillé), pas un moyen de rester éveillé
 sans raison. À essayer dans le TestFlight, téléphone verrouillé, avant tout le reste.
 
+## D104 — Les sajdas (versets de prosternation) : quinze versets, un repère de marge « سجدة »
+
+- **Liste** : les quinze versets du mushaf de Médine (Hafs), qui imprime quinze sajdas : 7:206, 13:15, 16:50, 17:109, 19:58, 22:18, 22:77, 25:60, 27:26, 32:15, 38:24, 41:38, 53:62, 84:21, 96:19. Module pur `src/domain/quran/sajda.ts` (`SAJDA_VERSES`, `isSajdaVerse`, `sajdasOnPage(structure, page)`) : la page vient de la table du mushaf, passée en paramètre comme pour les divisions.
+- **Texte** : le signe ۩ (U+06E9) est présent dans les quinze versets de la liste, et dans aucun autre verset du texte uthmani ; aucun n'en manque. Rien n'est ajouté au texte. Le commentaire de `src/ui/quran-display.ts` parlait de 11 versets : ce chiffre compte les versets qui portent le trait U+06E4 (quinze, dont onze ont aussi le ۩) ; il est précisé.
+- **Repère** : un losange d'or et le mot « سجدة » dans les trois langues, sur le fil, à la ligne où finit le verset, là où le ۩ est imprimé. Même forme que le repère de quart (composant partagé `MarginNotch`). VoiceOver : « Verset de prosternation » (fr), « Verse of prostration » (en), « آية سجدة » (ar).
+- **Sommaire de l'onglet Coran** : rien ajouté.
+- **Mode phonétique** : pas de repère, comme pour les quarts.
+- **Écart** : le mot s'affiche aussi en arabe, où la règle D95 ne garde que le losange ; registre de `SKILLS.md`, 361.
+
+**Vérifié** : tests du domaine (liste, page de chaque sajda, bornes), du texte (signe dans les quinze versets, données), du placement (la marge de 16:50 sur sa page, une fois la page mesurée, et aucune sur la page 1), et du composant en français, anglais et arabe.
+
+**Pas vérifié** : aucun rendu sur iPhone ni sur Android. La largeur du mot « سجدة » dans la marge de 24 points reste à mesurer sur appareil.
+
 ## D105 — Lot 1 de l'audit de A à Z : ce qui est faux (pluriels arabes, prénom latin, barre d'état, segments, barres fantômes, mots seuls)
 
 Le propriétaire a validé l'audit le 4 décembre 2026. Chaque point a eu un test rouge avant le code.
@@ -5007,9 +5020,9 @@ Le propriétaire a validé l'audit le 4 décembre 2026. Chaque point a eu un tes
    peut-être de la capture du simulateur ; **à confirmer sur un iPhone à 22 h**. La khatma terminée : le
    code était faux, l'écran ne demandait aucun style, la barre suivait le téléphone (sombre sur le violet,
    1,9:1). Elle demande maintenant `light` (surface `celebration`, option `statusBarStyle` de la route
-   `khatma-complete`). Écart 362.
+   `khatma-complete`). Écart 363.
 4. **« À mon ryth… ».** Le contrôle segmenté du système donne la même largeur à chaque segment. Nouvelle
-   option `fit="content"` : segments à la largeur de leurs mots, police inchangée. Écart 361. Au-delà de
+   option `fit="content"` : segments à la largeur de leurs mots, police inchangée. Écart 362. Au-delà de
    1,3 de taille de texte, la page garde ses boutons deux par deux.
 5. **Deux barres fantômes (page 2 en arabe).** Ce sont les pièces de la pastille du mot récité : elles sont
    placées avec `left: 0` et des coordonnées physiques, mais l'interface arabe échange `left` et `start`

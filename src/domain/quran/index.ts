@@ -7,6 +7,7 @@ export { canonicalQuranText } from './integrity';
 export type { VersesBySurah } from './integrity';
 export { buildMushafPage } from './mushaf-page';
 export type { PageLayout, PageLineLayout, WordSegment } from './mushaf-page';
+export { isSajdaVerse, SAJDA_SIGN, SAJDA_VERSES, sajdasOnPage } from './sajda';
 export { createQuranStructure } from './structure';
 export type { QuranStructure, QuranStructureData } from './structure';
 export {

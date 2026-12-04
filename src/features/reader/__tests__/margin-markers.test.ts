@@ -1,6 +1,6 @@
 import { quranStructure } from '@/data/quran';
 
-import { lineMiddleAt, markersInParagraph } from '../margin-markers';
+import { lineMiddleAt, markersInParagraph, sajdaMarkersInParagraph } from '../margin-markers';
 
 describe('markersInParagraph: the verses of a paragraph that open a quarter of hizb', () => {
   it('finds 12:77 on page 244 with the number of characters written before it', () => {
@@ -35,5 +35,30 @@ describe('lineMiddleAt: the line where a character falls', () => {
   it('is null past the last line, and refuses a negative offset', () => {
     expect(lineMiddleAt(lines, 10)).toBeNull();
     expect(() => lineMiddleAt(lines, -1)).toThrow(RangeError);
+  });
+});
+
+describe('sajdaMarkersInParagraph: the verses of prostration of a paragraph (D104)', () => {
+  const sajdaVerse = { surah: 16, verse: 50 };
+
+  it('places 16:50 at its sign ۩, the last sign of its text, not at the start of the verse', () => {
+    const verses = [
+      { surah: 16, verse: 49, written: 'aaa ۝ ' },
+      { surah: 16, verse: 50, written: 'bb۩ ۝ ' },
+    ];
+    expect(sajdaMarkersInParagraph([sajdaVerse], verses)).toEqual([{ ref: sajdaVerse, offset: 8 }]);
+  });
+
+  it('falls back to the start of the verse when its sign is missing: the marker still shows', () => {
+    const verses = [
+      { surah: 16, verse: 49, written: 'aaa ۝ ' },
+      { surah: 16, verse: 50, written: 'bb ۝ ' },
+    ];
+    expect(sajdaMarkersInParagraph([sajdaVerse], verses)).toEqual([{ ref: sajdaVerse, offset: 6 }]);
+  });
+
+  it('finds nothing when no verse of the paragraph is a verse of prostration', () => {
+    const verses = [{ surah: 16, verse: 51, written: 'cc۩ ۝ ' }];
+    expect(sajdaMarkersInParagraph([sajdaVerse], verses)).toEqual([]);
   });
 });
