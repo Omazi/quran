@@ -1,6 +1,7 @@
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { ensurePluralRules } from './plural-rules';
 import {
   FALLBACK_LANGUAGE,
   NAMESPACES,
@@ -51,6 +52,7 @@ export function initI18n(language: AppLanguage): typeof i18n {
     setDisplayedLanguage(language);
     return i18n;
   }
+  ensurePluralRules(); // Hermes has no Intl.PluralRules: Arabic would lose its few/many forms.
   void i18n.use(initReactI18next).init({
     resources,
     lng: language,

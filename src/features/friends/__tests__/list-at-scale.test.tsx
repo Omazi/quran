@@ -220,7 +220,7 @@ describe('from seven friends', () => {
     // Dattier (index 3) has had no water for 6 days.
     expect(screen.getByTestId('friend-card-id-3')).toHaveProp(
       'accessibilityLabel',
-      expect.stringContaining('Hizb 13 · 6 jours sans eau'),
+      expect.stringContaining('Hizb 13 · 6 jours sans\u00a0eau'),
     );
     expect(screen.getByTestId('friend-card-id-3')).toHaveProp('accessibilityActions', [
       { name: 'gesture', label: 'Envoyer de l’eau à Dattier' },

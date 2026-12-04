@@ -62,9 +62,9 @@
     "statsLabel": "{{hizb}} hizb, {{pages}} pages, {{days}}",
     "daysSpoken_one": "{{count}} day",
     "daysSpoken_other": "{{count}} days",
-    "next": "Your new garden is waiting",
-    "nextDetail": "Level {{level}} · {{garden}}, on bare earth",
-    "nextSame": "A new {{garden}}, on bare earth",
+    "next": "Your new garden is waiting",
+    "nextDetail": "Level {{level}} · {{garden}}, on bare earth",
+    "nextSame": "A new {{garden}}, on bare earth",
     "button": "See my new garden",
     "close": "Close",
     "badgeLabel": "Khatma {{khatm}} badge, {{garden}}"

@@ -180,6 +180,17 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.getByText('Quand tu veux')).toBeOnTheScreen();
   });
 
+  // Audit defect 1 (D105): « À mon rythme » was cut to « À mon ryth… » in four equal segments.
+  it('draws the duration as segments as wide as their words at the usual text size', async () => {
+    setDeviceConditions({ fontScale: 1 });
+    await open({ page: LAST });
+    const own = screen.getByRole('radio', { name: 'À mon rythme' });
+    expect(StyleSheet.flatten(own.props.style).flexBasis).toBe('auto');
+    expect(screen.getByRole('radio', { name: '3 mois' })).toBeChecked();
+    await fireEvent.press(own);
+    expect(screen.getByText('Quand tu veux')).toBeOnTheScreen();
+  });
+
   it('saves the goal and the moment on "Créer mon jardin", the other reminders on, then asks to notify', async () => {
     const { store, onFinished, notifications } = await open({ page: LAST });
     // One page holds the goal, its reminder and the button (v3); the switches are in Réglages.

@@ -5,6 +5,7 @@ import { layout, radius, spacing, stateOpacity } from '../../tokens';
 import { useColors } from '../../use-colors';
 import { useIsInsideGroupedList } from '../grouped-list-scope';
 import { assertSegmentedChoice } from '../segmented-choice-validation';
+import { ContentSegmentedChoice } from '../content-segmented-choice';
 import type { IconSymbol, SegmentedChoiceProps } from '../types';
 import { Icon } from './icon';
 
@@ -16,7 +17,7 @@ const SELECTED_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
  * told by colour alone (accessibility.md › Vision). Screen readers get a radio group. In a
  * `GroupedList` it takes the side margin of the other rows.
  */
-export function SegmentedChoice<Value extends string>({
+function EqualSegmentedChoice<Value extends string>({
   label,
   options,
   value,
@@ -87,3 +88,12 @@ const styles = StyleSheet.create({
   segmentLabel: { flexShrink: 1 },
   pressed: { opacity: stateOpacity.pressed },
 });
+
+/** The system's equal segments, or, with `fit="content"`, segments as wide as their words. */
+export function SegmentedChoice<Value extends string>(props: SegmentedChoiceProps<Value>) {
+  return props.fit === 'content' ? (
+    <ContentSegmentedChoice {...props} />
+  ) : (
+    <EqualSegmentedChoice {...props} />
+  );
+}

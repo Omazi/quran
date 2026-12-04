@@ -33,6 +33,7 @@ import {
   useColorValues,
   useReducedMotion,
   useSafeInsets,
+  useStatusBarStyle,
 } from '@/ui';
 
 import { GardenThumb } from './garden-thumb';
@@ -115,6 +116,8 @@ export function KhatmaCelebrationScreen({
   const nextGarden = t(`styles.${celebration.next.styleId}`);
   const days = t('celebration.days', { count: celebration.days });
   const sharing = useBadgeShare({ displayName });
+  // Violet at the top whatever the phone shows: light time and battery (status-bars.md).
+  useStatusBarStyle('celebration', 'light');
 
   useEffect(() => {
     playFeedback('celebrate');

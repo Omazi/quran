@@ -62,9 +62,9 @@
     "statsLabel": "{{hizb}} hizb, {{pages}} pages, {{days}}",
     "daysSpoken_one": "{{count}} jour",
     "daysSpoken_other": "{{count}} jours",
-    "next": "Ton nouveau jardin t’attend",
-    "nextDetail": "Niveau {{level}} · {{garden}}, sur une terre nue",
-    "nextSame": "Un nouveau jardin, {{garden}}, sur une terre nue",
+    "next": "Ton nouveau jardin t’attend",
+    "nextDetail": "Niveau {{level}} · {{garden}}, sur une terre nue",
+    "nextSame": "Un nouveau jardin, {{garden}}, sur une terre nue",
     "button": "Voir mon nouveau jardin",
     "close": "Fermer",
     "badgeLabel": "Badge de la khatma {{khatm}}, {{garden}}"

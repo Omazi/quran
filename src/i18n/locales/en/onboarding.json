@@ -47,7 +47,7 @@
       "text": "Sixty hizb: you have read the whole Quran."
     },
     "thirsty": {
-      "title": "If you stop reading, it gets thirsty.",
+      "title": "If you stop reading, it gets thirsty.",
       "text": "The water stops flowing, the grass grows pale."
     },
     "wilting": {
@@ -63,11 +63,11 @@
       "text": "Two weeks without reading, and nothing is left."
     },
     "revival": {
-      "title": "One page is enough to bring it back.",
+      "title": "One page is enough to bring it back.",
       "text": "The hizb you read stay yours. Start again, and the water returns."
     },
     "voice": {
-      "title": "Read aloud, the app follows you.",
+      "title": "Read aloud, the app follows you.",
       "text": "Each word lights up as you recite it; a word read wrong turns red. To learn a surah, open Memorize: the app has you recite it, verse after verse."
     },
     "recognition": {
@@ -101,11 +101,11 @@
       "text": "Phonetics write the sounds of the Quran in Latin letters, to help you say them."
     },
     "gardens": {
-      "title": "One khatma, a new garden.",
+      "title": "One khatma, a new garden.",
       "text": "Sixty hizb, and this one is complete. You keep its badge, then the next one begins. There are seven."
     },
     "drought": {
-      "title": "If you stop reading, it dries up.",
+      "title": "If you stop reading, it dries up.",
       "text": "First the water goes, then the leaves. Two weeks without reading, and only the earth is left."
     },
     "memorial": {

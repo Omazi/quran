@@ -21,6 +21,7 @@ import {
   type RenderedElement,
 } from '../test-support/environment';
 import { touchTargets } from '../tokens';
+import { StyleSheet } from 'react-native';
 
 const VIEWS = [
   { value: 'surahs', label: 'Sourates' },
@@ -277,5 +278,54 @@ describe('the kit', () => {
     const kit = require('../index') as Record<string, unknown>;
     expect(typeof kit.SegmentedChoice).toBe('function');
     expect(typeof kit.DetailRow).toBe('function');
+  });
+});
+
+// Audit defect 1 (D105): on iPhone the system segmented control gives every segment the same
+// width, so « À mon rythme » was cut to « À mon ryth… » in a row of four. `fit="content"` draws
+// the row with each segment as wide as its words (the validated mockup 11-presentation).
+describe.each([
+  ['iOS', iosControls],
+  ['default', defaultControls],
+] as const)('SegmentedChoice fit="content" on %s', (_name, controls) => {
+  const { SegmentedChoice } = controls;
+  const GOALS = [
+    { value: 'month', label: '1 mois' },
+    { value: 'three', label: '3 mois' },
+    { value: 'year', label: '1 an' },
+    { value: 'own', label: 'À mon rythme' },
+  ] as const;
+
+  it('is a radio group whose segments size to their words and never cut them', async () => {
+    setDeviceConditions();
+    const onChange = jest.fn();
+    await render(
+      <SegmentedChoice
+        label="Finir le Coran en"
+        options={GOALS}
+        value="three"
+        onChange={onChange}
+        fit="content"
+        testID="goal"
+      />,
+    );
+    expect(screen.getByTestId('goal')).toHaveProp('accessibilityRole', 'radiogroup');
+    expect(screen.getByTestId('goal')).toHaveProp('accessibilityLabel', 'Finir le Coran en');
+    const segments = screen.getAllByRole('radio');
+    expect(segments).toHaveLength(4);
+    for (const segment of segments) {
+      const style = StyleSheet.flatten(segment.props.style);
+      // Width from the words, then the free room shared: never an equal share (flex: 1).
+      expect(style.flexBasis).toBe('auto');
+      expect(style.flexGrow).toBe(1);
+      expect(style.flexShrink).toBe(0);
+      expect(touchTargetHeight(segment)).toBeGreaterThanOrEqual(touchTargets.ios);
+    }
+    expect(screen.getByRole('radio', { name: 'À mon rythme' }).props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('À mon rythme').props.numberOfLines).toBeUndefined();
+    expect(screen.getByRole('radio', { name: '3 mois' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '1 an' })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'À mon rythme' }));
+    expect(onChange).toHaveBeenCalledWith('own');
   });
 });
