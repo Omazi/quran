@@ -96,7 +96,8 @@
     "hizb_other": "{{count}} hizb of 60",
     "completed": "Khatma {{khatm}}, {{date}}",
     "label": "{{level}}, {{name}}, {{detail}}",
-    "mistLabel": "Garden {{level}}, still in the mist. It opens after your {{ordinal}} khatma."
+    "levelCurrent": "Garden {{level}} · in progress",
+    "secretLabel": "Garden {{level}}, still a secret. It opens after your {{ordinal}} khatma."
   },
   "ordinal": {
     "1": "first",

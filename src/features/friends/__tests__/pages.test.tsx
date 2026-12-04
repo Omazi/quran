@@ -261,7 +261,7 @@ describe("a friend's page", () => {
     const { store } = await signedInDemoForTest();
     await render(withStore(store, <FriendPage userId={DEMO_USERS.mustapha} goBack={jest.fn()} />));
     const summary = await screen.findByTestId('friend-summary');
-    expect(summary).toHaveTextContent(/^42 hizb sur 60, arrosé depuis 21 jours$/);
+    expect(summary).toHaveTextContent(/^Hizb 42 sur 60, arrosé depuis 21 jours$/);
     // The garden's name is heard with it: the sheet of glass holds only the figures and the gestures.
     expect(summary).toHaveProp(
       'accessibilityLabel',

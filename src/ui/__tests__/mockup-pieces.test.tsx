@@ -84,7 +84,7 @@ describe('the palette of the validated mockups', () => {
     memorialCard: ['heading', 'memorialSoftInk'],
     // A khatma completed (D91) keeps the light appearance by night too: checked on its own below.
     khatmaGold: [],
-    // A friend's card of sky (D94) keeps the light appearance by night too: checked below.
+    // A friend's card of sky (D94): its words take its own appearance (D109), checked below.
     friendWatered: [],
     friendThirsty: [],
   };
@@ -105,11 +105,11 @@ describe('the palette of the validated mockups', () => {
     friendThirsty: 0,
   };
 
-  it('keeps the words of a friend’s card readable on its sky, by day and by night (D94)', () => {
+  it('keeps the words of a friend’s card readable on its sky, by day and on the evening sky (D94, D109)', () => {
     const failures = (['friendWatered', 'friendThirsty'] as const).flatMap((name) =>
       (['light', 'dark'] as const).flatMap((appearance) =>
         backdropGradients[name][appearance].flatMap(([offset, color]) =>
-          contrastRatio(palette.heading.light, color) < contrastThresholds.text
+          contrastRatio(palette.heading[appearance], color) < contrastThresholds.text
             ? [`${name} ${appearance} at ${offset}`]
             : [],
         ),

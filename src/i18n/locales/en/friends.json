@@ -54,7 +54,8 @@
     "friendsCount_other": "{{count}} friends",
     "noneThirsty": "No one is thirsty: everyone had water in the last three days.",
     "noneToday": "No one has watered yet today.",
-    "index": "Jump to a letter"
+    "index": "Jump to a letter",
+    "togetherTitle": "Together"
   },
   "card": {
     "hizb_one": "{{count}} hizb",
@@ -116,8 +117,6 @@
     "notFriend": "{{name}} isn’t one of your friends.",
     "unavailableTitle": "No One to Show",
     "unavailableText": "This account isn’t available.",
-    "hizbOutOf_one": "{{count}} hizb of 60",
-    "hizbOutOf_other": "{{count}} hizb of 60",
     "hizbProgress": "Hizb read",
     "readHint": "Opens the Quran where you left off.",
     "options": "More Options",
@@ -130,7 +129,8 @@
     "streakShort_other": "{{count}} d",
     "pin": "Pin to the top of my friends",
     "unpin": "Unpin",
-    "gardenLabel": "{{name}}’s garden"
+    "gardenLabel": "{{name}}’s garden",
+    "more": "See more of {{name}}’s garden"
   },
   "add": {
     "title": "Add a Friend",
@@ -231,7 +231,11 @@
     "compact": "Hizb {{hizb}} · {{water}}",
     "dryShort_one": "{{count}} day without water",
     "dryShort_other": "{{count}} days without water",
-    "sentToast": "Encouragement sent to {{name}}"
+    "sentToast": "Encouragement sent to {{name}}",
+    "hizbLine": "Hizb {{hizb}} of 60",
+    "todayLine": "Watered today",
+    "yesterdayLine": "Watered yesterday",
+    "neverLine": "Not watered yet"
   },
   "invite": {
     "title": "Invite someone close",

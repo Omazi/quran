@@ -71,7 +71,8 @@
     "friendsCount_other": "{{count}} حبيب",
     "noneThirsty": "لا أحد عطشان: سُقيت الحدائق كلها في الأيام الثلاثة الأخيرة.",
     "noneToday": "لم يسقِ أحد حديقته اليوم بعد.",
-    "index": "الانتقال إلى حرف"
+    "index": "الانتقال إلى حرف",
+    "togetherTitle": "معًا"
   },
   "card": {
     "hizb_zero": "{{count}} حزب",
@@ -151,12 +152,6 @@
     "notFriend": "لا يوجد {{name}} ضمن أحبّتك.",
     "unavailableTitle": "لا أحد لعرضه",
     "unavailableText": "هذا الحساب غير متاح.",
-    "hizbOutOf_zero": "{{count}} من 60 حزبًا",
-    "hizbOutOf_one": "{{count}} من 60 حزبًا",
-    "hizbOutOf_two": "{{count}} من 60 حزبًا",
-    "hizbOutOf_few": "{{count}} من 60 حزبًا",
-    "hizbOutOf_many": "{{count}} من 60 حزبًا",
-    "hizbOutOf_other": "{{count}} من 60 حزبًا",
     "hizbProgress": "الأحزاب المقروءة",
     "readHint": "يفتح المصحف حيث توقفت.",
     "options": "خيارات أخرى",
@@ -174,7 +169,8 @@
     "streakShort_other": "{{count}} ي",
     "pin": "تثبيت في أعلى أحبّتي",
     "unpin": "إلغاء التثبيت",
-    "gardenLabel": "حديقة {{name}}"
+    "gardenLabel": "حديقة {{name}}",
+    "more": "المزيد عن حديقة {{name}}"
   },
   "add": {
     "title": "إضافة حبيب",
@@ -301,7 +297,11 @@
     "dryShort_few": "{{count}} أيام بلا ماء",
     "dryShort_many": "{{count}} يومًا بلا ماء",
     "dryShort_other": "{{count}} يوم بلا ماء",
-    "sentToast": "أُرسل التشجيع إلى {{name}}"
+    "sentToast": "أُرسل التشجيع إلى {{name}}",
+    "hizbLine": "الحزب {{hizb}} من 60",
+    "todayLine": "سُقيت اليوم",
+    "yesterdayLine": "سُقيت أمس",
+    "neverLine": "لم تُسقَ بعد"
   },
   "invite": {
     "title": "دعوة أحد المقرّبين",

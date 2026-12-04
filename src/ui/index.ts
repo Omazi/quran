@@ -234,6 +234,12 @@ export { pushedPageOptions } from './pushed-page-options';
 export { PartsRing, type PartsRingProps, type RingPart } from './components/parts-ring';
 export { PartTile, type PartTileProps, type TileReader } from './components/part-tile';
 export {
+  PathThread,
+  type PathThreadLine,
+  type PathThreadNode,
+  type PathThreadProps,
+} from './components/path-thread';
+export {
   ProgressThread,
   threadShapeOf,
   type ProgressThreadProps,
