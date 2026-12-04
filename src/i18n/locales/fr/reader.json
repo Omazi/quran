@@ -287,5 +287,9 @@
       "half": "La moitié du hizb {{hizb}}",
       "threeQuarters": "Trois quarts du hizb {{hizb}}"
     }
+  },
+  "sajda": {
+    "glyph": "سجدة",
+    "spoken": "Verset de prosternation"
   }
 }
