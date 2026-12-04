@@ -573,12 +573,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingTop: spacing.md,
     paddingHorizontal: layout.screenMargin,
-    paddingBottom: spacing.xl,
+    // The last line rests above the veil of the tab bar, not under it (D109).
+    paddingBottom: spacing.xxl,
     gap: spacing.lg,
   },
   listContent: { paddingTop: spacing.md, paddingHorizontal: layout.screenMargin },
   listHeader: { gap: spacing.lg, paddingBottom: spacing.md },
-  listFooter: { paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  listFooter: { paddingTop: spacing.lg, paddingBottom: spacing.xxl },
   // The title of a tab starts at the same place on every tab (`layout.tabTitle`).
   header: {
     flexDirection: 'row',

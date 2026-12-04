@@ -20,26 +20,20 @@ const CHEVRON = { ios: 'chevron.forward', android: 'chevron_right' } as const;
 
 /**
  * The former shortcut of the Quran tab (refonte 10.1). No screen of the app places it since D109:
- * « Pour un défunt » moved to Proches (`MemorialTogether`). It stays exported only while the Quran
- * tab's slot for it exists (`ContentsScreen`, rebuilt by lot 4 of the audit, whose test still draws
- * it); to remove with that slot.
+ * « Pour un défunt » moved to Proches (`MemorialTogether`). It stays exported only for the test of
+ * the Quran tab's slot (`ContentsScreen.memorialShortcut`, in src/features/reader, outside lot 5),
+ * in ink like the tab's other shortcuts (the gold wash is gone, D109); to remove with that slot.
  *
  * @deprecated D109: use `MemorialTogether` in Proches.
  */
 export function MemorialShortcut({ onStart }: { onStart: () => void }) {
   const { t } = useGenderedTranslation('memorial');
-  const underWay = useMyMemorials().find((khatma) => khatma.completion === null);
   return (
     <ShortcutTile
       label={t('entry.shortcut')}
-      detail={
-        underWay === undefined
-          ? undefined
-          : t('entry.shortcutDetail', { name: underWay.name, done: underWay.juzDone })
-      }
       accessibilityLabel={t('entry.title')}
       symbol={EMBLEM_SYMBOL}
-      tone="gold"
+      tone="action"
       onPress={onStart}
       testID="memorial-entry-start"
     />
