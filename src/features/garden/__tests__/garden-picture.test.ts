@@ -6,7 +6,9 @@ import {
 } from '@/domain/garden';
 
 import { BARE_TREES_AFTER_WILTING_DAYS, GARDEN_STEP_COUNT } from '../config';
+import { firstWaterAsset } from '../garden-images';
 import {
+  firstWaterPage,
   gardenPicture,
   pictureNames,
   type GardenImageNames,
@@ -239,5 +241,37 @@ describe('gardenPicture: the garden module decides, the picture shows', () => {
         }
       }
     }
+  });
+});
+
+describe('the first water in the still pictures (D111)', () => {
+  const bare = previewGardenState({ hizbCompleted: 0 });
+  const after = (pages: number): GardenState => {
+    if (bare.nextElement === null) throw new Error('The bare earth has a next element.');
+    return { ...bare, nextElement: { ...bare.nextElement, growth: pages / 11 } };
+  };
+
+  it('has no picture before the first page', () => {
+    expect(firstWaterPage(bare)).toBeNull();
+  });
+
+  it.each([1, 2, 5, 10])('names the picture of %i pages', (pages) => {
+    expect(firstWaterPage(after(pages))).toBe(pages);
+  });
+
+  it('shows the last whole page while a page is being counted, never less than one', () => {
+    expect(firstWaterPage(after(0.4))).toBe(1);
+    expect(firstWaterPage(after(3.7))).toBe(3);
+  });
+
+  it('has none once the hizb is finished: the pictures of the channels take over', () => {
+    expect(firstWaterPage(previewGardenState({ hizbCompleted: 1 }))).toBeNull();
+    expect(firstWaterPage(previewGardenState({ hizbCompleted: 24 }))).toBeNull();
+  });
+
+  it('ships a picture for each of the ten pages', () => {
+    for (let pages = 1; pages <= 10; pages += 1) expect(firstWaterAsset(pages)).toBeDefined();
+    expect(firstWaterAsset(0)).toBeUndefined();
+    expect(firstWaterAsset(11)).toBeUndefined();
   });
 });

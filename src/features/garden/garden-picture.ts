@@ -7,6 +7,7 @@
 import { DEFAULT_GARDEN_CONFIG, type GardenConfig, type GardenState } from '@/domain/garden';
 
 import { BARE_TREES_AFTER_WILTING_DAYS, MAX_ELEMENT_STEPS } from './config';
+import { FIRST_WATER } from './garden3d/first-water';
 import { SHIPPED_GARDEN_IMAGES } from './garden-images';
 
 /** Leaf cover: 0 full leaf, 1 grass and flowers dull, 2 half of the trees bare, 3 all bare. */
@@ -116,6 +117,22 @@ export function gardenPicture(
   if (!hasStage(stage, images)) return null;
 
   return { stage };
+}
+
+/**
+ * The first water in the still pictures (D111, « L'eau d'abord »): the whole pages of the first
+ * hizb read so far, 1 to its last but one, when the garden has no element yet and its first one
+ * grows: the picture of that many pages is laid over the bare earth (`firstWaterAsset`), so that
+ * the picture fallback, the widgets and the thumbnails say what the 3D garden says. Null before
+ * the first page, and once the hizb is finished: the pictures of the channels take over.
+ */
+export function firstWaterPage(state: GardenState): number | null {
+  const next = state.nextElement;
+  if (next === null || !next.isVisible || next.growth <= 0 || next.growth >= 1) return null;
+  if (next.element.hizb !== 1 || state.visibleElements.length !== 0) return null;
+  // A page being counted shows as the page before; a float a hair under a whole page is that page.
+  const pages = Math.floor(next.growth * FIRST_WATER.pages + 1e-9);
+  return Math.min(FIRST_WATER.pages - 1, Math.max(1, pages));
 }
 
 export interface PictureNames {

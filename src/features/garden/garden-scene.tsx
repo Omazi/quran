@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { GardenState } from '@/domain/garden';
-import { Placeholder } from '@/ui';
+import { motion, Placeholder, useReducedMotion } from '@/ui';
 
 import { FadingLayer } from './fading-layer';
 import {
@@ -13,11 +13,22 @@ import {
   GARDEN_SCENE_BAND_MIN_HEIGHT,
 } from './config';
 import { LEVEL_1_ART, type GardenArt, type GardenImageSource } from './garden-art';
-import { gardenPicture, pictureNames, type GardenImageNames } from './garden-picture';
+import {
+  firstWaterPage,
+  gardenPicture,
+  pictureNames,
+  type GardenImageNames,
+} from './garden-picture';
 import { gardenSceneLabel, gardenSceneName } from './garden-words';
 import { GrowingSprite } from './growing-sprite';
 import { growingTarget } from './growth-motion';
 import { useGardenPictureSequence } from './use-garden-picture';
+
+/**
+ * A page of the first water fades into the next (animate skill: a state that changes, under
+ * 300 ms); at once with Reduce Motion, as every picture of the scene.
+ */
+const FIRST_WATER_FADE_MS = motion.durationsMs.standard;
 
 /**
  * How much room the scene takes. `band`: the width it is given and the height its picture
@@ -123,6 +134,9 @@ export function GardenScene({
     setBox({ width, height });
   };
   const growing = growingTarget(state);
+  const isMotionReduced = useReducedMotion();
+  const firstWaterPages = firstWaterPage(state);
+  const firstWater = firstWaterPages === null ? undefined : art.firstWater?.(firstWaterPages);
 
   if (picture === null) {
     return (
@@ -160,8 +174,19 @@ export function GardenScene({
         position={position}
       />
       {
+        // The first water of the garden (D111): what its pages draw over the bare earth, the basin
+        // full then the arms, each page fading into the next. Not the element drawn small.
+        firstWater === undefined || picture.stage.count !== 0 ? null : (
+          <FadingLayer
+            asset={firstWater}
+            transitionMs={isMotionReduced ? 0 : FIRST_WATER_FADE_MS}
+            position={position}
+          />
+        )
+      }
+      {
         // Drawn once the pictures show every element before it (not during a walk of steps).
-        growing !== null && picture.stage.count === growing.hizb - 1 ? (
+        growing !== null && firstWater === undefined && picture.stage.count === growing.hizb - 1 ? (
           <GrowingSprite
             sprite={art.sprite(growing.hizb)}
             growth={growing.growth}

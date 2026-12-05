@@ -4,6 +4,7 @@
  */
 
 import type { GardenImageNames } from './garden-picture';
+import { GARDEN_FIRST_WATER_ASSETS } from './garden-first-water.generated';
 import { GARDEN_BASE_ASSETS, GARDEN_WATER_ASSETS } from './garden-images.generated';
 import { GARDEN_RISE_ASSETS } from './garden-rise.generated';
 
@@ -29,4 +30,12 @@ export function waterAsset(name: string): number | undefined {
  */
 export function riseAsset(hizb: number): number | undefined {
   return GARDEN_RISE_ASSETS[hizb];
+}
+
+/**
+ * What `pages` pages of the first hizb draw over the bare earth (D111, `firstWaterPage`;
+ * tools/garden-pictures/water-steps.py), at the size of the pictures, or undefined.
+ */
+export function firstWaterAsset(pages: number): number | undefined {
+  return GARDEN_FIRST_WATER_ASSETS[pages];
 }

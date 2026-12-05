@@ -8,6 +8,7 @@ import type { GardenArt, GardenImageSource } from '@/features/garden';
 import { WIDGET_KINDS } from './config';
 import {
   buildWidgetSnapshot,
+  firstWaterPagesOf,
   type WidgetSnapshot,
   type WidgetSnapshotInput,
 } from './widget-snapshot';
@@ -32,7 +33,11 @@ export async function pictureCopies(
       [picture.baseFile, art.base(picture.base)],
     ];
     if (picture.water !== null && picture.waterFile !== null) {
-      wanted.push([picture.waterFile, art.water(picture.water)]);
+      const firstWater = firstWaterPagesOf(picture.water);
+      wanted.push([
+        picture.waterFile,
+        firstWater === null ? art.water(picture.water) : art.firstWater?.(firstWater),
+      ]);
     }
     for (const [file, source] of wanted) {
       if (copies.has(file)) continue;
@@ -59,7 +64,11 @@ export async function writeWidgetSnapshot(
   try {
     const snapshot = buildWidgetSnapshot({
       ...input,
-      art: { key: input.art.key, images: input.art.images },
+      art: {
+        key: input.art.key,
+        images: input.art.images,
+        hasFirstWater: (pages) => input.art.firstWater?.(pages) !== undefined,
+      },
     });
     const copies = await pictureCopies(snapshot, input.art, resolvePicture);
     if (copies === null) {

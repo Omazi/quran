@@ -29,8 +29,12 @@ function fakeFiles(isAvailable = true) {
   return { files, written, reloaded };
 }
 
-function inputFor(art: GardenArt = LEVEL_1_ART, goal?: number) {
-  const history = buildReadingHistory('thirsty', TODAY, RANGES);
+function inputFor(
+  art: GardenArt = LEVEL_1_ART,
+  goal?: number,
+  story: Parameters<typeof buildReadingHistory>[0] = 'thirsty',
+) {
+  const history = buildReadingHistory(story, TODAY, RANGES);
   return {
     home: {
       ...history,
@@ -71,6 +75,23 @@ describe('writeWidgetSnapshot', () => {
     }
     expect(pictures.every((picture) => picture.sourceUri.startsWith('file:///bundle/'))).toBe(true);
     expect(reloaded).toEqual([WIDGET_KINDS.garden]);
+  });
+
+  it('copies the picture of the first water with the bare earth it lies on (D111)', async () => {
+    const { files, written } = fakeFiles();
+    const asked: unknown[] = [];
+    await expect(
+      writeWidgetSnapshot(inputFor(LEVEL_1_ART, undefined, 'first-pages'), {
+        files,
+        resolvePicture: async (source) => {
+          asked.push(source);
+          return 'file:///bundle/picture.webp';
+        },
+      }),
+    ).resolves.toBe('written');
+    const [{ pictures }] = written as [(typeof written)[number]];
+    expect(pictures.map((picture) => picture.file)).toContain('level-1-first-water-p02.webp');
+    expect(asked).toContain(LEVEL_1_ART.firstWater?.(2));
   });
 
   it('does nothing where there is no App Group (Android, a build without it)', async () => {

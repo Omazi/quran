@@ -15,6 +15,7 @@ import type { Gender } from '@/domain/shared/gender';
 import type { GeoPosition } from '@/domain/sun';
 import {
   baseName,
+  firstWaterPage,
   gardenStage,
   hasStage,
   skyForAppearance,
@@ -160,8 +161,29 @@ export interface WidgetSnapshotInput {
   readonly language: AppLanguage;
   readonly gender: Gender | null;
   readonly translate: WidgetTranslate;
-  /** The person's garden art: its key (`level-1`) and the pictures it has. */
-  readonly art: { readonly key: string; readonly images: GardenImageNames };
+  /**
+   * The person's garden art: its key (`level-1`), the pictures it has, and whether it has the
+   * picture of the first water after so many pages (D111; absent: none).
+   */
+  readonly art: {
+    readonly key: string;
+    readonly images: GardenImageNames;
+    readonly hasFirstWater?: (pages: number) => boolean;
+  };
+}
+
+/**
+ * The name the picture of the first water after `pages` pages has in a snapshot, in the water's
+ * place (`WidgetPicture.water`): the widget lays it over the bare earth as it lays any water.
+ */
+export function firstWaterPictureName(pages: number): string {
+  return `first-water-p${String(pages).padStart(2, '0')}`;
+}
+
+/** The pages of a first-water picture's name, or null for any other name. */
+export function firstWaterPagesOf(name: string): number | null {
+  const match = /^first-water-p(\d\d)$/.exec(name);
+  return match === null ? null : Number(match[1]);
 }
 
 const HOUR_MS = 3_600_000;
@@ -205,6 +227,18 @@ function pictureOf(state: GardenState, art: WidgetSnapshotInput['art']): WidgetP
   if (!hasStage(stage, art.images)) return null;
   const base = baseName(stage);
   const water = waterName(stage);
+  // The first water (D111): what the pages of the first hizb draw over the bare earth.
+  const pages = water === null ? firstWaterPage(state) : null;
+  if (pages !== null && art.hasFirstWater?.(pages) === true) {
+    const name = firstWaterPictureName(pages);
+    return {
+      name: `${art.key}-${name}`,
+      base,
+      water: name,
+      baseFile: `${art.key}-base-${base}.webp`,
+      waterFile: `${art.key}-${name}.webp`,
+    };
+  }
   return {
     name: `${art.key}-${water ?? base}`,
     base,
