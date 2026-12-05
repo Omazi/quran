@@ -6,6 +6,7 @@
 
 export { LaunchOverlay, type LaunchOverlayProps } from './launch-overlay';
 export {
+  askThreshold,
   isLaunchCovering,
   noteGardenDrawn,
   onLaunchUncovered,

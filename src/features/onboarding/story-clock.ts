@@ -152,6 +152,27 @@ function crossesRevival(from: number, goal: number, marks: StoryMarks): boolean 
 }
 
 /**
+ * How long the walk from `from` to `goal` takes, in seconds (`momentSeconds`). On the short track
+ * of the first launch (D113) two moments have their own pace: the garden that grows alone to the
+ * complete garden on page 2 (2.2 s from the bare earth, the share of it from further on, never
+ * faster than an ordinary walk), and the water coming back at a touch (0.9 s at least instead of
+ * 1.3 s). The story of sixteen keeps its pace.
+ */
+export function walkSeconds(from: number, goal: number, marks: StoryMarks): number {
+  'worklet';
+  const m = STORY_MOTION;
+  const way = goal - from;
+  const revives = crossesRevival(from, goal, marks);
+  if (marks.hasFeatures) return momentSeconds(way, revives);
+  const plain = momentSeconds(way, false);
+  if (goal > from && from < marks.complete && goal >= marks.complete) {
+    const grown = clamp((marks.complete - from) / marks.complete, 0, 1);
+    return Math.max(plain, m.growAloneS * grown);
+  }
+  return revives ? Math.max(plain, m.momentRevivalShortS) : plain;
+}
+
+/**
  * A page is chosen: the scene's new way, from where it is (`before` is where it was going).
  *
  * - It walks there at the pace of the way left (`start` is the state the page's moment starts
@@ -167,9 +188,12 @@ export function chooseGoal(
   start: number,
   marks: StoryMarks,
   before: number = now.value,
+  jumps = false,
 ): SceneState {
   'worklet';
   const m = STORY_MOTION;
+  // With Reduce Motion on the short track (D113): no walk, the final state behind a fade.
+  if (jumps && goal !== now.value) return { ...now, jumpTo: goal, hurryTo: Number.NaN, hurry: 0 };
   const isFar =
     goal > now.value ? now.value < start - m.sceneFarBy : now.value > start + m.sceneFarBy;
   if (isFar && goal !== now.value) return { ...now, jumpTo: start };
@@ -177,7 +201,7 @@ export function chooseGoal(
   const isOnTheWay = left !== 0 && (goal - before) * left > 0;
   const from = isOnTheWay ? before : now.value;
   const way = goal - from;
-  const pace = paceFor(way, momentSeconds(way, crossesRevival(from, goal, marks)), now.velocity);
+  const pace = paceFor(way, walkSeconds(from, goal, marks), now.velocity);
   if (!isOnTheWay) return { ...now, ...pace, jumpTo: Number.NaN, hurryTo: Number.NaN, hurry: 0 };
   const hurry = Math.max(pace.cruise, Math.abs(left) / m.momentHurryS);
   return {
@@ -188,6 +212,26 @@ export function chooseGoal(
     jumpTo: Number.NaN,
     hurryTo: before,
     hurry,
+  };
+}
+
+/**
+ * A touch skips the moment the scene is playing (D113: « un toucher saute le mouvement en cours »):
+ * what is left of its walk is played in a quarter of a second, from where it is and at the speed
+ * it has, so it never jumps (as a page turned during a moment, `chooseGoal`). A scene at rest, or
+ * about to be set on another state, is left as it is.
+ */
+export function hurryScene(now: SceneState, goal: number): SceneState {
+  'worklet';
+  if (!Number.isNaN(now.jumpTo) || now.value === goal) return now;
+  const m = STORY_MOTION;
+  const hurry = Math.max(now.cruise, Math.abs(goal - now.value) / m.momentHurryS);
+  return {
+    ...now,
+    cruise: hurry,
+    accel: Math.max(now.accel, hurry / m.momentRampS),
+    hurryTo: Number.NaN,
+    hurry: 0,
   };
 }
 
@@ -209,7 +253,7 @@ export function stepScene(
     const veil = Math.max(0, now.veil - dt / m.sceneFadeOutS);
     if (veil > 0) return { ...now, value: now.value + now.velocity * dt, veil };
     const way = goal - now.jumpTo;
-    const pace = paceFor(way, momentSeconds(way, crossesRevival(now.jumpTo, goal, marks)));
+    const pace = paceFor(way, walkSeconds(now.jumpTo, goal, marks));
     return {
       value: now.jumpTo,
       velocity: 0,
@@ -240,6 +284,8 @@ export function stepScene(
  */
 export function gardenScene(scene: number, linked: number, marks: StoryMarks): number {
   'worklet';
+  // The short track (D113): the garden stays on screen, the complete one becomes the goal's.
+  if (!marks.hasFeatures) return clamp(scene, 0, marks.goal);
   if (linked >= marks.friends) return marks.goal;
   return clamp(scene, 0, marks.revival);
 }

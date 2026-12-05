@@ -10,7 +10,9 @@ import {
   hasLaunchPlayed,
   markLaunchPlayed,
   onGardenDrawn,
+  onThresholdAsked,
   setLaunchCovering,
+  type ThresholdAsk,
 } from './launch-session';
 import {
   LAUNCH_SETTINGS,
@@ -19,6 +21,7 @@ import {
   launchMoments,
   launchPlan,
   launchStep,
+  thresholdPlan,
   type LaunchForm,
   type LaunchMotion,
   type LaunchPlan,
@@ -82,6 +85,8 @@ export interface LaunchState {
   onLayout: () => void;
   /** To call on any touch of the overlay: the launch resolves in 0.32 s once the app is ready. */
   onTouch: () => void;
+  /** Where the threshold's water rises from (D113); null for the launch, or the screen's bottom. */
+  from: ThresholdAsk['from'];
 }
 
 function playImpact(): void {
@@ -109,6 +114,8 @@ export function useLaunch({
 }: UseLaunchOptions): LaunchState {
   // Decided once: an overlay that is already gone must not come back when the layout renders.
   const [isShown, setIsShown] = useState(() => !isSkipped && !hasLaunchPlayed());
+  // The threshold asked by the introduction (D113): the end of the launch, once more.
+  const [threshold, setThreshold] = useState<ThresholdAsk | null>(null);
   const [isLaidOut, setIsLaidOut] = useState(false);
   const [motion, setMotion] = useState<LaunchMotion | null>(null);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -125,7 +132,61 @@ export function useLaunch({
   const said = useSharedValue(0);
   const clock = useMemo(() => ({ t, readyAt, touchAt }), [t, readyAt, touchAt]);
 
-  const plan = useMemo(() => (motion === null ? null : launchPlan(motion)), [motion]);
+  const plan = useMemo(() => {
+    if (threshold !== null) return thresholdPlan(motion ?? form);
+    return motion === null ? null : launchPlan(motion);
+  }, [motion, threshold, form]);
+
+  // The introduction asks for the threshold: the clock starts again from the water's rise, the
+  // app is ready, nobody has touched. In the check's build nothing is drawn: straight on.
+  const coveredFor = useRef<ThresholdAsk | null>(null);
+  const coverOnce = (ask: ThresholdAsk) => {
+    if (coveredFor.current === ask) return;
+    coveredFor.current = ask;
+    ask.onCovered();
+  };
+  // The last resort of a threshold whose overlay never draws a frame nor lays out (D71): the
+  // garden still comes, and the water still goes, a little later than they should.
+  const thresholdFallbacks = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => thresholdFallbacks.current.forEach(clearTimeout), []);
+  const motionRef = useRef(motion);
+  useEffect(() => {
+    motionRef.current = motion;
+  }, [motion]);
+  useEffect(
+    () =>
+      onThresholdAsked((ask) => {
+        if (isSkipped) {
+          ask.onCovered();
+          return;
+        }
+        // Reduce Motion is known when the launch played; asked now when it did not (a reload).
+        if (motionRef.current === null) {
+          readReducedMotion().then(
+            (reduced) => setMotion(reduced ? 'reduced' : form),
+            () => setMotion(form),
+          );
+        }
+        t.set(0);
+        readyAt.set(0);
+        touchAt.set(NEVER);
+        said.set(0);
+        setThreshold(ask);
+        setIsLeaving(false);
+        setIsShown(true);
+        const moments = launchMoments(thresholdPlan(motionRef.current ?? form), 0, NEVER);
+        thresholdFallbacks.current.forEach(clearTimeout);
+        thresholdFallbacks.current = [
+          setTimeout(() => coverOnce(ask), moments.coveredAt + END_SLACK_MS),
+          setTimeout(() => finishRef.current(), moments.endAt + 2 * END_SLACK_MS),
+        ];
+      }),
+    [isSkipped, t, readyAt, touchAt, said, readReducedMotion, form],
+  );
+  // The garden is put under the water once it covers the screen: told once per threshold.
+  const covered = useCallback(() => {
+    if (threshold !== null) coverOnce(threshold);
+  }, [threshold]);
 
   const hideSplashOnce = useCallback(() => {
     if (hasHiddenSplash.current) return;
@@ -206,7 +267,9 @@ export function useLaunch({
     markLaunchPlayed();
     setIsLeaving(true);
     setIsShown(false);
+    setThreshold(null);
   }, []);
+  const finishRef = useRef(finish);
 
   const isPlaying = isShown && isLaidOut && plan !== null;
   const step = (timeSincePreviousFrame: number | null) => {
@@ -219,6 +282,7 @@ export function useLaunch({
     // The phone answers on the frame the drop lands (apple-design › Multimodal feedback), and
     // only if it did land: a launch resolved before the impact is silent.
     if (happened.landed && hasHaptic) scheduleOnRN(playImpact);
+    if (happened.covered) scheduleOnRN(covered);
     if (happened.left && said.get() < 1) {
       said.set(1);
       scheduleOnRN(leave);
@@ -249,11 +313,15 @@ export function useLaunch({
     const moments = launchMoments(plan, readyAt.get(), touchAt.get());
     const leaving = setTimeout(leave, Math.max(0, moments.leavesAt - now));
     const ending = setTimeout(finish, Math.max(0, moments.endAt - now) + END_SLACK_MS);
+    // The threshold's garden comes under the water even if the frames stop (D71).
+    const covering =
+      plan.kind === 'threshold' ? setTimeout(covered, Math.max(0, moments.coveredAt - now)) : null;
     return () => {
       clearTimeout(leaving);
       clearTimeout(ending);
+      if (covering !== null) clearTimeout(covering);
     };
-  }, [isPlaying, plan, canReveal, told, t, readyAt, touchAt, leave, finish]);
+  }, [isPlaying, plan, canReveal, told, t, readyAt, touchAt, leave, finish, covered]);
 
   // The first screen is under the water until it starts to open: what must start on that water,
   // and not under it, waits for this (the first drop of the first launch, D61).
@@ -262,5 +330,5 @@ export function useLaunch({
     return () => setLaunchCovering(false);
   }, [isShown, isLeaving]);
 
-  return { isShown, plan, isLeaving, clock, onLayout, onTouch };
+  return { isShown, plan, isLeaving, clock, onLayout, onTouch, from: threshold?.from ?? null };
 }

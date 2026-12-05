@@ -16,7 +16,7 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { STORY_MOTION } from '../config';
 import { OnboardingScreen } from '../onboarding-screen';
-import { ONBOARDING_PAGES } from '../pages';
+import { ONBOARDING_PAGES, REPLAY } from '../pages';
 import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
 
 jest.mock('@/features/feedback', () => ({
@@ -41,7 +41,7 @@ const notifications: NotificationPermissions = {
 };
 
 function Flow(props: Omit<OnboardingDependencies, 'today'>) {
-  const { model, actions } = useOnboarding({ ...props, today: TODAY });
+  const { model, actions } = useOnboarding({ introduction: REPLAY, ...props, today: TODAY });
   return <OnboardingScreen model={model} actions={actions} fatiha={fatiha} />;
 }
 

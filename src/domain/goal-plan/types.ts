@@ -30,6 +30,11 @@ export type ReadingMoment = 'after-fajr' | 'midday' | 'evening' | 'before-sleep'
 
 /** The two optional reminders the first-launch flow lets the person switch off. */
 export interface ReminderChoices {
+  /**
+   * The daily reading reminder (« Me le rappeler » on the first launch's last page, D113). Off, its
+   * time still follows the moment, ready for the day it is switched on in Réglages.
+   */
+  readonly daily: boolean;
   /** The Friday Al-Kahf reminder. */
   readonly fridayKahf: boolean;
   /** The "garden is thirsty" reminders. */

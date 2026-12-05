@@ -36,7 +36,11 @@ describe('the planner and the reading moments', () => {
   it('keeps only the daily reminder once the person switched Friday and the garden off', () => {
     const settings = {
       ...ALL_REMINDERS_ON,
-      ...remindersForReadingMoment('midday', { fridayKahf: false, thirstyGarden: false }),
+      ...remindersForReadingMoment('midday', {
+        daily: true,
+        fridayKahf: false,
+        thirstyGarden: false,
+      }),
     };
     const plan = planReminders(
       remindersInput({ settings, now: { date: TODAY, time: EARLY_MORNING } }),

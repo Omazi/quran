@@ -69,6 +69,40 @@ export function onGardenDrawn(listener: () => void): () => void {
   };
 }
 
+/**
+ * The threshold between the introduction and the garden (D113): the end of the launch, played
+ * once more. The introduction asks for it with where its button is (the water rises from there)
+ * and what to do once the water covers the screen (put the garden under it). The launch's hook
+ * listens; with nothing listening (no launch on screen to draw it), it goes straight on.
+ */
+export interface ThresholdAsk {
+  /** The centre of « Créer mon jardin », in points of the window; null: the bottom of the screen. */
+  readonly from: { readonly x: number; readonly y: number } | null;
+  readonly onCovered: () => void;
+}
+
+let thresholdListener: ((ask: ThresholdAsk) => void) | null = null;
+let lastThreshold: ThresholdAsk | null = null;
+
+export function askThreshold(ask: ThresholdAsk): void {
+  lastThreshold = ask;
+  if (thresholdListener === null) ask.onCovered();
+  else thresholdListener(ask);
+}
+
+/** Where the last threshold asked rises from: the overlay draws it there. */
+export function thresholdFrom(): ThresholdAsk['from'] {
+  return lastThreshold?.from ?? null;
+}
+
+/** Said by the launch's hook: it draws the threshold. Returns how to stop listening. */
+export function onThresholdAsked(listener: (ask: ThresholdAsk) => void): () => void {
+  thresholdListener = listener;
+  return () => {
+    if (thresholdListener === listener) thresholdListener = null;
+  };
+}
+
 /** For tests: a new cold start. */
 export function resetLaunchSession(): void {
   hasPlayed = false;
@@ -76,4 +110,6 @@ export function resetLaunchSession(): void {
   uncoveredListeners.clear();
   gardenDrawn = false;
   gardenListeners.clear();
+  thresholdListener = null;
+  lastThreshold = null;
 }

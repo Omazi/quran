@@ -13,6 +13,7 @@
 
 import { introNightSkies, motion, storySkies, type StorySky, type StorySkyName } from '@/ui';
 
+import type { OnboardingPage } from './pages';
 import { clamp } from './story-math';
 
 /**
@@ -55,6 +56,28 @@ export function introSkyColors(name: StorySkyName, appearance: 'light' | 'dark')
 /** How many pages of the flow, from the first, stand under a sky of the day. */
 export const DAY_SKY_PAGES = PAGE_SKY_PLACES.length;
 
+/**
+ * The skies of the short presentation (D113): those of the day, then the morning of the goal laid
+ * over them, so that the dawn again of the revived page becomes that morning in one crossfade
+ * (the layers are stacked in order: going back down the list would cross the ash and the thirst).
+ */
+export const SHORT_FLOW_SKIES: readonly StorySkyName[] = [...PAGE_SKIES, RETURN_SKY];
+
+/**
+ * The places among the skies of the pages that stand under a sky of the day: the four pages' own
+ * (`skyPlace`, D113), or the eleven pages' `PAGE_SKY_PLACES`.
+ */
+export function daySkyPlaces(pages: readonly OnboardingPage[]): readonly number[] {
+  const own = pages.map((page) => page.skyPlace);
+  if (own.length > 0 && own.every((place) => place !== undefined)) return own as number[];
+  return PAGE_SKY_PLACES;
+}
+
+/** The skies a flow's places are counted in: the four pages add the morning of the goal. */
+export function skiesOf(places: readonly number[]): readonly StorySkyName[] {
+  return places.some((place) => place >= PAGE_SKIES.length) ? SHORT_FLOW_SKIES : PAGE_SKIES;
+}
+
 export const SKY_MOTION = {
   /**
    * A sky becomes the next in 1.4 s, slow at both ends: something that changes on screen, not
@@ -68,11 +91,21 @@ export const SKY_MOTION = {
   curve: motion.curves.inOut,
 } as const;
 
+/**
+ * The place of a page's sky among the layers, for the places of a flow (`daySkyPlaces`): its own
+ * for the pages under a sky of the day, the last one's after them. No default parameter: a worklet
+ * must not read a captured name there (D71).
+ */
+export function skyIndexIn(page: number, places: readonly number[]): number {
+  'worklet';
+  const index = Math.max(0, Math.min(places.length - 1, Math.round(page)));
+  return places[index] ?? PAGE_SKIES.length - 1;
+}
+
 /** The place of a page's sky among the layers: its own for the story's pages, the last after. */
 export function skyIndexOfPage(page: number): number {
   'worklet';
-  const index = Math.max(0, Math.min(PAGE_SKY_PLACES.length - 1, Math.round(page)));
-  return PAGE_SKY_PLACES[index] ?? PAGE_SKIES.length - 1;
+  return skyIndexIn(page, PAGE_SKY_PLACES);
 }
 
 /**

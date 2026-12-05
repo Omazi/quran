@@ -52,6 +52,12 @@ export interface CheckLaunch {
   readonly screen: CheckScreen;
   /** The introduction's page (1 to the number of pages) or the reader's page; null if unasked. */
   readonly page: number | null;
+  /**
+   * True (`-screenCheckSeed revived`): the introduction's page 3 opens with the water back, as
+   * after the touch on its garden (D113). A state the check sets, as its histories are, so that
+   * the plan's lines keep their fields (tools/ci/screens.py, ios-check.yml).
+   */
+  readonly revived?: boolean;
   readonly script: CheckScript | null;
   /** True: fill the app with the made-up reading history and the demonstration friends first. */
   readonly seedsDemo: boolean;
@@ -140,14 +146,21 @@ export function parseCheckLaunch(
     seedHistory: story,
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
+    revived: seed === 'revived',
   };
 }
 
+/** `?revived=1`: the introduction's page 3 with the water back (D113); false with the check off. */
+export function parseCheckRevived(raw: unknown, enabled: boolean): boolean {
+  return enabled && firstText(raw) === '1';
+}
+
 /** The address that shows a screen of the check. */
-export function checkAddress({ screen, page }: CheckLaunch): string {
+export function checkAddress({ screen, page, revived }: CheckLaunch): string {
   switch (screen) {
     case 'onboarding':
-      return page === null ? '/onboarding' : `/onboarding?page=${page}`;
+      if (page === null) return '/onboarding';
+      return revived === true ? `/onboarding?page=${page}&revived=1` : `/onboarding?page=${page}`;
     case 'garden':
       return '/(tabs)';
     case 'quran':

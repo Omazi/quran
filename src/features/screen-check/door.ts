@@ -15,7 +15,7 @@ import { Platform, Settings } from 'react-native';
 
 import type { PagerDrive } from '@/ui';
 
-import { parseCheckLaunch, parseCheckPage, type CheckLaunch } from './parse';
+import { parseCheckLaunch, parseCheckPage, parseCheckRevived, type CheckLaunch } from './parse';
 
 type Launcher = typeof import('./launcher');
 
@@ -80,4 +80,9 @@ function readLaunch(): CheckLaunch | null {
 /** The introduction's page asked by `?page=N` (1-based); null when the flag is off. */
 export function screenCheckPage(raw: unknown, pageCount: number): number | null {
   return parseCheckPage(raw, launcher !== null, pageCount);
+}
+
+/** `?revived=1`: page 3 of the introduction with the water back (D113); false when the flag is off. */
+export function screenCheckRevived(raw: unknown): boolean {
+  return parseCheckRevived(raw, launcher !== null);
 }

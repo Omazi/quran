@@ -2,34 +2,47 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { deviceNotificationPermissions } from '@/data/notifications';
 import { noteGestureStart } from '@/features/diagnostics';
+import { askThreshold } from '@/features/launch';
 import {
-  ONBOARDING_PAGES,
   OnboardingScreen,
   useFatihaPage,
+  useIntroduction,
   useOnboarding,
 } from '@/features/onboarding';
-import { screenCheckPage, screenCheckPagerDriver } from '@/features/screen-check';
+import {
+  screenCheckPage,
+  screenCheckPagerDriver,
+  screenCheckRevived,
+} from '@/features/screen-check';
 
 /**
- * The introduction. At the first launch it has no way out but its last page, and "Créer mon
- * jardin" opens the screen before the notifications alert (D100), then the garden with
- * `?welcome=1` (the home then offers an account); opened again from
- * the settings, it sits on the tabs and shows the system's back button.
+ * The introduction. At the first launch it is four pages (D113) with no way out but the last one:
+ * « Créer mon jardin » asks the phone's alert right away when the reminder is on, then the end of
+ * the launch's drop opens the water on the garden, with `?welcome=1` (the home then offers an
+ * account). Opened again from the settings, it is the eleven pages, sits on the tabs and shows the
+ * system's back button.
  */
 export default function OnboardingRoute() {
   const router = useRouter();
-  // `?page=N` opens a page of the flow, in the iOS check's build only (src/features/screen-check).
-  const { page } = useLocalSearchParams<{ page?: string }>();
-  const checkedPage = screenCheckPage(page, ONBOARDING_PAGES.length);
+  // `?page=N` opens a page of the flow, `?revived=1` its page 3 with the water back, in the iOS
+  // check's build only (src/features/screen-check).
+  const { page, revived } = useLocalSearchParams<{ page?: string; revived?: string }>();
+  const introduction = useIntroduction();
+  const checkedPage = screenCheckPage(page, introduction.pages.length);
   const fatiha = useFatihaPage();
   const { model, actions } = useOnboarding({
     notifications: deviceNotificationPermissions,
+    introduction,
     initialPageIndex: checkedPage === null ? 0 : checkedPage - 1,
-    onFinished: ({ isReplay, asksNotifications }) => {
-      // First launch: the screen before the notifications alert when the system was never asked
-      // (D100), then the garden with `?welcome=1`.
-      if (!isReplay && asksNotifications) router.replace('/notification-permission');
-      else if (!isReplay) router.replace({ pathname: '/(tabs)', params: { welcome: '1' } });
+    startsRevived: screenCheckRevived(revived),
+    onFinished: ({ isReplay, from }) => {
+      // First launch: the water rises from the button, and the garden is put under it (D113).
+      if (!isReplay) {
+        askThreshold({
+          from,
+          onCovered: () => router.replace({ pathname: '/(tabs)', params: { welcome: '1' } }),
+        });
+      }
       // Opened by a link, the introduction has no screen behind it to go back to.
       else if (router.canGoBack()) router.back();
       else router.replace('/(tabs)');

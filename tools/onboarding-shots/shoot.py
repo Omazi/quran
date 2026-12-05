@@ -1,6 +1,11 @@
 """Photographs every page of the first launch from the app's web export, on three iPhone sizes,
 and checks that nothing covers anything (owner, 27 November 2026: "no overlaps anywhere").
 
+Since D113 the first launch is four pages; page 3 is photographed again after a touch on its
+garden (the water back), page 4 again with « Me le rappeler » off. The eleven pages of Réglages ›
+Revoir la présentation need a finished introduction, which a fresh web export does not have: they
+are photographed by the iOS check (tools/ci/screens.py, `intro-revue-*`).
+
     npx expo export --platform web --output-dir /tmp/web
     python3 -I tools/onboarding-shots/shoot.py /tmp/web --out /tmp/onboarding-shots [--rtl] [--dark]
 
@@ -35,12 +40,17 @@ SIZES = {
     "393x852": {"width": 393, "height": 852, "top": 59, "bottom": 34},
     "430x932": {"width": 430, "height": 932, "top": 59, "bottom": 34},
 }
-# The eleven pages one turns (D81: src/features/onboarding/pages.ts, ONBOARDING_PAGES).
-PAGES = [
-    "bareEarth", "growing", "gardens", "drought", "revival", "voice", "recognition", "friends",
-    "memorial", "readsArabic", "setup",
-]
-RECOGNITION = PAGES.index("recognition")
+# The four pages of the first launch (D113: src/features/onboarding/pages.ts, FIRST_LAUNCH_PAGES).
+PAGES = ["bareEarth", "gardens", "drought", "setup"]
+# Page 2 grows alone (2.2 s), steps back (0.5 s) and shows the gardens to come (1.35 s); page 3
+# dries (1.4 s) and its drop comes (0.4 s). A software-drawn browser runs late: a margin.
+SETTLE_MS = {"bareEarth": 7500, "gardens": 5200, "drought": 3200}
+# What a page shows once touched: (suffix, what to touch, how long to wait).
+TOUCHED = {
+    "drought": ("eau-revenue", '[data-testid="onboarding-touch-garden"]', 2600),
+    "setup": ("rappel-coupe", '[role="switch"]', 800),
+}
+RECOGNITION = PAGES.index("recognition") if "recognition" in PAGES else -1
 # The recognition story's moments (recognition-story.ts), photographed one by one: each waits for
 # the state line under the rosette to say its moment (the clock of a software-drawn browser runs
 # late), then for a beat of the moment.
@@ -279,7 +289,10 @@ def main() -> int:
             for index, page_id in enumerate(PAGES):
                 if index > 0:
                     turn_page(page, size, args.rtl)
-                    page.wait_for_timeout(1400)
+                    page.wait_for_timeout(SETTLE_MS.get(page_id, 1400))
+                else:
+                    # The first page opens on the first drop (D61): its dawn, about 7.5 s in.
+                    page.wait_for_timeout(SETTLE_MS.get(page_id, 0))
                 if page_id == "voice":
                     samples = []
                     for _ in range(110):
@@ -303,6 +316,18 @@ def main() -> int:
                         )
                         page.wait_for_timeout(after)
                     label = f"{index + 1:02d}-{page_id}" + (f"-{suffix}" if suffix else "")
+                    page.screenshot(path=str(folder / f"{label}.png"))
+                    measure = page.evaluate(MEASURE)
+                    found = overlaps(measure)
+                    results.append({"page": label, "overlaps": found, "measure": measure})
+                    for line in found:
+                        print(f"[{name}] {label}: {line}")
+                    problems += len(found)
+                if page_id in TOUCHED:
+                    suffix, target, after = TOUCHED[page_id]
+                    page.click(target)
+                    page.wait_for_timeout(after)
+                    label = f"{index + 1:02d}-{page_id}-{suffix}"
                     page.screenshot(path=str(folder / f"{label}.png"))
                     measure = page.evaluate(MEASURE)
                     found = overlaps(measure)

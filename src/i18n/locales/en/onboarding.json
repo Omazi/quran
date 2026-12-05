@@ -114,6 +114,7 @@
     }
   },
   "hint": "Swipe to turn the page",
+  "tapGarden": "Tap your garden: one page is enough.",
   "captions": {
     "hizb": "Hizb {{hizb}}",
     "drought_one": "{{count}} day without reading",
@@ -200,7 +201,8 @@
     "thirsty": "When my garden is thirsty"
   },
   "setup": {
-    "remindLabel": "Remind me"
+    "remindLabel": "Remind me",
+    "noReminder": "No reminder. You can turn it on in Settings."
   },
   "readsArabic": {
     "preview": "Preview",

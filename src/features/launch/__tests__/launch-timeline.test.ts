@@ -55,6 +55,7 @@ describe('the full launch, when the app is ready at once', () => {
       impactAt: 2090,
       leavesAt: 2130,
       endAt: 3230,
+      coveredAt: 0,
     });
   });
 
@@ -157,6 +158,7 @@ describe('when the app is not ready', () => {
       landed: false,
       left: false,
       ended: false,
+      covered: false,
     });
   });
 
@@ -165,6 +167,7 @@ describe('when the app is not ready', () => {
       impactAt: 2740,
       leavesAt: 2780,
       endAt: 3880,
+      coveredAt: 0,
     });
     const before = launchFrame(2499, full, NEVER, NEVER);
     const at = launchFrame(2500, full, 2500, NEVER);
@@ -178,6 +181,7 @@ describe('when the app is not ready', () => {
       impactAt: NEVER,
       leavesAt: 1200,
       endAt: 1200 + SKIP_MS,
+      coveredAt: 0,
     });
   });
 });
@@ -227,6 +231,7 @@ describe('Reduce Motion', () => {
       impactAt: NEVER,
       leavesAt: 1600,
       endAt: 2000,
+      coveredAt: 0,
     });
     const shown = launchFrame(1000, reduced, 0, NEVER);
     expect(shown.strokes.every((value) => value === 1)).toBe(true);
@@ -246,6 +251,7 @@ describe('Reduce Motion', () => {
       impactAt: NEVER,
       leavesAt: 500,
       endAt: 500 + SKIP_MS,
+      coveredAt: 0,
     });
   });
 

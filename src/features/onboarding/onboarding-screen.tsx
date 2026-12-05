@@ -16,6 +16,7 @@ import type { MushafPage } from '@/domain/quran';
 import {
   SwipePager,
   getWritingDirection,
+  type StorySkyName,
   useAppearance,
   useReducedMotion,
   useSafeInsets,
@@ -29,7 +30,6 @@ import { ReadsArabicPage } from './pages/phonetics-page';
 import { GoalPage, RemindersPage, SetupPage } from './pages/settings-pages';
 import { PageCopy, sceneLabelKey } from './pages/page-copy';
 import type { GardenBox, PageProps } from './pages/page-props';
-import { STORY_PAGES } from './pages';
 import { pageSlide, pinnedPosition } from './paging';
 import { previewStageOf } from './preview-stage';
 import { buildRecitation, pageLines, recitedLines, type Recitation } from './recitation';
@@ -43,6 +43,7 @@ import {
 } from './stage/first-drop-layers';
 import { FriendsDemo } from './stage/friends-demo';
 import { GardenStage, othersMayLinger, StageCaptions } from './stage/garden-stage';
+import { WaitingDrop } from './stage/waiting-drop';
 import { MushafDemo } from './stage/mushaf-demo';
 import { RecitedVerse } from './stage/recited-line';
 import { RecognitionDemo } from './stage/recognition-demo';
@@ -64,7 +65,7 @@ import {
 import { StoryOverlay } from './story-overlay';
 import type { VerseLines } from './story-clock';
 import { storyMarks } from './story-math';
-import { DAY_SKY_PAGES, PAGE_SKIES, SKY_MOTION, isSkyTopDark, skyIndexOfPage } from './story-skies';
+import { SKY_MOTION, daySkyPlaces, isSkyTopDark, skiesOf, skyIndexIn } from './story-skies';
 import { storyStops } from './story-track';
 import { useFirstDrop, type FirstDrop } from './use-first-drop';
 import { useRunStageEngine, useStageEngine, type StageEngine } from './use-stage-engine';
@@ -127,10 +128,20 @@ export function OnboardingScreen({
   const engine = useStageEngine(reducedMotion);
   const followY = useSharedValue(0);
   useLetPicturesGo();
-  const { pages, pageIndex } = model;
-  // The stage plays the story of sixteen pages; the ten pages one turns walk through it (v3).
-  const marks = useMemo(() => storyMarks(STORY_PAGES), []);
+  const { pages, pageIndex, story } = model;
+  // The stage plays its story (sixteen pages, or the short track of the four pages, D113); the
+  // pages one turns walk through it (v3).
+  const marks = useMemo(() => storyMarks(story), [story]);
   const stops = useMemo(() => storyStops(pages), [pages]);
+  // Under the finger the touched page stands at its revived place (use-story-clock.ts).
+  const linkStops = useMemo(() => storyStops(pages.map((page) => page.revived ?? page)), [pages]);
+  const verseStops = useMemo(() => pages.map((page) => page.verseAt ?? page.storyAt), [pages]);
+  const skyPlaces = useMemo(() => daySkyPlaces(pages), [pages]);
+  const skies = useMemo(() => skiesOf(skyPlaces), [skyPlaces]);
+  // A touch skips the moment the scene plays, on the short track only (D113).
+  const skips = useSharedValue(0);
+  // How visible the drop of page 3 is: the line « Touche ton jardin » follows it (D113).
+  const dropShown = useSharedValue(0);
   const storyIndex = Math.round(stops[pageIndex] ?? 0);
   const recitation = useMemo(() => (fatiha === null ? null : buildRecitation(fatiha)), [fatiha]);
   const base = useMemo(
@@ -143,7 +154,7 @@ export function OnboardingScreen({
   // the stack's own option: the StatusBar component had no effect on iOS (audit of 27 November
   // 2026, I3).
   const appearance = useAppearance();
-  const daySky = pageIndex < DAY_SKY_PAGES ? PAGE_SKIES[skyIndexOfPage(pageIndex)] : undefined;
+  const daySky = pageIndex < skyPlaces.length ? skies[skyIndexIn(pageIndex, skyPlaces)] : undefined;
   const isUnderDarkTop =
     (pages[pageIndex]?.sky.dusk ?? 0) > 0.5 ||
     (appearance === 'light' && daySky !== undefined && isSkyTopDark(daySky, appearance));
@@ -240,6 +251,9 @@ export function OnboardingScreen({
   const touched = () => {
     // Any touch resolves the first drop into its dawn (apple-design skill › Interruptibility).
     firstDrop.onTouch();
+    // On the four pages, any touch skips the moment the scene plays: nothing blocks (D113;
+    // motion.md › Let people cancel motion).
+    if (!marks.hasFeatures) skips.set(skips.get() + 1);
     onTouchStart?.();
   };
   const shown = pages[pageIndex];
@@ -277,9 +291,15 @@ export function OnboardingScreen({
               pagerTarget={target}
               pagerPage={pageIndex}
               stops={stops}
+              linkStops={linkStops}
+              verseStops={verseStops}
+              skips={skips}
+              skyPlaces={skyPlaces}
+              skies={skies}
+              dropShown={dropShown}
               engine={engine}
               layout={layout}
-              pages={STORY_PAGES}
+              pages={story}
               marks={marks}
               pageIndex={storyIndex}
               reducedMotion={reducedMotion}
@@ -305,6 +325,8 @@ export function OnboardingScreen({
               sceneLabel={sceneLabel(index)}
               model={model}
               actions={actions}
+              daySkyPages={skyPlaces.length}
+              dropShown={dropShown}
               onPanelHeight={onPanelHeight}
               onMemorialGarden={onMemorialGarden}
               voice={voice}
@@ -328,7 +350,10 @@ export function OnboardingScreen({
                 pages={pages}
                 pageIndex={pageIndex}
                 position={position}
-                stops={stops}
+                stops={linkStops}
+                marks={marks}
+                skyPlaces={skyPlaces}
+                skies={skies}
                 layout={layout}
                 isReplay={model.isReplay}
                 firstDrop={firstDrop}
@@ -352,6 +377,9 @@ function Stage({
   pagerTarget,
   pagerPage,
   stops,
+  linkStops,
+  verseStops,
+  skyPlaces,
   ...props
 }: Omit<StoryStageProps, 'position' | 'linked' | 'pager' | 'veil' | 'clock' | 'sky'> & {
   pagerPosition: SharedValue<number>;
@@ -359,6 +387,10 @@ function Stage({
   /** The page of the flow shown: the scene opens there. */
   pagerPage: number;
   stops: readonly number[];
+  linkStops: readonly number[];
+  verseStops: readonly number[];
+  /** The places among the skies of the pages under a sky of the day (story-skies.ts). */
+  skyPlaces: readonly number[];
 }) {
   const lines: VerseLines = useMemo(
     () =>
@@ -372,21 +404,33 @@ function Stage({
     pagerTarget,
     page: pagerPage,
     stops,
+    linkStops,
+    verseStops,
+    skips: props.skips,
+    // With Reduce Motion, the four pages fade to each state (D113); the eleven walk as before.
+    jumps: props.reducedMotion && !props.marks.hasFeatures,
     marks: props.marks,
     lines,
     // The words of Al-Fatiha on its lines (the demonstration's own list also counts its reread).
     words: lines.reduce((count, line) => count + line[1], 0),
   });
   // The sky of the page chosen, reached on a clock (story-skies.ts): never under the finger.
-  const sky = useSharedValue(skyIndexOfPage(pagerPage));
+  const sky = useSharedValue(skyIndexIn(pagerPage, skyPlaces));
   const skyFadeMs = props.reducedMotion ? SKY_MOTION.reducedFadeMs : SKY_MOTION.fadeMs;
   useAnimatedReaction(
-    () => skyIndexOfPage(pagerTarget.get()),
+    () => skyIndexIn(pagerTarget.get(), skyPlaces),
     (now, before) => {
       if (before === null || now === before) return;
       sky.set(withTiming(now, { duration: skyFadeMs, easing: Easing.bezier(...SKY_MOTION.curve) }));
     },
   );
+  // The water comes back on the page (D113): its sky warms, on the same clock, without a page
+  // turned.
+  useEffect(() => {
+    const now = skyIndexIn(pagerTarget.get(), skyPlaces);
+    if (Math.abs(sky.get() - now) < 0.001) return;
+    sky.set(withTiming(now, { duration: skyFadeMs, easing: Easing.bezier(...SKY_MOTION.curve) }));
+  }, [skyPlaces, sky, pagerTarget, skyFadeMs]);
   return (
     <StoryStage
       {...props}
@@ -402,6 +446,12 @@ function Stage({
 
 type StoryStageProps = StageProps & {
   clock: StoryClock;
+  /** Counts the touches that skip the moment playing (D113). */
+  skips: SharedValue<number>;
+  /** The skies the places count in (story-skies.ts, `skiesOf`). */
+  skies: readonly StorySkyName[];
+  /** How visible the drop of page 3 is (D113). */
+  dropShown: SharedValue<number>;
   fatiha: MushafPage | null;
   recitation: Recitation | null;
   followY: SharedValue<number>;
@@ -431,6 +481,9 @@ function StoryStage({
   firstDrop,
   dropPlace,
   sky,
+  skips,
+  skies,
+  dropShown,
   ...stage
 }: StoryStageProps) {
   const voices = useMemo(() => stage.pages.map((page) => page.voice), [stage.pages]);
@@ -445,6 +498,7 @@ function StoryStage({
     reducedMotion: stage.reducedMotion,
   });
   const { marks, pageIndex } = stage;
+  const { revivingPage } = model;
   // The night, the drop, the ring and the mirage live for the moment only; the basmala and the
   // plan on the earth stay with the first page.
   const hasMoment = holdsFirstDropPieces(firstDrop);
@@ -460,13 +514,14 @@ function StoryStage({
   return (
     <>
       {/* The skies of the day change on a clock; the night of the voice pages under the finger. */}
-      <StageSky {...stage} position={stage.linked} sky={sky} />
+      <StageSky {...stage} position={stage.linked} sky={sky} skies={skies} />
       {hasMoment ? <FirstNight drop={firstDrop} layout={stage.layout} /> : null}
       <GardenStage
         {...stage}
         span={clock.span}
         previewStage={previewStageOf(model.plan.hizbAfter30Days)}
         firstDrop={firstDrop}
+        skips={skips}
         renderOnEarth={
           isNearFirstPage
             ? (scene) => (
@@ -481,6 +536,19 @@ function StoryStage({
         }
       />
       <StageCaptions {...stage} previewHizb={model.plan.hizbAfter30Days} />
+      {revivingPage >= 0 && Math.abs(model.pageIndex - revivingPage) <= 1 ? (
+        <WaitingDrop
+          position={stage.position}
+          pager={stage.pager}
+          flowPage={revivingPage}
+          dead={marks.dead}
+          layout={stage.layout}
+          isRevived={model.isRevived}
+          isFalling={model.isDropFalling}
+          shown={dropShown}
+          reducedMotion={stage.reducedMotion}
+        />
+      ) : null}
       {isNear(pageIndex, marks.voice) ? (
         <PageSlide {...stage} page={marks.voice}>
           {(held) => (

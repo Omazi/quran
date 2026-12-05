@@ -25,7 +25,7 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { INTRO_PICTURE_BYTES } from '../intro-pictures';
 import { OnboardingScreen } from '../onboarding-screen';
-import { ONBOARDING_PAGES } from '../pages';
+import { ONBOARDING_PAGES, REPLAY } from '../pages';
 import { MAX_PICTURE_MOUNTS_PER_FRAME } from '../stage/garden-stage';
 import { useOnboarding } from '../use-onboarding';
 
@@ -169,6 +169,8 @@ afterEach(async () => {
 
 function Flow() {
   const { model, actions } = useOnboarding({
+    // The eleven pages (Réglages › Revoir la présentation): this test walks them.
+    introduction: REPLAY,
     notifications,
     onFinished: () => undefined,
     today: TODAY,

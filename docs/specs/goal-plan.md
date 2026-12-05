@@ -30,8 +30,8 @@ computeGoalPlan(goal: Goal, today: LocalDate): GoalPlan
 ## Moment de lecture
 
 `'after-fajr' | 'midday' | 'evening' | 'before-sleep'`, à des heures locales fixes (il n'existe pas
-encore de calcul des heures de prière) : **07:00, 12:30, 19:00, 21:30**
-(`READING_MOMENT_TIMES`). Depuis D100, les deux bouts du jour restent hors de la nuit par défaut
+encore de calcul des heures de prière) : **07:00, 12:30, 20:30, 21:30**
+(`READING_MOMENT_TIMES`). « Le soir » est à 20:30 depuis D113 (après le dîner ; c'était 19:00). Depuis D100, les deux bouts du jour restent hors de la nuit par défaut
 (22:00 à 07:00) : 06:30 et 22:00 y tombaient, et un rappel qui y tombe attend sa fin. Après Fajr suivra Fajr le jour où l'appli connaîtra les heures de prière.
 
 Le moment n'est pas un réglage de plus : c'est **l'heure du rappel quotidien**
@@ -40,8 +40,9 @@ moment s'en relit par `readingMomentAt(time)` (`null` pour une heure choisie à 
 réglages). Pas de champ à garder en accord avec l'heure, donc pas de désaccord possible entre deux
 téléphones.
 
-- `remindersForReadingMoment(moment, { fridayKahf, thirstyGarden })` : le changement à donner à
-  `updateReminders` : rappel quotidien activé à l'heure du moment, Al-Kahf du vendredi et « jardin
+- `remindersForReadingMoment(moment, { daily, fridayKahf, thirstyGarden })` : le changement à donner à
+  `updateReminders` : rappel quotidien à l'heure du moment, activé sauf si « Me le rappeler » est
+  coupé (D113), Al-Kahf du vendredi et « jardin
   assoiffé » activés **par défaut** (`DEFAULT_REMINDERS_CHOICES`) sauf si la personne les coupe
   (les deux interrupteurs de la page 16). Le vendredi garde son heure (`fridayTime`, 09:00).
 - Tous les rappels de lecture (quotidien et jardin) sortent à l'heure du moment, comme le dit

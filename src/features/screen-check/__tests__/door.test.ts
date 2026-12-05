@@ -3,7 +3,7 @@
  * after the variable is set, as the bundler reads it.
  */
 
-import { ONBOARDING_PAGES } from '@/features/onboarding';
+import { FIRST_LAUNCH_PAGES, ONBOARDING_PAGES } from '@/features/onboarding';
 
 const { readFileSync } = jest.requireActual<{
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -94,10 +94,12 @@ describe('with EXPO_PUBLIC_SCREEN_CHECK=1', () => {
 });
 
 describe('the list of pictures of the iOS check', () => {
-  it('counts as many introduction pages as the app has', () => {
+  it('counts as many introduction pages as the app has: four at the first launch, eleven again (D113)', () => {
     const list = readFileSync(resolve(ROOT, 'tools/ci/screens.py'), 'utf8');
-    const count = /^ONBOARDING_PAGES = (\d+)$/m.exec(list)?.[1];
-    expect(Number(count)).toBe(ONBOARDING_PAGES.length);
+    const firstLaunch = /^FIRST_LAUNCH_PAGES = (\d+)$/m.exec(list)?.[1];
+    const replay = /^REPLAY_PAGES = (\d+)$/m.exec(list)?.[1];
+    expect(Number(firstLaunch)).toBe(FIRST_LAUNCH_PAGES.length);
+    expect(Number(replay)).toBe(ONBOARDING_PAGES.length);
   });
 });
 
