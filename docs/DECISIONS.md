@@ -5303,3 +5303,45 @@ de nuit de la présentation et le jardin abaissé sur l'iPhone SE.
 Écarts au registre (`docs/design/SKILLS.md`) : 391 à 393. Ce qui reste à voir sur un iPhone : la
 ligne « + Nouvelle khatma » dans la carte « Ensemble », « Reprendre page N » dans les widgets moyen
 et grand, « Commencer page 1 » sur l'accueil au plus grand texte et en arabe.
+
+## D112 — « L'eau d'abord », les mots, le ciel et les à-côtés (premier jour et première semaine)
+
+Maquette validée par le propriétaire le 5 décembre 2026 (`/home/claude/gen/premier-contact/premier-jour/`,
+partie A : « Oui, on construit »). Cette décision couvre les mots, le ciel et les à-côtés ; le jardin
+3D (l'eau qui avance, le plan d'or, le moment de la première eau) est un autre chantier.
+
+1. **Le titre pendant le hizb 1** : « L'eau avance » (« The water advances », « الماء يتقدّم ») remplace
+   « Les canaux se creusent » (clé `home:growing.waterAdvances`). Le compte exact reste dessous,
+   pluriels arabes compris. Seul le titre du hizb 1 change : `garden:growing.channels` reste pour les
+   autres endroits qui nomment l'élément.
+2. **Le jeune jardin laissé sans lecture** : tant que le jardin n'a aucune plante, c'est-à-dire
+   avant le hizb 3 terminé (`young-garden.ts` : le premier hizb dont l'élément n'est ni les canaux ni
+   le dallage, lu dans le catalogue), le ciel reste celui de l'heure, la ligne au-dessus du titre est
+   le soleil ou la date (pas de « 4 jours sans eau »), le titre est « L'eau t'attend » puis « Une page
+   suffit pour que l'eau revienne », pas de pastille. VoiceOver lit « Jeune jardin, 1 hizb sur 60,
+   l'eau est à sec » (clé `garden:scene.label.young`, `GardenView3D` prend un `label`). **La règle du
+   domaine ne change pas** : la mise en page reste `thirsty`, l'eau est à sec, les rappels et les
+   widgets ne bougent pas. Dès qu'une plante existe, tout reste comme avant. En arabe, « الماء ينتظرك »
+   a sa forme au féminin (`waiting.title_female`).
+3. **La pastille** : « Premier jour » reste toute la journée de la première lecture (nouveau fait du
+   modèle : `isFirstReadingDay`, aucun jour arrosé avant aujourd'hui, toutes khatmas) ; son signe d'eau
+   est éteint avant la première page et s'allume ensuite ; « N jours de suite » à partir de deux jours.
+   « 1 jour de suite » n'est plus jamais écrit : une série de un qui n'est pas le premier jour (le
+   lendemain matin, ou le retour après une pause) n'affiche aucune pastille.
+4. **Pas de proches de démonstration sur l'accueil** : `useNeighbourGardens` rend une ligne vide tant
+   que le client social est la démonstration (`isDemonstration`). Les exemples restent dans l'onglet
+   Proches, où ils portent leur étiquette. Sans ligne de proches, le soleil descend déjà sous
+   l'en-tête (`sky-place.ts` n'a pas changé ; un test garde qu'il ne touche jamais la pastille).
+5. **Le grain du ciel gris** : le ciel de sécheresse garde 35 % du grain du ciel bleu
+   (`droughtSkies.*.grain`). Le grain est fait pour cacher les bandes d'un dégradé bleu ; sur un gris
+   uni il faisait de la poussière sur l'iPhone du propriétaire. Le ciel bleu ne change pas.
+6. **La feuille du premier hizb** : une ligne de plus, entre le titre et « Prochain élément » :
+   « Une page par jour suffit à la faire couler. » (clé existante `garden:water.detail.flowing`, pas de
+   phrase nouvelle). Seulement au hizb 1.
+7. L'accueil du jour 1 avant de lire ne change pas.
+
+Choix faits sans réponse du propriétaire : voir le rapport du chantier ; l'écart à la maquette est
+au registre (`docs/design/SKILLS.md`, ligne 394).
+
+À voir sur un iPhone : la pastille éteinte puis allumée, le titre « L'eau avance » à deux lignes au
+plus grand texte, l'arabe en miroir, le grain du ciel gris.

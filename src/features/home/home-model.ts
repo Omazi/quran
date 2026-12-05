@@ -22,6 +22,7 @@ import {
   getReadPages,
   getStreak,
   getTodayProgress,
+  getWateredDays,
   type HizbPageRange,
   type Pause,
   type ReadingJournal,
@@ -142,6 +143,11 @@ export interface HomeReadyModel {
   readonly notice: HomeNotice | null;
   /** Days read in a row. 0 when there is no streak to show. */
   readonly streakDays: number;
+  /**
+   * Today is the person's first day of reading, or nothing is read yet: no earlier day waters
+   * the garden, in any khatma. The pill says « Premier jour » all day (owner, 5 December 2026).
+   */
+  readonly isFirstReadingDay: boolean;
   /** Pages read today out of the goal the person chose. */
   readonly today: TodayProgress;
   readonly reading: HomeReading;
@@ -364,6 +370,7 @@ export function buildHomeModel({
         : null,
     notice,
     streakDays,
+    isFirstReadingDay: [...getWateredDays(journal)].every((day) => day === today),
     today: getTodayProgress(journal, today, dailyGoalPages),
     reading: {
       khatm,

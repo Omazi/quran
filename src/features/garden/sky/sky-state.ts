@@ -64,6 +64,11 @@ export interface SkyState {
   /** The band of light over the horizon: its colour and its opacity at its brightest (D88). */
   readonly haze: string;
   readonly hazeAlpha: number;
+  /**
+   * The share of the sky's grain that is drawn, 0 to 1: absent is all of it. A drought's grey sky
+   * keeps a fraction (`droughtSkies.light.grain`, D112).
+   */
+  readonly grain?: number;
 }
 
 /**
@@ -313,6 +318,7 @@ export function skyInDrought(sky: SkyState, appearance: Appearance): SkyState {
     haze: grey.haze,
     hazeAlpha: grey.hazeAlpha,
     cloud: Math.min(sky.cloud, grey.cloud),
+    grain: grey.grain,
   };
 }
 

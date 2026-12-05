@@ -44,4 +44,45 @@ describe('the sheet of a hizb finished (D91)', () => {
     expect(screen.queryByTestId('home-arrival-garden')).toBeNull();
     expect(screen.getByRole('header', { name: 'Hizb 25 terminé' })).toBeOnTheScreen();
   });
+
+  describe('the first hizb: the line that says how the water keeps flowing (D112)', () => {
+    const FIRST: Arrival = {
+      hizb: 1,
+      element: { kind: 'channels', hizb: 1, id: 'channels' },
+      next: { kind: 'paving', hizb: 2, id: 'paving' },
+    };
+    const LINES = {
+      fr: 'Une page par jour suffit à la faire couler.',
+      en: 'One page a day keeps it flowing.',
+      ar: 'صفحة كل يوم تكفي ليظلّ الماء جاريًا.',
+    } as const;
+
+    it.each(['fr', 'en', 'ar'] as const)(
+      'says it in %s, with the key already written',
+      async (language) => {
+        await showLanguage(language);
+        await render(<ArrivalSheet arrival={FIRST} onDismiss={jest.fn()} onShare={jest.fn()} />);
+        expect(screen.getByText(LINES[language])).toBeOnTheScreen();
+      },
+    );
+
+    it('comes before the next element, under the title', async () => {
+      await showLanguage('fr');
+      await render(<ArrivalSheet arrival={FIRST} onDismiss={jest.fn()} onShare={jest.fn()} />);
+      const texts = screen
+        .getAllByText(/./)
+        .map((node) => node.props.children as unknown)
+        .filter((child): child is string => typeof child === 'string');
+      expect(texts.indexOf('Hizb 1 terminé')).toBeLessThan(texts.indexOf(LINES.fr));
+      expect(texts.indexOf(LINES.fr)).toBeLessThan(
+        texts.findIndex((text) => text.startsWith('Prochain élément')),
+      );
+    });
+
+    it('is for the first hizb only', async () => {
+      await showLanguage('fr');
+      await render(<ArrivalSheet arrival={ARRIVAL} onDismiss={jest.fn()} onShare={jest.fn()} />);
+      expect(screen.queryByText(LINES.fr)).toBeNull();
+    });
+  });
 });

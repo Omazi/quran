@@ -69,6 +69,21 @@ describe('the sun and the moon of the home sky, in the sky (audit A à Z, défau
     });
   });
 
+  it('stay under the header, away from the streak pill, when there are no friends to show (D112)', () => {
+    // The pill sits at the end of the date row, at the top of the header: the sun's bright disc
+    // is wholly under the header's bottom, whatever its height, in both directions.
+    for (const isRightToLeft of [false, true]) {
+      for (let headerBottom = 120; headerBottom <= 260; headerBottom += 10) {
+        const pill = isRightToLeft
+          ? { left: 20, right: 140, top: 56, bottom: 92 }
+          : { left: 253, right: 373, top: 56, bottom: 92 };
+        const centre = homeSkyBodyCentre(layoutOf({ friends: null, headerBottom, isRightToLeft }));
+        expect(centre.y - HOME_SKY_BODY.radius).toBeGreaterThanOrEqual(headerBottom);
+        expect(touches(centre, pill, HOME_SKY_BODY.radius)).toBe(false);
+      }
+    }
+  });
+
   it('never touch the title nor the friend line, whatever the line’s length', () => {
     const title = { left: 20, right: 373, top: 70, bottom: 150 };
     for (let right = 120; right <= 373; right += 1) {

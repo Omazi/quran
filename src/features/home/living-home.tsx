@@ -70,6 +70,7 @@ import { homeSkyBodyCentre } from './sky-place';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
 import { useShownPages } from './use-shown-pages';
+import { isYoungDrought, skyIsGrey, youngGardenLabel } from './young-garden';
 import { skyClock, useSkyChrome, useSunNotice, type SkyChrome } from './use-sky-chrome';
 
 /** The scroll view's padding above the panel (`panelContent`). */
@@ -129,8 +130,9 @@ export function LivingHome({
   const { t, i18n } = useGenderedTranslation('home');
   const { t: tGarden } = useGenderedTranslation('garden');
   const { t: tReader } = useTranslation('reader');
-  // A garden without water: the sky greys with it (planche-02, « Dix jours sans eau », D90).
-  const skyChrome = useSkyChrome(undefined, model.layout === 'thirsty');
+  // A garden that withers: the sky greys with it (planche-02, « Dix jours sans eau », D90). A young
+  // garden with no plant yet has nothing to wither: it keeps the sky of the hour (D112).
+  const skyChrome = useSkyChrome(undefined, skyIsGrey(model));
   const chrome = givenChrome ?? skyChrome;
   const realSunNotice = useSunNotice();
   const sunNotice = givenSunNotice === undefined ? realSunNotice : givenSunNotice;
@@ -340,7 +342,11 @@ export function LivingHome({
   }));
   // The line above the title (v3): the drought, the real sun near sunrise and sunset, or the date.
   const homeLine = homeLineOf(
-    { layout: model.layout, daysWithoutReading: model.drought?.daysWithoutReading ?? null },
+    {
+      layout: model.layout,
+      daysWithoutReading: model.drought?.daysWithoutReading ?? null,
+      isYoungGarden: isYoungDrought(model),
+    },
     sunNotice,
   );
   const line = homeLineText(homeLine, t);
@@ -406,6 +412,7 @@ export function LivingHome({
           living={living}
           art={gardenArt?.art}
           tint={gardenArt?.tint ?? null}
+          label={isYoungDrought(model) ? youngGardenLabel(model.garden, tGarden) : undefined}
           hintPlacement="none"
           testID="home-garden-3d"
         />

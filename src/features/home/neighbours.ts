@@ -93,15 +93,21 @@ export type NeighbourGardens =
   | { readonly status: 'signed-out' }
   | { readonly status: 'ready'; readonly gardens: readonly NeighbourGarden[] };
 
-/** The friends' gardens of the signed-in person, read again after every action of Proches. */
+/**
+ * The friends' gardens of the signed-in person, read again after every action of Proches. The
+ * friends of the demonstration are examples: the Proches tab shows them with their « Exemple »
+ * label, the home line shows nobody until the person has a real friend (owner, 5 December 2026,
+ * D112: « Mostapha » stood there without the mention).
+ */
 export function useNeighbourGardens(today: LocalDate): NeighbourGardens {
   const session = useSession();
   const store = useSocialStore();
   const version = useSocialVersion(store);
   const [gardens, setGardens] = useState<readonly NeighbourGarden[] | null>(null);
   const isSignedIn = session.status === 'signed-in';
+  const isDemonstration = store.client.isDemonstration;
   useEffect(() => {
-    if (!isSignedIn) return undefined;
+    if (!isSignedIn || isDemonstration) return undefined;
     let isCurrent = true;
     store.client.repository.listFriends().then(
       (friends) => {
@@ -117,9 +123,10 @@ export function useNeighbourGardens(today: LocalDate): NeighbourGardens {
     return () => {
       isCurrent = false;
     };
-  }, [isSignedIn, store, version, today]);
+  }, [isSignedIn, isDemonstration, store, version, today]);
   if (session.status === 'loading') return { status: 'loading' };
   if (session.status === 'signed-out') return { status: 'signed-out' };
+  if (isDemonstration) return { status: 'ready', gardens: [] };
   return gardens === null ? { status: 'loading' } : { status: 'ready', gardens };
 }
 

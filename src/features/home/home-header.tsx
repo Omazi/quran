@@ -27,7 +27,7 @@ export interface HomeHeaderProps {
   line?: string | null;
   /** The line says a drought (« 3 jours sans eau »): it takes the thirst's ink (rendu 4.7). */
   isDroughtLine?: boolean;
-  /** The pill beside the date: « 26 jours de suite », « Premier jour », or none. */
+  /** The pill beside the date: « 26 jours de suite » (from two), « Premier jour », or none. */
   streak: HomeStreak;
   /** The title: what grows (D90). Absent: « Ton jardin ». */
   title?: string;
@@ -117,8 +117,8 @@ export function HomeHeader({
 }
 
 /**
- * The streak named in full, « 26 jours de suite », or « Premier jour » on day one (planche-02:
- * never « 0 jour de suite »). On the sky, a glass capsule (liquid-glass.md › Where the material
+ * The streak named in full, « 26 jours de suite », or « Premier jour » on day one, all day
+ * (planche-02: never « 0 jour de suite », and, D112, never « 1 jour de suite »). On the sky, a glass capsule (liquid-glass.md › Where the material
  * belongs: it floats over the garden, it is not content); on a gradient, the app's pill.
  */
 function StreakPill({
@@ -134,7 +134,9 @@ function StreakPill({
   const shown = isFirst ? t('firstDay') : t('streakPill', { count: days });
   // VoiceOver says what the days count: « 26 jours d’arrosage de suite » (voiceover.md › Labels).
   const spoken = isFirst ? t('firstDay') : t('streak', { count: days });
-  const symbolColor = isFirst || days > 0 ? 'water' : 'muted';
+  // The sign of water is lit once a page has watered the garden; « Premier jour » alone, before
+  // the first page, has it unlit (owner's decision of 5 December 2026, D112).
+  const symbolColor = (isFirst ? streak.isLit : days > 0) ? 'water' : 'muted';
   if (glass === undefined) {
     return (
       <Pill

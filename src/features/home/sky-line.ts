@@ -8,7 +8,8 @@ import type { HomeLayout } from './home-model';
  * What the line above "Ton jardin" says (award review v3, approved by the owner on 28 November
  * 2026): how long a thirsty garden has been without water, said without blame (review 3.8); near
  * sunrise and sunset, what the real sky is doing, the one place that tells the sky is the real one
- * (« Le soleil se couche dans 36 min »); otherwise the date.
+ * (« Le soleil se couche dans 36 min »); otherwise the date. A young garden without a plant, which
+ * waits for water, has no count of days: the sky of the hour and the date (D112).
  */
 export type HomeLine =
   | { readonly kind: 'drought'; readonly days: number }
@@ -19,13 +20,19 @@ export interface HomeLineFacts {
   readonly layout: HomeLayout;
   /** Days without reading, when the garden shows a drought; null otherwise. */
   readonly daysWithoutReading: number | null;
+  /**
+   * A thirsty layout on a garden that has no plant yet (`isYoungDrought`): its wait is not
+   * counted in days above the title, and its sky is the hour's (D112).
+   */
+  readonly isYoungGarden?: boolean;
 }
 
 export function homeLineOf(facts: HomeLineFacts, notice: SunNotice | null): HomeLine {
-  if (facts.layout === 'thirsty' && facts.daysWithoutReading !== null) {
+  const isYoung = facts.isYoungGarden === true;
+  if (facts.layout === 'thirsty' && !isYoung && facts.daysWithoutReading !== null) {
     return { kind: 'drought', days: facts.daysWithoutReading };
   }
-  if (facts.layout === 'growing' && notice !== null) return { kind: 'sun', notice };
+  if ((facts.layout === 'growing' || isYoung) && notice !== null) return { kind: 'sun', notice };
   return { kind: 'date' };
 }
 

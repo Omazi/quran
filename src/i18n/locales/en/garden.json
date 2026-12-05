@@ -13,6 +13,7 @@
     "label": {
       "bare": "Bare earth, no hizb finished yet",
       "thriving": "Garden, {{hizb}} of {{total}} hizb, {{water}}",
+      "young": "Young garden, {{hizb}} of {{total}} hizb, {{water}}",
       "thirsty": "Thirsty garden, {{hizb}} of {{total}} hizb, {{water}}",
       "wilting": "Wilted garden, {{hizb}} of {{total}} hizb, {{water}}",
       "dying": "Withered garden, {{hizb}} of {{total}} hizb, {{water}}",
