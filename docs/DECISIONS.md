@@ -5303,3 +5303,52 @@ de nuit de la présentation et le jardin abaissé sur l'iPhone SE.
 Écarts au registre (`docs/design/SKILLS.md`) : 391 à 393. Ce qui reste à voir sur un iPhone : la
 ligne « + Nouvelle khatma » dans la carte « Ensemble », « Reprendre page N » dans les widgets moyen
 et grand, « Commencer page 1 » sur l'accueil au plus grand texte et en arabe.
+
+## D114 — Le reste se découvre dans l'appli (4 décembre 2026)
+
+Les messages qui sortent de la présentation courte de premier lancement vivent là où ils servent,
+avec leurs mots validés. Règle commune : une seule couche à la fois, jamais avant la première page
+lue, chaque message une seule fois, retenu sur le téléphone et revu après un redémarrage.
+
+1. **Le lecteur dit deux choses, une fois** (`reader/use-reader-discoveries.ts`). À la première
+   ouverture, la feuille « Tu lis l'arabe ? » est posée sur la vraie page (`reads-arabic-sheet.tsx`) :
+   les trois réponses et la note sont ceux de la présentation, tirés dans `reads-arabic-row.tsx`,
+   que la page 10 de « Revoir la présentation » emploie aussi (elle montre la même chose). Pas sur un
+   téléphone en arabe : le texte arabe seul, réglable ensuite. Elle ne bloque pas : fermée, le
+   réglage garde sa valeur. Après la première page comptée, la bulle de « Réciter » (`voice-bubble.tsx`)
+   dit « Lis à voix haute, l'appli te suit. » et la première phrase de la page 6. Une couche par
+   visite : si la feuille est venue, la bulle attend la visite suivante, sans être dépensée.
+2. **Ce qui a été montré est retenu à part du réglage** : `store/discoveries.ts`, un document
+   `discoveries-seen` dans le stockage de l'appareil (comme l'astuce de contemplation, l'indice du
+   jardin et l'invitation à créer un compte). Le format des données stockées n'est pas changé
+   (aucune version à monter, aucun conflit avec la synchronisation). Tant que l'appareil n'a pas
+   répondu, rien ne paraît : jamais d'éclair pour qui a déjà vu. Où l'appareil ne peut rien retenir
+   (les tests), rien ne paraît et l'écran est comme avant.
+3. **« Mémoriser » dit ce qu'il fait** avant la première sourate (« Apprends une sourate par cœur, pas
+   à pas… »), puis où l'on en est une fois une sourate commencée. Le détail d'une rangée de raccourci
+   peut se déployer en entier (`isDetailFull`) : une phrase n'est jamais coupée.
+4. **« Reconnaître » pose sa question à la première ouverture** (« D'où vient ce passage ? », le
+   bouton « Commencer l'écoute » et « Le micro reste éteint jusque-là. » dessous), que l'on vienne du
+   bouton de l'appli ou d'un lien. L'écran attend la réponse de l'appareil avant de choisir son départ ;
+   le microphone ne s'ouvre ni ne se demande avant le toucher (testé : ni la permission ni le
+   démarrage du moteur). Dite une fois, dès qu'elle paraît.
+5. **« Proches » invite tant qu'il n'y a pas de vrai proche** : « Lis avec tes proches. » comme titre,
+   sa phrase, « Mon QR code » et « Scanner », les amis d'exemple s'il y en a, et la semaine d'un
+   groupe en exemple, marquée « Exemple » (`example-week.tsx`, qui emploie la même carte de
+   classement que la page d'un groupe : `leaderboard-card.tsx`). Les amis de la démonstration sont des
+   exemples : l'onglet invite donc aussi sans serveur. Dès un vrai proche, l'écran est celui
+   d'avant. L'ancien état vide est remplacé.
+6. **« Lire pour un défunt »** : la ligne sous « Ensemble » existait (« Nouvelle khatma pour un défunt »).
+   Avant la première khatma, elle dit « Lire pour un défunt » et sa phrase (`entry.title` et
+   `entry.text`, déjà dans l'appli) ; ensuite, comme avant. Emblème en encre, pas la pastille dorée
+   de la maquette (audit 53).
+
+Choix à confirmer par le propriétaire : une personne qui a déjà fini l'ancienne présentation et dont
+la phonétique est restée au réglage par défaut verra la feuille « Tu lis l'arabe ? » une fois (on ne
+peut pas la distinguer de quelqu'un qui n'a rien répondu). La feuille et la bulle se comptent en
+visites, pas en heures.
+
+Écarts au registre (`docs/design/SKILLS.md`) : 394 à 398. Ce qui reste à voir sur un iPhone : la
+bulle de « Réciter » (position au-dessus de la barre, lecture avec VoiceOver), la feuille sur la vraie
+page, l'écran « Reconnaître » à la première ouverture, la carte d'exemple de Proches au plus grand
+texte et en arabe.
