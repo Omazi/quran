@@ -32,6 +32,53 @@ describe('the status bar a screen asks for (audit of 27 November 2026, I3)', () 
   });
 });
 
+/** A screen of the tab bar: it asks for a style while it is in front, for nothing behind. */
+function TabScreen({ style }: { style: 'light' | 'dark' | null }) {
+  useStatusBarStyle('tabs', style);
+  return null;
+}
+
+describe('two screens of the same place (the tabs: the garden and the profile, D117)', () => {
+  // The native tab bar mounts every tab at launch (expo-router `NativeTabs`: not lazy), the
+  // profile right after the garden. Asking nothing used to erase the place's wish, whoever had
+  // made it: the profile, behind, erased the garden's « light », and the time stayed dark on the
+  // night sky (simulator photographs of 5 December 2026, and of several versions before).
+  it('keeps the wish of the screen in front when another one mounts behind and asks nothing', async () => {
+    const { result } = await renderHook(() => useStatusBarStyleOf('tabs'));
+    await render(<TabScreen style="light" />);
+    expect(result.current).toBe('light');
+    await render(<TabScreen style={null} />);
+    expect(result.current).toBe('light');
+  });
+
+  it('keeps it when the screen behind goes, or stops asking', async () => {
+    const { result } = await renderHook(() => useStatusBarStyleOf('tabs'));
+    await render(<TabScreen style="light" />);
+    const behind = await render(<TabScreen style="dark" />);
+    await behind.rerender(<TabScreen style={null} />);
+    expect(result.current).toBe('light');
+    await act(() => behind.unmount());
+    expect(result.current).toBe('light');
+  });
+
+  it('follows the screen that comes in front: the last one to ask', async () => {
+    const { result } = await renderHook(() => useStatusBarStyleOf('tabs'));
+    const garden = await render(<TabScreen style="light" />);
+    const profile = await render(<TabScreen style={null} />);
+    // The profile tab is chosen: the garden stops asking, the profile asks.
+    await garden.rerender(<TabScreen style={null} />);
+    await profile.rerender(<TabScreen style="dark" />);
+    expect(result.current).toBe('dark');
+    // Back to the garden.
+    await profile.rerender(<TabScreen style={null} />);
+    await garden.rerender(<TabScreen style="light" />);
+    expect(result.current).toBe('light');
+    await act(() => garden.unmount());
+    await act(() => profile.unmount());
+    expect(result.current).toBe('auto');
+  });
+});
+
 describe('the tab bar over the home sky', () => {
   it('is dark under light status bar text, light under dark text, the phone’s otherwise', () => {
     expect(tabBarColorSchemeOf('light')).toBe('dark');
