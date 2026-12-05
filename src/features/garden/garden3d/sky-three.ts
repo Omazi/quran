@@ -254,10 +254,12 @@ void main() { float t = 0.5 - vPoint.y / uSize.y;
   grainTexture.generateMipmaps = false;
   grainTexture.needsUpdate = true;
   disposables.push(grainTexture);
+  // Typed as a number: the sky of a drought draws a share of it (D112).
+  const grainStrength: number = grain.strength;
   const grainUniforms = {
     uGrain: { value: grainTexture },
     uTile: { value: grain.size * 2 },
-    uStrength: { value: grain.strength },
+    uStrength: { value: grainStrength },
   };
   const grainQuad = body(
     `uniform sampler2D uGrain; uniform float uTile; uniform float uStrength;
@@ -291,6 +293,7 @@ void main() { float d = texture2D(uGrain, gl_FragCoord.xy / uTile).r - 0.5;
       hazeUniforms.uColor.value.set(sky.haze);
       hazeUniforms.uAlpha.value = sky.hazeAlpha;
       haze.mesh.visible = sky.hazeAlpha > 0.01;
+      grainUniforms.uStrength.value = grainStrength * (sky.grain ?? 1);
       glowUniforms.uColor.value.set(sky.low).lerp(new THREE.Color(1, 1, 1), 0.15);
       place(sky);
     },

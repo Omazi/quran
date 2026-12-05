@@ -238,6 +238,9 @@ export const skyEnrichment = {
  * The sky of a garden without water (ui-award `dry` and `drydark`, planche-02 « Dix jours sans
  * eau », D90): « le ciel grisonne avec le jardin ». A slate top, a grey-beige middle, a pale sand
  * horizon; in the night appearance the same, dimmed. Its haze and how much of the clouds stays.
+ * `grain`: the share of the sky's grain (`skyEnrichment.grain`) that stays on this grey: the grain
+ * is tuned to hide the bands of a blue gradient, and on a flat grey it showed as dust on the
+ * owner's iPhone (capture of 5 December 2026, D112).
  */
 export const droughtSkies = {
   light: {
@@ -247,6 +250,7 @@ export const droughtSkies = {
     haze: '#ECDEC4',
     hazeAlpha: 0.7,
     cloud: 0.5,
+    grain: 0.35,
   },
   dark: {
     top: '#232B33',
@@ -255,6 +259,7 @@ export const droughtSkies = {
     haze: '#968C78',
     hazeAlpha: 0.3,
     cloud: 0.12,
+    grain: 0.35,
   },
 } as const;
 

@@ -12,7 +12,7 @@ import { GardenThumb } from '@/features/gardens/garden-thumb';
 import { useOptionalAppStore } from '@/store';
 import { ActionButton, AppText, IconTile, spacing } from '@/ui';
 
-import type { Arrival } from './arrival';
+import { sayHowWaterKeepsFlowing, type Arrival } from './arrival';
 import { ELEMENT_SYMBOLS, HOME_SYMBOLS } from './config';
 import { DismissibleSheet } from './dismissible-sheet';
 
@@ -53,6 +53,10 @@ function useArrivalGarden(hizb: number): { state: GardenState; styleId: GardenSt
  * system sheet (`DismissibleSheet`: a grabber, a swipe down or a tap outside closes it), drawn
  * here to keep the mockup's card and its size (SKILLS.md, deviation 74).
  *
+ * The first hizb's sheet has a line more, between the title and the next element: « Une page par
+ * jour suffit à la faire couler. » (D112, the validated mockup): from now on the garden needs water,
+ * told as good news. It is the water row's own sentence, not a new one.
+ *
  * The mockup also shows the verse that inspired the element: none is validated by a teacher yet
  * (`displayableVerse`), so none is shown.
  */
@@ -83,6 +87,11 @@ export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps)
         <AppText variant="title1" color="heading" align="center" accessibilityRole="header">
           {t('arrival.hizb', { hizb: arrival.hizb })}
         </AppText>
+        {sayHowWaterKeepsFlowing(arrival) ? (
+          <AppText variant="subhead" color="muted" align="center" testID="home-arrival-keep">
+            {tGarden('water.detail.flowing')}
+          </AppText>
+        ) : null}
         {next === null ? null : (
           <AppText variant="subhead" color="muted" align="center">
             {t('arrival.next', {

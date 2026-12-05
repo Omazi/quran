@@ -15,6 +15,17 @@ export interface Arrival {
   readonly next: GardenElement | null;
 }
 
+/** The hizb whose sheet also says how the water keeps flowing: the first (D112). */
+export const FIRST_HIZB_OF_ARRIVAL = 1;
+
+/**
+ * The sheet of the first hizb finished adds a line: from now on the garden needs water, said as
+ * good news (« Une page par jour suffit à la faire couler. »), already written for the water row.
+ */
+export function sayHowWaterKeepsFlowing(arrival: Arrival): boolean {
+  return arrival.hizb === FIRST_HIZB_OF_ARRIVAL;
+}
+
 /**
  * What was earned between two gardens of the same khatma, seen one after the other: the element
  * of the last finished hizb, when more hizb are finished than before. Nothing the first time the

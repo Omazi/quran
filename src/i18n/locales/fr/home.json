@@ -13,7 +13,8 @@
     "lookHint": "Montre l’endroit dans le jardin",
     "hizbPages": "Hizb {{hizb}} : {{pages}}",
     "effect": "Chaque page lue fait grandir ton jardin",
-    "firstPage": "Ta première page fait couler l’eau."
+    "firstPage": "Ta première page fait couler l’eau.",
+    "waterAdvances": "L’eau avance"
   },
   "progress": {
     "days_one": "{{count}} j",
@@ -57,6 +58,9 @@
       "title": "L’eau est revenue",
       "text": "Ton jardin reprend des forces. Continue demain."
     }
+  },
+  "waiting": {
+    "title": "L’eau t’attend"
   },
   "thirst": {
     "title": {

@@ -135,6 +135,8 @@ export interface GardenView3DProps {
   art?: GardenArt;
   /** A colour cast on the picture while a level garden is not downloaded yet (D46). */
   tint?: GardenSceneTint | null;
+  /** What VoiceOver says of the scene, in place of the words of the garden's state (home, D112). */
+  label?: string;
   /** The home garden, full screen and alive; absent, the still garden of the pictures. */
   living?: LivingGarden;
   testID?: string;
@@ -232,6 +234,7 @@ export function GardenView3D({
   isActive = true,
   art = LEVEL_1_ART,
   tint = null,
+  label,
   living,
   testID = 'garden-3d',
 }: GardenView3DProps) {
@@ -522,7 +525,7 @@ export function GardenView3D({
         onLayout={onLayout}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={gardenSceneLabel(state, t)}
+        accessibilityLabel={label ?? gardenSceneLabel(state, t)}
         accessibilityHint={isInteractive ? t('view3d.accessibilityHint') : undefined}
         accessibilityActions={accessibilityActions.length > 0 ? accessibilityActions : undefined}
         onAccessibilityAction={onAccessibilityAction}
