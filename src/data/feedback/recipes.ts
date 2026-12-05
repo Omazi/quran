@@ -21,6 +21,7 @@ export const FEEDBACK_EVENTS = [
   'first-drop',
   'first-drop-wave',
   'launch-drop',
+  'goal',
 ] as const;
 
 export type FeedbackEvent = (typeof FEEDBACK_EVENTS)[number];
@@ -95,6 +96,11 @@ export const FEEDBACK_RECIPES: Readonly<Record<FeedbackEvent, FeedbackRecipe>> =
   // impact, no sound (playing-haptics.md › Impact; › Avoid overusing haptics: once per cold start,
   // never when the launch was touched before the impact). Behind `LAUNCH_SETTINGS.haptic`.
   'launch-drop': { sound: null, haptic: 'soft', minIntervalMs: 2000 },
+  // The day's goal is reached for the first time (D111, « Rien de plus n'est demandé
+  // aujourd'hui »): a success in the hand as the line of the day turns to gold, and no sound: the
+  // page that reached it already had its own (playing-haptics.md › Notification: a task
+  // completed; › Avoid overusing haptics: once in the life of a garden).
+  goal: { sound: null, haptic: 'success', minIntervalMs: 2000 },
 });
 
 /** True for a name of `FEEDBACK_EVENTS`. */

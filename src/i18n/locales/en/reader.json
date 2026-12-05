@@ -171,6 +171,8 @@
       "full-bloom": "Your garden is nearing full bloom"
     },
     "towardGarden": "A drop for your garden",
+    "firstWater": "Your garden’s first water",
+    "firstGoal": "Nothing more is asked of you today",
     "watered": "Your garden is watered",
     "hizbPages_one": "{{count}} page of {{total}} in hizb {{hizb}}",
     "hizbPages_other": "{{count}} pages of {{total}} in hizb {{hizb}}",

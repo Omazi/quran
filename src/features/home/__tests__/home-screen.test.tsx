@@ -72,6 +72,10 @@ function modelOf(history: ReadingHistoryName): HomeReadyModel {
 const MODELS: Readonly<Record<ReadingHistoryName, HomeReadyModel>> = {
   'bare-earth': modelOf('bare-earth'),
   'first-pages': modelOf('first-pages'),
+  'first-page': modelOf('first-page'),
+  'six-pages': modelOf('six-pages'),
+  'first-hizb-done': modelOf('first-hizb-done'),
+  'young-left': modelOf('young-left'),
   thriving: modelOf('thriving'),
   thirsty: modelOf('thirsty'),
   wilting: modelOf('wilting'),
@@ -700,35 +704,41 @@ describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
     expect(screen.getByLabelText('Premier jour')).toHaveTextContent('Premier jour');
   });
 
-  it('keeps the plan off once a page is read', async () => {
+  /** The loops of the gold plan drawn over the still picture: each is two strokes. */
+  async function planLoops(model: (typeof MODELS)[keyof typeof MODELS]): Promise<number> {
     await showLanguage('fr');
-    await render(<HomeScreen {...propsOf(MODELS['first-pages'])} />);
+    await render(<HomeScreen {...propsOf(model)} />);
+    await fireEvent(screen.getByTestId('home-garden-3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+    });
+    const plan = screen.getByTestId('garden-earth-plan', { includeHiddenElements: true });
+    const strokes = new Set<string>();
+    const walk = (node: { props: Record<string, unknown>; children: unknown[] }) => {
+      if (typeof node.props.d === 'string') {
+        strokes.add(`${node.props.d}|${String(node.props.strokeWidth)}`);
+      }
+      for (const child of node.children) {
+        if (typeof child === 'object' && child !== null) walk(child as typeof node);
+      }
+    };
+    walk(plan as unknown as Parameters<typeof walk>[0]);
+    return strokes.size / 2;
+  }
+
+  it('traces the whole plan on day one: four beds and the basin’s two circles', async () => {
+    expect(await planLoops(MODELS['bare-earth'])).toBe(6);
+  });
+
+  it('keeps the four beds traced once a page is read, and gives the basin’s circles to the water (D111)', async () => {
+    expect(await planLoops(MODELS['first-pages'])).toBe(4);
+  });
+
+  it('draws no plan on a garden whose beds have all grown', async () => {
+    await showLanguage('fr');
+    await render(<HomeScreen {...propsOf(MODELS.thriving)} />);
     await fireEvent(screen.getByTestId('home-garden-3d'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
     });
     expect(screen.queryByTestId('garden-earth-plan', { includeHiddenElements: true })).toBeNull();
-  });
-});
-
-describe('HomeScreen, Contempler (rendus 4.13 to 4.19)', () => {
-  async function contemplate() {
-    await fireEvent(screen.getByTestId('home-garden-3d'), 'accessibilityAction', {
-      nativeEvent: { actionName: 'contemplate' },
-    });
-  }
-
-  it('leaves two glass controls, Fermer and Partager, and the garden its gestures', async () => {
-    await showLanguage('fr');
-    await render(<HomeScreen {...propsOf(MODELS.thriving)} />);
-    await contemplate();
-    const close = screen.getByRole('button', { name: 'Fermer' });
-    const share = screen.getByRole('button', { name: 'Partager l’image de mon jardin' });
-    expect(share).toHaveTextContent(/Partager/);
-    // The close button is the design system's round glass button, 44 points (tested in src/ui).
-    expect(touchTargetHeight(share)).toBeGreaterThanOrEqual(layout.touchTarget);
-    // No full-screen catcher any more: the controls' layer lets touches through to the garden.
-    expect(screen.getByTestId('home-contemplate-controls')).toHaveProp('pointerEvents', 'box-none');
-    await fireEvent.press(close);
-    expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
   });
 });

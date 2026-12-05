@@ -196,6 +196,8 @@
       "full-bloom": "حديقتك تقترب من إزهارها الكامل"
     },
     "towardGarden": "قطرة لحديقتك",
+    "firstWater": "أول ماء في حديقتك",
+    "firstGoal": "لا شيء آخر مطلوب منك اليوم",
     "watered": "سُقيت حديقتك",
     "hizbPages_zero": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
     "hizbPages_one": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",

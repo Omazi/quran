@@ -19,8 +19,10 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { LocalDate } from '@/domain/shared/local-date';
+import type { KeyValueStorage } from '@/store';
 import type { SunNotice } from '@/domain/sun';
 import {
+  FIRST_WATER,
   GardenView3D,
   SkyLights,
   gardenLifeOf,
@@ -28,6 +30,7 @@ import {
   type GardenArt,
   type GardenControls,
   type GardenSceneTint,
+  type GrowthMoment,
   type LivingGarden,
   type StageRoom,
 } from '@/features/garden';
@@ -53,6 +56,16 @@ import {
 import { CONTEMPLATE_MOTION, DROP_HOME_MOTION, HOME_MOTION, HOME_SYMBOLS } from './config';
 import { ContemplateLayer, useContemplation } from './contemplate-layer';
 import { ContemplateTip, useContemplateTip } from './contemplate-tip';
+import {
+  FIRST_MOMENTS,
+  feedbackOfMoment,
+  isFirstGoalReached,
+  isFirstWaterComing,
+  wordsAfterMoment,
+  type MomentWord,
+} from './first-moments';
+import { beforeFirstDrop, homeFramingOf, homePlanOf, homeRingOf, waterMoodOf } from './home-garden';
+import { useFirstMoments } from './use-first-moments';
 import { signatureInkOf } from './contemplation';
 import { formatInlineDate, formatClockTime } from './format-date';
 import { playFeedback } from './feedback-events';
@@ -62,7 +75,7 @@ import { useGardenShare } from './garden-share';
 import { HoldRing } from './hold-ring';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
-import { homeTitleOf } from './home-title';
+import { homeTitleOf, isFirstDay } from './home-title';
 import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
 import { useHomePassage } from './transitions/use-home-passage';
@@ -100,6 +113,20 @@ export interface LivingHomeProps {
   sunNotice?: SunNotice | null;
   /** The person's name in the app, for the signature of a contemplated garden. */
   selfName?: string | null;
+  /**
+   * The garden's moment starts (the camera leaves for what grows) or ends: what would cover it,
+   * the sheet of a finished hizb, waits for its end (D111).
+   */
+  onGardenMoment?: (isPlaying: boolean) => void;
+  /** Tests give where the moments seen once are kept; the app uses the device's storage. */
+  firstMomentsStorage?: KeyValueStorage | null;
+}
+
+/** A word on glass under the title: the drop's, the first water's, the first goal's (D111). */
+interface ShownWord {
+  readonly id: number;
+  readonly kind: MomentWord;
+  readonly text: string;
 }
 
 /**
@@ -125,6 +152,8 @@ export function LivingHome({
   datePreview,
   sunNotice: givenSunNotice,
   selfName = null,
+  onGardenMoment,
+  firstMomentsStorage,
 }: LivingHomeProps) {
   const { t, i18n } = useGenderedTranslation('home');
   const { t: tGarden } = useGenderedTranslation('garden');
@@ -154,16 +183,50 @@ export function LivingHome({
   // The line of the day and the words keep their old count until the drop lands (D90).
   const pages = useShownPages(model, isFocused);
   const { advance, hold: holdPages } = pages;
-  // The word of the drop (« Une goutte pour l’oranger »), under the title for a moment (D90).
-  const [dropWord, setDropWord] = useState<{ id: number; text: string } | null>(null);
+  // The words on glass under the title, one after the other, two seconds each: the drop's
+  // (« Une goutte pour l’oranger », D90), and once in the life of a garden the first water's and
+  // the first goal's (D111).
+  const [words, setWords] = useState<readonly ShownWord[]>([]);
+  const dropWord = words[0] ?? null;
+  const nextWordId = useRef(1);
   const growingKind = model.garden.nextElement?.element.kind ?? null;
+  const firsts = useFirstMoments(firstMomentsStorage);
+  const { mark: markFirst } = firsts;
+  const wordText = useCallback(
+    (kind: MomentWord): string | null => {
+      if (kind === 'firstWater') return tReader('drop.firstWater');
+      if (kind === 'firstGoal') return tReader('drop.firstGoal');
+      return growingKind === null ? null : tReader(`drop.toward.${growingKind}`);
+    },
+    [tReader, growingKind],
+  );
+  /** Shows the words, in order, and says them to VoiceOver (the first water was said on return). */
+  const sayWords = useCallback(
+    (kinds: readonly MomentWord[]) => {
+      const said: ShownWord[] = [];
+      for (const kind of kinds) {
+        const text = wordText(kind);
+        if (text === null) continue;
+        said.push({ id: nextWordId.current, kind, text });
+        nextWordId.current += 1;
+        if (kind !== 'firstWater') AccessibilityInfo.announceForAccessibility(text);
+      }
+      if (said.length > 0) setWords((was) => [...was, ...said]);
+    },
+    [wordText],
+  );
+  // What the moment in progress is: the drop landed, the camera is away, words wait for its end.
+  const moment = useRef<{ landed: boolean; isGliding: boolean; waiting: MomentWord[] }>({
+    landed: false,
+    isGliding: false,
+    waiting: [],
+  });
+  const wordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const goalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onLanded = useCallback(() => {
+    moment.current.landed = true;
     advance();
-    if (growingKind === null) return;
-    const text = tReader(`drop.toward.${growingKind}`);
-    setDropWord((was) => ({ id: (was?.id ?? 0) + 1, text }));
-    AccessibilityInfo.announceForAccessibility(text);
-  }, [advance, growingKind, tReader]);
+  }, [advance]);
   // The drop of the page read comes home and falls on the tree (v3).
   const dropHome = useDropHome(insets.top, onLanded);
   const { cancel: cancelDrop } = dropHome;
@@ -174,39 +237,138 @@ export function LivingHome({
           duration: isGliding ? HOME_MOTION.topOutMs : HOME_MOTION.topInMs,
         }),
       );
+      moment.current.isGliding = isGliding;
+      onGardenMoment?.(isGliding);
       if (isGliding) holdPages();
       else {
         cancelDrop();
         advance();
+        // The camera is back, the header too: the words that waited for it show (D111).
+        const waiting = moment.current.waiting;
+        moment.current.waiting = [];
+        sayWords(waiting);
       }
     },
-    [away, cancelDrop, holdPages, advance],
+    [away, cancelDrop, holdPages, advance, onGardenMoment, sayWords],
   );
   useEffect(() => {
     if (dropWord === null) return undefined;
-    const timer = setTimeout(() => setDropWord(null), DROP_HOME_MOTION.wordShowMs);
+    const timer = setTimeout(() => setWords((was) => was.slice(1)), DROP_HOME_MOTION.wordShowMs);
     return () => clearTimeout(timer);
   }, [dropWord]);
+  useEffect(
+    () => () => {
+      if (wordTimer.current !== null) clearTimeout(wordTimer.current);
+      if (goalTimer.current !== null) clearTimeout(goalTimer.current);
+    },
+    [],
+  );
+  // « La première eau » (D111): back from the very first page. VoiceOver hears it at once, with
+  // where the reading stands (« La première eau de ton jardin, Hizb 1 : 1 page sur 11 »); the
+  // picture and the word on glass follow the drop.
+  const isWaterComing = isFirstWaterComing(
+    {
+      hizbCompleted: model.hizb.completed,
+      growingHizb: model.hizb.inProgress,
+      shownRead: pages.shown.growing,
+      read: model.growingPages?.read ?? 0,
+    },
+    firsts.seen,
+  );
+  const firstWater = useRef(false);
+  const growingTotal = model.growingPages?.total ?? 0;
+  const growingRead = model.growingPages?.read ?? 0;
+  useEffect(() => {
+    if (!isWaterComing || !isFocused || firstWater.current) return;
+    firstWater.current = true;
+    AccessibilityInfo.announceForAccessibility(
+      tReader('drop.spoken', {
+        title: tReader('drop.firstWater'),
+        detail: t('growing.hizbPages', {
+          hizb: 1,
+          pages: t('growing.pages', { count: growingRead, total: growingTotal }),
+        }),
+      }),
+    );
+  }, [isWaterComing, isFocused, tReader, t, growingRead, growingTotal]);
+  // The pages shown moved on (the drop landed, or the count caught up without one): the words of
+  // the moment, and the first goal reached.
+  const shownBefore = useRef(pages.shown);
+  const goalPages = model.today.goalPages;
+  const { seen: firstsSeen } = firsts;
+  useEffect(() => {
+    const before = shownBefore.current;
+    const now = pages.shown;
+    shownBefore.current = now;
+    const movedOn = now.today > before.today || (now.growing ?? 0) > (before.growing ?? 0);
+    if (!movedOn || !isFocused) return;
+    const { landed, isGliding } = moment.current;
+    moment.current.landed = false;
+    const isFirstWater = firstWater.current;
+    firstWater.current = false;
+    if (isFirstWater) markFirst('water');
+    const isFirstGoal = isFirstGoalReached(
+      { before: before.today, now: now.today, goal: goalPages },
+      firstsSeen,
+    );
+    if (isFirstGoal) {
+      markFirst('goal');
+      // A success in the hand as the line of the day turns to gold, and a wave of light on the
+      // plan: after the drop's own touch when there was one (apple-design § 13, one cause each).
+      if (goalTimer.current !== null) clearTimeout(goalTimer.current);
+      goalTimer.current = setTimeout(
+        () => {
+          goalTimer.current = null;
+          playFeedback('goal');
+          controls.current?.wavePlan();
+        },
+        landed ? FIRST_MOMENTS.goalAfterDropMs : 0,
+      );
+    }
+    const kinds = wordsAfterMoment({ isFirstWater, isFirstGoal, hasElement: landed });
+    if (kinds.length === 0) return;
+    // The drop's own word shows as it lands (D90). The words seen once wait for the camera to be
+    // back; without a glide (Reduce Motion), for the water's short fade.
+    if (kinds[0] === 'element') sayWords(kinds);
+    else if (isGliding) moment.current.waiting = kinds;
+    else {
+      if (wordTimer.current !== null) clearTimeout(wordTimer.current);
+      wordTimer.current = setTimeout(() => {
+        wordTimer.current = null;
+        sayWords(kinds);
+      }, FIRST_WATER.reducedFadeMs);
+    }
+  }, [pages.shown, isFocused, goalPages, firstsSeen, markFirst, sayWords]);
   // « Contempler » (v3): hold the garden, nothing is left but the garden, the sky and a signature.
   const contemplation = useContemplation(controls, isMotionReduced, isFocused);
   const { enter: contemplate, hold, pull, pulled, ring } = contemplation;
-  // Day one, before the first page: the plan in gold on the bare earth (rendu 4.5).
-  const showsPlan =
-    model.layout === 'growing' &&
-    model.hizb.completed === 0 &&
-    (model.growingPages?.read ?? 0) === 0;
-  // What grows says itself in the title (D90); its plant has the ring of light.
+  // The plan in gold on the earth (rendu 4.5), on what has not grown yet (D111): only the first
+  // garden's, whose beds are where the plan draws them.
+  const plan = useMemo(
+    () => homePlanOf(model, pages.shown.growing, gardenArt === undefined),
+    [model, pages.shown.growing, gardenArt],
+  );
+  // What grows says itself in the title (D90); its plant has the ring of light, and the basin has
+  // it while the first drop is awaited (D111).
+  // The words wait for the first drop as the count does: the bare earth's until it lands.
   const title = homeTitleOf(
-    model,
+    beforeFirstDrop(model, pages.shown.growing),
     { home: t, garden: tGarden, language: i18n.language },
     { growingRead: pages.shown.growing },
   );
-  const growthRing = title.showsRing ? (isMotionReduced ? 'still' : 'pulse') : 'hidden';
+  const lightRing = homeRingOf(model);
+  const growthRing = lightRing.shows ? (isMotionReduced ? 'still' : 'pulse') : 'hidden';
+  const growthRingPlace = lightRing.place;
+  // The whole island while nothing has grown, the close garden after (owner, 5 December 2026).
+  const framing = homeFramingOf(model);
+  // The water of the day: calm, running, golden (D111). The count shown waits for the drop.
+  const waterMood = waterMoodOf({ pagesShown: pages.shown.today, goalPages });
   const contemplateAction = useMemo(
     () => ({ label: t('contemplate.action'), onActivate: contemplate }),
     [t, contemplate],
   );
-  const onGrow = useCallback(() => playFeedback('grow'), []);
+  // One sound and one haptic on the frame of the impact, by what the moment is (D111).
+  const onGrow = useCallback((growth: GrowthMoment) => playFeedback(feedbackOfMoment(growth)), []);
   // The room the layout leaves the garden: under the header and the friend line, over the dock,
   // whose top is the line of water. The garden rests close in it (D90), its sides past the screen's. Both are measured in the
   // overlay, which covers the screen from its top: their positions are the screen's, safe area
@@ -273,14 +435,16 @@ export function LivingHome({
       onGlideChange,
       onControlsReady,
       room,
-      framing: 'close',
+      framing,
       beforeGrow,
       hold,
       contemplateAction,
       contemplateRoom,
       pull,
-      showsPlan,
+      plan,
       growthRing,
+      growthRingPlace,
+      waterMood,
     }),
     [
       sky,
@@ -289,13 +453,16 @@ export function LivingHome({
       onGlideChange,
       onControlsReady,
       room,
+      framing,
       beforeGrow,
       hold,
       contemplateAction,
       contemplateRoom,
       pull,
-      showsPlan,
+      plan,
       growthRing,
+      growthRingPlace,
+      waterMood,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -362,7 +529,7 @@ export function LivingHome({
   const chromeTouches = contemplation.isOn ? 'none' : 'box-none';
   // « Appuie longuement… », once (rendu 4.12): not on day one, which has its own words.
   const tip = useContemplateTip(
-    isFocused && model.layout === 'growing' && !showsPlan && headerBottom !== null,
+    isFocused && model.layout === 'growing' && !isFirstDay(model) && headerBottom !== null,
   );
   const { retire: retireTip } = tip;
   useEffect(() => {
@@ -446,6 +613,7 @@ export function LivingHome({
             style={[styles.top, topStyle]}
             pointerEvents="box-none"
             onLayout={onHeaderLayout}
+            testID="home-top"
           >
             <HomeHeader
               today={today}
@@ -480,7 +648,11 @@ export function LivingHome({
             >
               <GlassSurface appearance={appearance} shape="capsule" veil={chrome.chipVeil}>
                 <View style={styles.dropWordInside}>
-                  <Icon symbol={HOME_SYMBOLS.drop} textStyle="subhead" color="water" />
+                  <Icon
+                    symbol={HOME_SYMBOLS.drop}
+                    textStyle="subhead"
+                    color={dropWord.kind === 'firstGoal' ? 'goldInk' : 'water'}
+                  />
                   <AppText variant="subhead" emphasized color="heading">
                     {dropWord.text}
                   </AppText>
