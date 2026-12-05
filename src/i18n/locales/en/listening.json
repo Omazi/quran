@@ -85,7 +85,10 @@
   },
   "ready": {
     "title": "Ready when you are",
-    "description": "Press the button to start listening. The microphone stays off until you do."
+    "description": "Press the button to start listening. The microphone stays off until you do.",
+    "firstTitle": "Where is this passage from?",
+    "firstDescription": "Hearing a recitation? Let the app listen: it tells you the surah and the verse.",
+    "micOff": "The microphone stays off until then."
   },
   "actions": {
     "start": "Start Listening",

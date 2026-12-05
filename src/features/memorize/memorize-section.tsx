@@ -20,13 +20,17 @@ export function surahInProgress(
   return best?.surah ?? null;
 }
 
-/** « Al-Mulk, étape 3 sur 5 »: where the surah in progress is; undefined before any practice. */
-export function useMemorizeShortcutDetail(): string | undefined {
+/**
+ * Under « Mémoriser »: « Al-Mulk, étape 3 sur 5 », where the surah in progress is, and before any
+ * practice what it does, « Apprends une sourate par cœur, pas à pas, jusqu'à la réciter de
+ * mémoire. » (D114: the row says what it is before the first surah, then where the person is).
+ */
+export function useMemorizeShortcutDetail(): string {
   const { t } = useGenderedTranslation('memorize');
   const { i18n } = useTranslation();
   const { progress } = useMemorizeProgress();
   const surah = surahInProgress(progress.surahs);
-  if (surah === null) return undefined;
+  if (surah === null) return t('section.text');
   const info = quranStructure.surah(surah);
   return t('section.detail', {
     name: i18n.language === 'ar' ? info.nameArabic : info.nameTransliterated,
@@ -53,6 +57,7 @@ export function MemorizeShortcut({ onOpen }: { onOpen: () => void }) {
     <ShortcutTile
       label={t('section.shortcut')}
       detail={detail}
+      isDetailFull
       accessibilityLabel={t('section.title')}
       symbol={PATH_SYMBOL}
       tone="water"

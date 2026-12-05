@@ -71,6 +71,8 @@ function modelOf(count: number): FriendsModel {
   return {
     isDemonstration: true,
     gardensAreExamples: true,
+    // Only the demonstration is an example; the list is looked at as a real one at every size.
+    isInvitation: count === 0,
     requests: [],
     friends: cardsOf(count),
     groups: [],

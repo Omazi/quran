@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
+import { useTranslation } from 'react-i18next';
+
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
@@ -29,6 +31,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 import { splitVerseWords, type VerseRef } from '@/domain/quran';
+import { useAppStore } from '@/store';
 import { quranDisplayText } from '@/ui';
 // Deep import: the listening feature's index imports the reader (its Quran font), so importing
 // that index here would make a cycle. The bar is a leaf component of the listening screens.
@@ -48,14 +51,18 @@ import { followStartVerse, verseLook } from './follow-model';
 import { DisplayPanel } from './display-panel';
 import type { PagePhonetics, WordRef } from './phonetic-blocks';
 import { PhoneticWordSheet } from './phonetic-word-sheet';
-import { latinMemory } from './phonetics';
+import { choiceOfAnswer, latinMemory, type ReadsArabicAnswer } from './phonetics';
 import { ReaderBottomBar, ReaderTopBar } from './reader-chrome';
 import { dropStartY, readerGeometry, type ReaderGeometry } from './reader-geometry';
 import { ReaderScroll } from './reader-scroll';
+import { ReadsArabicSheet } from './reads-arabic-sheet';
 import { RecitationRecapSheet } from './recitation-recap-sheet';
 import { ScrollDropOverlay } from './scroll-drop-overlay';
 import { ThreadStoreContext } from './thread-store';
 import { useDropMoment } from './use-drop-moment';
+import { useReaderDiscoveries } from './use-reader-discoveries';
+import { useScreenReader } from './use-screen-reader';
+import { VoiceBubble } from './voice-bubble';
 import type { CountedPageEvent, ReaderActions, ReaderModel } from './use-reader';
 import type { QuranFontStatus } from './use-quran-font';
 import type { RecitationFollow } from './use-recitation-follow';
@@ -303,6 +310,46 @@ function ReaderPage({
     else toggleBars();
   }, [isTextSizeOpen, shownWord, toggleBars]);
 
+  // What the reader says once (D114): « Tu lis l'arabe ? » at the first opening, the bubble on
+  // « Réciter » after the first page counted. Only over a reader that nothing else holds.
+  const { i18n } = useTranslation();
+  const isScreenReaderOn = useScreenReader();
+  const hasReadAPage = useAppStore((state) => state.journal.length > 0);
+  const [answered, setAnswered] = useState<ReadsArabicAnswer | null>(null);
+  const isFree =
+    !isFollowing &&
+    !isListening &&
+    recap === null &&
+    shownWord === null &&
+    !isTextSizeOpen &&
+    notice === null &&
+    moment.phase === 'idle' &&
+    model.barsVisible;
+  const discoveries = useReaderDiscoveries({
+    isReady: isTextShown,
+    isFree,
+    hasReadAPage,
+    isArabicPhone: i18n.language === 'ar',
+    hasChosenPhonetics: phonetics.display !== 'arabic' || phonetics.wordTap,
+    isScreenReaderOn,
+  });
+  const { setDisplay, setWordTap } = phonetics;
+  const chooseReadsArabic = useCallback(
+    (answer: ReadsArabicAnswer) => {
+      const choice = choiceOfAnswer(answer);
+      setDisplay(choice.display);
+      setWordTap(choice.wordTap);
+      setAnswered(answer);
+    },
+    [setDisplay, setWordTap],
+  );
+  const { retireBubble } = discoveries;
+  // « Réciter » is the control the bubble names: using it, the person has found it.
+  const listen = useCallback(() => {
+    retireBubble();
+    startFollowing();
+  }, [retireBubble, startFollowing]);
+
   if (fontStatus === 'failed') {
     return (
       <ReaderUnavailable
@@ -484,7 +531,7 @@ function ReaderPage({
           bottom={geometry.bottomBarOffset}
           todayPages={todayShown}
           goalPages={model.today.goalPages}
-          onListen={startFollowing}
+          onListen={listen}
           onListenToReciter={recitation === null ? showSoon : recitation.listen}
           isReciterReady={recitation !== null}
           isMotionReduced={isMotionReduced}
@@ -513,6 +560,20 @@ function ReaderPage({
             {model.page}
           </AppText>
         </View>
+      ) : null}
+      {discoveries.layer === 'bubble' ? (
+        <VoiceBubble
+          bottom={geometry.bottomBarOffset + readerShapes.glassBarHeight + spacing.sm}
+          isMotionReduced={isMotionReduced}
+          onDismiss={discoveries.retireBubble}
+        />
+      ) : null}
+      {discoveries.layer === 'sheet' ? (
+        <ReadsArabicSheet
+          chosen={answered}
+          onChoose={chooseReadsArabic}
+          onClose={discoveries.closeSheet}
+        />
       ) : null}
       {recap !== null && !isFollowing ? (
         <RecitationRecapSheet recap={recap} onReview={reviewAgain} onDone={dismissRecap} />

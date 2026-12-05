@@ -236,7 +236,7 @@ describe('the shortcuts (ui-award step 6)', () => {
     const row = screen.getByTestId('contents-shortcuts');
     // « Reconnaître » is the rosette of the tab bar now (D89): not here any more.
     expect(within(row).queryByTestId('contents-recognize')).toBeNull();
-    const memorize = within(row).getByRole('button', { name: 'Mémoriser' });
+    const memorize = within(row).getByRole('button', { name: /^Mémoriser/ });
     expect(touchTargetHeight(memorize)).toBeGreaterThanOrEqual(44);
     // A row (audit-az 52, D108): the symbol, then the word and its state beside it, 60 points.
     expect(styleOf(memorize)).toMatchObject({
@@ -278,7 +278,7 @@ describe('the shortcuts (ui-award step 6)', () => {
     await showLanguage('ar');
     await renderContents();
     const row = screen.getByTestId('contents-shortcuts');
-    expect(within(row).getByRole('button', { name: 'الحفظ' })).toHaveTextContent('احفظ');
+    expect(within(row).getByRole('button', { name: /^الحفظ/ })).toHaveTextContent(/^احفظ/);
   });
 });
 

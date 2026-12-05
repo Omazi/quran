@@ -106,6 +106,25 @@ export const READER_CONFIG = Object.freeze({
   /** How long the « Bientôt » notice of « Écouter » stays on the screen, in milliseconds. */
   soonNoticeMs: 4000,
 
+  /**
+   * What the reader says once (« le reste se découvre dans l'appli », D114). The sheet « Tu lis
+   * l'arabe ? » comes `sheetDelayMs` after the page is drawn, so that it is laid over a page that is
+   * there; and it closes `chosenCloseMs` after an answer, long enough to see the radio filled and
+   * the page change behind it. The bubble on « Réciter » comes `bubbleDelayMs` after the page
+   * counted and the drop has landed, and leaves by itself after `bubbleVisibleMs` (it stays for a
+   * screen reader, which needs the time to reach it).
+   */
+  discoveries: {
+    sheetDelayMs: 700,
+    chosenCloseMs: 900,
+    bubbleDelayMs: 1500,
+    bubbleVisibleMs: 10000,
+    // The bubble fades in and out: opacity only, a little longer with Reduce Motion (a message
+    // that appears needs no travel).
+    bubbleFadeMs: 160,
+    bubbleReducedFadeMs: 220,
+  },
+
   dropPill: {
     visibleSeconds: 4,
     bounceMs: 420,

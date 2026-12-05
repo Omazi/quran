@@ -240,5 +240,12 @@
   "invite": {
     "title": "Invite someone close",
     "text": "By QR code, or with your code"
+  },
+  "invitation": {
+    "title": "Read with your loved ones.",
+    "text": "Your gardens side by side. Encourage each other, create a group, and see each week who read the most.",
+    "exampleWeek": "{{name}}, this week",
+    "exampleGroup": "Family",
+    "me": "You"
   }
 }

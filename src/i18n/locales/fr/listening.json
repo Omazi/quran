@@ -87,7 +87,10 @@
   "ready": {
     "title": "Prêt quand tu l’es",
     "title_female": "Prête quand tu l’es",
-    "description": "Appuie sur le bouton pour commencer l’écoute. Le micro reste éteint d’ici là."
+    "description": "Appuie sur le bouton pour commencer l’écoute. Le micro reste éteint d’ici là.",
+    "firstTitle": "D’où vient ce passage ?",
+    "firstDescription": "Tu entends une récitation ? Fais-la écouter : l’appli te dit la sourate et le verset.",
+    "micOff": "Le micro reste éteint jusque-là."
   },
   "actions": {
     "start": "Commencer l’écoute",

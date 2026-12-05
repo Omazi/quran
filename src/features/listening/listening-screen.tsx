@@ -29,6 +29,12 @@ export interface ListeningScreenProps {
   readonly engine: SpeechEngine;
   /** False when a link opened the screen: the microphone waits for the button. */
   readonly autoStart: boolean;
+  /**
+   * The first time « Reconnaître » opens (D114): while it waits for the button it says what it
+   * does, « D'où vient ce passage ? », and that the microphone stays off until then. The caller
+   * gives `autoStart` false with it: the microphone opens at the button only.
+   */
+  readonly isFirstOpening?: boolean;
   readonly loadVerseIndex: () => Promise<VerseIndex>;
   readonly structure: Pick<QuranStructure, 'pageOfVerse' | 'surah' | 'juzOfPage'>;
   /** Reads a verse's text, shown exactly as stored: the verses found, the opening words of a place. */
@@ -88,6 +94,7 @@ const NOT_FOUND: Readonly<Record<NothingFoundReason, string>> = {
 export function ListeningScreen({
   engine,
   autoStart,
+  isFirstOpening = false,
   loadVerseIndex,
   structure,
   loadVerseText,
@@ -206,9 +213,10 @@ export function ListeningScreen({
       if (!autoStart) {
         return (
           <OutcomeView
-            title={t('ready.title')}
-            description={t('ready.description')}
+            title={t(isFirstOpening ? 'ready.firstTitle' : 'ready.title')}
+            description={t(isFirstOpening ? 'ready.firstDescription' : 'ready.description')}
             action={{ label: t('actions.start'), onPress: listenAgain, symbol: START }}
+            note={isFirstOpening ? t('ready.micOff') : undefined}
             {...close}
             isReady
             testID="listening-ready"

@@ -98,8 +98,9 @@ function realStore(
 async function expectDemoFriends(store: SocialStore) {
   await render(withStore(store, <FriendsHome {...NAVIGATION} />));
   expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
-  expect(screen.getByText('Mostapha')).toBeOnTheScreen();
-  expect(screen.getByText('Sarah')).toBeOnTheScreen();
+  // Mostapha is also in the example week of the invitation (D114): the cards say who is a friend.
+  expect(screen.getByTestId(`friend-card-${DEMO_USERS.mustapha}`)).toBeOnTheScreen();
+  expect(screen.getByTestId(`friend-card-${DEMO_USERS.sarah}`)).toBeOnTheScreen();
   expect(screen.getByTestId(`request-${DEMO_USERS.taghread}`)).toBeOnTheScreen();
   expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(NOTICE);
   expect(screen.queryByTestId('friends-failed')).toBeNull();
@@ -220,7 +221,8 @@ describe('the real path still works when a session exists', () => {
     await auth.ensure();
     await render(withStore(store, <FriendsHome {...NAVIGATION} />));
     expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
-    expect(screen.getByTestId('friends-empty')).toBeOnTheScreen();
+    // No friend yet: the invitation, with the example week (D114), not the old empty state.
+    expect(screen.getByTestId('friends-invitation')).toBeOnTheScreen();
     expect(screen.queryByTestId('friends-demo-note')).toBeNull();
     expect(store.client.isDemonstration).toBe(false);
   });

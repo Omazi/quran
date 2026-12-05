@@ -22,6 +22,11 @@ export interface ShortcutTileProps {
    * state (ui-award, coran.jpg). Omitted before there is any.
    */
   detail?: string;
+  /**
+   * The detail is a whole sentence (« Apprends une sourate par cœur… », D114): it wraps as far as
+   * the text size asks, never cut. Short states keep their two lines at most.
+   */
+  isDetailFull?: boolean;
   /** A system symbol, or `mark` for one of the app's own (the rosette). */
   symbol?: IconSymbol;
   mark?: ReactNode;
@@ -50,6 +55,7 @@ const TONES: Readonly<Record<ShortcutTone, { symbol: IconColorRole }>> = {
 export function ShortcutTile({
   label,
   detail,
+  isDetailFull = false,
   symbol,
   mark,
   tone,
@@ -93,7 +99,7 @@ export function ShortcutTile({
           <AppText
             variant="footnote"
             color="ink2"
-            numberOfLines={2}
+            numberOfLines={isDetailFull ? undefined : 2}
             testID={testID && `${testID}-detail`}
           >
             {detail}

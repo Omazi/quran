@@ -53,18 +53,53 @@ async function settle() {
 }
 
 describe('« Pour un défunt » under « Ensemble »', () => {
-  it('offers « Nouvelle khatma pour un défunt » alone before any khatma, 44 points to touch', async () => {
+  it('says what it is before any khatma, « Lire pour un défunt » and its sentence, 44 points to touch (D114)', async () => {
     const onStart = jest.fn();
     const onCreate = jest.fn();
     await render(<MemorialTogether onStart={onStart} onCreate={onCreate} onOpen={jest.fn()} />);
-    const row = screen.getByRole('button', { name: 'Nouvelle khatma pour un défunt' });
-    expect(row).toHaveTextContent('Nouvelle khatma pour un défunt');
+    const sentence =
+      'Une khatma partagée avec ses proches, et un jardin qui grandit à chaque page.';
+    const row = screen.getByRole('button', { name: `Lire pour un défunt, ${sentence}` });
+    expect(screen.getByText('Lire pour un défunt')).toBeOnTheScreen();
+    expect(screen.getByText(sentence)).toBeOnTheScreen();
+    expect(screen.queryByText('Nouvelle khatma pour un défunt')).toBeNull();
     expect(screen.queryByText(/juz sur 30/)).toBeNull();
     expect(touchTargetHeight(row)).toBeGreaterThanOrEqual(44);
     // Nothing made yet: the presentation comes first.
     await fireEvent.press(row);
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it('draws the sentence in full at any text size, not cut', async () => {
+    await render(<MemorialTogether onStart={jest.fn()} onCreate={jest.fn()} onOpen={jest.fn()} />);
+    const sentence = screen.getByText(/^Une khatma partagée/);
+    expect(sentence.props.numberOfLines).toBeUndefined();
+  });
+
+  it('says it in English and in Arabic before any khatma', async () => {
+    await showLanguage('en');
+    await render(<MemorialTogether onStart={jest.fn()} onCreate={jest.fn()} onOpen={jest.fn()} />);
+    expect(screen.getByText('Read for someone who has passed')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'A khatma shared with their family, and a garden that grows with every page.',
+      ),
+    ).toBeOnTheScreen();
+    setDeviceConditions({ rightToLeft: true });
+    await showLanguage('ar');
+    expect(screen.getByText('القراءة لمتوفّى')).toBeOnTheScreen();
+    expect(screen.getByText('ختمة يتقاسمها أهله، وحديقة تنمو مع كل صفحة.')).toBeOnTheScreen();
+    expect(directionDependentStyles(screen.getByTestId('memorial-together'))).toEqual([]);
+  });
+
+  it('keeps its symbol in ink before any khatma: the gold of the mockup went with audit 53 (D109)', async () => {
+    setDeviceConditions({ os: 'android' });
+    await render(<MemorialTogether onStart={jest.fn()} onCreate={jest.fn()} onOpen={jest.fn()} />);
+    const symbol = screen.getByTestId('memorial-together-start-symbol', {
+      includeHiddenElements: true,
+    });
+    expect(symbol).toHaveProp('tintColor', colorValuesFor('light').ink);
   });
 
   it('says where each khatma under way is, « Fatima, 0 juz sur 30 », and opens it', async () => {

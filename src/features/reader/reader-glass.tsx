@@ -14,16 +14,19 @@ export function ReaderGlass({
   children,
   style,
   testID,
+  shape = 'capsule',
 }: {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** `card` for a piece that holds two lines of words, `capsule` (default) for one line. */
+  shape?: 'capsule' | 'card';
 }) {
   const appearance = useAppearance();
   return (
     <GlassSurface
       appearance={appearance}
-      shape="capsule"
+      shape={shape}
       veil={glassVeilMinimum.panel[appearance]}
       style={style}
       testID={testID}

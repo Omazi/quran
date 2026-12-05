@@ -9,14 +9,12 @@ import {
 } from 'react-native';
 
 import type { UserId } from '@/domain/social';
-import { GardenScene, previewGardenState } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   ActionButton,
   AppText,
   Avatar,
   Card,
-  ContentState,
   friendShapes,
   GlassRoundButton,
   Icon,
@@ -27,6 +25,7 @@ import {
   type IconSymbol,
 } from '@/ui';
 
+import { ExampleWeek } from './example-week';
 import { avatarIndexOf, initialOf } from './friend-avatar';
 import {
   FriendCardStack,
@@ -64,9 +63,6 @@ const GROUP_SYMBOL: IconSymbol = { ios: 'person.3', android: 'groups' };
 const PLUS_SYMBOL: IconSymbol = { ios: 'plus', android: 'add' };
 const QR_SYMBOL: IconSymbol = { ios: 'qrcode', android: 'qr_code_2' };
 const SCAN_SYMBOL: IconSymbol = { ios: 'qrcode.viewfinder', android: 'qr_code_scanner' };
-
-/** The garden shown on the empty tab: one already green, the promise of the tab. */
-const EMPTY_GARDEN = previewGardenState({ hizbCompleted: 24, readsToday: true });
 
 export interface FriendsListScreenProps {
   model: FriendsModel;
@@ -153,10 +149,13 @@ export function FriendsListScreen({
   };
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
 
+  // While there is no real friend, the title is the invitation (D114): the tab does not title
+  // itself « Proches » over nothing, it says what it is for. The tab bar already says « Proches ».
+  const isInviting = layoutKind === 'cards' && model.isInvitation;
   const header = (
     <View style={styles.header}>
       <AppText variant="largeTitle" color="heading" accessibilityRole="header" style={styles.title}>
-        {t('title')}
+        {t(isInviting ? 'invitation.title' : 'title')}
       </AppText>
       <GlassRoundButton
         symbol={PLUS_SYMBOL}
@@ -170,7 +169,7 @@ export function FriendsListScreen({
   const groups = <Together model={model} actions={actions} together={together} />;
   const footer = (
     <View style={styles.part}>
-      {model.gardensAreExamples && model.friends.length > 0 ? (
+      {isInviting || (model.gardensAreExamples && model.friends.length > 0) ? (
         <AppText variant="footnote" color="muted">
           {t('list.examples')}
         </AppText>
@@ -201,10 +200,9 @@ export function FriendsListScreen({
           contentContainerStyle={styles.content}
         >
           {header}
+          {isInviting ? <Invitation onShowCode={actions.addFriend} onScan={actions.scan} /> : null}
           {requests}
-          {model.friends.length === 0 ? (
-            <EmptyFriends onShowCode={actions.addFriend} onScan={actions.scan} />
-          ) : (
+          {model.friends.length === 0 ? null : (
             <FriendCardStack
               cards={cards}
               isExample={model.gardensAreExamples}
@@ -213,6 +211,7 @@ export function FriendsListScreen({
               pinOf={pinOf}
             />
           )}
+          {isInviting ? <ExampleWeek /> : null}
           {footer}
         </ScrollView>
         {toastLayer}
@@ -365,34 +364,39 @@ function Featured({
   );
 }
 
-/** No one yet (ui-award `state-friends`): a garden, what the tab is for, and the two ways in. */
-function EmptyFriends({ onShowCode, onScan }: { onShowCode: () => void; onScan: () => void }) {
+/**
+ * While there is no real friend (D114; mockup `decouverte-proches`): the sentence of the first
+ * launch's page of the friends, then the two ways in, « Mon QR code » filled and « Scanner »
+ * tonal side by side (buttons.md › Style: style, not size, tells the preferred one; they stack at
+ * the largest text sizes). The example friends and the example week follow, marked « Exemple ».
+ * The sentence is the one validated for the presentation, said here where it serves, once the
+ * title has said what the tab is for.
+ */
+function Invitation({ onShowCode, onScan }: { onShowCode: () => void; onScan: () => void }) {
   const { t } = useGenderedTranslation('friends');
   return (
-    <View testID="friends-empty">
-      <ContentState
-        kind="empty"
-        placement="top"
-        title={t('list.noFriends')}
-        text={t('list.noFriendsNote')}
-        picture={
-          <View style={styles.emptyGarden}>
-            <GardenScene state={EMPTY_GARDEN} size="band" />
-          </View>
-        }
-        primary={{
-          label: t('list.myQr'),
-          symbol: QR_SYMBOL,
-          onPress: onShowCode,
-          testID: 'friends-empty-qr',
-        }}
-        secondary={{
-          label: t('list.scan'),
-          symbol: SCAN_SYMBOL,
-          onPress: onScan,
-          testID: 'friends-empty-scan',
-        }}
-      />
+    <View style={styles.part} testID="friends-invitation">
+      <AppText variant="body" color="muted" style={styles.invitationText}>
+        {t('invitation.text')}
+      </AppText>
+      <FriendsButtonPair>
+        <ActionButton
+          variant="filled"
+          label={t('list.myQr')}
+          symbol={QR_SYMBOL}
+          onPress={onShowCode}
+          grows
+          testID="friends-invitation-qr"
+        />
+        <ActionButton
+          variant="tonal"
+          label={t('list.scan')}
+          symbol={SCAN_SYMBOL}
+          onPress={onScan}
+          grows
+          testID="friends-invitation-scan"
+        />
+      </FriendsButtonPair>
     </View>
   );
 }
@@ -590,6 +594,8 @@ const styles = StyleSheet.create({
   },
   title: { flexShrink: 1, marginStart: layout.tabTitle.inset - layout.screenMargin },
   part: { gap: spacing.md },
+  // The sentence sits right under the title, which has its own air above.
+  invitationText: { marginTop: -spacing.xs },
   groups: { gap: spacing.none, paddingVertical: spacing.sm },
   requestRows: { paddingVertical: spacing.xs },
   requestButtons: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.xs },
@@ -607,5 +613,4 @@ const styles = StyleSheet.create({
     end: 0,
     justifyContent: 'center',
   },
-  emptyGarden: { width: '80%', alignSelf: 'center' },
 });

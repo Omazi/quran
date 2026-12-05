@@ -97,6 +97,12 @@ export interface FriendsModel {
    * examples are gone once the gardens are real ones.
    */
   readonly gardensAreExamples: boolean;
+  /**
+   * The person has no real friend yet (none at all, or only the demonstration's): the tab invites
+   * with « Lis avec tes proches. », the QR buttons and an example week of a group, then is
+   * today's screen as soon as a real friend exists (D114).
+   */
+  readonly isInvitation: boolean;
   /** Requests sent to me, which I can accept or decline. */
   readonly requests: readonly PendingRequest[];
   readonly friends: readonly FriendCard[];
@@ -128,6 +134,7 @@ export function buildFriendsModel(input: FriendsModelInput): FriendsModel {
   return {
     isDemonstration: input.isDemonstration,
     gardensAreExamples: input.isDemonstration,
+    isInvitation: input.isDemonstration || input.friends.length === 0,
     // Only what was sent to me: my own requests wait on the other side, and a search shows them.
     requests: input.requests.incoming.map(({ person, sentOn }) => ({
       userId: person.userId,

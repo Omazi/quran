@@ -55,15 +55,46 @@ describe('the shortcut "Mémoriser" of the Coran tab (refonte 6.1)', () => {
   it('names itself and opens the choice of a surah', async () => {
     const onOpen = jest.fn();
     await render(<MemorizeShortcut onOpen={onOpen} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Mémoriser' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Mémoriser/ }));
     expect(onOpen).toHaveBeenCalled();
   });
 });
 
 describe('the shortcut "Mémoriser" says where the person is', () => {
-  it('says nothing before a surah is under way', async () => {
+  it('says what it does before a surah is under way (D114), for VoiceOver too, and no step yet', async () => {
     await render(<MemorizeShortcut onOpen={() => undefined} />);
+    const sentence = 'Apprends une sourate par cœur, pas à pas, jusqu’à la réciter de mémoire.';
+    expect(screen.getByText(sentence)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: `Mémoriser, ${sentence}` })).toBeOnTheScreen();
     expect(screen.queryByText(/étape/)).toBeNull();
+  });
+
+  it('shows the whole sentence at any text size: it is not cut at two lines', async () => {
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    const detail = screen.getByTestId('memorize-section-detail');
+    expect(detail.props.numberOfLines).toBeUndefined();
+  });
+
+  it('says what it does in English and in Arabic, the plain form while the gender is not said', async () => {
+    await showLanguage('en');
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    expect(
+      screen.getByText(
+        'Learn a surah by heart, step by step, until you can recite it from memory.',
+      ),
+    ).toBeOnTheScreen();
+    await showLanguage('ar');
+    expect(screen.getByText('احفظ سورة خطوة خطوة حتى تتلوها غيبًا.')).toBeOnTheScreen();
+  });
+
+  it('gives its place to where the person is once a surah is under way: said once, not twice', async () => {
+    const { result } = await renderHook(() => useMemorizeProgress());
+    await act(async () => {
+      result.current.record(67, 'read', 1);
+    });
+    await render(<MemorizeShortcut onOpen={() => undefined} />);
+    expect(screen.queryByText(/Apprends une sourate par cœur/)).toBeNull();
+    expect(screen.getByText(/Al-Mulk, étape/)).toBeOnTheScreen();
   });
 
   it('says the surah and its step, « Al-Mulk, étape 3 sur 5 », for VoiceOver too', async () => {

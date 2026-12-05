@@ -30,6 +30,11 @@ export interface OutcomeViewProps {
    * under the next step.
    */
   readonly isReady?: boolean;
+  /**
+   * A line of reassurance under the button, while ready (D114: « Le micro reste éteint jusque-là. »
+   * at the first opening). Said once to the eye and to VoiceOver, in the foot where the button is.
+   */
+  readonly note?: string;
   readonly reducedMotion: boolean;
   readonly testID: string;
 }
@@ -53,6 +58,7 @@ export function OutcomeView({
   closeLabel,
   onClose,
   isReady = false,
+  note,
   reducedMotion,
   testID,
 }: OutcomeViewProps) {
@@ -103,7 +109,18 @@ export function OutcomeView({
               />
             }
             plain={
-              isReady ? null : (
+              isReady ? (
+                note === undefined ? null : (
+                  <AppText
+                    variant="footnote"
+                    color="onDeep2"
+                    align="center"
+                    testID={`${testID}-note`}
+                  >
+                    {note}
+                  </AppText>
+                )
+              ) : (
                 <ActionButton
                   label={closeLabel}
                   variant="plain"

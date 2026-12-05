@@ -292,5 +292,15 @@
   "sajda": {
     "glyph": "سجدة",
     "spoken": "Verset de prosternation"
+  },
+  "discover": {
+    "voice": {
+      "title": "Lis à voix haute, l’appli te suit.",
+      "text": "Chaque mot s’allume quand tu le récites ; un mot mal lu passe en rouge.",
+      "hint": "Ferme l’astuce"
+    },
+    "readsArabic": {
+      "close": "Fermer la question"
+    }
   }
 }

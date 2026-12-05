@@ -46,6 +46,14 @@ sur chacune (`tab-bars.md › Best practices` ; l'écart 50 est résolu). Le lie
 `quranapp://invite/<CODE>` (`src/app/invite/[code].tsx`) ouvre « Ajouter un proche » avec le code
 dans son champ, sans l'accepter seul.
 
+## Invitation tant qu'il n'y a pas de vrai proche (D114)
+
+Sans aucun proche, ou avec ceux de la démonstration (des exemples), l'onglet invite au lieu de se
+titrer : « Lis avec tes proches. », sa phrase, « Mon QR code » et « Scanner », les amis d'exemple,
+puis la semaine d'un groupe en exemple, marquée « Exemple » (`example-week.tsx`). La carte de
+classement est celle de la page d'un groupe (`leaderboard-card.tsx`). `FriendsModel.isInvitation`
+le dit ; dès un vrai proche, l'écran est celui d'avant.
+
 ## Refonte « award » (D94)
 
 Depuis D94, l'onglet suit la refonte validée (`/home/claude/gen/ui-award/renders/friends*`,
