@@ -34,9 +34,15 @@ export function StageSky({
   marks,
   reducedMotion,
   sky,
+  skies,
 }: StageProps & {
   /** The place among the skies of the pages (story-skies.ts), walked on a clock. */
   sky: SharedValue<number>;
+  /**
+   * The skies of the day as layers: `PAGE_SKIES`, and for the four pages of the first launch the
+   * morning of the goal over them (`SHORT_FLOW_SKIES`, D113).
+   */
+  skies: readonly StorySkyName[];
 }) {
   const curtainHeight = layout.height * STORY_MOTION.curtainHeight;
   const size = { width: layout.width, height: layout.height };
@@ -65,8 +71,15 @@ export function StageSky({
   const returnColors = introSkyColors(RETURN_SKY, appearance);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="onboarding-sky">
-      {PAGE_SKIES.map((name, layer) => (
-        <DaySky key={name} name={name} layer={layer} sky={sky} size={size} />
+      {skies.map((name, layer) => (
+        <DaySky
+          key={`${layer}-${name}`}
+          name={name}
+          layer={layer}
+          sky={sky}
+          size={size}
+          testID={layer < PAGE_SKIES.length ? `onboarding-sky-${name}` : 'onboarding-sky-return'}
+        />
       ))}
       <Animated.View style={[StyleSheet.absoluteFill, back]} testID="onboarding-sky-back">
         <SkyGradient {...returnColors} />
@@ -97,19 +110,21 @@ function DaySky({
   layer,
   sky,
   size,
+  testID,
 }: {
   name: StorySkyName;
   layer: number;
   sky: SharedValue<number>;
   size: { width: number; height: number };
+  testID: string;
 }) {
   const colors = introSkyColors(name, useAppearance());
   const style = useAnimatedStyle(() => ({ opacity: skyLayerOpacity(layer, sky.get()) }));
   // Its sun is part of it: the next sky, opaque, covers both as it fades in (one light at a time).
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, style]} testID={`onboarding-sky-${name}`}>
+    <Animated.View style={[StyleSheet.absoluteFill, style]} testID={testID}>
       <SkyGradient {...colors} />
-      <StorySunLight name={name} {...size} testID={`onboarding-sun-${name}`} />
+      <StorySunLight name={name} {...size} testID={testID.replace('-sky-', '-sun-')} />
     </Animated.View>
   );
 }

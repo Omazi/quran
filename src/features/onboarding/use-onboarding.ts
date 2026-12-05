@@ -21,11 +21,29 @@ import {
   type ReadsArabicAnswer,
 } from '@/features/reader/phonetics';
 import { useAppStore } from '@/store';
+import { useReducedMotion } from '@/ui';
 
 import { STORY_MOTION } from './config';
 import { settleNote } from './intro-journal';
 import { picturesMounted } from './intro-pictures';
-import { ONBOARDING_PAGES, type OnboardingPage } from './pages';
+import { introductionFor, pagesAsShown, type Introduction, type OnboardingPage } from './pages';
+
+/** A point of the screen, in points. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The presentation a person gets, decided once when it opens: the four pages at the first launch,
+ * the eleven of Réglages › Revoir la présentation once it is done (D113). The route reads it to
+ * know how many pages the check may ask for.
+ */
+export function useIntroduction(): Introduction {
+  const completed = useAppStore((state) => state.settings.onboardingCompleted);
+  const [isReplay] = useState(completed);
+  return introductionFor(isReplay);
+}
 
 /** The prototype's choices before the person touches anything: three months, the evening. */
 export const DEFAULT_GOAL: GoalKind = '3-months';
@@ -33,7 +51,10 @@ export const DEFAULT_MOMENT: ReadingMoment = 'evening';
 
 /** What the first-launch flow shows. */
 export interface OnboardingModel {
+  /** The pages as they are shown (page 3 of the short presentation revived once touched, D113). */
   readonly pages: readonly OnboardingPage[];
+  /** The story of the stage the pages walk: the short track at the first launch (D113). */
+  readonly story: readonly OnboardingPage[];
   /** Zero-based index of the page shown. */
   readonly pageIndex: number;
   /**
@@ -52,6 +73,20 @@ export interface OnboardingModel {
   /** True from the press on the last button until the flow closes. */
   readonly isFinishing: boolean;
   /**
+   * « Me le rappeler » (D113): the daily reminder, on until the person switches it off. Off, the
+   * system's alert is not asked for.
+   */
+  readonly remind: boolean;
+  /**
+   * The water came back to the dry garden of page 3 (D113): touched, or the page after it reached.
+   * It stays back for the rest of the presentation.
+   */
+  readonly isRevived: boolean;
+  /** The drop of page 3 is falling, from the touch until the water comes back (`dropFallMs`). */
+  readonly isDropFalling: boolean;
+  /** The page whose dry garden waits for a touch (page 3 of the four pages, D113), or -1. */
+  readonly revivingPage: number;
+  /**
    * The answer to « Tu lis l'arabe ? » (D58): null at the first launch until the person answers
    * (the reader then shows the Arabic alone); opened again, the answer the settings stand for.
    */
@@ -65,11 +100,21 @@ export interface OnboardingActions {
   chooseMoment: (moment: ReadingMoment) => void;
   setFridayKahf: (on: boolean) => void;
   setThirstyGarden: (on: boolean) => void;
+  /** « Me le rappeler » switched on or off (D113). */
+  setRemind: (on: boolean) => void;
+  /**
+   * The dry garden of page 3 touched (D113): the drop falls, then the water comes back. Nothing
+   * once it is back.
+   */
+  touchGarden: () => void;
+  /** Where « Créer mon jardin » is on the screen, once laid out (the threshold rises there). */
+  placeFinish: (point: Point) => void;
   /** Answers « Tu lis l'arabe ? »: the reader's display is set at once (D58). */
   chooseReadsArabic: (answer: ReadsArabicAnswer) => void;
   /**
    * "Créer mon jardin": saves the goal, the moment and the reminders, marks the introduction
-   * done, then ends, saying whether the system must still be asked to notify (D100).
+   * done, asks the system to notify right away when the reminder is on and it was never asked
+   * (D113: no screen before the alert), then ends.
    */
   finish: () => void;
 }
@@ -77,13 +122,20 @@ export interface OnboardingActions {
 export interface OnboardingDependencies {
   readonly notifications: NotificationPermissions;
   /**
-   * Called when the flow ends, to show what comes after it. `asksNotifications`: the system was
-   * never asked, so the screen before its alert comes next (D100).
+   * Called when the flow ends (the system's alert answered, if it was asked), to show what
+   * follows. `from`: the centre of « Créer mon jardin » on the screen, where the threshold's water
+   * rises from (D113); null until the button has been laid out.
    */
-  readonly onFinished: (flow: { isReplay: boolean; asksNotifications: boolean }) => void;
-  readonly pages?: readonly OnboardingPage[];
+  readonly onFinished: (flow: { isReplay: boolean; from: Point | null }) => void;
+  /**
+   * The presentation shown: by default the four pages at the first launch and the eleven once it
+   * is done (`introductionFor`, D113).
+   */
+  readonly introduction?: Introduction;
   /** The page shown first. Defaults to the first one. */
   readonly initialPageIndex?: number;
+  /** Page 3 opens with the water back (the iOS check's picture of it, D113). */
+  readonly startsRevived?: boolean;
   /** Today, for the khatma's end date. Defaults to the device's day. */
   readonly today?: LocalDate;
 }
@@ -92,8 +144,9 @@ export interface OnboardingDependencies {
 export function useOnboarding({
   notifications,
   onFinished,
-  pages = ONBOARDING_PAGES,
+  introduction: givenIntroduction,
   initialPageIndex = 0,
+  startsRevived = false,
   today: givenToday,
 }: OnboardingDependencies): { model: OnboardingModel; actions: OnboardingActions } {
   const settings = useAppStore((state) => state.settings);
@@ -107,6 +160,17 @@ export function useOnboarding({
   const today = givenToday ?? deviceToday;
   // Decided once, when the flow opens: finishing it must not turn it into a replay.
   const [isReplay] = useState(settings.onboardingCompleted);
+  const introduction = givenIntroduction ?? introductionFor(isReplay);
+  const reducedMotion = useReducedMotion();
+  const [remind, setRemindState] = useState(true);
+  const [isRevived, setRevived] = useState(startsRevived);
+  // Where « Créer mon jardin » is on the screen: the threshold's water rises from there (D113).
+  const finishPlace = useRef<Point | null>(null);
+  const [isDropFalling, setDropFalling] = useState(false);
+  const pages = pagesAsShown(introduction.pages, isRevived);
+  /** The page whose garden is touched (page 3 of the short presentation), or -1. */
+  const revivingPage = introduction.pages.findIndex((page) => page.revived !== undefined);
+  const asksReminder = introduction.pages.some((page) => page.asksReminder === true);
   const [pageIndex, setPageIndex] = useState(initialPageIndex);
   // Opened again, the flow starts from what the person chose before.
   const [goal, setGoal] = useState<GoalKind>(() =>
@@ -140,24 +204,27 @@ export function useOnboarding({
     playHaptic('medium');
     setReadingGoal(chosen);
     setReadingMoment(moment);
-    const reminders = remindersForReadingMoment(moment, { fridayKahf, thirstyGarden });
+    // « Me le rappeler » is only on the last page of the four (D113); the eleven keep it on.
+    const daily = asksReminder ? remind : true;
+    const reminders = remindersForReadingMoment(moment, { daily, fridayKahf, thirstyGarden });
     updateReminders({
+      dailyEnabled: reminders.dailyEnabled,
       fridayKahfEnabled: reminders.fridayKahfEnabled,
       thirstyGardenEnabled: reminders.thirstyGardenEnabled,
     });
-    // At the first launch, when the system was never asked, the screen before its alert comes
-    // next (D100): it shows tonight's notification, and only its « Activer mon rappel » asks.
-    // Even if the system cannot say, the flow ends: the settings say later what blocks them.
-    let asksNotifications = false;
+    completeOnboarding();
+    // At the first launch, the system's alert comes right after « Créer mon jardin » (D113): the
+    // page has just said what the reminder will do, and the person chose it. Only when it is on,
+    // and only if the system was never asked; whatever the answer, or if the system cannot say,
+    // the flow ends: the settings say later what blocks the reminders.
     if (!isReplay && reminders.dailyEnabled) {
       try {
-        asksNotifications = (await notifications.getStatus()) === 'undetermined';
+        if ((await notifications.getStatus()) === 'undetermined') await notifications.request();
       } catch {
         // Nothing to do: see above.
       }
     }
-    completeOnboarding();
-    onFinished({ isReplay, asksNotifications });
+    onFinished({ isReplay, from: finishPlace.current });
   };
 
   const tick = () => {
@@ -170,12 +237,36 @@ export function useOnboarding({
   const pageSound = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The pages rested on, for the session journal (intro-journal.ts, D66).
   const settles = useRef(0);
+  // The drop of page 3 falls before the water comes back (D113).
+  const dropFall = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
       if (pageSound.current !== null) clearTimeout(pageSound.current);
+      if (dropFall.current !== null) clearTimeout(dropFall.current);
     },
     [],
   );
+  const revive = () => {
+    setDropFalling(false);
+    setRevived(true);
+  };
+  const touchGarden = () => {
+    if (revivingPage < 0 || isRevived || isDropFalling || pageIndex !== revivingPage) return;
+    // The water comes back: the splash of the validated mockup (« l'eau revient »), at the touch,
+    // and a light impact (playing-haptics.md › Impact: a small object meeting another).
+    playFeedback('splash');
+    playHaptic('light');
+    // With Reduce Motion the drop does not fall: the water comes back at once, by a fade.
+    if (reducedMotion) {
+      revive();
+      return;
+    }
+    setDropFalling(true);
+    dropFall.current = setTimeout(() => {
+      dropFall.current = null;
+      revive();
+    }, STORY_MOTION.dropFallMs);
+  };
   const playWhenSettled = (sound: 'page' | 'splash', settledPage: number) => {
     if (pageSound.current !== null) clearTimeout(pageSound.current);
     pageSound.current = setTimeout(() => {
@@ -203,6 +294,11 @@ export function useOnboarding({
       thirstyGarden,
       isFinishing,
       readsArabic,
+      story: introduction.story,
+      remind,
+      isRevived,
+      isDropFalling,
+      revivingPage,
     },
     actions: {
       showPage: (next) => {
@@ -211,8 +307,14 @@ export function useOnboarding({
         // The water comes back to the dead garden: the splash of the validated mockup (« l’eau
         // revient »). Any other page: the lightest sound of the palette and a light tick as it
         // settles (playing-haptics.md › Selection). Audit of 27 November 2026, M2.
-        // The dead earth (14 days, the drought page since D81) to the revival.
-        const isRevival = pages[pageIndex]?.garden === 'd14' && pages[next]?.id === 'revival';
+        // The dead earth (14 days, the drought page since D81) to the revival; on the four pages
+        // (D113), the dry garden left forwards untouched: the water comes back on the way.
+        const leavesDryForwards =
+          revivingPage >= 0 && !isRevived && pageIndex <= revivingPage && next > revivingPage;
+        const isRevival =
+          (pages[pageIndex]?.garden === 'd14' && pages[next]?.id === 'revival') ||
+          leavesDryForwards;
+        if (leavesDryForwards) revive();
         playWhenSettled(isRevival ? 'splash' : 'page', next);
       },
       chooseGoal: (next) => {
@@ -221,9 +323,20 @@ export function useOnboarding({
         tick();
       },
       chooseMoment: (next) => {
-        if (next === moment) return;
+        // A moment chosen while « Me le rappeler » is off turns it back on (D113).
+        if (next === moment && remind) return;
         setMoment(next);
+        setRemindState(true);
         tick();
+      },
+      setRemind: (on) => {
+        if (on === remind) return;
+        setRemindState(on);
+        tick();
+      },
+      touchGarden,
+      placeFinish: (point) => {
+        finishPlace.current = point;
       },
       setFridayKahf,
       setThirstyGarden,

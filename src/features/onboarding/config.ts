@@ -31,6 +31,29 @@ export const STORY_MOTION = {
   momentRevivalS: 1.3,
   momentRampS: 0.22,
   /**
+   * The short presentation (D113, mockup `planche-moments-fr.jpg`): on page 2 the garden grows
+   * alone from the bare earth to the complete garden in 2.2 s, the caption counting with it; on
+   * page 3 the water comes back at a touch in about 0.9 s (the mockup's proposal; the eleven pages
+   * keep their 1.3 s).
+   */
+  growAloneS: 2.2,
+  momentRevivalShortS: 0.9,
+  /**
+   * Page 3 of the short presentation (D113): the drop that waits over the dry garden falls in
+   * 0.24 s at the touch, then the water comes back (the mockup's `revive()`).
+   */
+  dropFallMs: 240,
+  /** The drop and the line under the words come in 0.4 s once the garden is dry (mockup). */
+  dropShowMs: 400,
+  /** The waiting drop breathes: 1.2 s each way (the mockup's `breathe 2.4s`). */
+  dropBreathMs: 1200,
+  /**
+   * The words of page 3 become the revival's in 0.4 s (the old ones out over the first half, the
+   * new in over the second); 0.3 s with Reduce Motion.
+   */
+  wordsSwapMs: 400,
+  wordsSwapReducedMs: 300,
+  /**
    * Several pages flicked in a row: when the page chosen is further than its own moment (the scene
    * is more than a page and a half of the story short of the state that page starts from: the
    * page before was left within a third of a second or so), the scene does not run through the
@@ -301,6 +324,22 @@ export const EARTH_TOP = {
 /** The fountain, where the water comes back from, and the rings' ellipse, in picture pixels. */
 export const FOUNTAIN = { cx: 584, cy: 415, rx: 534, ry: 333 } as const;
 
+/**
+ * The drop that waits over the dry garden of the short presentation's page 3 (D113, mockup
+ * `.dropzone` and `.rings`): how high above the fountain, as a share of the garden's height (the
+ * mockup's 70 points of fall in a garden of 322); its three rings on the earth, as shares of the
+ * fountain's ellipse (58, 104 and 150 points wide where that ellipse is 358), fainter outwards;
+ * how much it breathes and stretches as it falls.
+ */
+export const WAITING_DROP = {
+  liftShare: 0.22,
+  rings: [0.16, 0.29, 0.42],
+  ringOpacity: 0.9,
+  ringFade: 0.28,
+  breathScale: 0.06,
+  fallStretch: 0.3,
+} as const;
+
 /** The revival's green spreads as an ellipse centred on the fountain (`ellipse(45.6% 40.8% …)`). */
 export const REVIVAL_ELLIPSE = {
   rxShare: 0.456,
@@ -325,10 +364,25 @@ export const INTRO_V2_MOTION = {
   isleStaggerMs: 90,
   /** The scene is on the complete garden: within this much of its page of the story. */
   arrivedWithin: 0.02,
+  /**
+   * The short presentation (D113): once the garden has grown alone, the camera steps back in
+   * 0.5 s (mockup `planche-moments-fr.jpg`), slow at both ends: something moving on screen
+   * (animate skill › Easing: ease-in-out for what moves on screen).
+   */
+  stepBackMs: 500,
+  stepBackCurve: motion.curves.inOut,
   /** With Reduce Motion: a crossfade, nothing rises. */
   reducedFadeMs: 300,
   rowMs: 480,
   rowStaggerMs: 80,
   rowRise: 8,
   curve: motion.curves.out,
+} as const;
+
+/**
+ * The last page of the four (D113): with « Me le rappeler » off, the moments stay as faint as the
+ * mockup draws them (`.chips.off { opacity: .38 }`), still buttons.
+ */
+export const SETUP_LOOK = {
+  dimmedChoice: 0.38,
 } as const;

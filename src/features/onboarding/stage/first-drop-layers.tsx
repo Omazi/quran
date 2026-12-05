@@ -68,7 +68,15 @@ export function holdsFirstDropPieces(drop: Pick<FirstDrop, 'plays' | 'phase'>): 
 }
 
 /** A soft round light of one colour, fading from its centre to nothing. */
-function SoftLight({ color, width, height }: { color: string; width: number; height: number }) {
+export function SoftLight({
+  color,
+  width,
+  height,
+}: {
+  color: string;
+  width: number;
+  height: number;
+}) {
   const id = `light-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   return (
     <Svg width={width} height={height}>

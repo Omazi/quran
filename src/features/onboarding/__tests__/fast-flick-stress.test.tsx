@@ -22,7 +22,7 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { STORY_MOTION } from '../config';
 import { OnboardingScreen } from '../onboarding-screen';
-import { ONBOARDING_PAGES } from '../pages';
+import { ONBOARDING_PAGES, REPLAY } from '../pages';
 import { useOnboarding } from '../use-onboarding';
 
 /** What the mocks below count. */
@@ -211,6 +211,8 @@ afterEach(async () => {
 
 function Flow() {
   const { model, actions } = useOnboarding({
+    // The eleven pages (Réglages › Revoir la présentation): this test walks them.
+    introduction: REPLAY,
     notifications,
     onFinished: () => undefined,
     today: TODAY,

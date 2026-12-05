@@ -6,7 +6,8 @@ import { mixHex } from '@/features/garden';
 import { launchColors, launchInk } from '@/ui';
 
 import { LaunchDrop, LaunchMark, DROP_CENTRE_IN_BOX } from './launch-mark';
-import { LaunchRipple, type RippleGeometry } from './launch-ripple';
+import { LaunchRipple, RisingWater, type RippleGeometry } from './launch-ripple';
+import { thresholdFrom, type ThresholdAsk } from './launch-session';
 import { LAUNCH_SETTINGS, launchFrame, type LaunchPlan } from './launch-timeline';
 import { useHourLight } from './use-hour-light';
 import type { LaunchClock, LaunchState } from './use-launch';
@@ -22,6 +23,8 @@ export type LaunchOverlayProps = Pick<
 > & {
   /** The ink of the name (`LAUNCH_SETTINGS.ink` unless a test says). */
   ink?: 'gold' | 'white';
+  /** Where the threshold's water rises from (D113); the last threshold asked's unless given. */
+  from?: ThresholdAsk['from'];
 };
 
 /**
@@ -39,6 +42,7 @@ export function LaunchOverlay({
   onLayout,
   onTouch,
   ink = LAUNCH_SETTINGS.ink,
+  from,
 }: LaunchOverlayProps) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const water = launchColors.water[scheme];
@@ -56,7 +60,13 @@ export function LaunchOverlay({
       {plan === null ? (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: water }]} />
       ) : (
-        <LaunchScene plan={plan} clock={clock} scheme={scheme} ink={ink} />
+        <LaunchScene
+          plan={plan}
+          clock={clock}
+          scheme={scheme}
+          ink={ink}
+          from={from === undefined ? thresholdFrom() : from}
+        />
       )}
     </View>
   );
@@ -67,11 +77,13 @@ function LaunchScene({
   clock,
   scheme,
   ink,
+  from,
 }: {
   plan: LaunchPlan;
   clock: LaunchClock;
   scheme: 'light' | 'dark';
   ink: 'gold' | 'white';
+  from: ThresholdAsk['from'];
 }) {
   const { width, height } = useWindowDimensions();
   const water = launchColors.water[scheme];
@@ -109,7 +121,9 @@ function LaunchScene({
   // the native launch screen's colour even before anything is drawn.
   const ground = useAnimatedStyle(() => {
     const f = frame.get();
-    return { backgroundColor: f.front > 0 || f.overlayOpacity < 1 ? 'transparent' : water };
+    return {
+      backgroundColor: f.front > 0 || f.overlayOpacity < 1 || f.rise < 1 ? 'transparent' : water,
+    };
   });
   const placed = { transform: [{ translateX: box.left }, { translateY: box.top }] };
 
@@ -119,6 +133,16 @@ function LaunchScene({
       style={[StyleSheet.absoluteFill, ground]}
       pointerEvents="none"
     >
+      {plan.kind === 'threshold' && plan.motion !== 'reduced' ? (
+        <RisingWater
+          frame={frame}
+          // The bottom of the screen when the button's place is not known.
+          from={from ?? { x: width / 2, y: height }}
+          width={width}
+          height={height}
+          water={water}
+        />
+      ) : null}
       <LaunchRipple
         frame={frame}
         at={at}

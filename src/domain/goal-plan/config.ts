@@ -37,12 +37,17 @@ export const READING_MOMENT_TIMES: Readonly<Record<ReadingMoment, TimeOfDay>> = 
   // inside it would wait for its end.
   'after-fajr': Object.freeze({ hour: 7, minute: 0 }),
   midday: Object.freeze({ hour: 12, minute: 30 }),
-  evening: Object.freeze({ hour: 19, minute: 0 }),
+  // After dinner (owner, 5 December 2026, D113): the hour of the validated notification mockups.
+  evening: Object.freeze({ hour: 20, minute: 30 }),
   'before-sleep': Object.freeze({ hour: 21, minute: 30 }),
 });
 
-/** Friday Al-Kahf and the thirsty garden are on unless the person switches them off. */
+/**
+ * The daily reminder (« Me le rappeler », D113), Friday Al-Kahf and the thirsty garden are on
+ * unless the person switches them off.
+ */
 export const DEFAULT_REMINDERS_CHOICES: ReminderChoices = Object.freeze({
+  daily: true,
   fridayKahf: true,
   thirstyGarden: true,
 });

@@ -19,7 +19,7 @@ import {
 
 import { OnboardingScreen } from '../onboarding-screen';
 import { archipelagoLayout, stageLayout } from '../stage-layout';
-import { ONBOARDING_PAGES } from '../pages';
+import { ONBOARDING_PAGES, REPLAY } from '../pages';
 import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
 
 jest.mock('expo-haptics', () => ({
@@ -49,7 +49,7 @@ function permissions(status: 'undetermined' | 'granted' = 'undetermined') {
 }
 
 function Flow(props: Omit<OnboardingDependencies, 'today'>) {
-  const { model, actions } = useOnboarding({ ...props, today: TODAY });
+  const { model, actions } = useOnboarding({ introduction: REPLAY, ...props, today: TODAY });
   return <OnboardingScreen model={model} actions={actions} fatiha={fatiha} />;
 }
 
@@ -196,7 +196,7 @@ describe('the first launch, "voix" direction', () => {
     expect(screen.getByText('Quand tu veux')).toBeOnTheScreen();
   });
 
-  it('saves the goal and the moment on "Créer mon jardin", the other reminders on, then asks to notify', async () => {
+  it('saves the goal and the moment on "Créer mon jardin", the other reminders on, then asks the system', async () => {
     const { store, onFinished, notifications } = await open({ page: LAST });
     // One page holds the goal, its reminder and the button (v3); the switches are in Réglages.
     await fireEvent.press(screen.getByRole('button', { name: '1 an' }));
@@ -217,11 +217,11 @@ describe('the first launch, "voix" direction', () => {
       thirstyGardenEnabled: true,
     });
     expect(settings.onboardingCompleted).toBe(true);
-    // The system is not asked here: the screen before its alert comes next (D100).
-    expect(notifications.request).not.toHaveBeenCalled();
+    // The system's alert comes right after « Créer mon jardin », with no screen before it (D113).
+    expect(notifications.request).toHaveBeenCalledTimes(1);
     // A medium impact on the press (motion spec §13).
     expect(Haptics.impactAsync).toHaveBeenCalledWith('medium');
-    expect(onFinished).toHaveBeenCalledWith({ isReplay: false, asksNotifications: true });
+    expect(onFinished).toHaveBeenCalledWith({ isReplay: false, from: null });
   });
 
   // Audit A to Z, defect 2 (D110): the chosen moment is green with a check, not ringed in black.
@@ -259,7 +259,7 @@ describe('the first launch, "voix" direction', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Terminé' }));
     });
     expect(notifications.getStatus).not.toHaveBeenCalled();
-    expect(onFinished).toHaveBeenCalledWith({ isReplay: true, asksNotifications: false });
+    expect(onFinished).toHaveBeenCalledWith({ isReplay: true, from: null });
   });
 
   it('slides the next page in from the right, by the whole width (MOTION-SPEC.md §4)', async () => {

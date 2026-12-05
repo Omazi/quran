@@ -58,7 +58,12 @@ function OpenWater({
     const { front, pool: shown } = frame.get();
     return { r: holeRadius(front, reach) + line / 2, strokeOpacity: shown };
   });
-  const veil = useAnimatedStyle(() => ({ opacity: frame.get().overlayOpacity }));
+  // The threshold's water rises as a disc first (`RisingWater`); this one takes over once it
+  // covers the screen (D113). The launch starts on it.
+  const veil = useAnimatedStyle(() => {
+    const f = frame.get();
+    return { opacity: f.rise >= 1 ? f.overlayOpacity : 0 };
+  });
   const shape = launchInk.poolShape;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, veil]} pointerEvents="none">
@@ -190,6 +195,58 @@ function Bloom({
   );
 }
 
+/**
+ * The threshold's water rising from the button (D113, mockup: `clip-path: circle()` from the
+ * button): a disc of the water, as big as the farthest corner, scaled from nothing to whole,
+ * transform only (animate skill › 4). Gone once it covers the screen, where the open water takes
+ * over.
+ */
+export function RisingWater({
+  frame,
+  from,
+  width,
+  height,
+  water,
+}: {
+  frame: SharedValue<LaunchFrame>;
+  from: { readonly x: number; readonly y: number };
+  width: number;
+  height: number;
+  water: string;
+}) {
+  const radius = Math.max(
+    Math.hypot(from.x, from.y),
+    Math.hypot(width - from.x, from.y),
+    Math.hypot(from.x, height - from.y),
+    Math.hypot(width - from.x, height - from.y),
+  );
+  const style = useAnimatedStyle(() => {
+    const f = frame.get();
+    return {
+      opacity: f.rise < 1 ? 1 : 0,
+      transform: [{ scale: Math.max(0.001, f.rise) }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[
+        styles.rising,
+        {
+          left: from.x - radius,
+          top: from.y - radius,
+          width: 2 * radius,
+          height: 2 * radius,
+          borderRadius: radius,
+          backgroundColor: water,
+        },
+        style,
+      ]}
+      pointerEvents="none"
+      testID="launch-rising-water"
+    />
+  );
+}
+
 export interface LaunchRippleProps {
   frame: SharedValue<LaunchFrame>;
   at: RippleGeometry;
@@ -229,4 +286,5 @@ const styles = StyleSheet.create({
     borderRadius: RING_BASE,
   },
   bloom: { position: 'absolute', top: 0, left: 0 },
+  rising: { position: 'absolute' },
 });

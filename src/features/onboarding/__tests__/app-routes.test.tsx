@@ -66,7 +66,9 @@ jest.mock('expo-splash-screen', () => ({
 }));
 
 const WINDOW = { x: 0, y: 0, width: 390, height: 700 };
-const LAST_PAGE = 10;
+/** The last of the four pages of the first launch (D113), and of the eleven of the replay. */
+const LAST_PAGE = 3;
+const REPLAY_LAST_PAGE = 10;
 /** « + » beside the title of the Proches tab, which opens « Ajouter un proche » (D94). */
 const INVITE = 'Ajouter un proche';
 
@@ -241,7 +243,7 @@ describe('first launch', () => {
     expect(app.getPathname()).toBe('/onboarding');
     expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
     // Sideways: the next page waits one width to the right, the hint says to swipe it in.
-    const next = screen.getByTestId('onboarding-copy-growing', { includeHiddenElements: true });
+    const next = screen.getByTestId('onboarding-copy-gardens', { includeHiddenElements: true });
     expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
     expect(screen.getByText('Glisse pour tourner la page')).toBeOnTheScreen();
     expect(screen.queryByText('Glisse vers le haut')).toBeNull();
@@ -258,35 +260,31 @@ describe('first launch', () => {
     expect(app.getPathname()).toBe('/onboarding');
   });
 
-  it('describes the garden of each page as the person turns them: it grows, dries, revives', async () => {
+  it('describes the garden of each of the four pages as the person turns them (D113)', async () => {
     await openApp();
     await layOutIntroduction();
     expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 1 sur 11',
+      text: 'Page 1 sur 4',
     });
-    // Only the page shown is described to screen readers: its scene, then its words.
+    // Only the page shown is described to screen readers: its scene, then its words. Page 3's dry
+    // garden is a button until it is touched.
     const labels: string[] = [];
-    for (let page = 0; page <= 8; page += 1) {
-      const scenes = screen.getAllByRole('image');
+    for (let page = 0; page <= 3; page += 1) {
+      const scenes = [...screen.queryAllByRole('image'), ...screen.queryAllByRole('button')].filter(
+        (element) =>
+          String(element.props.accessibilityLabel).startsWith('Jardin') ||
+          String(element.props.accessibilityLabel).startsWith('Ton jardin'),
+      );
       expect(scenes).toHaveLength(1);
       labels.push(String(scenes[0]?.props.accessibilityLabel));
       await swipeToPage(1);
     }
-    // Ten pages (v3): the pages rest on the maquette's stops; the states between them are crossed
-    // while the finger turns the page.
-    // The drought is one page and page 3 shows the seven gardens (D81).
-    expect(labels.slice(0, 5)).toEqual([
+    expect(labels).toEqual([
       'Jardin : terre nue',
-      'Jardin au hizb 20',
       'Ton jardin complet. Derrière lui, six autres jardins à venir. Jardin 1 sur 7.',
       'Jardin après 14 jours sans lecture',
-      'Jardin qui revit après une page',
+      expect.stringMatching(/^Ton jardin dans un mois/),
     ]);
-    // The voice page comes before the recognition, then friends and the deceased (D81).
-    expect(labels[5]).toMatch(/^Lecture à voix haute/);
-    expect(labels[6]).toMatch(/^Passage reconnu/);
-    expect(labels[7]).toMatch(/^Ton jardin et celui de Mostapha/);
-    expect(labels[8]).toMatch(/^Un jardin au nom d’un défunt/);
   });
 
   it('gives no way out of the introduction but its last page: no header, no back swipe', async () => {
@@ -305,20 +303,15 @@ describe('first launch', () => {
     await layOutIntroduction();
     await swipeToPage(LAST_PAGE);
     expect(await screen.findByRole('header', { name: 'Ton objectif du jour.' })).toBeOnTheScreen();
+    // What the reminder will do is said on the page, and the person chose it (D113).
+    expect(screen.getByRole('switch', { name: 'Me le rappeler' })).toHaveProp('value', true);
 
-    // The button no longer announces the phone's alert: our own screen comes first (D100).
-    expect(screen.getByRole('button', { name: 'Créer mon jardin' })).not.toHaveProp(
-      'accessibilityHint',
-      expect.stringContaining('notifications'),
-    );
     await fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
-    // The screen before the system's alert (D100): tonight's notification, word for word.
-    await waitFor(() => expect(app.getPathname()).toBe('/notification-permission'));
-    expect(screen.getByTestId('notification-ask-preview')).toBeOnTheScreen();
-    expect(requestPermissionsAsync).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Activer mon rappel' }));
+    // The system's alert right away, with no screen before it (D113); then the threshold puts the
+    // garden under its water, and opens it.
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
     expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('notification-ask-preview')).toBeNull();
     // The garden opens with `?welcome=1`: the home may then offer an account.
     expect(app.getSearchParams()).toMatchObject({ welcome: '1' });
     expect(tabs()).toHaveLength(5);
@@ -333,21 +326,30 @@ describe('first launch', () => {
     await layOutIntroduction();
     await swipeToPage(LAST_PAGE);
     await fireEvent.press(await screen.findByRole('button', { name: 'Créer mon jardin' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Activer mon rappel' }));
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
+    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
     expect((await storedSettings()).onboardingCompleted).toBe(true);
     expect(scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
-  it('« Pas maintenant » opens the garden without the system alert, kept for later (D100)', async () => {
+  it('with « Me le rappeler » off, opens the garden without the system alert, kept for later (D113)', async () => {
     const app = await openApp();
     await layOutIntroduction();
     await swipeToPage(LAST_PAGE);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Créer mon jardin' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Pas maintenant' }));
+    await fireEvent(
+      await screen.findByRole('switch', { name: 'Me le rappeler' }),
+      'valueChange',
+      false,
+    );
+    expect(screen.getByText('Sans rappel. Tu pourras l’activer dans Réglages.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
     await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
     expect(app.getSearchParams()).toMatchObject({ welcome: '1' });
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(await storedSettingOnceWritten('onboardingCompleted', true)).toBe(true);
+    expect(((await storedSettings()).reminders as { dailyEnabled: boolean }).dailyEnabled).toBe(
+      false,
+    );
   });
 
   it('does not let a link into the tabs skip the introduction', async () => {
@@ -538,8 +540,12 @@ describe('returning person', () => {
     // The back button takes the action green of the app, not the system's blue.
     expect(header).toHaveProp('color', palette.actionTint.light);
 
-    // Opened again, the flow simply ends: "Terminé", and the system is asked nothing.
-    await swipeToPage(LAST_PAGE);
+    // Opened again, it is the eleven pages (D113); the flow simply ends: "Terminé", and the system
+    // is asked nothing.
+    expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
+      text: 'Page 1 sur 11',
+    });
+    await swipeToPage(REPLAY_LAST_PAGE);
     await fireEvent.press(await screen.findByRole('button', { name: 'Terminé' }));
     await waitFor(() => expect(app.getPathname()).toBe('/settings'));
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
@@ -628,7 +634,7 @@ describe('links', () => {
     const app = await openApp('/onboarding');
     await waitFor(() => expect(app.getPathname()).toBe('/onboarding'));
     await layOutIntroduction();
-    await swipeToPage(LAST_PAGE);
+    await swipeToPage(REPLAY_LAST_PAGE);
 
     // There is no screen behind the introduction to go back to.
     await fireEvent.press(await screen.findByRole('button', { name: 'Terminé' }));

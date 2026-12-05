@@ -118,6 +118,7 @@
     }
   },
   "hint": "اسحب لتقليب الصفحة",
+  "tapGarden": "المس حديقتك: صفحة واحدة تكفي.",
   "captions": {
     "hizb": "الحزب {{hizb}}",
     "revival": "تعود إلى قراءتك",
@@ -232,7 +233,8 @@
     "body_other": "{{count}} صفحة {{moment}}، لتختم في {{date}}."
   },
   "setup": {
-    "remindLabel": "ذكّرني"
+    "remindLabel": "ذكّرني",
+    "noReminder": "بلا تذكير. يمكنك تفعيله من الإعدادات."
   },
   "readsArabic": {
     "preview": "معاينة",

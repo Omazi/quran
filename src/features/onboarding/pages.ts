@@ -85,6 +85,24 @@ export interface OnboardingPage {
    * drawn at that place while the page rests (story-track.ts).
    */
   readonly storyAt: number;
+  /**
+   * Where the recited line rests on this page, in pages of the story, when it is not `storyAt`
+   * (the short presentation's page 2 rests on the complete garden and reads the line of hizb 20,
+   * as the mockup of D113 shows it).
+   */
+  readonly verseAt?: number;
+  /**
+   * The page once the person has touched the garden and the water came back (the short
+   * presentation's page 3, D113): its own place in the story, its caption and its words.
+   */
+  readonly revived?: OnboardingPage;
+  /**
+   * The page's sky among the skies of the day (story-skies.ts, `SHORT_FLOW_SKIES`), for the short
+   * presentation; the eleven pages keep `PAGE_SKY_PLACES`.
+   */
+  readonly skyPlace?: number;
+  /** « Me le rappeler » and its switch on the last page (D113). */
+  readonly asksReminder?: boolean;
 }
 
 const WARM: StageSky = { grey: 0, dusk: 0, plain: 0 };
@@ -198,8 +216,9 @@ export const STORY_PAGES: readonly OnboardingPage[] = SIXTEEN.map((story, index)
 function stop(
   storyId: string,
   words: { id?: string; title?: string; text?: string; kind?: OnboardingPageKind } = {},
+  storyPages: readonly OnboardingPage[] = STORY_PAGES,
 ): OnboardingPage {
-  const story = STORY_PAGES.find((candidate) => candidate.id === storyId);
+  const story = storyPages.find((candidate) => candidate.id === storyId);
   if (story === undefined) throw new RangeError(`The story has no page ${storyId}.`);
   return {
     ...story,
@@ -265,6 +284,95 @@ export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
 
 /** The same list, under the name the settings' language test reads. */
 export const ONBOARDING_PAGES_FULL = ONBOARDING_PAGES;
+
+/** The pages of the story the short presentation leaves to the app, where each one serves. */
+const LEFT_TO_THE_APP: readonly OnboardingPageKind[] = [
+  'voice',
+  'recognition',
+  'friends',
+  'reminders',
+];
+
+/**
+ * The short track of the stage (D113): the story without the voice, Reconnaître, the friends and
+ * the reminders, so that the way from the dead earth to the goal goes through the revival only.
+ */
+export const SHORT_STORY_PAGES: readonly OnboardingPage[] = SIXTEEN.filter(
+  (story) => !LEFT_TO_THE_APP.includes(story.kind),
+).map((story, index) => ({ ...story, storyAt: index }));
+
+/** The skies of the four pages, places in `SHORT_FLOW_SKIES` (story-skies.ts). */
+const SKY = { dawn: 0, morning: 1, ash: 4, dawnAgain: 5, returnMorning: 6 } as const;
+
+/**
+ * The four pages of the first launch (D113, the owner's decisions of 5 December 2026 on the
+ * « présentation courte » mockup): « Une terre nue. » as before; « Lis, et l'eau coule. », where
+ * the garden grows alone to the end, steps back and the six gardens to come appear (the words of
+ * the seven gardens); « Si tu arrêtes de lire, il se dessèche. », where it dries alone, a drop
+ * waits, and a touch brings the water back with the revival's words (`revived`); then the goal and
+ * « Me le rappeler ». No phrase is rewritten. The eleven pages stay in Réglages › Revoir la
+ * présentation (`ONBOARDING_PAGES`).
+ */
+export const FIRST_LAUNCH_PAGES: readonly OnboardingPage[] = [
+  { ...stop('bareEarth', {}, SHORT_STORY_PAGES), skyPlace: SKY.dawn },
+  {
+    ...stop(
+      'hizb60',
+      { id: 'gardens', title: 'pages.hizb8.title', text: 'pages.gardens.text' },
+      SHORT_STORY_PAGES,
+    ),
+    // The line of « Lis, et l'eau coule. » on the eleven pages: Al-Fatiha 1:4.
+    verseAt: 2,
+    skyPlace: SKY.morning,
+  },
+  {
+    ...stop(
+      'dead',
+      { id: 'drought', title: 'pages.drought.title', text: 'pages.drought.text' },
+      SHORT_STORY_PAGES,
+    ),
+    skyPlace: SKY.ash,
+    revived: {
+      ...stop('revival', { id: 'drought' }, SHORT_STORY_PAGES),
+      skyPlace: SKY.dawnAgain,
+    },
+  },
+  {
+    ...stop(
+      'goal',
+      { id: 'setup', kind: 'setup', title: 'pages.setup.title', text: 'pages.setup.text' },
+      SHORT_STORY_PAGES,
+    ),
+    skyPlace: SKY.returnMorning,
+    asksReminder: true,
+  },
+];
+
+/** A presentation: the pages one turns, and the story of the stage they walk through. */
+export interface Introduction {
+  readonly pages: readonly OnboardingPage[];
+  readonly story: readonly OnboardingPage[];
+}
+
+/** The first launch: four pages over the short track (D113). */
+export const FIRST_LAUNCH: Introduction = { pages: FIRST_LAUNCH_PAGES, story: SHORT_STORY_PAGES };
+
+/** Réglages › Revoir la présentation: the eleven pages over the story of sixteen, as before. */
+export const REPLAY: Introduction = { pages: ONBOARDING_PAGES, story: STORY_PAGES };
+
+/** The presentation a person gets: the four pages at the first launch, the eleven once done. */
+export function introductionFor(isReplay: boolean): Introduction {
+  return isReplay ? REPLAY : FIRST_LAUNCH;
+}
+
+/** The pages as they are shown: page 3 revived once the water came back (D113). */
+export function pagesAsShown(
+  pages: readonly OnboardingPage[],
+  isRevived: boolean,
+): readonly OnboardingPage[] {
+  if (!isRevived || !pages.some((page) => page.revived !== undefined)) return pages;
+  return pages.map((page) => page.revived ?? page);
+}
 
 /** The index of the page of a kind, for the pieces of the stage that belong to one page. */
 export function pageIndexOf(kind: OnboardingPageKind, pages = STORY_PAGES): number {

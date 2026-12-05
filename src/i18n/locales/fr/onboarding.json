@@ -114,6 +114,7 @@
     }
   },
   "hint": "Glisse pour tourner la page",
+  "tapGarden": "Touche ton jardin : une page suffit.",
   "captions": {
     "hizb": "Hizb {{hizb}}",
     "drought_one": "{{count}} jour sans lecture",
@@ -200,7 +201,8 @@
     "thirsty": "Quand mon jardin a soif"
   },
   "setup": {
-    "remindLabel": "Me le rappeler"
+    "remindLabel": "Me le rappeler",
+    "noReminder": "Sans rappel. Tu pourras l’activer dans Réglages."
   },
   "readsArabic": {
     "preview": "Aperçu",

@@ -385,6 +385,8 @@ export interface GardenStageProps extends StageProps {
    * traced on the earth, the light of the impact): it receives what the garden shows.
    */
   readonly renderOnEarth?: (scene: SharedValue<number>) => React.ReactNode;
+  /** Counts the touches that skip the moment playing (D113): the step back ends at once. */
+  readonly skips: SharedValue<number>;
 }
 
 /**
@@ -400,7 +402,7 @@ export interface GardenStageProps extends StageProps {
  */
 export function GardenStage(props: GardenStageProps) {
   const { position, linked, pager, engine, layout, pages, marks, pageIndex, reducedMotion } = props;
-  const { previewStage, span, veil, firstDrop, renderOnEarth } = props;
+  const { previewStage, span, veil, firstDrop, renderOnEarth, skips } = props;
   const gardens = useMemo(() => pages.map((page) => page.garden), [pages]);
   const preview = {
     lift: layout.previewLift,
@@ -408,13 +410,15 @@ export function GardenStage(props: GardenStageProps) {
     remindersScale: layout.remindersScale,
   };
   // Past the voice page the story's garden is two pages away and hidden: nothing of it is needed.
-  const near =
-    pageIndex >= marks.recognition ? new Set<LayerKey>() : layersOfSpan(gardens, span[0], span[1]);
+  // On the short track (D113) the goal's garden covers it on the last page: nothing either.
+  const isPastStory = marks.hasFeatures ? pageIndex >= marks.recognition : pageIndex >= marks.goal;
+  const near = isPastStory ? new Set<LayerKey>() : layersOfSpan(gardens, span[0], span[1]);
   // The garden of the goal, near its pages, kept a moment after (D69); let go after the friends'
-  // gardens (onboarding-screen.tsx), not in the same frame.
+  // gardens (onboarding-screen.tsx), not in the same frame. On the short track it is the page
+  // after the drought: ready from there, for the water that comes back on the way to it.
   const mayLinger = othersMayLinger(gardens, span, pageIndex, marks);
   const showPreview = useLingering(
-    pageIndex >= marks.friends - 1,
+    marks.hasFeatures ? pageIndex >= marks.friends - 1 : pageIndex >= marks.dead,
     1.5 * RELEASE_AFTER_MS,
     mayLinger,
   );
@@ -443,6 +447,16 @@ export function GardenStage(props: GardenStageProps) {
   const { complete } = marks;
   // Opened on page 3 (the screen check, Réglages › Présentation on that page): already there.
   const [startsArrived] = useState(pageIndex === complete);
+  // The gardens to come appear once the scene is on the complete garden; on the short track the
+  // camera also waits for the growth to end before it steps back (D113).
+  const onComplete = useCompleteArrival({
+    position,
+    complete,
+    startsArrived,
+    reducedMotion,
+    waitsForGrowth: !marks.hasFeatures,
+    skips,
+  });
   // What the pictures show: the scene, held on the revival while the garden is away.
   const shown = useDerivedValue(() => gardenScene(position.get(), linked.get(), marks));
   const look = useAnimatedStyle(() => {
@@ -470,7 +484,7 @@ export function GardenStage(props: GardenStageProps) {
     // How far the camera has stepped back for the gardens to come (D81), under the finger like
     // its turn: whole on page 3, none a page of the story away. With Reduce Motion it is set at
     // the middle of the turn, while the words cross-fade (no travel).
-    const back = steppedBack(linked.get(), complete, reducedMotion);
+    const back = steppedBack(linked.get(), complete, reducedMotion) * onComplete.settle.get();
     const translateY =
       garden.translateY + (1 - arrival) * L.introGardenRise + back * archipelago.main.dy;
     const scale =
@@ -518,7 +532,8 @@ export function GardenStage(props: GardenStageProps) {
         complete={complete}
         width={layout.width}
         height={layout.height}
-        startsArrived={startsArrived}
+        appear={onComplete.appear}
+        settle={onComplete.settle}
         reducedMotion={reducedMotion}
       />
       {/* A plane for the garden alone. On iOS, a view turned in 3D shares the depth of its
@@ -580,6 +595,74 @@ function steppedBack(linked: number, complete: number, reducedMotion: boolean): 
   return reducedMotion ? (away < 0.5 ? 1 : 0) : smooth(1 - away);
 }
 
+/** How long the six gardens to come take to appear, the last one's stagger included. */
+function isleTotalMs(): number {
+  const m = INTRO_V2_MOTION;
+  return m.islesDelayMs + m.isleMs + (ISLE_KEYS.length - 1) * m.isleStaggerMs;
+}
+
+/**
+ * Once the scene is on the complete garden, the gardens to come appear (`appear`, 0 to 1 over
+ * their stagger), and on the short track (D113: « il pousse seul jusqu'au bout, puis recule ») the
+ * camera steps back only then, in 0.5 s (`settle`; always 1 on the long story, where it steps back
+ * under the finger). A touch ends both at once (« un toucher saute le mouvement en cours »). With
+ * Reduce Motion: a crossfade for the gardens, the camera set at once.
+ */
+function useCompleteArrival({
+  position,
+  complete,
+  startsArrived,
+  reducedMotion,
+  waitsForGrowth,
+  skips,
+}: {
+  position: SharedValue<number>;
+  complete: number;
+  startsArrived: boolean;
+  reducedMotion: boolean;
+  waitsForGrowth: boolean;
+  skips: SharedValue<number>;
+}): { appear: SharedValue<number>; settle: SharedValue<number> } {
+  const m = INTRO_V2_MOTION;
+  const total = isleTotalMs();
+  const appear = useSharedValue(startsArrived ? 1 : 0);
+  const settle = useSharedValue(!waitsForGrowth || startsArrived ? 1 : 0);
+  useAnimatedReaction(
+    () => Math.abs(position.get() - complete) < m.arrivedWithin,
+    (arrived, was) => {
+      if (was === null || arrived === was) return;
+      if (!arrived) {
+        appear.set(0);
+        if (waitsForGrowth) settle.set(0);
+        return;
+      }
+      appear.set(
+        withTiming(1, {
+          duration: reducedMotion ? m.reducedFadeMs : total,
+          easing: Easing.linear,
+        }),
+      );
+      if (waitsForGrowth) {
+        settle.set(
+          reducedMotion
+            ? 1
+            : withTiming(1, { duration: m.stepBackMs, easing: Easing.bezier(...m.stepBackCurve) }),
+        );
+      }
+    },
+  );
+  useAnimatedReaction(
+    () => skips.get(),
+    (now, before) => {
+      if (before === null || now === before) return;
+      if (Math.abs(position.get() - complete) >= m.arrivedWithin) return;
+      appear.set(1);
+      settle.set(1);
+    },
+  );
+  return { appear, settle };
+}
+
 /**
  * Page 3, « Une khatma, un nouveau jardin. » (D81; présentation v2): the six gardens to come, in
  * their own colours, far behind the complete one, paler the further they are, and a dotted path
@@ -597,7 +680,8 @@ function Archipelago({
   complete,
   width,
   height,
-  startsArrived,
+  appear,
+  settle,
   reducedMotion,
 }: {
   mounted: readonly LayerKey[];
@@ -609,34 +693,20 @@ function Archipelago({
   complete: number;
   width: number;
   height: number;
-  startsArrived: boolean;
+  /** How far the gardens to come have appeared (`useCompleteArrival`). */
+  appear: SharedValue<number>;
+  /** How far the camera has stepped back after the growth (1 on the long story). */
+  settle: SharedValue<number>;
   reducedMotion: boolean;
 }) {
   const values = useColorValues();
   const isRightToLeft = getWritingDirection() === 'rtl';
-  const m = INTRO_V2_MOTION;
-  const total = m.islesDelayMs + m.isleMs + (ISLE_KEYS.length - 1) * m.isleStaggerMs;
-  const appear = useSharedValue(startsArrived ? 1 : 0);
-  useAnimatedReaction(
-    () => Math.abs(position.get() - complete) < m.arrivedWithin,
-    (arrived, was) => {
-      if (was === null || arrived === was) return;
-      if (!arrived) {
-        appear.set(0);
-        return;
-      }
-      appear.set(
-        withTiming(1, {
-          duration: reducedMotion ? m.reducedFadeMs : total,
-          easing: Easing.linear,
-        }),
-      );
-    },
-  );
+  const total = isleTotalMs();
   const trail = useAnimatedStyle(() => ({
     opacity:
       clamp(appear.get() * 2 - 1) *
       steppedBack(linked.get(), complete, reducedMotion) *
+      settle.get() *
       veil.get() *
       V.trailOpacity,
   }));
@@ -680,6 +750,7 @@ function Archipelago({
             index={index}
             place={place}
             appear={appear}
+            settle={settle}
             total={total}
             linked={linked}
             veil={veil}
@@ -697,6 +768,7 @@ function Isle({
   index,
   place,
   appear,
+  settle,
   total,
   linked,
   veil,
@@ -707,6 +779,7 @@ function Isle({
   index: number;
   place: ArchipelagoLayout['isles'][number];
   appear: SharedValue<number>;
+  settle: SharedValue<number>;
   total: number;
   linked: SharedValue<number>;
   veil: SharedValue<number>;
@@ -724,6 +797,7 @@ function Isle({
       opacity:
         shown *
         steppedBack(linked.get(), complete, reducedMotion) *
+        settle.get() *
         veil.get() *
         (1 - place.far * V.isleFade),
       transform: [{ translateY: reducedMotion ? 0 : (1 - shown) * V.isleRise }],

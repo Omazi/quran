@@ -5,6 +5,7 @@ import {
   parseCheckHour,
   parseCheckLaunch,
   parseCheckPage,
+  parseCheckRevived,
   pinnedClock,
   type CheckLaunch,
 } from '../parse';
@@ -56,6 +57,7 @@ describe('parseCheckLaunch', () => {
       seedsDrought: false,
       autoSwipe: true,
       voiceProof: true,
+      revived: false,
     });
   });
 
@@ -106,7 +108,20 @@ describe('parseCheckLaunch', () => {
       seedsDrought: false,
       autoSwipe: false,
       voiceProof: false,
+      revived: false,
     });
+  });
+
+  it('opens page 3 of the introduction with the water back when asked with revived (D113)', () => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'onboarding', screenCheckPage: '3', screenCheckSeed: 'revived' }),
+      true,
+    );
+    expect(launch).toMatchObject({ revived: true, seedsDemo: false, page: 3 });
+    expect(launch === null ? null : checkAddress(launch)).toBe('/onboarding?page=3&revived=1');
+    expect(parseCheckRevived('1', true)).toBe(true);
+    expect(parseCheckRevived('1', false)).toBe(false);
+    expect(parseCheckRevived('yes', true)).toBe(false);
   });
 
   it('fills the app with the gardens history when asked with gardens (D46)', () => {

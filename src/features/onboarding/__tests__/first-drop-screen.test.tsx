@@ -16,6 +16,7 @@ import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/en
 
 import { BASMALA_INK } from '../basmala-ink';
 import { OnboardingScreen } from '../onboarding-screen';
+import { REPLAY } from '../pages';
 import { useFirstDrop } from '../use-first-drop';
 import { useOnboarding } from '../use-onboarding';
 
@@ -38,6 +39,8 @@ function Flow({ page }: { page: number }) {
     request: async () => 'granted',
   };
   const { model, actions } = useOnboarding({
+    // The eleven pages (Réglages › Revoir la présentation): this test walks them.
+    introduction: REPLAY,
     notifications,
     onFinished: () => undefined,
     initialPageIndex: page,

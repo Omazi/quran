@@ -12,6 +12,7 @@ import { noteWorkletError } from '@/ui';
 
 import {
   chooseGoal,
+  hurryScene,
   momentStart,
   sceneSpan,
   stepScene,
@@ -55,8 +56,20 @@ export interface StoryClockInput {
   readonly pagerTarget: SharedValue<number>;
   /** The page shown when the stage opens: the scene starts there, at rest. */
   readonly page: number;
-  /** The place of each page of the flow in the story (story-track.ts). */
+  /** The place of each page of the flow in the story (story-track.ts): where the scene goes. */
   readonly stops: readonly number[];
+  /**
+   * The places the pages stand at under the finger (`linked`). The same as `stops`, but for the
+   * page the person touches (D113): its revived place, whether the water is back yet or not, so
+   * that the water coming back never moves what follows the finger.
+   */
+  readonly linkStops: readonly number[];
+  /** Where the recited line rests on each page (`verseAt`, or the page's place in the story). */
+  readonly verseStops: readonly number[];
+  /** Counts the touches that skip the moment the scene plays (D113); never read on the long story. */
+  readonly skips: SharedValue<number>;
+  /** With Reduce Motion on the short track (D113): the scene fades to each state, never walks. */
+  readonly jumps: boolean;
   readonly marks: StoryMarks;
   /** The lines of the recited verse and how many words Al-Fatiha has (none until it is loaded). */
   readonly lines: VerseLines;
@@ -76,11 +89,16 @@ export function useStoryClock({
   pagerTarget,
   page,
   stops,
+  linkStops,
+  verseStops,
+  skips,
+  jumps,
   marks,
   lines,
   words,
 }: StoryClockInput): StoryClock {
   const start = stops[page] ?? 0;
+  const verseStart = verseStops[page] ?? start;
   const scene = useSharedValue(start);
   const target = useSharedValue(start);
   const velocity = useSharedValue(0);
@@ -91,12 +109,14 @@ export function useStoryClock({
   const jumpTo = useSharedValue(Number.NaN);
   const hurryTo = useSharedValue(Number.NaN);
   const hurry = useSharedValue(0);
-  const lit = useSharedValue(litWords(start, words));
-  const line = useSharedValue(verseLineAt(litWords(start, words), lines));
+  const lit = useSharedValue(litWords(verseStart, words));
+  const line = useSharedValue(verseLineAt(litWords(verseStart, words), lines));
+  // The counter starts at 0 with the screen (onboarding-screen.tsx): no touch is seen yet.
+  const skipsSeen = useSharedValue(0);
   const shown = useSharedValue(1);
   /** The words known when the verse's state was last set: it is set again once they load. */
   const wordsKnown = useSharedValue(words);
-  const linked = useDerivedValue(() => storyPositionAt(pagerPosition.get(), stops));
+  const linked = useDerivedValue(() => storyPositionAt(pagerPosition.get(), linkStops));
   // The gardens the scene needs: those of the walk, from where it is to the page chosen, until it
   // arrives; then the page's own and its neighbours'.
   const atRest = sceneSpan(start, start, marks);
@@ -120,11 +140,23 @@ export function useStoryClock({
       hurryTo: hurryTo.get(),
       hurry: hurry.get(),
     };
+    if (skips.get() !== skipsSeen.get()) {
+      // A touch: what is left of the moment playing is played in a quarter of a second (D113).
+      skipsSeen.set(skips.get());
+      state = hurryScene(state, target.get());
+    }
     if (goal !== target.get()) {
       // A page is chosen: the scene goes there from where it is, at the pace of the way left; or,
       // when the page is further than its own moment, it will be set on the state that moment
       // starts from (the pages flicked past are not played).
-      state = chooseGoal(state, goal, momentStart(stops, chosen, state.value), marks, target.get());
+      state = chooseGoal(
+        state,
+        goal,
+        momentStart(stops, chosen, state.value),
+        marks,
+        target.get(),
+        jumps,
+      );
       if (Number.isNaN(state.jumpTo)) {
         // The gardens from where the scene is to where it goes. What a walk sent elsewhere
         // leaves behind is out of sight (a layer shows only on its own pages): the garden keeps
@@ -161,7 +193,7 @@ export function useStoryClock({
     speed.set(Math.abs(state.velocity));
 
     if (words === 0) return;
-    const targetLit = litWords(goal, words);
+    const targetLit = litWords(verseStops[chosen] ?? goal, words);
     if (wordsKnown.get() !== words) {
       // Al-Fatiha has just loaded: the line of the page shown, as it rests.
       wordsKnown.set(words);

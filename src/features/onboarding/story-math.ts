@@ -122,8 +122,21 @@ export function skyAt(skies: readonly StageSky[], position: number): StageSky {
   };
 }
 
+/**
+ * The place of a page the story does not have (the short track of D113 has no voice, Reconnaître,
+ * friends or reminders): past every position, so that no piece of those pages is ever mounted or
+ * reached. The looks that read those marks ask `hasFeatures` first.
+ */
+export const NO_PAGE = Number.POSITIVE_INFINITY;
+
 /** Where the story's pages stand: the indices the stage needs, read once from the pages. */
 export interface StoryMarks {
+  /**
+   * True for the story of sixteen (the voice, Reconnaître and the friends between the revival and
+   * the goal); false for the short track of the first launch (D113), where the garden stays on
+   * screen from the revival to the goal.
+   */
+  readonly hasFeatures: boolean;
   /** The complete garden, the dead one, and the page of the revival. */
   readonly complete: number;
   readonly dead: number;
@@ -136,20 +149,26 @@ export interface StoryMarks {
 }
 
 export function storyMarks(pages: readonly OnboardingPage[]): StoryMarks {
+  const find = (kind: OnboardingPage['kind'], id?: string) =>
+    pages.findIndex((p) => p.kind === kind && (id === undefined || p.id === id));
   const at = (kind: OnboardingPage['kind'], id?: string) => {
-    const index = pages.findIndex((p) => p.kind === kind && (id === undefined || p.id === id));
+    const index = find(kind, id);
     if (index < 0) throw new RangeError(`The first launch has no ${id ?? kind} page.`);
     return index;
   };
+  const hasFeatures = find('voice') >= 0;
+  // The short track has none of them; the long one must have them all.
+  const feature = (kind: OnboardingPage['kind']) => (hasFeatures ? at(kind) : NO_PAGE);
   return {
+    hasFeatures,
     complete: at('story', 'hizb60'),
     dead: at('story', 'dead'),
     revival: at('story', 'revival'),
-    voice: at('voice'),
-    recognition: at('recognition'),
-    friends: at('friends'),
+    voice: feature('voice'),
+    recognition: feature('recognition'),
+    friends: feature('friends'),
     goal: at('goal'),
-    reminders: at('reminders'),
+    reminders: feature('reminders'),
   };
 }
 
@@ -159,6 +178,8 @@ export function storyMarks(pages: readonly OnboardingPage[]): StoryMarks {
  */
 export function gardenPresence(position: number, marks: StoryMarks): number {
   'worklet';
+  // The short track (D113): the garden stays, from its story to its place above the goal.
+  if (!marks.hasFeatures) return 1;
   const { revival, voice, friends, goal } = marks;
   if (position <= revival) return 1;
   if (position < voice) return 1 - smooth((position - revival) * STORY_MOTION.presenceRate);
@@ -192,6 +213,9 @@ export function gardenPlaceOf(
 ): GardenPlace {
   'worklet';
   if (page <= marks.revival) return { translateY: 0, scale: 1 };
+  if (page === marks.goal) return { translateY: preview.lift, scale: preview.goalScale };
+  // Past the goal: the reminders' page of the long story.
+  if (page > marks.goal) return { translateY: preview.lift, scale: preview.remindersScale };
   if (page < marks.friends) {
     return { translateY: STORY_MOTION.featureLift, scale: STORY_MOTION.featureScale };
   }
@@ -201,8 +225,7 @@ export function gardenPlaceOf(
       scale: preview.goalScale * STORY_MOTION.friendsPreviewScale,
     };
   }
-  if (page === marks.goal) return { translateY: preview.lift, scale: preview.goalScale };
-  return { translateY: preview.lift, scale: preview.remindersScale };
+  return { translateY: preview.lift, scale: preview.goalScale };
 }
 
 /**
@@ -464,6 +487,15 @@ export function threadLook(
   const m = STORY_MOTION;
   const { revival, voice, recognition } = marks;
   if (position <= revival) return { inBar: 0, inRing: 0, shrink: 1, opacity: 1 };
+  // The short track (D113) has no mushaf to go into: the thread leaves with the verse.
+  if (!marks.hasFeatures) {
+    return {
+      inBar: 0,
+      inRing: 0,
+      shrink: 1,
+      opacity: 1 - smooth((position - revival) * m.presenceRate),
+    };
+  }
   if (position < voice) {
     const f = position - revival;
     const inBar = reducedMotion
@@ -513,7 +545,9 @@ export function nightLook(
 ): { offset: number; night: number; visible: boolean } {
   'worklet';
   const { revival, voice, recognition, friends } = marks;
-  if (position <= revival || position >= friends) return { offset: -1, night: 0, visible: false };
+  if (!marks.hasFeatures || position <= revival || position >= friends) {
+    return { offset: -1, night: 0, visible: false };
+  }
   if (position < voice) {
     const f = position - revival;
     return { offset: -(1 - easeOutQuad(f)), night: f, visible: true };
@@ -524,8 +558,10 @@ export function nightLook(
 }
 
 /** The name at the top is light while the night is over it (it reaches the top first). */
-export function isNameOnNight(position: number): boolean {
+export function isNameOnNight(position: number, marks: StoryMarks): boolean {
   'worklet';
+  // The short track (D113) has no night.
+  if (!marks.hasFeatures) return false;
   return position > STORY_MOTION.nameNightFrom && position < STORY_MOTION.nameNightTo;
 }
 

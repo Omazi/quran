@@ -10,7 +10,7 @@ import {
   setDisplayedLanguage,
 } from '@/i18n';
 import { resources } from '@/i18n/resources';
-import { ONBOARDING_PAGES_FULL } from '@/features/onboarding';
+import { FIRST_LAUNCH_PAGES, ONBOARDING_PAGES_FULL } from '@/features/onboarding';
 
 /** The namespaces of the shell: the ones this lot writes. */
 const NAMESPACES = ['common', 'onboarding', 'settings'] as const;
@@ -102,10 +102,16 @@ describe('translations', () => {
 
   it.each(SUPPORTED_LANGUAGES)('have a title and a sentence for every page: %s', (language) => {
     const keys = flatten(resources[language].onboarding);
-    for (const page of ONBOARDING_PAGES_FULL) {
+    // The eleven pages of Réglages › Revoir la présentation, and the four of the first launch with
+    // page 3 once the water is back (D113).
+    const revived = FIRST_LAUNCH_PAGES.flatMap((page) => (page.revived ? [page.revived] : []));
+    for (const page of [...ONBOARDING_PAGES_FULL, ...FIRST_LAUNCH_PAGES, ...revived]) {
       expect(keys.has(page.title)).toBe(true);
       expect(keys.has(page.text)).toBe(true);
     }
+    // The two sentences of the four pages (D113).
+    expect(keys.has('tapGarden')).toBe(true);
+    expect(keys.has('setup.noReminder')).toBe(true);
   });
 
   it.each(SUPPORTED_LANGUAGES)(

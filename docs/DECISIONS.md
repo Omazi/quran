@@ -5303,3 +5303,84 @@ de nuit de la présentation et le jardin abaissé sur l'iPhone SE.
 Écarts au registre (`docs/design/SKILLS.md`) : 391 à 393. Ce qui reste à voir sur un iPhone : la
 ligne « + Nouvelle khatma » dans la carte « Ensemble », « Reprendre page N » dans les widgets moyen
 et grand, « Commencer page 1 » sur l'accueil au plus grand texte et en arabe.
+
+## D113 — La présentation courte : quatre pages au premier lancement, l'alerte juste après « Créer mon jardin », la goutte du lancement jusqu'au jardin, « Le soir » à 20:30
+
+**Contexte** : maquette « présentation courte » du 5 décembre 2026
+(`gen/premier-contact/presentation-courte/` : `recommandation.md`, `questions.md`, `avant-apres/`,
+`proto/`), validée par le propriétaire le même jour, chaque question tranchée (fin de
+`questions.md`). La maquette fait foi.
+
+**Ce qui change d'autres décisions** : **D58** (« Tu lis l'arabe ? » n'est plus une page du premier
+lancement ; elle reste la dixième des onze pages de la relecture), **D76 point 3** (au premier
+lancement, la goutte du lancement tombe maintenant, à la fin de la présentation : c'est le seuil),
+**D81** (le premier lancement n'est plus les onze pages ; elles restent dans Réglages › Revoir la
+présentation) et **D100 point 7** (l'écran « Un seul rappel par jour » n'est plus ouvert au premier
+lancement ; l'alerte d'iOS vient juste après « Créer mon jardin »).
+
+**Décisions** :
+
+1. **Quatre pages au premier lancement** (`FIRST_LAUNCH_PAGES`, `pages.ts`) : « Une terre nue. »
+   inchangée ; « Lis, et l'eau coule. » (le jardin pousse seul jusqu'au bout en 2,2 s, l'étiquette
+   compte avec lui, puis la caméra recule en 0,5 s et les six jardins à venir paraissent, avec la
+   phrase des sept jardins) ; « Si tu arrêtes de lire, il se dessèche. » (il sèche seul en 1,4 s,
+   une goutte se pose et respire au-dessus de la fontaine, la ligne « Touche ton jardin : une page
+   suffit. » paraît ; au toucher la goutte tombe en 0,24 s, l'eau revient en 0,95 s, le ciel se
+   réchauffe et le titre devient « Une page suffit pour le faire revivre. » ; sans toucher, l'eau
+   revient en tournant la page et la page 3 reste revenue ensuite) ; « Ton objectif du jour. » avec
+   l'interrupteur « Me le rappeler », les moments, et la phrase du rappel (« Un seul rappel par
+   jour. À 20:30, seulement si ton objectif du jour n'est pas atteint. ») ; coupé, les moments
+   pâlissent, aucun n'est choisi, et la note dit « Sans rappel. Tu pourras l'activer dans
+   Réglages. » Toucher un moment rallume le rappel.
+2. **Le trajet court de la scène** (`SHORT_STORY_PAGES`) : l'histoire sans la voix, Reconnaître,
+   les proches et les rappels, pour que la terre morte aille à l'objectif par le seul retour de
+   l'eau. Les fonctions de la scène savent qu'une histoire n'a pas ces pages (`hasFeatures`) : le
+   jardin reste à l'écran jusqu'à l'objectif, pas de nuit, le fil part avec le verset. Sous le doigt
+   (`linkStops`), la page 3 est toujours à sa place « revenue », pour que le retour de l'eau ne
+   déplace jamais ce qui suit le doigt. Le fil d'eau en bas a quatre pas.
+3. **Rien ne bloque** : un geste tourne la page à tout moment ; sur les quatre pages, tout toucher
+   saute le mouvement en cours (ce qui reste se joue en un quart de seconde, le recul et les
+   jardins à venir arrivent d'un coup). Avec « Réduire les animations », la scène ne marche plus :
+   elle se fond vers l'état final (0,16 s pour partir, 0,22 s pour revenir), la goutte ne tombe pas,
+   les mots changent par un fondu. VoiceOver : le jardin sec est un bouton (son nom : la scène ;
+   son indice : « Touche ton jardin : une page suffit. »), l'interrupteur porte « Me le rappeler »,
+   la note se relit quand elle change.
+4. **L'alerte** : juste après « Créer mon jardin », seulement si « Me le rappeler » est allumé et si
+   le système n'a jamais été demandé ; la fonction déjà employée par l'appli
+   (`NotificationPermissions.request`). Quelle que soit la réponse, le jardin s'ouvre. L'écran
+   D100 reste dans le code (`/notification-permission`) pour une demande plus tard.
+5. **Le seuil** : la fin de « La goutte d'encre », rejouée par la couche du lancement (`askThreshold`,
+   `thresholdPlan`) : l'eau monte du bouton (0,46 s, l'accueil est mis dessous à ce moment), le nom
+   à l'or paraît, sa goutte tombe (0,24 s) et l'onde ouvre l'eau sur le jardin ; 2,06 s en tout, un
+   toucher la fait partir en 0,32 s (jamais avant que l'eau couvre l'écran). Avec « Réduire les
+   animations » : un fondu de 0,9 s. Si la couche ne dessine aucune image, des minuteurs mettent
+   quand même le jardin dessous et retirent l'eau (D71).
+6. **Les onze pages** restent dans Réglages › Revoir la présentation, telles qu'avant
+   (`ONBOARDING_PAGES`, `REPLAY`).
+7. **« Le soir » passe de 19:00 à 20:30** (`READING_MOMENT_TIMES`), partout où l'heure est écrite :
+   la phrase de la page 4, le résumé des rappels de Réglages et les notifications la lisent du
+   réglage. « Avant de dormir » reste à 21:30.
+8. **« Tu lis l'arabe ? »** sort du premier lancement. Tant que la personne n'a pas répondu, le
+   lecteur garde la valeur par défaut d'aujourd'hui : l'arabe seul, sans phonétique au toucher
+   (`DEFAULT_PHONETIC_DISPLAY = 'arabic'`, `DEFAULT_PHONETIC_WORD_TAP = false`) ; vérifié par un
+   test. La pose de la question dans le lecteur est le travail d'un autre lot.
+9. **Le contrôle des écrans** photographie les quatre pages et la page 3 après le toucher
+   (`-screenCheckSeed revived`) en français clair et sombre et en arabe, puis les onze pages de la
+   relecture (`intro-revue-*`) une fois l'appli remplie. La chasse au plantage laisse chaque page
+   des quatre se poser (4 s), page 2 comprise, la plus lourde en images.
+10. **Deux phrases nouvelles**, dans les trois langues, à côté de leurs voisines :
+    `onboarding.tapGarden` et `onboarding.setup.noReminder`.
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 394 à 396.
+
+**Questions au propriétaire** : coupé, « Me le rappeler » coupe le rappel du jour seulement ; le
+vendredi et le « jardin assoiffé » gardent leur valeur (allumés), sans effet tant que le téléphone
+n'a pas donné son accord. Faut-il les couper aussi ? La relecture des deux phrases nouvelles en
+anglais et en arabe reste à faire.
+
+**Pas vérifié sur un iPhone** : rien n'a tourné sur un téléphone ici (pas de compilateur). Le
+mouvement, la goutte, le seuil et l'alerte sont à voir sur l'iPhone ; les durées sont celles de la
+maquette, pas des mesures.
+
+_Changerait si_ le propriétaire préfère que le rappel coupé coupe aussi le vendredi et le jardin
+assoiffé, ou une autre durée pour la pousse et le seuil.

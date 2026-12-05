@@ -18,15 +18,16 @@ import {
   useAppearance,
   useColorValues,
   voiceStoryLayout as L,
+  type StorySkyName,
 } from '@/ui';
 
-import { STORY_PAGES, type OnboardingPage } from './pages';
+import type { OnboardingPage } from './pages';
 import { indicatorTop, type StageLayout } from './stage-layout';
 import { STORY_MOTION } from './config';
 import { wordsArrival } from './first-drop';
 import { indicatorShare } from './paging';
-import { isNameOnNight, nightLook, storyMarks } from './story-math';
-import { DAY_SKY_PAGES, PAGE_SKIES, isSkyTopDark, skyIndexOfPage } from './story-skies';
+import { isNameOnNight, nightLook, type StoryMarks } from './story-math';
+import { isSkyTopDark, skyIndexIn } from './story-skies';
 import { storyPositionAt } from './story-track';
 import type { FirstDrop } from './use-first-drop';
 
@@ -36,6 +37,11 @@ export interface StoryOverlayProps {
   readonly position: SharedValue<number>;
   /** Where each page stands in the story of the stage: the name follows the stage's night. */
   readonly stops: readonly number[];
+  /** Where the story's pages stand (its night, when it has the voice pages). */
+  readonly marks: StoryMarks;
+  /** The places among the skies of the pages under a sky of the day, and those skies. */
+  readonly skyPlaces: readonly number[];
+  readonly skies: readonly StorySkyName[];
   readonly layout: StageLayout;
   readonly isReplay: boolean;
   /** The first drop: the line of the first page comes after its words. */
@@ -58,14 +64,15 @@ export function StoryOverlay({
   pageIndex,
   position,
   stops,
+  marks,
+  skyPlaces,
+  skies,
   layout,
   isReplay,
   firstDrop,
   showPage,
 }: StoryOverlayProps) {
   const { t } = useTranslation(['onboarding', 'common']);
-  // The night belongs to the stage's story: read on its place there, not on the page's.
-  const marks = useMemo(() => storyMarks(STORY_PAGES), []);
   // The name and the line change colour at a moment, in 400 ms (motion spec §4), not with every
   // frame of the finger: the name when the night reaches the top, the line past half the night.
   const lineNight = useSharedValue(0);
@@ -74,15 +81,15 @@ export function StoryOverlay({
   // of the first page by day, every sky in the dark appearance (story-skies.ts).
   const appearance = useAppearance();
   const darkTops = useMemo(
-    () => PAGE_SKIES.map((sky) => isSkyTopDark(sky, appearance)),
-    [appearance],
+    () => skies.map((sky) => isSkyTopDark(sky, appearance)),
+    [skies, appearance],
   );
   const isNameLightAt = (at: number) => {
     'worklet';
     const page = Math.round(at);
     return (
-      isNameOnNight(storyPositionAt(at, stops)) ||
-      (page < DAY_SKY_PAGES && (darkTops[skyIndexOfPage(page)] ?? false))
+      isNameOnNight(storyPositionAt(at, stops), marks) ||
+      (page < skyPlaces.length && (darkTops[skyIndexIn(page, skyPlaces)] ?? false))
     );
   };
   // Light from the first frame where the page shown asks for it (the night of the first page).

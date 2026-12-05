@@ -4,8 +4,10 @@ import { deviceNotificationPermissions } from '@/data/notifications';
 import { NotificationAskScreen, useNotificationAsk } from '@/features/reminders';
 
 /**
- * Before the system's alert, right after « Créer mon jardin » at the first launch (D100). Either
- * button opens the garden with `?welcome=1`, as the introduction did; there is no way back.
+ * The screen before the system's alert (D100). Since D113 the first launch no longer opens it:
+ * its last page says what the reminder will do and asks the alert itself. It stays for a later
+ * ask (D100's « Un rappel demain ? » for whoever switched the reminder off, not built yet).
+ * Either button opens the garden with `?welcome=1`; there is no way back.
  */
 export default function NotificationPermissionRoute() {
   const router = useRouter();

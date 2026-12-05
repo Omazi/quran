@@ -46,14 +46,31 @@ class ListTest(unittest.TestCase):
 
     def test_every_introduction_page_is_photographed_in_french_and_arabic(self):
         for language in ("fr", "ar"):
-            for page in range(1, screens.ONBOARDING_PAGES + 1):
+            for page in range(1, screens.FIRST_LAUNCH_PAGES + 1):
                 self.assertIn(f"intro-{page:02d}-{language}-clair.png", screens.EXPECTED)
-        self.assertIn(f"intro-{screens.ONBOARDING_PAGES:02d}-fr-sombre.png", screens.EXPECTED)
+            # Page 3 after the touch, the water back (D113).
+            self.assertIn(f"intro-03-eau-revenue-{language}-clair.png", screens.EXPECTED)
+        for page in range(1, screens.FIRST_LAUNCH_PAGES + 1):
+            self.assertIn(f"intro-{page:02d}-fr-sombre.png", screens.EXPECTED)
+        self.assertIn("intro-03-eau-revenue-fr-sombre.png", screens.EXPECTED)
+
+    def test_the_eleven_pages_are_still_walked_once_the_app_is_filled(self):
+        # Réglages › Revoir la présentation keeps the eleven pages (D113).
+        for suffix in ("fr-clair", "fr-sombre", "ar-clair"):
+            for page in range(1, screens.REPLAY_PAGES + 1):
+                self.assertIn(f"intro-revue-{page:02d}-{suffix}.png", screens.EXPECTED)
+        replays = [shot for shot in screens.SHOTS if shot.name.startswith("intro-revue-")]
+        self.assertTrue(all(shot.seed == "demo" for shot in replays))
 
     def test_the_introduction_is_photographed_before_the_app_is_filled(self):
-        seeded = [i for i, shot in enumerate(screens.SHOTS) if shot.seed]
-        plain = [i for i, shot in enumerate(screens.SHOTS) if shot.screen == "onboarding"]
-        self.assertLess(max(plain), min(seeded))
+        histories = ("demo", "gardens", "drought")
+        seeded = [i for i, shot in enumerate(screens.SHOTS) if shot.seed in histories]
+        first_launch = [
+            i for i, shot in enumerate(screens.SHOTS) if shot.screen == "onboarding" and shot.seed not in histories
+        ]
+        self.assertLess(max(first_launch), min(seeded))
+        revived = [shot for shot in screens.SHOTS if shot.seed == "revived"]
+        self.assertEqual({shot.page for shot in revived}, {screens.REVIVED_PAGE})
 
     def test_the_levels_and_badges_are_photographed_with_the_gardens_history(self):
         for slug in ("profil-badges", "mes-jardins", "khatma-terminee"):

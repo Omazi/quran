@@ -1,14 +1,23 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { GOAL_KINDS, READING_MOMENTS, type ReadingMoment } from '@/domain/goal-plan';
+import {
+  GOAL_KINDS,
+  READING_MOMENTS,
+  readingMomentTime,
+  type ReadingMoment,
+} from '@/domain/goal-plan';
 import type { LocalDate } from '@/domain/shared/local-date';
+// Deep import: the time as the notifications write it, without the reminders' screens.
+import { formatReminderTime, momentOfTime } from '@/features/reminders/upcoming';
+import { isSupportedLanguage } from '@/i18n';
 import {
   ActionButton,
   AppText,
+  type ActionButtonView,
   GlassSurface,
   SegmentedChoice,
   glassVeilMinimum,
@@ -186,6 +195,15 @@ export function SetupPage(props: PageProps) {
   const { fontScale } = useWindowDimensions();
   const style = usePanelStyle(props);
   const appearance = useAppearance();
+  // The threshold's water rises from the button (D113): where it is, measured at the press, as
+  // the page rests then.
+  const finishButton = useRef<ActionButtonView>(null);
+  const finish = () => {
+    finishButton.current?.measureInWindow((x, y, width, height) =>
+      actions.placeFinish({ x: x + width / 2, y: y + height / 2 }),
+    );
+    actions.finish();
+  };
   return (
     <>
       <SceneDescription layout={layout} label={sceneLabel} />
@@ -248,17 +266,32 @@ export function SetupPage(props: PageProps) {
             <View style={styles.block}>
               <PlanResult model={model} reducedMotion={reducedMotion} />
             </View>
-            <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
-              {t('setup.remindLabel')}
-            </AppText>
-            <View style={styles.captioned}>
+            {page.asksReminder === true ? (
+              <View style={styles.caption}>
+                <SwitchLine
+                  label={t('setup.remindLabel')}
+                  value={model.remind}
+                  onChange={actions.setRemind}
+                  isFirst
+                  isCaption
+                  testID="onboarding-remind"
+                />
+              </View>
+            ) : (
+              <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+                {t('setup.remindLabel')}
+              </AppText>
+            )}
+            <View style={page.asksReminder === true ? undefined : styles.captioned}>
               <ChoiceGrid label={t('setup.remindLabel')}>
                 {READING_MOMENTS.map((item) => (
                   <ChoiceButton
                     key={item}
                     label={t(`reminders.moments.${item}`)}
                     symbol={MOMENT_SYMBOLS[item]}
-                    isSelected={model.moment === item}
+                    // Switched off, no moment is chosen; a touch on one switches it back on.
+                    isSelected={model.remind && model.moment === item}
+                    isDimmed={!model.remind}
                     onPress={() => actions.chooseMoment(item)}
                     isSmall
                     tone="tonal"
@@ -267,11 +300,13 @@ export function SetupPage(props: PageProps) {
                 ))}
               </ChoiceGrid>
             </View>
+            {page.asksReminder === true ? <ReminderNote model={model} /> : null}
             <View style={styles.finish}>
               <ActionButton
                 label={t(model.isReplay ? 'finish.done' : 'finish.start')}
-                onPress={actions.finish}
+                onPress={finish}
                 disabled={model.isFinishing}
+                measureRef={finishButton}
                 testID="onboarding-finish"
               />
             </View>
@@ -279,6 +314,32 @@ export function SetupPage(props: PageProps) {
         </GlassSurface>
       </Animated.View>
     </>
+  );
+}
+
+/**
+ * What « Me le rappeler » will do, under the moments (D113): the words of the screen before the
+ * alert (D100), « Un seul rappel par jour. À 20:30, seulement si ton objectif du jour n'est pas
+ * atteint. », its time the moment's; switched off, where to turn it on. Said again by VoiceOver
+ * when it changes (a polite live region).
+ */
+function ReminderNote({ model }: Pick<PageProps, 'model'>) {
+  const { t, i18n } = useTranslation(['onboarding', 'notifications']);
+  const language = isSupportedLanguage(i18n.language) ? i18n.language : 'en';
+  const time = formatReminderTime(momentOfTime(readingMomentTime(model.moment)), language);
+  const words = model.remind
+    ? `${t('notifications:ask.title')} ${t('notifications:ask.text', { time })}`
+    : t('onboarding:setup.noReminder');
+  return (
+    <AppText
+      variant="footnote"
+      color="muted"
+      style={styles.note}
+      accessibilityLiveRegion="polite"
+      testID="onboarding-remind-note"
+    >
+      {words}
+    </AppText>
   );
 }
 
@@ -434,4 +495,5 @@ const styles = StyleSheet.create({
   finish: { marginTop: L.finishGap },
   caption: { marginTop: L.panelGap },
   captioned: { marginTop: L.leadGap },
+  note: { marginTop: L.leadGap },
 });

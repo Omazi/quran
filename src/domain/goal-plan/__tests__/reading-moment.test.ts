@@ -10,7 +10,8 @@ describe('reading moments', () => {
   it('maps each moment to its fixed local time', () => {
     expect(readingMomentTime('after-fajr')).toEqual({ hour: 7, minute: 0 });
     expect(readingMomentTime('midday')).toEqual({ hour: 12, minute: 30 });
-    expect(readingMomentTime('evening')).toEqual({ hour: 19, minute: 0 });
+    // « Le soir » is 20:30, after dinner (owner, 5 December 2026, D113).
+    expect(readingMomentTime('evening')).toEqual({ hour: 20, minute: 30 });
     expect(readingMomentTime('before-sleep')).toEqual({ hour: 21, minute: 30 });
   });
 
@@ -19,8 +20,8 @@ describe('reading moments', () => {
   });
 
   it('finds the moment back from its time, and null for a time chosen by hand', () => {
-    expect(readingMomentAt({ hour: 19, minute: 0 })).toBe('evening');
-    expect(readingMomentAt({ hour: 20, minute: 30 })).toBeNull();
+    expect(readingMomentAt({ hour: 20, minute: 30 })).toBe('evening');
+    expect(readingMomentAt({ hour: 19, minute: 0 })).toBeNull();
   });
 
   it('refuses an unknown moment', () => {
@@ -40,6 +41,7 @@ describe('remindersForReadingMoment', () => {
 
   it('lets the person switch Friday Al-Kahf and the thirsty garden off', () => {
     const change = remindersForReadingMoment('evening', {
+      daily: true,
       fridayKahf: false,
       thirstyGarden: false,
     });
@@ -48,7 +50,21 @@ describe('remindersForReadingMoment', () => {
     expect(change.dailyEnabled).toBe(true);
   });
 
-  it('proposes both optional reminders by default', () => {
-    expect(DEFAULT_REMINDERS_CHOICES).toEqual({ fridayKahf: true, thirstyGarden: true });
+  it('switches the daily reminder off when « Me le rappeler » is off, its time still the moment’s (D113)', () => {
+    const change = remindersForReadingMoment('evening', {
+      daily: false,
+      fridayKahf: true,
+      thirstyGarden: true,
+    });
+    expect(change.dailyEnabled).toBe(false);
+    expect(change.dailyTime).toEqual({ hour: 20, minute: 30 });
+  });
+
+  it('proposes the daily reminder and both optional ones by default', () => {
+    expect(DEFAULT_REMINDERS_CHOICES).toEqual({
+      daily: true,
+      fridayKahf: true,
+      thirstyGarden: true,
+    });
   });
 });

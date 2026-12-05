@@ -17,9 +17,14 @@ import sys
 CRASH_REPORT = "crash-report.txt"
 CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 
-# The pages of the first-launch flow (src/features/onboarding/pages.ts). A test of the app
-# (src/features/screen-check/__tests__/door.test.ts) fails when this number is not the app's.
-ONBOARDING_PAGES = 11
+# The pages of the introduction (src/features/onboarding/pages.ts): four at the first launch, and
+# the eleven of Réglages › Revoir la présentation once it is done (D113). A test of the app
+# (src/features/screen-check/__tests__/door.test.ts) fails when these numbers are not the app's.
+FIRST_LAUNCH_PAGES = 4
+REPLAY_PAGES = 11
+# The page of the four whose dry garden is touched (D113): photographed again with the water back
+# (`-screenCheckSeed revived`, a state the check sets the app in).
+REVIVED_PAGE = 3
 
 LANGUAGES = {
     "fr": ("fr_FR", "français"),
@@ -74,6 +79,8 @@ DEFAULT_WAIT = 9  # seconds between the launch and the picture; "wait" adds to i
 # The first page of the introduction plays the first drop before it rests (about 7.5 s from its
 # first frame: src/features/onboarding/first-drop.ts, `endAt`): its picture waits for the dawn.
 FIRST_DROP_WAIT = 9
+# Page 2 of the four (D113): 2.2 s of growth, then the step back and the six gardens to come.
+GROWTH_WAIT = 5
 
 
 class Shot:
@@ -105,14 +112,48 @@ def build() -> list[Shot]:
             shots.append(
                 Shot(
                     f"intro-{page:02d}-{_suffix(language, look)}.png",
-                    f"Page {page} sur {ONBOARDING_PAGES}",
+                    f"Page {page} sur {FIRST_LAUNCH_PAGES}",
                     group,
                     look,
                     language,
                     "onboarding",
                     page=page,
                     # The first page opens on the first drop (D61): the picture is its dawn state.
-                    wait=FIRST_DROP_WAIT if page == 1 else 0,
+                    # Page 2 lets the garden grow alone, step back and the six gardens appear
+                    # (about 4 s, D113): the picture is its rest, the heaviest of the four.
+                    wait=FIRST_DROP_WAIT if page == 1 else GROWTH_WAIT if page == 2 else 0,
+                )
+            )
+        if REVIVED_PAGE in pages:
+            shots.append(
+                Shot(
+                    f"intro-{REVIVED_PAGE:02d}-eau-revenue-{_suffix(language, look)}.png",
+                    f"Page {REVIVED_PAGE} sur {FIRST_LAUNCH_PAGES}, après le toucher : l'eau revient",
+                    group,
+                    look,
+                    language,
+                    "onboarding",
+                    page=REVIVED_PAGE,
+                    seed="revived",
+                    hour=DAY_HOUR,
+                )
+            )
+
+    def replay(language, look):
+        # Once the app is filled, the introduction is the eleven pages of Réglages (D113).
+        group = f"Présentation revue depuis Réglages ({_how(language, look)})"
+        for page in range(1, REPLAY_PAGES + 1):
+            shots.append(
+                Shot(
+                    f"intro-revue-{page:02d}-{_suffix(language, look)}.png",
+                    f"Page {page} sur {REPLAY_PAGES}",
+                    group,
+                    look,
+                    language,
+                    "onboarding",
+                    page=page,
+                    seed="demo",
+                    hour=DAY_HOUR,
                 )
             )
 
@@ -180,15 +221,18 @@ def build() -> list[Shot]:
 
     # The introduction first: once the app is filled, the flow is the replay of the settings.
     # Arabic comes before the filling too, so that it is photographed in its first-launch state.
-    all_pages = range(1, ONBOARDING_PAGES + 1)
+    all_pages = range(1, FIRST_LAUNCH_PAGES + 1)
     introduction("fr", "light", all_pages)
     introduction("fr", "dark", all_pages)
     introduction("en", "light", [1])
     introduction("ar", "light", all_pages)
     filled("fr", "light")
+    replay("fr", "light")
     filled("fr", "dark")
+    replay("fr", "dark")
     filled("en", "light", only={"jardin"})
     filled("ar", "light", only={"jardin", "profil-badges"})
+    replay("ar", "light")
     at_night("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
     in_a_drought("fr", "light")

@@ -18,7 +18,7 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { INTRO_PICTURE_BYTES } from '../intro-pictures';
 import { OnboardingScreen } from '../onboarding-screen';
-import { ONBOARDING_PAGES, STORY_PAGES } from '../pages';
+import { ONBOARDING_PAGES, STORY_PAGES, REPLAY } from '../pages';
 import { firstDropPictures, holdsFirstDropPieces } from '../stage/first-drop-layers';
 import { DECODES_AHEAD, mountedGardenPictures } from '../stage/garden-stage';
 import { storyStops } from '../story-track';
@@ -85,6 +85,8 @@ describe('the first drop adds one picture to the first page, for the time of its
     };
     function Flow({ page }: { page: number }) {
       const { model, actions } = useOnboarding({
+        // The eleven pages (Réglages › Revoir la présentation): this test walks them.
+        introduction: REPLAY,
         notifications,
         onFinished: () => undefined,
         initialPageIndex: page,
@@ -132,6 +134,8 @@ describe('decoding ahead on iOS (D57)', () => {
       request: async () => 'granted',
     };
     const { model, actions } = useOnboarding({
+      // The eleven pages (Réglages › Revoir la présentation): this test walks them.
+      introduction: REPLAY,
       notifications,
       onFinished: () => undefined,
       initialPageIndex: page,

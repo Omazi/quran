@@ -39,6 +39,7 @@ describe('from the finger’s position to what the stage shows', () => {
 
   it('names the pages the stage depends on', () => {
     expect(marks).toEqual({
+      hasFeatures: true,
       complete: 5,
       dead: 9,
       revival: 10,

@@ -17,6 +17,10 @@ export interface PageProps {
   readonly firstDrop: FirstDrop;
   /** The scene of the page in words, for screen readers. */
   readonly sceneLabel: string;
+  /** How many pages, from the first, stand under a sky of the day (story-skies.ts). */
+  readonly daySkyPages: number;
+  /** How visible the drop of page 3 is (D113): the line « Touche ton jardin » follows it. */
+  readonly dropShown: SharedValue<number>;
   readonly model: OnboardingModel;
   readonly actions: OnboardingActions;
   /** A settings panel's measured height: the page's layout keeps it on screen. */

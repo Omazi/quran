@@ -19,6 +19,17 @@ describe('the plan of the automatic swipe through the introduction', () => {
   it('has nothing to swipe in a flow of one page', () => {
     expect(swipePlan(1)).toEqual([]);
   });
+
+  it('lets each of the four pages of the first launch come to rest before the next (D113)', () => {
+    const plan = swipePlan(4);
+    expect(plan).toHaveLength(3);
+    // Page 2 grows alone for 2.2 s, steps back and shows the six gardens to come (about 3.6 s in
+    // all): the hunt rests there, where the heaviest pictures of the presentation are mounted.
+    expect(plan[1]?.pauseMs).toBeGreaterThanOrEqual(3600);
+    expect(plan[0]?.pauseMs).toBeGreaterThanOrEqual(3600);
+    // The last swipe still catches a page sliding.
+    expect(plan.at(-1)?.pauseMs).toBeLessThan(520);
+  });
 });
 
 describe('the fast flicks after the walk (D66)', () => {

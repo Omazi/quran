@@ -16,6 +16,10 @@ export interface PlannedSwipe {
 const CALM_PAUSE_MS = 1300;
 const FAST_PAUSE_MS = 380;
 const DRAG_MS = 240;
+/** A flow this short is the first launch's (D113): each page is let rest, the last swipe fast. */
+const SHORT_FLOW_PAGES = 4;
+/** Page 2 of the four: 2.2 s of growth, 0.5 s of step back, the gardens to come (1.35 s). */
+const REST_PAUSE_MS = 4000;
 
 /**
  * One swipe per page change. The first half is calm, as a person who reads; the second half comes
@@ -23,8 +27,14 @@ const DRAG_MS = 240;
  */
 export function swipePlan(pageCount: number): PlannedSwipe[] {
   const swipes = Math.max(0, pageCount - 1);
+  // The four pages of the first launch (D113) each come to rest: page 2 grows alone for 2.2 s,
+  // steps back and shows the six gardens to come, the heaviest pictures of the presentation.
+  const calm = pageCount <= SHORT_FLOW_PAGES ? REST_PAUSE_MS : CALM_PAUSE_MS;
   return Array.from({ length: swipes }, (_, index) => ({
-    pauseMs: index < swipes / 2 ? CALM_PAUSE_MS : FAST_PAUSE_MS,
+    pauseMs:
+      index < swipes - 1 && (pageCount <= SHORT_FLOW_PAGES || index < swipes / 2)
+        ? calm
+        : FAST_PAUSE_MS,
     dragMs: DRAG_MS,
   }));
 }

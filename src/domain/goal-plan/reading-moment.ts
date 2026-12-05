@@ -26,8 +26,9 @@ export function readingMomentAt(time: TimeOfDay): ReadingMoment | null {
 }
 
 /**
- * The reminder settings the first-launch flow applies: the daily reminder on, at the time of the
- * moment, and the two optional ones (Friday Al-Kahf, thirsty garden) on unless switched off. A
+ * The reminder settings the first-launch flow applies: the daily reminder at the time of the
+ * moment, on unless « Me le rappeler » is off (D113), and the two optional ones (Friday Al-Kahf,
+ * thirsty garden) on unless switched off. A
  * change for the reminders store (`updateReminders`); the other settings keep their value.
  */
 export function remindersForReadingMoment(
@@ -38,7 +39,7 @@ export function remindersForReadingMoment(
   'dailyEnabled' | 'dailyTime' | 'fridayKahfEnabled' | 'thirstyGardenEnabled'
 > {
   return {
-    dailyEnabled: true,
+    dailyEnabled: choices.daily,
     dailyTime: readingMomentTime(moment),
     fridayKahfEnabled: choices.fridayKahf,
     thirstyGardenEnabled: choices.thirstyGarden,

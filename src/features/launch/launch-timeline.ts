@@ -136,6 +136,12 @@ export interface InkSchedule {
 
 /** What the launch plays: its form and every time it needs. Plain data: it goes to the UI thread. */
 export interface LaunchPlan {
+  /**
+   * `launch`: « La goutte d'encre » of every opening (D76). `threshold`: its end, played once more
+   * between « Créer mon jardin » and the garden (D113): the water rises from the button, the
+   * name is there, its drop falls, the water opens.
+   */
+  readonly kind: 'launch' | 'threshold';
   readonly motion: LaunchMotion;
   readonly timeline: GestureTimeline;
   readonly ink: InkSchedule;
@@ -169,7 +175,33 @@ export function inkSchedule(timeline: GestureTimeline): InkSchedule {
 
 export function launchPlan(motion: LaunchMotion): LaunchPlan {
   const timeline = TIMELINES[motion === 'brief' ? 'brief' : 'full'];
-  return { motion, timeline, ink: inkSchedule(timeline) };
+  return { kind: 'launch', motion, timeline, ink: inkSchedule(timeline) };
+}
+
+/**
+ * The threshold (D113, mockup `planche-seuil-fr.jpg`, `thrStyle`: 2.1 s in all): the water rises
+ * from the button in `riseMs` and covers the screen (the garden is put under it then); the name,
+ * already written, appears from `nameFrom` in `nameMs`, its drop with it; the drop lets go at
+ * `dropAt` and falls as the launch's (`fallMs`), and the ripple opens the water as the launch's
+ * (`frontAfter`, `frontMs`). With Reduce Motion: the water and the name fade in, hold, and fade
+ * out (`reduced`), nothing rises or falls.
+ */
+export const THRESHOLD = {
+  riseMs: 460,
+  nameFrom: 210,
+  nameMs: 290,
+  dropAt: 684,
+  reduced: { fadeIn: 200, hold: 300, fadeOut: 400 },
+} as const;
+
+export function thresholdPlan(motion: LaunchMotion): LaunchPlan {
+  const timeline = TIMELINES.full;
+  return {
+    kind: 'threshold',
+    motion: motion === 'reduced' ? 'reduced' : 'full',
+    timeline,
+    ink: inkSchedule(timeline),
+  };
 }
 
 // --- small maths, as worklets ----------------------------------------------------------------
@@ -236,6 +268,46 @@ export interface LaunchMoments {
   readonly leavesAt: number;
   /** Nothing of the launch is left on the screen. */
   readonly endAt: number;
+  /**
+   * The threshold's water covers the whole screen: what is under it can change (the garden comes).
+   * 0 for the launch, which starts covered.
+   */
+  readonly coveredAt: number;
+}
+
+/**
+ * The threshold's moments (`THRESHOLD`): covered once the water has risen, the drop landing, the
+ * water opening. A touch resolves it in `SKIP_MS`, but never before the water covers the screen:
+ * the garden is only put under it then.
+ */
+function thresholdMoments(plan: LaunchPlan, touchAt: number): LaunchMoments {
+  'worklet';
+  if (plan.motion === 'reduced') {
+    const R = THRESHOLD.reduced;
+    const out = R.fadeIn + R.hold;
+    if (touchAt < NEVER) {
+      const leave = Math.max(Math.min(touchAt, out), R.fadeIn);
+      return { impactAt: NEVER, leavesAt: leave, endAt: leave + R.fadeOut, coveredAt: R.fadeIn };
+    }
+    return { impactAt: NEVER, leavesAt: out, endAt: out + R.fadeOut, coveredAt: R.fadeIn };
+  }
+  const T = plan.timeline;
+  const impactAt = THRESHOLD.dropAt + T.fallMs;
+  const frontAt = impactAt + T.frontAfter;
+  const naturalEnd = frontAt + T.frontMs;
+  const coveredAt = THRESHOLD.riseMs;
+  if (touchAt < NEVER) {
+    const skipAt = Math.max(touchAt, coveredAt);
+    if (skipAt < naturalEnd) {
+      return {
+        impactAt: skipAt < impactAt ? NEVER : impactAt,
+        leavesAt: Math.min(skipAt, frontAt),
+        endAt: Math.min(naturalEnd, skipAt + SKIP_MS),
+        coveredAt,
+      };
+    }
+  }
+  return { impactAt, leavesAt: frontAt, endAt: naturalEnd, coveredAt };
 }
 
 /**
@@ -245,6 +317,7 @@ export interface LaunchMoments {
  */
 export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number): LaunchMoments {
   'worklet';
+  if (plan.kind === 'threshold') return thresholdMoments(plan, touchAt);
   if (plan.motion === 'reduced') {
     const out = Math.max(REDUCED_TIMELINE.hold, readyAt);
     if (touchAt < NEVER) {
@@ -253,9 +326,10 @@ export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number
         impactAt: NEVER,
         leavesAt: leave,
         endAt: leave + (leave < out ? SKIP_MS : REDUCED_TIMELINE.fadeOut),
+        coveredAt: 0,
       };
     }
-    return { impactAt: NEVER, leavesAt: out, endAt: out + REDUCED_TIMELINE.fadeOut };
+    return { impactAt: NEVER, leavesAt: out, endAt: out + REDUCED_TIMELINE.fadeOut, coveredAt: 0 };
   }
   const T = plan.timeline;
   const dropAt = Math.max(T.dropAt, readyAt);
@@ -269,9 +343,10 @@ export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number
       impactAt: skipped ? NEVER : impactAt,
       leavesAt: Math.min(skipAt, frontAt),
       endAt: Math.min(naturalEnd, skipAt + SKIP_MS),
+      coveredAt: 0,
     };
   }
-  return { impactAt, leavesAt: frontAt, endAt: naturalEnd };
+  return { impactAt, leavesAt: frontAt, endAt: naturalEnd, coveredAt: 0 };
 }
 
 // --- one frame --------------------------------------------------------------------------------
@@ -302,6 +377,11 @@ export interface LaunchFrame {
   readonly ringA: number;
   readonly ringC: number;
   readonly bloom: number;
+  /**
+   * How far the threshold's water has risen from the button, 0 to 1 (1: it covers the screen).
+   * Always 1 for the launch, which starts on the water.
+   */
+  readonly rise: number;
 }
 
 const WRITTEN = [1, 1, 1, 1, 1, 1];
@@ -317,6 +397,85 @@ const NIB_ORDER = [
   PEN_INDEX.jeem,
 ];
 
+/** The threshold at `t` (D113, the mockup's `thrStyle`); `touchAt`: `NEVER` for "not yet". */
+function thresholdFrame(t: number, plan: LaunchPlan, touchAt: number): LaunchFrame {
+  'worklet';
+  const moments = launchMoments(plan, 0, touchAt);
+  if (plan.motion === 'reduced') {
+    const R = THRESHOLD.reduced;
+    const shown =
+      easeOut(seg(t, 0, R.fadeIn)) * (1 - easeOut(seg(t, moments.leavesAt, moments.endAt)));
+    return {
+      strokes: WRITTEN,
+      dots: SET,
+      leaf: 1,
+      nibStroke: -1,
+      nibAlong: 0,
+      dropY: 0,
+      dropStretch: 0,
+      dropOpacity: shown,
+      front: 0,
+      markOpacity: shown,
+      markScale: 1,
+      overlayOpacity: shown,
+      pool: 1,
+      ringA: 0,
+      ringC: 0,
+      bloom: 0,
+      rise: 1,
+    };
+  }
+  const T = plan.timeline;
+  const impactAt = THRESHOLD.dropAt + T.fallMs;
+  const frontAt = impactAt + T.frontAfter;
+  const touched = touchAt < NEVER;
+  const skipAt = touched ? Math.max(touchAt, moments.coveredAt) : NEVER;
+  const skipped = moments.impactAt === NEVER;
+  const sk = touched ? seg(t, skipAt, skipAt + SKIP_MS) : 0;
+  // Slow, fast, slow: the water fills the screen (the mockup's smoothstep).
+  const r = seg(t, 0, THRESHOLD.riseMs);
+  const rise = r * r * (3 - 2 * r);
+  const named = easeOut(seg(t, THRESHOLD.nameFrom, THRESHOLD.nameFrom + THRESHOLD.nameMs));
+  const f = seg(t, THRESHOLD.dropAt, impactAt);
+  let front = spring(seg(t, frontAt, frontAt + T.frontMs));
+  let markOut = easeOut(seg(t, impactAt, impactAt + T.markFadeMs));
+  let clear = seg(t, frontAt + T.frontMs - T.clearMs, frontAt + T.frontMs);
+  let ringA = seg(t, impactAt, impactAt + T.frontMs * 0.8);
+  let ringC = seg(t, frontAt + T.ringTrail, frontAt + T.frontMs - 20);
+  let bloom = seg(t, impactAt, impactAt + T.bloomMs);
+  let dropOpacity = t >= impactAt ? 0 : named;
+  if (touched) {
+    front = Math.max(front, easeOut(sk));
+    markOut = Math.max(markOut, easeOut(seg(t, skipAt, skipAt + SKIP_MS * 0.5)));
+    clear = Math.max(clear, seg(t, skipAt + SKIP_MS * 0.4, skipAt + SKIP_MS));
+    if (skipped) {
+      dropOpacity = named * (1 - seg(t, skipAt, skipAt + 90));
+      ringA = 0;
+      ringC = 0;
+      bloom = 0;
+    }
+  }
+  return {
+    strokes: WRITTEN,
+    dots: SET,
+    leaf: 1,
+    nibStroke: -1,
+    nibAlong: 0,
+    dropY: T.fall * f * f,
+    dropStretch: 0.42 * f,
+    dropOpacity,
+    front,
+    markOpacity: named * (1 - markOut),
+    markScale: 1 - 0.04 * markOut,
+    overlayOpacity: 1 - clear,
+    pool: 1,
+    ringA,
+    ringC,
+    bloom,
+    rise,
+  };
+}
+
 /** The launch at `t` (mockup `stateAt`). `readyAt`, `touchAt`: `NEVER` for "not yet". */
 export function launchFrame(
   t: number,
@@ -325,6 +484,7 @@ export function launchFrame(
   touchAt: number,
 ): LaunchFrame {
   'worklet';
+  if (plan.kind === 'threshold') return thresholdFrame(t, plan, touchAt);
   const moments = launchMoments(plan, readyAt, touchAt);
   if (plan.motion === 'reduced') {
     const R = REDUCED_TIMELINE;
@@ -348,6 +508,7 @@ export function launchFrame(
       ringA: 0,
       ringC: 0,
       bloom: 0,
+      rise: 1,
     };
   }
 
@@ -426,6 +587,7 @@ export function launchFrame(
     ringA,
     ringC,
     bloom,
+    rise: 1,
   };
 }
 
@@ -434,6 +596,8 @@ export interface LaunchStep {
   readonly landed: boolean;
   readonly left: boolean;
   readonly ended: boolean;
+  /** The threshold's water has just covered the screen (never for the launch). */
+  readonly covered: boolean;
 }
 
 /** The frame from `before` to `now`: did the drop land, did the water start to open, is it over. */
@@ -450,5 +614,6 @@ export function launchStep(
     landed: m.impactAt < NEVER && before < m.impactAt && now >= m.impactAt,
     left: now >= m.leavesAt,
     ended: now >= m.endAt,
+    covered: plan.kind === 'threshold' && before < m.coveredAt && now >= m.coveredAt,
   };
 }

@@ -19,7 +19,7 @@ import {
   type TextStyleName,
 } from '@/ui';
 
-import { STORY_MOTION } from '../config';
+import { SETUP_LOOK, STORY_MOTION } from '../config';
 
 /** The check that marks a chosen toggle button of the tonal kind (D110). */
 const CHECK_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
@@ -39,6 +39,7 @@ export function ChoiceButton({
   isSelected,
   onPress,
   isSmall = false,
+  isDimmed = false,
   tone = 'action',
   testID,
 }: {
@@ -47,6 +48,11 @@ export function ChoiceButton({
   isSelected: boolean;
   onPress: () => void;
   isSmall?: boolean;
+  /**
+   * Shown faint, still a button (« Me le rappeler » off, D113: a moment touched switches it back
+   * on). Not disabled: VoiceOver still reaches it.
+   */
+  isDimmed?: boolean;
   /**
    * `action`: filled with the action green once chosen. `tonal`: on the page's tonal fill; once
    * chosen, the action's light green with a green ring, its words in the action's ink and a check
@@ -97,6 +103,7 @@ export function ChoiceButton({
                   boxShadow: shadow,
                 }),
           },
+          isDimmed && styles.dimmed,
           press,
         ]}
       >
@@ -158,12 +165,18 @@ export function SwitchLine({
   value,
   onChange,
   isFirst,
+  isCaption = false,
   testID,
 }: {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
   isFirst: boolean;
+  /**
+   * The label in the style of the captions of the sheet (« Finir le Coran en »): the switch of
+   * « Me le rappeler » heads the moments it governs (D113).
+   */
+  isCaption?: boolean;
   testID?: string;
 }) {
   const colors = useColorValues();
@@ -174,7 +187,11 @@ export function SwitchLine({
         !isFirst && { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth },
       ]}
     >
-      <AppText variant="body" color="heading" style={styles.rowLabel}>
+      <AppText
+        variant={isCaption ? 'footnoteEmphasized' : 'body'}
+        color={isCaption ? 'muted' : 'heading'}
+        style={styles.rowLabel}
+      >
         {label}
       </AppText>
       <Switch
@@ -276,6 +293,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: L.choicePadding,
   },
   card: { borderRadius: L.cardRadius, paddingHorizontal: L.cardPadding },
+  dimmed: { opacity: SETUP_LOOK.dimmedChoice },
   cardRow: { flexDirection: 'row', paddingVertical: L.cardPadding },
   row: { flexDirection: 'row', alignItems: 'center', gap: L.choiceGap, minHeight: L.rowMinHeight },
   rowLabel: { flex: 1 },
