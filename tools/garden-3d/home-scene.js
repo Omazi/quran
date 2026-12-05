@@ -5,6 +5,8 @@
 // the glass of the home screen are React Native views, not drawn here.
 // The /app/ modules exist only in the page, written when home.py starts.
 /* eslint-disable import/no-unresolved */
+import { Vector3 } from 'three';
+
 import { DEFAULT_ORBIT } from '/app/features/garden/garden3d/camera-rig.js';
 import { earthPlanShown } from '/app/features/garden/garden3d/earth-plan.js';
 import { readGardenModel } from '/app/features/garden/garden3d/garden-model.js';
@@ -44,7 +46,8 @@ window.load = async (url, width, height) => {
  * `foliage` of the stage, `hour`, `view` and `room` in points (the phone and the room its layout
  * leaves the garden), `ring` ('pulse' | 'still' | 'hidden') and `ringPlace`, `mood` of the water,
  * `time` (seconds of life), `orbit` (to turn it), `wave` (seconds since a wave of light left).
- * Returns the PNG (transparent) and the sky's colours, top to bottom.
+ * `points`: places of the garden, in metres. Returns the PNG (transparent), the sky's colours, top
+ * to bottom, and where each of the points is drawn.
  */
 window.picture = (o) => {
   const { canvas, renderer, garden, width, height } = current;
@@ -85,6 +88,11 @@ window.picture = (o) => {
     png: canvas.toDataURL('image/png'),
     sky: [sky.top, sky.mid, sky.low],
     frame,
+    // Where the points asked for are drawn, in pixels from the picture's top left (shimmer.py).
+    points: (o.points ?? []).map(([x, y, z]) => {
+      const at = new Vector3(x, y, z).project(garden.camera);
+      return [((at.x + 1) / 2) * width, ((1 - at.y) / 2) * height];
+    }),
     night: sky.night,
   };
 };

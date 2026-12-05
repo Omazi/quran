@@ -95,7 +95,7 @@ def main():
 
     size = (VIEW["width"] * SCALE, VIEW["height"] * SCALE)
     with tempfile.TemporaryDirectory() as app:
-        subprocess.run(["node", os.path.join(TOOL, "lib", "app-modules.mjs"), app, "growth"], check=True)
+        subprocess.run(["node", os.path.join(TOOL, "lib", "app-modules.mjs"), app], check=True)
         roots = {"/app/": app, "/glb/": os.path.dirname(glb)}
         with serve(TOOL, roots) as base, sync_playwright() as p:
             browser = p.chromium.launch(args=CHROMIUM_ARGS)

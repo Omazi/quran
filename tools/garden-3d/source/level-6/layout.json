@@ -57,9 +57,9 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving",
-      "label": "Le sentier de terre et sa passerelle"
+      "id": "tree-1",
+      "kind": "pomegranate",
+      "label": "Jeune pin"
     },
     {
       "hizb": 3,
@@ -69,15 +69,15 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed",
-      "label": "Le sol de mousse du bois, \u00e0 l'est"
+      "id": "paving",
+      "kind": "paving",
+      "label": "Le sentier de terre et sa passerelle"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate",
-      "label": "Jeune pin"
+      "id": "bed-2",
+      "kind": "bed",
+      "label": "Le sol de mousse du bois, \u00e0 l'est"
     },
     {
       "hizb": 6,

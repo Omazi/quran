@@ -14,7 +14,7 @@
  * Pure: points in, a frame out.
  */
 
-import { hasPlant } from '@/domain/garden';
+import { hasBed } from '@/domain/garden';
 
 import type { Orbit, StageFrame } from './camera-rig';
 import { DEFAULT_ORBIT } from './camera-rig';
@@ -120,17 +120,18 @@ export type StageFraming = 'island' | 'close';
 
 /**
  * How the home garden rests, by what has grown (owner's decision of 5 December 2026, D111): the
- * WHOLE island, upright, while nothing stands on it, because a bare slab cut by the screen's edges
- * reads as a plank and not as a garden; the close garden of D90 once the garden has its first
- * plant (the first bed, hizb 3: the first green), when there is something to fill the screen
- * with. The garden module says when that is (`hasPlant`, read from the catalogue): the words of
- * the young garden read the same rule (D112, D115).
+ * WHOLE island, upright, until its first bed is laid, because a slab of earth cut by the screen's
+ * edges reads as a plank and not as a garden; the close garden of D90 once the first bed is
+ * finished (hizb 3: the first green in a large surface), when there is something to fill the
+ * screen with. The first tree, which comes before the bed since D116, is shown on the whole
+ * island (the validated planche). The garden module says when that is (`hasBed`, read from the
+ * catalogue); the gentleness of the young garden is another rule (`hasPlant`).
  */
 export function homeFramingFor(hizbCompleted: number): StageFraming {
   if (!(Number.isInteger(hizbCompleted) && hizbCompleted >= 0)) {
     throw new RangeError(`A garden has a whole number of finished hizb, not ${hizbCompleted}.`);
   }
-  return hasPlant(hizbCompleted) ? 'close' : 'island';
+  return hasBed(hizbCompleted) ? 'close' : 'island';
 }
 
 /**

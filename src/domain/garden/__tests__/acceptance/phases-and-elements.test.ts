@@ -225,12 +225,13 @@ describe('boundaries of the progress', () => {
     expect(state.isComplete).toBe(false);
   });
 
-  it('hizb 1: "channels" is unlocked, "paving" is growing', () => {
+  it('hizb 1: "channels" is unlocked, "tree-1" is growing (D116: the tree right after the water)', () => {
     const state = computeGardenState(historyInput('W', { hizbCompleted: 1 }));
     expect(state.hizbCompleted).toBe(1);
     expect(idsOf(state)).toEqual(['channels']);
     expect(state.lastUnlocked?.id).toBe('channels');
-    expect(state.nextElement?.element.id).toBe('paving');
+    expect(state.nextElement?.element.id).toBe('tree-1');
+    expect(state.nextElement?.element.kind).toBe('pomegranate');
     expect(state.isComplete).toBe(false);
   });
 

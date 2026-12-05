@@ -58,9 +58,9 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving",
-      "label": "Le chemin du verger et son pont de bois"
+      "id": "tree-1",
+      "kind": "pomegranate",
+      "label": "Grenadier"
     },
     {
       "hizb": 3,
@@ -70,15 +70,15 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed",
-      "label": "Le pr\u00e9 de devant, c\u00f4t\u00e9 est"
+      "id": "paving",
+      "kind": "paving",
+      "label": "Le chemin du verger et son pont de bois"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate",
-      "label": "Grenadier"
+      "id": "bed-2",
+      "kind": "bed",
+      "label": "Le pr\u00e9 de devant, c\u00f4t\u00e9 est"
     },
     {
       "hizb": 6,

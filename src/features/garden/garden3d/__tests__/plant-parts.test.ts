@@ -1,12 +1,14 @@
 import { growingPieces, readGardenModel, type ModelMesh } from '../garden-model';
 import { parseGlb } from '../glb';
 import { BRANCH_TIMING, LEAF_TIMING, partGrowth, positionsOf } from '../plant-parts';
+import { BEFORE_FIRST_TREE } from '../test-support/first-tree';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
 const MODEL = readGardenModel(parseGlb(shippedGardenBytes()));
 
-function meshOfElement5(role: 'trunk' | 'foliage'): ModelMesh {
-  const piece = growingPieces(MODEL, { count: 4, water: 2, foliage: 0 }).find(
+/** A mesh of the first tree of the catalogue, as it grows (hizb 2 since D116). */
+function meshOfFirstTree(role: 'trunk' | 'foliage'): ModelMesh {
+  const piece = growingPieces(MODEL, { count: BEFORE_FIRST_TREE, water: 2, foliage: 0 }).find(
     (p) => p.role === role,
   );
   const mesh = piece === undefined ? undefined : MODEL.meshes[piece.mesh];
@@ -16,7 +18,7 @@ function meshOfElement5(role: 'trunk' | 'foliage'): ModelMesh {
 
 describe('the parts of a tree that grow one after another', () => {
   it('reads the positions of a mesh as numbers, three per vertex', () => {
-    const mesh = meshOfElement5('trunk');
+    const mesh = meshOfFirstTree('trunk');
     const positions = positionsOf(mesh);
     expect(positions.length).toBe(mesh.vertexCount * 3);
     expect(Math.max(...positions)).toBeLessThanOrEqual(1);
@@ -24,7 +26,7 @@ describe('the parts of a tree that grow one after another', () => {
   });
 
   it('the trunk is always there; its branches grow from where they meet it, the low ones first', () => {
-    const mesh = meshOfElement5('trunk');
+    const mesh = meshOfFirstTree('trunk');
     const { pivot, delay } = partGrowth(mesh, 'trunk');
     const positions = positionsOf(mesh);
     const trunkVertices = [...delay].filter((d) => d < 0).length;
@@ -44,7 +46,7 @@ describe('the parts of a tree that grow one after another', () => {
   });
 
   it('the leaves come in clusters, each from its own centre, at its own time', () => {
-    const mesh = meshOfElement5('foliage');
+    const mesh = meshOfFirstTree('foliage');
     const { pivot, delay } = partGrowth(mesh, 'foliage');
     const clusters = new Set<string>();
     for (let v = 0; v < mesh.vertexCount; v += 1) {
@@ -59,7 +61,7 @@ describe('the parts of a tree that grow one after another', () => {
   });
 
   it('is the same every time: the same tree grows the same way', () => {
-    const mesh = meshOfElement5('foliage');
+    const mesh = meshOfFirstTree('foliage');
     expect(partGrowth(mesh, 'foliage')).toEqual(partGrowth(mesh, 'foliage'));
   });
 });

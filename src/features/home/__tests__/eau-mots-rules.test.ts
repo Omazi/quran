@@ -4,6 +4,7 @@
  * « Premier jour » pill all day, and the sky that stays the hour's before the first plant.
  */
 import { quranStructure } from '@/data/quran';
+import { catalogForVariant, gardenVariant } from '@/domain/garden';
 import { EMPTY_JOURNAL, recordPageRead, type ReadingJournal } from '@/domain/khatm';
 import { addDays, parseLocalDate, type LocalDate } from '@/domain/shared/local-date';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
@@ -29,10 +30,19 @@ function read(journal: ReadingJournal, from: number, to: number, day: LocalDate)
   return next;
 }
 
-function modelOf(journal: ReadingJournal): HomeReadyModel {
+/** The seed of these tests, and one whose garden is the reference variant (tree-1 a pomegranate). */
+const SEED = 2026;
+const POMEGRANATE_SEED = (() => {
+  for (let seed = 0; seed < 64; seed += 1) {
+    if (catalogForVariant(gardenVariant(1, seed))[1]?.kind === 'pomegranate') return seed;
+  }
+  throw new Error('no seed among the first 64 grows a pomegranate first');
+})();
+
+function modelOf(journal: ReadingJournal, userSeed = SEED): HomeReadyModel {
   return buildHomeModel({
     journal,
-    settings: { dailyGoalPages: 5, userSeed: 2026, lastOpenedPage: null, pauses: [] },
+    settings: { dailyGoalPages: 5, userSeed, lastOpenedPage: null, pauses: [] },
     today: TODAY,
     hizbPageRanges: RANGES,
   });
@@ -88,7 +98,30 @@ describe('the title while the first hizb is read (« L’eau avance », D112)', 
   });
 
   it('is only for the first hizb: the next ones keep their own words', async () => {
-    const paving = homeTitleOf(modelOf(read(EMPTY_JOURNAL, 1, 12, TODAY)), await translators('fr'));
+    // The hizb after the water grows the first tree (D116). In the garden of the mockups it is
+    // a pomegranate: « Un grenadier pousse ».
+    const fr = await translators('fr');
+    const twelve = read(EMPTY_JOURNAL, 1, 12, TODAY);
+    const tree = homeTitleOf(modelOf(twelve, POMEGRANATE_SEED), fr);
+    expect(tree.title).toBe('Un grenadier pousse');
+    expect(tree.subtitle).toBe('Hizb 2 : 2 pages sur 11');
+    // Each person's garden starts the cycle of species at its own tree (D9): with the seed of
+    // these tests the first tree is a fig, and the title names it.
+    expect(modelOf(twelve).garden.nextElement?.element).toMatchObject({
+      id: 'tree-1',
+      kind: 'fig',
+    });
+    expect(homeTitleOf(modelOf(twelve), fr).title).toBe('Un figuier pousse');
+    // Then the first bed, then the paving.
+    const bed = homeTitleOf(
+      modelOf(read(EMPTY_JOURNAL, 1, lastPageOf(2) + 1, TODAY)),
+      await translators('fr'),
+    );
+    expect(bed.title).toBe('Un parterre se dessine');
+    const paving = homeTitleOf(
+      modelOf(read(EMPTY_JOURNAL, 1, lastPageOf(3) + 1, TODAY)),
+      await translators('fr'),
+    );
     expect(paving.title).toBe('Le dallage se pose');
   });
 
@@ -101,11 +134,12 @@ describe('the title while the first hizb is read (« L’eau avance », D112)', 
 });
 
 describe('the young garden: no plant yet (D112)', () => {
-  it('has a plant from the first bed on, not before: hizb 1 and 2 are the ground', () => {
-    expect(isYoungGarden(youngAfter(1, 4))).toBe(true);
-    expect(isYoungGarden(youngAfter(2, 4))).toBe(true);
-    expect(isYoungGarden(youngAfter(3, 4))).toBe(false);
+  it('has a plant from the first tree on, not before: hizb 1 is the water alone (D116)', () => {
     expect(isYoungGarden(modelOf(EMPTY_JOURNAL))).toBe(true);
+    expect(isYoungGarden(youngAfter(1, 4))).toBe(true);
+    // The first tree is finished with hizb 2: from then on something can wither.
+    expect(isYoungGarden(youngAfter(2, 4))).toBe(false);
+    expect(isYoungGarden(youngAfter(3, 4))).toBe(false);
   });
 
   it('is told apart from the drought of a garden that has plants', () => {
@@ -115,14 +149,17 @@ describe('the young garden: no plant yet (D112)', () => {
     expect(young.layout).toBe('thirsty');
     expect(isYoungDrought(young)).toBe(true);
     expect(skyIsGrey(young)).toBe(false);
-    const planted = youngAfter(3, 4);
-    expect(planted.layout).toBe('thirsty');
-    expect(isYoungDrought(planted)).toBe(false);
-    expect(skyIsGrey(planted)).toBe(true);
+    // A tree alone is a plant, as a bed is: hizb 2 and hizb 3 are both a garden that thirsts.
+    for (const done of [2, 3]) {
+      const planted = youngAfter(done, 4);
+      expect(planted.layout).toBe('thirsty');
+      expect(isYoungDrought(planted)).toBe(false);
+      expect(skyIsGrey(planted)).toBe(true);
+    }
   });
 
   it.each([3, 6, 10])('keeps the hour’s sky after %i days without reading', (days) => {
-    const young = youngAfter(2, days);
+    const young = youngAfter(1, days);
     expect(young.layout).toBe('thirsty');
     expect(skyIsGrey(young)).toBe(false);
   });
@@ -153,15 +190,20 @@ describe('the young garden: no plant yet (D112)', () => {
     );
   });
 
-  it('says it the same at every stage of the dry spell, hizb 1 and hizb 2', async () => {
+  it('says it the same at every stage of the dry spell, while the garden has no plant', async () => {
     for (const [done, days] of [
       [1, 3],
       [1, 6],
-      [2, 10],
+      [1, 10],
     ] as const) {
       const title = homeTitleOf(youngAfter(done, days), await translators('fr'));
       expect(title.kind).toBe('waiting');
     }
+    // With its first tree (hizb 2, D116) the garden thirsts as any garden does.
+    expect(homeTitleOf(youngAfter(2, 4), await translators('fr'))).toMatchObject({
+      title: 'Ton jardin a soif',
+      kind: 'thirsty',
+    });
   });
 
   it('keeps the drought of a garden that has a plant exactly as it was', async () => {

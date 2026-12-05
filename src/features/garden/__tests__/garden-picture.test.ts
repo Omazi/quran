@@ -278,17 +278,17 @@ describe('the first water in the still pictures (D111)', () => {
 });
 
 describe('a young garden waits with its ground whole (D115)', () => {
+  // Since D116 the first tree comes at hizb 2: the garden without a plant is the one whose only
+  // element is its channels.
   it.each([
     [1, 10],
-    [2, 12],
+    [1, 12],
     [1, 14],
-    [2, 20],
-  ])('shows its %i elements of ground, dry, after %i days, never the dead earth', (hizb, days) => {
+    [1, 20],
+  ])('shows its %i element of ground, dry, after %i days, never the dead earth', (hizb, days) => {
     const state = after(days, hizb);
     const shown = groundShownOf(state);
-    expect(shown.visibleElements.map((element) => element.kind)).toEqual(
-      ['channels', 'paving'].slice(0, hizb),
-    );
+    expect(shown.visibleElements.map((element) => element.kind)).toEqual(['channels']);
     expect(shown.nextElement?.isVisible).toBe(true);
     // The rest is the garden module's: the phase, the water, the days.
     expect(shown.phase).toBe(state.phase);
@@ -301,6 +301,12 @@ describe('a young garden waits with its ground whole (D115)', () => {
   it('leaves a garden that has a plant, and a garden that shows all its ground, as they are', () => {
     const dead = after(droughtDaysToDeath, 3);
     expect(groundShownOf(dead)).toBe(dead);
+    // The first tree stands from hizb 2 (D116): such a garden withers by the garden's own rule.
+    for (const days of [10, 12, droughtDaysToDeath, 20]) {
+      const withTree = after(days, 2);
+      expect(groundShownOf(withTree)).toBe(withTree);
+    }
+    expect(after(droughtDaysToDeath, 2).visibleElements).toEqual([]);
     const thirsty = after(thirstyMinDroughtDays, 1);
     expect(groundShownOf(thirsty)).toBe(thirsty);
     const bare = previewGardenState({ hizbCompleted: 0 });

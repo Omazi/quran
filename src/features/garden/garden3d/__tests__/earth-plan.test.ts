@@ -1,5 +1,13 @@
+import { GARDEN_CATALOG } from '@/domain/garden';
+
 import { GARDEN_3D } from '../config';
-import { EARTH_PLAN_HIZB, earthPlanLoops, earthPlanShown, ribbonPositions } from '../earth-plan';
+import {
+  EARTH_PLAN_ELEMENTS,
+  EARTH_PLAN_HIZB,
+  earthPlanLoops,
+  earthPlanShown,
+  ribbonPositions,
+} from '../earth-plan';
 import { growingPieces, readGardenModel } from '../garden-model';
 import { parseGlb } from '../glb';
 import { positionsOf } from '../plant-parts';
@@ -57,9 +65,23 @@ describe('the gold plan stays on what has not grown yet (D111)', () => {
     throw new Error(`hizb ${hizb} lays no lawn`);
   }
 
-  it('names the hizb each trace announces: the basin, then the beds of hizb 3, 4, 6 and 8', () => {
-    expect(EARTH_PLAN_HIZB).toHaveLength(earthPlanLoops().length);
-    expect([...EARTH_PLAN_HIZB].sort((a, b) => a - b)).toEqual([1, 1, 3, 4, 6, 8]);
+  it('names the element each trace announces: the four beds, then the channels twice', () => {
+    expect(EARTH_PLAN_ELEMENTS).toHaveLength(earthPlanLoops().length);
+    expect([...EARTH_PLAN_ELEMENTS].sort()).toEqual([
+      'bed-1',
+      'bed-2',
+      'bed-3',
+      'bed-4',
+      'channels',
+      'channels',
+    ]);
+  });
+
+  it('reads the hizb of each trace in the catalogue: the beds of hizb 3, 5, 6 and 8 (D116)', () => {
+    expect(EARTH_PLAN_HIZB).toEqual(
+      EARTH_PLAN_ELEMENTS.map((id) => GARDEN_CATALOG.find((element) => element.id === id)?.hizb),
+    );
+    expect([...EARTH_PLAN_HIZB].sort((a, b) => a - b)).toEqual([1, 1, 3, 5, 6, 8]);
   });
 
   it('draws each bed where the shipped garden grows it', () => {
@@ -88,14 +110,16 @@ describe('the gold plan stays on what has not grown yet (D111)', () => {
   });
 
   it('gives the basin’s circles to the water at the first page, and keeps the four beds', () => {
-    expect(shown(0, true)).toEqual([4, 8, 6, 3, null, null]);
+    expect(shown(0, true)).toEqual([5, 8, 6, 3, null, null]);
   });
 
   it.each([
-    [1, [4, 8, 6, 3]],
-    [2, [4, 8, 6, 3]],
-    [3, [4, 8, 6]],
-    [4, [8, 6]],
+    [1, [5, 8, 6, 3]],
+    // The first tree (hizb 2) has no trace of its own: the four beds stay.
+    [2, [5, 8, 6, 3]],
+    [3, [5, 8, 6]],
+    // The paving (hizb 4) neither: the second bed is still to come.
+    [4, [5, 8, 6]],
     [5, [8, 6]],
     [6, [8]],
     [7, [8]],
@@ -108,6 +132,9 @@ describe('the gold plan stays on what has not grown yet (D111)', () => {
   it('keeps the trace of the bed that is growing until its hizb is finished', () => {
     // Hizb 3 in progress: two hizb finished, its bed still traced (mockup, « Jour 5 »).
     expect(shown(2, true)).toContain(3);
+    // Hizb 5 in progress: the second bed is traced until it is laid.
+    expect(shown(4, true)).toContain(5);
+    expect(shown(5, true)).not.toContain(5);
   });
 
   it('refuses a count of hizb that is not one', () => {

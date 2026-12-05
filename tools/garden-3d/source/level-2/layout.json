@@ -62,9 +62,9 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving",
-      "label": "Les all\u00e9es de pierre de sable"
+      "id": "tree-1",
+      "kind": "pomegranate",
+      "label": "Grenadier \u00e0 l'ombre des palmiers"
     },
     {
       "hizb": 3,
@@ -74,15 +74,15 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed",
-      "label": "Le verger de l'ouest, \u00e0 l'ombre"
+      "id": "paving",
+      "kind": "paving",
+      "label": "Les all\u00e9es de pierre de sable"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate",
-      "label": "Grenadier \u00e0 l'ombre des palmiers"
+      "id": "bed-2",
+      "kind": "bed",
+      "label": "Le verger de l'ouest, \u00e0 l'ombre"
     },
     {
       "hizb": 6,

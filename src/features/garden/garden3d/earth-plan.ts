@@ -7,6 +7,7 @@
  * picture (`projectGardenPoint`).
  */
 
+import { GARDEN_CATALOG } from '@/domain/garden';
 import { firstDropShapes as F } from '@/ui/tokens';
 
 import { GARDEN_3D } from './config';
@@ -60,12 +61,32 @@ export function earthPlanLoops(): PlanLoop[] {
 }
 
 /**
- * The hizb whose element each loop of `earthPlanLoops` announces, in the same order (D111, « le
- * plan d'or reste sur ce qui n'a pas encore poussé »): the four beds, where the shipped level-1
- * garden grows them (hizb 3, 4, 6 and 8: `domain/garden/catalog.ts`; earth-plan.test.ts reads
- * the model), then the basin's two circles, which the water of the first hizb takes.
+ * The element each loop of `earthPlanLoops` announces, in the same order (D111, « le plan d'or
+ * reste sur ce qui n'a pas encore poussé »): the four beds, each in the quarter where the level-1
+ * garden lays it (`tools/garden-3d/source/layout.json`, `plot.beds`; earth-plan.test.ts reads the
+ * shipped model), then the basin's two circles, which the water of the channels takes.
  */
-export const EARTH_PLAN_HIZB: readonly number[] = [4, 8, 6, 3, 1, 1];
+export const EARTH_PLAN_ELEMENTS: readonly string[] = [
+  'bed-2',
+  'bed-4',
+  'bed-3',
+  'bed-1',
+  'channels',
+  'channels',
+];
+
+/**
+ * The hizb whose element each loop announces, read from the catalogue: nothing here knows the
+ * order of the first elements (the beds of hizb 3, 5, 6 and 8 since D116; 3, 4, 6 and 8 before).
+ */
+export const EARTH_PLAN_HIZB: readonly number[] = EARTH_PLAN_ELEMENTS.map((id) => {
+  const element = GARDEN_CATALOG.find((candidate) => candidate.id === id);
+  if (element === undefined) throw new RangeError(`The garden catalogue has no element "${id}".`);
+  return element.hizb;
+});
+
+/** The hizb of the garden's first water: its two circles go with the first page, not the last. */
+const FIRST_WATER_HIZB = 1;
 
 /** What the plan needs to know of the garden. */
 export interface EarthPlanGarden {
@@ -86,7 +107,7 @@ export function earthPlanShown(garden: EarthPlanGarden): boolean[] {
     throw new RangeError(`A garden has a whole number of finished hizb, not ${hizbCompleted}.`);
   }
   return EARTH_PLAN_HIZB.map((hizb) =>
-    hizb === 1 ? hizbCompleted === 0 && !hasFirstWater : hizbCompleted < hizb,
+    hizb === FIRST_WATER_HIZB ? hizbCompleted === 0 && !hasFirstWater : hizbCompleted < hizb,
   );
 }
 

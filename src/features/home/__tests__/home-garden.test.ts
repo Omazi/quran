@@ -3,7 +3,7 @@
  * traces of the gold plan stay, where the ring of light is, and the water of the day.
  */
 import { quranStructure } from '@/data/quran';
-import { FIRST_PLANT_HIZB, hasPlant } from '@/domain/garden';
+import { FIRST_BED_HIZB, FIRST_PLANT_HIZB, hasBed, hasPlant } from '@/domain/garden';
 import { EMPTY_JOURNAL, recordPageRead } from '@/domain/khatm';
 import { addDays, parseLocalDate } from '@/domain/shared/local-date';
 
@@ -61,11 +61,19 @@ const beds = (plan: readonly boolean[] | null) => (plan ?? []).slice(0, 4).filte
 const basin = (plan: readonly boolean[] | null) => (plan ?? []).slice(4).filter(Boolean).length;
 
 describe('how the home garden rests (owner, 5 December 2026)', () => {
-  it('shows the whole island while nothing has grown: bare earth, the first hizb, the second', () => {
+  it('shows the whole island until the first bed is laid: bare earth, the water, the first tree', () => {
     expect(homeFramingOf(modelOf('bare-earth'))).toBe('island');
     expect(homeFramingOf(readerOf(6, 3))).toBe('island');
     expect(homeFramingOf(readerOf(15, 4))).toBe('island');
     expect(isYoungGarden(readerOf(15, 4))).toBe(true);
+  });
+
+  it('shows the first tree on the whole island: it has a plant, and no bed yet (D116)', () => {
+    // 25 pages: hizb 2 is finished (the tree stands), the first bed is being laid.
+    const withTree = readerOf(25, 5);
+    expect(withTree.hizb.completed).toBe(2);
+    expect(isYoungGarden(withTree)).toBe(false);
+    expect(homeFramingOf(withTree)).toBe('island');
   });
 
   it('rests close once the first bed is finished', () => {
@@ -78,19 +86,32 @@ describe('how the home garden rests (owner, 5 December 2026)', () => {
   });
 });
 
-describe('one rule of the young garden (D115)', () => {
-  it('rests, rings and keeps its plan by the garden module’s first plant, never by its own count', () => {
-    // Hizb 1 to 4 finished, four days without reading: thirsty every time, young until the bed.
+describe('the two rules of the young garden (D115, D116)', () => {
+  it('rings and keeps its plan by the garden module’s first plant, rests by its first bed, never by its own count', () => {
+    // Hizb 1 to 4 finished, four days without reading: thirsty every time; young until the first
+    // tree, the whole island until the first bed.
     for (const pages of [11, 21, 31, 41]) {
       const model = readerOf(pages, 1, 4);
       const young = !hasPlant(model.hizb.completed);
       expect(model.layout).toBe('thirsty');
       expect(isYoungGarden(model)).toBe(young);
-      expect(homeFramingOf(model)).toBe(young ? 'island' : 'close');
       expect(homeRingOf(model).shows).toBe(young);
       expect(homePlanOf(model, null, true) !== null).toBe(young);
+      expect(homeFramingOf(model)).toBe(hasBed(model.hizb.completed) ? 'close' : 'island');
     }
-    expect(FIRST_PLANT_HIZB).toBe(3);
+    expect(FIRST_PLANT_HIZB).toBe(2);
+    expect(FIRST_BED_HIZB).toBe(3);
+  });
+
+  it('tells the two apart at the first tree: no longer young, still the whole island', () => {
+    const withTree = readerOf(21, 1, 4);
+    expect(withTree.hizb.completed).toBe(2);
+    expect(withTree.layout).toBe('thirsty');
+    expect(isYoungGarden(withTree)).toBe(false);
+    // A garden that thirsts: no ring on the basin, no gold plan, and the island whole.
+    expect(homeRingOf(withTree).shows).toBe(false);
+    expect(homePlanOf(withTree, null, true)).toBeNull();
+    expect(homeFramingOf(withTree)).toBe('island');
   });
 });
 

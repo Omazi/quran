@@ -59,9 +59,9 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving",
-      "label": "Les escaliers de pierre qui relient les terrasses"
+      "id": "tree-1",
+      "kind": "pomegranate",
+      "label": "Jeune pin"
     },
     {
       "hizb": 3,
@@ -71,15 +71,15 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed",
-      "label": "L'herbe de la premi\u00e8re terrasse"
+      "id": "paving",
+      "kind": "paving",
+      "label": "Les escaliers de pierre qui relient les terrasses"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate",
-      "label": "Jeune pin"
+      "id": "bed-2",
+      "kind": "bed",
+      "label": "L'herbe de la premi\u00e8re terrasse"
     },
     {
       "hizb": 6,

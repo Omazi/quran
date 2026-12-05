@@ -62,9 +62,9 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving",
-      "label": "L'all\u00e9e de gravier et le pont laqu\u00e9 vers l'\u00eele"
+      "id": "tree-1",
+      "kind": "pomegranate",
+      "label": "Cerisier en fleurs roses"
     },
     {
       "hizb": 3,
@@ -74,15 +74,15 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed",
-      "label": "La mousse du fond, c\u00f4t\u00e9 ouest"
+      "id": "paving",
+      "kind": "paving",
+      "label": "L'all\u00e9e de gravier et le pont laqu\u00e9 vers l'\u00eele"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate",
-      "label": "Cerisier en fleurs roses"
+      "id": "bed-2",
+      "kind": "bed",
+      "label": "La mousse du fond, c\u00f4t\u00e9 ouest"
     },
     {
       "hizb": 6,
