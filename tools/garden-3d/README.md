@@ -99,5 +99,6 @@ ou plus petit : calme ; bien au-dessus : des lignes qui bougent. Ne remplace pas
 (`home-scene.js`, `lib/app-modules.mjs`) : dans le cadre d'un téléphone (`stageFrameFor`),
 sous le ciel d'une heure, avec l'élément qui pousse, le plan d'or, l'anneau de lumière et l'eau du
 jour. Sans `--jobs`, les états de « L'eau d'abord » (jour 1 ; 1, 3, 6, 10 et 11 pages ; hizb 3
-terminé ; jeune jardin à sec), de jour et de nuit. Seul le jardin est dessiné : les mots et le
+terminé ; jeune jardin à sec) et du premier arbre (D116 : hizb 2 à dix pages, hizb 2 terminé), de
+jour et de nuit. Seul le jardin est dessiné : les mots et le
 verre de l'accueil sont des vues React Native. Rien de ce que l'outil écrit n'est livré.

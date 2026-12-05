@@ -50,8 +50,9 @@ export const SOIL_DEFAULTS = {
   humus: 0x86633f,
   /**
    * The raked earth of a bed, in metres from the garden's axes: from, to, the radius of its
-   * corners, and the width over which it rises from its rim. Inside the gold plan's line (2.26 to
-   * 7.76 m, earth-plan.ts), which frames it.
+   * corners, and the width over which it rises from its rim. Inside the gold plan's line (1.99 to
+   * 8.02 m: the tokens' `firstDropShapes` at the slab's size, earth-plan.ts), which frames it a
+   * good quarter of a metre out.
    */
   tilled: { from: 2.28, to: 7.74, corner: 0.42, edge: 0.34 },
   /** Furrows: metres from crest to crest, the height of a crest, a point every `along` metres. */

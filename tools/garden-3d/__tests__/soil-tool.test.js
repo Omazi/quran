@@ -229,9 +229,10 @@ describe('the raked earth of a future bed (tilledMesh)', () => {
       const bed = beds[k];
       expect(bed.same).toBe(true);
       expect(bed.inQuadrant).toBe(true);
-      // The gold plan's beds run from 2.26 to 7.76 m (earth-plan.ts): the raked earth inside them.
-      expect(bed.reach[0]).toBeGreaterThan(2.2);
-      expect(bed.reach[1]).toBeLessThan(7.82);
+      // The gold plan's beds run from 1.99 to 8.02 m (the tokens' firstDropShapes at the slab's
+      // size, earth-plan.ts): the raked earth lies inside the line, a hand's width at least.
+      expect(bed.reach[0]).toBeGreaterThan(1.99 + 0.15);
+      expect(bed.reach[1]).toBeLessThan(8.02 - 0.15);
       expect(bed.down).toBe(0);
       expect(bed.colours).toBe(true);
     },
