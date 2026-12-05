@@ -74,6 +74,26 @@ export interface ModelMaterial {
    * with the garden's water, in the shader, since no piece can be taken away.
    */
   readonly drains: boolean;
+  /**
+   * The earth of a garden that has its real soil (tools/garden-3d/lib/soil.mjs, D116): its grain
+   * is in its texture, and the earth of its future beds is raked into furrows `furrows` metres
+   * apart. The fourth value of its vertex colours is then not an opacity: on a raked bed it is
+   * the lightness of the even tone of furrows too fine to draw (its hue is `soil.even`), and 0
+   * everywhere else. Null for every other material, and for the earth of a garden baked before
+   * its real soil.
+   */
+  readonly soil: ModelSoil | null;
+}
+
+export interface ModelSoil {
+  /** Metres from the crest of a furrow to the next. */
+  readonly furrows: number;
+  /**
+   * The hue of the even tone of the raked beds, the same for the whole soil: what the earth's
+   * colour is multiplied by, at a lightness of 1 (red, green, blue, in linear light). A vertex
+   * names how light its own even tone is.
+   */
+  readonly even: readonly [number, number, number];
 }
 
 /**
@@ -431,6 +451,28 @@ class Reader {
   }
 }
 
+/** The real soil a material names, or null when it names none. */
+function soilOf(value: unknown, name: string): ModelSoil | null {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value) || typeof value.furrows !== 'number' || !(value.furrows > 0)) {
+    throw new GardenModelError(`Material "${name}" has a soil whose furrows have no spacing.`);
+  }
+  const even: unknown = value.even;
+  if (!Array.isArray(even) || even.length !== 3) {
+    throw new GardenModelError(`Material "${name}" has a soil whose even tone has no hue.`);
+  }
+  const [red, green, blue]: unknown[] = even;
+  if (
+    typeof red !== 'number' ||
+    typeof green !== 'number' ||
+    typeof blue !== 'number' ||
+    !(red > 0 && green > 0 && blue > 0)
+  ) {
+    throw new GardenModelError(`Material "${name}" has a soil whose even tone has no hue.`);
+  }
+  return { furrows: value.furrows, even: [red, green, blue] };
+}
+
 function materialOf(extras: unknown, name: string): ModelMaterial {
   if (!isRecord(extras)) throw new GardenModelError(`Material "${name}" has no garden settings.`);
   const tint = extras.tint;
@@ -455,6 +497,7 @@ function materialOf(extras: unknown, name: string): ModelMaterial {
     wilts: extras.wilts === true,
     emissiveMap: extras.emissiveMap === true,
     drains: extras.drains === true,
+    soil: soilOf(extras.soil, name),
   };
 }
 

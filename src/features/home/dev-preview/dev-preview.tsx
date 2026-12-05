@@ -35,6 +35,8 @@ const OPTIONS: readonly { value: DevPreviewChoice; label: string }[] = [
   { value: 'first-hizb-done', label: 'Hizb 1 terminé' },
   { value: 'young-left', label: 'Jeune jardin laissé 4 jours' },
   { value: 'young-dry', label: 'Jeune jardin laissé 14 jours' },
+  { value: 'first-tree-growing', label: 'Le premier arbre pousse (hizb 2)' },
+  { value: 'first-tree', label: 'Le premier arbre (hizb 2 terminé)' },
   { value: 'thriving', label: 'Florissant (hizb 24)' },
   { value: 'thirsty', label: 'Assoiffé (3 jours)' },
   { value: 'wilting', label: 'Fané (6 jours)' },

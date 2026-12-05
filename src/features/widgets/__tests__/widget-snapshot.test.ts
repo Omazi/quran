@@ -3,6 +3,7 @@ import { forecastGardenWithoutReading } from '@/domain/garden';
 import { EMPTY_JOURNAL, recordPageRead, type ReadingJournal } from '@/domain/khatm';
 import { addDays, parseLocalDate } from '@/domain/shared/local-date';
 import { SHIPPED_GARDEN_IMAGES_FOR_TESTS } from '../test-support/garden-images-for-tests';
+import { LEVEL_1_ART } from '@/features/garden';
 import { buildHomeModel, gardenSourceOf, type HomeModelInput } from '@/features/home';
 import {
   buildReadingHistory,
@@ -272,5 +273,43 @@ describe('« Mon jardin » for a garden with no plant yet (owner, 5 December 202
   it('keeps the drought of a garden that has a plant', () => {
     const [today] = snapshotOf(inputOf('thirsty')).days;
     expect(today?.kind).toBe('dry');
+  });
+});
+
+describe('the pictures of a garden drawn again (D116)', () => {
+  const filesOf = (key: string): string[] => {
+    const snapshot = buildWidgetSnapshot({
+      home: inputOf('thriving'),
+      now: NOW,
+      place: PARIS,
+      language: 'fr',
+      gender: null,
+      translate: translateIn('fr'),
+      art: { key, images: SHIPPED_GARDEN_IMAGES_FOR_TESTS },
+    });
+    return snapshot.pictures.flatMap((picture) =>
+      picture.waterFile === null ? [picture.baseFile] : [picture.baseFile, picture.waterFile],
+    );
+  };
+
+  it('never share a file name with the pictures they replace', () => {
+    // The App Group keeps a picture under its name and never copies over it (a name is a
+    // picture): after an update that redraws the garden, the old pictures of the same stages
+    // would stay in the widgets. The art's key names its set, and every file name starts with it.
+    const before = filesOf('level-1-0a1b2c3d');
+    const after = filesOf('level-1-4e5f6a7b');
+    expect(before.length).toBeGreaterThan(0);
+    expect(after).toHaveLength(before.length);
+    expect(before.every((file) => file.startsWith('level-1-0a1b2c3d-'))).toBe(true);
+    expect(after.every((file) => file.startsWith('level-1-4e5f6a7b-'))).toBe(true);
+    expect(after.filter((file) => before.includes(file))).toEqual([]);
+  });
+
+  it('are named by the art the app ships: its level and the set of its pictures', () => {
+    const files = filesOf(LEVEL_1_ART.key);
+    expect(LEVEL_1_ART.key).toMatch(/^level-1-[0-9a-f]{8}$/);
+    expect(files.every((file) => file.startsWith(`${LEVEL_1_ART.key}-`))).toBe(true);
+    // Names the App Group accepts: letters, digits and dashes, one extension.
+    expect(files.every((file) => /^[A-Za-z0-9][A-Za-z0-9-]*\.webp$/.test(file))).toBe(true);
   });
 });

@@ -15,6 +15,19 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { coverInputOf, scatterCover, seeded } from './lib/cover.mjs';
 import { BinaryBuilder, writeGlb } from './lib/glb.mjs';
+import { groundHeight, standingHeight } from './lib/ground.mjs';
+import {
+  bedSoilMesh,
+  clodMesh,
+  evenHue,
+  groundMesh,
+  kerbMesh,
+  scatterSoil,
+  SOIL_DEFAULTS,
+  soilTexture,
+  stonesMesh,
+  tilledMesh,
+} from './lib/soil.mjs';
 import {
   comboOf,
   encodeVisibility,
@@ -260,6 +273,8 @@ const state = { layout: null, templates: new Map() };
 async function setup(layout, pack) {
   state.layout = layout;
   state.cover = null;
+  state.soilScatter = null;
+  state.clods = null;
   state.templates.clear();
   for (const role of new Set(layout.items.map((i) => i.role))) {
     const entries = pack.roles[role];
@@ -354,27 +369,75 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
     { color: 0xffffff, name: 'slab', vertexColors: true },
     { cast: false, receive: true },
   );
-  neutral(
-    'slab-top',
-    () => onlyGroup(new THREE.BoxGeometry(2 * H, P.slab, 2 * H).translate(0, -P.slab / 2, 0), 2),
-    { color: COLORS.earth, colorAlt: COLORS.earthDry, textured: true, repeat: 2, tint: 'dead' },
-    { cast: false, receive: true },
-  );
   const bw = P.border.w,
     bh = P.border.h;
-  [
-    [2 * H, bw, 0, H - bw / 2],
-    [2 * H, bw, 0, -H + bw / 2],
-    [bw, 2 * H - 2 * bw, H - bw / 2, 0],
-    [bw, 2 * H - 2 * bw, -H + bw / 2, 0],
-  ].forEach(([w, d, x, z], k) => box('border' + k, w, bh, d, COLORS.border, x, bh / 2, z));
+  // The real soil (lib/soil.mjs, D116), when the layout asks for it: a fine grain, the earth of
+  // the future beds raked into furrows, a kerb of laid stones. Without `layout.soil`, the mottled
+  // slab and the plain border of the gardens baked before it.
+  const soil = layout.soil ?? null;
+  // The earth of the real soil: one material, so one draw, for the ground, the raked beds and the
+  // fresh earth of the beds. `soil`: what the app needs to soften furrows too fine to draw, their
+  // spacing and the hue of their even tone.
+  const soilEarth = soil && {
+    color: hex(soil.earth ?? SOIL_DEFAULTS.earth),
+    colorAlt: COLORS.earthDry,
+    texture: 'soil',
+    repeat: 1,
+    tint: 'dead',
+    vertexColors: true,
+    soil: { furrows: (soil.furrows ?? SOIL_DEFAULTS.furrows).every, even: evenHue(soil) },
+  };
+  const onEarth = { cast: false, receive: true };
+  if (soil) {
+    neutral('soil-ground', () => geometryOfMesh(groundMesh(P, soil)), soilEarth, onEarth);
+    // The raked earth of a bed is there until the bed is.
+    for (const id of Object.keys(P.beds)) {
+      if (has(id)) continue;
+      neutral(
+        `soil-tilled-${id}`,
+        () => geometryOfMesh(tilledMesh(P, id, soil)),
+        soilEarth,
+        onEarth,
+      );
+    }
+    neutral(
+      'kerb',
+      () => geometryOfMesh(kerbMesh(P, soil)),
+      { color: COLORS.border, vertexColors: true },
+      { cast: true, receive: true },
+    );
+    // The stones are one piece in the kerb's material: no draw of their own, at any stage.
+    neutral(
+      'soil-stones',
+      () => geometryOfMesh(stonesMesh(P, { ...soil, kerbColor: COLORS.border })),
+      { color: COLORS.border, vertexColors: true },
+      { cast: true, receive: true },
+    );
+  } else {
+    neutral(
+      'slab-top',
+      () => onlyGroup(new THREE.BoxGeometry(2 * H, P.slab, 2 * H).translate(0, -P.slab / 2, 0), 2),
+      { color: COLORS.earth, colorAlt: COLORS.earthDry, textured: true, repeat: 2, tint: 'dead' },
+      { cast: false, receive: true },
+    );
+    [
+      [2 * H, bw, 0, H - bw / 2],
+      [2 * H, bw, 0, -H + bw / 2],
+      [bw, 2 * H - 2 * bw, H - bw / 2, 0],
+      [bw, 2 * H - 2 * bw, -H + bw / 2, 0],
+    ].forEach(([w, d, x, z], k) => box('border' + k, w, bh, d, COLORS.border, x, bh / 2, z));
+  }
   for (const [id, [sx, sz]] of Object.entries(P.beds)) {
     if (!has(id)) continue;
     const a = P.bed.from,
       b = P.bed.to,
       len = b - a,
       mid = (a + b) / 2;
-    box('soil-' + id, len, 0.06, len, COLORS.soil, sx * mid, 0.03, sz * mid);
+    // The fresh earth the bed is planted in: with the real soil, it takes the soil's grain and is
+    // one mesh with the earth around it (a box 6 cm high throws no shadow worth a draw).
+    if (soil) {
+      neutral('soil-' + id, () => geometryOfMesh(bedSoilMesh(P, id, soil)), soilEarth, onEarth);
+    } else box('soil-' + id, len, 0.06, len, COLORS.soil, sx * mid, 0.03, sz * mid);
     // The lawn colour follows the foliage (lerp to the dry lawn): a colour the app sets.
     flat('lawn-' + id, len - 0.3, len - 0.3, COLORS.lawn, sx * mid, 0.062, sz * mid, true, 'wilt');
   }
@@ -558,24 +621,28 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
     : 1;
   const gateWidth = gateT ? gateT.size[gateAxis] * gateScale : null;
 
-  const groundY = (x, z) => {
-    const ax = Math.abs(x),
-      az = Math.abs(z);
-    if (
-      has('paving') &&
-      ((ax < P.walk.plaza && az < P.walk.plaza) || ax < P.walk.to || az < P.walk.to)
-    )
-      return 0.08;
-    if (ax >= P.bed.from && ax <= P.bed.to && az >= P.bed.from && az <= P.bed.to) {
-      const bed = Object.entries(P.beds).find(
-        ([, [sx, sz]]) => sx === Math.sign(x) && sz === Math.sign(z),
+  // The ground of the stage at a place (lib/ground.mjs): the paving, a bed's lawn, the earth.
+  const groundY = (x, z) => groundHeight(P, x, z, has);
+  if (soil) {
+    // The real soil has its own stones (above) and, on each raked bed, clods that leave with it.
+    const clods = clodTemplates(soil);
+    soilScatter(P, soil).clods.forEach((clod, k) => {
+      if (has(clod.element)) return;
+      place(
+        'clod' + k,
+        clods[clod.variant % clods.length],
+        'cover.clod',
+        clod.x,
+        clod.y,
+        clod.z,
+        THREE.MathUtils.degToRad(clod.yaw),
+        new THREE.Vector3(clod.scale, clod.scale, clod.scale),
+        { cast: false },
       );
-      if (bed && has(bed[0])) return 0.062;
-    }
-    return 0;
-  };
-  // Pebbles on the bare earth, the same in every picture.
-  const pebble = pick('rock', 0);
+    });
+  }
+  // Pebbles on the bare earth, the same in every picture (the gardens before the real soil).
+  const pebble = soil ? null : pick('rock', 0);
   if (pebble) {
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -684,7 +751,11 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
     } else {
       s = fitScale(t, t.entry.fit || item.size, t.entry);
     }
-    let y = groundY(item.x, item.z);
+    // A thing stands on the ground that was there when it came (lib/ground.mjs, D116): the first
+    // tree, planted before its bed, keeps its foot in the earth when the bed is laid around it.
+    // The shade at its foot lies on the ground of the stage.
+    let y = standingHeight(P, layout.catalogue, item, has);
+    const shadeY = groundY(item.x, item.z);
     if (item.dy === 'on-carpet') y += carpetTop;
     else if (item.dy === 'on-water') y = opts.water === false ? 0.085 : waterLevelY;
     else if (typeof item.dy === 'number') y += item.dy;
@@ -711,10 +782,10 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
       const r = shadeRadius(item.role, Math.max(t.size.x, t.size.z) * s);
       neutral(
         `${key}-shade`,
-        () => glowGeometry(r, 20, SHADE_RINGS).translate(item.x, y + 0.004, item.z),
+        () => glowGeometry(r, 20, SHADE_RINGS).translate(item.x, shadeY + 0.004, item.z),
         SHADE,
         { cast: false, receive: false },
-        [r, item.x, y, item.z],
+        [r, item.x, shadeY, item.z],
       );
     }
     if (item.role === 'carpet') carpetTop = t.size.y * s;
@@ -795,7 +866,55 @@ function collectStage({ count, water: waterLevel, foliage: foliageStage }, emit)
     { seed: 1, ...(layout.cover?.scatter ?? {}) },
     layout.cover?.flowerKinds,
   );
-  placeCover(cover, { has, leafless: (opts.leafless ?? 0) >= 1, place, dry: opts.water === false });
+  placeCover(cover, {
+    has,
+    leafless: (opts.leafless ?? 0) >= 1,
+    place,
+    dry: opts.water === false,
+    // The real soil has its own stones and clods on the bare earth.
+    skip: soil ? ['pebble', 'straw'] : [],
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// The real soil (lib/soil.mjs): its meshes as geometries, its clods as models
+// ---------------------------------------------------------------------------------------------
+
+/** A mesh of lib/soil.mjs (plain lists) as a geometry. */
+function geometryOfMesh(mesh) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(mesh.positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(mesh.normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(mesh.colors, 4));
+  if (mesh.uvs.length > 0)
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(mesh.uvs, 2));
+  geometry.setIndex(mesh.indices);
+  return geometry;
+}
+
+/** The places of the real soil's clods, worked out once per bake. */
+function soilScatter(plot, soil) {
+  if (!state.soilScatter) state.soilScatter = scatterSoil(plot, soil);
+  return state.soilScatter;
+}
+
+/** The two clods, as models `place` can instance: made once per bake. */
+function clodTemplates(soil) {
+  if (!state.clods) {
+    const material = new THREE.MeshLambertMaterial({ name: 'cover-clod', vertexColors: true });
+    state.clods = [0, 1].map((variant) => ({
+      id: `cover.clod#${variant}`,
+      entry: {},
+      size: new THREE.Vector3(1, 1, 1),
+      meshes: [
+        {
+          mesh: new THREE.Mesh(geometryOfMesh(clodMesh(variant, soil)), material),
+          matrix: new THREE.Matrix4(),
+        },
+      ],
+    }));
+  }
+  return state.clods;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1930,8 +2049,9 @@ function collectLevelStage({ count, water: waterLevel, foliage: foliageStage }, 
  * flowers fade once the garden is bare; pebbles and straw stay as they are. Nothing of the
  * cover casts a shadow: too small to matter, and one pass less to draw.
  */
-function placeCover(cover, { has, leafless, place, dry }) {
+function placeCover(cover, { has, leafless, place, dry, skip = [] }) {
   cover.places.forEach((c, k) => {
+    if (skip.includes(c.kind)) return;
     if (c.element !== null && !has(c.element)) return;
     if (c.until !== null && has(c.until)) return;
     const isFlower = c.kind === 'flower' || c.kind === 'bloom';
@@ -2006,7 +2126,7 @@ function collectAllStages() {
 
 /** An id for a texture: what it shows, so that two files with the same image share it. */
 function textureId(texture) {
-  if (texture === 'mottled') return 'mottled';
+  if (typeof texture === 'string') return texture; // 'mottled', 'soil': drawn by this tool
   const image = texture.image;
   return image.currentSrc || image.src || pixelHash(pixelsOf(image, 32, false));
 }
@@ -2032,7 +2152,7 @@ function materialOf(spec) {
       color: m.color,
       colorAlt: m.tint === 'wilt' ? (m.colorAlt ?? COLORS.lawnDry) : (m.colorAlt ?? null),
       tint: m.tint ?? null,
-      texture: m.textured ? 'mottled' : null,
+      texture: m.texture ?? (m.textured ? 'mottled' : null),
       uvScale: m.repeat ?? 1,
       alphaTest: 0,
       doubleSided: !!m.doubleSided,
@@ -2044,6 +2164,7 @@ function materialOf(spec) {
       wilts: false,
       cast: spec.cast,
       receive: spec.receive,
+      ...(m.soil ? { soil: m.soil } : {}),
     };
     return { ...material, key: materialKey(material) };
   }
@@ -2089,6 +2210,7 @@ function materialKey(m) {
     m.receive,
     ...(m.emissiveMap ? ['emissiveMap'] : []),
     ...(m.drains ? ['drains'] : []),
+    ...(m.soil ? ['soil', m.soil.furrows, ...m.soil.even] : []),
   ]);
 }
 
@@ -2124,7 +2246,9 @@ function geometryOf(spec, material, matrix) {
     nor = geometry.attributes.normal;
   const uv = geometry.attributes.uv,
     col = geometry.attributes.color;
-  const texture = material.texture && material.texture !== 'mottled' ? material.texture : null;
+  // A texture drawn by this tool ('mottled', 'soil') has no transform of its own.
+  const texture =
+    material.texture && typeof material.texture !== 'string' ? material.texture : null;
   if (texture) texture.updateMatrix();
   const welded = new Map();
   const remap = new Map();
@@ -2358,6 +2482,13 @@ async function bake(layout, pack, sourcePrefix) {
     const id = textureId(texture);
     if (!textureIndex.has(id)) {
       let image, flipY, name, size;
+      if (texture === 'soil') {
+        // The grain of the real soil (lib/soil.mjs): its pixels are computed, not drawn.
+        size = state.layout.soil?.textureSize ?? SOIL_DEFAULTS.textureSize;
+        textures.push({ name: 'soil', size, pixels: soilTexture(size) });
+        textureIndex.set(id, textures.length - 1);
+        return textureIndex.get(id);
+      }
       if (texture === 'mottled') {
         image = mottledCanvas();
         flipY = false;
@@ -2536,6 +2667,8 @@ async function bake(layout, pack, sourcePrefix) {
         wilts: m.wilts,
         ...(m.emissiveMap ? { emissiveMap: true } : {}),
         ...(m.drains ? { drains: true } : {}),
+        // The real soil (lib/soil.mjs): the spacing of its furrows, the hue of their even tone.
+        ...(m.soil ? { soil: m.soil } : {}),
       },
     });
     json.meshes.push({

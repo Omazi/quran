@@ -20,12 +20,15 @@ import {
 
 import { errorThrownBy, expectExplicitError, historyInput } from './acceptance-kit';
 
-/** Spec: "Éléments hors arbres (hizb → id)". */
+/**
+ * Spec: "Éléments hors arbres (hizb → id)". Since D116 the first tree comes at hizb 2, right after
+ * the water; the first bed at 3, the paving at 4, the second bed at 5.
+ */
 const SPEC_NON_TREE_ELEMENTS: readonly (readonly [number, string, GardenElementKind])[] = [
   [1, 'channels', 'channels'],
-  [2, 'paving', 'paving'],
   [3, 'bed-1', 'bed'],
-  [4, 'bed-2', 'bed'],
+  [4, 'paving', 'paving'],
+  [5, 'bed-2', 'bed'],
   [6, 'bed-3', 'bed'],
   [8, 'bed-4', 'bed'],
   [10, 'stepping-stones', 'stepping-stones'],
@@ -59,7 +62,7 @@ const SPEC_TREE_SPECIES = ['pomegranate', 'date-palm', 'olive', 'fig', 'cypress'
 
 /** The 30 hizb the spec gives to no other element, in order: tree-1 ... tree-30. */
 const SPEC_TREE_HIZB = [
-  5, 7, 9, 11, 13, 14, 16, 17, 19, 21, 23, 25, 26, 28, 29, 32, 33, 35, 36, 38, 39, 42, 43, 45, 46,
+  2, 7, 9, 11, 13, 14, 16, 17, 19, 21, 23, 25, 26, 28, 29, 32, 33, 35, 36, 38, 39, 42, 43, 45, 46,
   48, 49, 51, 53, 55,
 ];
 
@@ -144,7 +147,7 @@ describe('catalogue: the 30 other hizb unlock tree-1 ... tree-30, in order', () 
   });
 
   it('tree 1 is a pomegranate tree; tree 12, at hizb 25, an orange tree; tree 13, at hizb 26, a pomegranate tree', () => {
-    expect(elementAtHizb(5)).toMatchObject({ id: 'tree-1', kind: 'pomegranate' });
+    expect(elementAtHizb(2)).toMatchObject({ id: 'tree-1', kind: 'pomegranate' });
     expect(elementAtHizb(25)).toMatchObject({ id: 'tree-12', kind: 'orange' });
     expect(elementAtHizb(26)).toMatchObject({ id: 'tree-13', kind: 'pomegranate' });
   });
@@ -196,8 +199,8 @@ describe('catalogue of a variant: only the tree species shift', () => {
     if (variant === undefined) throw new Error('No variant with a shift of 2 among the 40');
     const state = computeGardenState(historyInput('W', { variant, hizbCompleted: 24 }));
     expect(state.visibleElements).toEqual(catalogForVariant(variant).slice(0, 24));
-    // tree-1 (hizb 5): two species after pomegranate. tree-12 (hizb 25): two after orange.
-    expect(state.visibleElements[4]).toMatchObject({ id: 'tree-1', kind: 'olive' });
+    // tree-1 (hizb 2): two species after pomegranate. tree-12 (hizb 25): two after orange.
+    expect(state.visibleElements[1]).toMatchObject({ id: 'tree-1', kind: 'olive' });
     expect(state.nextElement?.element).toMatchObject({ id: 'tree-12', kind: 'date-palm' });
     expect(completedGardenState(variant).visibleElements).toEqual(catalogForVariant(variant));
   });

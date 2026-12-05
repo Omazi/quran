@@ -32,12 +32,20 @@ Liste ordonnée de 60 éléments `{ hizb, id, kind, verse? }`. Le moteur ne dép
 l'ordre et de la longueur ; le contenu est une donnée dans `catalog.ts`.
 
 Éléments hors arbres (hizb → id) :
-1 `channels` · 2 `paving` · 3 `bed-1` · 4 `bed-2` · 6 `bed-3` · 8 `bed-4` · 10 `stepping-stones`
+1 `channels` · 3 `bed-1` · 4 `paving` · 5 `bed-2` · 6 `bed-3` · 8 `bed-4` · 10 `stepping-stones`
 · 12 `flowers-1` · 15 `flowers-2` · 18 `flowers-3` · 20 `fountain` · 22 `flowers-4`
 · 24 `springs` · 27 `birds-1` · 30 `wall-north` · 31 `wall-west` · 34 `trellis`
 · 37 `birds-2` · 40 `gate-north` · 41 `gate-west` · 44 `lanterns` · 47 `butterflies`
 · 50 `pavilion` · 52 `carpets` · 54 `cushions` · 56 `lectern` · 57 `birds-3` · 58 `roses`
 · 59 `waterfall` · 60 `full-bloom`.
+
+Depuis D116 (5 décembre 2026) le premier arbre vient juste après l'eau : le hizb 2 n'a pas
+d'élément dans cette liste, c'est donc `tree-1` ; puis le premier parterre, le dallage, le deuxième
+parterre. Avant : 2 `paving` · 3 `bed-1` · 4 `bed-2`, et `tree-1` au hizb 5. À partir du hizb 6
+rien n'a changé. Deux règles du jeune jardin sont lues dans cet ordre, jamais écrites en dur
+(`catalog.ts`) : `FIRST_PLANT_HIZB` / `hasPlant` (le premier élément qui n'est ni les canaux ni le
+dallage : l'arbre, hizb 2 ; avant lui rien ne peut faner) et `FIRST_BED_HIZB` / `hasBed` (le premier
+parterre, hizb 3 ; avant lui le jardin de l'accueil se repose en île entière).
 
 Les 30 autres hizb débloquent chacun un arbre (`tree-1` … `tree-30`, dans l'ordre). Espèce
 de l'arbre n : cycle `pomegranate, date-palm, olive, fig, cypress, orange`, décalé selon la

@@ -151,6 +151,9 @@ describe('the histories of the young garden (D111)', () => {
     ['first-hizb', 'first-hizb-done'],
     ['young-left', 'young-left'],
     ['young-dry', 'young-dry'],
+    // The first tree, growing then standing (D116).
+    ['tree-growing', 'first-tree-growing'],
+    ['first-tree', 'first-tree'],
   ] as const)('fills the app with it when asked with %s', (seed, history) => {
     const launch = parseCheckLaunch(
       reading({ screenCheckGo: 'garden', screenCheckSeed: seed }),

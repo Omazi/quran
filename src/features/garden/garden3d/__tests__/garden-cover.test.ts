@@ -29,6 +29,7 @@ const material = (name: string, wilts: boolean): ModelMaterial => ({
   wilts,
   emissiveMap: false,
   drains: false,
+  soil: null,
 });
 
 const attribute = { array: new Int16Array(0), itemSize: 3, stride: 4, normalized: true };

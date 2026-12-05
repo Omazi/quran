@@ -20,8 +20,9 @@ import type { HomeReadyModel } from './home-model';
 import { isYoungDrought, isYoungGarden, youngGardenLabel } from './young-garden';
 
 /**
- * How the garden rests (owner, 5 December 2026): the whole island, upright, while nothing has
- * grown; the close garden of D90 from the first finished bed.
+ * How the garden rests (owner, 5 December 2026): the whole island, upright, until the first bed
+ * is laid (the first tree, which comes before it since D116, is shown on the whole island); the
+ * close garden of D90 from the first finished bed.
  */
 export function homeFramingOf(model: HomeReadyModel): StageFraming {
   return homeFramingFor(model.hizb.completed);

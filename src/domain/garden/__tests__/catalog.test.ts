@@ -11,10 +11,13 @@ import {
   type GardenVerse,
 } from '../index';
 
-/** Written by hand from the specification, independently of catalog.ts. */
+/**
+ * Written by hand from the specification, independently of catalog.ts. Since D116 the first tree
+ * comes right after the water: channels, tree-1, bed-1, paving, bed-2.
+ */
 // prettier-ignore
 const EXPECTED_IDS_IN_HIZB_ORDER = [
-  'channels', 'paving', 'bed-1', 'bed-2', 'tree-1', 'bed-3', 'tree-2', 'bed-4', 'tree-3',
+  'channels', 'tree-1', 'bed-1', 'paving', 'bed-2', 'bed-3', 'tree-2', 'bed-4', 'tree-3',
   'stepping-stones', 'tree-4', 'flowers-1', 'tree-5', 'tree-6', 'flowers-2', 'tree-7', 'tree-8',
   'flowers-3', 'tree-9', 'fountain', 'tree-10', 'flowers-4', 'tree-11', 'springs', 'tree-12',
   'tree-13', 'birds-1', 'tree-14', 'tree-15', 'wall-north', 'wall-west', 'tree-16', 'tree-17',
@@ -63,7 +66,11 @@ describe('garden catalogue', () => {
 
   it.each([
     [1, 'channels'],
-    [2, 'paving'],
+    [2, 'tree-1'],
+    [3, 'bed-1'],
+    [4, 'paving'],
+    [5, 'bed-2'],
+    [6, 'bed-3'],
     [10, 'stepping-stones'],
     [20, 'fountain'],
     [24, 'springs'],

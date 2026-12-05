@@ -184,8 +184,18 @@ describe('the first water of the shipped garden (D111)', () => {
     garden.dispose();
   });
 
-  it('gives the bare earth a fine grain worked out in its shader, and only the earth', () => {
-    const garden = buildGardenThree(MODEL);
+  it('gives an earth without a real soil a fine grain worked out in its shader, and only the earth', () => {
+    // The gardens of the other levels, until they have their own soil (D116): the shipped garden
+    // with the soil taken from its earth.
+    const withoutSoil = {
+      ...MODEL,
+      meshes: MODEL.meshes.map((mesh) =>
+        mesh.material.name === 'earth'
+          ? { ...mesh, material: { ...mesh.material, soil: null } }
+          : mesh,
+      ),
+    };
+    const garden = buildGardenThree(withoutSoil);
     garden.showStage({ count: 3, water: 2, foliage: 0 });
     expect(compiled(named(garden.scene, 'earth')).fragmentShader).toContain('lookGrain');
     expect(compiled(named(garden.scene, 'lawn')).fragmentShader).not.toContain('lookGrain');
@@ -195,6 +205,23 @@ describe('the first water of the shipped garden (D111)', () => {
     // Sober: the earth's colour moves by a few percent at most.
     const { fineAmount, coarseAmount } = GARDEN_3D.earth.grain;
     expect((fineAmount + coarseAmount) / 2).toBeLessThan(0.16);
+    garden.dispose();
+  });
+
+  it('lays no worked-out grain on the real soil of the shipped garden: it softens its furrows instead (D116)', () => {
+    const garden = buildGardenThree(MODEL);
+    garden.showStage({ count: 0, water: 0, foliage: 0 });
+    const earth = compiled(named(garden.scene, 'earth')).fragmentShader;
+    expect(earth).not.toContain('lookGrain');
+    expect(earth).toContain('lookFurrow');
+    // The earth the water wets is still drawn by the earth's own shader (D111).
+    expect(earth).toContain('uLookWetTone');
+    for (const other of ['slab', 'ground-ddd3c2']) {
+      expect(compiled(named(garden.scene, other)).fragmentShader).not.toContain('lookFurrow');
+    }
+    // Two kinds of earth are two programs: one must never be handed the other's shader.
+    const key = (named(garden.scene, 'earth') as THREE.Material).customProgramCacheKey();
+    expect(key).toContain('soil');
     garden.dispose();
   });
 });

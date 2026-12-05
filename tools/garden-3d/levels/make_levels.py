@@ -27,8 +27,10 @@ S2 = math.sqrt(2)
 
 # ------------------------------------------------------------------------------ the catalogue
 # src/domain/garden/catalog.ts, the reference variant: the test of the levels checks they agree.
+# Since D116 the first tree comes right after the water (hizb 2 has no line: it is tree-1), then
+# the first bed, the paving, the second bed.
 ELEMENTS_BY_HIZB = {
-    1: ("channels", "channels"), 2: ("paving", "paving"), 3: ("bed-1", "bed"), 4: ("bed-2", "bed"),
+    1: ("channels", "channels"), 3: ("bed-1", "bed"), 4: ("paving", "paving"), 5: ("bed-2", "bed"),
     6: ("bed-3", "bed"), 8: ("bed-4", "bed"), 10: ("stepping-stones", "stepping-stones"),
     12: ("flowers-1", "flowers"), 15: ("flowers-2", "flowers"), 18: ("flowers-3", "flowers"),
     20: ("fountain", "fountain"), 22: ("flowers-4", "flowers"), 24: ("springs", "springs"),

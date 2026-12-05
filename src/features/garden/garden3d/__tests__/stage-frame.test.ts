@@ -1,4 +1,4 @@
-import { FIRST_PLANT_HIZB } from '@/domain/garden';
+import { FIRST_BED_HIZB, FIRST_PLANT_HIZB, hasPlant } from '@/domain/garden';
 
 import { baseFrame, DEFAULT_ORBIT, frustumOf, isStageAnchor, type Orbit } from '../camera-rig';
 import { GARDEN_3D } from '../config';
@@ -151,8 +151,8 @@ describe('the stage anchors', () => {
   });
 });
 
-describe('the young garden shows its whole island (D111)', () => {
-  it.each([0, 1, 2])('rests as the whole island while nothing has grown (hizb %i)', (hizb) => {
+describe('the young garden shows its whole island (D111, D116)', () => {
+  it.each([0, 1, 2])('rests as the whole island until its first bed is laid (hizb %i)', (hizb) => {
     expect(homeFramingFor(hizb)).toBe('island');
   });
 
@@ -160,10 +160,17 @@ describe('the young garden shows its whole island (D111)', () => {
     expect(homeFramingFor(hizb)).toBe('close');
   });
 
-  it('changes at the garden module’s first plant, the first bed: the rule of the young garden', () => {
-    expect(FIRST_PLANT_HIZB).toBe(3);
-    expect(homeFramingFor(FIRST_PLANT_HIZB - 1)).toBe('island');
-    expect(homeFramingFor(FIRST_PLANT_HIZB)).toBe('close');
+  it('changes at the garden module’s first bed, read from the catalogue', () => {
+    expect(FIRST_BED_HIZB).toBe(3);
+    expect(homeFramingFor(FIRST_BED_HIZB - 1)).toBe('island');
+    expect(homeFramingFor(FIRST_BED_HIZB)).toBe('close');
+  });
+
+  it('shows a tree alone on the whole island: the frame does not follow the first plant', () => {
+    // The validated planche (5 December 2026): the first tree stands, and the island is whole.
+    expect(FIRST_PLANT_HIZB).toBe(2);
+    expect(hasPlant(FIRST_PLANT_HIZB)).toBe(true);
+    expect(homeFramingFor(FIRST_PLANT_HIZB)).toBe('island');
   });
 
   it('refuses a count of hizb that is not one', () => {

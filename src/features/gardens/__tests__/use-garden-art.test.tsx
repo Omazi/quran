@@ -8,6 +8,7 @@ import { useGardenArt } from '../use-garden-art';
 function filesOf(level: number): GardenArtFiles {
   return {
     level,
+    revision: '1d0537cf',
     index: {
       level,
       style: 'oasis',
@@ -47,7 +48,7 @@ describe('useGardenArt', () => {
     expect(result.current.tint).not.toBeNull();
     await act(async () => resolve(filesOf(2)));
     expect(result.current.status).toBe('ready');
-    expect(result.current.art.key).toBe('level-2');
+    expect(result.current.art.key).toBe('level-2-1d0537cf');
     expect(result.current.tint).toBeNull();
   });
 

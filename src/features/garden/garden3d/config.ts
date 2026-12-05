@@ -176,13 +176,21 @@ export const GARDEN_3D = {
   /**
    * The bare earth in the shader (look-three.ts, D111). `grain`: per metre, the fine specks
    * (4 cm) and the soft clods (12 cm), and how much each moves the earth's colour (sober: a few
-   * percent either way). `wet`: the earth the water wets is multiplied by `tone`, over `margin`
-   * metres around the water (the paving of the second hizb then covers it); half as much when the
-   * water is low.
+   * percent either way); only for an earth that has no real soil yet (D116: a real soil has its
+   * grain in its texture, and two grains are never laid one over the other). `wet`: the earth the
+   * water wets is multiplied by `tone`, over `margin` metres around the water (the paving then
+   * covers it); half as much when the water is low.
+   *
+   * `furrows` (D116): the furrows of a real soil are fine parallel lines, which shimmer when a
+   * garden turns or tilts once they are only a few pixels wide. They are drawn whole while a
+   * furrow spans `softFrom` pixels or more (the whole island on the narrowest phone: about six),
+   * and fade to the even tone of the raked earth, colour and light together, as they get finer:
+   * flat at `flatAt` pixels, before the two pixels a screen needs to draw a line and its gap.
    */
   earth: {
     grain: { fine: 25, fineAmount: 0.09, coarse: 8.5, coarseAmount: 0.2 },
     wet: { margin: 1.1, tone: [0.72, 0.67, 0.62] as const, low: 0.5 },
+    furrows: { softFrom: 5, flatAt: 2.5 },
   },
   island: {
     half: 9.04,

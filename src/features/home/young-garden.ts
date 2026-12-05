@@ -1,10 +1,10 @@
 /**
- * The young garden: the first hizb are the ground (the channels, the paving), and nothing is
- * planted before the first bed (hizb 3). A garden without a plant can go without reading and
- * still has nothing to wither: the rule of the domain is unchanged (its water does run dry), but
- * the screen does not tell it as a drought (owner's decision of 5 December 2026, D112, from his
- * iPhone capture: « 4 jours sans eau », « Ton jardin a soif », a grey sky, and nothing grown).
- * Pure: the garden the garden module computed in, a fact out.
+ * The young garden: its first hizb lays water (the channels), and nothing is planted before the
+ * first tree (hizb 2 since D116; the first bed, hizb 3, before). A garden without a plant can go
+ * without reading and still has nothing to wither: the rule of the domain is unchanged (its water
+ * does run dry), but the screen does not tell it as a drought (owner's decision of 5 December
+ * 2026, D112, from his iPhone capture: « 4 jours sans eau », « Ton jardin a soif », a grey sky,
+ * and nothing grown). Pure: the garden the garden module computed in, a fact out.
  */
 
 import type { TFunction } from 'i18next';
@@ -15,9 +15,11 @@ import { GARDEN_STEP_COUNT } from '@/features/garden';
 import type { HomeReadyModel } from './home-model';
 
 /**
- * A young garden: it has no plant yet (`hasPlant`, the garden module's one rule, read from the
- * catalogue: before the first bed, hizb 3). It has water or waits for it, and nothing in it can
- * fade. The frame of the home garden, its ring, its plan, its words and its sky read this.
+ * A young garden: it has no plant yet (`hasPlant`, the garden module's rule, read from the
+ * catalogue: before the first tree, hizb 2). It has water or waits for it, and nothing in it can
+ * fade. The ring of the home garden, its plan, its words and its sky read this. How the garden
+ * rests is another rule since D116 (`hasBed`, `homeFramingFor`): the whole island until the first
+ * bed is laid, so that the first tree is shown on the whole island.
  */
 export function isYoungGarden(model: HomeReadyModel): boolean {
   return !hasPlant(model.garden.hizbCompleted);

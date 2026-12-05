@@ -6,7 +6,8 @@ here is shipped. Only the garden is drawn (the words and the glass are React Nat
 usage:
   python3 -I tools/garden-3d/home.py --out <folder> [--jobs jobs.json] [--only name,name]
 
-Without --jobs, the states of « L'eau d'abord » (STATES below), each by day and by night.
+Without --jobs, the states of « L'eau d'abord » and of the first tree (STATES below), each by day
+and by night.
 A job: {"name", "hizb", "growth", "water", "foliage", "hour", "ring", "ringPlace", "mood", ...}
 (home-scene.js `picture`). Needs Python with Playwright and its Chromium, Pillow, and node.
 """
@@ -51,6 +52,10 @@ STATES = [
     ("08-11-pages-hizb-1-termine", 1, 1 / 11, 2, "pulse", "growth", "running"),
     ("09-hizb-3-termine", 3, 0.4, 2, "pulse", "growth", "running"),
     ("10-jeune-jardin-a-sec", 1, 0.2, 0, "pulse", "centre", "calm"),
+    # The first tree, right after the water (D116): ten pages of the eleven of hizb 2, then the
+    # tree standing and the first page of its bed.
+    ("11-hizb-2-dix-pages-l-arbre-pousse", 1, 10 / 11, 2, "pulse", "growth", "running"),
+    ("12-hizb-2-termine-l-arbre", 2, 1 / 10, 2, "pulse", "growth", "running"),
 ]
 
 
@@ -95,7 +100,7 @@ def main():
 
     size = (VIEW["width"] * SCALE, VIEW["height"] * SCALE)
     with tempfile.TemporaryDirectory() as app:
-        subprocess.run(["node", os.path.join(TOOL, "lib", "app-modules.mjs"), app, "growth"], check=True)
+        subprocess.run(["node", os.path.join(TOOL, "lib", "app-modules.mjs"), app], check=True)
         roots = {"/app/": app, "/glb/": os.path.dirname(glb)}
         with serve(TOOL, roots) as base, sync_playwright() as p:
             browser = p.chromium.launch(args=CHROMIUM_ARGS)

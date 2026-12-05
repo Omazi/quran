@@ -15,14 +15,22 @@ import { HIZB_COUNT, SURAH_COUNT, type VerseKey } from '@/domain/quran/types';
 import { isList, isObject } from './checks';
 import type { GardenElement, GardenElementKind, GardenVerse, TreeSpecies } from './types';
 
-/** Elements that are not trees, by the number of finished hizb that unlocks them. */
+/**
+ * Elements that are not trees, by the number of finished hizb that unlocks them. Every hizb
+ * without a line here unlocks a tree.
+ *
+ * The first tree comes right after the water (owner's decision of 5 December 2026, D116: « un
+ * arbre au bord de l'eau, dès la première semaine »): hizb 2 has no line, so it is tree-1; then
+ * the first bed, the paving, the second bed. Before D116: paving, bed-1, bed-2, then tree-1 at
+ * hizb 5. From hizb 6 on nothing changed.
+ */
 const ELEMENTS_BY_HIZB: Readonly<
   Record<number, { readonly id: string; readonly kind: GardenElementKind }>
 > = {
   1: { id: 'channels', kind: 'channels' },
-  2: { id: 'paving', kind: 'paving' },
   3: { id: 'bed-1', kind: 'bed' },
-  4: { id: 'bed-2', kind: 'bed' },
+  4: { id: 'paving', kind: 'paving' },
+  5: { id: 'bed-2', kind: 'bed' },
   6: { id: 'bed-3', kind: 'bed' },
   8: { id: 'bed-4', kind: 'bed' },
   10: { id: 'stepping-stones', kind: 'stepping-stones' },
@@ -234,28 +242,62 @@ export const GARDEN_CATALOG: readonly GardenElement[] = catalogForTreeSpeciesOff
  */
 const GROUNDWORK_KINDS: readonly GardenElementKind[] = ['channels', 'paving'];
 
-/**
- * The hizb whose element is a garden's first plant: the first element that is not the ground, read
- * from the catalogue (the first bed, hizb 3). The same in every variant, which only changes the
- * trees. The one rule of « the young garden » (D111, D112, D115): the home garden's frame, its
- * words, its ring and its plan, the reminders and the widget all read it here, so that the day
- * the order of the first elements changes (B1, not decided) they follow it together.
- */
-export const FIRST_PLANT_HIZB: number = (() => {
-  const first = GARDEN_CATALOG.find((element) => !GROUNDWORK_KINDS.includes(element.kind));
-  if (first === undefined) throw new RangeError('Garden catalogue: no element is a plant.');
+/** The hizb of the first element of the reference catalogue that `matches`. */
+function firstHizbOf(what: string, matches: (element: GardenElement) => boolean): number {
+  const first = GARDEN_CATALOG.find(matches);
+  if (first === undefined) throw new RangeError(`Garden catalogue: no element is ${what}.`);
   return first.hizb;
-})();
+}
+
+function assertHizbCompleted(hizbCompleted: number): void {
+  if (!Number.isInteger(hizbCompleted) || hizbCompleted < 0 || hizbCompleted > HIZB_COUNT) {
+    throw new RangeError(
+      `Garden: a garden has a whole number of finished hizb from 0 to ${HIZB_COUNT}, got ${hizbCompleted}`,
+    );
+  }
+}
+
+/**
+ * The young garden has two rules since the first tree comes right after the water (D116). Both
+ * are read from the catalogue, the same in every variant (a variant only changes the species of
+ * the trees), so that the day the order of the first elements changes again they follow it:
+ *
+ * - `FIRST_PLANT_HIZB`, `hasPlant`: until a plant stands in the garden, nothing in it can wither;
+ * - `FIRST_BED_HIZB`, `hasBed`: until its first bed is laid, the home garden rests as the whole
+ *   island.
+ *
+ * Until D116 one rule did both (D115): the first plant was the first bed.
+ */
+
+/**
+ * The hizb whose element is a garden's first plant: the first element that is not the ground (the
+ * first tree, hizb 2). The gentleness of the young garden stops there (D112, D115): the words of
+ * the home, its sky, its ring and its plan, the water that comes back, the reminders and the
+ * widget all read it here.
+ */
+export const FIRST_PLANT_HIZB: number = firstHizbOf(
+  'a plant',
+  (element) => !GROUNDWORK_KINDS.includes(element.kind),
+);
 
 /**
  * Whether a garden with `hizbCompleted` finished hizb has a plant. A garden without one is young:
  * its water can still run dry (the rule of the garden does not change), but nothing in it withers.
  */
 export function hasPlant(hizbCompleted: number): boolean {
-  if (!Number.isInteger(hizbCompleted) || hizbCompleted < 0 || hizbCompleted > HIZB_COUNT) {
-    throw new RangeError(
-      `Garden: a garden has a whole number of finished hizb from 0 to ${HIZB_COUNT}, got ${hizbCompleted}`,
-    );
-  }
+  assertHizbCompleted(hizbCompleted);
   return hizbCompleted >= FIRST_PLANT_HIZB;
+}
+
+/**
+ * The hizb whose element is a garden's first bed (hizb 3): the first green in a large surface.
+ * The home garden rests as the whole island until then (D111, D116: on the validated planche a
+ * tree alone is shown on the whole island), and close from then on (`homeFramingFor`).
+ */
+export const FIRST_BED_HIZB: number = firstHizbOf('a bed', (element) => element.kind === 'bed');
+
+/** Whether a garden with `hizbCompleted` finished hizb has its first bed. */
+export function hasBed(hizbCompleted: number): boolean {
+  assertHizbCompleted(hizbCompleted);
+  return hizbCompleted >= FIRST_BED_HIZB;
 }

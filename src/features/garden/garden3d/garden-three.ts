@@ -530,7 +530,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     const sway = swayOfRole(roleOfMaterial(source));
     const water = waterKindOf(source.name);
     // What the material is made of (look-three.ts): ground, paving, what stands on the ground.
-    const surface = surfaceOf(source.name, source.tint, source.wilts);
+    const surface = surfaceOf(source.name, source.tint, source.wilts, source.soil);
     material.onBeforeCompile = (shader) => {
       if (source.wilts) {
         shader.uniforms.uWilt = wilt;
@@ -559,6 +559,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       water === null ? '' : `water-${water}`,
       surface.isGround ? 'ground' : '',
       surface.isEarth ? 'earth' : '',
+      surface.soil === null ? '' : `soil${[surface.soil.furrows, ...surface.soil.even].join('/')}`,
       leadsWater ? 'lead' : '',
       surface.pattern ?? '',
       surface.foot === null ? '' : `foot${surface.foot.height}`,

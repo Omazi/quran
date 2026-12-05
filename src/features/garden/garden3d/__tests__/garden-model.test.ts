@@ -13,6 +13,7 @@ import {
   type ModelItem,
 } from '../garden-model';
 import { parseGlb } from '../glb';
+import { BEFORE_FIRST_TREE, FIRST_TREE_HIZB } from '../test-support/first-tree';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
 const ALL = 0xfff;
@@ -219,14 +220,131 @@ describe('the garden that ships with the app', () => {
   it('keeps the drawing of the full garden under 80 draws', () => {
     expect(stageDrawCalls(MODEL, stage(60, 2, 0))).toBeLessThanOrEqual(80);
   });
+
+  it('draws the bare earth of its real soil in a handful of draws (D116)', () => {
+    // The plot's cut, the earth (ground and raked beds in one), the kerb with its stones, the
+    // clods: fewer than the slab, its four borders and its pebbles were.
+    expect(stageDrawCalls(MODEL, stage(0, 0, 0))).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('the real soil of the shipped garden (D116)', () => {
+  const earth = MODEL.meshes.filter((mesh) => mesh.material.name === 'earth');
+
+  it('says its earth is a real soil, with furrows every 40 cm, and no other material does', () => {
+    expect(earth).toHaveLength(1);
+    const soil = earth[0]?.material.soil;
+    expect(soil?.furrows).toBe(0.4);
+    // The hue of the even tone of its raked beds: a warm brown, as light as 1.
+    const [r, g, b] = soil?.even ?? [0, 0, 0];
+    expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeCloseTo(1, 3);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    const others = MODEL.meshes.filter((mesh) => mesh.material.name !== 'earth');
+    expect(others.every((mesh) => mesh.material.soil === null)).toBe(true);
+  });
+
+  it('gives the earth the grain of its own texture, repeated, and its tone in its vertices', () => {
+    const material = earth[0]?.material;
+    const texture = MODEL.textures[material?.texture ?? -1];
+    expect(texture?.name).toBe('soil');
+    expect([texture?.width, texture?.height]).toEqual([256, 256]);
+    expect(material?.vertexColors).toBe(true);
+    expect(material?.tint).toBe('dead');
+    expect(earth[0]?.uv).not.toBeNull();
+    // Colours of four values: the fourth is what softens a furrow, not an opacity.
+    expect(earth[0]?.color?.itemSize).toBe(4);
+    expect(material?.transparent).toBe(false);
+  });
+
+  it('rakes the earth of each bed until the bed is laid, then lays the bed over it', () => {
+    const mesh = earth[0];
+    if (mesh === undefined) throw new Error('the garden has its earth');
+    const triangles = (count: number) =>
+      visibleRanges(mesh.items, stage(count, 2, 0)).reduce((sum, range) => sum + range.count, 0) /
+      3;
+    // Each raked bed is 2 128 triangles; the fresh earth of a bed, 346. The beds come with hizb
+    // 3, 5, 6 and 8 (the catalogue): the earth is lighter after each.
+    const bare = triangles(0);
+    expect(triangles(2)).toBe(bare);
+    expect(triangles(3)).toBe(bare - 2128 + 346);
+    expect(triangles(4)).toBe(triangles(3));
+    expect(triangles(5)).toBe(bare - 2 * (2128 - 346));
+    expect(triangles(8)).toBe(bare - 4 * (2128 - 346));
+    expect(triangles(60)).toBe(triangles(8));
+  });
+
+  it('lays the first bed around the first tree without planting the tree again', () => {
+    // The tree came with hizb 2, its bed comes with hizb 3: a thing stands on the ground that was
+    // there when it came (tools/garden-3d/lib/ground.mjs). Were the tree lifted onto its bed, it
+    // would be another piece from hizb 3 on, and would grow again from its seed with the bed.
+    const names = (count: number) =>
+      growingPieces(MODEL, stage(count, 2, 0)).map(
+        (piece) => MODEL.meshes[piece.mesh]?.material.name ?? '',
+      );
+    expect(names(BEFORE_FIRST_TREE)).toEqual(
+      expect.arrayContaining(['NormalTree_Bark', 'NormalTree_Leaves']),
+    );
+    const bed = names(FIRST_TREE_HIZB);
+    expect(bed).toEqual(expect.arrayContaining(['earth', 'lawn']));
+    expect(bed).not.toContain('NormalTree_Bark');
+    expect(bed).not.toContain('NormalTree_Leaves');
+    // The same instances of the tree before and after its bed (the only tree of the garden at
+    // hizb 2), its foot in the earth: at the height of the bare ground, not of the lawn.
+    let parts = 0;
+    for (const mesh of MODEL.meshes) {
+      const instances = mesh.instances;
+      if (instances === null || !/^NormalTree_(Bark|Leaves)$/.test(mesh.material.name)) continue;
+      const withTree = visibleInstances(instances.items, stage(FIRST_TREE_HIZB, 2, 0));
+      const withBed = visibleInstances(instances.items, stage(FIRST_TREE_HIZB + 1, 2, 0));
+      expect(withBed).toEqual(withTree);
+      for (const k of withTree) expect(instances.translation[k * 3 + 1]).toBeCloseTo(0, 4);
+      parts += withTree.length;
+    }
+    // Its trunk and its leaves.
+    expect(parts).toBe(2);
+  });
+
+  it('refuses a soil whose furrows have no spacing', () => {
+    const glb = parseGlb(shippedGardenBytes());
+    const materials = glb.json.materials ?? [];
+    const index = materials.findIndex((material) => material.name === 'earth');
+    const broken = (soil: unknown) => ({
+      ...glb,
+      json: {
+        ...glb.json,
+        materials: materials.map((material, k) =>
+          k === index
+            ? { ...material, extras: { ...(material.extras as object), soil } }
+            : material,
+        ),
+      },
+    });
+    const even = [1.2, 0.96, 0.75];
+    expect(() => readGardenModel(broken({ furrows: 0, even }))).toThrow(/soil/);
+    expect(() => readGardenModel(broken({ furrows: 'wide', even }))).toThrow(/soil/);
+    expect(() => readGardenModel(broken('yes'))).toThrow(/soil/);
+    // The hue of its even tone: three colours, none missing, none dark.
+    expect(() => readGardenModel(broken({ furrows: 0.4 }))).toThrow(/soil/);
+    expect(() => readGardenModel(broken({ furrows: 0.4, even: [1, 1] }))).toThrow(/soil/);
+    expect(() => readGardenModel(broken({ furrows: 0.4, even: [1, 0, 1] }))).toThrow(/soil/);
+    expect(
+      readGardenModel(broken({ furrows: 0.3, even })).meshes[index]?.material.name,
+    ).toBeDefined();
+    // No soil named: an earth of the gardens baked before it.
+    expect(
+      readGardenModel(broken(undefined)).meshes.every((mesh) => mesh.material.soil === null),
+    ).toBe(true);
+  });
 });
 
 describe('the element growing with the hizb in progress (owner, 25 November 2026)', () => {
   const meshNamed = (index: number): string => MODEL.meshes[index]?.material.name ?? '';
 
   it('is what the next element count adds to the stage: a tree is its trunk and its leaves', () => {
-    // Element 5 is the first tree of the catalogue (a pomegranate).
-    const pieces = growingPieces(MODEL, stage(4, 2, 0));
+    // The first tree of the catalogue (a pomegranate), right after the water (D116).
+    expect(FIRST_TREE_HIZB).toBe(2);
+    const pieces = growingPieces(MODEL, stage(BEFORE_FIRST_TREE, 2, 0));
 
     // With the shade at its foot, which lies on the ground under it.
     expect(pieces.map((piece) => meshNamed(piece.mesh)).sort()).toEqual([
@@ -241,7 +359,7 @@ describe('the element growing with the hizb in progress (owner, 25 November 2026
   });
 
   it('names each piece by what it is: trunk, foliage, flowers, or built', () => {
-    const roles = growingPieces(MODEL, stage(4, 2, 0)).map((piece) => piece.role);
+    const roles = growingPieces(MODEL, stage(BEFORE_FIRST_TREE, 2, 0)).map((piece) => piece.role);
     expect(roles.sort()).toEqual(['built', 'foliage', 'trunk']);
     expect(growingPieces(MODEL, stage(0, 2, 0)).every((piece) => piece.role === 'built')).toBe(
       true,
@@ -254,7 +372,9 @@ describe('the element growing with the hizb in progress (owner, 25 November 2026
   });
 
   it('follows the water and the foliage of the stage: a bare tree grows no leaves', () => {
-    const halfBare = growingPieces(MODEL, stage(4, 2, 3)).map((piece) => meshNamed(piece.mesh));
+    const halfBare = growingPieces(MODEL, stage(BEFORE_FIRST_TREE, 2, 3)).map((piece) =>
+      meshNamed(piece.mesh),
+    );
     expect(halfBare.sort()).toEqual(['NormalTree_Bark', 'shade']);
   });
 

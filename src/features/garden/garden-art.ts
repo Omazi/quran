@@ -6,7 +6,7 @@
  */
 import type { GardenImageNames } from './garden-picture';
 import { baseAsset, firstWaterAsset, SHIPPED_GARDEN_IMAGES, waterAsset } from './garden-images';
-import { GARDEN_PICTURE_PIXELS } from './garden-images.generated';
+import { GARDEN_PICTURE_PIXELS, GARDEN_PICTURE_SET } from './garden-images.generated';
 import { GARDEN_SPRITES } from './garden-sprites.generated';
 import { loadGardenModelBytes } from './garden3d/load-garden-model';
 
@@ -25,7 +25,12 @@ export interface GardenSpriteArt {
 }
 
 export interface GardenArt {
-  /** One per garden: 'level-1', 'level-2'... */
+  /**
+   * One per garden and per set of its pictures: 'level-1-3fa9c2e1', 'level-2-1d0537cf'... The
+   * set is part of it so that what is kept outside the app under this key (the widgets' copies of
+   * the pictures, which are never copied over: D80) is not taken for pictures drawn again since
+   * (D116: a garden redrawn by an update kept its old pictures in the widgets).
+   */
   readonly key: string;
   /** The names of the pictures the set has. */
   readonly images: GardenImageNames;
@@ -44,7 +49,7 @@ export interface GardenArt {
 
 /** The level-1 garden, bundled with the app. */
 export const LEVEL_1_ART: GardenArt = Object.freeze({
-  key: 'level-1',
+  key: `level-1-${GARDEN_PICTURE_SET}`,
   images: SHIPPED_GARDEN_IMAGES,
   base: baseAsset,
   water: waterAsset,
@@ -60,6 +65,8 @@ export const LEVEL_1_ART: GardenArt = Object.freeze({
 /** What a downloaded level garden gives (src/data/garden-art `GardenArtFiles`). */
 export interface PackedGarden {
   readonly level: number;
+  /** What tells this pack from another of the same level: the start of its SHA-256. */
+  readonly revision: string;
   readonly index: {
     readonly size: { readonly width: number; readonly height: number };
     readonly base: readonly string[];
@@ -104,7 +111,7 @@ export function packedGardenArt(garden: PackedGarden): GardenArt | null {
     return found;
   };
   return {
-    key: `level-${garden.level}`,
+    key: `level-${garden.level}-${garden.revision}`,
     images: { base: baseNames, water: waterNames },
     base: (name) => (baseNames.has(name) ? source(`base/${name}.webp`) : undefined),
     water: (name) => (waterNames.has(name) ? source(`water/${name}.webp`) : undefined),

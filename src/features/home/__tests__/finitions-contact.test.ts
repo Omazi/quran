@@ -150,10 +150,11 @@ describe('the « Premier jour » pill lights with the drop of « La première ea
 });
 
 describe('a beginner with no plant whose garden went fourteen days without water', () => {
-  it.each([1, 2])(
-    'is shown the young garden waiting for water, not the dead earth (hizb %i)',
-    (done) => {
-      const model = leftAfter(done, 14);
+  // Since D116 the first tree comes with hizb 2: the garden with no plant has its water only.
+  it.each([14, 20, 40])(
+    'is shown the young garden waiting for water, not the dead earth (%i days)',
+    (days) => {
+      const model = leftAfter(1, days);
       // The garden module's rule is unchanged: the garden is dead.
       expect(model.garden.phase).toBe('dead');
       expect(model.notice).toBe('dead');
@@ -188,9 +189,11 @@ describe('a beginner with no plant whose garden went fourteen days without water
     expect(homeSceneLabelOf(model, null, t)).toBe('Jeune jardin, 1 hizb sur 60, l’eau est à sec');
   });
 
-  it('keeps the dead earth for a garden that had a plant', () => {
-    const model = leftAfter(3, 14);
+  it.each([2, 3])('keeps the dead earth for a garden that had a plant (hizb %i)', (done) => {
+    // Hizb 2: the first tree stood (D116). Hizb 3: its bed too.
+    const model = leftAfter(done, 14);
     expect(model.garden.phase).toBe('dead');
     expect(model.layout).toBe('dead');
+    expect(isYoungDrought(model)).toBe(false);
   });
 });

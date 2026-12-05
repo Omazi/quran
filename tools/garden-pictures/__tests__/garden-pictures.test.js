@@ -4,7 +4,14 @@
  */
 /* global __dirname -- Jest runs this file as CommonJS */
 const { spawnSync } = require('node:child_process');
-const { cpSync, mkdtempSync, readdirSync, rmSync } = require('node:fs');
+const {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
@@ -220,6 +227,43 @@ describe('garden-pictures tool', () => {
     } finally {
       rmSync(empty, { recursive: true, force: true });
     }
+  });
+
+  it('names the set by what its pictures are: the same pictures the same name, any other another', () => {
+    const copy = mkdtempSync(join(tmpdir(), 'garden-set-'));
+    try {
+      cpSync(SHIPPED, copy, { recursive: true });
+      const id = (root) =>
+        inTool('return lib.pictureSetId(args.root, lib.checkSet(args.root));', { root }).ok;
+      const shipped = id(SHIPPED);
+      expect(shipped).toMatch(/^[0-9a-f]{8}$/);
+      expect(id(copy)).toBe(shipped);
+      // One picture drawn again (here: one byte of it): another set.
+      const picture = join(copy, 'base', 'h03-f0.webp');
+      const bytes = readFileSync(picture);
+      bytes[bytes.length - 1] ^= 1;
+      writeFileSync(picture, bytes);
+      expect(id(copy)).toMatch(/^[0-9a-f]{8}$/);
+      expect(id(copy)).not.toBe(shipped);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  });
+
+  it('writes the name of the set in the table the app loads', () => {
+    const { ok } = inTool(
+      `const names = { base: ['h00-f0.webp'], water: [] };
+       return lib.tableSource(names, '../x', { width: 10, height: 8 }, '0a1b2c3d');`,
+    );
+    expect(ok).toContain("export const GARDEN_PICTURE_SET = '0a1b2c3d';");
+    const table = readFileSync(
+      join(ROOT, 'src', 'features', 'garden', 'garden-images.generated.ts'),
+      'utf8',
+    );
+    const shipped = inTool('return lib.pictureSetId(args.root, lib.checkSet(args.root));', {
+      root: SHIPPED,
+    }).ok;
+    expect(table).toContain(`export const GARDEN_PICTURE_SET = '${shipped}';`);
   });
 
   it('agrees with the repository: pictures, table and notice are current', () => {

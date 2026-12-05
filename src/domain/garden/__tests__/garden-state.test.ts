@@ -251,7 +251,7 @@ describe('visible elements', () => {
 
   it('keeps the first elements of the catalogue: the last arrived disappear first', () => {
     const state = gardenAtDrought(13);
-    expect(ids(state.visibleElements)).toEqual(['channels', 'paving', 'bed-1', 'bed-2', 'tree-1']);
+    expect(ids(state.visibleElements)).toEqual(['channels', 'tree-1', 'bed-1', 'paving', 'bed-2']);
   });
 
   it('dead: shows nothing', () => {

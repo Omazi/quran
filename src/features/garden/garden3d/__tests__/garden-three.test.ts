@@ -9,6 +9,7 @@ import { buildGardenThree, DRAIN_BY_WATER, wiltChunkOf } from '../garden-three';
 import { BUILT_PLAN } from '../growth-three';
 import { GROWTH_RING } from '../life-three';
 import { parseGlb } from '../glb';
+import { BEFORE_FIRST_TREE, FIRST_TREE_HIZB } from '../test-support/first-tree';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 import { skyStateAt } from '../../sky/sky-state';
 
@@ -237,8 +238,8 @@ describe('the element growing with the hizb in progress', () => {
 
   it('one page: the seed mound and its sprout only', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(4, 2, 0));
-    expect(three.showGrowth({ hizb: 5, growth: 0.1 })).toBe(true);
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    expect(three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.1 })).toBe(true);
     const shown = visibleMeshes(growingGroup(three));
     expect(shown.length).toBe((MODEL.props.sprout ?? []).length);
     three.dispose();
@@ -246,11 +247,11 @@ describe('the element growing with the hizb in progress', () => {
 
   it('then the tree itself, its trunk first, and at the end exactly the tree of the next stage', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(4, 2, 0));
-    three.showGrowth({ hizb: 5, growth: 0.3 });
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.3 });
     const young = visibleMeshes(growingGroup(three)).map((mesh) => mesh.material);
     expect(young.length).toBeGreaterThan(0);
-    three.showGrowth({ hizb: 5, growth: 1 });
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 1 });
     const grown = visibleMeshes(growingGroup(three));
     // Trunk and leaves, each at the very place the stage draws them, and the shade at their foot.
     expect(grown.filter((mesh) => mesh.name !== 'ground-mark').length).toBe(2);
@@ -261,7 +262,7 @@ describe('the element growing with the hizb in progress', () => {
 
   it('the shade at the foot of a tree grows where the tree stands: it does not slide there', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(4, 2, 0));
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
     const middleOf = (mesh: THREE.Mesh): THREE.Vector3 => {
       const range = mesh.geometry.drawRange;
       const position = mesh.geometry.getAttribute('position');
@@ -276,7 +277,7 @@ describe('the element growing with the hizb in progress', () => {
       return box.getCenter(new THREE.Vector3());
     };
     const markAt = (growth: number) => {
-      three.showGrowth({ hizb: 5, growth });
+      three.showGrowth({ hizb: FIRST_TREE_HIZB, growth });
       const mark = (growingGroup(three)?.children ?? []).find(
         (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.name === 'ground-mark',
       );
@@ -381,11 +382,11 @@ describe('the element growing with the hizb in progress', () => {
 
   it('nothing when the stage does not show every element before it', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(3, 2, 0));
-    three.showGrowth({ hizb: 5, growth: 0.5 });
+    three.showStage(stage(BEFORE_FIRST_TREE - 1, 2, 0));
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.5 });
     expect(growingGroup(three)).toBeUndefined();
-    three.showStage(stage(4, 2, 0));
-    three.showGrowth({ hizb: 5, growth: 0.5 });
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.5 });
     expect(growingGroup(three)).toBeDefined();
     three.showGrowth(null);
     expect(growingGroup(three)).toBeUndefined();
@@ -394,9 +395,9 @@ describe('the element growing with the hizb in progress', () => {
 
   it('nothing changes when the same growth is shown again', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(4, 2, 0));
-    expect(three.showGrowth({ hizb: 5, growth: 0.4 })).toBe(true);
-    expect(three.showGrowth({ hizb: 5, growth: 0.4 })).toBe(false);
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    expect(three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.4 })).toBe(true);
+    expect(three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.4 })).toBe(false);
     three.dispose();
   });
 });
@@ -412,8 +413,8 @@ describe('the ring of light on the growing plant (D90: it replaces the callout)'
 
   it('opens on the growing plant, stands still with Reduce Motion, hides in a drought', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(4, 2, 0));
-    three.showGrowth({ hizb: 5, growth: 0.5 });
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.5 });
     const { ring, uniforms } = ringOf(three);
     expect(ring.visible).toBe(true);
     expect(uniforms.uStill?.value).toBe(0);
@@ -423,16 +424,42 @@ describe('the ring of light on the growing plant (D90: it replaces the callout)'
     three.setGrowthRingLook('hidden');
     expect(ring.visible).toBe(false);
     // A new growth while hidden stays hidden; shown again, it is where the plant grows.
-    three.showGrowth({ hizb: 5, growth: 0.6 });
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.6 });
     expect(ring.visible).toBe(false);
     three.setGrowthRingLook('pulse');
     expect(ring.visible).toBe(true);
     three.dispose();
   });
 
+  it('marks the place of the first tree, at the edge of the basin, while it grows (D116)', () => {
+    const three = buildGardenThree(MODEL);
+    // The hizb after the water: the garden counts its channels, the first tree grows.
+    expect(FIRST_TREE_HIZB).toBe(2);
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    three.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 1 / 11 });
+    const { ring } = ringOf(three);
+    expect(ring.visible).toBe(true);
+    const focus = three.growthFocus();
+    if (focus === null) throw new Error('the first tree grows somewhere');
+    expect(ring.position.x).toBeCloseTo(focus[0], 3);
+    expect(ring.position.z).toBeCloseTo(focus[2], 3);
+    // On the earth (its bed comes after it), 3 m from each axis: just past the basin (1.7 m with
+    // its stone edge), in the quarter of the first bed (east, north).
+    expect(focus[1]).toBe(0);
+    expect(focus[0]).toBeCloseTo(3, 1);
+    expect(focus[2]).toBeCloseTo(-3, 1);
+    // On the basin instead while the garden waits for its first drop, then back on the tree.
+    three.setGrowthRingPlace('centre');
+    expect(ring.position.x).toBeCloseTo(0, 6);
+    expect(ring.position.z).toBeCloseTo(0, 6);
+    three.setGrowthRingPlace('growth');
+    expect(ring.position.x).toBeCloseTo(focus[0], 3);
+    three.dispose();
+  });
+
   it('has no ring where nothing grows', () => {
     const three = buildGardenThree(MODEL);
-    three.showStage(stage(4, 2, 0));
+    three.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
     three.showGrowth(null);
     expect(ringOf(three).ring.visible).toBe(false);
     three.dispose();
@@ -510,8 +537,8 @@ describe('the living garden (maquette-wow, validated 27 November 2026)', () => {
   it('knows where the growing element stands, for the return glide', () => {
     const garden = buildGardenThree(MODEL);
     expect(garden.growthFocus()).toBeNull();
-    garden.showStage({ count: 4, water: 2, foliage: 0 });
-    garden.showGrowth({ hizb: 5, growth: 0.3 });
+    garden.showStage({ count: BEFORE_FIRST_TREE, water: 2, foliage: 0 });
+    garden.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.3 });
     const focus = garden.growthFocus();
     expect(focus).not.toBeNull();
     expect(focus?.[1]).toBe(0);
@@ -528,8 +555,8 @@ describe('the living garden (maquette-wow, validated 27 November 2026)', () => {
     garden.setView(393, 852, 3);
     for (let k = 1; k <= 120; k += 1) garden.tick(k / 60, 1 / 60);
     expect(garden.isRippling()).toBe(false);
-    garden.showStage({ count: 4, water: 2, foliage: 0 });
-    garden.showGrowth({ hizb: 5, growth: 0.3 });
+    garden.showStage({ count: BEFORE_FIRST_TREE, water: 2, foliage: 0 });
+    garden.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.3 });
     garden.rippleAtGrowth(2);
     garden.tick(2.1, 0.1);
     expect(garden.isRippling()).toBe(true);

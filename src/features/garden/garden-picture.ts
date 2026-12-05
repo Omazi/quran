@@ -113,7 +113,8 @@ export function gardenStage(
 
 /**
  * A garden without a plant as the screens show it while it waits for water (owner, 5 December
- * 2026, D115): its ground whole, the channels and the paving, their bed dry. Nothing grew, so
+ * 2026, D115): its ground whole, their bed dry (since D116 the first tree comes right after the
+ * water: such a garden has its channels and nothing else). Nothing grew, so
  * nothing can wither or vanish: without this a young garden lost its paving as it dried, and died
  * into the grey dead earth, channels gone. Presentation only: the phase, the water, the days
  * without reading and the reminders stay the garden module's. A garden with a plant, or that

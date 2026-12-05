@@ -147,7 +147,14 @@ describe('buildHomeModel, on every state of the garden', () => {
 
   it.each(READING_HISTORIES)('%s: the garden is the one of this person and khatma', (preset) => {
     const { garden } = modelOf(preset);
-    expect(garden.variant).toEqual(gardenVariant(1, READING_HISTORY_CONFIG.userSeed));
+    // The seed of the histories; the two of the first tree have the garden of the mockups, whose
+    // first tree is a pomegranate (D116).
+    const isFirstTree = preset === 'first-tree-growing' || preset === 'first-tree';
+    const seed = isFirstTree
+      ? READING_HISTORY_CONFIG.firstTreeSeed
+      : READING_HISTORY_CONFIG.userSeed;
+    expect(inputOf(preset).settings.userSeed).toBe(seed);
+    expect(garden.variant).toEqual(gardenVariant(1, seed));
   });
 });
 

@@ -54,6 +54,12 @@ pebbles, dry stalks) and the soft shade at the foot of what stands on the ground
 by tools/garden-3d (bake-scene.js, lib/cover.mjs), with no model, texture or code from anyone else.
 The joints of the paving are drawn by the app's shader from the place of each pixel: no texture.
 
+The real soil of the level-1 garden (decision D116, 5 December 2026) is computed the same way, by
+tools/garden-3d/lib/soil.mjs, written for the project: the grain of the earth (a 256 x 256 texture
+of computed noise), the ground and its tones, the earth of the future beds raked into furrows,
+the clods, the stones, and the kerb of laid stones that replaces the plain border. No picture,
+no model, no texture and no code from anyone else: nothing to credit.
+
 To do before a store release (decisions D22, D35, D40)
 -------------------------------------------------------
 Download both packs again from their authors' own pages, keep the proof of their licence, and

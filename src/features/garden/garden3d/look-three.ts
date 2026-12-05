@@ -11,8 +11,10 @@
  *   in the garden (no texture), softened where they would be thinner than a pixel;
  * - on what stands on the ground (trees, bushes, walls, lamps): a shade at its foot that fades
  *   upward, which sets it on the ground and gives foliage a body;
- * - on the bare earth: a fine grain worked out from the place of each pixel, so that a slab seen
- *   close is not a blurred picture (D111), and the earth darker where water wets it;
+ * - on the bare earth: the earth darker where water wets it (D111); for an earth that has no real
+ *   soil yet, a fine grain worked out from the place of each pixel, so that a slab seen close is
+ *   not a blurred picture (D111); for a real soil (D116), whose grain is in its texture, the
+ *   furrows of its raked beds softened where they would be thinner than a few pixels;
  * - on the water: the far water mirrors the sky and the near water shows its depth, with a few
  *   fine ripples, in the still garden as in the living one;
  * - in a drought: the air fills with warm dust and the colours fade toward amber, as an old
@@ -27,7 +29,7 @@ import * as THREE from 'three';
 import { GARDEN_3D } from './config';
 import { WATER_DISTANCE_GLSL } from './first-water';
 import type { GardenLook } from './garden-look';
-import type { MaterialTint } from './garden-model';
+import type { MaterialTint, ModelSoil } from './garden-model';
 import { LIVING_WORLD_SET } from './living-three';
 
 export interface LookUniforms {
@@ -182,13 +184,16 @@ const LOOK_GROUND = `#include <color_fragment>
     0.5 + 0.5 * sin( lookAt.x * 0.31 - lookAt.y * 0.27 ) );
 }`;
 
-const { grain: GRAIN, wet: WET } = GARDEN_3D.earth;
+const { grain: GRAIN, wet: WET, furrows: FURROWS } = GARDEN_3D.earth;
 
-const LOOK_EARTH_PARS = `uniform vec2 uLookWet;
+/** What every earth needs: the earth the water wets. */
+const LOOK_WET_PARS = `uniform vec2 uLookWet;
 uniform vec4 uLookWetBoxes[ ${WET_BOXES} ];
 uniform vec3 uLookWetTone;
-${WATER_DISTANCE_GLSL}
-float lookHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+${WATER_DISTANCE_GLSL}`;
+
+/** What the grain worked out for an earth without a real soil needs. */
+const LOOK_GRAIN_PARS = `float lookHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
 float lookNoise( vec2 p ) {
   vec2 i = floor( p );
   vec2 f = fract( p );
@@ -198,10 +203,25 @@ float lookNoise( vec2 p ) {
 }`;
 
 /**
- * The bare earth (D111). A grain of two sizes, fine specks and soft clods, each fading where it
- * would be thinner than a pixel (no shimmer when the garden turns): the earth's small texture, enlarged by the close
- * frame, read as a blur on a bare slab. Then the earth the water wets, darker around the water's
- * pieces, as far as the water has come.
+ * The earth the water wets (D111), darker around the water's pieces, as far as the water has
+ * come. `lookEarth` is the place of the pixel on the ground.
+ */
+const LOOK_WET = `if ( uLookWet.x > 0.0 ) {
+    float lookWetD = 1000.0;
+    for ( int k = 0; k < ${WET_BOXES}; k ++ ) {
+      vec2 lookQ = abs( lookEarth - uLookWetBoxes[ k ].xy ) - uLookWetBoxes[ k ].zw;
+      lookWetD = min( lookWetD, length( max( lookQ, 0.0 ) ) + min( max( lookQ.x, lookQ.y ), 0.0 ) );
+    }
+    float lookWet = ( 1.0 - smoothstep( 0.0, ${WET.margin.toFixed(2)}, lookWetD ) )
+      * ( 1.0 - smoothstep( uLookWet.y, uLookWet.y + ${WET.margin.toFixed(2)}, waterDistance( lookEarth ) ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), uLookWetTone, lookWet * uLookWet.x );
+  }`;
+
+/**
+ * The earth of a garden that has no real soil yet (D111). A grain of two sizes, fine specks and
+ * soft clods, each fading where it would be thinner than a pixel (no shimmer when the garden
+ * turns): the earth's small texture, enlarged by the close frame, read as a blur on a bare slab.
+ * Then the earth the water wets.
  */
 const LOOK_EARTH = `#include <color_fragment>
 {
@@ -212,16 +232,62 @@ const LOOK_EARTH = `#include <color_fragment>
     + ${GRAIN.coarseAmount.toFixed(3)} * ( lookNoise( lookEarth * ${GRAIN.coarse.toFixed(1)} + 17.0 ) - 0.5 )
       * clamp( 1.0 / ( lookPixel * ${GRAIN.coarse.toFixed(1)} ) - 1.0, 0.0, 1.0 );
   diffuseColor.rgb *= 1.0 + lookGrain;
-  if ( uLookWet.x > 0.0 ) {
-    float lookWetD = 1000.0;
-    for ( int k = 0; k < ${WET_BOXES}; k ++ ) {
-      vec2 lookQ = abs( lookEarth - uLookWetBoxes[ k ].xy ) - uLookWetBoxes[ k ].zw;
-      lookWetD = min( lookWetD, length( max( lookQ, 0.0 ) ) + min( max( lookQ.x, lookQ.y ), 0.0 ) );
+  ${LOOK_WET}
+}`;
+
+/**
+ * Which way the furrows of the raked bed at a place run: along x in the two quarters where x and z
+ * have the same sign, along z in the two others, so that they turn from one bed to the next
+ * (soil.mjs, `furrowAxis`; a test reads the shipped garden). The shader holds the same rule.
+ */
+export function furrowsRunAlongX(x: number, z: number): boolean {
+  return x * z > 0;
+}
+
+/**
+ * The real soil (D116). Its grain is its texture's, which the screen's own filtering keeps calm:
+ * no grain is worked out over it. Its raked beds are furrows `furrows` metres apart, fine parallel
+ * lines that would shimmer when the garden turns or tilts: `lookFurrow` says how much of them is
+ * drawn, 1 while a furrow spans enough pixels, down to 0 where it would be thinner than a screen
+ * can draw. What counts is how far apart the furrows are across, on the screen: each bed fades by
+ * the way its own furrows run (`furrowsRunAlongX`), so a bed whose furrows the tilt squeezes
+ * softens while its neighbour, whose furrows still stand apart, stays drawn.
+ *
+ * The tone then goes to the even tone of the place: as light as the model names in the fourth
+ * value of each vertex colour (soil.mjs, `flatOf`; 0 where there is no furrow: the ground around
+ * the beds is left as it is), in the hue the model names for the soil (`even`); and the light
+ * goes to that of the flat plot (`LOOK_SOIL_NORMAL`). It is the mean of the furrows, so nothing
+ * pops as they fade. That fourth value is not an opacity: the earth keeps its material's.
+ *
+ * No division, and every value taken from a vertex is kept between 0 and 1: seen from low, a
+ * furrow's far slope is a sliver, and a screen that smooths edges works its colour out a little
+ * past the triangle, where a value read from the vertices can be anything.
+ */
+const lookSoil = (soil: ModelSoil): string => `vec3 lookBase = diffuseColor.rgb;
+#include <color_fragment>
+float lookFurrow = 1.0;
+{
+  vec2 lookEarth = vLivingPosition.xz;
+  #ifdef USE_COLOR_ALPHA
+    if ( vColor.a > 0.002 ) {
+      float lookAcrossX = length( vec2( dFdx( lookEarth.x ), dFdy( lookEarth.x ) ) );
+      float lookAcrossZ = length( vec2( dFdx( lookEarth.y ), dFdy( lookEarth.y ) ) );
+      float lookPixel = ( lookEarth.x * lookEarth.y > 0.0 ? lookAcrossZ : lookAcrossX ) + 1e-5;
+      float lookFurrowPixels = ${soil.furrows.toFixed(3)} / lookPixel;
+      lookFurrow = clamp( ( lookFurrowPixels - ${FURROWS.flatAt.toFixed(2)} ) / ${(FURROWS.softFrom - FURROWS.flatAt).toFixed(2)}, 0.0, 1.0 );
+      vec3 lookEven = vec3( ${soil.even.map((value) => value.toFixed(4)).join(', ')} ) * clamp( vColor.a, 0.0, 1.0 );
+      diffuseColor.rgb = lookBase * mix( lookEven, clamp( vColor.rgb, 0.0, 1.0 ), lookFurrow );
     }
-    float lookWet = ( 1.0 - smoothstep( 0.0, ${WET.margin.toFixed(2)}, lookWetD ) )
-      * ( 1.0 - smoothstep( uLookWet.y, uLookWet.y + ${WET.margin.toFixed(2)}, waterDistance( lookEarth ) ) );
-    diffuseColor.rgb *= mix( vec3( 1.0 ), uLookWetTone, lookWet * uLookWet.x );
-  }
+    diffuseColor.a = opacity;
+  #endif
+  ${LOOK_WET}
+}`;
+
+/** The light of a furrow too fine to draw: its slope fades to the flat of the plot. */
+const LOOK_SOIL_NORMAL = `#include <normal_fragment_begin>
+{
+  vec3 lookUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+  normal = normalize( mix( lookUp, normal, lookFurrow ) );
 }`;
 
 /**
@@ -246,8 +312,13 @@ export type SurfacePattern = 'paving' | 'masonry' | 'sand';
 export interface Surface {
   /** A lawn, the earth, or what the tool lays on them: slow changes of tone. */
   readonly isGround: boolean;
-  /** The bare earth of the slab: its fine grain, and the earth the water wets (D111). */
+  /** The bare earth of the plot: the earth the water wets, and its grain or its furrows. */
   readonly isEarth: boolean;
+  /**
+   * The earth's real soil, as the model names it (D116), or null: an earth without one has a
+   * grain worked out in its shader (D111).
+   */
+  readonly soil: ModelSoil | null;
   readonly pattern: SurfacePattern | null;
   /**
    * The shade at the foot of what stands on the ground: how dark at the very foot (1: none) and
@@ -267,12 +338,22 @@ const FOOT = {
   built: { shade: 0.76, height: 0.55 },
 } as const;
 
-/** What a material is made of, from its name, its tint and whether it lives (wilts). */
-export function surfaceOf(name: string, tint: MaterialTint, lives = false): Surface {
+/**
+ * What a material is made of, from its name, its tint, whether it lives (wilts) and the real soil
+ * the model names for it (only the earth has one).
+ */
+export function surfaceOf(
+  name: string,
+  tint: MaterialTint,
+  lives = false,
+  soil: ModelSoil | null = null,
+): Surface {
   const pattern = PATTERN.exec(name)?.[1] as SurfacePattern | undefined;
+  const isEarth = EARTH.test(name);
   return {
     isGround: tint !== null || GROUND.test(name),
-    isEarth: EARTH.test(name),
+    isEarth,
+    soil: isEarth ? soil : null,
     pattern: pattern ?? null,
     foot: tint !== null || NO_FOOT.test(name) ? null : lives ? FOOT.living : FOOT.built,
   };
@@ -364,14 +445,25 @@ export function injectLook(
     LOOK_PARS,
     needsPlace && !hasPlace ? 'varying vec3 vLivingPosition;' : '',
     foot === null ? '' : 'uniform vec2 uLookFoot;\nvarying float vLookFoot;',
-    options.isEarth ? LOOK_EARTH_PARS : '',
+    options.isEarth ? LOOK_WET_PARS : '',
+    options.isEarth && options.soil === null ? LOOK_GRAIN_PARS : '',
   ];
   let fragment = shader.fragmentShader.replace(
     '#include <common>',
     `#include <common>\n${pars.filter((line) => line !== '').join('\n')}`,
   );
   if (options.isGround) fragment = fragment.replace('#include <color_fragment>', LOOK_GROUND);
-  if (options.isEarth) fragment = fragment.replace('#include <color_fragment>', LOOK_EARTH);
+  if (options.isEarth) {
+    // A real soil has its grain in its texture: one grain, never two (D116).
+    const { soil } = options;
+    fragment = fragment.replace(
+      '#include <color_fragment>',
+      soil === null ? LOOK_EARTH : lookSoil(soil),
+    );
+    if (soil !== null) {
+      fragment = fragment.replace('#include <normal_fragment_begin>', LOOK_SOIL_NORMAL);
+    }
+  }
   if (pattern !== null) {
     fragment = fragment.replace('#include <color_fragment>', LOOK_PATTERNS[pattern]);
   }

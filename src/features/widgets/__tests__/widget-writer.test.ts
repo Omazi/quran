@@ -90,7 +90,13 @@ describe('writeWidgetSnapshot', () => {
       }),
     ).resolves.toBe('written');
     const [{ pictures }] = written as [(typeof written)[number]];
-    expect(pictures.map((picture) => picture.file)).toContain('level-1-first-water-p02.webp');
+    // Named by the art (its level and the set of its pictures) and by the picture.
+    expect(pictures.map((picture) => picture.file)).toContain(
+      `${LEVEL_1_ART.key}-first-water-p02.webp`,
+    );
+    expect(pictures.map((picture) => picture.file)).toContain(
+      `${LEVEL_1_ART.key}-base-h00-f0.webp`,
+    );
     expect(asked).toContain(LEVEL_1_ART.firstWater?.(2));
   });
 

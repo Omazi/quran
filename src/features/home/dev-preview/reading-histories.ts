@@ -30,7 +30,7 @@ export const READING_HISTORIES = [
   'first-page',
   /** Six pages of the first hizb, one of them today: the water half way along the arms. */
   'six-pages',
-  /** The first hizb finished today: the water flows to the four ends, the paving starts. */
+  /** The first hizb finished today: the water flows to the four ends, the first tree starts. */
   'first-hizb-done',
   /** The first hizb finished, two pages into the second, then four days without reading. */
   'young-left',
@@ -39,6 +39,13 @@ export const READING_HISTORIES = [
    * the young garden waiting for water, not the dead earth (owner, 5 December 2026, D115).
    */
   'young-dry',
+  /**
+   * The first tree growing (D116, « un arbre au bord de l'eau »): five pages a day for four days,
+   * the water finished, ten pages into the second hizb. The fourth day of the validated planche.
+   */
+  'first-tree-growing',
+  /** The first tree standing: the second hizb finished today, the first bed still to come. */
+  'first-tree',
   /** Hizb 24, read every day, three pages already read today. */
   'thriving',
   /** The same garden after 3 days without reading. */
@@ -80,7 +87,22 @@ export const READING_HISTORY_CONFIG = {
   youngLeftPages: 13,
   /** Its full days without reading (the owner's capture: « 4 jours sans eau »). */
   youngLeftDays: 4,
+  /** The first tree (D116): the days read, at the daily goal, when it is ten pages grown. */
+  firstTreeDays: 4,
+  /**
+   * The seed of the two histories of the first tree: one whose first garden starts the cycle of
+   * species at the pomegranate, the garden of the mockups (« Un grenadier pousse »). With the
+   * seed above the first tree is a fig. A test reads the catalogue of this seed.
+   */
+  firstTreeSeed: 2032,
 } as const;
+
+/** The seed of the garden of a history: the garden of the mockups for the first tree. */
+function seedOf(name: ReadingHistoryName): number {
+  return name === 'first-tree-growing' || name === 'first-tree'
+    ? READING_HISTORY_CONFIG.firstTreeSeed
+    : READING_HISTORY_CONFIG.userSeed;
+}
 
 /**
  * Days without reading of each history of a drying garden: the days on which the garden module
@@ -210,6 +232,28 @@ function buildJournal(
         addDays(today, -(days + 1)),
       );
     }
+    case 'first-tree-growing': {
+      // Five pages a day, the last five today: « Hizb 2 : 10 pages sur 11 ».
+      const firstPage = firstPageOf(hizbPageRanges);
+      const { firstTreeDays, dailyGoalPages } = READING_HISTORY_CONFIG;
+      return readPages(
+        EMPTY_JOURNAL,
+        firstPage,
+        firstPage + firstTreeDays * dailyGoalPages - 1,
+        dailyGoalPages,
+        today,
+      );
+    }
+    case 'first-tree': {
+      // Five pages a day, the last of the second hizb today.
+      return readPages(
+        EMPTY_JOURNAL,
+        firstPageOf(hizbPageRanges),
+        lastPageOfHizb(2, hizbPageRanges),
+        READING_HISTORY_CONFIG.dailyGoalPages,
+        today,
+      );
+    }
     case 'thriving': {
       const untilYesterday = gardenJournal(0, today, hizbPageRanges);
       const nextPage = lastPageOfHizb(READING_HISTORY_CONFIG.gardenHizb, hizbPageRanges) + 1;
@@ -258,7 +302,7 @@ export function buildReadingHistory(
     journal: buildJournal(name, today, hizbPageRanges),
     settings: {
       dailyGoalPages: READING_HISTORY_CONFIG.dailyGoalPages,
-      userSeed: READING_HISTORY_CONFIG.userSeed,
+      userSeed: seedOf(name),
       lastOpenedPage: null,
       pauses: [],
     },

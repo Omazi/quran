@@ -75,9 +75,9 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving",
-      "label": "Les all\u00e9es de pierre p\u00e2le le long du canal"
+      "id": "tree-1",
+      "kind": "pomegranate",
+      "label": "Arbre aux fleurs blanches"
     },
     {
       "hizb": 3,
@@ -87,15 +87,15 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed",
-      "label": "La pelouse de devant"
+      "id": "paving",
+      "kind": "paving",
+      "label": "Les all\u00e9es de pierre p\u00e2le le long du canal"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate",
-      "label": "Arbre aux fleurs blanches"
+      "id": "bed-2",
+      "kind": "bed",
+      "label": "La pelouse de devant"
     },
     {
       "hizb": 6,

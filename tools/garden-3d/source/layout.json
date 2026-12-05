@@ -5,6 +5,9 @@
     "scatter": { "tuftEvery": 0.5, "thin": 0.38, "flowerShare": 0.09, "bloomEvery": 0.7 },
     "flowerKinds": 2
   },
+  "soil": {
+    "about": "The real soil of the bare earth (tools/garden-3d/lib/soil.mjs, D116): a fine computed grain, the earth of the four future beds raked into furrows inside the gold plan's lines, clods and stones, a kerb of laid stones. Nothing else here: the settings are the defaults of lib/soil.mjs."
+  },
   "plot": {
     "half": 9.0,
     "slab": 0.7,
@@ -57,8 +60,8 @@
     },
     {
       "hizb": 2,
-      "id": "paving",
-      "kind": "paving"
+      "id": "tree-1",
+      "kind": "pomegranate"
     },
     {
       "hizb": 3,
@@ -67,13 +70,13 @@
     },
     {
       "hizb": 4,
-      "id": "bed-2",
-      "kind": "bed"
+      "id": "paving",
+      "kind": "paving"
     },
     {
       "hizb": 5,
-      "id": "tree-1",
-      "kind": "pomegranate"
+      "id": "bed-2",
+      "kind": "bed"
     },
     {
       "hizb": 6,
@@ -360,8 +363,8 @@
       "yaw": 137.5,
       "variant": 0,
       "size": {
-        "h": 1.9,
-        "wmax": 1.7
+        "h": 2.9,
+        "wmax": 2.6
       },
       "anchor": "origin"
     },
