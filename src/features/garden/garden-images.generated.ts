@@ -10,6 +10,13 @@
  */
 export const GARDEN_PICTURE_PIXELS = { width: 1170, height: 816 } as const;
 
+/**
+ * The name of this set of pictures (`pictureSetId`: eight hex digits of what the pictures are).
+ * Pictures drawn again have another name: what the app keeps outside itself under the name of a
+ * set (the widgets' copies) is then never taken for the new pictures.
+ */
+export const GARDEN_PICTURE_SET = '7663c0ab';
+
 /** What `require` gives for an image: an asset number. */
 type PictureAsset = number;
 

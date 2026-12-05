@@ -7,7 +7,7 @@
  */
 import { createMemoryStorage } from '@/data/storage';
 import { quranStructure } from '@/data/quran';
-import { DEFAULT_GARDEN_CONFIG } from '@/domain/garden';
+import { catalogForVariant, DEFAULT_GARDEN_CONFIG, gardenVariant } from '@/domain/garden';
 import { getProgression } from '@/domain/levels';
 import { daysBetween, type LocalDate } from '@/domain/shared/local-date';
 import { buildReadingHistory } from '@/features/home/dev-preview/reading-histories';
@@ -131,12 +131,27 @@ describe('the histories of the young garden (D111)', () => {
     'first-hizb-done',
     'young-left',
     'young-dry',
+    'first-tree-growing',
+    'first-tree',
   ] as const)('puts %s in the store, the introduction done', async (name) => {
     const store = await load(createMemoryStorage());
     await seedStory(store, TODAY, RANGES, name);
     const { journal, settings } = store.getState();
-    expect(journal).toEqual(buildReadingHistory(name, TODAY, RANGES).journal);
+    const history = buildReadingHistory(name, TODAY, RANGES);
+    expect(journal).toEqual(history.journal);
     expect(settings.onboardingCompleted).toBe(true);
+    // The garden of the history too (its seed): the photographs show the same trees at every run,
+    // where the seed drawn at the first launch of each run gave another species each time.
+    expect(settings.userSeed).toBe(history.settings.userSeed);
+  });
+
+  it('grows a pomegranate first in the two histories of the first tree, as on the planche (D116)', async () => {
+    for (const name of ['first-tree-growing', 'first-tree'] as const) {
+      const store = await load(createMemoryStorage());
+      await seedStory(store, TODAY, RANGES, name);
+      const variant = gardenVariant(1, store.getState().settings.userSeed);
+      expect(catalogForVariant(variant)[1]).toMatchObject({ id: 'tree-1', kind: 'pomegranate' });
+    }
   });
 });
 

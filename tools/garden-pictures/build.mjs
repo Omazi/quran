@@ -36,6 +36,7 @@ import {
   fail,
   FRAME,
   GardenPicturesError,
+  pictureSetId,
   tableSource,
 } from './lib.mjs';
 import { noticeText } from './notice.mjs';
@@ -62,8 +63,14 @@ function run() {
     `checked: ${checked.base.length} base pictures, ${checked.water.length} water pictures`,
   );
 
+  // The table names the set by the pictures the app holds: written once they are in place.
   const writeTable = (size) =>
-    tableSource(checked, relative(dirname(TABLE), ASSETS).split('\\').join('/'), size);
+    tableSource(
+      checked,
+      relative(dirname(TABLE), ASSETS).split('\\').join('/'),
+      size,
+      pictureSetId(ASSETS, checked),
+    );
   const notice = noticeText();
   if (values.verify) {
     const table = writeTable(checked.size);

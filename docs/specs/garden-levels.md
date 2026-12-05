@@ -112,8 +112,29 @@ découpés) → `pack.mjs` (un paquet par niveau et le manifeste) → `tools/gar
 planche à regarder.
 
 Le niveau 1, lui, est dans l'appli : `bake.py` → `render.py set --level 1 --out <dossier>` →
-`tools/garden-pictures/build.mjs --source <dossier> --framed` → `growth-sprites.py` →
-`rise-layers.py` → `render.py onboarding --level 1 --out assets/images/onboarding`.
+`tools/garden-pictures/build.mjs --source <dossier> --framed` → `growth-sprites.py` (puis
+`prettier --write` sur sa table) → `rise-layers.py` → `water-steps.py` (les images de la première
+eau, D111) → `render.py onboarding --level 1 --out assets/images/onboarding` →
+`intro-pictures.py` (les images de la présentation) → `npm run widgets:build` (la terre nue du
+widget) → `npm run licences:build`. Rien de tout cela ne se retouche à la main.
+
+## Le vrai sol et le nouvel ordre (D116, 5 décembre 2026)
+
+- **L'ordre du début est le même pour les sept jardins** (une seule liste, `catalog.ts`) : l'eau,
+  le premier arbre, le premier parterre, le dallage, le deuxième parterre. Les six aménagements
+  (`source/level-N/layout.json`) suivent ce catalogue ; seules leurs lignes de catalogue ont
+  changé, pas la place des choses.
+- **Le vrai sol n'existe que pour le niveau 1** (`lib/soil.mjs`, bloc `soil` de
+  `source/layout.json`). Les six autres jardins gardent leur terre d'avant, avec le grain calculé
+  par le shader (D111) ; leur sol est un second lot, avec ses maquettes.
+- **Les six paquets publiés n'ont pas été refaits** : ils dessinent encore l'ancien ordre. Le
+  manifeste (`src/data/garden-art/garden-art.json`) n'a pas été touché, parce qu'un manifeste
+  qui nomme des paquets pas encore publiés sur la branche `garden-art` couperait les six jardins.
+  Tant qu'ils ne sont pas refaits et publiés, un jardin des niveaux 2 à 7 qui a de 1 à 4 hizb
+  finis montre en 3D l'élément de l'ancien ordre pendant que l'appli nomme celui du nouveau.
+  Les six jardins cuits avec le nouvel ordre ont été regardés (cinq premières étapes de chacun) :
+  ils se cuisent, rien n'est cassé, mais le premier arbre y est planté où il l'était, parfois loin
+  de l'eau (verger, montagne, cerisiers, pinède) : à reprendre avec le second lot.
 
 ## Téléchargement à la demande
 

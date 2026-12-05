@@ -20,9 +20,14 @@ export function gardenArtEntry(level: number): GardenArtEntry | null {
   return LEVELS[String(level)] ?? null;
 }
 
+/** How much of a pack's SHA-256 tells it from another pack of the same level. */
+const REVISION_LENGTH = 8;
+
 /** An installed level garden: what its pack holds, and where its files are. */
 export interface GardenArtFiles {
   readonly level: number;
+  /** What tells this pack from another of the same level: the start of its SHA-256. */
+  readonly revision: string;
   readonly index: PackIndex;
   /** The address of a file of the pack (`base/h00-f0.webp`), for an image view. */
   uri(path: string): string;
@@ -46,6 +51,7 @@ export function loadGardenArtFiles(
   if (promise === undefined) {
     promise = installGardenPack(device, level, entry).then((index): GardenArtFiles => ({
       level,
+      revision: entry.sha256.slice(0, REVISION_LENGTH),
       index,
       uri: (path) => device.uri(level, path),
       modelBytes: async () => {

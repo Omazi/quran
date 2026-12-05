@@ -3,6 +3,7 @@
  * Plain Node, no dependency. Every problem stops the tool with a `GardenPicturesError`.
  */
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -210,7 +211,24 @@ export function cropSet(source, destination, margin = CROP_MARGIN) {
 }
 
 /** The TypeScript file the app loads: one static `require` per picture (Metro needs literals). */
-export function tableSource(names, relativeAssetFolder, size) {
+/**
+ * The name of a set of pictures: eight hex digits of what the pictures are (their names and their
+ * bytes, in order). The same pictures give the same name on any machine; one picture drawn again
+ * gives another. The app names what it keeps outside itself by it (the widgets' copies), so that
+ * pictures drawn again are never taken for those they replace.
+ */
+export function pictureSetId(root, names) {
+  const hash = createHash('sha256');
+  for (const kind of ['base', 'water']) {
+    for (const name of [...names[kind]].sort()) {
+      hash.update(`${kind}/${name}\n`);
+      hash.update(readFileSync(join(root, kind, name)));
+    }
+  }
+  return hash.digest('hex').slice(0, 8);
+}
+
+export function tableSource(names, relativeAssetFolder, size, set) {
   const entries = (kind) =>
     names[kind]
       .map((file) => {
@@ -229,6 +247,13 @@ export function tableSource(names, relativeAssetFolder, size) {
  * (a margin of ${CROP_MARGIN} pixels around it), so that two pictures overlay exactly.
  */
 export const GARDEN_PICTURE_PIXELS = { width: ${size.width}, height: ${size.height} } as const;
+
+/**
+ * The name of this set of pictures (\`pictureSetId\`: eight hex digits of what the pictures are).
+ * Pictures drawn again have another name: what the app keeps outside itself under the name of a
+ * set (the widgets' copies) is then never taken for the new pictures.
+ */
+export const GARDEN_PICTURE_SET = '${set}';
 
 /** What \`require\` gives for an image: an asset number. */
 type PictureAsset = number;

@@ -42,7 +42,8 @@ remplacement quand la personne masque les aperçus (catégories iOS `reading-rem
 - **Longueurs** : titre ≤ 35 lettres, corps ≤ 90, vérifiées par les tests dans les trois langues
   avec le pire cas (page 604, objectif à trois chiffres, plus long nom de sourate). On compte les
   lettres, pas les signes diacritiques (`\p{M}`), qui n'ont pas de largeur propre.
-- **Jardin sans plante** (D115) : avant le premier parterre (hizb 3, `hasPlant`), `thirsty`,
+- **Jardin sans plante** (D115) : avant la première plante (`hasPlant`, lu dans le catalogue :
+  le premier arbre, hizb 2, depuis D116 ; le premier parterre, hizb 3, avant), `thirsty`,
   `wilting`, `dying` et `dead` disent les mots de l'accueil au jeune jardin, `young.title`
   (« L'eau t'attend », au féminin en arabe) et `young.body` (« Une page suffit pour que l'eau
   revienne. {{where}} »), au lieu de leur variante : rien n'a poussé, rien ne peut avoir soif ni

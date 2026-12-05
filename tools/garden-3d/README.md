@@ -39,7 +39,8 @@ du jardin.
 
 ## Vérifier
 
-- `npx jest tools/garden-3d` : l'encodage des étapes et l'écriture du GLB.
+- `npx jest tools/garden-3d` : l'encodage des étapes et l'écriture du GLB, la couverture du sol, le
+  vrai sol (`soil-tool.test.js`) et la règle de pose (`ground-tool.test.js`).
 - `npx jest src/features/garden/garden3d` : la lecture du fichier livré, ce que chaque étape
   montre (terre nue, arbres nus, couleurs de l'eau), le nombre de dessins.
 - À l'œil : l'export web de l'appli et la comparaison avec les images (rapport de D40).
@@ -57,12 +58,45 @@ d'un niveau (`look` dans son aménagement, `levels/make_levels.py`) est écrit d
 `render-scene.js` sait aussi dessiner le jardin vivant de l'accueil à une heure donnée
 (`window.living`), pour regarder la lumière du matin, du soir et de la nuit sans téléphone.
 
+## Le vrai sol du niveau 1 (D116)
+
+`lib/soil.mjs` calcule le sol du premier jardin, sans modèle ni image : le grain de la terre (une
+texture de 256 × 256 répétée tous les 2,25 m), le dessus du terrain (allées battues plus claires,
+ombre au pied de la bordure), la terre des quatre futurs parterres ratissée en sillons (du vrai
+relief, tous les 40 cm, dont le sens tourne d'un parterre à l'autre), les mottes, les cailloux, la
+bordure en pierres posées, et la terre fraîche d'un parterre. Il sert quand l'aménagement a un bloc
+`soil` (`source/layout.json`) ; sans lui, l'outil cuit le terrain d'avant, à l'octet près.
+
+La terre ratissée d'un parterre s'en va quand le parterre arrive, avec ses mottes. Elle ne dépasse
+jamais 5 cm : la terre du parterre (6 cm) la recouvre.
+
+**Les sillons trop fins.** Des lignes fines et parallèles scintillent quand le jardin tourne ou se
+penche. Chaque sommet d'un parterre ratissé dit, dans la quatrième valeur de sa couleur, la clarté
+du ton uni de l'endroit (0 ailleurs : pas de sillon) ; la matière de la terre dit l'écart des
+sillons et la teinte de ce ton (`extras.soil` : `furrows`, `even`). L'appli s'en sert pour fondre
+les sillons vers ce ton quand ils feraient moins de cinq pixels (`look-three.ts`, `lookSoil`).
+
+**Une chose se tient sur le sol qui était là à son arrivée** (`lib/ground.mjs`) : le premier arbre,
+planté avant son parterre, garde le pied dans la terre quand le parterre se pose autour de lui.
+C'est la même pièce avant et après : le parterre ne le soulève pas et ne le fait pas repousser.
+
+    python3 -I tools/garden-3d/bake.py --layout <autre layout.json>
+
+cuit un autre aménagement sans toucher à celui du dépôt (un essai d'ordre ou de sol).
+
+    python3 -I tools/garden-3d/shimmer.py [--out <dossier>]
+
+mesure le scintillement des parterres ratissés : la scène de l'appli dessine quelques images du
+jardin qui tourne (0,03 degré par image), à la densité du téléphone puis trois fois plus fin, et
+l'outil compare, dans les parterres, ce qui change d'une image à l'autre. Un rapport voisin de 1
+ou plus petit : calme ; bien au-dessus : des lignes qui bougent. Ne remplace pas un iPhone.
+
 ## Regarder le jardin de l'accueil sans téléphone (D111)
 
     python3 -I tools/garden-3d/home.py --out <dossier> [--jobs jobs.json] [--only nom,nom]
 
 `home.py` dessine le jardin **vivant** de l'accueil avec la scène de l'appli elle-même
-(`home-scene.js`, `lib/app-modules.mjs … growth`) : dans le cadre d'un téléphone (`stageFrameFor`),
+(`home-scene.js`, `lib/app-modules.mjs`) : dans le cadre d'un téléphone (`stageFrameFor`),
 sous le ciel d'une heure, avec l'élément qui pousse, le plan d'or, l'anneau de lumière et l'eau du
 jour. Sans `--jobs`, les états de « L'eau d'abord » (jour 1 ; 1, 3, 6, 10 et 11 pages ; hizb 3
 terminé ; jeune jardin à sec), de jour et de nuit. Seul le jardin est dessiné : les mots et le

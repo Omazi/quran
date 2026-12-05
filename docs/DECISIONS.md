@@ -5657,3 +5657,106 @@ phrase VoiceOver du premier hizb à relire.
 Pas vérifié sur un iPhone : rien ne tourne sur un téléphone ici. À voir : la pastille qui
 s'allume avec la goutte, la phrase VoiceOver, le jeune jardin laissé quatorze jours (accueil,
 Profil, widget), la feuille « Tu lis l'arabe ? » et le compte de la première page.
+
+## D116 — Le vrai sol et le premier arbre (5 décembre 2026)
+
+**Contexte** : maquettes « Le sol et l'arbre » du 5 décembre 2026
+(`/home/claude/gen/premier-contact/sol-et-arbre/` : `recommandation.md`, `questions.md`, planches
+`avant-apres/`), validées par le propriétaire le même jour (fin de `questions.md`). Elles font foi.
+Cette décision est construite sur « L'eau d'abord » (D111 à D115) et reste cohérente avec elle.
+
+**Ce qui change d'autres décisions** : **D115 point 2** (la règle unique du jeune jardin devient
+deux règles) ; **D111 point 5** (le seuil du cadrage est le premier parterre, plus « la première
+plante ») ; **D111 point 11** (le grain calculé par le shader n'est plus posé sur le premier
+jardin, qui a son vrai sol) ; **D111 point 2** (les parterres des hizb 3, 5, 6 et 8, lus dans le
+catalogue). Le catalogue de `docs/specs/garden.md` change pour les hizb 2 à 5.
+
+**Décisions** :
+
+1. **Le vrai sol du premier jardin**, tel que dessiné : la terre des quatre futurs parterres
+   ratissée en sillons (du vrai relief, tous les 40 cm, éclairé par le soleil du jardin, dont le
+   sens tourne d'un parterre à l'autre), des allées en terre battue plus claires, un grain fin,
+   des mottes, quelques cailloux, une bordure en pierres posées. Tout est calculé par l'outil
+   (`tools/garden-3d/lib/soil.mjs`) : aucune image, aucun modèle, aucune licence nouvelle. Les
+   maillages sont ceux de l'essai du designer, au sommet près (comparés fichier contre fichier) ;
+   le code est réécrit, avec ses tests. Le grain est celui qui a été validé : l'essai voulait aussi
+   des pores et des gravillons, mais ses marques ne s'écrivaient pas (un indice à virgule dans les
+   pixels) ; ce que le propriétaire a vu et validé est le grain seul, gardé tel quel.
+2. **Le nouvel ordre du début**, pour les sept jardins (une seule liste, `catalog.ts`) : canaux,
+   **premier arbre**, premier parterre, dallage, deuxième parterre ; la suite ne change pas. La
+   pousse sort à la page 11, l'arbre est fini à la page 21 (jour 5 à cinq pages par jour).
+3. **Le premier arbre mesure 2,9 m** au premier jardin ; les autres grenadiers restent à 1,9 m.
+4. **Une chose se tient sur le sol qui était là à son arrivée** (`lib/ground.mjs`) : l'arbre, planté
+   avant son parterre, garde le pied dans la terre quand le parterre se pose autour de lui. C'est
+   la même pièce avant et après : le parterre ne le fait pas repousser. Avec l'ordre d'avant,
+   l'outil cuit le jardin d'avant à l'octet près (vérifié).
+5. **Deux règles du jeune jardin, lues dans le catalogue** (`catalog.ts`), au lieu d'une :
+   - `FIRST_PLANT_HIZB`, `hasPlant` : **la douceur s'arrête dès qu'une plante existe**, l'arbre
+     fini (hizb 2). Avant : « L'eau t'attend », le ciel de l'heure, pas de compte des jours, le
+     plan d'or et l'anneau sur le bassin, le sol entier même après quatorze jours, les rappels et
+     le widget du jeune jardin, l'eau qui revient depuis le bassin. Le jardin sans plante est donc
+     celui qui n'a que ses canaux ;
+   - `FIRST_BED_HIZB`, `hasBed` : **le cadrage reste l'île entière jusqu'au premier parterre fini**
+     (hizb 3), comme sur la planche validée où l'arbre seul est montré sur l'île entière ; le
+     cadrage rapproché de D90 revient ensuite.
+6. **Le plan d'or** lit le hizb de chaque parterre dans le catalogue (`EARTH_PLAN_ELEMENTS`,
+   `EARTH_PLAN_HIZB`) : 3, 5, 6 et 8. Il encadre les carrés ratissés. **L'anneau de lumière** est
+   sur ce qui pousse : au hizb 2, la place du grenadier, à 3 m de chaque axe, au bord du bassin.
+7. **Un seul grain sur la terre.** La matière de la terre dit dans le modèle si elle a son vrai
+   sol (`extras.soil`). Si oui, son grain est sa texture et le shader n'en calcule aucun ; sinon
+   (les six autres jardins, en attendant leur sol) le grain de D111 reste. La terre qui fonce
+   autour de l'eau (D111) reste dessinée par le shader dans les deux cas.
+8. **Les sillons trop fins ne scintillent pas.** Tant qu'un sillon fait cinq pixels ou plus, il
+   est dessiné entier (au repos sur le plus petit iPhone : environ six). Plus fin, il se fond vers
+   le ton uni de la terre ratissée, couleur et lumière ensemble, jusqu'à être plat à deux pixels
+   et demi (`GARDEN_3D.earth.furrows`, `look-three.ts › lookSoil`). Chaque parterre se fond selon le
+   sens de ses propres sillons : en se penchant, ceux que la perspective écrase s'adoucissent, les
+   autres restent dessinés. Le ton uni est la moyenne des sillons (sa clarté est écrite par
+   l'outil dans chaque sommet, sa teinte une fois pour le sol) : rien ne saute quand ils se
+   fondent. Mesuré par `tools/garden-3d/shimmer.py` (chiffres dans le rapport du chantier).
+9. **Tout ce qui est tiré du modèle est régénéré par les outils**, jamais à la main : le modèle
+   (6 704 052 octets, + 9,6 % ; 293 621 triangles pour le jardin complet, + 2,5 % ; 79 dessins
+   comme avant, 5 pour la terre nue au lieu de 8), les 724 images du premier jardin, les 54
+   découpes de pousse, les 5 calques de montée, les 10 images de la première eau, les 4 images de
+   sécheresse et les 31 images de la présentation, la terre nue du widget, les tables
+   `*.generated.ts` et les notices. Le dépôt grossit de 2,55 Mo (dont 2,41 Mo dans l'appli).
+10. **Les widgets ne gardent plus une image d'avant.** Les widgets rangent chaque image sous son
+    nom et ne recopient jamais par-dessus : après une mise à jour qui redessine le jardin, ils
+    auraient gardé l'ancien jardin pour toutes les étapes déjà copiées. Le nom d'un jardin porte
+    maintenant le jeu de ses images (`GARDEN_PICTURE_SET`, écrit par l'outil des images ; pour un
+    jardin téléchargé, le début du SHA-256 de son paquet).
+11. **Les jardins des testeurs** : rien n'est à convertir, le jardin se déduit du nombre de hizb
+    finis. Un jardin à 2, 3 ou 4 hizb change une fois d'aspect ; tous prennent le nouveau sol.
+12. **Le contrôle des écrans** photographie deux états de plus, de jour et de nuit : le premier
+    arbre qui pousse (`-screenCheckSeed tree-growing` : hizb 2, dix pages sur onze, le jour 4 de la
+    planche) et le premier arbre (`first-tree` : hizb 2 terminé), 95 images en tout. Les histoires
+    du contrôle fixent aussi le jardin (sa graine) : les mêmes arbres à chaque passage.
+13. **L'outil des images de repli remarche** : depuis D111, `render.py` ne se chargeait plus (sa
+    page n'avait pas le remplaçant de `react-native`, et le remplaçant de la pousse n'avait pas ce
+    que D111 lui demande). Les images du premier jardin n'avaient donc pas pu être redessinées
+    depuis. La scène est maintenant celle de l'appli, entière.
+
+**Ce qui n'est pas fait, et pourquoi** :
+
+- **Les six autres jardins** n'ont ni leur vrai sol (second lot, avec leurs maquettes) ni leurs
+  paquets refaits. Leurs aménagements suivent le nouvel ordre et se cuisent ; leurs cinq premières
+  étapes ont été regardées. Mais le manifeste des paquets n'a pas été touché : un manifeste qui
+  nomme des paquets pas encore publiés sur la branche `garden-art` couperait les six jardins.
+  D'ici là, un jardin des niveaux 2 à 7 qui a de 1 à 4 hizb finis montre en 3D l'élément de
+  l'ancien ordre pendant que l'appli nomme celui du nouveau.
+- **L'espèce du premier arbre** : la maquette dit « Un grenadier pousse ». L'appli nomme l'espèce
+  du jardin de chacun (D9 : le cycle des espèces part d'un arbre différent selon la personne) :
+  cinq personnes sur six liront « Un dattier pousse », « Un olivier pousse »… dès le hizb 2,
+  alors que le modèle dessine le même arbre pour tous. C'était déjà vrai au hizb 5 ; c'est
+  maintenant la première semaine de tout le monde. Rien n'a été changé : à trancher.
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 413 à 417.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir en premier : les
+sillons quand on tourne et qu'on penche le jardin (le fondu, et ce qui reste de mouvement entre
+cinq et sept pixels), les joints de la bordure et les mottes, très fins de loin ; la pousse de
+l'arbre sur les sillons et l'arrivée du parterre autour de lui, en mouvement ; la fluidité sur
+l'iPhone X ; le widget après la mise à jour.
+
+_Changerait si_ le propriétaire veut un grenadier pour tout le monde au hizb 2, ou un autre seuil
+pour la douceur du jeune jardin (par exemple tant que l'arbre n'est qu'une pousse).

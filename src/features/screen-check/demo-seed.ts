@@ -97,6 +97,9 @@ async function seedHistory(
     settings: {
       ...state.settings,
       dailyGoalPages: history.settings.dailyGoalPages,
+      // The garden of the history (its trees' species): the same at every run of the check, where
+      // the seed drawn at each first launch named another tree each time (D116).
+      userSeed: history.settings.userSeed,
       onboardingCompleted: true,
     },
   }));

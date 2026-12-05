@@ -36,8 +36,9 @@ export const CHECK_CELEBRATED_KHATMA = 1;
 export const CHECK_READER_PAGE = 3;
 
 /**
- * The seeds of the young garden (D111, « L'eau d'abord »): the word of `-screenCheckSeed`, and the
- * made-up history it fills the app with (`reading-histories.ts`). tools/ci/screens.py names them.
+ * The seeds of the young garden (D111, « L'eau d'abord »; D116, the first tree): the word of
+ * `-screenCheckSeed`, and the made-up history it fills the app with (`reading-histories.ts`).
+ * tools/ci/screens.py names them.
  */
 export const CHECK_YOUNG_SEEDS: Readonly<Record<string, ReadingHistoryName>> = Object.freeze({
   'day-one': 'bare-earth',
@@ -46,6 +47,8 @@ export const CHECK_YOUNG_SEEDS: Readonly<Record<string, ReadingHistoryName>> = O
   'first-hizb': 'first-hizb-done',
   'young-left': 'young-left',
   'young-dry': 'young-dry',
+  'tree-growing': 'first-tree-growing',
+  'first-tree': 'first-tree',
 });
 
 /** What a launch of the check asks for. */
@@ -75,7 +78,8 @@ export interface CheckLaunch {
   readonly seedsDrought: boolean;
   /**
    * The made-up history of the young garden to fill the app with (`-screenCheckSeed day-one`,
-   * `first-page`, `six-pages`, `first-hizb`, `young-left`, `young-dry`: `CHECK_YOUNG_SEEDS`), for the pictures
+   * `first-page`, `six-pages`, `first-hizb`, `young-left`, `young-dry`, `tree-growing`,
+   * `first-tree`: `CHECK_YOUNG_SEEDS`), for the pictures
    * of « L'eau d'abord » (D111); null for the other seeds. Implies `seedsDemo`.
    */
   readonly seedHistory: ReadingHistoryName | null;

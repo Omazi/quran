@@ -78,6 +78,8 @@ const MODELS: Readonly<Record<ReadingHistoryName, HomeReadyModel>> = {
   'first-hizb-done': modelOf('first-hizb-done'),
   'young-left': modelOf('young-left'),
   'young-dry': modelOf('young-dry'),
+  'first-tree-growing': modelOf('first-tree-growing'),
+  'first-tree': modelOf('first-tree'),
   thriving: modelOf('thriving'),
   thirsty: modelOf('thirsty'),
   wilting: modelOf('wilting'),

@@ -46,6 +46,11 @@ shade at the foot of things are shapes computed by the project's tool (tools/gar
 light, the wilt and the look are the app's shaders. They belong to the project. three.js (MIT)
 draws the pictures, as it draws the garden in the app.
 
+So does the real soil of the garden (decision D116): the grain of the earth, the earth of the
+future beds raked into furrows, the clods, the stones and the kerb of laid stones are computed by
+tools/garden-3d/lib/soil.mjs, written for the project, with no picture, model or texture from
+anyone else.
+
 To do before a store release (decision D35)
 -------------------------------------------
 Download both packs again from their authors' own pages, keep the proof of their licence, bake

@@ -58,6 +58,14 @@ croix. `tools/garden-pictures/water-steps.py` les tire des images livrées (les 
 et leur eau `h01-f0-w2`) ; `firstWaterPage` (`garden-picture.ts`) dit laquelle montrer. Les widgets
 la reçoivent à la place de l'eau.
 
+Depuis D116 les images du niveau 1 sont celles du vrai sol et du nouvel ordre (le premier arbre
+au hizb 2), dessinées par la scène de l'appli ; l'image d'eau d'une étape porte aussi la terre que
+l'eau mouille (D111), que les images d'avant n'avaient pas. La table des images nomme le jeu
+(`GARDEN_PICTURE_SET` : huit chiffres tirés du contenu des images, écrits par l'outil) et la clé
+d'un jardin le porte (`level-1-<jeu>`, `level-N-<début du SHA-256 du paquet>`) : les widgets gardent
+chaque image sous son nom et ne recopient jamais par-dessus, donc des images redessinées doivent
+porter un autre nom, sinon l'ancien jardin reste dans les widgets après une mise à jour.
+
 Les seuils viennent de la configuration du jardin et de `docs/specs/garden.md`, « Ce qu'on
 voit, étape par étape » : ils ne sont pas recopiés en dur. L'élément qui pousse ne se dessine
 pas en transparence (une image à moitié transparente faisait un fantôme) ; depuis D44 il est posé
