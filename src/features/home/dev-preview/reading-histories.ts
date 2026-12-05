@@ -34,6 +34,11 @@ export const READING_HISTORIES = [
   'first-hizb-done',
   /** The first hizb finished, two pages into the second, then four days without reading. */
   'young-left',
+  /**
+   * The same young garden left until the garden module calls it dead (14 days): the screen shows
+   * the young garden waiting for water, not the dead earth (owner, 5 December 2026, D115).
+   */
+  'young-dry',
   /** Hizb 24, read every day, three pages already read today. */
   'thriving',
   /** The same garden after 3 days without reading. */
@@ -191,16 +196,18 @@ function buildJournal(
         today,
       );
     }
-    case 'young-left': {
+    case 'young-left':
+    case 'young-dry': {
       const firstPage = firstPageOf(hizbPageRanges);
       const { youngLeftPages, youngLeftDays, dailyGoalPages } = READING_HISTORY_CONFIG;
+      const days = name === 'young-left' ? youngLeftDays : DAYS_WITHOUT_READING.dead;
       return readPages(
         EMPTY_JOURNAL,
         firstPage,
         firstPage + youngLeftPages - 1,
         dailyGoalPages,
         // Today is still open: the days without reading end yesterday.
-        addDays(today, -(youngLeftDays + 1)),
+        addDays(today, -(days + 1)),
       );
     }
     case 'thriving': {

@@ -7,6 +7,7 @@ import { parseLocalDate } from '@/domain/shared/local-date';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 
 import { buildReadingHistory, type ReadingHistoryName } from '../dev-preview/reading-histories';
+import { homeRingOf } from '../home-garden';
 import { buildHomeModel, type HomeReadyModel } from '../home-model';
 import { homeTitleOf, isFirstDay } from '../home-title';
 
@@ -55,7 +56,6 @@ describe('homeTitleOf', () => {
     expect(title).toMatchObject({
       title: 'Un oranger pousse',
       subtitle: 'Hizb 25 : 3 pages sur 10',
-      showsRing: true,
       kind: 'growing',
     });
     expect(title.streak).toEqual({ kind: 'days', days: orangeAt(3).streakDays });
@@ -86,7 +86,6 @@ describe('homeTitleOf', () => {
       title: 'Une terre nue',
       subtitle: 'Ta première page fait couler l’eau.',
       streak: { kind: 'firstDay' },
-      showsRing: false,
     });
     expect(homeTitleOf(model, await translators('ar')).title).toBe('أرض جرداء');
     expect(homeTitleOf(model, await translators('ar', 'female')).subtitle).toBe(
@@ -106,7 +105,6 @@ describe('homeTitleOf', () => {
       title: words,
       subtitle: 'Une page suffit pour que l’eau revienne',
       streak: null,
-      showsRing: false,
       kind: 'thirsty',
     });
   });
@@ -116,7 +114,8 @@ describe('homeTitleOf', () => {
     const complete = { ...model, garden: { ...model.garden, nextElement: null } };
     const title = homeTitleOf(complete, await translators('fr'));
     expect(title.title).toBe('Ton jardin');
-    expect(title.showsRing).toBe(false);
+    // The ring is `homeRingOf`'s alone (D115): none where nothing grows.
+    expect(homeRingOf(complete).shows).toBe(false);
   });
 
   it('never a pill that says « 0 jour de suite »', async () => {

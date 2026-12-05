@@ -91,9 +91,10 @@ class ListTest(unittest.TestCase):
         self.assertIs(screens.SHOTS[-1], dry)
         self.assertEqual([shot.name for shot in screens.SHOTS if shot.seed == "drought"], [dry.name])
 
-    def test_the_young_garden_is_photographed_in_its_five_states_by_day_and_by_night(self):
+    def test_the_young_garden_is_photographed_in_its_six_states_by_day_and_by_night(self):
         # « L'eau d'abord » (D111): day one, one page, six pages, the first hizb finished, the
-        # young garden left four days, each with its own history, in the light and at night.
+        # young garden left four days, and left fourteen (D115: the young garden waiting, not the
+        # dead earth), each with its own history, in the light and at night.
         by_name = {shot.name: shot for shot in screens.SHOTS}
         seeds = {
             "jeune-jour-1": "day-one",
@@ -101,6 +102,7 @@ class ListTest(unittest.TestCase):
             "jeune-6-pages": "six-pages",
             "jeune-hizb-1": "first-hizb",
             "jeune-a-sec": "young-left",
+            "jeune-14-jours": "young-dry",
         }
         for slug, seed in seeds.items():
             day = by_name[f"ecran-{slug}-fr-clair.png"]

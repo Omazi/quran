@@ -5581,3 +5581,79 @@ visites, pas en heures.
 bulle de « Réciter » (position au-dessus de la barre, lecture avec VoiceOver), la feuille sur la vraie
 page, l'écran « Reconnaître » à la première ouverture, la carte d'exemple de Proches au plus grand
 texte et en arabe.
+
+## D115 — Les finitions du « premier contact » (5 décembre 2026)
+
+Après la fusion de D111 à D114, et les décisions du propriétaire du 5 décembre 2026. Aucune
+nouvelle dépendance, aucune règle du domaine changée.
+
+1. **Les tests qui suivaient l'ancienne phrase** : l'accueil du jeune jardin laissé sans lecture
+   dit « Jeune jardin, 1 hizb sur 60, l'eau est à sec » (D112) ; les tests de l'accueil et de
+   l'aperçu des états le disent aussi. L'image de repli cachée sous le jardin 3D (`GardenScene`)
+   prend maintenant la même étiquette que la vue 3D.
+2. **Une seule règle du jeune jardin** : `FIRST_PLANT_HIZB` et `hasPlant` vivent dans le module
+   du jardin (`src/domain/garden/catalog.ts`), lus dans le catalogue (le premier élément qui n'est
+   ni les canaux ni le dallage : le premier parterre, hizb 3, le même dans toutes les variantes).
+   Le cadre de l'accueil (`homeFramingFor`), le retour de l'eau dans le jardin 3D, les mots, le
+   ciel, l'anneau et le plan (`isYoungGarden`, `src/features/home/young-garden.ts`), les rappels et
+   le widget la lisent là. `HOME_FRAMING` et l'ancien `isYoungGarden` de `home-garden.ts` sont
+   retirés. Le comportement ne change pas (un test le vérifie à chaque hizb de 1 à 4).
+3. **`showsRing` retiré** de `home-title.ts` : l'anneau n'a qu'une source, `homeRingOf`. Il est
+   donc bien sur le bassin du jeune jardin sans lecture (le reste de l'écart 394).
+4. **Le titre du premier hizb** : « The water is spreading », « الماء يمتدّ » ; « L'eau avance » ne
+   change pas.
+5. **Le débutant sans plante laissé quatorze jours** voit l'accueil du jeune jardin qui attend
+   l'eau, pas « Ton jardin s'est desséché » : pour l'accueil, un jardin mort qui n'a jamais eu de
+   plante prend la mise en page `thirsty` du jeune jardin (`home-model.ts`, `layoutOf`) ; sa
+   notice reste `dead`. « L'eau t'attend », le ciel de l'heure, pas de compte des jours, le plan
+   d'or, l'anneau sur le bassin, et l'eau qui revient à la première page. Le jardin garde son
+   sol entier, ses canaux et son dallage à sec (`groundShownOf`, `garden-picture.ts`) : sans cela
+   il passait à la terre morte grise, canaux effacés, et perdait déjà son dallage entre le 10ᵉ et le
+   13ᵉ jour. Même image sur la vignette du Profil et de « Mes jardins ». Dès qu'une plante
+   existe, tout reste comme avant.
+   - **Rappels** : pour un jardin sans plante, les rappels « soif », « fane », « s'efface » et
+     « asséché » disent « L'eau t'attend » et « Une page suffit pour que l'eau revienne. » suivi
+     de la page où reprendre (`notifications.json › young`, mots de l'accueil, au féminin en arabe
+     quand la personne l'a dit). « L'eau s'est arrêtée », « Une page aujourd'hui suffit à ton
+     jardin » et « Ton jardin est toujours là » gardent leurs mots. Le plan des rappels ne change pas.
+   - **Widget** : pour un jardin sans plante, un jour de sécheresse est un jour ordinaire : ciel de
+     l'heure, pas de « N jours sans eau », la note « L'eau t'attend », le sol entier. Le Swift ne
+     change pas.
+6. **La pastille « Premier jour »** s'allume à l'impact de la goutte de « La première eau »
+   (`beforeFirstDrop` remet aussi la série à zéro tant que la goutte attend, le premier jour
+   seulement). Le matin du deuxième jour, avant de lire, aucune pastille : épinglé par un test.
+7. **VoiceOver pendant le premier hizb** : une fois la goutte tombée, « Jeune jardin, l'eau
+   avance, 3 pages sur 11 du hizb 1 » (`garden:scene.label.firstWater`, `homeSceneLabelOf`), avec
+   les pluriels arabes ; avant la goutte, « Terre nue, aucun hizb terminé ». La phrase ne
+   s'adresse pas à la personne : pas de forme au féminin.
+8. **Le moteur d'animation simulé** de `threshold.test.ts` : la cause était le test, pas le seuil.
+   La fonction d'image de Reanimated s'inscrit par la file du « fil d'interface », que Jest fait
+   tourner sur ses minuteurs ; le test rendait les vrais minuteurs avant que cette file ait tourné :
+   l'inscription était perdue, et le démontage désinscrivait une fonction jamais inscrite
+   (« startTime »). Le test fait tourner la file avant de rendre les vrais minuteurs.
+9. **Les parcours du premier jour** (un test de parcours, `first-day-journey.test.tsx`) :
+   - la première page ne compte plus pendant que « Tu lis l'arabe ? » couvre la page : sa goutte
+     tombait sous la feuille, avec son son, sa vibration et son annonce VoiceOver, dès 8 s de
+     feuille ouverte. Le temps de lecture attend que la feuille se ferme (`holdForQuestion`), comme
+     pendant l'écoute d'un récitant ;
+   - « Appuie longuement… » attend la fin du moment : elle montait 1,2 s après le retour du
+     lecteur, pendant « La première eau », au même endroit que son mot sur verre. Elle attend que
+     la caméra soit revenue, que la goutte soit tombée et que les mots soient partis ;
+   - l'invitation à créer un compte : son moment est un seul réglage (`ACCOUNT_INVITATION_MOMENT`,
+     `src/features/home/config.ts`), gardé tel qu'aujourd'hui (0,8 s après l'arrivée sur
+     l'accueil, donc 1,26 s après « Créer mon jardin », pendant que l'onde du seuil ouvre l'eau,
+     qui finit à 2,06 s) ; `water-opened` l'attendrait après l'ouverture de l'eau. À trancher par le
+     propriétaire.
+10. **Le contrôle des écrans** : 91 images (64 avant les quatre branches), aucune en double ; un
+    état de plus, « jeune jardin laissé quatorze jours » de jour et de nuit (`-screenCheckSeed
+young-dry`, aussi dans l'aperçu des états).
+
+Écarts au registre (`docs/design/SKILLS.md`) : 409 à 412.
+
+Questions au propriétaire : quand l'invitation à créer un compte doit monter ; un seul rappel
+« L'eau t'attend » pour un jardin sans plante, au lieu de quatre ; l'anglais et l'arabe de la
+phrase VoiceOver du premier hizb à relire.
+
+Pas vérifié sur un iPhone : rien ne tourne sur un téléphone ici. À voir : la pastille qui
+s'allume avec la goutte, la phrase VoiceOver, le jeune jardin laissé quatorze jours (accueil,
+Profil, widget), la feuille « Tu lis l'arabe ? » et le compte de la première page.

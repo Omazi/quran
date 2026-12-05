@@ -10,6 +10,7 @@ import { firstWaterAsset } from '../garden-images';
 import {
   firstWaterPage,
   gardenPicture,
+  groundShownOf,
   pictureNames,
   type GardenImageNames,
   type GardenPicture,
@@ -273,5 +274,36 @@ describe('the first water in the still pictures (D111)', () => {
     for (let pages = 1; pages <= 10; pages += 1) expect(firstWaterAsset(pages)).toBeDefined();
     expect(firstWaterAsset(0)).toBeUndefined();
     expect(firstWaterAsset(11)).toBeUndefined();
+  });
+});
+
+describe('a young garden waits with its ground whole (D115)', () => {
+  it.each([
+    [1, 10],
+    [2, 12],
+    [1, 14],
+    [2, 20],
+  ])('shows its %i elements of ground, dry, after %i days, never the dead earth', (hizb, days) => {
+    const state = after(days, hizb);
+    const shown = groundShownOf(state);
+    expect(shown.visibleElements.map((element) => element.kind)).toEqual(
+      ['channels', 'paving'].slice(0, hizb),
+    );
+    expect(shown.nextElement?.isVisible).toBe(true);
+    // The rest is the garden module's: the phase, the water, the days.
+    expect(shown.phase).toBe(state.phase);
+    expect(shown.water).toBe('dry');
+    expect(shown.droughtDays).toBe(state.droughtDays);
+    const stage = gardenPicture(shown, { images: IMAGES })?.stage;
+    expect(stage).toMatchObject({ count: hizb, water: 0 });
+  });
+
+  it('leaves a garden that has a plant, and a garden that shows all its ground, as they are', () => {
+    const dead = after(droughtDaysToDeath, 3);
+    expect(groundShownOf(dead)).toBe(dead);
+    const thirsty = after(thirstyMinDroughtDays, 1);
+    expect(groundShownOf(thirsty)).toBe(thirsty);
+    const bare = previewGardenState({ hizbCompleted: 0 });
+    expect(groundShownOf(bare)).toBe(bare);
   });
 });

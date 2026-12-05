@@ -3,6 +3,7 @@
  * traces of the gold plan stay, where the ring of light is, and the water of the day.
  */
 import { quranStructure } from '@/data/quran';
+import { FIRST_PLANT_HIZB, hasPlant } from '@/domain/garden';
 import { EMPTY_JOURNAL, recordPageRead } from '@/domain/khatm';
 import { addDays, parseLocalDate } from '@/domain/shared/local-date';
 
@@ -16,11 +17,11 @@ import {
   homeFramingOf,
   homePlanOf,
   homeRingOf,
-  isYoungGarden,
   waterMoodOf,
 } from '../home-garden';
 import { isFirstDay } from '../home-title';
 import { buildHomeModel, type HomeReadyModel } from '../home-model';
+import { isYoungGarden } from '../young-garden';
 
 const TODAY = parseLocalDate('2026-12-05');
 const RANGES = quranStructure.hizbPageRanges();
@@ -74,6 +75,22 @@ describe('how the home garden rests (owner, 5 December 2026)', () => {
     expect(isYoungGarden(afterBed)).toBe(false);
     expect(homeFramingOf(modelOf('thriving'))).toBe('close');
     expect(homeFramingOf(modelOf('thirsty'))).toBe('close');
+  });
+});
+
+describe('one rule of the young garden (D115)', () => {
+  it('rests, rings and keeps its plan by the garden module’s first plant, never by its own count', () => {
+    // Hizb 1 to 4 finished, four days without reading: thirsty every time, young until the bed.
+    for (const pages of [11, 21, 31, 41]) {
+      const model = readerOf(pages, 1, 4);
+      const young = !hasPlant(model.hizb.completed);
+      expect(model.layout).toBe('thirsty');
+      expect(isYoungGarden(model)).toBe(young);
+      expect(homeFramingOf(model)).toBe(young ? 'island' : 'close');
+      expect(homeRingOf(model).shows).toBe(young);
+      expect(homePlanOf(model, null, true) !== null).toBe(young);
+    }
+    expect(FIRST_PLANT_HIZB).toBe(3);
   });
 });
 

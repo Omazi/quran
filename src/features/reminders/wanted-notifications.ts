@@ -1,3 +1,4 @@
+import { hasPlant } from '@/domain/garden';
 import type { Gender } from '@/domain/shared/gender';
 import { parseLocalDate } from '@/domain/shared/local-date';
 import {
@@ -76,6 +77,8 @@ export function buildWantedNotifications(
         resume,
         goal: readingGoalOn(input, slot.date),
         gender,
+        // The plan is « if nothing more is read »: the garden keeps its hizb on every day of it.
+        hasPlant: hasPlant(input.garden.hizbCompleted),
       });
       return {
         id: slot.id,

@@ -14,7 +14,7 @@
  * Pure: points in, a frame out.
  */
 
-import { GARDEN_CATALOG, type GardenElementKind } from '@/domain/garden';
+import { hasPlant } from '@/domain/garden';
 
 import type { Orbit, StageFrame } from './camera-rig';
 import { DEFAULT_ORBIT } from './camera-rig';
@@ -118,29 +118,19 @@ const SMALLEST_ZONE = 1;
  */
 export type StageFraming = 'island' | 'close';
 
-/** The elements that are the ground, not something that grows: the channels, the paving. */
-const GROUNDWORK: ReadonlySet<GardenElementKind> = new Set(['channels', 'paving']);
-
 /**
  * How the home garden rests, by what has grown (owner's decision of 5 December 2026, D111): the
  * WHOLE island, upright, while nothing stands on it, because a bare slab cut by the screen's edges
- * reads as a plank and not as a garden; the close garden of D90 once the first thing that grows
- * is finished (the first bed, hizb 3: the first green), when there is something to fill the
- * screen with. `closeFromHizb` is read from the catalogue (the first element that is neither the
- * channels nor the paving), so that it follows the order of the first elements should it change;
- * the words of the young garden read the same rule (D112).
+ * reads as a plank and not as a garden; the close garden of D90 once the garden has its first
+ * plant (the first bed, hizb 3: the first green), when there is something to fill the screen
+ * with. The garden module says when that is (`hasPlant`, read from the catalogue): the words of
+ * the young garden read the same rule (D112, D115).
  */
-export const HOME_FRAMING: { readonly closeFromHizb: number } = (() => {
-  const first = GARDEN_CATALOG.find((element) => !GROUNDWORK.has(element.kind));
-  if (first === undefined) throw new RangeError('The garden catalogue has nothing that grows.');
-  return { closeFromHizb: first.hizb };
-})();
-
 export function homeFramingFor(hizbCompleted: number): StageFraming {
   if (!(Number.isInteger(hizbCompleted) && hizbCompleted >= 0)) {
     throw new RangeError(`A garden has a whole number of finished hizb, not ${hizbCompleted}.`);
   }
-  return hizbCompleted >= HOME_FRAMING.closeFromHizb ? 'close' : 'island';
+  return hasPlant(hizbCompleted) ? 'close' : 'island';
 }
 
 /**

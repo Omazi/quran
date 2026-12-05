@@ -11,7 +11,7 @@ import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { buildHomeModel, type HomeReadyModel } from '../home-model';
 import { homeTitleOf } from '../home-title';
 import { homeLineOf } from '../sky-line';
-import { FIRST_PLANT_HIZB, hasPlant, isYoungDrought, skyIsGrey } from '../young-garden';
+import { isYoungDrought, isYoungGarden, skyIsGrey } from '../young-garden';
 
 const TODAY = parseLocalDate('2026-12-05');
 const RANGES = quranStructure.hizbPageRanges();
@@ -76,11 +76,11 @@ describe('the title while the first hizb is read (« L’eau avance », D112)', 
 
   it('in English, and in Arabic with the right plural of the count', async () => {
     const en = homeTitleOf(firstHizbToday(1), await translators('en'));
-    expect(en.title).toBe('The water advances');
+    expect(en.title).toBe('The water is spreading');
     expect(en.subtitle).toBe('Hizb 1: 1 page of 11');
     const ar = await translators('ar');
     expect(homeTitleOf(firstHizbToday(1), ar)).toMatchObject({
-      title: 'الماء يتقدّم',
+      title: 'الماء يمتدّ',
       subtitle: 'الحزب 1: صفحة واحدة من 11',
     });
     expect(homeTitleOf(firstHizbToday(2), ar).subtitle).toBe('الحزب 1: صفحتان من 11');
@@ -102,11 +102,10 @@ describe('the title while the first hizb is read (« L’eau avance », D112)', 
 
 describe('the young garden: no plant yet (D112)', () => {
   it('has a plant from the first bed on, not before: hizb 1 and 2 are the ground', () => {
-    expect(FIRST_PLANT_HIZB).toBe(3);
-    expect(hasPlant(youngAfter(1, 4).garden)).toBe(false);
-    expect(hasPlant(youngAfter(2, 4).garden)).toBe(false);
-    expect(hasPlant(youngAfter(3, 4).garden)).toBe(true);
-    expect(hasPlant(modelOf(EMPTY_JOURNAL).garden)).toBe(false);
+    expect(isYoungGarden(youngAfter(1, 4))).toBe(true);
+    expect(isYoungGarden(youngAfter(2, 4))).toBe(true);
+    expect(isYoungGarden(youngAfter(3, 4))).toBe(false);
+    expect(isYoungGarden(modelOf(EMPTY_JOURNAL))).toBe(true);
   });
 
   it('is told apart from the drought of a garden that has plants', () => {
@@ -140,7 +139,6 @@ describe('the young garden: no plant yet (D112)', () => {
       title: 'L’eau t’attend',
       subtitle: 'Une page suffit pour que l’eau revienne',
       streak: null,
-      showsRing: false,
       kind: 'waiting',
     });
   });
@@ -172,7 +170,6 @@ describe('the young garden: no plant yet (D112)', () => {
       title: 'Ton jardin a soif',
       subtitle: 'Une page suffit pour que l’eau revienne',
       streak: null,
-      showsRing: false,
       kind: 'thirsty',
     });
   });

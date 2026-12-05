@@ -45,6 +45,7 @@ export const CHECK_YOUNG_SEEDS: Readonly<Record<string, ReadingHistoryName>> = O
   'six-pages': 'six-pages',
   'first-hizb': 'first-hizb-done',
   'young-left': 'young-left',
+  'young-dry': 'young-dry',
 });
 
 /** What a launch of the check asks for. */
@@ -74,7 +75,7 @@ export interface CheckLaunch {
   readonly seedsDrought: boolean;
   /**
    * The made-up history of the young garden to fill the app with (`-screenCheckSeed day-one`,
-   * `first-page`, `six-pages`, `first-hizb`, `young-left`: `CHECK_YOUNG_SEEDS`), for the pictures
+   * `first-page`, `six-pages`, `first-hizb`, `young-left`, `young-dry`: `CHECK_YOUNG_SEEDS`), for the pictures
    * of « L'eau d'abord » (D111); null for the other seeds. Implies `seedsDemo`.
    */
   readonly seedHistory: ReadingHistoryName | null;

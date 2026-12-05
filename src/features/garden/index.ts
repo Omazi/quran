@@ -13,6 +13,7 @@ export {
   baseName,
   firstWaterPage,
   gardenStage,
+  groundShownOf,
   hasStage,
   waterName,
   type GardenImageNames,
@@ -64,7 +65,6 @@ export {
 export { type ProjectedPoint } from './garden3d/project-point';
 export { GARDEN_HOLD, type GardenHold, type GardenPull } from './garden3d/use-garden-gestures';
 export {
-  HOME_FRAMING,
   homeFramingFor,
   islandPictureWidth,
   type StageFraming,

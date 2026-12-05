@@ -236,3 +236,41 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
     expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
   });
 });
+
+describe('« Mon jardin » for a garden with no plant yet (owner, 5 December 2026, D115)', () => {
+  // The young garden left: hizb 1 finished, then four days without reading. Over the 21 days of
+  // the snapshot the garden module dries it to its death: nothing of it is told as a drought.
+  it('never counts days without water nor greys the sky: the young garden waits for water', () => {
+    const snapshot = snapshotOf(inputOf('young-left'));
+    const home = inputOf('young-left');
+    const forecast = forecastGardenWithoutReading(gardenSourceOf(home).gardenInput, 21);
+    // The rule is the garden module's: it does dry, and die.
+    expect(forecast.some(({ state }) => state.phase === 'dead')).toBe(true);
+    for (const day of snapshot.days) {
+      expect(day.kind).toBe('growing');
+      expect(day.sky).toBe('hour');
+      expect(`${day.text.top} ${day.text.caption} ${day.text.label}`).not.toMatch(/sans eau/);
+      expect(day.text.note).toBe('L’eau t’attend');
+      expect(day.text.action).toMatch(/^Reprendre page \d+$/);
+    }
+  });
+
+  it('shows its ground whole, its bed dry, never the dead earth', () => {
+    const snapshot = snapshotOf(inputOf('young-left'));
+    for (const day of snapshot.days) {
+      const picture = snapshot.pictures.find((candidate) => candidate.name === day.picture);
+      expect(picture?.base).toMatch(/^h01-f\d$/);
+      expect(picture?.water).toBeNull();
+    }
+  });
+
+  it('agrees with a woman in Arabic', () => {
+    const [today] = snapshotOf(inputOf('young-left'), { language: 'ar', gender: 'female' }).days;
+    expect(today?.text.note).toBe('الماء ينتظركِ');
+  });
+
+  it('keeps the drought of a garden that has a plant', () => {
+    const [today] = snapshotOf(inputOf('thirsty')).days;
+    expect(today?.kind).toBe('dry');
+  });
+});

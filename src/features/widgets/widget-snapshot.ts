@@ -8,7 +8,7 @@
  *
  * Pure: the same input gives the same snapshot. Nothing here reads a clock, a file or a setting.
  */
-import { forecastGardenWithoutReading, type GardenState } from '@/domain/garden';
+import { forecastGardenWithoutReading, hasPlant, type GardenState } from '@/domain/garden';
 import { getStreak } from '@/domain/khatm';
 import { addDays, type LocalDate } from '@/domain/shared/local-date';
 import type { Gender } from '@/domain/shared/gender';
@@ -17,6 +17,7 @@ import {
   baseName,
   firstWaterPage,
   gardenStage,
+  groundShownOf,
   hasStage,
   skyForAppearance,
   skyHourAt,
@@ -193,28 +194,47 @@ interface DayFacts {
   readonly state: GardenState;
   readonly pagesRead: number;
   readonly streakDays: number;
+  /**
+   * A garden with no plant in a drought (D115): told as the home tells it, the young garden
+   * waiting for water (« L'eau t'attend »), its ground whole, under the sky of the hour.
+   */
+  readonly isWaiting: boolean;
 }
 
-/** The kind of a day from the garden's state, the goal and the streak. */
-function kindOf(
+/**
+ * The garden is in a drought on that day: thirsty, wilting, dying or dead. A drought is told by
+ * its days without water: a garden still marked by an old drought but read yesterday shows its
+ * streak, like the home screen (`waterRunOf`).
+ */
+function isDrought(state: GardenState, streakDays: number): boolean {
+  const isDry = streakDays === 0 && state.missedDaysInARow > 0 && state.daysSinceLastWatered !== 0;
+  return isDry && state.phase !== 'bare' && state.phase !== 'thriving';
+}
+
+/** The facts of a day from the garden's state, the goal and the streak. */
+function factsOf(
   state: GardenState,
   goalReached: boolean,
   streakDays: number,
   hasStarted: boolean,
-): WidgetDayKind {
-  if (goalReached) return 'done';
-  if (state.isPausedToday) return 'paused';
-  // A drought is told by its days without water: a garden still marked by an old drought but read
-  // yesterday shows its streak, like the home screen (`waterRunOf`).
-  const isDry = streakDays === 0 && state.missedDaysInARow > 0 && state.daysSinceLastWatered !== 0;
-  if (isDry && state.phase === 'dead') return 'dead';
-  if (
-    isDry &&
-    (state.phase === 'thirsty' || state.phase === 'wilting' || state.phase === 'dying')
-  ) {
-    return 'dry';
+  pagesRead: number,
+): DayFacts {
+  const of = (kind: WidgetDayKind, isWaiting = false): DayFacts => ({
+    kind,
+    state,
+    pagesRead,
+    streakDays,
+    isWaiting,
+  });
+  if (goalReached) return of('done');
+  if (state.isPausedToday) return of('paused');
+  if (isDrought(state, streakDays)) {
+    // Nothing grew, so nothing can wither nor die (owner, 5 December 2026): the home's young
+    // garden, never the drought's count nor the dead earth. The garden module's rule is unchanged.
+    if (!hasPlant(state.hizbCompleted)) return of('growing', true);
+    return of(state.phase === 'dead' ? 'dead' : 'dry');
   }
-  return hasStarted ? 'growing' : 'start';
+  return of(hasStarted ? 'growing' : 'start');
 }
 
 function upperFirst(text: string, language: AppLanguage): string {
@@ -256,7 +276,7 @@ function textsOf(
 ): WidgetDayTexts {
   const { translate: t, gender, language } = input;
   const context = gender ?? undefined;
-  const { kind, state, pagesRead, streakDays } = facts;
+  const { kind, state, pagesRead, streakDays, isWaiting } = facts;
   const pages = t('home', 'today.pages', { count: pagesRead, goal: goalPages });
   const goalReached = t('widgets', 'garden.goalReached');
   const drought = t('home', 'progress.stillLabel', { count: state.missedDaysInARow });
@@ -282,9 +302,11 @@ function textsOf(
   const note =
     kind === 'start'
       ? t('widgets', 'garden.firstPage')
-      : growing === undefined
-        ? ''
-        : upperFirst(t('garden', `growing.${growing}`, { defaultValue: '' }), language);
+      : isWaiting
+        ? t('home', 'waiting.title', { context })
+        : growing === undefined
+          ? ''
+          : upperFirst(t('garden', `growing.${growing}`, { defaultValue: '' }), language);
   const resumePage = model.reading.nextPage;
   // The home's own words, whatever the day: « Commencer page 1 » until a page is read, then
   // « Reprendre page N », in a drought and once the goal is reached too (owner, 4 December 2026).
@@ -355,26 +377,21 @@ export function buildWidgetSnapshot(input: WidgetSnapshotInput): WidgetSnapshot 
   const hasStarted = model.reading.hasStarted;
 
   const facts: DayFacts[] = [
-    {
-      kind: kindOf(model.garden, model.today.goalReached, model.streakDays, hasStarted),
-      state: model.garden,
-      pagesRead: model.today.pagesRead,
-      streakDays: model.streakDays,
-    },
-    ...forecastGardenWithoutReading(gardenInput, WIDGET_FORECAST_DAYS).map(({ date, state }) => {
-      const streakDays = getStreak(home.journal, date, home.settings.pauses);
-      return {
-        kind: kindOf(state, false, streakDays, hasStarted),
-        state,
-        pagesRead: 0,
-        streakDays,
-      };
-    }),
+    factsOf(
+      model.garden,
+      model.today.goalReached,
+      model.streakDays,
+      hasStarted,
+      model.today.pagesRead,
+    ),
+    ...forecastGardenWithoutReading(gardenInput, WIDGET_FORECAST_DAYS).map(({ date, state }) =>
+      factsOf(state, false, getStreak(home.journal, date, home.settings.pauses), hasStarted, 0),
+    ),
   ];
 
   const pictures = new Map<string, WidgetPicture>();
   const days = facts.map((day, index): WidgetGardenDay => {
-    const picture = pictureOf(day.state, art);
+    const picture = pictureOf(day.isWaiting ? groundShownOf(day.state) : day.state, art);
     if (picture !== null) pictures.set(picture.name, picture);
     return {
       date: addDays(home.today, index),

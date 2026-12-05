@@ -9,28 +9,18 @@
 
 import type { TFunction } from 'i18next';
 
-import { GARDEN_CATALOG, type GardenElementKind, type GardenState } from '@/domain/garden';
+import { hasPlant, type GardenState } from '@/domain/garden';
 import { GARDEN_STEP_COUNT } from '@/features/garden';
 
 import type { HomeReadyModel } from './home-model';
 
-/** The elements that are the ground, not a plant: nothing in them can wither. */
-const GROUNDWORK: ReadonlySet<GardenElementKind> = new Set(['channels', 'paving']);
-
 /**
- * The first hizb whose element is a plant: read from the catalogue, so that the day the order of
- * the first elements changes (B1, not decided) this follows. The kinds that are not trees are the
- * same in every variant.
+ * A young garden: it has no plant yet (`hasPlant`, the garden module's one rule, read from the
+ * catalogue: before the first bed, hizb 3). It has water or waits for it, and nothing in it can
+ * fade. The frame of the home garden, its ring, its plan, its words and its sky read this.
  */
-export const FIRST_PLANT_HIZB: number = (() => {
-  const first = GARDEN_CATALOG.find((element) => !GROUNDWORK.has(element.kind));
-  if (first === undefined) throw new RangeError('The garden catalogue has no plant.');
-  return first.hizb;
-})();
-
-/** Whether the garden has a plant: a finished hizb whose element is one. */
-export function hasPlant(garden: GardenState): boolean {
-  return garden.hizbCompleted >= FIRST_PLANT_HIZB;
+export function isYoungGarden(model: HomeReadyModel): boolean {
+  return !hasPlant(model.garden.hizbCompleted);
 }
 
 /**
@@ -38,12 +28,12 @@ export function hasPlant(garden: GardenState): boolean {
  * « L'eau t'attend », in the sky of the hour, with no count of days.
  */
 export function isYoungDrought(model: HomeReadyModel): boolean {
-  return model.layout === 'thirsty' && !hasPlant(model.garden);
+  return model.layout === 'thirsty' && isYoungGarden(model);
 }
 
 /** The sky greys with a garden that withers: only a drought that has a plant to wither. */
 export function skyIsGrey(model: HomeReadyModel): boolean {
-  return model.layout === 'thirsty' && hasPlant(model.garden);
+  return model.layout === 'thirsty' && !isYoungGarden(model);
 }
 
 /**

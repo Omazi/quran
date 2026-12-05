@@ -139,6 +139,11 @@ export interface ReaderActions {
    * without the reading time (the voice is the proof); the khatm module decides as for any page.
    */
   readonly countPagesReadAloud: (pages: readonly number[]) => void;
+  /**
+   * A question covers the page (« Tu lis l'arabe ? », D114): the time on screen is not reading
+   * time while it is open, so no page counts and no drop falls under it (D115).
+   */
+  readonly holdForQuestion: (isOpen: boolean) => void;
 }
 
 const SECOND_MS = 1000;
@@ -183,6 +188,9 @@ export function useReader(
   const [areBarsShown, setBarsShown] = useState(true);
   const [counted, setCounted] = useState<readonly CountedPageEvent[]>(NOTHING_COUNTED);
   const [dropPage, setDropPage] = useState<DropPageOnScreen | null>(null);
+  // A question laid on the page (D114, D115): its time is not reading time, as a reciter's.
+  const [isQuestionOpen, holdForQuestion] = useState(false);
+  const isTimeHeldNow = isReadingTimeHeld || isQuestionOpen;
   const isScreenReaderRunning = useScreenReader();
   // The paper alone follows the check's pinned hour; the day a page is recorded on stays real.
   const paper = useReaderPaper(givenClock);
@@ -294,7 +302,7 @@ export function useReader(
   const [threads] = useState<ThreadStore>(() => createThreadStore());
   useEffect(() => threads.setSource(threadOf), [threadOf, threads]);
 
-  const isTimeHeld = useRef(isReadingTimeHeld);
+  const isTimeHeld = useRef(isTimeHeldNow);
   /** One look at the screen: credits the time, and records the pages that just counted. */
   const look = useCallback(
     (isAppInForeground: boolean): readonly Told[] => {
@@ -379,10 +387,10 @@ export function useReader(
   // The time until the voice starts or stops belongs to the state that ends (`observeReading`):
   // one look at the change, then the next looks follow the new state.
   useEffect(() => {
-    if (isTimeHeld.current === isReadingTimeHeld) return;
-    isTimeHeld.current = isReadingTimeHeld;
+    if (isTimeHeld.current === isTimeHeldNow) return;
+    isTimeHeld.current = isTimeHeldNow;
     tell(look(isForeground(AppState.currentState)));
-  }, [isReadingTimeHeld, look, tell]);
+  }, [isTimeHeldNow, look, tell]);
 
   // The page to resume is the page being read.
   useEffect(() => {
@@ -505,6 +513,7 @@ export function useReader(
       shrinkText,
       chooseTextSize,
       countPagesReadAloud,
+      holdForQuestion,
     },
   };
 }

@@ -34,6 +34,7 @@ const OPTIONS: readonly { value: DevPreviewChoice; label: string }[] = [
   { value: 'six-pages', label: 'Six pages (l’eau avance)' },
   { value: 'first-hizb-done', label: 'Hizb 1 terminé' },
   { value: 'young-left', label: 'Jeune jardin laissé 4 jours' },
+  { value: 'young-dry', label: 'Jeune jardin laissé 14 jours' },
   { value: 'thriving', label: 'Florissant (hizb 24)' },
   { value: 'thirsty', label: 'Assoiffé (3 jours)' },
   { value: 'wilting', label: 'Fané (6 jours)' },

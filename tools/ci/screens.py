@@ -62,7 +62,7 @@ DROUGHT_SCREENS = [
     ("jardin-sec", "Jardin (accueil) en sécheresse, dix jours sans lecture", "garden", None, None, 5),
 ]
 
-# The young garden of « L'eau d'abord » (D111): the home in its five first states, each from its
+# The young garden of « L'eau d'abord » (D111, D115): the home in its six first states, each from its
 # own made-up history (-screenCheckSeed: src/features/screen-check/parse.ts CHECK_YOUNG_SEEDS), in
 # the light and at night. (slug, label, seed, seconds to wait once it is open).
 YOUNG_GARDEN_SCREENS = [
@@ -71,6 +71,8 @@ YOUNG_GARDEN_SCREENS = [
     ("jeune-6-pages", "Jardin : six pages lues, l'eau avance", "six-pages", 5),
     ("jeune-hizb-1", "Jardin : hizb 1 terminé, l'eau aux quatre bouts", "first-hizb", 5),
     ("jeune-a-sec", "Jardin : jeune jardin laissé quatre jours", "young-left", 5),
+    # D115: fourteen days, dead for the garden module; the screen is the young garden waiting.
+    ("jeune-14-jours", "Jardin : jeune jardin laissé quatorze jours, l'eau t'attend", "young-dry", 5),
 ]
 
 # The hour the sky of the home and the paper of the reader are pinned to (-screenCheckHour). Without

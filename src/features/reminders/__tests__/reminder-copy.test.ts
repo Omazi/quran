@@ -190,6 +190,20 @@ describe.each(LANGUAGES)('every text in %s', (language) => {
     expect([...new Set(tooLong)]).toEqual([]);
   });
 
+  it('keeps the young garden’s words within the same limits, filled and calm (D115)', () => {
+    for (const kind of KINDS) {
+      for (const data of worstDays) {
+        const { title, body } = reminderText(kind, DAYS[0]!, language, {
+          ...data,
+          hasPlant: false,
+        });
+        expect(visibleLength(title)).toBeLessThanOrEqual(TITLE_LIMIT);
+        expect(visibleLength(body)).toBeLessThanOrEqual(BODY_LIMIT);
+        expect(`${title} ${body}`).not.toMatch(/\{\{|\}\}|!/);
+      }
+    }
+  });
+
   it('leaves no placeholder unfilled, never shouts', () => {
     for (const kind of KINDS) {
       for (const date of DAYS) {

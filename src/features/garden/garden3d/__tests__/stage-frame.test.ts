@@ -1,8 +1,9 @@
+import { FIRST_PLANT_HIZB } from '@/domain/garden';
+
 import { baseFrame, DEFAULT_ORBIT, frustumOf, isStageAnchor, type Orbit } from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import {
   freeZoneOf,
-  HOME_FRAMING,
   homeFramingFor,
   ISLAND_CORNERS,
   islandExtent,
@@ -159,8 +160,10 @@ describe('the young garden shows its whole island (D111)', () => {
     expect(homeFramingFor(hizb)).toBe('close');
   });
 
-  it('changes at the hizb of the first bed, the first thing that grows green', () => {
-    expect(HOME_FRAMING.closeFromHizb).toBe(3);
+  it('changes at the garden module’s first plant, the first bed: the rule of the young garden', () => {
+    expect(FIRST_PLANT_HIZB).toBe(3);
+    expect(homeFramingFor(FIRST_PLANT_HIZB - 1)).toBe('island');
+    expect(homeFramingFor(FIRST_PLANT_HIZB)).toBe('close');
   });
 
   it('refuses a count of hizb that is not one', () => {

@@ -14,7 +14,7 @@
     "hizbPages": "Hizb {{hizb}}: {{pages}}",
     "effect": "Every page you read grows your garden",
     "firstPage": "Your first page sets the water flowing.",
-    "waterAdvances": "The water advances"
+    "waterAdvances": "The water is spreading"
   },
   "progress": {
     "days_one": "{{count}} d",

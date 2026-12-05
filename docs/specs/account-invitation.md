@@ -8,6 +8,10 @@ Périmètre : `src/features/home` (`account-invitation.tsx`, `account-invitation
 
 - La page d'accueil s'ouvre avec `?welcome=1` (« Créer mon jardin », fin du premier lancement). Le
   jardin apparaît ; **0,8 s plus tard** (`ACCOUNT_INVITATION_DELAY_MS`), une feuille monte par-dessus.
+  Le moment est un seul réglage, `ACCOUNT_INVITATION_MOMENT` (`src/features/home/config.ts`, D115) :
+  `home-shown` (aujourd'hui : 0,8 s après l'arrivée sur l'accueil, donc pendant que l'onde du seuil
+  ouvre encore l'eau) ou `water-opened` (le délai compte à partir de l'ouverture de l'eau du seuil).
+  Le propriétaire choisit.
 - Texte : titre « Ton jardin est prêt. », « Crée un compte pour le retrouver sur tous tes appareils. »
   (trois langues, espace de noms `home`, clés `invitation.*`).
 - Boutons, dans l'ordre de l'écran de connexion de l'onglet Proches : **Apple** (noir, avec le logo sur

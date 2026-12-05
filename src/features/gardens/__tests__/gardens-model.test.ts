@@ -164,6 +164,19 @@ describe('the garden a badge opens', () => {
     expect(view?.styleId).toBe(started.styleId);
   });
 
+  it('shows a young garden left without water with its ground whole, never the dead earth (D115)', () => {
+    const young = previewGardenState({ hizbCompleted: 1, daysWithoutReading: 20 });
+    expect(young.phase).toBe('dead');
+    expect(young.visibleElements).toHaveLength(0);
+    const started = { ...ONE_DONE, hasStarted: true, hizbCompleted: 1 };
+    expect(currentGardenOf(started, young).visibleElements.map((element) => element.kind)).toEqual([
+      'channels',
+    ]);
+    expect(ownGardenView(started, young, { kind: 'current' })?.state.visibleElements).toHaveLength(
+      1,
+    );
+  });
+
   it('opens the new garden on its bare earth before its first page, not the garden just finished', () => {
     // After a khatma the live garden is still the finished one (D20); the new one is bare.
     const finished = previewGardenState({ hizbCompleted: HIZB_COUNT });

@@ -589,7 +589,14 @@ export function GardenView3D({
                   },
                 ]}
               >
-                <GardenScene state={state} size="fill" anchor="center" art={art} tint={tint} />
+                <GardenScene
+                  state={state}
+                  size="fill"
+                  anchor="center"
+                  art={art}
+                  tint={tint}
+                  label={label}
+                />
               </View>
             ) : (
               <GardenScene
@@ -598,6 +605,7 @@ export function GardenView3D({
                 anchor={fill || isLiving ? 'center' : 'bottom'}
                 art={art}
                 tint={tint}
+                label={label}
               />
             )}
             {stageFrame !== null && showsPlan && viewSize !== null ? (

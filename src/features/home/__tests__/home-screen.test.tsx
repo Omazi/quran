@@ -35,6 +35,7 @@ import enHome from '../../../i18n/locales/en/home.json';
 import frHome from '../../../i18n/locales/fr/home.json';
 import { newArrival } from '../arrival';
 import { formatHeaderDate } from '../format-date';
+import { homeSceneLabelOf } from '../home-garden';
 import {
   buildReadingHistory,
   READING_HISTORY_CONFIG,
@@ -76,6 +77,7 @@ const MODELS: Readonly<Record<ReadingHistoryName, HomeReadyModel>> = {
   'six-pages': modelOf('six-pages'),
   'first-hizb-done': modelOf('first-hizb-done'),
   'young-left': modelOf('young-left'),
+  'young-dry': modelOf('young-dry'),
   thriving: modelOf('thriving'),
   thirsty: modelOf('thirsty'),
   wilting: modelOf('wilting'),
@@ -149,10 +151,12 @@ describe.each(HISTORIES)('HomeScreen, %s', (history) => {
       const chrome = chromeOf(skyStateAt(12.5), device.scheme ?? 'light');
       await render(<HomeScreen {...propsOf(model, { chrome })} />);
 
-      // The garden, described in words for screen readers.
-      expect(
-        screen.getByRole('image', { name: gardenSceneLabel(model.garden, tGarden) }),
-      ).toBeOnTheScreen();
+      // The garden, described in words for screen readers: the home's own (D112, D115), which
+      // are the garden module's for the gardens that are neither young nor in their first water.
+      const sceneLabel = isLiving
+        ? homeSceneLabelOf(model, model.growingPages?.read ?? null, { home: t, garden: tGarden })
+        : gardenSceneLabel(model.garden, tGarden);
+      expect(screen.getByRole('image', { name: sceneLabel })).toBeOnTheScreen();
       // The title, in the heading colour of the mockups (the completed khatma has its own). On
       // the living garden it says what grows (D90).
       const title = screen.getByRole('header', {

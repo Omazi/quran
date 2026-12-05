@@ -44,8 +44,6 @@ export interface HomeTitle {
   readonly title: string;
   readonly subtitle: string;
   readonly streak: HomeStreak;
-  /** The ring of light on the plant: only where a plant grows and the garden has water. */
-  readonly showsRing: boolean;
   /** For tests and the screen check: which of the four. */
   readonly kind: 'growing' | 'firstDay' | 'waiting' | 'thirsty' | 'complete';
 }
@@ -95,7 +93,6 @@ export function homeTitleOf(
       title: home('waiting.title'),
       subtitle: home('today.onePage'),
       streak: null,
-      showsRing: false,
       kind: 'waiting',
     };
   }
@@ -105,7 +102,6 @@ export function homeTitleOf(
       title: home(`thirst.title.${phase}`),
       subtitle: home('today.onePage'),
       streak: null,
-      showsRing: false,
       kind: 'thirsty',
     };
   }
@@ -114,7 +110,6 @@ export function homeTitleOf(
       title: home('firstDayTitle'),
       subtitle: home('growing.firstPage'),
       streak: streakOf(model),
-      showsRing: false,
       kind: 'firstDay',
     };
   }
@@ -125,7 +120,6 @@ export function homeTitleOf(
       title: home('title'),
       subtitle: gardenT('readout.hizb.value', { hizb: hizb.completed, total: hizb.total }),
       streak,
-      showsRing: false,
       kind: 'complete',
     };
   }
@@ -144,7 +138,6 @@ export function homeTitleOf(
             pages: home('growing.pages', { count: read, total: pages.total }),
           }),
     streak,
-    showsRing: true,
     kind: 'growing',
   };
 }

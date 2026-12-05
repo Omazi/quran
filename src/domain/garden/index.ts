@@ -19,7 +19,9 @@ export {
 export {
   assertValidCatalog,
   displayableVerse,
+  FIRST_PLANT_HIZB,
   GARDEN_CATALOG,
+  hasPlant,
   isTreeKind,
   TREE_SPECIES_CYCLE,
 } from './catalog';

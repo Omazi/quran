@@ -14,6 +14,7 @@
       "bare": "أرض جرداء، لم يكتمل أي حزب بعد",
       "thriving": "الحديقة، {{hizb}} من {{total}} حزبًا، {{water}}",
       "young": "حديقة ناشئة، {{hizb}} من {{total}} حزبًا، {{water}}",
+      "firstWater": "حديقة ناشئة، الماء يمتدّ، {{pages}}",
       "thirsty": "حديقة عطشى، {{hizb}} من {{total}} حزبًا، {{water}}",
       "wilting": "حديقة ذابلة، {{hizb}} من {{total}} حزبًا، {{water}}",
       "dying": "حديقة يابسة، {{hizb}} من {{total}} حزبًا، {{water}}",

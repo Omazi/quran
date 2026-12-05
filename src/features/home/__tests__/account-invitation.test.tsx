@@ -11,6 +11,10 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import appJson from '../../../../app.json';
 
+import { resetLaunchSession, setLaunchCovering } from '@/features/launch/launch-session';
+import { NEVER, launchMoments, thresholdPlan } from '@/features/launch/launch-timeline';
+
+import { ACCOUNT_INVITATION_MOMENT } from '../config';
 import {
   ACCOUNT_INVITATION_DELAY_MS,
   ACCOUNT_INVITATION_SEEN_KEY,
@@ -193,6 +197,67 @@ describe('when the invitation opens', () => {
     await view.rerender(tree(false));
     await view.rerender(tree(true));
     await waitForTheGarden();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the moment of the invitation: one setting (D115, the owner has not chosen yet)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+    resetLaunchSession();
+  });
+  afterEach(() => resetLaunchSession());
+
+  it('is today’s: 0.8 s after the new garden is shown, while the threshold’s water still opens', () => {
+    expect(ACCOUNT_INVITATION_MOMENT).toEqual({ after: 'home-shown', delayMs: 800 });
+    expect(ACCOUNT_INVITATION_DELAY_MS).toBe(ACCOUNT_INVITATION_MOMENT.delayMs);
+  });
+
+  it('today rises over the threshold’s ripple: after its drop lands, before the water has opened', () => {
+    // The garden is put under the water as soon as it covers the screen (D113).
+    const { coveredAt, impactAt, leavesAt, endAt } = launchMoments(thresholdPlan('full'), 0, NEVER);
+    const rises = coveredAt + ACCOUNT_INVITATION_MOMENT.delayMs;
+    expect(rises).toBeGreaterThan(impactAt);
+    expect(rises).toBeGreaterThan(leavesAt);
+    expect(rises).toBeLessThan(endAt);
+  });
+
+  it('can wait for the threshold’s water to have opened on the garden, then its delay', async () => {
+    setLaunchCovering(true);
+    const { onOpen } = await renderInvitation({
+      moment: { after: 'water-opened', delayMs: 300 },
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(onOpen).not.toHaveBeenCalled();
+    await act(async () => {
+      setLaunchCovering(false);
+    });
+    await act(async () => {
+      jest.advanceTimersByTime(299);
+    });
+    expect(onOpen).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('with no water over the garden (no threshold played), counts its delay at once', async () => {
+    const { onOpen } = await renderInvitation({ moment: { after: 'water-opened', delayMs: 300 } });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('as today, does not wait for the water', async () => {
+    setLaunchCovering(true);
+    const { onOpen } = await renderInvitation();
+    await act(async () => {
+      jest.advanceTimersByTime(ACCOUNT_INVITATION_MOMENT.delayMs);
+    });
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
