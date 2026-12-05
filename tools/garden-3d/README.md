@@ -56,3 +56,14 @@ d'un niveau (`look` dans son aménagement, `levels/make_levels.py`) est écrit d
 
 `render-scene.js` sait aussi dessiner le jardin vivant de l'accueil à une heure donnée
 (`window.living`), pour regarder la lumière du matin, du soir et de la nuit sans téléphone.
+
+## Regarder le jardin de l'accueil sans téléphone (D111)
+
+    python3 -I tools/garden-3d/home.py --out <dossier> [--jobs jobs.json] [--only nom,nom]
+
+`home.py` dessine le jardin **vivant** de l'accueil avec la scène de l'appli elle-même
+(`home-scene.js`, `lib/app-modules.mjs … growth`) : dans le cadre d'un téléphone (`stageFrameFor`),
+sous le ciel d'une heure, avec l'élément qui pousse, le plan d'or, l'anneau de lumière et l'eau du
+jour. Sans `--jobs`, les états de « L'eau d'abord » (jour 1 ; 1, 3, 6, 10 et 11 pages ; hizb 3
+terminé ; jeune jardin à sec), de jour et de nuit. Seul le jardin est dessiné : les mots et le
+verre de l'accueil sont des vues React Native. Rien de ce que l'outil écrit n'est livré.

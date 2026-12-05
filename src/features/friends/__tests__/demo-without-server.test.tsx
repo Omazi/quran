@@ -124,6 +124,7 @@ describe('the screen check (-screenCheckSeed demo) shows the demonstration frien
     seedsDemo: true,
     seedsGardens: false,
     seedsDrought: false,
+    seedHistory: null,
     autoSwipe: false,
     voiceProof: false,
   });

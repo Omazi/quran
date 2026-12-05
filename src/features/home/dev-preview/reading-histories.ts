@@ -26,6 +26,14 @@ export const READING_HISTORIES = [
   'bare-earth',
   /** The first day, two pages read today: the first hizb begins (the channels are dug). */
   'first-pages',
+  /** The first day, the very first page read: the basin is full (D111, « L'eau d'abord »). */
+  'first-page',
+  /** Six pages of the first hizb, one of them today: the water half way along the arms. */
+  'six-pages',
+  /** The first hizb finished today: the water flows to the four ends, the paving starts. */
+  'first-hizb-done',
+  /** The first hizb finished, two pages into the second, then four days without reading. */
+  'young-left',
   /** Hizb 24, read every day, three pages already read today. */
   'thriving',
   /** The same garden after 3 days without reading. */
@@ -60,6 +68,13 @@ export const READING_HISTORY_CONFIG = {
   firstPagesToday: 2,
   /** Pages read on each day of the made-up complete khatma. */
   khatmaPagesPerDay: 20,
+  /** The young garden (D111): the pages of the six-pages history, and those read today. */
+  sixPages: 6,
+  sixPagesToday: 1,
+  /** The pages of the young garden left without reading: the first hizb and two pages more. */
+  youngLeftPages: 13,
+  /** Its full days without reading (the owner's capture: « 4 jours sans eau »). */
+  youngLeftDays: 4,
 } as const;
 
 /**
@@ -104,6 +119,13 @@ function lastPageOfHizb(hizb: number, hizbPageRanges: readonly HizbPageRange[]):
   return range.lastPage;
 }
 
+/** The first page of the mushaf, from its structure. */
+function firstPageOf(hizbPageRanges: readonly HizbPageRange[]): number {
+  const firstPage = hizbPageRanges[0]?.firstPage;
+  if (firstPage === undefined) throw new RangeError('The hizb page ranges are empty.');
+  return firstPage;
+}
+
 /** A garden at the hizb of the histories, last watered `daysWithoutReading` full days ago. */
 function gardenJournal(
   daysWithoutReading: number,
@@ -135,6 +157,51 @@ function buildJournal(
       if (firstPage === undefined) throw new RangeError('The hizb page ranges are empty.');
       const count = READING_HISTORY_CONFIG.firstPagesToday;
       return readPages(EMPTY_JOURNAL, firstPage, firstPage + count - 1, count, today);
+    }
+    case 'first-page': {
+      const firstPage = firstPageOf(hizbPageRanges);
+      return readPages(EMPTY_JOURNAL, firstPage, firstPage, 1, today);
+    }
+    case 'six-pages': {
+      const firstPage = firstPageOf(hizbPageRanges);
+      const { sixPages, sixPagesToday } = READING_HISTORY_CONFIG;
+      const before = readPages(
+        EMPTY_JOURNAL,
+        firstPage,
+        firstPage + sixPages - sixPagesToday - 1,
+        sixPages - sixPagesToday,
+        addDays(today, -1),
+      );
+      return readPages(
+        before,
+        firstPage + sixPages - sixPagesToday,
+        firstPage + sixPages - 1,
+        sixPagesToday,
+        today,
+      );
+    }
+    case 'first-hizb-done': {
+      // Five pages a day, the last of the hizb today.
+      const firstPage = firstPageOf(hizbPageRanges);
+      return readPages(
+        EMPTY_JOURNAL,
+        firstPage,
+        lastPageOfHizb(1, hizbPageRanges),
+        READING_HISTORY_CONFIG.dailyGoalPages,
+        today,
+      );
+    }
+    case 'young-left': {
+      const firstPage = firstPageOf(hizbPageRanges);
+      const { youngLeftPages, youngLeftDays, dailyGoalPages } = READING_HISTORY_CONFIG;
+      return readPages(
+        EMPTY_JOURNAL,
+        firstPage,
+        firstPage + youngLeftPages - 1,
+        dailyGoalPages,
+        // Today is still open: the days without reading end yesterday.
+        addDays(today, -(youngLeftDays + 1)),
+      );
     }
     case 'thriving': {
       const untilYesterday = gardenJournal(0, today, hizbPageRanges);

@@ -71,6 +71,19 @@ export async function seedDrought(
   await seedHistory(store, today, hizbPageRanges, 'dying');
 }
 
+/**
+ * One of the made-up histories (`-screenCheckSeed day-one`, `first-page`...: the young garden of
+ * « L'eau d'abord », D111), for the pictures of its states. Written as `seedDemo` is.
+ */
+export async function seedStory(
+  store: AppStore,
+  today: LocalDate,
+  hizbPageRanges: readonly HizbPageRange[],
+  name: ReadingHistoryName,
+): Promise<void> {
+  await seedHistory(store, today, hizbPageRanges, name);
+}
+
 async function seedHistory(
   store: AppStore,
   today: LocalDate,

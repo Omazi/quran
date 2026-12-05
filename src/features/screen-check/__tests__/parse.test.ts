@@ -54,6 +54,7 @@ describe('parseCheckLaunch', () => {
       seedsDemo: true,
       seedsGardens: false,
       seedsDrought: false,
+      seedHistory: null,
       autoSwipe: true,
       voiceProof: true,
     });
@@ -104,6 +105,7 @@ describe('parseCheckLaunch', () => {
       seedsDemo: false,
       seedsGardens: false,
       seedsDrought: false,
+      seedHistory: null,
       autoSwipe: false,
       voiceProof: false,
     });
@@ -126,6 +128,41 @@ describe('parseCheckLaunch', () => {
   });
 });
 
+describe('the histories of the young garden (D111)', () => {
+  it.each([
+    ['day-one', 'bare-earth'],
+    ['first-page', 'first-page'],
+    ['six-pages', 'six-pages'],
+    ['first-hizb', 'first-hizb-done'],
+    ['young-left', 'young-left'],
+  ] as const)('fills the app with it when asked with %s', (seed, history) => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'garden', screenCheckSeed: seed }),
+      true,
+    );
+    expect(launch).toMatchObject({
+      seedsDemo: true,
+      seedsGardens: false,
+      seedsDrought: false,
+      seedHistory: history,
+    });
+  });
+
+  it('asks for none with the other seeds, nor with a word it does not know', () => {
+    for (const seed of ['demo', 'gardens', 'drought', 'anything', undefined]) {
+      const launch = parseCheckLaunch(
+        reading({ screenCheckGo: 'garden', screenCheckSeed: seed }),
+        true,
+      );
+      expect(launch?.seedHistory).toBeNull();
+    }
+    expect(
+      parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckSeed: 'anything' }), true)
+        ?.seedsDemo,
+    ).toBe(false);
+  });
+});
+
 describe('checkAddress and isPushedOverTabs', () => {
   const launch = (screen: CheckLaunch['screen'], page: number | null = null): CheckLaunch => ({
     screen,
@@ -134,6 +171,7 @@ describe('checkAddress and isPushedOverTabs', () => {
     seedsDemo: false,
     seedsGardens: false,
     seedsDrought: false,
+    seedHistory: null,
     autoSwipe: false,
     voiceProof: false,
   });

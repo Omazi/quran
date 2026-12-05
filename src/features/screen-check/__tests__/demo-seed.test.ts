@@ -15,7 +15,7 @@ import { loadAppStore } from '@/store/app-store';
 import { STORED_DATA_KEY } from '@/store/config';
 import type { KeyValueStorage } from '@/store/storage';
 
-import { DEMO_TIME_DAYS, seedDemo, seedDrought, seedGardens } from '../demo-seed';
+import { DEMO_TIME_DAYS, seedDemo, seedDrought, seedGardens, seedStory } from '../demo-seed';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -121,6 +121,19 @@ describe('the drought history (garden v2)', () => {
     expect(store.getState().sync).toBe(pendingBefore);
     expect(Object.values(store.getState().timeSpent)).toHaveLength(DEMO_TIME_DAYS);
   });
+});
+
+describe('the histories of the young garden (D111)', () => {
+  it.each(['bare-earth', 'first-page', 'six-pages', 'first-hizb-done', 'young-left'] as const)(
+    'puts %s in the store, the introduction done',
+    async (name) => {
+      const store = await load(createMemoryStorage());
+      await seedStory(store, TODAY, RANGES, name);
+      const { journal, settings } = store.getState();
+      expect(journal).toEqual(buildReadingHistory(name, TODAY, RANGES).journal);
+      expect(settings.onboardingCompleted).toBe(true);
+    },
+  );
 });
 
 describe('the gardens history (D46)', () => {

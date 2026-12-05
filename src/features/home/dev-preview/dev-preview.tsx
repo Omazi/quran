@@ -29,7 +29,11 @@ export type DevPreviewChoice = 'store' | ReadingHistoryName;
 const OPTIONS: readonly { value: DevPreviewChoice; label: string }[] = [
   { value: 'store', label: 'Mes vraies données' },
   { value: 'bare-earth', label: 'Terre nue' },
+  { value: 'first-page', label: 'Première page (le bassin)' },
   { value: 'first-pages', label: 'Premières pages (hizb 1)' },
+  { value: 'six-pages', label: 'Six pages (l’eau avance)' },
+  { value: 'first-hizb-done', label: 'Hizb 1 terminé' },
+  { value: 'young-left', label: 'Jeune jardin laissé 4 jours' },
   { value: 'thriving', label: 'Florissant (hizb 24)' },
   { value: 'thirsty', label: 'Assoiffé (3 jours)' },
   { value: 'wilting', label: 'Fané (6 jours)' },

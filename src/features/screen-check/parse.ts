@@ -4,6 +4,8 @@
  * (`door.ts`), and with it off every function answers "nothing asked".
  */
 
+import type { ReadingHistoryName } from '@/features/home/dev-preview/reading-histories';
+
 /** The screens the check can open, named by a word: no address travels through a launch argument. */
 export const CHECK_SCREENS = [
   'onboarding',
@@ -33,6 +35,18 @@ export const CHECK_CELEBRATED_KHATMA = 1;
 /** The page of the reader the check opens when none is asked: an ordinary page of Al-Baqara. */
 export const CHECK_READER_PAGE = 3;
 
+/**
+ * The seeds of the young garden (D111, « L'eau d'abord »): the word of `-screenCheckSeed`, and the
+ * made-up history it fills the app with (`reading-histories.ts`). tools/ci/screens.py names them.
+ */
+export const CHECK_YOUNG_SEEDS: Readonly<Record<string, ReadingHistoryName>> = Object.freeze({
+  'day-one': 'bare-earth',
+  'first-page': 'first-page',
+  'six-pages': 'six-pages',
+  'first-hizb': 'first-hizb-done',
+  'young-left': 'young-left',
+});
+
 /** What a launch of the check asks for. */
 export interface CheckLaunch {
   readonly screen: CheckScreen;
@@ -52,6 +66,12 @@ export interface CheckLaunch {
    * broadleaves bare, the pines brown: garden v2, D60). Implies `seedsDemo`.
    */
   readonly seedsDrought: boolean;
+  /**
+   * The made-up history of the young garden to fill the app with (`-screenCheckSeed day-one`,
+   * `first-page`, `six-pages`, `first-hizb`, `young-left`: `CHECK_YOUNG_SEEDS`), for the pictures
+   * of « L'eau d'abord » (D111); null for the other seeds. Implies `seedsDemo`.
+   */
+  readonly seedHistory: ReadingHistoryName | null;
   /**
    * True: the app swipes through the introduction by itself, then opens the demonstration friend's
    * page and works its garden (auto-run.tsx). Off unless the argument says 1.
@@ -106,6 +126,7 @@ export function parseCheckLaunch(
   if (screen === null || !(CHECK_SCREENS as readonly string[]).includes(screen)) return null;
   const script = firstText(read(CHECK_ARGUMENTS.script));
   const seed = firstText(read(CHECK_ARGUMENTS.seed));
+  const story = seed === null ? null : (CHECK_YOUNG_SEEDS[seed] ?? null);
   return {
     screen: screen as CheckScreen,
     // The upper bound is the reader's (604); the introduction narrows it again where it is used.
@@ -113,9 +134,10 @@ export function parseCheckLaunch(
     script: (CHECK_SCRIPTS as readonly (string | null)[]).includes(script)
       ? (script as CheckScript)
       : null,
-    seedsDemo: seed === 'demo' || seed === 'gardens' || seed === 'drought',
+    seedsDemo: seed === 'demo' || seed === 'gardens' || seed === 'drought' || story !== null,
     seedsGardens: seed === 'gardens',
     seedsDrought: seed === 'drought',
+    seedHistory: story,
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
   };
