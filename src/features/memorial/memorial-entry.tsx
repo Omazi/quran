@@ -20,9 +20,12 @@ const PLUS = { ios: 'plus', android: 'add' } as const;
  * - One row per khatma under way, « Fatima, 12 juz sur 30 », each opening its own: a phone holds
  *   several khatmas, one for each person.
  * - Each khatma already finished follows, its name and the rahma, « Les 30 juz sont lus ».
- * - Last, « Nouvelle khatma pour un défunt » with a plus (the symbol of adding, in ink): before the
- *   first khatma it opens the presentation (`onStart`), afterwards it opens the creation
- *   (`onCreate`), the presentation having been seen.
+ * - Last, « Nouvelle khatma pour un défunt » with a plus (the symbol of adding, in ink), which opens
+ *   the creation (`onCreate`), the presentation having been seen.
+ * - Before the first khatma there is one row only, which says what it is (D114, mockup
+ *   `decouverte-defunt`): « Lire pour un défunt » and « Une khatma partagée avec ses proches, et un
+ *   jardin qui grandit à chaque page. », with the emblem in ink (the mockup's gold tile went with
+ *   audit 53: gold is the reward). It opens the presentation (`onStart`).
  */
 export function MemorialTogether({
   onStart,
@@ -73,15 +76,41 @@ export function MemorialTogether({
           />
         );
       })}
-      <TogetherRow
-        label={t('entry.new')}
-        leading={
-          <Icon symbol={PLUS} color="ink" textStyle="body" testID="memorial-together-new-symbol" />
-        }
-        accessibilityLabel={t('entry.new')}
-        onPress={khatmas.length === 0 ? onStart : onCreate}
-        testID="memorial-together-start"
-      />
+      {khatmas.length === 0 ? (
+        // Before the first khatma the row says what it is (D114, mockup `decouverte-defunt`):
+        // « Lire pour un défunt » and its sentence, the words of the presentation it opens.
+        <TogetherRow
+          label={t('entry.title')}
+          detail={t('entry.text')}
+          isDetailFull
+          leading={
+            <Icon
+              symbol={EMBLEM_SYMBOL}
+              color="ink"
+              textStyle="body"
+              testID="memorial-together-start-symbol"
+            />
+          }
+          accessibilityLabel={`${t('entry.title')}, ${t('entry.text')}`}
+          onPress={onStart}
+          testID="memorial-together-start"
+        />
+      ) : (
+        <TogetherRow
+          label={t('entry.new')}
+          leading={
+            <Icon
+              symbol={PLUS}
+              color="ink"
+              textStyle="body"
+              testID="memorial-together-new-symbol"
+            />
+          }
+          accessibilityLabel={t('entry.new')}
+          onPress={onCreate}
+          testID="memorial-together-start"
+        />
+      )}
     </View>
   );
 }
@@ -91,6 +120,7 @@ function TogetherRow({
   label,
   trailingOfLabel,
   detail,
+  isDetailFull = false,
   leading,
   accessibilityLabel,
   onPress,
@@ -99,6 +129,8 @@ function TogetherRow({
   label: string;
   trailingOfLabel?: ReactNode;
   detail?: string;
+  /** The detail is a sentence: it wraps as far as the text size asks, never cut. */
+  isDetailFull?: boolean;
   leading?: ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
@@ -123,7 +155,7 @@ function TogetherRow({
             {trailingOfLabel}
           </View>
           {detail === undefined ? null : (
-            <AppText variant="subhead" color="muted">
+            <AppText variant="subhead" color="muted" numberOfLines={isDetailFull ? undefined : 2}>
               {detail}
             </AppText>
           )}
