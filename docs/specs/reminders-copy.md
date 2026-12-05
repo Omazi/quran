@@ -42,6 +42,11 @@ remplacement quand la personne masque les aperçus (catégories iOS `reading-rem
 - **Longueurs** : titre ≤ 35 lettres, corps ≤ 90, vérifiées par les tests dans les trois langues
   avec le pire cas (page 604, objectif à trois chiffres, plus long nom de sourate). On compte les
   lettres, pas les signes diacritiques (`\p{M}`), qui n'ont pas de largeur propre.
+- **Jardin sans plante** (D115) : avant le premier parterre (hizb 3, `hasPlant`), `thirsty`,
+  `wilting`, `dying` et `dead` disent les mots de l'accueil au jeune jardin, `young.title`
+  (« L'eau t'attend », au féminin en arabe) et `young.body` (« Une page suffit pour que l'eau
+  revienne. {{where}} »), au lieu de leur variante : rien n'a poussé, rien ne peut avoir soif ni
+  sécher. `water-stopped`, `last-chance` et `come-back` gardent leurs mots. Le plan ne change pas.
 - **Aperçus du premier lancement** : `kinds.<type>` garde un exemple sans données par type, dans la
   même voix (montré par `src/features/onboarding/pages/notification-previews.tsx`).
 

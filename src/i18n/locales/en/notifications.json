@@ -76,6 +76,10 @@
     "at": "Continue {{surah}}, page {{page}}.",
     "start": "Start from the first page."
   },
+  "young": {
+    "title": "The water is waiting",
+    "body": "One page is enough to bring the water back. {{where}}"
+  },
   "variants": {
     "daily-goal": {
       "1": { "title": "Every letter read: ten hasanat", "body": "{{goal}} {{where}}" },

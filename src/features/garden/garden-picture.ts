@@ -4,7 +4,13 @@
  * the pictures of the set that match. Nothing here is a rule of the garden.
  */
 
-import { DEFAULT_GARDEN_CONFIG, type GardenConfig, type GardenState } from '@/domain/garden';
+import {
+  catalogForVariant,
+  DEFAULT_GARDEN_CONFIG,
+  hasPlant,
+  type GardenConfig,
+  type GardenState,
+} from '@/domain/garden';
 
 import { BARE_TREES_AFTER_WILTING_DAYS, MAX_ELEMENT_STEPS } from './config';
 import { FIRST_WATER } from './garden3d/first-water';
@@ -102,6 +108,24 @@ export function gardenStage(
     foliage: foliageStageOf(state.droughtDays, config),
     // The bare earth and the dead earth have no channel: no water picture exists for them.
     water: count === 0 ? 0 : WATER_LEVEL[state.water],
+  };
+}
+
+/**
+ * A garden without a plant as the screens show it while it waits for water (owner, 5 December
+ * 2026, D115): its ground whole, the channels and the paving, their bed dry. Nothing grew, so
+ * nothing can wither or vanish: without this a young garden lost its paving as it dried, and died
+ * into the grey dead earth, channels gone. Presentation only: the phase, the water, the days
+ * without reading and the reminders stay the garden module's. A garden with a plant, or that
+ * already shows all its ground, is returned as it is.
+ */
+export function groundShownOf(state: GardenState): GardenState {
+  const { hizbCompleted, nextElement } = state;
+  if (hasPlant(hizbCompleted) || state.visibleElements.length === hizbCompleted) return state;
+  return {
+    ...state,
+    visibleElements: catalogForVariant(state.variant).slice(0, hizbCompleted),
+    nextElement: nextElement === null ? null : { ...nextElement, isVisible: true },
   };
 }
 

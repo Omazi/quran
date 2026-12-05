@@ -26,6 +26,7 @@ import {
   GardenView3D,
   SkyLights,
   gardenLifeOf,
+  groundShownOf,
   mixHex,
   type GardenArt,
   type GardenControls,
@@ -64,7 +65,14 @@ import {
   wordsAfterMoment,
   type MomentWord,
 } from './first-moments';
-import { beforeFirstDrop, homeFramingOf, homePlanOf, homeRingOf, waterMoodOf } from './home-garden';
+import {
+  beforeFirstDrop,
+  homeFramingOf,
+  homePlanOf,
+  homeRingOf,
+  homeSceneLabelOf,
+  waterMoodOf,
+} from './home-garden';
 import { useFirstMoments } from './use-first-moments';
 import { signatureInkOf } from './contemplation';
 import { formatInlineDate, formatClockTime } from './format-date';
@@ -83,7 +91,7 @@ import { homeSkyBodyCentre } from './sky-place';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
 import { useShownPages } from './use-shown-pages';
-import { isYoungDrought, skyIsGrey, youngGardenLabel } from './young-garden';
+import { isYoungDrought, skyIsGrey } from './young-garden';
 import { skyClock, useSkyChrome, useSunNotice, type SkyChrome } from './use-sky-chrome';
 
 /** The scroll view's padding above the panel (`panelContent`). */
@@ -121,6 +129,8 @@ export interface LivingHomeProps {
   onGardenMoment?: (isPlaying: boolean) => void;
   /** Tests give where the moments seen once are kept; the app uses the device's storage. */
   firstMomentsStorage?: KeyValueStorage | null;
+  /** Tests give where the tip « Appuie longuement… » is remembered; the app, the device's. */
+  contemplateTipStorage?: KeyValueStorage;
 }
 
 /** A word on glass under the title: the drop's, the first water's, the first goal's (D111). */
@@ -155,6 +165,7 @@ export function LivingHome({
   selfName = null,
   onGardenMoment,
   firstMomentsStorage,
+  contemplateTipStorage,
 }: LivingHomeProps) {
   const { t, i18n } = useGenderedTranslation('home');
   const { t: tGarden } = useGenderedTranslation('garden');
@@ -171,7 +182,12 @@ export function LivingHome({
   // The time and the battery follow the sky, not the phone (audit of 27 November 2026, I3); the
   // tab bar follows them. Only while the garden is in front: another tab has its own.
   useStatusBarStyle('tabs', isFocused ? (appearance === 'dark' ? 'light' : 'dark') : null);
-  const visibleElements = model.garden.visibleElements;
+  // A young garden waiting for water keeps its ground whole, and never shows the dead earth (D115).
+  const garden = useMemo(
+    () => (isYoungDrought(model) ? groundShownOf(model.garden) : model.garden),
+    [model],
+  );
+  const visibleElements = garden.visibleElements;
   const life = useMemo(
     () => gardenLifeOf(visibleElements, { isLowPower: false, isMotionReduced }),
     [visibleElements, isMotionReduced],
@@ -223,6 +239,8 @@ export function LivingHome({
     isGliding: false,
     waiting: [],
   });
+  // The camera is away for the garden's moment (the screen waits for it to be back).
+  const [isGliding, setGliding] = useState(false);
   const wordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const goalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onLanded = useCallback(() => {
@@ -240,6 +258,7 @@ export function LivingHome({
         }),
       );
       moment.current.isGliding = isGliding;
+      setGliding(isGliding);
       onGardenMoment?.(isGliding);
       if (isGliding) holdPages();
       else {
@@ -358,6 +377,8 @@ export function LivingHome({
     { home: t, garden: tGarden, language: i18n.language },
     { growingRead: pages.shown.growing },
   );
+  // VoiceOver hears the garden in the screen's words: the water during the first hizb (D115).
+  const sceneLabel = homeSceneLabelOf(model, pages.shown.growing, { home: t, garden: tGarden });
   const lightRing = homeRingOf(model);
   const growthRing = lightRing.shows ? (isMotionReduced ? 'still' : 'pulse') : 'hidden';
   const growthRingPlace = lightRing.place;
@@ -534,8 +555,21 @@ export function LivingHome({
     : '';
   const chromeTouches = contemplation.isOn ? 'none' : 'box-none';
   // « Appuie longuement… », once (rendu 4.12): not on day one, which has its own words.
+  // One layer at a time (D114, D115): it waits for the garden's moment, for a count that waits
+  // for its drop, and for the words on glass (« La première eau de ton jardin »…), which sit where
+  // it sits. Without this it rose during « La première eau », 1.2 s after the return.
+  const isCalm =
+    !isGliding &&
+    words.length === 0 &&
+    pages.shown.today >= model.today.pagesRead &&
+    (pages.shown.growing ?? 0) >= (model.growingPages?.read ?? 0);
   const tip = useContemplateTip(
-    isFocused && model.layout === 'growing' && !isFirstDay(model) && headerBottom !== null,
+    isFocused &&
+      model.layout === 'growing' &&
+      !isFirstDay(model) &&
+      headerBottom !== null &&
+      isCalm,
+    contemplateTipStorage,
   );
   const { retire: retireTip } = tip;
   useEffect(() => {
@@ -546,13 +580,13 @@ export function LivingHome({
   const onShare = useCallback(
     () =>
       shareGarden({
-        garden: model.garden,
+        garden,
         art: gardenArt?.art,
         tint: gardenArt?.tint ?? null,
         sky,
         hizb: hizbShown,
       }),
-    [shareGarden, model.garden, gardenArt, sky, hizbShown],
+    [shareGarden, garden, gardenArt, sky, hizbShown],
   );
 
   return (
@@ -573,13 +607,13 @@ export function LivingHome({
       )}
       <Animated.View style={[StyleSheet.absoluteFill, gardenStyle]} testID="home-garden-layer">
         <GardenView3D
-          state={model.garden}
+          state={garden}
           playsGrowth
           isActive={isFocused}
           living={living}
           art={gardenArt?.art}
           tint={gardenArt?.tint ?? null}
-          label={isYoungDrought(model) ? youngGardenLabel(model.garden, tGarden) : undefined}
+          label={sceneLabel}
           hintPlacement="none"
           testID="home-garden-3d"
         />

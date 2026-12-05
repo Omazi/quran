@@ -1,15 +1,21 @@
 import Constants from 'expo-constants';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { openAccountFlow } from '@/features/account';
 import { useSession } from '@/features/friends';
+import { isLaunchCovering, onLaunchUncovered } from '@/features/launch/launch-session';
 import type { KeyValueStorage } from '@/store';
+
+import { ACCOUNT_INVITATION_MOMENT, type AccountInvitationMoment } from './config';
 
 /** Remembered as soon as the invitation is shown: it is offered once. */
 export const ACCOUNT_INVITATION_SEEN_KEY = 'account-invitation-seen';
 
-/** The garden appears first and is seen for a moment; the sheet rises over it after this long. */
-export const ACCOUNT_INVITATION_DELAY_MS = 800;
+/**
+ * The garden appears first and is seen for a moment; the sheet rises over it after this long
+ * (`ACCOUNT_INVITATION_MOMENT`, the one setting of the moment).
+ */
+export const ACCOUNT_INVITATION_DELAY_MS = ACCOUNT_INVITATION_MOMENT.delayMs;
 
 /**
  * The feature flag `accountInvitation` of app.json (`expo.extra.features`): true only when it is
@@ -51,6 +57,17 @@ export interface AccountInvitationTiming {
   readonly isSignedOut: boolean;
   readonly storage: KeyValueStorage | null;
   readonly delayMs?: number;
+  /** What the delay waits for first (`ACCOUNT_INVITATION_MOMENT.after`). */
+  readonly after?: AccountInvitationMoment['after'];
+}
+
+/**
+ * Whether the launch's water (the threshold, D113) still covers the garden, followed: the launch
+ * says when it starts to open (`onLaunchUncovered`).
+ */
+function useWaterCovering(isFollowed: boolean): boolean {
+  const isCovering = useSyncExternalStore(onLaunchUncovered, isLaunchCovering);
+  return isFollowed && isCovering;
 }
 
 /**
@@ -65,6 +82,7 @@ export function useAccountInvitation({
   isSignedOut,
   storage,
   delayMs = ACCOUNT_INVITATION_DELAY_MS,
+  after = ACCOUNT_INVITATION_MOMENT.after,
 }: AccountInvitationTiming): { readonly isOpen: boolean; readonly dismiss: () => void } {
   // undefined while the storage answers, then whether the invitation was seen before.
   const [wasSeen, setWasSeen] = useState<boolean | undefined>(undefined);
@@ -88,7 +106,8 @@ export function useAccountInvitation({
     };
   }, [storage]);
 
-  const isDue = requested && gardenShown && isSignedOut && wasSeen === false;
+  const isWaterCovering = useWaterCovering(after === 'water-opened');
+  const isDue = requested && gardenShown && isSignedOut && wasSeen === false && !isWaterCovering;
   useEffect(() => {
     if (!isDue || hasOpened.current) return undefined;
     const timer = setTimeout(() => {
@@ -119,6 +138,8 @@ export interface AccountInvitationProps {
   /** Where "seen" is kept; defaults to the device's. */
   readonly storage?: KeyValueStorage | null;
   readonly delayMs?: number;
+  /** When it rises; defaults to the app's one setting (`ACCOUNT_INVITATION_MOMENT`). */
+  readonly moment?: AccountInvitationMoment;
 }
 
 /**
@@ -142,6 +163,7 @@ function EnabledAccountInvitation({
   onOpen = openChoice,
   storage,
   delayMs,
+  moment = ACCOUNT_INVITATION_MOMENT,
 }: Omit<AccountInvitationProps, 'enabled'>) {
   const session = useSession();
   const [deviceStorage] = useState(() => (storage === undefined ? deviceStorageOrNull() : storage));
@@ -153,7 +175,8 @@ function EnabledAccountInvitation({
       session.status === 'signed-out' ||
       (session.status === 'signed-in' && session.session.provider === 'anonymous'),
     storage: deviceStorage,
-    delayMs,
+    delayMs: delayMs ?? moment.delayMs,
+    after: moment.after,
   });
   // The choice is the first state of the account flow, over this garden: it opens once, and the
   // flow keeps it from then on ("Plus tard" closes it for good, as the sheet did).

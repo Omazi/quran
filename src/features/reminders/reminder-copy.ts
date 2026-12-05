@@ -115,7 +115,22 @@ export interface ReminderTextData {
    * («متى شئتَ» / «متى شئتِ»). Null or absent: the plain wording, which says nothing of it.
    */
   readonly gender?: Gender | null;
+  /**
+   * The garden has a plant (`hasPlant`). Without one, the reminders of a drying garden say what
+   * the home says to a young garden waiting for water (D115). Absent: it has one.
+   */
+  readonly hasPlant?: boolean;
 }
+
+/**
+ * The reminders that tell a garden drying: thirst, fading, vanishing, drying out. A garden with no
+ * plant has nothing that can do any of it (owner, 5 December 2026: « rien n'a poussé, rien n'a pu
+ * mourir »): they say instead the home's own words to the young garden, « L'eau t'attend » and
+ * « Une page suffit pour que l'eau revienne » (D112), with where to resume. The plan does not
+ * change: the same days, the same kinds. `water-stopped`, `last-chance` and `come-back` speak of
+ * water and of the garden still there: they keep their words.
+ */
+const DRYING_KINDS: readonly ReminderKind[] = ['thirsty', 'wilting', 'dying', 'dead'];
 
 export interface ReminderText {
   readonly title: string;
@@ -136,10 +151,9 @@ export function reminderText(
   kind: ReminderKind,
   date: LocalDate,
   language: AppLanguage,
-  { resume, goal, gender = null }: ReminderTextData,
+  { resume, goal, gender = null, hasPlant = true }: ReminderTextData,
 ): ReminderText {
   const t = getTranslator(language, 'notifications');
-  const variant = copyVariantIndex(kind, date, REMINDER_COPY_SOURCES[kind].length) + 1;
   const values = {
     where:
       resume === null
@@ -150,6 +164,10 @@ export function reminderText(
     // A text without a form for this gender (all of French and English) keeps its plain wording.
     context: genderContext(gender),
   };
+  if (!hasPlant && DRYING_KINDS.includes(kind)) {
+    return { title: t('young.title', values), body: t('young.body', values) };
+  }
+  const variant = copyVariantIndex(kind, date, REMINDER_COPY_SOURCES[kind].length) + 1;
   return {
     title: t(`variants.${kind}.${variant}.title`, values),
     body: t(`variants.${kind}.${variant}.body`, values),

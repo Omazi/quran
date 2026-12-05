@@ -10,7 +10,7 @@ import {
   type GardenStyleId,
   type Progression,
 } from '@/domain/levels';
-import { previewGardenState } from '@/features/garden';
+import { groundShownOf, previewGardenState } from '@/features/garden';
 
 /** One place of a badge shelf, as the screen draws it: the person's own, or a friend's. */
 export type BadgeView =
@@ -159,7 +159,8 @@ const BARE_GARDEN = previewGardenState({ hizbCompleted: 0 });
  */
 export function currentGardenOf(progression: Progression, garden: GardenState | null): GardenState {
   const showsLiveGarden = progression.hasStarted || progression.currentKhatm === 1;
-  return showsLiveGarden && garden !== null ? garden : BARE_GARDEN;
+  // A young garden left without water keeps its ground whole, as on the home (D115).
+  return showsLiveGarden && garden !== null ? groundShownOf(garden) : BARE_GARDEN;
 }
 
 /** The garden a badge of the person's own shelf opens; null when there is none to open. */

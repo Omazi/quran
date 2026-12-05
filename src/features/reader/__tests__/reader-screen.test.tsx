@@ -16,7 +16,14 @@ import { recordPageRead, EMPTY_JOURNAL, type ReadingJournal } from '@/domain/kha
 import { PAGE_COUNT } from '@/domain/quran';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { deviceLocalDate } from '@/features/home';
-import { AppStoreProvider, READER_TEXT_SIZE_RANGE, type AppStore } from '@/store';
+import { createMemoryStorage } from '@/data/storage/memory-storage';
+import { DiscoveryLogProvider } from '@/features/discoveries';
+import {
+  AppStoreProvider,
+  createDiscoveryLog,
+  READER_TEXT_SIZE_RANGE,
+  type AppStore,
+} from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { quranDisplayText } from '@/ui/quran-display';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
@@ -1298,6 +1305,7 @@ describe('what the pill names (owner, 25 November 2026; maquette-wow)', () => {
     shrinkText: jest.fn(),
     chooseTextSize: jest.fn(),
     countPagesReadAloud: jest.fn(),
+    holdForQuestion: jest.fn(),
   };
 
   function pillFor(growingKind: GardenElementKind | null) {
@@ -1433,5 +1441,50 @@ describe('the states', () => {
 
   it('gives every SwiftUI view a host on an iPhone', async () => {
     await renderOnIOS(<ReaderNotFound openContents={openContents} />);
+  });
+});
+
+describe('the first page under « Tu lis l’arabe ? » (D115, the first day’s paths)', () => {
+  const { sheetDelayMs } = READER_CONFIG.discoveries;
+
+  async function openOnFirstPage(store: AppStore) {
+    await render(
+      <AppStoreProvider store={store}>
+        <DiscoveryLogProvider log={createDiscoveryLog(createMemoryStorage())}>
+          <Reader page={1} />
+        </DiscoveryLogProvider>
+      </AppStoreProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('page-section-1')).toBeOnTheScreen());
+    await showWholePage(1);
+  }
+
+  it('is not counted while the question covers it: its drop never falls under the sheet', async () => {
+    jest.useFakeTimers();
+    jest.mocked(playFeedback).mockClear();
+    const store = createTestAppStore({ settings: { onboardingCompleted: true } });
+    await openOnFirstPage(store);
+    await act(async () => {
+      jest.advanceTimersByTime(sheetDelayMs);
+    });
+    expect(screen.getByTestId('reader-reads-arabic')).toBeOnTheScreen();
+    // Long over the page's time, the question still open: nothing read, nothing counted.
+    await wait(secondsAsked(1) * 3);
+    await scrollTo(1);
+    expect(pagesOf(store)).toEqual([]);
+    expect(playFeedback).not.toHaveBeenCalledWith('drop');
+    // Closed, the page is read again: its own time, then it counts, in front of the person.
+    await fireEvent.press(screen.getByTestId('reader-reads-arabic-close'));
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByTestId('reader-reads-arabic')).toBeNull();
+    await wait(secondsAsked(1) - 1);
+    await scrollTo(2);
+    expect(pagesOf(store)).toEqual([]);
+    await wait(1);
+    await scrollTo(3);
+    expect(pagesOf(store)).toEqual([1]);
+    await backToRealTimers();
   });
 });

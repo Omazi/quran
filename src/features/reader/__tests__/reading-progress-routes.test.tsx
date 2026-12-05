@@ -256,6 +256,9 @@ describe('pages read in the reader, seen on the tabs', () => {
     expect(screen.getByTestId('home-read')).toHaveTextContent('Commencer page 1');
     await fireEvent.press(screen.getByTestId('home-read'));
     await waitFor(() => expect(app.getPathname()).toBe(`/reader/${firstPage}`));
+    // At its first opening the reader asks « Tu lis l'arabe ? » (D114); the person closes it to
+    // read: the time under the question is not reading time (D115).
+    await fireEvent.press(await screen.findByTestId('reader-reads-arabic-close'));
 
     // The whole first hizb, each page on screen for the time it asks.
     for (let page = firstPage; page <= lastPage; page += 1) {

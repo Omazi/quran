@@ -365,3 +365,48 @@ describe('the calm and the levels (D100)', () => {
     expect(tuesday).toMatchObject({ category: 'readingReminder', level: 'active' });
   });
 });
+
+describe('a garden with no plant yet (owner, 5 December 2026, D115)', () => {
+  // What the drying of a garden is told by, in each language: nothing of it fits a garden where
+  // nothing grew.
+  const DRYING: Readonly<Record<'fr' | 'en' | 'ar', RegExp>> = {
+    fr: /soif|fane|efface|asséch|plantes/i,
+    en: /thirsty|wilting|fad|dried|plants/i,
+    ar: /عطشى|تذبل|تتلاشى|جفّت|نباتات/,
+  };
+
+  it.each(['fr', 'en', 'ar'] as const)(
+    'never says thirst, fading or drying out, in %s: the home’s words instead',
+    (language) => {
+      const notifications = wanted(sourceOf('young-left'), language);
+      for (const { title, body } of notifications) {
+        expect(`${title} ${body}`).not.toMatch(DRYING[language]);
+      }
+    },
+  );
+
+  it('says « L’eau t’attend » and « Une page suffit pour que l’eau revienne », with where to resume', () => {
+    const notifications = wanted(sourceOf('young-left'));
+    const waiting = notifications.filter((item) => item.title === 'L’eau t’attend');
+    // Wilting, dying and dead fall in the plan: each one says it so.
+    expect(waiting.length).toBeGreaterThanOrEqual(2);
+    for (const { body } of waiting) {
+      expect(body).toMatch(/^Une page suffit pour que l’eau revienne\. Reprends .+, page \d+\.$/);
+    }
+  });
+
+  it('agrees with a woman in Arabic, as the home does', () => {
+    const source = sourceOf('young-left');
+    const input = buildReminderInput(source, MORNING, RANGES);
+    const resume = buildReminderResume(source, RANGES);
+    const titles = new Set(
+      buildWantedNotifications(input, 'ar', resume, 'female').map((item) => item.title),
+    );
+    expect(titles.has('الماء ينتظركِ')).toBe(true);
+  });
+
+  it('keeps the words of a garden that has plants', () => {
+    const bodies = wanted(sourceOf('thirsty')).map((notification) => notification.body);
+    expect(bodies.some((body) => DRYING.fr.test(body))).toBe(true);
+  });
+});

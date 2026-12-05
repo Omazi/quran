@@ -98,7 +98,16 @@ describe('the threshold, asked by the introduction', () => {
     jest.useFakeTimers();
     resetLaunchSession();
   });
-  afterEach(() => jest.useRealTimers());
+  // The frame callback is registered on Reanimated's UI queue, which Jest runs on timers: run what
+  // is still queued on the fake clock before handing back the real one. Dropped with the fake
+  // clock, a registration never happened, and the unmount then unregistered a callback the queue
+  // never had (« Cannot set properties of undefined (setting 'startTime') »).
+  afterEach(async () => {
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+    jest.useRealTimers();
+  });
 
   async function launched(isSkipped = false) {
     // The launch of the opening has already played: the introduction was on screen.

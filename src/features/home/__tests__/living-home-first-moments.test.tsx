@@ -15,7 +15,7 @@ import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import type { KeyValueStorage } from '@/store';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
-import { DROP_HOME_MOTION } from '../config';
+import { CONTEMPLATE_TIP, DROP_HOME_MOTION } from '../config';
 import { READING_HISTORY_CONFIG } from '../dev-preview/reading-histories';
 import { playFeedback } from '../feedback-events';
 import { FIRST_MOMENTS } from '../first-moments';
@@ -335,5 +335,55 @@ describe('a finished hizb', () => {
     expect(playFeedback).not.toHaveBeenCalledWith('grow');
     await glide.comeBack();
     expect(onGardenMoment).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('« Appuie longuement… » waits for the moments of the first day (D115)', () => {
+  const tip = () => screen.queryByTestId('home-contemplate-tip', { includeHiddenElements: true });
+
+  /** As `backFromReading`, with a device that has never shown the tip. */
+  async function backWithTip(before: HomeReadyModel, after: HomeReadyModel) {
+    const moments = memory();
+    const tips = memory();
+    const at = (model: HomeReadyModel, isFocused: boolean) => (
+      <LivingHome
+        model={model}
+        actions={ACTIONS}
+        today={TODAY}
+        neighbours={{ status: 'signed-out' }}
+        isFocused={isFocused}
+        chrome={chromeOf(skyStateAt(12), 'light')}
+        sunNotice={null}
+        firstMomentsStorage={moments}
+        contemplateTipStorage={tips}
+      />
+    );
+    const view = await render(at(before, true));
+    await fireEvent(screen.getByTestId('home-top', { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 59, width: 393, height: 96 } },
+    });
+    await act(async () => undefined);
+    await view.rerender(at(before, false));
+    await view.rerender(at(after, false));
+    await view.rerender(at(after, true));
+    await act(async () => undefined);
+  }
+
+  it('never comes during « La première eau » nor over its word: after them, alone', async () => {
+    await backWithTip(readerOf(0, 0), readerOf(1, 1));
+    // The camera leaves for the basin: nothing else on the screen while it is away.
+    const glide = await playGlide('first-water');
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(tip()).toBeNull();
+    await glide.comeBack();
+    expect(word()).toHaveTextContent('La première eau de ton jardin');
+    expect(tip()).toBeNull();
+    await act(async () => jest.advanceTimersByTime(DROP_HOME_MOTION.wordShowMs + 50));
+    expect(word()).toBeNull();
+    expect(tip()).toBeNull();
+    // The moment and its word are over: the tip may come, on its own.
+    await act(async () => jest.advanceTimersByTime(CONTEMPLATE_TIP.delayMs));
+    expect(tip()).not.toBeNull();
+    expect(word()).toBeNull();
   });
 });

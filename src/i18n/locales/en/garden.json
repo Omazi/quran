@@ -14,6 +14,7 @@
       "bare": "Bare earth, no hizb finished yet",
       "thriving": "Garden, {{hizb}} of {{total}} hizb, {{water}}",
       "young": "Young garden, {{hizb}} of {{total}} hizb, {{water}}",
+      "firstWater": "Young garden, the water is spreading, {{pages}}",
       "thirsty": "Thirsty garden, {{hizb}} of {{total}} hizb, {{water}}",
       "wilting": "Wilted garden, {{hizb}} of {{total}} hizb, {{water}}",
       "dying": "Withered garden, {{hizb}} of {{total}} hizb, {{water}}",

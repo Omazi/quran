@@ -5,24 +5,19 @@
  * garden module still says what has grown and whether there is water. Pure: the model in.
  */
 
+import type { TFunction } from 'i18next';
+
 import {
-  HOME_FRAMING,
   earthPlanShown,
   homeFramingFor,
   type GrowthRingPlace,
   type StageFraming,
   type WaterMood,
 } from '@/features/garden';
+import { gardenSceneLabel } from '@/features/garden/garden-words';
 
 import type { HomeReadyModel } from './home-model';
-
-/**
- * A young garden: nothing has grown on it yet (before the first finished bed, hizb 3). It has
- * water or waits for it, and nothing in it can fade.
- */
-export function isYoungGarden(model: HomeReadyModel): boolean {
-  return model.hizb.completed < HOME_FRAMING.closeFromHizb;
-}
+import { isYoungDrought, isYoungGarden, youngGardenLabel } from './young-garden';
 
 /**
  * How the garden rests (owner, 5 December 2026): the whole island, upright, while nothing has
@@ -105,5 +100,56 @@ export function beforeFirstDrop(model: HomeReadyModel, shownRead: number | null)
     pages.read > 0 &&
     shownRead === 0;
   if (!waits) return model;
-  return { ...model, growingPages: { ...pages, read: 0 }, waterRun: { kind: 'none' } };
+  return {
+    ...model,
+    growingPages: { ...pages, read: 0 },
+    waterRun: { kind: 'none' },
+    // The sign of water of « Premier jour » lights with the drop, as the water does (D115): the
+    // day is not watered on the screen until it lands. Any other streak is left as it is.
+    streakDays: model.isFirstReadingDay ? 0 : model.streakDays,
+  };
+}
+
+/** The translations the words of the scene take: the garden's, and the home's line of pages. */
+export interface SceneLabelTranslators {
+  readonly home: TFunction<'home'>;
+  readonly garden: TFunction<'garden'>;
+}
+
+/**
+ * What VoiceOver says of the home garden, the same words as the screen (D112, D115):
+ *
+ * - the young garden left without reading: « Jeune jardin, 1 hizb sur 60, l'eau est à sec »;
+ * - the first hizb, once the water runs (the drop of the first page has landed): « Jeune jardin,
+ *   l'eau avance, 3 pages sur 11 du hizb 1 », the title and the line of pages under it. The
+ *   garden module calls this garden a bare earth (no hizb finished), which the picture no longer
+ *   is: the basin is full and the water spreads;
+ * - any other garden: as the garden module names it.
+ *
+ * `shownRead`: the pages of the hizb shown (`useShownPages`), which wait for the drop; null: the
+ * model's own.
+ */
+export function homeSceneLabelOf(
+  model: HomeReadyModel,
+  shownRead: number | null,
+  t: SceneLabelTranslators,
+): string {
+  if (isYoungDrought(model)) return youngGardenLabel(model.garden, t.garden);
+  const shown = beforeFirstDrop(model, shownRead);
+  const pages = shown.growingPages;
+  const read = shownRead ?? pages?.read ?? 0;
+  const isFirstWater =
+    shown.layout === 'growing' &&
+    shown.hizb.completed === 0 &&
+    shown.hizb.inProgress !== null &&
+    pages !== null &&
+    pages.read > 0 &&
+    read > 0;
+  if (!isFirstWater) return gardenSceneLabel(model.garden, t.garden);
+  return t.garden('scene.label.firstWater', {
+    pages: t.home('growing.ofHizb', {
+      pages: t.home('growing.pages', { count: read, total: pages.total }),
+      hizb: shown.hizb.inProgress,
+    }),
+  });
 }

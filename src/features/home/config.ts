@@ -178,3 +178,26 @@ export const HOME_SKY_BODY = {
   gap: spacing.xs,
   below: spacing.s5,
 } as const;
+
+/**
+ * When the invitation to create an account (« Ton jardin est prêt. », the account flow's choice)
+ * rises over the new garden, at the end of the first launch:
+ *
+ * - `home-shown`: `delayMs` after the new garden is on the screen. The garden is put under the
+ *   threshold's water as soon as the water covers the screen (0.46 s after « Créer mon jardin »,
+ *   D113), so with 0.8 s the invitation rises about 1.3 s in, while the threshold's drop has just
+ *   landed and its ripple is still opening the water on the garden (it ends at 2.06 s);
+ * - `water-opened`: `delayMs` after the threshold's water has started to open on the garden (no
+ *   threshold: at once). With about 1 s the ripple has finished and the garden is seen first.
+ *
+ * The owner decides (D115, question): this is the one setting to change. Today's moment is kept.
+ */
+export type AccountInvitationMoment = {
+  readonly after: 'home-shown' | 'water-opened';
+  readonly delayMs: number;
+};
+
+export const ACCOUNT_INVITATION_MOMENT: AccountInvitationMoment = {
+  after: 'home-shown',
+  delayMs: 800,
+};

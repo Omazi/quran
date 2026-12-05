@@ -7,6 +7,8 @@
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import type * as THREE from 'three';
 
+import { hasPlant } from '@/domain/garden';
+
 import type { GardenStage } from '../garden-picture';
 import type { GrowthSegment } from '../growth-motion';
 import type { GardenLife } from '../living/life-rules';
@@ -31,7 +33,6 @@ import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
 import type { GrowthRingLook } from './life-three';
 import { projectGardenPoint, type ProjectedPoint } from './project-point';
-import { HOME_FRAMING } from './stage-frame';
 import {
   OrbitController,
   screenFrames,
@@ -596,7 +597,7 @@ export class GardenSurface {
       before.water === 0 &&
       stage.water > 0 &&
       before.count >= 1 &&
-      stage.count < HOME_FRAMING.closeFromHizb
+      !hasPlant(stage.count)
     ) {
       this.waterReturn = 'held';
       if (this.engine !== null) this.holdWater(this.engine.three);

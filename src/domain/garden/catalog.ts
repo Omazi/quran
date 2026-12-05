@@ -227,3 +227,35 @@ export function catalogForTreeSpeciesOffset(treeSpeciesOffset: number): readonly
 
 /** The catalogue of the reference variant: no shift, tree-1 is a pomegranate tree. */
 export const GARDEN_CATALOG: readonly GardenElement[] = catalogForTreeSpeciesOffset(0);
+
+/**
+ * The elements that are the ground, not a plant: the channels and the paving. Nothing in them can
+ * wither (owner, 5 December 2026: « rien n'a poussé, rien n'a pu mourir »).
+ */
+const GROUNDWORK_KINDS: readonly GardenElementKind[] = ['channels', 'paving'];
+
+/**
+ * The hizb whose element is a garden's first plant: the first element that is not the ground, read
+ * from the catalogue (the first bed, hizb 3). The same in every variant, which only changes the
+ * trees. The one rule of « the young garden » (D111, D112, D115): the home garden's frame, its
+ * words, its ring and its plan, the reminders and the widget all read it here, so that the day
+ * the order of the first elements changes (B1, not decided) they follow it together.
+ */
+export const FIRST_PLANT_HIZB: number = (() => {
+  const first = GARDEN_CATALOG.find((element) => !GROUNDWORK_KINDS.includes(element.kind));
+  if (first === undefined) throw new RangeError('Garden catalogue: no element is a plant.');
+  return first.hizb;
+})();
+
+/**
+ * Whether a garden with `hizbCompleted` finished hizb has a plant. A garden without one is young:
+ * its water can still run dry (the rule of the garden does not change), but nothing in it withers.
+ */
+export function hasPlant(hizbCompleted: number): boolean {
+  if (!Number.isInteger(hizbCompleted) || hizbCompleted < 0 || hizbCompleted > HIZB_COUNT) {
+    throw new RangeError(
+      `Garden: a garden has a whole number of finished hizb from 0 to ${HIZB_COUNT}, got ${hizbCompleted}`,
+    );
+  }
+  return hizbCompleted >= FIRST_PLANT_HIZB;
+}

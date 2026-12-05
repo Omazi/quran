@@ -124,16 +124,20 @@ describe('the drought history (garden v2)', () => {
 });
 
 describe('the histories of the young garden (D111)', () => {
-  it.each(['bare-earth', 'first-page', 'six-pages', 'first-hizb-done', 'young-left'] as const)(
-    'puts %s in the store, the introduction done',
-    async (name) => {
-      const store = await load(createMemoryStorage());
-      await seedStory(store, TODAY, RANGES, name);
-      const { journal, settings } = store.getState();
-      expect(journal).toEqual(buildReadingHistory(name, TODAY, RANGES).journal);
-      expect(settings.onboardingCompleted).toBe(true);
-    },
-  );
+  it.each([
+    'bare-earth',
+    'first-page',
+    'six-pages',
+    'first-hizb-done',
+    'young-left',
+    'young-dry',
+  ] as const)('puts %s in the store, the introduction done', async (name) => {
+    const store = await load(createMemoryStorage());
+    await seedStory(store, TODAY, RANGES, name);
+    const { journal, settings } = store.getState();
+    expect(journal).toEqual(buildReadingHistory(name, TODAY, RANGES).journal);
+    expect(settings.onboardingCompleted).toBe(true);
+  });
 });
 
 describe('the gardens history (D46)', () => {

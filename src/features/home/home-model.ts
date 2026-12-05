@@ -9,6 +9,7 @@ import {
   DEFAULT_GARDEN_CONFIG,
   forecastGardenWithoutReading,
   gardenVariant,
+  hasPlant,
   type GardenInput,
   type GardenPhase,
   type GardenState,
@@ -220,8 +221,17 @@ const LAYOUT_OF_NOTICE: Readonly<Record<HomeNotice, HomeLayout>> = {
   complete: 'complete',
 };
 
-function layoutOf(notice: HomeNotice | null): HomeLayout {
-  return notice === null ? 'growing' : LAYOUT_OF_NOTICE[notice];
+/**
+ * The screen of a notice. A dead garden that never had a plant is shown as the young garden left
+ * without reading, not as the dead earth (owner, 5 December 2026, D115): nothing grew, so nothing
+ * could die. The garden module's rule does not change (the garden is dead, its notice says so,
+ * the reminders and the widget read it); only the screen does. From the first plant, the dead
+ * earth as before.
+ */
+function layoutOf(notice: HomeNotice | null, garden: GardenState): HomeLayout {
+  if (notice === null) return 'growing';
+  if (notice === 'dead' && !hasPlant(garden.hizbCompleted)) return 'thirsty';
+  return LAYOUT_OF_NOTICE[notice];
 }
 
 function waterRunOf(garden: GardenState, streakDays: number): HomeWaterRun {
@@ -328,7 +338,7 @@ export function buildHomeModel({
     showsCompletedKhatma: feed.completedOn !== null,
     isWateredToday: feed.wateredDays.has(today),
   });
-  const layout = layoutOf(notice);
+  const layout = layoutOf(notice, garden);
   const streakDays = getStreak(journal, today, pauses);
   // The garden on display is that of the khatma just completed while the next one has no page.
   const shownProgress =

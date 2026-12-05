@@ -64,6 +64,11 @@ export interface GardenSceneProps {
   images?: GardenImageNames;
   /** A provisional colour cast for a garden style without pictures of its own (D46). */
   tint?: GardenSceneTint | null;
+  /**
+   * What VoiceOver says of the scene, in place of the words of the garden's state: the home's
+   * own words (« Jeune jardin… », D112, D115), the same as the 3D view's above it.
+   */
+  label?: string;
 }
 
 /** One layer of the picture: a rendered image, as tall and wide as the scene, never cropped. */
@@ -122,11 +127,12 @@ export function GardenScene({
   art = LEVEL_1_ART,
   images = art.images,
   tint = null,
+  label: givenLabel,
 }: GardenSceneProps) {
   const { t } = useTranslation('garden');
   const target = gardenPicture(state, { images });
   const { picture, transitionMs } = useGardenPictureSequence(target, images);
-  const label = gardenSceneLabel(state, t);
+  const label = givenLabel ?? gardenSceneLabel(state, t);
   const position = anchor === 'center' ? 'center' : GARDEN_PICTURE_POSITION;
   const [box, setBox] = useState({ width: 0, height: 0 });
   const onLayout = (event: LayoutChangeEvent) => {

@@ -333,6 +333,12 @@ function ReaderPage({
     hasChosenPhonetics: phonetics.display !== 'arabic' || phonetics.wordTap,
     isScreenReaderOn,
   });
+  // While « Tu lis l'arabe ? » covers the page, the page is not read: its time waits (D115).
+  const { holdForQuestion } = actions;
+  const isQuestionOpen = discoveries.layer === 'sheet';
+  useEffect(() => {
+    holdForQuestion(isQuestionOpen);
+  }, [holdForQuestion, isQuestionOpen]);
   const { setDisplay, setWordTap } = phonetics;
   const chooseReadsArabic = useCallback(
     (answer: ReadsArabicAnswer) => {
