@@ -121,11 +121,12 @@ describe.each(SCREEN_CONDITIONS)('Proches tab ($scheme, $language)', ({ language
     expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
     // The title sits where every tab puts its own (on the iPhone it was 28 points lower than
     // "Profil" and 4 points closer to the edge: photos of 27 November 2026).
+    // With no real friend the title is the invitation (D114); it sits at the same place.
     expect(
-      offsetInScreen(screen.getByRole('header', { name: t('title') }), 'friends-list'),
+      offsetInScreen(screen.getByRole('header', { name: t('invitation.title') }), 'friends-list'),
     ).toEqual({ top: layout.tabTitle.top, start: layout.tabTitle.inset });
     expect(screen.getByTestId('friends-demo-note')).toHaveTextContent(t('demoNote'));
-    expect(screen.getByText('Taghread')).toBeOnTheScreen();
+    expect(screen.getByTestId(`request-${DEMO_USERS.taghread}`)).toBeOnTheScreen();
     for (const id of [DEMO_USERS.mustapha, DEMO_USERS.sarah]) {
       const card = screen.getByTestId(`friend-card-${id}`);
       expect(card).toHaveProp('accessibilityRole', 'button');

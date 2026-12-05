@@ -240,6 +240,8 @@
   "invitation": {
     "title": "Lis avec tes proches.",
     "text": "Vos jardins côte à côte. Encouragez-vous, créez un groupe, et voyez chaque semaine qui a lu le plus.",
-    "exampleWeek": "{{name}}, cette semaine"
+    "exampleWeek": "{{name}}, cette semaine",
+    "exampleGroup": "Famille",
+    "me": "Toi"
   }
 }

@@ -63,6 +63,17 @@ describe.each(LANGUAGES)('Proches, as long as there is no one, %s', (language) =
   });
 });
 
+describe.each([
+  ['fr', 'Famille', 'Toi'],
+  ['en', 'Family', 'You'],
+  ['ar', 'العائلة', 'أنت'],
+] as const)('Proches, the example week, %s', (language, group, me) => {
+  it('names its group and the person in it', () => {
+    expect(friends(language)('invitation.exampleGroup')).toBe(group);
+    expect(friends(language)('invitation.me')).toBe(me);
+  });
+});
+
 describe('Proches, in Arabic, to a woman', () => {
   it('invites with the feminine imperative', () => {
     expect(friends('ar')('invitation.title', { context: genderContext('female') })).toBe(

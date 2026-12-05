@@ -2,25 +2,21 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { LeaderboardPeriod } from '@/domain/social';
-import { mixHex } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   ActionButton,
   AppText,
   Avatar,
   Card,
-  friendShapes,
-  layout,
-  ProgressThread,
   radius,
   SegmentedChoice,
   spacing,
   useColors,
-  useColorValues,
   type IconSymbol,
 } from '@/ui';
 
 import { avatarIndexOf, initialOf } from './friend-avatar';
+import { LeaderboardCard } from './leaderboard-card';
 import { FriendsPage, FriendsRow, FriendsSeparator, FriendsTextField } from './friends-kit';
 import type { GroupModel } from './friends-model';
 import type { ShownRefusal } from './refusal';
@@ -45,16 +41,13 @@ const PLUS: IconSymbol = { ios: 'plus', android: 'add' };
  * what members see; a group of one opens it at once.
  */
 export function GroupScreen({ model, refusal, actions }: GroupScreenProps) {
-  const { t, i18n } = useGenderedTranslation('friends');
+  const { t } = useGenderedTranslation('friends');
   const colors = useColors();
-  const values = useColorValues();
   const [isAdding, setAdding] = useState(false);
   const periods: readonly { value: LeaderboardPeriod['kind']; label: string }[] = [
     { value: 'week', label: t('group.week') },
     { value: 'month', label: t('group.month') },
   ];
-  const most = Math.max(1, ...model.leaderboard.map((line) => line.newPages));
-  const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
   const showsAdding = isAdding || model.leaderboard.length <= 1;
   return (
     <FriendsPage isUnderBar testID="group">
@@ -88,53 +81,11 @@ export function GroupScreen({ model, refusal, actions }: GroupScreenProps) {
         testID="group-period"
       />
       <View style={styles.part}>
-        <Card padding="sm" contentGap="none" style={styles.board}>
-          {model.leaderboard.map((line, index) => {
-            const pages = t('group.pages', { count: line.newPages });
-            const name = line.isMe ? t('group.meName', { name: line.name }) : line.name;
-            return (
-              <View
-                key={line.userId}
-                accessible
-                accessibilityLabel={`${t('group.rank', { rank: line.rank, name })}, ${pages}`}
-                style={[
-                  styles.line,
-                  line.isMe && { backgroundColor: mixHex(values.card, values.waterFill, ME_TINT) },
-                ]}
-                testID={`group-line-${line.userId}`}
-              >
-                {index === 0 ? null : (
-                  <View style={[styles.lineRule, { backgroundColor: colors.hairlineStrong }]} />
-                )}
-                <AppText variant="title3" color="muted" align="center" style={styles.rank}>
-                  {number(line.rank)}
-                </AppText>
-                <Avatar
-                  content={{ initial: initialOf(line.name) }}
-                  color={avatarIndexOf(line.userId)}
-                  size="medium"
-                />
-                <View style={styles.lineWords}>
-                  <View style={styles.nameRow}>
-                    <AppText variant="headline" color="heading" style={styles.name}>
-                      {name}
-                    </AppText>
-                    <AppText variant="subhead" color="muted">
-                      {pages}
-                    </AppText>
-                  </View>
-                  <ProgressThread
-                    value={{ kind: 'continuous', progress: line.newPages / most }}
-                    weight="thin"
-                    isGoldWhenComplete={false}
-                    accessibilityLabel={name}
-                    accessibilityValue={pages}
-                  />
-                </View>
-              </View>
-            );
-          })}
-        </Card>
+        <LeaderboardCard
+          lines={model.leaderboard}
+          nameOf={(line) => (line.isMe ? t('group.meName', { name: line.name }) : line.name)}
+          lineTestID={(line) => `group-line-${line.userId}`}
+        />
         <AppText variant="footnote" color="muted" style={styles.note}>
           {model.period === 'week' ? t('group.weekNote') : t('group.monthNote')}
         </AppText>
@@ -199,9 +150,6 @@ export function GroupScreen({ model, refusal, actions }: GroupScreenProps) {
     </FriendsPage>
   );
 }
-
-/** My row is washed with 9 % of the water (`.lead.me`). */
-const ME_TINT = 0.09;
 
 export interface NewGroupScreenProps {
   model: {
@@ -272,31 +220,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs / 4,
   },
   part: { gap: spacing.sm },
-  board: { paddingHorizontal: spacing.none, paddingVertical: spacing.none, overflow: 'hidden' },
-  line: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: layout.controlGap,
-    minHeight: layout.touchTarget,
-    paddingVertical: layout.controlGap,
-    paddingHorizontal: spacing.md,
-  },
-  // The line between two rows starts after the rank (`.lead + .lead::before`).
-  lineRule: {
-    position: 'absolute',
-    top: 0,
-    start: spacing.md + friendShapes.index.width + layout.controlGap,
-    end: 0,
-    height: StyleSheet.hairlineWidth,
-  },
-  rank: { minWidth: friendShapes.index.width + spacing.xs },
-  lineWords: { flex: 1, gap: spacing.sm },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    columnGap: spacing.sm,
-  },
-  name: { flexShrink: 1 },
   note: { paddingHorizontal: spacing.xs },
 });

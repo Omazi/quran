@@ -473,7 +473,8 @@ describe('returning person', () => {
   it('finds the Proches tab: the friends at once (no sign-in, flag off), and their pages under the tab bar', async () => {
     const app = await openApp('/friends');
     expect(await screen.findByTestId('friends-list')).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: 'Proches' })).toBeOnTheScreen();
+    // No real friend (the demonstration): the title is the invitation (D114).
+    expect(screen.getByRole('header', { name: 'Lis avec tes proches.' })).toBeOnTheScreen();
     expect(screen.queryByTestId('friends-sign-in')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: INVITE }));
     await waitFor(() => expect(app.getPathname()).toBe('/friends/add'));
