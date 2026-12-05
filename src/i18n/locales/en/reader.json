@@ -290,5 +290,15 @@
   "sajda": {
     "glyph": "سجدة",
     "spoken": "Verse of prostration"
+  },
+  "discover": {
+    "voice": {
+      "title": "Read aloud, the app follows you.",
+      "text": "Each word lights up as you recite it; a word read wrong turns red.",
+      "hint": "Dismisses the tip"
+    },
+    "readsArabic": {
+      "close": "Close the question"
+    }
   }
 }

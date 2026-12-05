@@ -46,6 +46,13 @@ export {
   writeBackupDocument,
   type ProgressBackup,
 } from './progress-backup';
+export {
+  createDiscoveryLog,
+  DISCOVERIES,
+  DISCOVERY_STORAGE_KEY,
+  type Discovery,
+  type DiscoveryLog,
+} from './discoveries';
 export type { KeyValueStorage } from './storage';
 export type { StoredDataPart } from './stored-data';
 export type {

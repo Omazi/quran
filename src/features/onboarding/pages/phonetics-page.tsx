@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { quranRepository } from '@/data/quran';
@@ -12,8 +12,8 @@ import {
   latinMemory,
   spellingSchemeOf,
   speechLanguageOf,
-  type ReadsArabicAnswer,
 } from '@/features/reader/phonetics';
+import { ReadsArabicRow } from '@/features/reader/reads-arabic-row';
 import { isSupportedLanguage } from '@/i18n';
 import {
   AppText,
@@ -25,7 +25,6 @@ import {
   layout as screenLayout,
   quranDisplayText,
   spacing,
-  stateOpacity,
   useAppearance,
   useBackdropGradient,
   useColorValues,
@@ -42,14 +41,7 @@ import { indicatorTop } from '../stage-layout';
 import type { PageProps } from './page-props';
 
 const TAP_SYMBOL: IconSymbol = { ios: 'hand.tap', android: 'touch_app' };
-const CHECK_SYMBOL: IconSymbol = { ios: 'checkmark', android: 'check' };
 const BASMALA = { surah: 1, verse: 1 } as const;
-/** The answers' keys in the words of the page. */
-const ANSWER_KEY: Readonly<Record<ReadsArabicAnswer, string>> = {
-  yes: 'yes',
-  'a-little': 'a-little',
-  'not-yet': 'not-yet',
-};
 /** Sizes of the validated mockup (`.ob`): the card, the basmala, its Latin, the rows, the dots. */
 const SIZES = {
   cardRadius: 30,
@@ -59,8 +51,6 @@ const SIZES = {
   basmalaLine: 1.9,
   latin: 15.5,
   listRadius: 24,
-  row: 70,
-  radio: 26,
   /** The card starts under the app's name, which the overlay draws (`.ob .pv`: 108 − 64). */
   cardBelowBrand: 44,
   cardHeight: 222,
@@ -245,12 +235,13 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
           style={[styles.list, { backgroundColor: values.glassTonal, boxShadow: cardShadow }]}
         >
           {READS_ARABIC_ANSWERS.map((choice, choiceIndex) => (
-            <AnswerRow
+            <ReadsArabicRow
               key={choice}
               answer={choice}
               isChosen={answer === choice}
               hasDivider={choiceIndex > 0}
               onPress={() => actions.chooseReadsArabic(choice)}
+              testID={`onboarding-reads-arabic-${choice}`}
             />
           ))}
         </View>
@@ -259,59 +250,6 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
         </AppText>
       </ScrollView>
     </Animated.View>
-  );
-}
-
-function AnswerRow({
-  answer,
-  isChosen,
-  hasDivider,
-  onPress,
-}: {
-  answer: ReadsArabicAnswer;
-  isChosen: boolean;
-  hasDivider: boolean;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation('onboarding');
-  const values = useColorValues();
-  const title = t(`readsArabic.answers.${ANSWER_KEY[answer]}.title`);
-  const detail = t(`readsArabic.answers.${ANSWER_KEY[answer]}.detail`);
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: isChosen }}
-      accessibilityLabel={`${title}, ${detail}`}
-      onPress={onPress}
-      testID={`onboarding-reads-arabic-${answer}`}
-      style={({ pressed }) => [
-        styles.row,
-        isChosen && { backgroundColor: values.actionTonal },
-        pressed && styles.pressed,
-      ]}
-    >
-      {hasDivider ? (
-        <View style={[styles.divider, { backgroundColor: values.glassDivider }]} />
-      ) : null}
-      <View style={styles.rowText}>
-        <AppText variant="headline" color="heading">
-          {title}
-        </AppText>
-        <AppText variant="footnote" color="muted">
-          {detail}
-        </AppText>
-      </View>
-      <View
-        style={[
-          styles.radio,
-          isChosen
-            ? { backgroundColor: values.action, borderColor: values.action }
-            : { borderColor: values.pageDot },
-        ]}
-      >
-        {isChosen ? <Icon symbol={CHECK_SYMBOL} textStyle="footnote" color="onAction" /> : null}
-      </View>
-    </Pressable>
   );
 }
 
@@ -365,29 +303,5 @@ const styles = StyleSheet.create({
   title: { marginTop: spacing.xl + spacing.xs, paddingHorizontal: spacing.xs },
   lead: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
   list: { marginTop: spacing.lg, borderRadius: SIZES.listRadius, overflow: 'hidden' },
-  row: {
-    minHeight: SIZES.row,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md - 2,
-    paddingHorizontal: spacing.md + 2,
-  },
-  divider: {
-    position: 'absolute',
-    top: 0,
-    start: spacing.md + 2,
-    end: 0,
-    height: StyleSheet.hairlineWidth,
-  },
-  rowText: { flex: 1, gap: 3 },
-  radio: {
-    width: SIZES.radio,
-    height: SIZES.radio,
-    borderRadius: SIZES.radio / 2,
-    borderWidth: 1.6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   foot: { marginTop: spacing.lg, paddingHorizontal: spacing.sm },
-  pressed: { opacity: stateOpacity.pressed },
 });
