@@ -10,7 +10,13 @@ import { AccessibilityInfo } from 'react-native';
 import { quranStructure } from '@/data/quran';
 import { EMPTY_JOURNAL, recordPageRead } from '@/domain/khatm';
 import { addDays, parseLocalDate } from '@/domain/shared/local-date';
-import { FIRST_WATER, skyStateAt, type LivingGarden } from '@/features/garden';
+import {
+  FIRST_WATER,
+  LEVEL_1_ART,
+  skyStateAt,
+  type GardenArt,
+  type LivingGarden,
+} from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import type { KeyValueStorage } from '@/store';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
@@ -20,7 +26,7 @@ import { READING_HISTORY_CONFIG } from '../dev-preview/reading-histories';
 import { playFeedback } from '../feedback-events';
 import { FIRST_MOMENTS } from '../first-moments';
 import { buildHomeModel, type HomeActions, type HomeReadyModel } from '../home-model';
-import { LivingHome } from '../living-home';
+import { LivingHome, type HomeGardenArt } from '../living-home';
 import { chromeOf } from '../use-sky-chrome';
 
 jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
@@ -89,9 +95,15 @@ const ACTIONS = {
   recognize: jest.fn(),
 } as unknown as HomeActions;
 
-function home(model: HomeReadyModel, isFocused: boolean, storage: KeyValueStorage | null) {
+function home(
+  model: HomeReadyModel,
+  isFocused: boolean,
+  storage: KeyValueStorage | null,
+  gardenArt?: HomeGardenArt,
+) {
   return (
     <LivingHome
+      gardenArt={gardenArt}
       model={model}
       actions={ACTIONS}
       today={TODAY}
@@ -178,6 +190,37 @@ describe('what the garden is told', () => {
     expect(living?.framing).toBe('close');
     expect(living?.plan).toEqual([true, true, true, false, false, false]);
     expect(living?.waterMood).toBe('calm');
+  });
+
+  // The route always gives the art of the person's level (`useGardenArt`): for the first garden,
+  // the art in the app, with no cast. The plan was kept only when no art was given at all, which
+  // the tests and the render tool did and the app never does: on the phone the plan went with
+  // the first page (simulator photographs of 5 December 2026, D117).
+  it('keeps the plan on what has not grown when the route gives the first garden’s own art', async () => {
+    const firstGarden: HomeGardenArt = { art: LEVEL_1_ART, tint: null };
+    await render(home(readerOf(6, 6), true, null, firstGarden));
+    expect(living?.plan).toEqual([true, true, true, true, false, false]);
+    await render(home(readerOf(31, 0), true, null, firstGarden));
+    expect(living?.plan).toEqual([true, true, true, false, false, false]);
+  });
+
+  it('keeps only the plan of day one on a garden of another level, or on its placeholder', async () => {
+    // Another level's beds are not where the first garden's are.
+    const other: HomeGardenArt = {
+      art: { ...LEVEL_1_ART, key: 'level-2' } satisfies GardenArt,
+      tint: null,
+    };
+    await render(home(readerOf(0, 0), true, null, other));
+    expect(living?.plan).toEqual([true, true, true, true, true, true]);
+    await render(home(readerOf(6, 6), true, null, other));
+    expect(living?.plan ?? null).toBeNull();
+    // The first garden's pictures under another level's colour cast, while its own art loads.
+    const placeholder: HomeGardenArt = {
+      art: LEVEL_1_ART,
+      tint: { color: 'white', opacity: 0.38 },
+    };
+    await render(home(readerOf(6, 6), true, null, placeholder));
+    expect(living?.plan ?? null).toBeNull();
   });
 
   it('stands the ring still with Reduce Motion', async () => {

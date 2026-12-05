@@ -9,7 +9,7 @@ import { AppStoreProvider, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
-import { buildReadingHistory } from '../dev-preview/reading-histories';
+import { buildReadingHistory, type ReadingHistoryName } from '../dev-preview/reading-histories';
 import { deviceLocalDate } from '../use-today';
 
 jest.mock('expo-router', () => ({
@@ -117,5 +117,37 @@ describe('the "Jardin" tab', () => {
       hizbPageRanges: quranStructure.hizbPageRanges(),
     });
     expect(screen.getByTestId('home-read')).toHaveTextContent(`Reprendre page ${resumePage}`);
+  });
+
+  // D117: the route gives the home the art of the person's level, always (`useGardenArt`). The
+  // gold plan must stay on what has not grown through the real route, not only on a screen
+  // rendered alone without any art (D111: « le plan d'or reste »).
+  it.each<[ReadingHistoryName, number]>([
+    ['bare-earth', 6],
+    ['first-page', 4],
+    ['six-pages', 4],
+    ['first-hizb-done', 4],
+    ['young-left', 4],
+  ])('keeps the gold plan of the first garden through the route: %s', async (name, loops) => {
+    const today = deviceLocalDate(new Date());
+    const { journal, settings } = buildReadingHistory(name, today, quranStructure.hizbPageRanges());
+    await renderRoute(createTestAppStore({ journal, settings }));
+    // The garden has its size: the plan is drawn over the picture, as the 3D garden draws it.
+    await fireEvent(screen.getByTestId('home-garden-3d'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+    });
+    const plan = screen.getByTestId('garden-earth-plan', { includeHiddenElements: true });
+    // Each loop shown is two strokes: a glow and a line.
+    const strokes = new Set<string>();
+    const walk = (node: { props: Record<string, unknown>; children: unknown[] }) => {
+      if (typeof node.props.d === 'string') {
+        strokes.add(`${node.props.d}|${String(node.props.strokeWidth)}`);
+      }
+      for (const child of node.children) {
+        if (typeof child === 'object' && child !== null) walk(child as typeof node);
+      }
+    };
+    walk(plan as unknown as Parameters<typeof walk>[0]);
+    expect(strokes.size / 2).toBe(loops);
   });
 });

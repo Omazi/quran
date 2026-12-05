@@ -71,6 +71,7 @@ import {
   homePlanOf,
   homeRingOf,
   homeSceneLabelOf,
+  isFirstGardenArt,
   waterMoodOf,
 } from './home-garden';
 import { useFirstMoments } from './use-first-moments';
@@ -366,7 +367,7 @@ export function LivingHome({
   // The plan in gold on the earth (rendu 4.5), on what has not grown yet (D111): only the first
   // garden's, whose beds are where the plan draws them.
   const plan = useMemo(
-    () => homePlanOf(model, pages.shown.growing, gardenArt === undefined),
+    () => homePlanOf(model, pages.shown.growing, isFirstGardenArt(gardenArt)),
     [model, pages.shown.growing, gardenArt],
   );
   // What grows says itself in the title (D90); its plant has the ring of light, and the basin has
