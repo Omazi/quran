@@ -47,6 +47,38 @@ function loadDoor(flag: string | undefined, autoSwipe?: string, voiceProof?: str
   }
 }
 
+/** The door as a browser loads it: no launch argument, the page's address instead. */
+function loadWebDoor(flag: string | undefined, search: string) {
+  const before = process.env.EXPO_PUBLIC_SCREEN_CHECK;
+  if (flag === undefined) delete process.env.EXPO_PUBLIC_SCREEN_CHECK;
+  else process.env.EXPO_PUBLIC_SCREEN_CHECK = flag;
+  const hadLocation = 'location' in globalThis;
+  const location = (globalThis as { location?: unknown }).location;
+  (globalThis as { location?: unknown }).location = { search };
+  try {
+    let door: typeof import('../door') | undefined;
+    jest.isolateModules(() => {
+      jest.doMock('react-native', () => ({
+        Platform: { OS: 'web' },
+        Settings: { get: () => undefined },
+      }));
+      jest.doMock('../launcher', () => ({ ScreenCheckLauncher: () => null }));
+      jest.doMock('../auto-run', () => ({
+        pagerDriver: () => null,
+        ScreenCheckAutoRun: () => null,
+      }));
+      jest.doMock('../voice-proof', () => ({ ScreenCheckVoiceProof: () => null }));
+      door = jest.requireActual('../door');
+    });
+    return door as typeof import('../door');
+  } finally {
+    if (before === undefined) delete process.env.EXPO_PUBLIC_SCREEN_CHECK;
+    else process.env.EXPO_PUBLIC_SCREEN_CHECK = before;
+    if (hadLocation) (globalThis as { location?: unknown }).location = location;
+    else delete (globalThis as { location?: unknown }).location;
+  }
+}
+
 describe.each([undefined, '', '0', 'true', 'yes'])('with EXPO_PUBLIC_SCREEN_CHECK=%p', (flag) => {
   it('has no launcher, no launch to show, and ignores the page parameter', () => {
     const door = loadDoor(flag);
@@ -90,6 +122,16 @@ describe('with EXPO_PUBLIC_SCREEN_CHECK=1', () => {
   it('plays the voice proof only when the launch asks with -screenCheckVoiceProof 1', () => {
     expect(loadDoor('1').ScreenCheckVoiceProof).toBeNull();
     expect(loadDoor('1', undefined, '1').ScreenCheckVoiceProof).not.toBeNull();
+  });
+
+  it("reads the launch from the page's address in a browser, with the same words (D117)", () => {
+    const door = loadWebDoor('1', '?screenCheckGo=garden&screenCheckSeed=young-left');
+    expect(door.screenCheckLaunch).toMatchObject({ screen: 'garden', seedHistory: 'young-left' });
+    expect(loadWebDoor('1', '').screenCheckLaunch).toBeNull();
+  });
+
+  it('reads no address without the flag', () => {
+    expect(loadWebDoor(undefined, '?screenCheckGo=garden').screenCheckLaunch).toBeNull();
   });
 });
 

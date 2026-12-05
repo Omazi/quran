@@ -11,10 +11,10 @@
  */
 
 import type { ComponentType, ReactNode } from 'react';
-import { Platform, Settings } from 'react-native';
 
 import type { PagerDrive } from '@/ui';
 
+import { canReadLaunch, readLaunchArgument } from './launch-arguments';
 import { parseCheckLaunch, parseCheckPage, parseCheckRevived, type CheckLaunch } from './parse';
 
 type Launcher = typeof import('./launcher');
@@ -73,8 +73,9 @@ export const ScreenCheckVoiceProof: ComponentType | null =
     : null;
 
 function readLaunch(): CheckLaunch | null {
-  if (launcher === null || Platform.OS !== 'ios') return null;
-  return parseCheckLaunch((argument) => Settings.get(argument), true);
+  // The phone's launch arguments, or the page's address in a browser (`launch-arguments.ts`).
+  if (launcher === null || !canReadLaunch()) return null;
+  return parseCheckLaunch(readLaunchArgument, true);
 }
 
 /** The introduction's page asked by `?page=N` (1-based); null when the flag is off. */

@@ -1,9 +1,15 @@
-/** The pinned hour exists only in the check's build, on iOS, when the launch asks for it. */
+/**
+ * The pinned hour exists only in the check's build, when the launch asks for it: on iOS, or in the
+ * page's address of its web export.
+ */
 
-function load(flag: string | undefined, hour: string | undefined, os = 'ios') {
+function load(flag: string | undefined, hour: string | undefined, os = 'ios', search?: string) {
   const before = process.env.EXPO_PUBLIC_SCREEN_CHECK;
   if (flag === undefined) delete process.env.EXPO_PUBLIC_SCREEN_CHECK;
   else process.env.EXPO_PUBLIC_SCREEN_CHECK = flag;
+  const hadLocation = 'location' in globalThis;
+  const location = (globalThis as { location?: unknown }).location;
+  if (search !== undefined) (globalThis as { location?: unknown }).location = { search };
   try {
     let module: typeof import('../pinned-clock') | undefined;
     jest.isolateModules(() => {
@@ -17,6 +23,8 @@ function load(flag: string | undefined, hour: string | undefined, os = 'ios') {
   } finally {
     if (before === undefined) delete process.env.EXPO_PUBLIC_SCREEN_CHECK;
     else process.env.EXPO_PUBLIC_SCREEN_CHECK = before;
+    if (hadLocation) (globalThis as { location?: unknown }).location = location;
+    else delete (globalThis as { location?: unknown }).location;
   }
 }
 
@@ -36,5 +44,12 @@ describe('screenCheckClock', () => {
     expect([moment.getHours(), moment.getMinutes()]).toEqual([10, 0]);
     const night = load('1', '22:15')!();
     expect([night.getHours(), night.getMinutes()]).toEqual([22, 15]);
+  });
+
+  it("tells the hour asked in the page's address, in the web export of the check build (D117)", () => {
+    const clock = load('1', undefined, 'web', '?screenCheckHour=22');
+    expect(clock).not.toBeNull();
+    expect(clock!().getHours()).toBe(22);
+    expect(load(undefined, undefined, 'web', '?screenCheckHour=22')).toBeNull();
   });
 });
