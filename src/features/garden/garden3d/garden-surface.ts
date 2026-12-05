@@ -14,6 +14,7 @@ import { nextTilt, RESTING_TILT, type Tilt, type TiltState } from '../living/til
 import type { SkyState } from '../sky/sky-state';
 import {
   closeUpOf,
+  DEFAULT_ORBIT,
   frustumOf,
   isDrawableFrame,
   MOCKUP_STAGE,
@@ -22,6 +23,7 @@ import {
   type StageFrame,
 } from './camera-rig';
 import { GARDEN_3D, HOME_PASSAGE } from './config';
+import { FIRST_WATER } from './first-water';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
@@ -29,6 +31,7 @@ import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
 import type { GrowthRingLook } from './life-three';
 import { projectGardenPoint, type ProjectedPoint } from './project-point';
+import { HOME_FRAMING } from './stage-frame';
 import {
   OrbitController,
   screenFrames,
@@ -58,8 +61,16 @@ export interface GardenSurfaceOptions {
    * back. A touch interrupts it.
    */
   readonly glides?: boolean;
-  /** The plant grows on screen during a glide: the moment for the sound and the light haptic. */
-  readonly onGrow?: () => void;
+  /**
+   * The plant grows on screen during a glide: the moment for the sound and the haptic, told what
+   * the moment is (`GrowthMoment`).
+   */
+  readonly onGrow?: (moment: GrowthMoment) => void;
+  /**
+   * The home garden goes back to its angle of rest when its screen or the app comes back in front
+   * (D111): a garden left turned or zoomed was found cut by the screen's edges.
+   */
+  readonly restsOnReturn?: boolean;
   /** A glide starts (true) or ends (false): what floats over the garden can step aside. */
   readonly onGlideChange?: (isGliding: boolean) => void;
   readonly frames?: FrameScheduler;
@@ -76,6 +87,15 @@ export interface GardenSurfaceOptions {
   readonly pixelRatio?: () => number;
 }
 
+/**
+ * What the growth played on screen is, for what is heard and felt with it (D111):
+ * - `page`: the element grew with the pages read;
+ * - `first-water`: the first page of a garden, its basin fills (« La première eau »);
+ * - `water-return`: water runs back into the dry bed of a young garden;
+ * - `hizb-done`: an element is finished.
+ */
+export type GrowthMoment = 'page' | 'first-water' | 'water-return' | 'hizb-done';
+
 /** The longest frame the living garden moves by: back from the background, it does not jump. */
 const MAX_LIFE_STEP_S = 0.064;
 const MS_PER_SECOND = 1000;
@@ -87,6 +107,11 @@ const MS_PER_SECOND = 1000;
  * frame.
  */
 export const LIFE_FRAME_MS = 1000 / 30 - 4;
+/**
+ * How long water held for the drop of a return glide waits before it comes by itself, should the
+ * glide never start (the garden needs its first frame and its memory first).
+ */
+export const DROP_WAIT_MS = 1500;
 /**
  * The shadows follow the tilted sun, but are drawn again only when it moved enough to show
  * (metres) and at most this often (ms): a shadow map is the costly part of a frame.
@@ -187,8 +212,26 @@ export class GardenSurface {
   private lifeTime = 0;
   private sky: SkyState | null = null;
   private life: GardenLife | null = null;
-  private showsPlan = false;
+  private plan: boolean | readonly boolean[] = false;
   private growthRingLook: GrowthRingLook = 'pulse';
+  private growthRingPlace: Three.GrowthRingPlace = 'growth';
+  private waterMood: Three.WaterMood = 'running';
+  /**
+   * Water came back to the dry bed of a young garden (D111): `held`, the bed stays dry until the
+   * drop of the return glide lands (or `withoutDropMs` without one); then it runs back.
+   */
+  private waterReturn: 'none' | 'held' = 'none';
+  /** A wait counted in frames (`after`): the water arriving without a glide. */
+  private arrival: { readonly to: ShownGrowthFrame | null; frame: number | null } | null = null;
+  /** The water fading in (Reduce Motion), while it does. */
+  private waterFade: { frame: number | null } | null = null;
+  /** The garden was away (its screen behind another, the app in the background). */
+  private wasAway = false;
+  /**
+   * It is gliding back to rest: a growth that plays meanwhile comes back to rest too, not to
+   * where the camera happened to be on the way. A finger on the garden ends it.
+   */
+  private isGoingToRest = false;
   private glide: Glide | null = null;
   /** The latest tilt measured by the phone, or null without a sensor; and the filtered tilt. */
   private tiltSample: Tilt | null = null;
@@ -198,7 +241,7 @@ export class GardenSurface {
   private lookingFrom: Orbit | null = null;
   /** Where the camera was before the passage to a friend's garden turned it. */
   private passingFrom: Orbit | null = null;
-  private onGrow: (() => void) | undefined;
+  private onGrow: ((moment: GrowthMoment) => void) | undefined;
   private onGlideChange: ((isGliding: boolean) => void) | undefined;
   /**
    * Arrived at the plant, before it grows (v3, the drop that comes home): told where the plant
@@ -256,6 +299,7 @@ export class GardenSurface {
       isMotionReduced: () => this.motionReduced,
       anchor: () => this.frameAnchor,
       onFingerDown: () => {
+        this.isGoingToRest = false;
         this.interruptGlide();
         this.stopLooking();
         this.cancelPassage();
@@ -281,18 +325,43 @@ export class GardenSurface {
    * and a glide in progress ends at once.
    */
   setActive(isActive: boolean): void {
+    const comesBack = isActive && !this.isActive;
     this.isActive = isActive;
     if (!isActive) {
       this.finishGlideAtOnce();
       if (this.lookingFrom !== null) this.controller.jumpTo(this.lookingFrom);
       this.stopLooking();
+      this.wasAway = true;
     }
+    if (comesBack) this.returnToRest();
     this.updateLoop();
+  }
+
+  /**
+   * Back in front, the home garden goes back to its angle of rest (D111; the owner's phone showed
+   * a slab left turned, cut by the screen): never while it is looked at, only on the way back.
+   * Gliding when the garden is on screen at once (the app comes back: `settleTo`, the way a
+   * release does, which any touch interrupts); at once when its picture shows first (the tab
+   * comes back: the picture is at rest, and the 3D garden must replace it without a jump) and
+   * with Reduce Motion. A contemplated garden is left as it turns.
+   */
+  private returnToRest(): void {
+    if (this.options.restsOnReturn !== true || !this.wasAway) return;
+    this.wasAway = false;
+    if (this.contemplation !== null) return;
+    // The passage to a friend's garden comes back to rest too, not to where it turned from.
+    if (this.passingFrom !== null) this.passingFrom = DEFAULT_ORBIT;
+    if (this.motionReduced || this.engine === null || !this.hasDrawnFrame) {
+      this.controller.jumpTo(DEFAULT_ORBIT);
+    } else {
+      this.isGoingToRest = true;
+      this.controller.settleTo(DEFAULT_ORBIT);
+    }
   }
 
   /** Who is told of the return glide: the plant grows (feedback), the glide starts or ends. */
   setGlideListeners(listeners: {
-    readonly onGrow?: () => void;
+    readonly onGrow?: (moment: GrowthMoment) => void;
     readonly onGlideChange?: (isGliding: boolean) => void;
     readonly beforeGrow?: GlideDropListener;
   }): void {
@@ -338,14 +407,56 @@ export class GardenSurface {
     this.engine?.three.setLife(life);
   }
 
-  /** The gold plan of day one on the bare earth (rapport 4.5): drawn at the next frame. */
-  setPlan(isShown: boolean): void {
-    if (this.showsPlan === isShown) return;
-    this.showsPlan = isShown;
+  /** Something of the scene eases in the frames of the render loop, seen: not at once. */
+  private get eases(): boolean {
+    return this.loopFrame !== null && this.hasDrawnFrame;
+  }
+
+  /**
+   * The gold plan on the earth (rapport 4.5; D111): all of it, none, or which of its loops
+   * (`earthPlanShown`). A trace that goes while the garden is seen fades; drawn at the next frame.
+   */
+  setPlan(shown: boolean | readonly boolean[]): void {
+    const same =
+      typeof shown === 'boolean' || typeof this.plan === 'boolean'
+        ? shown === this.plan
+        : shown.length === this.plan.length && shown.every((is, k) => is === this.planAt(k));
+    if (same) return;
+    this.plan = typeof shown === 'boolean' ? shown : [...shown];
     const engine = this.engine;
     if (engine === null) return;
-    engine.three.setPlan(isShown);
+    engine.three.setPlan(this.plan, this.eases);
     this.draw();
+  }
+
+  private planAt(index: number): boolean {
+    return typeof this.plan === 'boolean' ? this.plan : this.plan[index] === true;
+  }
+
+  /** Where the ring of light is: on what grows, or on the basin (D111). */
+  setGrowthRingPlace(place: Three.GrowthRingPlace): void {
+    if (this.growthRingPlace === place) return;
+    this.growthRingPlace = place;
+    const engine = this.engine;
+    if (engine === null) return;
+    engine.three.setGrowthRingPlace(place);
+    this.draw();
+  }
+
+  /** The water of the day (D111): eased while the garden is seen, at once otherwise. */
+  setWaterMood(mood: Three.WaterMood): void {
+    if (this.waterMood === mood) return;
+    this.waterMood = mood;
+    const engine = this.engine;
+    if (engine === null) return;
+    engine.three.setWaterMood(mood, this.eases);
+    this.draw();
+  }
+
+  /** A wave of light across the gold plan, from the basin (the first goal reached: D111). */
+  wavePlan(): void {
+    if (this.motionReduced || this.loopFrame === null) return;
+    this.engine?.three.wavePlan(this.lifeTime);
   }
 
   /** How the ring of light on the growing plant shows (D90): drawn at the next frame. */
@@ -459,8 +570,11 @@ export class GardenSurface {
       three.setLiving(isLiving);
       if (isLiving && this.sky !== null) three.setSky(this.sky);
       if (isLiving && this.life !== null) three.setLife(this.life);
-      three.setPlan(this.showsPlan);
+      three.setPlan(this.plan);
       three.setGrowthRingLook(this.growthRingLook);
+      three.setGrowthRingPlace(this.growthRingPlace);
+      three.setWaterMood(this.waterMood);
+      if (this.waterReturn === 'held') this.holdWater(three);
       this.engine = { gl, renderer, three, drawFrame: modules.renderer.drawFrame };
       this.tellView();
       // Ready is told by the first frame that really draws, now or when the view has its size.
@@ -473,8 +587,99 @@ export class GardenSurface {
 
   /** A new stage: new ranges, new colours, and the shadows drawn again. */
   setStage(stage: GardenStage): void {
+    const before = this.stage;
     this.stage = stage;
+    // Water comes back to the dry bed of a young garden (D111): it will run back from the basin.
+    if (
+      this.options.living === true &&
+      before !== null &&
+      before.water === 0 &&
+      stage.water > 0 &&
+      before.count >= 1 &&
+      stage.count < HOME_FRAMING.closeFromHizb
+    ) {
+      this.waterReturn = 'held';
+      if (this.engine !== null) this.holdWater(this.engine.three);
+      // Without a drop to wait for (nothing grows, the glide never starts), it comes by itself.
+      this.arriveAfter(null, DROP_WAIT_MS, () => {
+        if (this.glide === null) this.letWaterReturn();
+      });
+    }
     this.refresh();
+  }
+
+  /** The bed stays dry: no reach with motion, not shown with Reduce Motion (it will fade in). */
+  private holdWater(three: Three.GardenThree): void {
+    if (this.motionReduced) three.setWaterShown(0);
+    else three.holdWater();
+  }
+
+  /** The held water comes: running from the basin, or in a fade with Reduce Motion. */
+  private letWaterReturn(): void {
+    if (this.waterReturn !== 'held') return;
+    this.waterReturn = 'none';
+    this.cancelArrival();
+    const three = this.engine?.three;
+    if (three === undefined) return;
+    if (this.motionReduced || this.loopFrame === null) {
+      three.showAllWater();
+      this.fadeWaterIn();
+    } else {
+      three.returnWater(this.lifeTime);
+    }
+    this.onGrow?.('water-return');
+    this.draw();
+  }
+
+  /** Calls `then` once `ms` have passed, counted in frames; one wait at a time. */
+  private arriveAfter(to: ShownGrowthFrame | null, ms: number, then: () => void): void {
+    this.cancelArrival();
+    const arrival = { to, frame: null as number | null };
+    this.arrival = arrival;
+    const start = this.frames.now();
+    const wait = (time: number) => {
+      if (this.arrival !== arrival) return;
+      if (time - start < ms) {
+        arrival.frame = this.frames.request(wait);
+        return;
+      }
+      this.arrival = null;
+      then();
+    };
+    arrival.frame = this.frames.request(wait);
+  }
+
+  private cancelArrival(): void {
+    if (this.arrival !== null && this.arrival.frame !== null)
+      this.frames.cancel(this.arrival.frame);
+    this.arrival = null;
+  }
+
+  /** The water arrives in a short fade (Reduce Motion: no advance; apple-design § 14). */
+  private fadeWaterIn(): void {
+    if (this.waterFade !== null && this.waterFade.frame !== null)
+      this.frames.cancel(this.waterFade.frame);
+    const fade = { frame: null as number | null };
+    this.waterFade = fade;
+    const start = this.frames.now();
+    const step = (time: number) => {
+      if (this.waterFade !== fade) return;
+      const k = Math.min(1, (time - start) / FIRST_WATER.reducedFadeMs);
+      try {
+        this.engine?.three.setWaterShown(k);
+      } catch (error) {
+        this.fail(error);
+        return;
+      }
+      this.draw();
+      if (k >= 1) {
+        this.waterFade = null;
+        return;
+      }
+      fade.frame = this.frames.request(step);
+    };
+    this.engine?.three.setWaterShown(0);
+    fade.frame = this.frames.request(step);
   }
 
   /**
@@ -502,8 +707,51 @@ export class GardenSurface {
     ) {
       return;
     }
+    // The same growth asked again while its water waits to arrive (Reduce Motion): it goes on.
+    const arriving = this.arrival?.to ?? null;
+    if (
+      arriving !== null &&
+      growth !== null &&
+      arriving.hizb === growth.hizb &&
+      arriving.growth === growth.growth
+    ) {
+      return;
+    }
+    if (arriving !== null) this.cancelArrival();
     this.player.stop();
     this.showGrowthFrame(growth);
+  }
+
+  /**
+   * The growth to show without playing it (Reduce Motion: no glide, no drop, no advance). The
+   * first water of a garden still arrives in front of the person (D111): `reducedDelayMs` after
+   * the garden is in front again, in a fade of `reducedFadeMs`, with its sound and its haptic
+   * (D48: the setting does not touch the sounds). Any other growth is shown at once.
+   */
+  settleGrowth(segments: readonly GrowthSegment[]): void {
+    const first = segments[0];
+    const last = segments[segments.length - 1];
+    if (first === undefined || last === undefined) return;
+    const final: ShownGrowthFrame = { hizb: last.hizb, growth: last.to };
+    this.finishGlideAtOnce();
+    this.player.stop();
+    this.cancelArrival();
+    // Built at its start, so that the scene says what it is.
+    this.showGrowthFrame({ hizb: first.hizb, growth: first.from });
+    const isFirstWater =
+      this.options.living === true &&
+      segments.length === 1 &&
+      first.from === 0 &&
+      this.engine?.three.growsFirstWater() === true;
+    if (!isFirstWater) {
+      this.showGrowthFrame(final);
+      return;
+    }
+    this.arriveAfter(final, FIRST_WATER.reducedDelayMs, () => {
+      this.showGrowthFrame(final);
+      this.fadeWaterIn();
+      this.onGrow?.('first-water');
+    });
   }
 
   /**
@@ -526,7 +774,8 @@ export class GardenSurface {
       this.player.play(segments);
       return;
     }
-    const from = this.controller.orbit;
+    const from = this.isGoingToRest ? DEFAULT_ORBIT : this.controller.orbit;
+    this.isGoingToRest = false;
     const glide: Glide = { from, segments, phase: 'to', holdFrame: null };
     this.glide = glide;
     this.onGlideChange?.(true);
@@ -565,14 +814,19 @@ export class GardenSurface {
     this.tweenAnchor(anchor, this.motionReduced ? 0 : left);
   }
 
-  setAnchor(anchor: FrameAnchor): void {
+  /**
+   * `glides`: the way the garden rests changed in front of the person (the whole island, then the
+   * close garden: D111): the frame moves there in `framing.changeMs` instead of jumping, unless
+   * the garden is not seen or motion is reduced.
+   */
+  setAnchor(anchor: FrameAnchor, glides = false): void {
     // Measured again while the garden is contemplated: it is where the frame comes back to.
     if (this.contemplation !== null) {
       this.contemplation = { ...this.contemplation, anchor };
       return;
     }
-    this.frameAnchor = anchor;
-    this.draw();
+    const isSeen = this.isActive && this.hasDrawnFrame && !this.motionReduced;
+    this.tweenAnchor(anchor, glides && isSeen ? GARDEN_3D.framing.changeMs : 0);
   }
 
   /**
@@ -596,12 +850,32 @@ export class GardenSurface {
   private growNow(glide: Glide): void {
     if (this.glide !== glide || glide.phase === 'grow') return;
     glide.phase = 'grow';
-    this.engine?.three.rippleAtGrowth(this.lifeTime);
-    this.onGrow?.();
+    const three = this.engine?.three;
+    three?.rippleAtGrowth(this.lifeTime);
+    const moment = this.momentOf(glide.segments);
+    // The first water and a finished element send a wave of light across the gold plan.
+    if (moment === 'first-water' || moment === 'hizb-done') three?.wavePlan(this.lifeTime);
+    if (this.waterReturn === 'held') {
+      this.waterReturn = 'none';
+      this.cancelArrival();
+      three?.returnWater(this.lifeTime);
+    }
+    this.onGrow?.(moment);
     this.player.play(glide.segments, {
       maxMs: GARDEN_3D.glide.growMaxMs,
       onPlayed: () => this.holdThenReturn(glide),
     });
+  }
+
+  /** What the growth about to play is (`GrowthMoment`), by what the person will see. */
+  private momentOf(segments: readonly GrowthSegment[]): GrowthMoment {
+    if (this.waterReturn === 'held') return 'water-return';
+    if (segments.some((segment) => segment.to === 1)) return 'hizb-done';
+    const first = segments[0];
+    if (first !== undefined && first.from === 0 && this.engine?.three.growsFirstWater() === true) {
+      return 'first-water';
+    }
+    return 'page';
   }
 
   private holdThenReturn(glide: Glide): void {
@@ -645,8 +919,22 @@ export class GardenSurface {
     this.player.stop();
     const last = glide.segments[glide.segments.length - 1];
     if (last !== undefined) this.showGrowthFrame({ hizb: last.hizb, growth: last.to });
+    this.showHeldWater();
     this.endGlide(glide);
     this.controller.settleTo(glide.from);
+  }
+
+  /** A moment stopped before its water came: all the water, at once (no wait, ever). */
+  private showHeldWater(): void {
+    this.cancelArrival();
+    if (this.waterReturn !== 'held') return;
+    this.waterReturn = 'none';
+    try {
+      this.engine?.three.showAllWater();
+      this.engine?.three.setWaterShown(1);
+    } catch (error) {
+      this.fail(error);
+    }
   }
 
   /**
@@ -809,6 +1097,7 @@ export class GardenSurface {
     this.player.stop();
     const last = glide.segments[glide.segments.length - 1];
     if (last !== undefined) this.showGrowthFrame({ hizb: last.hizb, growth: last.to });
+    this.showHeldWater();
     this.endGlide(glide);
     this.controller.jumpTo(glide.from);
   }
@@ -1018,6 +1307,10 @@ export class GardenSurface {
     if (this.glide !== null && this.glide.holdFrame !== null)
       this.frames.cancel(this.glide.holdFrame);
     this.glide = null;
+    this.cancelArrival();
+    if (this.waterFade !== null && this.waterFade.frame !== null)
+      this.frames.cancel(this.waterFade.frame);
+    this.waterFade = null;
     this.controller.dispose();
     this.player.stop();
     this.releaseEngine();

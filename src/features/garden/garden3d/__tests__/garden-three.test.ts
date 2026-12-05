@@ -218,11 +218,17 @@ describe('the element growing with the hizb in progress', () => {
           mesh.material instanceof THREE.MeshLambertMaterial &&
           mesh.material.color.getHex() === BUILT_PLAN.color,
       ).length;
+    // Nothing before the first page.
+    three.showGrowth({ hizb: 1, growth: 0 });
+    expect(planShown()).toBe(0);
     three.showGrowth({ hizb: 1, growth: 0.18 });
     const early = planShown();
-    expect(early).toBeGreaterThan(0);
+    // The footprint of every stone edge: the whole cross is recognisable from the first page.
+    expect(early).toBe(20);
+    // Since « L'eau d'abord » (D111) the stones are laid over their footprint as far as the water
+    // has come (the water's reach, in their shader): the footprint stays under them until the end.
     three.showGrowth({ hizb: 1, growth: 0.7 });
-    expect(planShown()).toBeLessThan(early);
+    expect(planShown()).toBe(early);
     // Built whole, no plan is left: the stage draws the channels themselves.
     three.showGrowth({ hizb: 1, growth: 1 });
     expect(planShown()).toBe(0);
@@ -556,8 +562,13 @@ describe('letting the scene go frees its GPU memory', () => {
     expect(plan?.visible).toBe(false);
     garden.setPlan(true);
     expect(plan?.visible).toBe(true);
-    // Six loops, each a soft strip under a fine one.
-    expect(plan?.children).toHaveLength(12);
+    // Six loops, each a soft strip under a fine one: two draws since D111 (each vertex knows its
+    // loop), where there were twelve.
+    expect(plan?.children).toHaveLength(2);
+    const strips = (plan?.children ?? []).map(
+      (child) => (child as THREE.Mesh).geometry.getAttribute('aLoop').array,
+    );
+    for (const loops of strips) expect(new Set(loops).size).toBe(6);
     garden.setPlan(false);
     expect(plan?.visible).toBe(false);
     garden.dispose();

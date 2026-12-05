@@ -11,6 +11,8 @@
  *   in the garden (no texture), softened where they would be thinner than a pixel;
  * - on what stands on the ground (trees, bushes, walls, lamps): a shade at its foot that fades
  *   upward, which sets it on the ground and gives foliage a body;
+ * - on the bare earth: a fine grain worked out from the place of each pixel, so that a slab seen
+ *   close is not a blurred picture (D111), and the earth darker where water wets it;
  * - on the water: the far water mirrors the sky and the near water shows its depth, with a few
  *   fine ripples, in the still garden as in the living one;
  * - in a drought: the air fills with warm dust and the colours fade toward amber, as an old
@@ -22,6 +24,8 @@
 
 import * as THREE from 'three';
 
+import { GARDEN_3D } from './config';
+import { WATER_DISTANCE_GLSL } from './first-water';
 import type { GardenLook } from './garden-look';
 import type { MaterialTint } from './garden-model';
 import { LIVING_WORLD_SET } from './living-three';
@@ -39,7 +43,29 @@ export interface LookUniforms {
   readonly uLookGrade: { value: THREE.Vector2 };
   /** How dry the garden is, 0 (in leaf) to 1 (bare): `setLookDrought`. */
   readonly uLookDry: { value: number };
+  /**
+   * The earth wet by the water (D111): how much (0: none), and how far from the centre the water
+   * has come, in metres (`setLookWet`).
+   */
+  readonly uLookWet: { value: THREE.Vector2 };
+  /** The water's pieces on the ground: centre (x, z) and half size (x, z), in metres. */
+  readonly uLookWetBoxes: { value: THREE.Vector4[] };
+  /** What the wet earth's colour is multiplied by. */
+  readonly uLookWetTone: { value: THREE.Vector3 };
 }
+
+/** A piece of water on the ground: its centre and its half size, in metres. */
+export interface WaterBox {
+  readonly x: number;
+  readonly z: number;
+  readonly halfX: number;
+  readonly halfZ: number;
+}
+
+/** The most pieces of water the wet earth follows (the level-1 channels have three). */
+export const WET_BOXES = 4;
+/** A box no pixel of a garden is near. */
+const NO_BOX = [1e4, 1e4, 0, 0] as const;
 
 /** The haze starts at the middle of the plot and is whole at its far corner. */
 const HAZE = { before: 0, depth: 12 } as const;
@@ -53,6 +79,11 @@ export function newLookUniforms(): LookUniforms {
     uLookHighlights: { value: new THREE.Vector3(1, 1, 1) },
     uLookGrade: { value: new THREE.Vector2(0, 1) },
     uLookDry: { value: 0 },
+    uLookWet: { value: new THREE.Vector2(0, 0) },
+    uLookWetBoxes: {
+      value: Array.from({ length: WET_BOXES }, () => new THREE.Vector4(...NO_BOX)),
+    },
+    uLookWetTone: { value: new THREE.Vector3(...GARDEN_3D.earth.wet.tone) },
   };
 }
 
@@ -91,6 +122,24 @@ export function applyLook(
 /** The drought of a stage, 0 to 1 (the wilt of its foliage). */
 export function setLookDrought(uniforms: LookUniforms, wilt: number): void {
   uniforms.uLookDry.value = Math.min(1, Math.max(0, wilt));
+}
+
+/**
+ * The earth the water wets (D111, « la terre fonce autour de l'eau »): `amount` 0 to 1 (none:
+ * nothing is worked out), around `boxes`, as far from the centre as the water has come (`reach`,
+ * metres). Drawn by the earth's own shader: no mesh, no blending, nothing to sort.
+ */
+export function setLookWet(
+  uniforms: LookUniforms,
+  wet: { readonly amount: number; readonly reach: number; readonly boxes: readonly WaterBox[] },
+): void {
+  const shown = wet.boxes.length > 0 && wet.reach > 0 ? Math.min(1, Math.max(0, wet.amount)) : 0;
+  uniforms.uLookWet.value.set(shown, wet.reach);
+  uniforms.uLookWetBoxes.value.forEach((target, k) => {
+    const box = wet.boxes[k];
+    if (box === undefined) target.set(...NO_BOX);
+    else target.set(box.x, box.z, box.halfX, box.halfZ);
+  });
 }
 
 const LOOK_PARS = `uniform float uLookDry;
@@ -133,6 +182,48 @@ const LOOK_GROUND = `#include <color_fragment>
     0.5 + 0.5 * sin( lookAt.x * 0.31 - lookAt.y * 0.27 ) );
 }`;
 
+const { grain: GRAIN, wet: WET } = GARDEN_3D.earth;
+
+const LOOK_EARTH_PARS = `uniform vec2 uLookWet;
+uniform vec4 uLookWetBoxes[ ${WET_BOXES} ];
+uniform vec3 uLookWetTone;
+${WATER_DISTANCE_GLSL}
+float lookHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+float lookNoise( vec2 p ) {
+  vec2 i = floor( p );
+  vec2 f = fract( p );
+  f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( lookHash( i ), lookHash( i + vec2( 1.0, 0.0 ) ), f.x ),
+    mix( lookHash( i + vec2( 0.0, 1.0 ) ), lookHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
+}`;
+
+/**
+ * The bare earth (D111). A grain of two sizes, fine specks and soft clods, each fading where it
+ * would be thinner than a pixel (no shimmer when the garden turns): the earth's small texture, enlarged by the close
+ * frame, read as a blur on a bare slab. Then the earth the water wets, darker around the water's
+ * pieces, as far as the water has come.
+ */
+const LOOK_EARTH = `#include <color_fragment>
+{
+  vec2 lookEarth = vLivingPosition.xz;
+  float lookPixel = max( fwidth( lookEarth.x ), fwidth( lookEarth.y ) ) + 1e-5;
+  float lookGrain = ${GRAIN.fineAmount.toFixed(3)} * ( lookHash( floor( lookEarth * ${GRAIN.fine.toFixed(1)} ) ) - 0.5 )
+      * clamp( 1.0 / ( lookPixel * ${GRAIN.fine.toFixed(1)} ) - 1.0, 0.0, 1.0 )
+    + ${GRAIN.coarseAmount.toFixed(3)} * ( lookNoise( lookEarth * ${GRAIN.coarse.toFixed(1)} + 17.0 ) - 0.5 )
+      * clamp( 1.0 / ( lookPixel * ${GRAIN.coarse.toFixed(1)} ) - 1.0, 0.0, 1.0 );
+  diffuseColor.rgb *= 1.0 + lookGrain;
+  if ( uLookWet.x > 0.0 ) {
+    float lookWetD = 1000.0;
+    for ( int k = 0; k < ${WET_BOXES}; k ++ ) {
+      vec2 lookQ = abs( lookEarth - uLookWetBoxes[ k ].xy ) - uLookWetBoxes[ k ].zw;
+      lookWetD = min( lookWetD, length( max( lookQ, 0.0 ) ) + min( max( lookQ.x, lookQ.y ), 0.0 ) );
+    }
+    float lookWet = ( 1.0 - smoothstep( 0.0, ${WET.margin.toFixed(2)}, lookWetD ) )
+      * ( 1.0 - smoothstep( uLookWet.y, uLookWet.y + ${WET.margin.toFixed(2)}, waterDistance( lookEarth ) ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), uLookWetTone, lookWet * uLookWet.x );
+  }
+}`;
+
 /**
  * Water: lighter where it is far (the sky in it), deeper where it is near, and a few short
  * glints lying across the view (the garden's diagonal is the picture's horizontal).
@@ -155,6 +246,8 @@ export type SurfacePattern = 'paving' | 'masonry' | 'sand';
 export interface Surface {
   /** A lawn, the earth, or what the tool lays on them: slow changes of tone. */
   readonly isGround: boolean;
+  /** The bare earth of the slab: its fine grain, and the earth the water wets (D111). */
+  readonly isEarth: boolean;
   readonly pattern: SurfacePattern | null;
   /**
    * The shade at the foot of what stands on the ground: how dark at the very foot (1: none) and
@@ -167,6 +260,7 @@ export interface Surface {
 const GROUND = /^(ground-|lawn$|earth$|sand$|paving$|masonry$)/;
 const NO_FOOT =
   /^(ground-|lawn$|earth$|sand$|paving$|masonry$|slab$|glow$|shade$|pond|water|cover-)/;
+const EARTH = /^earth$/;
 const PATTERN = /^(paving|masonry|sand)$/;
 const FOOT = {
   living: { shade: 0.66, height: 1.25 },
@@ -178,6 +272,7 @@ export function surfaceOf(name: string, tint: MaterialTint, lives = false): Surf
   const pattern = PATTERN.exec(name)?.[1] as SurfacePattern | undefined;
   return {
     isGround: tint !== null || GROUND.test(name),
+    isEarth: EARTH.test(name),
     pattern: pattern ?? null,
     foot: tint !== null || NO_FOOT.test(name) ? null : lives ? FOOT.living : FOOT.built,
   };
@@ -263,18 +358,20 @@ export function injectLook(
 ): void {
   Object.assign(shader.uniforms, uniforms);
   const { foot, pattern } = options;
-  const needsPlace = options.isGround || options.isWater || pattern !== null;
+  const needsPlace = options.isGround || options.isEarth || options.isWater || pattern !== null;
   const hasPlace = shader.fragmentShader.includes('varying vec3 vLivingPosition;');
   const pars = [
     LOOK_PARS,
     needsPlace && !hasPlace ? 'varying vec3 vLivingPosition;' : '',
     foot === null ? '' : 'uniform vec2 uLookFoot;\nvarying float vLookFoot;',
+    options.isEarth ? LOOK_EARTH_PARS : '',
   ];
   let fragment = shader.fragmentShader.replace(
     '#include <common>',
     `#include <common>\n${pars.filter((line) => line !== '').join('\n')}`,
   );
   if (options.isGround) fragment = fragment.replace('#include <color_fragment>', LOOK_GROUND);
+  if (options.isEarth) fragment = fragment.replace('#include <color_fragment>', LOOK_EARTH);
   if (pattern !== null) {
     fragment = fragment.replace('#include <color_fragment>', LOOK_PATTERNS[pattern]);
   }
