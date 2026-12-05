@@ -274,6 +274,37 @@ describe('the real soil of the shipped garden (D116)', () => {
     expect(triangles(60)).toBe(triangles(8));
   });
 
+  it('lays the first bed around the first tree without planting the tree again', () => {
+    // The tree came with hizb 2, its bed comes with hizb 3: a thing stands on the ground that was
+    // there when it came (tools/garden-3d/lib/ground.mjs). Were the tree lifted onto its bed, it
+    // would be another piece from hizb 3 on, and would grow again from its seed with the bed.
+    const names = (count: number) =>
+      growingPieces(MODEL, stage(count, 2, 0)).map(
+        (piece) => MODEL.meshes[piece.mesh]?.material.name ?? '',
+      );
+    expect(names(BEFORE_FIRST_TREE)).toEqual(
+      expect.arrayContaining(['NormalTree_Bark', 'NormalTree_Leaves']),
+    );
+    const bed = names(FIRST_TREE_HIZB);
+    expect(bed).toEqual(expect.arrayContaining(['earth', 'lawn']));
+    expect(bed).not.toContain('NormalTree_Bark');
+    expect(bed).not.toContain('NormalTree_Leaves');
+    // The same instances of the tree before and after its bed (the only tree of the garden at
+    // hizb 2), its foot in the earth: at the height of the bare ground, not of the lawn.
+    let parts = 0;
+    for (const mesh of MODEL.meshes) {
+      const instances = mesh.instances;
+      if (instances === null || !/^NormalTree_(Bark|Leaves)$/.test(mesh.material.name)) continue;
+      const withTree = visibleInstances(instances.items, stage(FIRST_TREE_HIZB, 2, 0));
+      const withBed = visibleInstances(instances.items, stage(FIRST_TREE_HIZB + 1, 2, 0));
+      expect(withBed).toEqual(withTree);
+      for (const k of withTree) expect(instances.translation[k * 3 + 1]).toBeCloseTo(0, 4);
+      parts += withTree.length;
+    }
+    // Its trunk and its leaves.
+    expect(parts).toBe(2);
+  });
+
   it('refuses a soil whose furrows have no spacing', () => {
     const glb = parseGlb(shippedGardenBytes());
     const materials = glb.json.materials ?? [];
