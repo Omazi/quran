@@ -5719,7 +5719,9 @@ catalogue). Le catalogue de `docs/specs/garden.md` change pour les hizb 2 à 5.
    comme avant, 5 pour la terre nue au lieu de 8), les 724 images du premier jardin, les 54
    découpes de pousse, les 5 calques de montée, les 10 images de la première eau, les 4 images de
    sécheresse et les 31 images de la présentation, la terre nue du widget, les tables
-   `*.generated.ts` et les notices. Le dépôt grossit de 2,55 Mo (dont 2,41 Mo dans l'appli).
+   `*.generated.ts` et les notices. Les fichiers du dépôt grossissent de 2,57 Mo (dont 2,41 Mo
+   dans l'appli : 1,80 Mo d'images, la terre ayant plus de grain, et 0,59 Mo de modèle) ; son
+   historique, d'environ 28 Mo, puisque chaque image est une nouvelle version.
 10. **Les widgets ne gardent plus une image d'avant.** Les widgets rangent chaque image sous son
     nom et ne recopient jamais par-dessus : après une mise à jour qui redessine le jardin, ils
     auraient gardé l'ancien jardin pour toutes les étapes déjà copiées. Le nom d'un jardin porte
