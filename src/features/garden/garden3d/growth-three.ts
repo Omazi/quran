@@ -13,7 +13,11 @@
  *   from its own foot, the nearest to the garden's centre first, all those of one model drawn as
  *   one instanced mesh, so that a lawn of a hundred tufts costs a few draws, not a hundred;
  * - what lies on the ground under the element (the shade at its foot, the light of a lamp): it
- *   spreads from its own middle as the element grows, where it lies.
+ *   spreads from its own middle as the element grows, where it lies;
+ * - the first water of a garden (the channels of its first hizb, D111 « L'eau d'abord »): the
+ *   water itself, in its flowing colour, shown from the basin outward as far as the pages read
+ *   (`reachOfGrowth`), its stone edges laid just ahead of it, the rest of its bed traced in dug
+ *   earth. Nothing pops: the water advances, the same on the four arms.
  *
  * The per-vertex growth (branches, leaves) is a few lines in the vertex shader (`GROW_VERTEX`),
  * driven by two uniforms: nothing is rebuilt as the growth changes, so it animates in the render
@@ -43,6 +47,9 @@ import {
   type ModelMesh,
   type PieceRole,
 } from './garden-model';
+import { reachOfGrowth, waterDistance, WATER_REACH_ALL, type WaterExtent } from './first-water';
+import { waterKindOf, WATER_LOOK } from './living-three';
+import type { WaterBox } from './look-three';
 import { BRANCH_TIMING, LEAF_TIMING, partGrowth, positionsOf } from './plant-parts';
 
 /** What `buildGardenThree` lends the growth: its geometry and materials, made once. */
@@ -51,8 +58,21 @@ export interface GrowthResources {
   readonly scene: THREE.Scene;
   /** The geometry of a model mesh, as the stage draws it. */
   readonly geometryOf: (mesh: ModelMesh) => THREE.BufferGeometry;
-  /** The material of a model mesh; with `grows`, its vertices move with `uGrow`. */
-  readonly materialOf: (source: ModelMaterial, grows?: GrowUniforms) => THREE.MeshLambertMaterial;
+  /**
+   * The material of a model mesh; with `grows`, its vertices move with `uGrow`; with `leadsWater`,
+   * it is drawn only as far as the water's reach and a little ahead (the stones of the first
+   * channels). Either makes a material of its own, which the caller disposes of.
+   */
+  readonly materialOf: (
+    source: ModelMaterial,
+    grows?: GrowUniforms,
+    leadsWater?: boolean,
+  ) => THREE.MeshLambertMaterial;
+  /** The water's reach and what lies past it, shared with every water material (living-three). */
+  readonly water: {
+    readonly reach: { value: number };
+    readonly bed: { value: THREE.Color };
+  };
 }
 
 export interface GrowUniforms {
@@ -136,6 +156,11 @@ export interface GrowthView {
    * of a plant's clumps or of a built thing's pieces. The return glide goes there.
    */
   readonly focus: THREE.Vector3;
+  /**
+   * The first water of the garden, when this element is it: its pieces on the ground, for the
+   * earth it wets. Null for any other element.
+   */
+  readonly water: { readonly boxes: readonly WaterBox[] } | null;
   dispose(): void;
 }
 
@@ -244,12 +269,178 @@ function unitDelays(model: GardenModel, units: readonly GrowingPiece[][], span: 
   return delays;
 }
 
+/** The box of a merged piece on the ground, in metres. */
+function groundBoxOf(mesh: ModelMesh, piece: GrowingPiece): WaterBox | null {
+  if (piece.range === null) return null;
+  const positions = positionsOf(mesh);
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  for (let i = piece.range.start; i < piece.range.start + piece.range.count; i += 1) {
+    box.expandByPoint(v.fromArray(positions, (mesh.index[i] as number) * 3));
+  }
+  const k = mesh.positionScale;
+  return {
+    x: ((box.min.x + box.max.x) / 2) * k,
+    z: ((box.min.z + box.max.z) / 2) * k,
+    halfX: ((box.max.x - box.min.x) / 2) * k,
+    halfZ: ((box.max.z - box.min.z) / 2) * k,
+  };
+}
+
+/** The water among `pieces`, on the ground: one box per piece, in metres. */
+export function waterBoxesOf(model: GardenModel, pieces: readonly GrowingPiece[]): WaterBox[] {
+  return pieces.flatMap((piece) => {
+    const mesh = model.meshes[piece.mesh];
+    if (mesh === undefined || waterKindOf(mesh.material.name) === null) return [];
+    const box = groundBoxOf(mesh, piece);
+    return box === null ? [] : [box];
+  });
+}
+
+/** The boxes that are not inside another (the deep middle of a channel lies inside its water). */
+export function outerBoxes(boxes: readonly WaterBox[]): WaterBox[] {
+  const holds = (a: WaterBox, b: WaterBox): boolean =>
+    Math.abs(a.x - b.x) + b.halfX <= a.halfX + 1e-6 &&
+    Math.abs(a.z - b.z) + b.halfZ <= a.halfZ + 1e-6;
+  return boxes.filter(
+    (box, index) =>
+      !boxes.some(
+        (other, k) => k !== index && holds(other, box) && !(holds(box, other) && k > index),
+      ),
+  );
+}
+
+/** The furthest a box goes from the garden's centre (`waterDistance`). */
+function farOf(box: WaterBox): number {
+  return waterDistance(Math.abs(box.x) + box.halfX, Math.abs(box.z) + box.halfZ);
+}
+
+/**
+ * The water's extent: the far ends, and the reach that covers the basin, the water near the
+ * centre (every piece that ends in the first `nearShare` of the way). Without one (a garden
+ * whose first water is one river), the basin is that share of the way.
+ */
+const BASIN = { nearShare: 0.5, withoutShare: 0.2 } as const;
+
+export function waterExtentOf(boxes: readonly WaterBox[]): WaterExtent {
+  const reaches = boxes.map(farOf);
+  const far = Math.max(0, ...reaches);
+  const near = reaches.filter((reach) => reach < far * BASIN.nearShare);
+  return { basin: near.length > 0 ? Math.max(...near) : far * BASIN.withoutShare, far };
+}
+
+/**
+ * The pieces of the first water (D111): those of the stage's next element, with its water
+ * flowing, when the garden has no element yet and that element holds water. The domain says « dry »
+ * until the first hizb is finished (`waterOf`); what grows is the water itself, so it is drawn in
+ * its own colour and not in its dry bed's. Null for every other stage.
+ */
+export function firstWaterPieces(model: GardenModel, stage: GardenStage): GrowingPiece[] | null {
+  if (stage.count !== 0 || stage.foliage !== 0) return null;
+  const pieces = growingPieces(model, { ...stage, water: 2 });
+  const hasWater = pieces.some(
+    (piece) => waterKindOf(model.meshes[piece.mesh]?.material.name ?? '') !== null,
+  );
+  return hasWater && plantFormOf(pieces) === 'structure' ? pieces : null;
+}
+
+function buildFirstWaterView(
+  resources: GrowthResources,
+  pieces: readonly GrowingPiece[],
+): GrowthView {
+  const { model, scene, water } = resources;
+  const group = new THREE.Group();
+  group.name = 'growing-element';
+  group.visible = false;
+  const disposables: { dispose(): void }[] = [];
+  const footprints: THREE.Mesh[] = [];
+  const boxes: WaterBox[] = [];
+  const scratch = new THREE.Matrix4();
+  const footprint = new THREE.MeshLambertMaterial({ color: BUILT_PLAN.color });
+  disposables.push(footprint);
+  const stones = new Map<ModelMaterial, THREE.MeshLambertMaterial>();
+  for (const piece of pieces) {
+    const source = model.meshes[piece.mesh];
+    if (source === undefined || piece.range === null) continue;
+    const isWater = waterKindOf(source.material.name) !== null;
+    const base = resources.geometryOf(source);
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(base.attributes))
+      geometry.setAttribute(name, attribute);
+    geometry.setIndex(base.index);
+    geometry.setDrawRange(piece.range.start, piece.range.count);
+    disposables.push(geometry);
+    let material: THREE.MeshLambertMaterial;
+    if (isWater) {
+      material = resources.materialOf(source.material);
+      const box = groundBoxOf(source, piece);
+      if (box !== null) boxes.push(box);
+    } else {
+      let stone = stones.get(source.material);
+      if (stone === undefined) {
+        stone = resources.materialOf(source.material, undefined, true);
+        stones.set(source.material, stone);
+        disposables.push(stone);
+      }
+      material = stone;
+    }
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.makeScale(source.positionScale, source.positionScale, source.positionScale);
+    // A stone not laid yet casts no shadow: the stones' own (a few centimetres) come with the stage.
+    mesh.castShadow = false;
+    mesh.receiveShadow = source.receiveShadow;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    if (isWater || heightOf(source, piece) > BUILT_PLAN.maxHeight) continue;
+    // The bed not built yet, traced in dug earth from the first page (`BUILT_PLAN`).
+    const foot = footOf(source, piece);
+    const plan = new THREE.Mesh(geometry, footprint);
+    plan.matrixAutoUpdate = false;
+    plan.castShadow = false;
+    plan.receiveShadow = true;
+    plan.frustumCulled = false;
+    plan.matrix
+      .makeTranslation(foot.x, foot.y, foot.z)
+      .multiply(scratch.makeScale(1, BUILT_PLAN.flatten, 1))
+      .multiply(scratch.makeTranslation(-foot.x, -foot.y, -foot.z))
+      .multiply(mesh.matrix);
+    group.add(plan);
+    footprints.push(plan);
+  }
+  const extent = waterExtentOf(boxes);
+  const focus = new THREE.Vector3();
+  for (const box of boxes) focus.add(new THREE.Vector3(box.x, 0, box.z));
+  if (boxes.length > 0) focus.divideScalar(boxes.length);
+  scene.add(group);
+  return {
+    focus,
+    water: { boxes: outerBoxes(boxes) },
+    update(growth) {
+      const g = Math.min(1, Math.max(0, growth));
+      group.visible = g > 0;
+      for (const plan of footprints) plan.visible = g > 0 && g < 1;
+      // Past the reach, the water's own bed shows as the dug earth around it.
+      water.bed.value.setHex(BUILT_PLAN.color);
+      water.reach.value = reachOfGrowth(g, extent);
+    },
+    dispose() {
+      scene.remove(group);
+      water.reach.value = WATER_REACH_ALL;
+      water.bed.value.setHex(WATER_LOOK.dryBed);
+      for (const item of disposables) item.dispose();
+    },
+  };
+}
+
 /**
  * Builds the growing element for `stage` (whose count is the hizb before it). Null when the
  * stage has nothing more to grow.
  */
 export function buildGrowthView(resources: GrowthResources, stage: GardenStage): GrowthView | null {
   const { model, scene } = resources;
+  const firstWater = firstWaterPieces(model, stage);
+  if (firstWater !== null) return buildFirstWaterView(resources, firstWater);
   const pieces = growingPieces(model, stage);
   if (pieces.length === 0) return null;
   const form: GrowthForm = plantFormOf(pieces);
@@ -568,6 +759,7 @@ export function buildGrowthView(resources: GrowthResources, stage: GardenStage):
   );
   return {
     focus,
+    water: null,
     update(growth) {
       for (const piece of shown) piece.update(growth);
     },

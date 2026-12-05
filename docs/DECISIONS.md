@@ -5304,6 +5304,112 @@ de nuit de la présentation et le jardin abaissé sur l'iPhone SE.
 ligne « + Nouvelle khatma » dans la carte « Ensemble », « Reprendre page N » dans les widgets moyen
 et grand, « Commencer page 1 » sur l'accueil au plus grand texte et en arabe.
 
+## D111 — « L'eau d'abord », le jardin : l'eau dès la première page, le plan d'or qui reste, l'île entière, les premiers moments
+
+Partie A de la recommandation « Le premier jour et la première semaine »
+(`/home/claude/gen/premier-contact/premier-jour/` : `recommandation.md`, `questions.md`, planches
+`avant-apres/`, prototype `proto/`), maquettes validées par le propriétaire le 5 décembre 2026
+(« Oui, on construit »). Cette décision couvre le jardin en 3D, ses images fixes et les moments de
+l'accueil ; les mots, le ciel et les à-côtés sont dans D112. Aucune règle du domaine ne change :
+un élément par hizb, grandi page après page ; l'eau est « à sec » tant que le hizb 1 n'est pas
+fini ; un jardin sèche après le premier hizb. Seul change ce que l'on montre.
+
+1. **L'eau dès la première page.** La première page remplit le bassin ; chacune des dix suivantes
+   fait avancer l'eau d'un dixième le long des quatre bras ; à la onzième l'eau touche les quatre
+   bouts (`garden3d/first-water.ts`, `firstWaterOf`, `reachOfGrowth`). L'eau est dessinée dans sa
+   couleur d'eau, jamais dans celle d'un lit à sec, et révélée depuis le bassin par un rayon dans
+   son propre shader (`living-three.ts`, `uWaterReach`) : une distance et un mélange par pixel,
+   aucune texture, rien de reconstruit. Au-delà du rayon, l'eau montre la terre creusée ; les bords
+   de pierre sont posés juste devant l'eau (0,5 m), les mêmes sur les quatre bras, sans le « pop »
+   morceau par morceau d'avant ; le reste du lit reste tracé en terre creusée dès la première page.
+   À la fin du hizb, l'étape reprend les canaux tels quels, sans couture.
+2. **Le plan d'or reste sur ce qui n'a pas encore poussé**, tracé par tracé (`earth-plan.ts`,
+   `earthPlanShown`) : les quatre parterres jusqu'à la fin de leur hizb (3, 4, 6 et 8 ; un test lit
+   le modèle livré), les deux cercles du bassin jusqu'à la goutte de la première page. Un tracé
+   s'efface en 0,4 s quand la chose est là. Le trait est plus fin et plein (il était pâle de jour),
+   sa lueur un peu plus large ; tout le plan tient en deux dessins au lieu de douze. À la première
+   eau, à un hizb terminé et au premier objectif, une vague de lumière le parcourt depuis le bassin
+   (1,3 s) et blanchit le trait là où elle passe. Le plan par tracé ne vaut que pour le premier
+   jardin (niveau 1), dont les parterres sont là où le plan les dessine ; les jardins des autres
+   niveaux gardent le plan du premier jour seulement.
+3. **La terre fonce autour de l'eau**, sur 1,1 m, aussi loin que l'eau est venue. C'est le shader de
+   la terre qui le dessine (`look-three.ts`, `LOOK_EARTH`), pas un disque posé dessus comme le
+   proposait la recommandation : ni dessin en plus, ni transparence à trier, ni scintillement entre
+   deux surfaces proches, et la terre garde sa texture. Le dallage du hizb 2 recouvre ensuite cette
+   bande.
+4. **L'anneau de lumière attend sur le bassin au jour 1**, avant de lire, là où tombera la première
+   goutte, et sur le jeune jardin laissé sans lecture. **Cela lève un point de D90**, qui l'avait
+   retiré du premier jour. Pas de pousse au centre : au centre il y aura le bassin.
+5. **Le cadrage** (décision du propriétaire) : l'île ENTIÈRE, bien droite, tant que rien n'a poussé ;
+   le cadrage rapproché et débordant de D90 revient au premier parterre fini (hizb 3). **Cela lève
+   un second point de D90** (le cadrage rapproché toujours). Le seuil est lu dans le catalogue (le
+   premier élément qui n'est ni les canaux ni le dallage), comme la règle du jeune jardin de D112.
+   Le passage de l'un à l'autre se fait **quand l'accueil n'est pas regardé** : au retour du lecteur
+   le jardin est trouvé dans son nouveau cadre (son image fixe y est posée d'abord, la 3D la
+   remplace sans saut), et rien ne bouge pour personne (skill `animate` › 1 : ne pas animer ce que
+   personne ne regarde ; `apple-design` § 14 : éviter les grands fonds qui bougent). S'il change
+   sous les yeux (un journal qui arrive d'un autre téléphone), le cadre glisse en 0,8 s sur la
+   courbe aller-retour, celle du retour de « Contempler » ; d'un coup avec « Réduire les
+   animations ».
+6. **Le jardin revient à son angle de repos** quand on revient sur l'onglet ou dans l'appli, jamais
+   pendant qu'on le regarde : un glissé du doigt le tournait et rien ne le ramenait (la dalle
+   coupée de la capture du propriétaire). Au retour dans l'appli il glisse (`settleTo`, qu'un doigt
+   arrête) ; au retour sur l'onglet il est déjà au repos, puisque son image fixe, au repos, est
+   montrée d'abord ; d'un coup avec « Réduire les animations ». Un jardin contemplé continue de
+   tourner ; le jardin d'un proche n'est pas concerné.
+7. **L'eau du jour** : calme le matin (plus pâle, sans reflets), vive dès la première page du jour,
+   ses reflets à l'or du fil une fois l'objectif atteint, jusqu'au lendemain (`waterMoodOf`). Elle
+   se réveille quand la goutte la touche. Présentation seulement.
+8. **« La première eau »**, au retour du lecteur après la toute première page, une seule fois dans la
+   vie du jardin : le moment existant (caméra 0,8 s, goutte, croissance 1,1 s, pause, retour 0,6 s :
+   4,3 s), où la goutte remplit le bassin ; à l'impact, le son d'eau `splash` et sa vibration
+   légère sur la même image, l'onde, la vague sur le plan ; au retour de la caméra, le mot sur
+   verre « La première eau de ton jardin », deux secondes. Un toucher et tout prend sa valeur
+   finale (règle existante). Avec « Réduire les animations » : ni glisse, ni chute, ni onde ; 0,6 s
+   après le retour l'eau arrive en fondu de 0,3 s avec son son et sa vibration (D48), puis le mot.
+   VoiceOver l'entend dès le retour, avec l'état de la lecture. Jusqu'à la goutte, le haut de
+   l'écran garde les mots de la terre nue (il disait « Hizb 1 : 0 page sur 11 » pendant ce temps).
+   Les pages suivantes gardent le moment validé et « Une goutte pour les canaux ».
+9. **Le premier objectif du jour atteint**, la première fois seulement : le mot sur verre « Rien de
+   plus n'est demandé aujourd'hui », deux secondes, et une vibration « réussite » sans son (nouvel
+   événement `goal`), une demi-seconde après la goutte, quand le fil du jour est devenu or. Si la
+   toute première page atteint l'objectif, les deux mots se suivent, l'eau d'abord.
+10. **Un hizb terminé** : au retour, la goutte tombe, l'élément s'achève (pour le hizb 1 : l'eau
+    touche les quatre bouts, les bords de pierre se ferment, l'onde part du bassin), avec le son et
+    la vibration « célébration », qui existaient et n'étaient joués ni ici ni pour aucun hizb. La
+    feuille validée ne monte qu'après le moment (0,3 s après le retour de la caméra ; 1,5 s après
+    le retour avec « Réduire les animations » ; 3 s au plus si le jardin 3D ne peut pas jouer) :
+    elle le cachait.
+11. **Un sol moins flou** : un grain de deux tailles calculé dans le shader de la terre (points
+    fins de 4 cm, mottes de 12 cm), quelques pour cent de variation, effacé là où il serait plus
+    fin qu'un pixel. Aucune texture, aucun modèle. À juger sur iPhone ; le vrai sol (B3) reste à
+    maquetter.
+12. **Les images fixes** : dix images de la première eau (`assets/images/garden/level-1/first-water/`,
+    `tools/garden-pictures/water-steps.py`), tirées des images livrées (les canaux et leur eau)
+    par la distance de chaque pixel à la fontaine, sans dessin à la main. L'image de repli les pose
+    sur la terre nue à la place de la petite croix grise ; les widgets les reçoivent à la place de
+    l'eau, sans changement du code Swift. 186 Ko en tout.
+13. **L'eau qui revient** : quand un jeune jardin laissé sans lecture retrouve son eau, le lit reste
+    à sec jusqu'à la goutte du retour, puis l'eau repart du bassin vers les bouts (1,1 s) avec le
+    son d'eau. Réservé au jeune jardin : un jardin riche a d'autres eaux (fontaine, sources) que ce
+    retour n'a pas été vérifié sur elles.
+14. **Pour le contrôle des écrans** : quatre histoires de plus dans l'aperçu des états (première
+    page, six pages, hizb 1 terminé, jeune jardin laissé quatre jours) et cinq états photographiés
+    de jour et de nuit (`tools/ci/screens.py`, `-screenCheckSeed day-one`, `first-page`,
+    `six-pages`, `first-hizb`, `young-left`). `tools/garden-3d/home.py` dessine le jardin de
+    l'accueil avec ce qui pousse, hors téléphone, pour le regarder à côté des maquettes.
+
+Coût : un rayon et un mélange par pixel d'eau ; sur la terre, deux bruits et, seulement quand
+l'eau est là, quatre distances à une boîte ; rien n'est calculé à chaque image quand rien ne bouge
+(les fondus, la vague et le retour de l'eau s'arrêtent d'eux-mêmes ; avec « Réduire les
+animations » la boucle ne tourne pas). Le plan passe de douze dessins à deux.
+
+Écarts au registre (`docs/design/SKILLS.md`) : 395 à 400. Ce qui reste à voir sur un iPhone : la
+fluidité de la révélation de l'eau sur l'iPhone X, le grain du sol de près et en tournant, le dosage
+des reflets d'or, le son d'eau et les deux vibrations dans la main, le cadre qui change au hizb 3,
+le retour à l'angle de repos, VoiceOver sur le moment. Les deux phrases nouvelles en anglais et en
+arabe sont à relire.
+
 ## D112 — « L'eau d'abord », les mots, le ciel et les à-côtés (premier jour et première semaine)
 
 Maquette validée par le propriétaire le 5 décembre 2026 (`/home/claude/gen/premier-contact/premier-jour/`,

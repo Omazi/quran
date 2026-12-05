@@ -5,7 +5,7 @@
  * files are on the device: same names, same picture size, same model format.
  */
 import type { GardenImageNames } from './garden-picture';
-import { baseAsset, SHIPPED_GARDEN_IMAGES, waterAsset } from './garden-images';
+import { baseAsset, firstWaterAsset, SHIPPED_GARDEN_IMAGES, waterAsset } from './garden-images';
 import { GARDEN_PICTURE_PIXELS } from './garden-images.generated';
 import { GARDEN_SPRITES } from './garden-sprites.generated';
 import { loadGardenModelBytes } from './garden3d/load-garden-model';
@@ -32,6 +32,12 @@ export interface GardenArt {
   base(name: string): GardenImageSource | undefined;
   water(name: string): GardenImageSource | undefined;
   sprite(hizb: number): GardenSpriteArt | undefined;
+  /**
+   * What `pages` pages of the first hizb draw over the bare earth (D111, `firstWaterPage`), at
+   * the size of the pictures. Absent, or undefined for a page, where the art has none: the
+   * element's sprite stands in, smaller while it grows.
+   */
+  firstWater?(pages: number): GardenImageSource | undefined;
   /** The bytes of the baked 3D garden (tools/garden-3d). */
   loadModel(): Promise<ArrayBuffer>;
 }
@@ -46,6 +52,7 @@ export const LEVEL_1_ART: GardenArt = Object.freeze({
     const sprite = GARDEN_SPRITES[hizb];
     return sprite === undefined ? undefined : { ...sprite, source: sprite.asset };
   },
+  firstWater: firstWaterAsset,
   // Read when called, so that the loader can be replaced (tests).
   loadModel: () => loadGardenModelBytes(),
 });

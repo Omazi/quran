@@ -23,6 +23,11 @@ export const GROWTH_MEMORY_KEY = 'garden-growth-shown';
 export interface GrowthSink {
   setGrowth(growth: ShownGrowthFrame | null): void;
   playGrowth(segments: readonly GrowthSegment[]): void;
+  /**
+   * The growth shown without being played (Reduce Motion): at once, or as a short arrival the
+   * sink knows how to give (the first water, D111). Absent: `setGrowth` at once.
+   */
+  settleGrowth?(segments: readonly GrowthSegment[]): void;
 }
 
 export interface GrowthPlaybackOptions {
@@ -122,8 +127,9 @@ export function useGrowthPlayback(
       sink.setGrowth({ hizb: first.hizb, growth: first.from });
       return;
     }
-    if (isMotionReduced) sink.setGrowth(still);
-    else sink.playGrowth(segments);
+    if (!isMotionReduced) sink.playGrowth(segments);
+    else if (sink.settleGrowth !== undefined) sink.settleGrowth(segments);
+    else sink.setGrowth(still);
     memory.current = rememberGrowth(memory.current, target.plant, target.growth);
     storage.setItem(GROWTH_MEMORY_KEY, writeGrowthMemory(memory.current)).catch(() => undefined);
     // The target as a value: a new state object with the same plant and growth changes nothing.

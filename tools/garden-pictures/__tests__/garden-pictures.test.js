@@ -228,14 +228,31 @@ describe('garden-pictures tool', () => {
     expect(run.stdout).toMatch(/verified/);
   });
 
+  it('ships the ten pictures of the first water at the frame of the set, with their alpha (D111)', () => {
+    const folder = join(SHIPPED, 'first-water');
+    const names = readdirSync(folder).sort();
+    expect(names).toEqual(
+      Array.from({ length: 10 }, (_, k) => `p${String(k + 1).padStart(2, '0')}.webp`),
+    );
+    const { ok } = inTool(
+      `const { readFileSync } = await import('node:fs');
+       const { join } = await import('node:path');
+       return [lib.FRAME, args.names.map((name) => lib.readWebpHeader(readFileSync(join(args.folder, name)), name))];`,
+      { folder, names },
+    );
+    const [frame, headers] = ok;
+    for (const header of headers) expect(header).toEqual({ ...frame, hasAlpha: true });
+  });
+
   it('exits with an error, writing nothing, when the source is incomplete', () => {
     const empty = mkdtempSync(join(tmpdir(), 'garden-empty-'));
     try {
       const run = spawnSync('node', [BUILD, '--source', empty], { encoding: 'utf8' });
       expect(run.status).toBe(1);
       expect(run.stderr).toMatch(/incomplete picture set/);
-      // The pictures, and the layers other tools cut from them (growth-sprites.py, rise-layers.py).
-      expect(readdirSync(SHIPPED)).toEqual(['base', 'grow', 'rise', 'water']);
+      // The pictures, and the layers other tools cut from them (growth-sprites.py, rise-layers.py,
+      // and water-steps.py: the first water, D111).
+      expect(readdirSync(SHIPPED)).toEqual(['base', 'first-water', 'grow', 'rise', 'water']);
       expect(readdirSync(join(SHIPPED, 'base'))).toHaveLength(244);
     } finally {
       rmSync(empty, { recursive: true, force: true });

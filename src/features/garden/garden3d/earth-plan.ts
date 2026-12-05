@@ -60,6 +60,37 @@ export function earthPlanLoops(): PlanLoop[] {
 }
 
 /**
+ * The hizb whose element each loop of `earthPlanLoops` announces, in the same order (D111, « le
+ * plan d'or reste sur ce qui n'a pas encore poussé »): the four beds, where the shipped level-1
+ * garden grows them (hizb 3, 4, 6 and 8: `domain/garden/catalog.ts`; earth-plan.test.ts reads
+ * the model), then the basin's two circles, which the water of the first hizb takes.
+ */
+export const EARTH_PLAN_HIZB: readonly number[] = [4, 8, 6, 3, 1, 1];
+
+/** What the plan needs to know of the garden. */
+export interface EarthPlanGarden {
+  /** Hizb finished: their elements stand in the garden. */
+  readonly hizbCompleted: number;
+  /** The first page was read: the basin holds water, its two circles are the water's edge. */
+  readonly hasFirstWater: boolean;
+}
+
+/**
+ * Which loops are drawn, in the order of `earthPlanLoops`: a trace stays while its element has
+ * not grown, the growing one included (it is still a promise), and goes when the thing is there.
+ * The plan never shows what does not exist: it shows what comes.
+ */
+export function earthPlanShown(garden: EarthPlanGarden): boolean[] {
+  const { hizbCompleted, hasFirstWater } = garden;
+  if (!(Number.isInteger(hizbCompleted) && hizbCompleted >= 0)) {
+    throw new RangeError(`A garden has a whole number of finished hizb, not ${hizbCompleted}.`);
+  }
+  return EARTH_PLAN_HIZB.map((hizb) =>
+    hizb === 1 ? hizbCompleted === 0 && !hasFirstWater : hizbCompleted < hizb,
+  );
+}
+
+/**
  * The ribbons of a loop, flat on the ground: two triangles per segment, `width` metres wide, as
  * positions (x, y, z) for a non-indexed buffer. A line of GL is one pixel wide whatever is asked
  * (WebGL's `lineWidth`), too thin to be seen on a phone: the plan is drawn as thin flat strips.

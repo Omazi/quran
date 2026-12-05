@@ -170,6 +170,35 @@ describe('buildWidgetSnapshot: what « Mon jardin » reads', () => {
     expect(names.length).toBeLessThanOrEqual(12);
   });
 
+  it('the first water: the bare earth with what its pages draw over it, in the water’s place (D111)', () => {
+    // Two pages of the first hizb read today: the basin is full, the water has entered the arms.
+    const home = inputOf('first-pages');
+    const snapshot = buildWidgetSnapshot({
+      home,
+      now: NOW,
+      place: PARIS,
+      language: 'fr',
+      gender: null,
+      translate: translateIn('fr'),
+      art: {
+        key: 'level-1',
+        images: SHIPPED_GARDEN_IMAGES_FOR_TESTS,
+        hasFirstWater: (pages) => pages >= 1 && pages <= 10,
+      },
+    });
+    const today = snapshot.pictures.find((picture) => picture.name === snapshot.days[0]?.picture);
+    expect(today).toMatchObject({
+      name: 'level-1-first-water-p02',
+      base: 'h00-f0',
+      baseFile: 'level-1-base-h00-f0.webp',
+      water: 'first-water-p02',
+      waterFile: 'level-1-first-water-p02.webp',
+    });
+    // An art without those pictures keeps the bare earth alone, as before.
+    const [plain] = snapshotOf(home).pictures;
+    expect(plain).toMatchObject({ base: 'h00-f0', water: null, waterFile: null });
+  });
+
   it('no picture when the garden’s art lacks it: the widget then shows the sky alone', () => {
     const snapshot = buildWidgetSnapshot({
       home: inputOf('thriving'),

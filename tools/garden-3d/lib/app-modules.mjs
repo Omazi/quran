@@ -6,7 +6,10 @@
  * strips the types; `@/` is the app's src folder). The growth of the next element is not needed
  * and is replaced by a stand-in that draws nothing.
  *
- *   node tools/garden-3d/lib/app-modules.mjs <output folder>
+ *   node tools/garden-3d/lib/app-modules.mjs <output folder> [growth]
+ *
+ * With `growth`, the growth of the next element is kept as the app draws it, and the frame of the
+ * home garden comes too (home.py: pictures of the home garden with what grows, D111).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -43,7 +46,10 @@ function sourceOf(fromDir, specifier) {
   throw new Error(`app-modules: cannot find ${specifier} from ${relative(ROOT, fromDir)}`);
 }
 
-export function writeAppModules(output) {
+/** What the pictures of the home garden need besides (home-scene.js). */
+const HOME_ENTRIES = ['stage-frame', 'first-water', 'earth-plan'];
+
+export function writeAppModules(output, withGrowth = false) {
   const ts = createRequire(import.meta.url)(join(ROOT, 'node_modules', 'typescript'));
   const done = new Set();
   const outPath = (file) => join(output, relative(SRC, file).replace(/\.tsx?$/, '.js'));
@@ -52,7 +58,7 @@ export function writeAppModules(output) {
     done.add(file);
     const target = outPath(file);
     mkdirSync(dirname(target), { recursive: true });
-    if (STAND_INS[file] !== undefined) {
+    if (!withGrowth && STAND_INS[file] !== undefined) {
       writeFileSync(target, STAND_INS[file]);
       return;
     }
@@ -68,7 +74,11 @@ export function writeAppModules(output) {
     });
     writeFileSync(target, js);
   };
-  for (const name of ENTRIES) visit(join(GARDEN3D, `${name}.ts`));
+  for (const name of withGrowth ? [...ENTRIES, ...HOME_ENTRIES] : ENTRIES) {
+    visit(join(GARDEN3D, `${name}.ts`));
+  }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) writeAppModules(process.argv[2]);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeAppModules(process.argv[2], process.argv[3] === 'growth');
+}

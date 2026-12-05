@@ -4,7 +4,7 @@ import { DEFAULT_GARDEN_CONFIG, type GardenState } from '@/domain/garden';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { GARDEN_PICTURE_ASPECT_RATIO, MAX_TRANSITION_MS, STEP_DURATION_MS } from '../config';
-import { baseAsset, waterAsset } from '../garden-images';
+import { baseAsset, firstWaterAsset, waterAsset } from '../garden-images';
 import { previewGardenState } from '../garden-preview';
 import { GARDEN_SPRITES } from '../garden-sprites.generated';
 import { pictureStep } from '../growth-pose';
@@ -96,6 +96,27 @@ describe('GardenScene with its pictures', () => {
     expect(screen.getByTestId('garden-growing-sprite')).toHaveStyle({
       transform: [{ scale: pictureStep(0.4)?.scale }],
     });
+  });
+
+  it('draws the first water of the first hizb as far as its pages take it, not a small cross (D111)', async () => {
+    await showLanguage('fr');
+    const bareEarth = garden(0);
+    if (bareEarth.nextElement === null) throw new Error('The test needs a next element.');
+    const after = (pages: number) => ({
+      ...bareEarth,
+      nextElement: { ...bareEarth.nextElement!, growth: pages / 11 },
+    });
+    const view = await render(<GardenScene state={after(1)} size="band" />);
+    await fireEvent(screen.getByTestId('garden-scene'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 272 } },
+    });
+    // The bare earth, and over it what one page draws: the basin full, the bed traced.
+    expect(drawnAssets()).toEqual([baseAsset('h00-f0'), firstWaterAsset(1)]);
+    expect(screen.queryByTestId('garden-growing-sprite')).toBeNull();
+    await view.rerender(<GardenScene state={after(6)} size="band" />);
+    expect(drawnAssets()).toContain(firstWaterAsset(6));
+    await view.rerender(<GardenScene state={after(10)} size="band" />);
+    expect(drawnAssets()).toContain(firstWaterAsset(10));
   });
 
   it('draws nothing growing before the first counted page', async () => {

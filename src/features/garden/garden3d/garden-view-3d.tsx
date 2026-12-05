@@ -34,7 +34,13 @@ import { useGardenPictureSequence } from '../use-garden-picture';
 import { DEFAULT_ORBIT } from './camera-rig';
 import { GARDEN_3D } from './config';
 import { EarthPlanPicture } from './earth-plan-picture';
-import { GardenSurface, type GardenAnchorListener, type GlideDropListener } from './garden-surface';
+import {
+  GardenSurface,
+  type GardenAnchorListener,
+  type GlideDropListener,
+  type GrowthMoment,
+} from './garden-surface';
+import type { GrowthRingPlace, WaterMood } from './garden-three';
 import { projectGardenPoint } from './project-point';
 import type { GrowthRingLook } from './life-three';
 import { stageFrameFor, stagePictureRect, type StageFraming, type StageRoom } from './stage-frame';
@@ -58,8 +64,11 @@ export interface LivingGarden {
   readonly sky: SkyState;
   /** What lives in it (`gardenLifeOf`). */
   readonly life: GardenLife;
-  /** The plant grows during the return glide: the sound and the light haptic. */
-  readonly onGrow?: () => void;
+  /**
+   * The plant grows during the return glide: the sound and the haptic, by what the moment is (a
+   * page, the first water, water coming back, an element finished: `GrowthMoment`, D111).
+   */
+  readonly onGrow?: (moment: GrowthMoment) => void;
   /** The return glide starts or ends. */
   readonly onGlideChange?: (isGliding: boolean) => void;
   /**
@@ -101,15 +110,26 @@ export interface LivingGarden {
    */
   readonly onAnchors?: GardenAnchorListener;
   /**
-   * Day one, before the first page (rapport 4.5): the plan of the garden traced in gold on the bare
-   * earth, in the 3D garden and over the still picture alike.
+   * The plan of the garden traced in gold on the earth (rapport 4.5), in the 3D garden and over
+   * the still picture alike: which of its loops (`earthPlanShown`, D111: a trace stays on what
+   * has not grown yet and goes when the thing is there), or none.
    */
-  readonly showsPlan?: boolean;
+  readonly plan?: readonly boolean[] | null;
   /**
    * The ring of light on the growing plant (D90): opening (default), standing still with Reduce
-   * Motion, or hidden (a drought, day one: the mockups draw none).
+   * Motion, or hidden (a garden that fades).
    */
   readonly growthRing?: GrowthRingLook;
+  /**
+   * Where that ring is: on what grows (default), or on the basin, where the first drop will fall
+   * (day one, and the young garden that waits for water: D111).
+   */
+  readonly growthRingPlace?: GrowthRingPlace;
+  /**
+   * The water of the day (D111, presentation only): calm before the day's first page, running
+   * after it (default), golden once the day's goal is reached.
+   */
+  readonly waterMood?: WaterMood;
 }
 
 export interface GardenView3DProps {
@@ -157,6 +177,8 @@ export interface GardenControls {
   readonly comeBackFromFriend: () => void;
   /** v3: contemplates the garden (bigger, turning very slowly), or comes back from it. */
   readonly contemplate: (isOn: boolean) => void;
+  /** A wave of light crosses the gold plan from the basin (the first goal reached, D111). */
+  readonly wavePlan: () => void;
 }
 
 /** Whether the app is in the foreground: the living garden stops in the background. */
@@ -258,6 +280,7 @@ export function GardenView3D({
         anchor: isLiving ? 'stage' : fill ? 'center' : 'bottom',
         living: isLiving,
         glides: isLiving,
+        restsOnReturn: isLiving,
         onReady: () => setReady(true),
         onFail: (error) => {
           console.warn('The 3D garden stopped; the picture stays.', error);
@@ -326,10 +349,17 @@ export function GardenView3D({
   useEffect(() => {
     if (life !== undefined) surface.setLife(life);
   }, [life, surface]);
-  const showsPlan = living?.showsPlan === true;
-  useEffect(() => surface.setPlan(showsPlan), [showsPlan, surface]);
+  // The loops of the plan as a text: a new array with the same loops changes nothing.
+  const planKey = (living?.plan ?? []).map((isShown) => (isShown ? '1' : '0')).join('');
+  const plan = useMemo(() => [...planKey].map((mark) => mark === '1'), [planKey]);
+  const showsPlan = plan.includes(true);
+  useEffect(() => surface.setPlan(plan), [plan, surface]);
   const growthRing = living?.growthRing ?? 'pulse';
   useEffect(() => surface.setGrowthRingLook(growthRing), [growthRing, surface]);
+  const growthRingPlace = living?.growthRingPlace ?? 'growth';
+  useEffect(() => surface.setGrowthRingPlace(growthRingPlace), [growthRingPlace, surface]);
+  const waterMood = living?.waterMood ?? 'running';
+  useEffect(() => surface.setWaterMood(waterMood), [waterMood, surface]);
   // The frame of the garden for this view (« l'île entière »): the whole island in the room the
   // layout leaves it, or in its own view for a garden on its own (a friend's, a badge's, a band).
   // The still picture is laid in the same box, so that the 3D garden replaces it without a jump.
@@ -344,9 +374,15 @@ export function GardenView3D({
     const frame = stageFrameFor(viewSize, measured, { fades: !isLiving, framing });
     return { frame, picture: stagePictureRect(viewSize, frame) };
   }, [isLiving, viewSize, roomTop, roomBottom, framing]);
+  // The way the garden rests changed (the whole island, then the close garden: D111): the frame
+  // glides there if the garden is seen; a room measured again moves it at once, as before.
+  const framed = useRef(framing);
   useEffect(() => {
-    if (stageFrame !== null) surface.setAnchor(stageFrame.frame);
-  }, [stageFrame, surface]);
+    if (stageFrame === null) return;
+    const changed = framed.current !== framing;
+    framed.current = framing;
+    surface.setAnchor(stageFrame.frame, changed);
+  }, [stageFrame, framing, surface]);
   const contemplateTop = living?.contemplateRoom?.top ?? null;
   const contemplateBottom = living?.contemplateRoom?.bottom ?? null;
   useEffect(() => {
@@ -376,6 +412,7 @@ export function GardenView3D({
       passToFriend: (onDone) => surface.passToFriend(onDone),
       comeBackFromFriend: () => surface.comeBackFromFriend(),
       contemplate: (isOn) => surface.contemplate(isOn),
+      wavePlan: () => surface.wavePlan(),
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -564,7 +601,7 @@ export function GardenView3D({
               />
             )}
             {stageFrame !== null && showsPlan && viewSize !== null ? (
-              <EarthPlanPicture frame={stageFrame.frame} view={viewSize} />
+              <EarthPlanPicture frame={stageFrame.frame} view={viewSize} shown={plan} />
             ) : null}
           </View>
         )}

@@ -51,6 +51,13 @@ Une fonction pure, testée, dans `src/features/garden` : `gardenPicture(state)`.
 | aucun élément visible et jardin mort | `h00-f3`                                                           |
 | `nextElement` avec sa croissance     | l'élément découpé (`grow/eNN.webp`), plus petit, par paliers (D44) |
 
+Le premier hizb fait exception (D111, « L'eau d'abord ») : tant qu'il n'est pas fini, la terre nue
+(`h00-f0`) reçoit l'image de ses pages lues, `first-water/pNN.webp` (1 à 10 : le bassin plein, puis
+l'eau un dixième plus loin à chaque page, le reste du lit tracé en terre creusée), et non la petite
+croix. `tools/garden-pictures/water-steps.py` les tire des images livrées (les canaux de `h01-f0`
+et leur eau `h01-f0-w2`) ; `firstWaterPage` (`garden-picture.ts`) dit laquelle montrer. Les widgets
+la reçoivent à la place de l'eau.
+
 Les seuils viennent de la configuration du jardin et de `docs/specs/garden.md`, « Ce qu'on
 voit, étape par étape » : ils ne sont pas recopiés en dur. L'élément qui pousse ne se dessine
 pas en transparence (une image à moitié transparente faisait un fantôme) ; depuis D44 il est posé

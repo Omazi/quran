@@ -60,6 +60,7 @@ const FRIEND_LAUNCH: CheckLaunch = {
   seedsDemo: true,
   seedsGardens: false,
   seedsDrought: false,
+  seedHistory: null,
   autoSwipe: false,
   voiceProof: false,
 };

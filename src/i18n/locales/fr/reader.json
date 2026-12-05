@@ -171,6 +171,8 @@
       "full-bloom": "Ton jardin approche de sa pleine floraison"
     },
     "towardGarden": "Une goutte pour ton jardin",
+    "firstWater": "La première eau de ton jardin",
+    "firstGoal": "Rien de plus n’est demandé aujourd’hui",
     "watered": "Ton jardin est arrosé",
     "hizbPages_one": "{{count}} page sur {{total}} du hizb {{hizb}}",
     "hizbPages_other": "{{count}} pages sur {{total}} du hizb {{hizb}}",

@@ -11,7 +11,7 @@ import { useSocialStore } from '@/features/friends';
 import { deviceLocalDate } from '@/features/home';
 import { useAppStore, useAppStoreApi } from '@/store';
 
-import { seedDemo, seedDrought, seedGardens } from './demo-seed';
+import { seedDemo, seedDrought, seedGardens, seedStory } from './demo-seed';
 import { checkAddress, isPushedOverTabs, type CheckLaunch } from './parse';
 
 export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
@@ -35,7 +35,11 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
             : launch.seedsDrought
               ? seedDrought
               : seedDemo;
-          await seed(store, deviceLocalDate(new Date()), quranStructure.hizbPageRanges());
+          const today = deviceLocalDate(new Date());
+          const ranges = quranStructure.hizbPageRanges();
+          if (launch.seedHistory !== null)
+            await seedStory(store, today, ranges, launch.seedHistory);
+          else await seed(store, today, ranges);
           // The friends of the demonstration, with its calm line, whatever client the build has:
           // with the keychain (work/account) it is the real one, and the simulator's sync makes
           // an empty real account at launch (iOS check of 423da7a: no friends, Mostapha's page

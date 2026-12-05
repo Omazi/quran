@@ -74,6 +74,25 @@ class ListTest(unittest.TestCase):
         self.assertIs(screens.SHOTS[-1], dry)
         self.assertEqual([shot.name for shot in screens.SHOTS if shot.seed == "drought"], [dry.name])
 
+    def test_the_young_garden_is_photographed_in_its_five_states_by_day_and_by_night(self):
+        # « L'eau d'abord » (D111): day one, one page, six pages, the first hizb finished, the
+        # young garden left four days, each with its own history, in the light and at night.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        seeds = {
+            "jeune-jour-1": "day-one",
+            "jeune-1-page": "first-page",
+            "jeune-6-pages": "six-pages",
+            "jeune-hizb-1": "first-hizb",
+            "jeune-a-sec": "young-left",
+        }
+        for slug, seed in seeds.items():
+            day = by_name[f"ecran-{slug}-fr-clair.png"]
+            night = by_name[f"ecran-{slug}-nuit-fr-clair.png"]
+            self.assertEqual((day.screen, day.seed, day.hour), ("garden", seed, "10"), slug)
+            self.assertEqual((night.screen, night.seed, night.hour), ("garden", seed, "22"), slug)
+        # Before the drought, which stays last.
+        self.assertEqual(screens.SHOTS[-1].seed, "drought")
+
     def test_the_home_and_the_reader_are_photographed_by_day_and_by_night(self):
         by_name = {shot.name: shot for shot in screens.SHOTS}
         for name in ("ecran-jardin-fr-clair.png", "ecran-lecteur-uthmani-fr-clair.png", "ecran-lecteur-simple-fr-clair.png"):

@@ -154,7 +154,36 @@ export const GARDEN_3D = {
    * glow, flat strips in metres (about 1.6 and 5 points at the home's frame), a few centimetres
    * over the ground so that the earth never shows through.
    */
-  earthPlan: { line: 0.08, glow: 0.26, glowOpacity: 0.22, lineOpacity: 0.9, height: 0.03 },
+  /**
+   * Since « L'eau d'abord » (D111): the line finer and whole (it was pale by day), its glow a
+   * little wider; a trace fades in `fadeMs` when its element is there; at the first water a wave
+   * of light crosses the plan from the basin in `waveMs`, a band `waveWidth` metres wide that
+   * whitens the line where it passes (gold on gold did not show), out to `waveReach` metres.
+   */
+  earthPlan: {
+    line: 0.075,
+    glow: 0.3,
+    glowOpacity: 0.34,
+    lineOpacity: 1,
+    height: 0.03,
+    fadeMs: 400,
+    waveMs: 1300,
+    waveDelayMs: 200,
+    waveWidth: 2.4,
+    waveReach: 14,
+    waveGlow: 0.9,
+  },
+  /**
+   * The bare earth in the shader (look-three.ts, D111). `grain`: per metre, the fine specks
+   * (4 cm) and the soft clods (12 cm), and how much each moves the earth's colour (sober: a few
+   * percent either way). `wet`: the earth the water wets is multiplied by `tone`, over `margin`
+   * metres around the water (the paving of the second hizb then covers it); half as much when the
+   * water is low.
+   */
+  earth: {
+    grain: { fine: 25, fineAmount: 0.09, coarse: 8.5, coarseAmount: 0.2 },
+    wet: { margin: 1.1, tone: [0.72, 0.67, 0.62] as const, low: 0.5 },
+  },
   island: {
     half: 9.04,
     bottom: -0.71,
@@ -175,6 +204,14 @@ export const GARDEN_3D = {
     widthShare: 0.95,
     centerYShare: 0.444,
   },
+  /**
+   * The home garden rests as the whole island, then close (`homeFramingFor`, D111). The change
+   * happens while its screen is away (back from the reader, the garden is found in its new frame:
+   * nothing moves for nobody); should it happen in front of the person (a journal that arrives
+   * from another phone), the frame glides there in `changeMs` on the strong ease-in-out (animate
+   * skill: moving on screen), at once with Reduce Motion.
+   */
+  framing: { changeMs: 800 },
   /**
    * The return glide (maquette-wow, `growOnReturn`, owner's decision of 27 November 2026): the
    * camera goes to the plant that grew (zoom, the plant at the middle of the screen), the plant

@@ -53,8 +53,9 @@ describe('the developer preview of the home screen (development only)', () => {
     expect(screen.getByRole('radio', { name: 'Mes vraies données' })).toBeChecked();
     // A new person: the real data is a bare earth.
     expect(screen.getByRole('image', { name: /^Terre nue/ })).toBeOnTheScreen();
-    // Ten choices: the real data and every state of the garden (the first pages of hizb 1 too).
-    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    // Fourteen choices: the real data and every state of the garden, the first pages of hizb 1 and
+    // the four of the young garden too (« L'eau d'abord », D111).
+    expect(screen.getAllByRole('radio')).toHaveLength(14);
   });
 
   const previews: readonly (readonly [string, RegExp])[] = [
@@ -66,6 +67,10 @@ describe('the developer preview of the home screen (development only)', () => {
     ['Ranimé (une page après 14 jours)', /^Jardin ranimé, 24 hizb sur 60, l’eau coule$/],
     ['Khatma terminée', /^Jardin complet, 60 hizb sur 60/],
     ['Terre nue', /^Terre nue, aucun hizb terminé$/],
+    ['Première page (le bassin)', /^Terre nue, aucun hizb terminé/],
+    ['Six pages (l’eau avance)', /^Terre nue, aucun hizb terminé/],
+    ['Hizb 1 terminé', /^Jardin, 1 hizb sur 60, l’eau coule$/],
+    ['Jeune jardin laissé 4 jours', /^Jardin assoiffé, 1 hizb sur 60/],
   ];
 
   it.each(previews)('shows "%s" without touching the stored data', async (choice, sceneLabel) => {

@@ -11,12 +11,14 @@ import {
   layout,
   spacing,
   useColors,
+  useReducedMotion,
   useSafeInsets,
   type BackdropName,
   type IconSymbol,
 } from '@/ui';
 
 import type { Arrival } from './arrival';
+import { useArrivalAfterMoment } from './arrival-hold';
 import { ArrivalSheet } from './arrival-sheet';
 import { DeadGarden } from './dead-garden';
 import { playFeedback } from './feedback-events';
@@ -116,6 +118,13 @@ function useOpeningActions(actions: HomeActions): HomeActions {
 function HomeScreenBody(props: BodyProps) {
   const { model } = props;
   const actions = useOpeningActions(props.actions);
+  // The sheet of a finished hizb rises after the garden's moment, not over it (D111).
+  const isMotionReduced = useReducedMotion();
+  const held = useArrivalAfterMoment({
+    arrival: props.arrival,
+    isFocused: props.isFocused ?? true,
+    isMotionReduced,
+  });
   if (model.status !== 'ready') return <UnavailableHome {...props} />;
   if (model.layout === 'growing' || model.layout === 'thirsty') {
     return (
@@ -131,10 +140,11 @@ function HomeScreenBody(props: BodyProps) {
           chrome={props.chrome}
           gardenArt={props.gardenArt}
           datePreview={props.datePreview}
+          onGardenMoment={held.onGardenMoment}
         />
-        {model.layout === 'growing' && props.arrival !== null ? (
+        {model.layout === 'growing' && held.arrival !== null ? (
           <ArrivalSheet
-            arrival={props.arrival}
+            arrival={held.arrival}
             onDismiss={actions.dismissArrival}
             onShare={actions.share}
           />

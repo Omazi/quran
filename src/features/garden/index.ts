@@ -11,6 +11,7 @@ export { GARDEN_PICTURE_PIXELS } from './garden-images.generated';
 // The names of the pictures that show a garden, for what draws it outside the app (the widgets).
 export {
   baseName,
+  firstWaterPage,
   gardenStage,
   hasStage,
   waterName,
@@ -51,14 +52,24 @@ export {
 } from './garden3d/garden-view-3d';
 export { type GardenControls, type LivingGarden } from './garden3d/garden-view-3d';
 export type { GrowthRingLook } from './garden3d/life-three';
+export type { GrowthRingPlace, WaterMood } from './garden3d/garden-three';
+export { earthPlanShown } from './garden3d/earth-plan';
+export { FIRST_WATER } from './garden3d/first-water';
 export {
   type GardenAnchorListener,
   type GardenAnchors,
   type GlideDropListener,
+  type GrowthMoment,
 } from './garden3d/garden-surface';
 export { type ProjectedPoint } from './garden3d/project-point';
 export { GARDEN_HOLD, type GardenHold, type GardenPull } from './garden3d/use-garden-gestures';
-export { islandPictureWidth, type StageRoom } from './garden3d/stage-frame';
+export {
+  HOME_FRAMING,
+  homeFramingFor,
+  islandPictureWidth,
+  type StageFraming,
+  type StageRoom,
+} from './garden3d/stage-frame';
 export { SkyLights, type SkyLightsProps } from './sky/sky-lights';
 export {
   SKY_BODIES,

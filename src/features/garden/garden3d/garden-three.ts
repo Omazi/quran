@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 
+import { skyLights } from '@/ui/sky-tokens';
 import { palette } from '@/ui/tokens';
 
 import type { GardenStage } from '../garden-picture';
@@ -22,13 +23,38 @@ import {
 } from './camera-rig';
 import { GARDEN_3D } from './config';
 import { earthPlanLoops, ribbonPositions } from './earth-plan';
+import { FIRST_WATER, WATER_REACH_ALL } from './first-water';
 import type { GardenLife } from '../living/life-rules';
 import type { SkyState } from '../sky/sky-state';
-import { buildGrowthView, injectGrowth, type GrowthView, type GrowUniforms } from './growth-three';
+import {
+  buildGrowthView,
+  firstWaterPieces,
+  injectGrowth,
+  outerBoxes,
+  waterBoxesOf,
+  waterExtentOf,
+  type GrowthView,
+  type GrowUniforms,
+} from './growth-three';
 import { buildLifeView, type GrowthRingLook } from './life-three';
 import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
-import { injectLiving, newLivingUniforms, swayOfRole, waterKindOf } from './living-three';
-import { applyLook, injectLook, newLookUniforms, setLookDrought, surfaceOf } from './look-three';
+import { easeAlong } from './glide';
+import {
+  injectLiving,
+  injectWaterLead,
+  newLivingUniforms,
+  swayOfRole,
+  waterKindOf,
+  WATER_LOOK,
+} from './living-three';
+import {
+  applyLook,
+  injectLook,
+  newLookUniforms,
+  setLookDrought,
+  setLookWet,
+  surfaceOf,
+} from './look-three';
 import { buildSkyView } from './sky-three';
 import {
   isConiferFoliage,
@@ -79,10 +105,41 @@ export interface GardenThree {
   setSky(sky: SkyState): boolean;
   /** What lives in the garden (`gardenLifeOf`). */
   setLife(life: GardenLife): void;
-  /** The gold plan of day one on the bare earth (`earth-plan.ts`), shown or not. */
-  setPlan(isShown: boolean): void;
+  /**
+   * The gold plan on the earth (`earth-plan.ts`): all of it or none, or which of its loops
+   * (`earthPlanShown`, D111: a trace stays on what has not grown yet). `fades`: a trace that
+   * comes or goes does so over `earthPlan.fadeMs`, in the frames of `tick`; otherwise at once.
+   */
+  setPlan(shown: boolean | readonly boolean[], fades?: boolean): void;
+  /** A wave of light crosses the gold plan from the basin, from `time` seconds (the first water). */
+  wavePlan(time: number): void;
   /** How the ring of light on the growing plant shows (`life-three.ts`, D90). */
   setGrowthRingLook(look: GrowthRingLook): void;
+  /**
+   * Where that ring is: on what grows, or on the basin at the garden's centre, where the first
+   * drop will fall (day one, and the young garden that waits for water: D111).
+   */
+  setGrowthRingPlace(place: GrowthRingPlace): void;
+  /**
+   * The water of the day (D111, presentation only): calm in the morning, running once a page was
+   * read today, its lights gold once the day's goal is reached. `eases`: over `WATER_MOOD_S`, in
+   * the frames of `tick`; otherwise at once.
+   */
+  setWaterMood(mood: WaterMood, eases?: boolean): void;
+  /**
+   * Water has come back to a dry bed (D111): `hold` keeps the bed dry until `returnWater`, which
+   * lets the water run from the basin to the ends in `FIRST_WATER.returnMs`, from `time` seconds.
+   */
+  holdWater(): void;
+  returnWater(time: number): void;
+  /** The water held or coming back shows whole, at once (a touch stopped its moment). */
+  showAllWater(): void;
+  /** Whether the element growing is the garden's first water (`firstWaterPieces`). */
+  readonly growsFirstWater: () => boolean;
+  /** 0 to 1: the water arriving in a fade (Reduce Motion). 1 at rest. */
+  setWaterShown(shown: number): void;
+  /** Whether a fade, a wave or the water still moves: the frames of `tick` are needed. */
+  readonly isAnimating: () => boolean;
   /**
    * The phone's tilt (tilt.ts): the sun moves a little around its place of the hour, and the
    * glints on the water with it. Returns how far the sun moved since the shadows were last drawn,
@@ -105,6 +162,15 @@ export interface GardenThree {
   readonly isRippling: () => boolean;
   dispose(): void;
 }
+
+/** Where the ring of light is laid (`setGrowthRingPlace`). */
+export type GrowthRingPlace = 'growth' | 'centre';
+
+/** The water of the day: `calm` before the day's first page, `running` after, `golden` at the goal. */
+export type WaterMood = 'calm' | 'running' | 'golden';
+
+/** How long the water takes to change its mood, in seconds (a state that changes: 0.6 s). */
+export const WATER_MOOD_S = 0.6;
 
 export interface GardenBackdrop {
   readonly scene: THREE.Scene;
@@ -283,48 +349,141 @@ function lerpedColor(from: number, to: number, amount: number): THREE.Color {
   return new THREE.Color(from).lerp(new THREE.Color(to), amount);
 }
 
-/** Builds the scene of a garden model. Throws if three.js cannot make it. */
+interface EarthPlanView {
+  readonly group: THREE.Group;
+  /** Which loops show (`earthPlanLoops` order); `fades`: over time, in `tick`. */
+  setShown(shown: readonly boolean[], fades: boolean): void;
+  wave(time: number): void;
+  tick(time: number, dt: number): void;
+  readonly isAnimating: () => boolean;
+}
+
+const PLAN_VERTEX = `attribute float aLoop;
+uniform float uShown[ PLAN_LOOPS ];
+varying float vShown;
+varying vec2 vPlace;
+void main() {
+  vShown = uShown[ int( aLoop + 0.5 ) ];
+  vec4 world = modelMatrix * vec4( position, 1.0 );
+  vPlace = world.xz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`;
+
+/** The plan's gold, whitened where the wave of light passes (a ring leaving the basin). */
+const PLAN_FRAGMENT = `uniform vec3 uColor;
+uniform vec3 uLight;
+uniform float uOpacity;
+uniform vec2 uWave;
+uniform float uWaveGlow;
+varying float vShown;
+varying vec2 vPlace;
+void main() {
+  float lit = uWave.y * ( 1.0 - smoothstep( 0.0, PLAN_WAVE_WIDTH, abs( length( vPlace ) - uWave.x ) ) );
+  float a = min( 1.0, uOpacity * ( 1.0 + uWaveGlow * lit ) ) * vShown;
+  if ( a < 0.003 ) discard;
+  gl_FragColor = vec4( mix( uColor, uLight, lit ), a );
+}`;
+
 /**
- * The gold plan on the bare earth (rapport 4.5): each loop of `earthPlanLoops` as a soft wide strip
- * under a fine one, unlit, the gold of the introduction's plan (`planGold`), drawn over the earth.
+ * The gold plan on the bare earth (rapport 4.5; D111): every loop of `earthPlanLoops` as a soft
+ * wide strip under a fine one, unlit, the gold of the introduction's plan (`planGold`), drawn over
+ * the earth. Two draws for the whole plan: each vertex knows its loop, and a loop shows or not by
+ * a uniform, so that a trace goes when its element is there without anything being rebuilt.
  */
-function buildEarthPlan(disposables: { dispose(): void }[]): THREE.Group {
+function buildEarthPlan(disposables: { dispose(): void }[]): EarthPlanView {
   const group = new THREE.Group();
   group.name = 'garden-plan';
   const { line, glow, glowOpacity, lineOpacity, height } = GARDEN_3D.earthPlan;
+  const { fadeMs, waveMs, waveDelayMs, waveWidth, waveReach, waveGlow } = GARDEN_3D.earthPlan;
+  const loops = earthPlanLoops();
+  const shown = { value: loops.map(() => 0) };
+  const target = loops.map(() => 0);
+  const wave = { value: new THREE.Vector2(0, 0) };
   const gold = new THREE.Color(palette.planGold.light);
-  const material = (opacity: number) => {
-    const made = new THREE.MeshBasicMaterial({
-      color: gold,
+  const light = new THREE.Color(skyLights.growRingLine);
+  const material = (opacity: number, lit: number) => {
+    const made = new THREE.ShaderMaterial({
+      uniforms: {
+        uShown: shown,
+        uWave: wave,
+        uColor: { value: gold },
+        uLight: { value: light },
+        uOpacity: { value: opacity },
+        uWaveGlow: { value: lit },
+      },
+      defines: { PLAN_LOOPS: loops.length, PLAN_WAVE_WIDTH: waveWidth.toFixed(2) },
+      vertexShader: PLAN_VERTEX,
+      fragmentShader: PLAN_FRAGMENT,
       transparent: true,
-      opacity,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
     disposables.push(made);
     return made;
   };
-  const glowMaterial = material(glowOpacity);
-  const lineMaterial = material(lineOpacity);
-  for (const loop of earthPlanLoops()) {
-    for (const [width, made, lift] of [
-      [glow, glowMaterial, height],
-      [line, lineMaterial, height * 1.5],
-    ] as const) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute(
-        'position',
-        new THREE.BufferAttribute(ribbonPositions(loop, width, lift), 3),
-      );
-      disposables.push(geometry);
-      const mesh = new THREE.Mesh(geometry, made);
-      mesh.frustumCulled = false;
-      mesh.renderOrder = 1;
-      group.add(mesh);
-    }
+  for (const [width, made, lift, name] of [
+    [glow, material(glowOpacity, waveGlow), height, 'garden-plan-glow'],
+    [line, material(lineOpacity, 0), height * 1.5, 'garden-plan-line'],
+  ] as const) {
+    const positions: number[] = [];
+    const loopOf: number[] = [];
+    loops.forEach((loop, index) => {
+      const ribbon = ribbonPositions(loop, width, lift);
+      for (const value of ribbon) positions.push(value);
+      for (let k = 0; k < ribbon.length / 3; k += 1) loopOf.push(index);
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+    geometry.setAttribute('aLoop', new THREE.BufferAttribute(new Float32Array(loopOf), 1));
+    disposables.push(geometry);
+    const mesh = new THREE.Mesh(geometry, made);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    group.add(mesh);
   }
-  return group;
+  group.visible = false;
+  let waveStart: number | null = null;
+  const isFading = () => target.some((value, index) => value !== shown.value[index]);
+  const show = () => {
+    group.visible = shown.value.some((value) => value > 0);
+  };
+  return {
+    group,
+    setShown(next, fades) {
+      loops.forEach((_, index) => {
+        target[index] = next[index] === true ? 1 : 0;
+        if (!fades) shown.value[index] = target[index] ?? 0;
+      });
+      show();
+    },
+    wave(time) {
+      waveStart = time + waveDelayMs / MS_PER_SECOND;
+    },
+    tick(time, dt) {
+      if (isFading()) {
+        const step = (dt * MS_PER_SECOND) / fadeMs;
+        shown.value = shown.value.map((value, index) => {
+          const goal = target[index] ?? 0;
+          return goal > value ? Math.min(goal, value + step) : Math.max(goal, value - step);
+        });
+        show();
+      }
+      if (waveStart === null) return;
+      const k = ((time - waveStart) * MS_PER_SECOND) / waveMs;
+      if (k >= 1) {
+        waveStart = null;
+        wave.value.set(0, 0);
+        return;
+      }
+      // Leaving the basin at a steady pace, its light rising then falling (the mockup's wave).
+      if (k >= 0) wave.value.set(k * waveReach, Math.sin(Math.PI * k));
+    },
+    isAnimating: () => isFading() || waveStart !== null,
+  };
 }
+
+const MS_PER_SECOND = 1000;
 
 export function buildGardenThree(model: GardenModel): GardenThree {
   const scene = new THREE.Scene();
@@ -343,8 +502,13 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   const look = model.look ?? DAYLIGHT_LOOK;
   const lookUniforms = newLookUniforms();
   applyLook(lookUniforms, look, GARDEN_3D.camera.distance);
-  const materialOf = (source: ModelMaterial, grows?: GrowUniforms): THREE.MeshLambertMaterial => {
-    const cached = grows === undefined ? materialCache.get(source) : undefined;
+  const materialOf = (
+    source: ModelMaterial,
+    grows?: GrowUniforms,
+    leadsWater = false,
+  ): THREE.MeshLambertMaterial => {
+    const isOwn = grows !== undefined || leadsWater;
+    const cached = isOwn ? undefined : materialCache.get(source);
     if (cached !== undefined) return cached;
     const material = new THREE.MeshLambertMaterial({
       name: source.name,
@@ -383,6 +547,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       if (grows !== undefined) injectGrowth(shader, grows);
       injectLiving(shader, living, { sway, water });
       injectLook(shader, lookUniforms, { ...surface, isWater: water !== null });
+      if (leadsWater) injectWaterLead(shader, living);
     };
     // One program per kind of shader: a cached one must not be given to another kind.
     const key = [
@@ -393,13 +558,15 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       sway > 0 ? 'sway' : '',
       water === null ? '' : `water-${water}`,
       surface.isGround ? 'ground' : '',
+      surface.isEarth ? 'earth' : '',
+      leadsWater ? 'lead' : '',
       surface.pattern ?? '',
       surface.foot === null ? '' : `foot${surface.foot.height}`,
     ]
       .filter((part) => part !== '')
       .join('-');
     material.customProgramCacheKey = () => key;
-    if (grows !== undefined) return material;
+    if (isOwn) return material;
     if (source.tint !== null) tinted.push({ material, source });
     materialCache.set(source, material);
     disposables.push(material);
@@ -518,8 +685,17 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   scene.add(life.group);
   const skyView = buildSkyView();
   const plan = buildEarthPlan(disposables);
-  plan.visible = false;
-  scene.add(plan);
+  scene.add(plan.group);
+  // The channels' water on the ground (the first hizb's): the earth around it is wet (D111).
+  const channelPieces = firstWaterPieces(model, { count: 0, water: 0, foliage: 0 });
+  const channelBoxes = channelPieces === null ? [] : outerBoxes(waterBoxesOf(model, channelPieces));
+  const channelFar = waterExtentOf(channelBoxes).far;
+  let ringPlace: GrowthRingPlace = 'growth';
+  const centre = new THREE.Vector3(...GARDEN_3D.centreAnchor);
+  // The water of the day: where it is and where it goes (`setWaterMood`).
+  const mood = { lively: 1, gold: 0, livelyTo: 1, goldTo: 0 };
+  // Water coming back to a dry bed: held dry, then running from the basin (`returnWater`).
+  let waterReturn: { start: number | null } | null = null;
   let isLiving = false;
   let sunKey = '';
   const sunBase = new THREE.Vector3(...sunLight.position);
@@ -531,7 +707,34 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   // The growing element: built for one stage and one hizb, moved with the growth.
   let growth: { key: string; view: GrowthView | null } | null = null;
   let growthValue = -1;
-  const growthResources = { model, scene, geometryOf: geometryFor, materialOf };
+  const growthResources = {
+    model,
+    scene,
+    geometryOf: geometryFor,
+    materialOf,
+    water: { reach: living.uWaterReach, bed: living.uWaterBed },
+  };
+  const placeRing = () =>
+    life.setGrowthRing(ringPlace === 'centre' ? centre : (growth?.view?.focus ?? null));
+  /** The earth the water wets: around the first water as it advances, or the stage's channels. */
+  const wetEarth = () => {
+    const first = growth?.view?.water ?? null;
+    if (first !== null) {
+      setLookWet(lookUniforms, {
+        amount: growthValue > 0 ? 1 : 0,
+        reach: living.uWaterReach.value,
+        boxes: first.boxes,
+      });
+      return;
+    }
+    const stage = shownStage;
+    const level = stage === null || stage.count === 0 ? 0 : stage.water;
+    setLookWet(lookUniforms, {
+      amount: [0, GARDEN_3D.earth.wet.low, 1][level] ?? 0,
+      reach: living.uWaterReach.value,
+      boxes: channelBoxes,
+    });
+  };
   return {
     scene,
     fade,
@@ -553,6 +756,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
         const towards = source.tint === 'wilt' ? amount : isDeadEarth ? 1 : 0;
         material.color.copy(lerpedColor(source.color, source.colorAlt, towards));
       }
+      wetEarth();
       return true;
     },
     showGrowth(growing) {
@@ -566,10 +770,11 @@ export function buildGardenThree(model: GardenModel): GardenThree {
         growthValue = -1;
       }
       const value = fits ? growing.growth : -1;
-      life.setGrowthRing(growth?.view?.focus ?? null);
+      placeRing();
       if (value === growthValue) return false;
       growthValue = value;
       growth?.view?.update(value);
+      wetEarth();
       return true;
     },
     backdrop: { scene: skyView.scene, camera: skyView.camera, isVisible: () => isLiving },
@@ -626,12 +831,55 @@ export function buildGardenThree(model: GardenModel): GardenThree {
     setLife(next) {
       life.setLife(next);
     },
-    setPlan(isShown) {
-      plan.visible = isShown;
+    setPlan(shown, fades = false) {
+      const loops = typeof shown === 'boolean' ? earthPlanLoops().map(() => shown) : shown;
+      plan.setShown(loops, fades);
+    },
+    wavePlan(time) {
+      plan.wave(time);
     },
     setGrowthRingLook(look) {
       life.setGrowthRingLook(look);
     },
+    setGrowthRingPlace(place) {
+      ringPlace = place;
+      placeRing();
+    },
+    setWaterMood(next, eases = false) {
+      mood.livelyTo = next === 'calm' ? 0 : 1;
+      mood.goldTo = next === 'golden' ? 1 : 0;
+      if (eases) return;
+      mood.lively = mood.livelyTo;
+      mood.gold = mood.goldTo;
+      living.uWaterMood.value = mood.lively;
+      living.uWaterGold.value = mood.gold;
+    },
+    holdWater() {
+      // Only the stage's own water: the first water has its reach from its pages.
+      if ((growth?.view?.water ?? null) !== null) return;
+      waterReturn = { start: null };
+      living.uWaterBed.value.setHex(WATER_LOOK.dryBed);
+      living.uWaterReach.value = 0;
+      wetEarth();
+    },
+    returnWater(time) {
+      if (waterReturn !== null) waterReturn.start = time;
+    },
+    showAllWater() {
+      if (waterReturn === null) return;
+      waterReturn = null;
+      living.uWaterReach.value = WATER_REACH_ALL;
+      wetEarth();
+    },
+    growsFirstWater: () => (growth?.view?.water ?? null) !== null,
+    setWaterShown(value) {
+      living.uWaterShown.value = Math.min(1, Math.max(0, value));
+    },
+    isAnimating: () =>
+      plan.isAnimating() ||
+      mood.lively !== mood.livelyTo ||
+      mood.gold !== mood.goldTo ||
+      (waterReturn !== null && waterReturn.start !== null),
     setView(width, height, pixelRatio) {
       skyView.setView(width, height, pixelRatio);
       life.setPixelRatio(pixelRatio);
@@ -640,6 +888,28 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       living.uTime.value = time;
       life.update(time, dt, camera);
       skyView.update(time, dt, Math.random);
+      plan.tick(time, dt);
+      if (mood.lively !== mood.livelyTo || mood.gold !== mood.goldTo) {
+        const step = dt / WATER_MOOD_S;
+        const toward = (value: number, goal: number) =>
+          goal > value ? Math.min(goal, value + step) : Math.max(goal, value - step);
+        mood.lively = toward(mood.lively, mood.livelyTo);
+        mood.gold = toward(mood.gold, mood.goldTo);
+        living.uWaterMood.value = mood.lively;
+        living.uWaterGold.value = mood.gold;
+      }
+      if (waterReturn !== null && waterReturn.start !== null) {
+        const k = ((time - waterReturn.start) * MS_PER_SECOND) / FIRST_WATER.returnMs;
+        if (k >= 1) {
+          waterReturn = null;
+          living.uWaterReach.value = WATER_REACH_ALL;
+        } else {
+          // An arrival: quick at first, then it settles (the animate skill's strong ease-out).
+          living.uWaterReach.value =
+            easeAlong(GARDEN_3D.glide.easeOut, Math.max(0, k)) * (channelFar + FIRST_WATER.edge);
+        }
+        wetEarth();
+      }
     },
     growthFocus() {
       const focus = growth?.view?.focus;

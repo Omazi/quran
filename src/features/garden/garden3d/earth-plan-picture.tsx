@@ -13,6 +13,8 @@ export interface EarthPlanPictureProps {
   /** The frame the still picture is laid in (`stageFrameFor`): the plan is projected with it. */
   frame: FrameAnchor;
   view: { readonly width: number; readonly height: number };
+  /** Which loops are drawn (`earthPlanShown`, D111); all of them when not given. */
+  shown?: readonly boolean[];
 }
 
 /**
@@ -24,6 +26,7 @@ export interface EarthPlanPictureProps {
 export const EarthPlanPicture = memo(function EarthPlanPicture({
   frame,
   view,
+  shown,
 }: EarthPlanPictureProps) {
   const paths = useMemo(
     () =>
@@ -51,25 +54,29 @@ export const EarthPlanPicture = memo(function EarthPlanPicture({
       pointerEvents="none"
       testID="garden-earth-plan"
     >
-      {paths.map((d, index) => [
-        <Path
-          key={`glow-${index}`}
-          d={d}
-          fill="none"
-          stroke={gold}
-          strokeOpacity={F.planGlowOpacity}
-          strokeWidth={F.planGlowLine}
-          strokeLinejoin="round"
-        />,
-        <Path
-          key={`line-${index}`}
-          d={d}
-          fill="none"
-          stroke={gold}
-          strokeWidth={F.planLine}
-          strokeLinejoin="round"
-        />,
-      ])}
+      {paths.map((d, index) =>
+        shown !== undefined && shown[index] !== true
+          ? null
+          : [
+              <Path
+                key={`glow-${index}`}
+                d={d}
+                fill="none"
+                stroke={gold}
+                strokeOpacity={F.planGlowOpacity}
+                strokeWidth={F.planGlowLine}
+                strokeLinejoin="round"
+              />,
+              <Path
+                key={`line-${index}`}
+                d={d}
+                fill="none"
+                stroke={gold}
+                strokeWidth={F.planLine}
+                strokeLinejoin="round"
+              />,
+            ],
+      )}
     </Svg>
   );
 });

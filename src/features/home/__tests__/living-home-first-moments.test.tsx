@@ -1,0 +1,339 @@
+/**
+ * The moments of « L'eau d'abord » on the home screen (D111): « La première eau » after the very
+ * first page, once; the first goal reached; what the garden is told (its frame, its plan, its
+ * ring, its water); what VoiceOver hears; with and without motion. The 3D garden is a stand-in
+ * that keeps what the screen tells it: its own behaviour is tested with the surface.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+
+import { quranStructure } from '@/data/quran';
+import { EMPTY_JOURNAL, recordPageRead } from '@/domain/khatm';
+import { addDays, parseLocalDate } from '@/domain/shared/local-date';
+import { FIRST_WATER, skyStateAt, type LivingGarden } from '@/features/garden';
+import { showLanguage } from '@/features/garden/test-support/screen-conditions';
+import type { KeyValueStorage } from '@/store';
+import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
+
+import { DROP_HOME_MOTION } from '../config';
+import { READING_HISTORY_CONFIG } from '../dev-preview/reading-histories';
+import { playFeedback } from '../feedback-events';
+import { FIRST_MOMENTS } from '../first-moments';
+import { buildHomeModel, type HomeActions, type HomeReadyModel } from '../home-model';
+import { LivingHome } from '../living-home';
+import { chromeOf } from '../use-sky-chrome';
+
+jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
+
+// The garden the screen talks to: what it was last told, and the controls it gave.
+let living: LivingGarden | undefined;
+jest.mock('@/features/garden', () => {
+  const actual = jest.requireActual<typeof import('@/features/garden')>('@/features/garden');
+  return {
+    ...actual,
+    GardenView3D: (props: { living?: LivingGarden }) => {
+      living = props.living;
+      return null;
+    },
+  };
+});
+
+const TODAY = parseLocalDate('2026-12-05');
+const RANGES = quranStructure.hizbPageRanges();
+
+/** A reader of `pages` pages in order, the last `today` of them today, the others the day before. */
+function readerOf(pages: number, today: number, goal = 5): HomeReadyModel {
+  let journal = EMPTY_JOURNAL;
+  for (let page = 1; page <= pages; page += 1) {
+    journal = recordPageRead(journal, {
+      page,
+      date: page > pages - today ? TODAY : addDays(TODAY, -1),
+    });
+  }
+  return buildHomeModel({
+    journal,
+    settings: {
+      dailyGoalPages: goal,
+      userSeed: READING_HISTORY_CONFIG.userSeed,
+      lastOpenedPage: null,
+      pauses: [],
+    },
+    today: TODAY,
+    hizbPageRanges: RANGES,
+  });
+}
+
+function memory(initial: string | null = null): KeyValueStorage & { text: () => string | null } {
+  let kept = initial;
+  return {
+    getItem: async () => kept,
+    setItem: async (_key, value) => {
+      kept = value;
+    },
+    removeItem: async () => {
+      kept = null;
+    },
+    text: () => kept,
+  };
+}
+
+const ACTIONS = {
+  readAndWater: jest.fn(),
+  retry: jest.fn(),
+  openProfile: jest.fn(),
+  openFriends: jest.fn(),
+  openFriend: jest.fn(),
+  startNewKhatma: jest.fn(),
+  share: jest.fn(),
+  dismissArrival: jest.fn(),
+  recognize: jest.fn(),
+} as unknown as HomeActions;
+
+function home(model: HomeReadyModel, isFocused: boolean, storage: KeyValueStorage | null) {
+  return (
+    <LivingHome
+      model={model}
+      actions={ACTIONS}
+      today={TODAY}
+      neighbours={{ status: 'signed-out' }}
+      isFocused={isFocused}
+      chrome={chromeOf(skyStateAt(12), 'light')}
+      sunNotice={null}
+      firstMomentsStorage={storage}
+    />
+  );
+}
+
+/** The home screen left for the reader with `before`, then back in front with `after`. */
+async function backFromReading(
+  before: HomeReadyModel,
+  after: HomeReadyModel,
+  storage: KeyValueStorage | null,
+) {
+  const view = await render(home(before, true, storage));
+  // The header is laid out: the words on glass go under it.
+  await fireEvent(screen.getByTestId('home-top', { includeHiddenElements: true }), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 59, width: 393, height: 96 } },
+  });
+  // The device answers what was already seen.
+  await act(async () => undefined);
+  await view.rerender(home(before, false, storage));
+  await view.rerender(home(after, false, storage));
+  await view.rerender(home(after, true, storage));
+  return view;
+}
+
+const word = () => screen.queryByTestId('home-drop-word', { includeHiddenElements: true });
+const announce = () => jest.mocked(AccessibilityInfo.announceForAccessibility);
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  living = undefined;
+  jest.mocked(playFeedback).mockClear();
+  announce().mockClear();
+  await showLanguage('fr');
+});
+afterEach(async () => {
+  jest.useRealTimers();
+  await resetDeviceConditions();
+});
+
+/** The drop of the return glide: the camera leaves, the drop lands, the camera comes back. */
+async function playGlide(moment: Parameters<NonNullable<LivingGarden['onGrow']>>[0]) {
+  const garden = living;
+  if (garden === undefined) throw new Error('no garden');
+  await act(async () => garden.onGlideChange?.(true));
+  await act(async () => {
+    garden.beforeGrow?.({ x: 196, y: 426 }, () => garden.onGrow?.(moment));
+  });
+  // The drop forms and falls.
+  await act(async () => jest.advanceTimersByTime(2000));
+  return {
+    comeBack: async () => {
+      await act(async () => living?.onGlideChange?.(false));
+    },
+  };
+}
+
+describe('what the garden is told', () => {
+  it('day one: the whole island, the whole plan, the ring on the basin, calm water', async () => {
+    await render(home(readerOf(0, 0), true, null));
+    expect(living?.framing).toBe('island');
+    expect(living?.plan).toEqual([true, true, true, true, true, true]);
+    expect(living?.growthRing).toBe('pulse');
+    expect(living?.growthRingPlace).toBe('centre');
+    expect(living?.waterMood).toBe('calm');
+  });
+
+  it('six pages, the goal reached: the beds’ traces, the ring on what grows, golden water', async () => {
+    await render(home(readerOf(6, 6), true, null));
+    expect(living?.framing).toBe('island');
+    expect(living?.plan).toEqual([true, true, true, true, false, false]);
+    expect(living?.growthRingPlace).toBe('growth');
+    expect(living?.waterMood).toBe('golden');
+  });
+
+  it('the first bed finished: the close garden, three traces left; the morning after, calm water', async () => {
+    await render(home(readerOf(31, 0), true, null));
+    expect(living?.framing).toBe('close');
+    expect(living?.plan).toEqual([true, true, true, false, false, false]);
+    expect(living?.waterMood).toBe('calm');
+  });
+
+  it('stands the ring still with Reduce Motion', async () => {
+    setDeviceConditions({ reducedMotion: true });
+    await render(home(readerOf(0, 0), true, null));
+    await act(async () => undefined);
+    expect(living?.growthRing).toBe('still');
+  });
+});
+
+describe('« La première eau », back from the very first page', () => {
+  it('tells VoiceOver at once, with where the reading stands', async () => {
+    await backFromReading(readerOf(0, 0), readerOf(1, 1), memory());
+    expect(announce()).toHaveBeenCalledTimes(1);
+    // « Hizb 1 : 1 page sur 11 », with the locale's own space before the colon.
+    expect(announce()).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^La première eau de ton jardin, Hizb 1\s: 1 page sur 11$/u),
+    );
+  });
+
+  it('plays the sound of water when the drop lands, and shows its word once the camera is back', async () => {
+    const storage = memory();
+    await backFromReading(readerOf(0, 0), readerOf(1, 1), storage);
+    // The basin's circles wait for the drop.
+    expect(living?.plan).toEqual([true, true, true, true, true, true]);
+    const glide = await playGlide('first-water');
+    expect(playFeedback).toHaveBeenCalledWith('splash');
+    expect(playFeedback).not.toHaveBeenCalledWith('grow');
+    // The count has moved on, the circles are the water's edge; the word waits for the header.
+    expect(living?.plan).toEqual([true, true, true, true, false, false]);
+    expect(living?.waterMood).toBe('running');
+    expect(word()).toBeNull();
+    await glide.comeBack();
+    expect(word()).toHaveTextContent('La première eau de ton jardin');
+    // Two seconds, then it goes.
+    await act(async () => jest.advanceTimersByTime(DROP_HOME_MOTION.wordShowMs + 50));
+    expect(word()).toBeNull();
+    // Said once to VoiceOver, on the way back: not again with the word.
+    expect(announce()).toHaveBeenCalledTimes(1);
+    expect(storage.text()).toContain('"water":true');
+  });
+
+  it('is seen once in the life of a garden: every page after keeps « Une goutte pour les canaux »', async () => {
+    const storage = memory('{"water":true}');
+    await backFromReading(readerOf(0, 0), readerOf(1, 1), storage);
+    await playGlide('first-water');
+    expect(word()).toHaveTextContent('Une goutte pour les canaux');
+    expect(announce()).toHaveBeenLastCalledWith('Une goutte pour les canaux');
+  });
+
+  it('keeps the validated moment for the second page', async () => {
+    const storage = memory();
+    await backFromReading(readerOf(1, 1), readerOf(2, 2), storage);
+    await playGlide('page');
+    expect(playFeedback).toHaveBeenCalledWith('grow');
+    expect(word()).toHaveTextContent('Une goutte pour les canaux');
+    expect(storage.text()).toBeNull();
+  });
+
+  it('with Reduce Motion (no glide): the words come a little after the return, then the word on glass', async () => {
+    const storage = memory();
+    await backFromReading(readerOf(0, 0), readerOf(1, 1), storage);
+    expect(screen.getByTestId('home-subtitle')).toHaveTextContent(
+      'Ta première page fait couler l’eau.',
+    );
+    await act(async () => jest.advanceTimersByTime(DROP_HOME_MOTION.withoutDropMs));
+    expect(screen.getByTestId('home-subtitle')).toHaveTextContent(/^Hizb 1\s: 1 page sur 11$/u);
+    expect(word()).toBeNull();
+    await act(async () => jest.advanceTimersByTime(FIRST_WATER.reducedFadeMs));
+    expect(word()).toHaveTextContent('La première eau de ton jardin');
+    await act(async () => jest.advanceTimersByTime(DROP_HOME_MOTION.wordShowMs + 50));
+    expect(word()).toBeNull();
+    expect(storage.text()).toContain('"water":true');
+  });
+
+  it('shows nothing of it to someone whose device has not answered what was seen', async () => {
+    await backFromReading(readerOf(0, 0), readerOf(1, 1), null);
+    expect(announce()).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(word()).toBeNull();
+  });
+});
+
+describe('the first goal reached', () => {
+  it('says that nothing more is asked, with a success in the hand and no sound, once', async () => {
+    const storage = memory('{"water":true}');
+    await backFromReading(readerOf(4, 4), readerOf(5, 5), storage);
+    const glide = await playGlide('page');
+    expect(playFeedback).toHaveBeenCalledWith('grow');
+    expect(playFeedback).not.toHaveBeenCalledWith('goal');
+    // As the line of the day turns to gold.
+    await act(async () => jest.advanceTimersByTime(FIRST_MOMENTS.goalAfterDropMs));
+    expect(playFeedback).toHaveBeenCalledWith('goal');
+    expect(living?.waterMood).toBe('golden');
+    await glide.comeBack();
+    expect(word()).toHaveTextContent('Rien de plus n’est demandé aujourd’hui');
+    expect(announce()).toHaveBeenLastCalledWith('Rien de plus n’est demandé aujourd’hui');
+    expect(storage.text()).toContain('"goal":true');
+  });
+
+  it('keeps the drop’s word and no haptic of its own the days after', async () => {
+    const storage = memory('{"water":true,"goal":true}');
+    await backFromReading(readerOf(4, 4), readerOf(5, 5), storage);
+    await playGlide('page');
+    await act(async () => jest.advanceTimersByTime(FIRST_MOMENTS.goalAfterDropMs * 2));
+    expect(playFeedback).not.toHaveBeenCalledWith('goal');
+    expect(word()).toHaveTextContent('Une goutte pour les canaux');
+  });
+
+  it('says both, the water first, when the very first page reaches the goal', async () => {
+    const storage = memory();
+    await backFromReading(readerOf(0, 0, 1), readerOf(1, 1, 1), storage);
+    const glide = await playGlide('first-water');
+    await glide.comeBack();
+    expect(word()).toHaveTextContent('La première eau de ton jardin');
+    await act(async () => jest.advanceTimersByTime(DROP_HOME_MOTION.wordShowMs + 50));
+    expect(word()).toHaveTextContent('Rien de plus n’est demandé aujourd’hui');
+  });
+});
+
+describe('a finished hizb', () => {
+  it('celebrates when the drop lands, and tells who waits for the garden’s moment', async () => {
+    const onGardenMoment = jest.fn();
+    const before = readerOf(10, 4);
+    const after = readerOf(11, 5);
+    const view = await render(
+      <LivingHome
+        model={before}
+        actions={ACTIONS}
+        today={TODAY}
+        neighbours={{ status: 'signed-out' }}
+        isFocused={false}
+        chrome={chromeOf(skyStateAt(12), 'light')}
+        sunNotice={null}
+        firstMomentsStorage={null}
+        onGardenMoment={onGardenMoment}
+      />,
+    );
+    await view.rerender(
+      <LivingHome
+        model={after}
+        actions={ACTIONS}
+        today={TODAY}
+        neighbours={{ status: 'signed-out' }}
+        isFocused
+        chrome={chromeOf(skyStateAt(12), 'light')}
+        sunNotice={null}
+        firstMomentsStorage={null}
+        onGardenMoment={onGardenMoment}
+      />,
+    );
+    const glide = await playGlide('hizb-done');
+    expect(onGardenMoment).toHaveBeenLastCalledWith(true);
+    expect(playFeedback).toHaveBeenCalledWith('celebrate');
+    expect(playFeedback).not.toHaveBeenCalledWith('grow');
+    await glide.comeBack();
+    expect(onGardenMoment).toHaveBeenLastCalledWith(false);
+  });
+});

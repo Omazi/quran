@@ -57,6 +57,17 @@ DROUGHT_SCREENS = [
     ("jardin-sec", "Jardin (accueil) en sécheresse, dix jours sans lecture", "garden", None, None, 5),
 ]
 
+# The young garden of « L'eau d'abord » (D111): the home in its five first states, each from its
+# own made-up history (-screenCheckSeed: src/features/screen-check/parse.ts CHECK_YOUNG_SEEDS), in
+# the light and at night. (slug, label, seed, seconds to wait once it is open).
+YOUNG_GARDEN_SCREENS = [
+    ("jeune-jour-1", "Jardin : jour 1, avant de lire", "day-one", 5),
+    ("jeune-1-page", "Jardin : une page lue, le bassin plein", "first-page", 5),
+    ("jeune-6-pages", "Jardin : six pages lues, l'eau avance", "six-pages", 5),
+    ("jeune-hizb-1", "Jardin : hizb 1 terminé, l'eau aux quatre bouts", "first-hizb", 5),
+    ("jeune-a-sec", "Jardin : jeune jardin laissé quatre jours", "young-left", 5),
+]
+
 # The hour the sky of the home and the paper of the reader are pinned to (-screenCheckHour). Without
 # it the photographs follow the clock of the CI machine, which runs at night. The dark appearance
 # always gives the night sky and the night page, whatever the hour: the "nuit" shots below are the
@@ -77,7 +88,8 @@ FIRST_DROP_WAIT = 9
 
 
 class Shot:
-    # seed: the made-up history to fill the app with ("demo", "gardens", "drought"), or None for a first launch.
+    # seed: the made-up history to fill the app with ("demo", "gardens", "drought", or one of the
+    # young garden's: "day-one", "first-page"...), or None for a first launch.
     # hour: the hour to pin the sky and the paper to ("10", "22:30"), or None for the real clock.
     def __init__(
         self, name, label, group, look, language, screen, page=None, script=None, seed=None, wait=0, hour=None
@@ -178,6 +190,24 @@ def build() -> list[Shot]:
                 )
             )
 
+    def young_garden(language, look):
+        group = f"Le jeune jardin, « L'eau d'abord » ({_how(language, look)})"
+        for slug, label, seed, wait in YOUNG_GARDEN_SCREENS:
+            for tag, when, hour in (("", "de jour", DAY_HOUR), ("-nuit", "de nuit, 22 h", NIGHT_HOUR)):
+                shots.append(
+                    Shot(
+                        f"ecran-{slug}{tag}-{_suffix(language, look)}.png",
+                        f"{label}, {when}",
+                        group,
+                        look,
+                        language,
+                        "garden",
+                        seed=seed,
+                        wait=wait,
+                        hour=hour,
+                    )
+                )
+
     # The introduction first: once the app is filled, the flow is the replay of the settings.
     # Arabic comes before the filling too, so that it is photographed in its first-launch state.
     all_pages = range(1, ONBOARDING_PAGES + 1)
@@ -190,6 +220,8 @@ def build() -> list[Shot]:
     filled("en", "light", only={"jardin"})
     filled("ar", "light", only={"jardin", "profil-badges"})
     at_night("fr", "light")
+    # Each of these sets its own history.
+    young_garden("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
     in_a_drought("fr", "light")
     return shots

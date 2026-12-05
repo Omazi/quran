@@ -2,6 +2,8 @@ import { baseFrame, DEFAULT_ORBIT, frustumOf, isStageAnchor, type Orbit } from '
 import { GARDEN_3D } from '../config';
 import {
   freeZoneOf,
+  HOME_FRAMING,
+  homeFramingFor,
   ISLAND_CORNERS,
   islandExtent,
   islandScreenBox,
@@ -145,5 +147,43 @@ describe('the stage anchors', () => {
         centerYShare: GARDEN_3D.stage.centerYShare,
       }),
     );
+  });
+});
+
+describe('the young garden shows its whole island (D111)', () => {
+  it.each([0, 1, 2])('rests as the whole island while nothing has grown (hizb %i)', (hizb) => {
+    expect(homeFramingFor(hizb)).toBe('island');
+  });
+
+  it.each([3, 4, 30, 60])('rests close once the first bed is finished (hizb %i)', (hizb) => {
+    expect(homeFramingFor(hizb)).toBe('close');
+  });
+
+  it('changes at the hizb of the first bed, the first thing that grows green', () => {
+    expect(HOME_FRAMING.closeFromHizb).toBe(3);
+  });
+
+  it('refuses a count of hizb that is not one', () => {
+    expect(() => homeFramingFor(-1)).toThrow(RangeError);
+    expect(() => homeFramingFor(Number.NaN)).toThrow(RangeError);
+  });
+
+  it('keeps the whole island 16 points from the edges, and lets the close garden pass them', () => {
+    const view = { width: 393, height: 852 };
+    const room = { top: 170, bottom: 640 };
+    const island = islandScreenBox(
+      DEFAULT_ORBIT,
+      stageFrameFor(view, room, { framing: homeFramingFor(0) }),
+      view,
+    );
+    expect(island.left).toBeGreaterThanOrEqual(GARDEN_3D.island.margin - 0.01);
+    expect(island.right).toBeLessThanOrEqual(view.width - GARDEN_3D.island.margin + 0.01);
+    const close = islandScreenBox(
+      DEFAULT_ORBIT,
+      stageFrameFor(view, room, { framing: homeFramingFor(3) }),
+      view,
+    );
+    expect(close.left).toBeLessThan(0);
+    expect(close.right).toBeGreaterThan(view.width);
   });
 });
