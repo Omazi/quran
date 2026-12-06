@@ -13,6 +13,7 @@ import type { MushafPage } from '@/domain/quran';
 import { verseMarkText } from '@/features/listening/passage-words';
 import { starPath } from '@/features/listening/rosette/rosette-geometry';
 import {
+  AmiriBoldText,
   bandCentredLine,
   inkLine,
   fontFamily,
@@ -209,12 +210,9 @@ export function MushafDemo({
               vectorEffect="non-scaling-stroke"
             />
           </Svg>
-          <Text
-            style={[styles.headText, { color: colors.storyPageInk }]}
-            accessibilityLanguage="ar"
-          >
+          <AmiriBoldText fontSize={L.pageHeadTextSize} style={{ color: colors.storyPageInk }}>
             {t('reader:page.surahTitle', { name: surah.nameArabic })}
-          </Text>
+          </AmiriBoldText>
         </View>
         <View style={styles.lines}>
           <ReadPill
@@ -693,7 +691,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headText: { fontFamily: fontFamily.quranTitle, fontSize: L.pageHeadTextSize },
   lines: { paddingHorizontal: L.pagePadding, paddingTop: D.pageLinesTop },
   // A line of the mushaf reads right to left in every interface.
   row: { flexDirection: 'row', direction: 'rtl', justifyContent: 'center' },

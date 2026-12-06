@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { colorValuesFor, fontFamily, shareCardShape } from '@/ui';
+import { AmiriBoldText, colorValuesFor, fontFamily, shareCardShape } from '@/ui';
 
 import { KhatmaBadge } from '../khatma-badge';
 import type { ShareCardContent } from './share-card-content';
@@ -90,14 +90,15 @@ export function ShareCard({ content, unit, onIconLoad, onIconError }: ShareCardP
           ))}
         </View>
         {content.dua === null ? null : (
-          <Text
+          <AmiriBoldText
             allowFontScaling={false}
-            accessibilityLanguage="ar"
+            fontSize={px(SHAPE.dua.fontSize)}
+            lineHeight={px(SHAPE.dua.lineHeight)}
             style={styles.dua}
             testID="share-card-dua"
           >
             {content.dua}
-          </Text>
+          </AmiriBoldText>
         )}
       </View>
       <View style={styles.footer}>
@@ -268,13 +269,9 @@ function cardStyles(unit: number, colors: ReturnType<typeof colorValuesFor>) {
       textAlign: 'center',
     },
     dua: {
-      fontFamily: fontFamily.quranTitle,
       marginTop: px(SHAPE.gapFiguresToDua),
-      fontSize: px(SHAPE.duaSize),
-      lineHeight: px(SHAPE.duaLineHeight),
       color: colors.ornament,
       textAlign: 'center',
-      writingDirection: 'rtl',
     },
     footer: {
       position: 'absolute',

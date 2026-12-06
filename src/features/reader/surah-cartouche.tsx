@@ -1,8 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
-import { centredLine, fontFamily, inkMetrics, layout, radius, readerShapes, useColors } from '@/ui';
+import {
+  AmiriBoldText,
+  centredLine,
+  inkMetrics,
+  layout,
+  radius,
+  readerShapes,
+  useColors,
+} from '@/ui';
 
 import { arabicIndicDigits } from './arabic-digits';
 import { READER_CONFIG } from './config';
@@ -58,21 +66,18 @@ export function SurahCartouche({ surah, textSize, lineHeight }: SurahCartouchePr
         style={[styles.outer, { borderColor: colors.ornamentLine }]}
       />
       <View pointerEvents="none" style={[styles.inner, { borderColor: colors.ornamentLine }]} />
-      <Text
+      <AmiriBoldText
         dynamicTypeRamp="title1"
         numberOfLines={1}
+        fontSize={fontSize}
+        lineHeight={line.lineHeight}
         style={[
           styles.name,
-          {
-            fontSize,
-            lineHeight: line.lineHeight,
-            transform: [{ translateY: line.translateY }],
-            color: colors.ornament,
-          },
+          { transform: [{ translateY: line.translateY }], color: colors.ornament },
         ]}
       >
         {title}
-      </Text>
+      </AmiriBoldText>
     </View>
   );
 }
@@ -101,5 +106,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     opacity: READER_CONFIG.surahHeader.innerRuleOpacity,
   },
-  name: { fontFamily: fontFamily.quranTitle, includeFontPadding: false, textAlign: 'center' },
+  name: { includeFontPadding: false, textAlign: 'center' },
 });

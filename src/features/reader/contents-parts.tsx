@@ -8,12 +8,12 @@ import { getDisplayedLanguage } from '@/i18n';
 import {
   ContentState,
   ActionButton,
+  AmiriBoldText,
   AppText,
   Card,
   Icon,
   StarMark,
   emphasisWeight,
-  fontFamily,
   layout,
   pieceSizes,
   radius,
@@ -145,13 +145,14 @@ export function ResumeHero({
 function ArabicName({ name, size = 'large' }: { name: string; size?: 'large' | 'row' }) {
   const colors = useColors();
   return (
-    <Text
-      accessibilityLanguage="ar"
+    <AmiriBoldText
       dynamicTypeRamp="title2"
-      style={[styles.arabicName, readerShapes.arabicName[size], { color: colors.goldInk }]}
+      fontSize={readerShapes.arabicName[size].fontSize}
+      lineHeight={readerShapes.arabicName[size].lineHeight}
+      style={{ color: colors.goldInk }}
     >
       {name}
-    </Text>
+    </AmiriBoldText>
   );
 }
 
@@ -531,7 +532,6 @@ const styles = StyleSheet.create({
   firstLine: { overflow: 'hidden' },
   grow: { flex: 1 },
   emphasis: { fontWeight: emphasisWeight },
-  arabicName: { fontFamily: fontFamily.quranTitle, writingDirection: 'rtl' },
   shortcuts: { flexDirection: 'row', columnGap: spacing.s2 },
   pressed: { opacity: stateOpacity.pressed },
   track: {

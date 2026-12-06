@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Reciter } from '@/domain/audio';
 import {
+  AmiriBoldText,
   AppText,
   Icon,
   ltrFigure,
@@ -72,21 +73,18 @@ export function ArabicName({
   testID?: string;
 }) {
   const colors = useColors();
-  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles[variant];
+  const { fontSize, lineHeight, ramp } = quranTextStyles[variant];
   return (
-    <Text
-      accessibilityLanguage="ar"
+    <AmiriBoldText
       dynamicTypeRamp={ramp}
       numberOfLines={numberOfLines}
       testID={testID}
-      style={[
-        styles.arabic,
-        { fontFamily, fontSize, lineHeight, color: colors[color] },
-        align === 'center' ? styles.centre : styles.start,
-      ]}
+      fontSize={fontSize}
+      lineHeight={lineHeight}
+      style={[{ color: colors[color] }, align === 'center' ? styles.centre : styles.start]}
     >
       {name}
-    </Text>
+    </AmiriBoldText>
   );
 }
 
@@ -198,7 +196,6 @@ export function WellButton({
 const S = recitationShapes;
 
 const styles = StyleSheet.create({
-  arabic: { writingDirection: 'rtl' },
   centre: { textAlign: 'center' },
   start: { textAlign: 'auto' },
   round: { alignItems: 'center', justifyContent: 'center' },

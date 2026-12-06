@@ -12,7 +12,7 @@ import { deviceLocalDate } from '@/features/home';
 import { useAppStore, useAppStoreApi, type KeyValueStorage } from '@/store';
 
 import { seedDemo, seedDrought, seedGardens, seedStory } from './demo-seed';
-import { checkAddress, isPushedOverTabs, type CheckLaunch } from './parse';
+import { checkAddress, isPushedOverTabs, resumePageAsked, type CheckLaunch } from './parse';
 
 /** The phone's storage, loaded when a seed needs it (none where it cannot be: no memory written). */
 function deviceStorageOrNull(): KeyValueStorage | null {
@@ -61,6 +61,9 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
           await social.client.auth.signInWithApple();
           social.changed();
         }
+        // The page the Quran tab resumes, when the launch names one (D123).
+        const resumePage = resumePageAsked(launch);
+        if (resumePage !== null) store.getState().setLastOpenedPage(resumePage);
       } catch (error) {
         // The picture is taken anyway: a screen that fails to fill is a finding, not a stop.
         console.warn('The screen check could not fill the app.', error);
