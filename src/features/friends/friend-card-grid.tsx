@@ -213,12 +213,21 @@ export function FriendSkyCard({
                 isCompact
                 fullWidth={false}
                 symbol={gesture.sent ? CHECK : HEART}
+                // Once sent, the button keeps the words of the gesture made (brand-spec › Voix: a
+                // button keeps its name): « Eau envoyée » after « Envoyer de l'eau », « Encouragé
+                // aujourd'hui » after « Encourager » (review of 6 December 2026, bug 16).
                 label={
-                  gesture.sent ? t('friend.encouraged', { context }) : t('friend.encourageShort')
+                  gesture.sent
+                    ? isThirsty
+                      ? t('row.sentWaterShort')
+                      : t('friend.encouraged', { context })
+                    : t('friend.encourageShort')
                 }
                 accessibilityLabel={
                   gesture.sent
-                    ? t('row.sentWater', { name: card.name })
+                    ? isThirsty
+                      ? t('row.sentWater', { name: card.name })
+                      : `${card.name}, ${t('friend.encouraged', { context })}`
                     : t('friend.encourage', { name: card.name })
                 }
                 onPress={gesture.onPress}

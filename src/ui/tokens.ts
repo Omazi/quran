@@ -2093,6 +2093,11 @@ export const pieceSizes = {
     cardInset: 16,
     /** The words of a card: « Khatma 1, le 3 novembre 2026 » holds on one line (audit 61). */
     wordsWidth: 240,
+    /**
+     * The room the words leave at the card's end, where the picture rises (the top of the earned
+     * garden, 80 points from the card's end): the words wrap before it (bug 14, D121).
+     */
+    wordsEndRoom: 80,
     rowHeight: 56,
     swatch: 40,
     swatchRadius: 12,

@@ -633,6 +633,23 @@ describe('default TimePickerRow', () => {
     });
   });
 
+  // Review of 6 December 2026, bug 16: on a phone in Arabic the row wrote « ٨:٣٠ م » beside
+  // « 22:00 – 07:00 ». One kind of figures per screen, the app's: Latin digits (D95).
+  it('writes the time in Latin digits, as the app writes every figure', async () => {
+    setDeviceConditions();
+    const format = jest.spyOn(Intl, 'DateTimeFormat');
+    await render(
+      <InList>
+        <TimePickerRow label="Heure du rappel" value={evening} onChange={jest.fn()} />
+      </InList>,
+    );
+    expect(format).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ numberingSystem: 'latn' }),
+    );
+    format.mockRestore();
+  });
+
   it('opens the platform picker in place when pressed, and reports the chosen time', async () => {
     setDeviceConditions();
     const onChange = jest.fn();

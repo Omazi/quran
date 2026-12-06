@@ -9,7 +9,7 @@ import {
 
 import { DEMO_RANDOM_SEED } from './config';
 import { createDemoAuthGateway } from './demo-auth';
-import { createDemoSocialData } from './demo-data';
+import { createDemoSocialData, type OwnReadings } from './demo-data';
 import { createDemoRepository } from './demo-repository';
 import type { DemoStore } from './demo-store';
 
@@ -37,6 +37,11 @@ export interface DemoSocialOptions {
   readonly initialData?: SocialData;
   /** Source of invitation codes; repeatable by default. */
   readonly randomIndex?: (size: number) => number;
+  /**
+   * The pages the person holding the phone read for the first time, by day, asked at each
+   * leaderboard: they take the place of Omar's invented ones (D121). Without it, Omar's.
+   */
+  readonly ownReadings?: () => OwnReadings;
 }
 
 export interface DemoSocial {
@@ -61,7 +66,13 @@ export function createDemoSocial(options: DemoSocialOptions): DemoSocial {
   };
   const randomIndex = options.randomIndex ?? createRepeatableRandomIndex(DEMO_RANDOM_SEED);
   const build = (actingUser: () => UserId): SocialRepository =>
-    createDemoRepository({ store, today: options.today, randomIndex, actingUser });
+    createDemoRepository({
+      store,
+      today: options.today,
+      randomIndex,
+      actingUser,
+      ownReadings: options.ownReadings,
+    });
 
   return {
     isDemonstration: true,

@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import type { SharedLevel } from '@/domain/social';
+import type { Gender, SharedLevel } from '@/domain/social';
+import { genderContext } from '@/i18n';
 import { AppText, spacing } from '@/ui';
 
 import { BadgeShelf } from './badge-shelf';
@@ -16,6 +17,8 @@ export interface FriendLevelSectionProps {
   hizbCompleted: number | null;
   /** Opens the garden of a badge: their completed khatma whole, their garden as it is now. */
   onOpen?: (badge: GardenViewBadge) => void;
+  /** What the friend says they are, so that « His Gardens » agrees with « His Reading ». */
+  gender?: Gender | null;
 }
 
 /**
@@ -23,7 +26,12 @@ export interface FriendLevelSectionProps {
  * then their badges with their dates and the garden they grow now. The level is the one their
  * completed khatmas give, by the same rule as for the person. Hidden whole when they hide it.
  */
-export function FriendLevelSection({ level, hizbCompleted, onOpen }: FriendLevelSectionProps) {
+export function FriendLevelSection({
+  level,
+  hizbCompleted,
+  onOpen,
+  gender = null,
+}: FriendLevelSectionProps) {
   const { t } = useTranslation('gardens');
   const shelf = useMemo(
     () => (level === null ? null : friendShelf(level.badges, hizbCompleted)),
@@ -35,7 +43,7 @@ export function FriendLevelSection({ level, hizbCompleted, onOpen }: FriendLevel
       <LevelChip level={shelf.level} styleId={shelf.styleId} testID="friend-level-chip" />
       <View style={styles.heading}>
         <AppText variant="title2" color="heading" style={styles.title}>
-          {t('friend.title')}
+          {t('friend.title', { context: genderContext(gender) })}
         </AppText>
         <AppText variant="subhead" color="muted">
           {t('friend.completed', { count: shelf.items.length - 1 })}

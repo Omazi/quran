@@ -128,4 +128,21 @@ describe('BarChart › columns of water', () => {
       color: palette.ink3.light,
     });
   });
+
+  // Bug 15 of the review of 6 December 2026: a month of 31 columns cut « 15 » to « 1. ».
+  it('lets a date of two figures overflow its narrow column, centred, never cut', async () => {
+    setDeviceConditions({ os: 'android' });
+    const month: BarChartBar[] = Array.from({ length: 31 }, (_, index) => ({
+      key: `day-${index + 1}`,
+      value: index,
+      tickLabel: index % 7 === 0 ? String(index + 1) : undefined,
+      accessibilityLabel: `jour ${index + 1}`,
+    }));
+    await render(
+      <BarChart bars={month} appearance="columns" formatValue={String} testID="chart" />,
+    );
+    expect(styleOf(screen.getByText('15', { includeHiddenElements: true }))).toMatchObject({
+      minWidth: expect.any(Number),
+    });
+  });
 });

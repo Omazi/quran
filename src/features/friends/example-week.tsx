@@ -1,43 +1,45 @@
 import { StyleSheet, View } from 'react-native';
 
+import { DEMO_SIGNED_IN_USER, demoGroupWeek } from '@/data/social';
 import { useGenderedTranslation } from '@/features/gender';
+import { useToday } from '@/features/home';
 import { AppText, ExampleChip, spacing } from '@/ui';
 
+import { demoNaming } from './demo-names';
 import type { LeaderboardLine } from './friends-model';
 import { LeaderboardCard } from './leaderboard-card';
-
-/**
- * The week of an invented group (mockup `decouverte-proches`): three people and their pages, the
- * second being the person themselves. Invented, so it is marked « Exemple » and goes away with
- * the first real friend (D114). Names are those of the demonstration's people; pages are whole
- * numbers, in order, so the thread of each row measures against the first.
- */
-const EXAMPLE_PEOPLE = [
-  { userId: 'example-first', name: 'Mostapha', newPages: 41, isMe: false },
-  { userId: 'example-me', name: null, newPages: 23, isMe: true },
-  { userId: 'example-third', name: 'Taghread', newPages: 18, isMe: false },
-] as const;
+import { useOwnReadings } from './own-readings';
 
 /**
  * « Famille, cette semaine », « Exemple »: what the Proches tab promises, shown before there is
- * anyone (D114). The title and its mark are one heading for VoiceOver, which hears that it is an
- * example (the mark is never colour alone: it is a word); each row is one sentence, as in a group.
+ * anyone (D114; mockup `decouverte-proches`). One demonstration, the same everywhere (D121): it is
+ * this week of the demonstration's group « Famille », its people and their pages, and mine are the
+ * pages I really read for the first time, from the phone, as in the group's page and the Profile.
+ * Invented, so it is marked « Exemple » and goes away with the first real friend. The title and its
+ * mark are one heading for VoiceOver, which hears that it is an example (the mark is never colour
+ * alone: it is a word); each row is one sentence, as in a group.
  */
 export function ExampleWeek() {
   const { t } = useGenderedTranslation('friends');
+  const today = useToday();
+  const own = useOwnReadings();
   const title = t('invitation.exampleWeek', { name: t('invitation.exampleGroup') });
-  const lines: readonly LeaderboardLine[] = EXAMPLE_PEOPLE.map((person, index) => ({
-    userId: person.userId,
-    name: person.name ?? t('invitation.me'),
-    rank: index + 1,
-    newPages: person.newPages,
-    isMe: person.isMe,
-  }));
+  const naming = demoNaming((key) => t(key));
+  const lines: readonly LeaderboardLine[] = demoGroupWeek(today, own).map((entry) => {
+    const isMe = entry.userId === DEMO_SIGNED_IN_USER;
+    return {
+      userId: entry.userId,
+      name: isMe ? t('invitation.me') : naming.person(entry.userId, entry.displayName),
+      rank: entry.rank,
+      newPages: entry.newPages,
+      isMe,
+    };
+  });
   return (
     <LeaderboardCard
       lines={lines}
       nameOf={(line) => line.name}
-      lineTestID={(line) => `friends-example-line-${line.rank}`}
+      lineTestID={(line) => `friends-example-line-${line.userId}`}
       testID="friends-example-week"
       header={
         <View

@@ -33,9 +33,6 @@ import type { GroupedListProps, ListRowProps, ListSectionProps } from '../types'
 import { useListInk } from './list-ink';
 import { SwiftUIHost } from './swiftui-host';
 
-/** The system's own label level, which adapts to its context (SwiftUI Pro, design.md). */
-const PRIMARY = foregroundStyle({ type: 'hierarchical', style: 'primary' });
-
 /**
  * The system's grouped list: headers, footers and space separate the groups
  * (lists-and-tables.md › Style). It scrolls by itself and fills the place it is given. In the
@@ -150,6 +147,7 @@ export function ListRow({
   testID,
 }: ListRowProps) {
   useGroupedListGuard('ListRow');
+  const colors = useColors();
   const ink = useListInk();
   const isGarden = useGroupedListAppearance() === 'garden';
   const valueModifiers = [
@@ -176,8 +174,10 @@ export function ListRow({
     );
   }
   // With a symbol, the system label: the symbol at the leading end, in the tint the list gives
-  // a button (the accent), at the size of the body text; the words in the label colour.
-  const words = <Text modifiers={[PRIMARY]}>{label}</Text>;
+  // a button (the accent), at the size of the body text. The words in the app's ink: inside the
+  // system's Button, the « primary » level is the button's tint, which wrote « Notifications » in
+  // green; a row that opens a page is not an action (D110: green only says « act »).
+  const words = <Text modifiers={[foregroundStyle(colors.ink)]}>{label}</Text>;
   const title =
     symbol === undefined ? (
       words

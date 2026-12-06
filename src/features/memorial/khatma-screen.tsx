@@ -153,7 +153,11 @@ function KhatmaHeader({
   );
 }
 
-/** Lu 12 · Pris par un proche 9 · Libre 9: the ring in numbers, never colour alone. */
+/**
+ * Lu 12 · En cours 9 · Libre 9: the ring in numbers, never colour alone. The ring draws every part
+ * being read alike, mine included, so its legend does not say « by a relative » (bug 12 of the
+ * review of 6 December 2026; the grid of choice names « Toi » apart).
+ */
 function Legend({ ring }: { ring: KhatmaModel['ring'] }) {
   const { t } = useGenderedTranslation('memorial');
   const colors = useColorValues();

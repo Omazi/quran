@@ -1,6 +1,18 @@
 Garden model (level 1): provenance and licences
 ================================================
 
+--- Shown in the app ---
+Plants, trees and rocks: Quaternius, "Ultimate Stylized Nature Pack"
+(https://quaternius.com/packs/ultimatestylizednature.html), CC0 1.0.
+Walls, gates, rugs, cushions, stones, lilies and other objects: Kenney (https://www.kenney.nl),
+Nature, Castle, Furniture, Fantasy Town, Graveyard, Pirate and Survival kits, CC0 1.0.
+Fountains, pavilions, gates, lanterns and bridges: made for Jannatuk with Higgsfield
+(https://higgsfield.ai).
+CC0 asks for no credit: these lines thank their authors.
+--- End of what the app shows ---
+
+The app shows only the block above (tools/licences/build.mjs); the rest is the project's record.
+
 What this file is
 -----------------
 assets/models/garden/level-1/garden.glb is the level-1 garden in 3D, shown by the app's

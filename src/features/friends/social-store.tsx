@@ -7,6 +7,7 @@ import type { AuthGateway, Invite, SocialRepository, UserId } from '@/domain/soc
 import { deviceLocalDate } from '@/features/home';
 
 import { appSocialClient } from './anonymous-account';
+import { latestOwnReadings } from './own-readings';
 import { isFriendsSignInEnabled, SIGN_IN_PROVIDERS_READY } from './sign-in-flag';
 
 /**
@@ -144,7 +145,7 @@ function appSocialStore(): SocialStore {
     const { client, notice } = appSocialClient(today);
     const store = createSocialStore(client, {
       notice,
-      fallback: () => createDemoSocial({ today }),
+      fallback: () => createDemoSocial({ today, ownReadings: latestOwnReadings }),
     });
     // A sign-in, a sign-up or a sign-out in the account flow changes the session of the phone:
     // every page of the tab reads it again (docs/design/compte).

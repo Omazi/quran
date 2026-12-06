@@ -123,11 +123,11 @@
     "encourageShort": "Encourage",
     "readWith": "{{verb}} with {{name}}",
     "readVerb": "Read",
-    "readWith_male": "{{verb}} with him",
-    "readWith_female": "{{verb}} with her",
+    "readWith_male": "{{verb}} with Him",
+    "readWith_female": "{{verb}} with Her",
     "streakShort_one": "{{count}} d",
     "streakShort_other": "{{count}} d",
-    "pin": "Pin to the top of my friends",
+    "pin": "Pin to the Top of My Friends",
     "unpin": "Unpin",
     "gardenLabel": "{{name}}’s garden",
     "more": "See more of {{name}}’s garden"
@@ -227,6 +227,7 @@
     "never": "not watered yet",
     "sendWater": "Send water to {{name}}",
     "sentWater": "Water sent to {{name}}",
+    "sentWaterShort": "Water Sent",
     "sendWaterShort": "Send Water",
     "compact": "Hizb {{hizb}} · {{water}}",
     "dryShort_one": "{{count}} day without water",
@@ -240,6 +241,12 @@
   "invite": {
     "title": "Invite someone close",
     "text": "By QR code, or with your code"
+  },
+  "demo": {
+    "omar": "Omar",
+    "mustapha": "Mostapha",
+    "sarah": "Sarah",
+    "taghread": "Taghread"
   },
   "invitation": {
     "title": "Read with your loved ones.",

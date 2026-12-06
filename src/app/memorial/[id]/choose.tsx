@@ -15,7 +15,7 @@ export default function MemorialChooseRoute() {
         router.push(`/reader/${page}?memorial=${id}`);
       }}
       onLater={() => router.replace(`/memorial/${id}`)}
-      onBack={() => router.replace('/quran')}
+      onBack={() => router.replace('/friends')}
     />
   );
 }

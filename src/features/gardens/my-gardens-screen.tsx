@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { GardenState } from '@/domain/garden';
 import { levelPath, type LevelStep, type Progression } from '@/domain/levels';
@@ -27,7 +27,7 @@ import {
 
 import { formatBadgeDate } from './format';
 import { CARD_GRADIENT, cardSkyOf } from './garden-cards';
-import { pathMarksOf } from './garden-path';
+import { cardWordsWidth, pathMarksOf } from './garden-path';
 import { GardenThumb } from './garden-thumb';
 import { currentGardenOf } from './gardens-model';
 import { SHARE_SYMBOL, useBadgeShare, type BadgeShare } from './share';
@@ -164,6 +164,7 @@ function GardenCard({
 }) {
   const { t, i18n } = useTranslation('gardens');
   const colors = useColors();
+  const { width: windowWidth } = useWindowDimensions();
   const sky = cardSkyOf(step.level, {
     dark: colorValuesFor('light').heading,
     light: colorValuesFor('dark').heading,
@@ -229,7 +230,10 @@ function GardenCard({
           />
         )}
         <AppearanceScope appearance={sky.appearance}>
-          <View style={[styles.words, { maxWidth: gardenPath.wordsWidth }]}>
+          <View
+            style={[styles.words, { maxWidth: cardWordsWidth(windowWidth) }]}
+            testID={`my-gardens-level-${step.level}-words`}
+          >
             <AppText variant="footnote" color="heading" style={styles.quiet}>
               {isCurrent ? t('card.levelCurrent', { level: step.level }) : level}
             </AppText>

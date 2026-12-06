@@ -1,0 +1,47 @@
+The public part of assets/data/NOTICE.txt (Quran data: sources and notices), which that folder
+cannot hold: tools/quran-data generates it, with a checksum. Only the blocks between the markers are
+shown in the app (tools/licences/build.mjs); the notices quoted there are copied, word for word,
+from assets/data/NOTICE.txt, and a test checks they are still there.
+
+--- Shown in the app ---" and
+"--- End of what the app shows ---
+
+--- Shown in the app ---
+Text of the verses, Uthmani script and simple (imla'i) spelling: King Fahd Glorious Quran
+Printing Complex (Madinah), Hafs data, version 0.18 (hafsData_v18.json).
+
+Surah names and the search index: Tanzil Project, "Uthmani Minimal" text, version 1.1,
+copied unchanged. Its notice:
+
+    Tanzil Project - https://tanzil.net
+    Version 1.1
+    Copyright (C) 2007-2025 Tanzil Project
+    License: Creative Commons Attribution 3.0
+
+Layout of the Medina mushaf (1441 AH edition): quran-qcf4 1.1.0,
+    MIT License, Copyright (c) 2026 Mohamad Hajj Rabee
+First verse of each quarter of hizb, hizb and juz: quran-meta 7.0.0,
+    MIT License, Copyright (c) 2020 Quran-Center
+--- End of what the app shows ---
+
+--- Shown in the app ---
+Both packages carry the same permission notice:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+--- End of what the app shows ---

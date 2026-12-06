@@ -10,7 +10,7 @@ export default function MemorialBornRoute() {
     <MemorialBornPage
       id={id}
       onChoose={() => router.replace(`/memorial/${id}/choose`)}
-      onBack={() => router.replace('/quran')}
+      onBack={() => router.replace('/friends')}
     />
   );
 }

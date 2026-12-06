@@ -223,6 +223,7 @@
     "never": "pas encore arrosé",
     "sendWater": "Envoyer de l’eau à {{name}}",
     "sentWater": "Eau envoyée à {{name}}",
+    "sentWaterShort": "Eau envoyée",
     "sendWaterShort": "Envoyer de l’eau",
     "compact": "Hizb {{hizb}} · {{water}}",
     "dryShort_one": "{{count}} jour sans eau",
@@ -236,6 +237,12 @@
   "invite": {
     "title": "Inviter un proche",
     "text": "Par QR code, ou avec ton code"
+  },
+  "demo": {
+    "omar": "Omar",
+    "mustapha": "Mostapha",
+    "sarah": "Sarah",
+    "taghread": "Taghread"
   },
   "invitation": {
     "title": "Lis avec tes proches.",

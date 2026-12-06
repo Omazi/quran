@@ -13,7 +13,7 @@ export default function MemorialKhatmaRoute() {
       onRead={(page) => router.push(`/reader/${page}?memorial=${id}`)}
       onDuas={() => router.push(`/memorial/${id}/duas`)}
       onStarted={(next) => router.replace(`/memorial/${next}/born`)}
-      onBack={() => router.replace('/quran')}
+      onBack={() => router.replace('/friends')}
     />
   );
 }

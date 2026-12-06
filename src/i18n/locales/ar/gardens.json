@@ -105,7 +105,9 @@
     "unavailableMessage": "لا يستطيع هذا الجهاز مشاركة صورة هنا."
   },
   "friend": {
-    "title": "حدائقه",
+    "title": "الحدائق",
+    "title_male": "حدائقه",
+    "title_female": "حدائقها",
     "completed_zero": "لا ختمة مكتملة",
     "completed_one": "ختمة مكتملة",
     "completed_two": "ختمتان مكتملتان",

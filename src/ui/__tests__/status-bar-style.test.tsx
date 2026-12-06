@@ -1,6 +1,12 @@
 import { act, render, renderHook } from '@testing-library/react-native';
 
-import { tabBarColorSchemeOf, useStatusBarStyle, useStatusBarStyleOf } from '../status-bar-style';
+import {
+  barInkOf,
+  tabBarColorSchemeOf,
+  useStatusBarStyle,
+  useStatusBarStyleOf,
+} from '../status-bar-style';
+import { onNightSkyColors } from '../tokens';
 
 function Wish({ style }: { style: 'light' | 'dark' | null }) {
   useStatusBarStyle('reader', style);
@@ -94,5 +100,17 @@ describe('the app configuration', () => {
       expo: { ios: { infoPlist: Record<string, unknown> } };
     }>('../../../app.json');
     expect(appConfig.expo.ios.infoPlist.UIViewControllerBasedStatusBarAppearance).toBe(true);
+  });
+});
+
+// Bug 2 of the review of 6 December 2026: over the dark skies of the introduction opened again,
+// the green title and back button read at 1.06 to 2.41:1. Like the time and the battery, the bar's
+// words follow the sky: light over a dark top, the page's ink elsewhere (liquid-glass.md: words
+// on glass are monochrome, lighter over dark content, darker over light).
+describe('the ink of a bar over a sky', () => {
+  it('is light where the status bar is light, the page ink elsewhere', () => {
+    expect(barInkOf('light', '#1D2A23')).toBe(onNightSkyColors.ink);
+    expect(barInkOf('auto', '#1D2A23')).toBe('#1D2A23');
+    expect(barInkOf('dark', '#F1EADB')).toBe('#F1EADB');
   });
 });

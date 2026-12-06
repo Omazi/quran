@@ -24,6 +24,8 @@ import {
   type GroupModel,
 } from './friends-model';
 import { canPin, useCloseness } from './closeness';
+import { useDemoNaming } from './demo-names';
+import { useOwnReadings } from './own-readings';
 import type { Closeness } from './friends-list-model';
 import { shownInviteCode, typedInviteCode } from './invite-code-text';
 import { isRefusal, refusalOf, type ShownRefusal } from './refusal';
@@ -163,6 +165,8 @@ export function useFriendsList(
   const version = useSocialVersion(store);
   const today = useToday();
   const { repository, isDemonstration } = store.client;
+  const naming = useDemoNaming(isDemonstration);
+  useOwnReadings();
   const invite = useMyInvite(store, today);
   const scan = useScanButton(navigation.openScanner);
   const state = useAsync(async () => {
@@ -177,8 +181,15 @@ export function useFriendsList(
         memberCount: (await repository.listGroupMembers(group.id)).length,
       })),
     );
-    return buildFriendsModel({ isDemonstration, friends, requests, groups: counted, today });
-  }, [repository, version, today, isDemonstration]);
+    return buildFriendsModel({
+      isDemonstration,
+      friends,
+      requests,
+      groups: counted,
+      today,
+      naming,
+    });
+  }, [repository, version, today, isDemonstration, naming]);
   // The real tables out of reach (no network): the demonstration, with its line, not an error.
   const fallsBack = state.status === 'failed' && !isDemonstration && store.hasFallback;
   useEffect(() => {
@@ -268,6 +279,7 @@ export function useFriendPage(
   const version = useSocialVersion(store);
   const today = useToday();
   const { repository, isDemonstration } = store.client;
+  const naming = useDemoNaming(isDemonstration);
   const state = useAsync(
     async () =>
       buildFriendPageModel({
@@ -275,8 +287,9 @@ export function useFriendPage(
         view: await repository.getPersonView(userId),
         encouragedToday: encouragedOn(store, userId, today),
         today,
+        naming,
       }),
-    [repository, userId, version, today, isDemonstration, store],
+    [repository, userId, version, today, isDemonstration, store, naming],
   );
   const { run, refusal, setRefusal } = useAction(store);
   const { closeness, setPinned, countEncouragement } = useCloseness();
@@ -536,6 +549,9 @@ export function useGroup(
   const version = useSocialVersion(store);
   const today = useToday();
   const { repository, auth, isDemonstration } = store.client;
+  const naming = useDemoNaming(isDemonstration);
+  // Mine from the phone's journal in the demonstration's leaderboard (D121).
+  const own = useOwnReadings();
   const [period, setPeriod] = useState<LeaderboardPeriod['kind']>('week');
   const state = useAsync(async () => {
     const group = (await repository.listMyGroups()).find((candidate) => candidate.id === groupId);
@@ -554,8 +570,9 @@ export function useGroup(
       memberIds: members.map((member) => member.userId),
       friends,
       myId: session?.userId ?? '',
+      naming,
     });
-  }, [repository, auth, groupId, period, today, version, isDemonstration]);
+  }, [repository, auth, groupId, period, today, version, isDemonstration, naming, own]);
   const { run, refusal } = useAction(store);
   return {
     state:

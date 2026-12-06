@@ -344,6 +344,32 @@ describe('iOS GroupedList', () => {
     });
   });
 
+  // Bug 11 of the review of 6 December 2026 (validated mockup `06-reglages`, D110): inside the
+  // system's Button the « primary » level is the button's tint, so « Notifications » was green.
+  it.each(['garden', 'system'] as const)(
+    'writes the words of a row that opens a page in ink, not in the tint (%s appearance)',
+    async (appearance) => {
+      setDeviceConditions();
+      await render(
+        <GroupedList appearance={appearance}>
+          <ListSection>
+            <ListRow label="Notifications" onPress={jest.fn()} testID="open-row" />
+            <ListRow label="Réglages" symbol={BOOK} onPress={jest.fn()} testID="symbol-row" />
+          </ListSection>
+        </GroupedList>,
+      );
+      for (const [id, label] of [
+        ['open-row', 'Notifications'],
+        ['symbol-row', 'Réglages'],
+      ] as const) {
+        const words = screen.getByTestId(id).queryAll(({ props }) => props.text === label)[0];
+        expect(modifierOf(words!, 'foregroundStyle')).toMatchObject({
+          style: { type: 'color', color: iosPaletteColor('ink') },
+        });
+      }
+    },
+  );
+
   it('leaves the system backgrounds alone by default', async () => {
     setDeviceConditions();
     await render(

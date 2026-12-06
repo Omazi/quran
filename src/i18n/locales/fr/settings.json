@@ -150,19 +150,20 @@
     "quranTanzil": "Noms des sourates et index de recherche : Tanzil Project, texte « Uthmani Minimal » 1.1, sous licence Creative Commons Attribution 3.0, utilisé sans modification.",
     "quranLayout": "Mise en page du mushaf de Médine : paquet quran-qcf4 (MIT). Début des hizb et des juz : paquet quran-meta (MIT).",
     "noticesTitle": "Avis des licences",
-    "noticesNote": "Les avis ci-dessous sont reproduits tels que leurs auteurs les ont écrits, en anglais.",
+    "noticesNote": "Les avis ci-dessous, en anglais, disent ce que chaque licence demande : l’œuvre, son auteur, sa licence et, quand elle le demande, son texte et les changements faits.",
     "notices": {
       "app": "Paquets et modèle de la voix",
       "quranData": "Texte et mise en page du Coran",
       "fonts": "Polices",
       "garden3d": "Le jardin en 3D",
       "gardenPictures": "Images du jardin",
-      "gardenMist": "Jardins à venir, dans la brume",
       "sounds": "Sons",
       "recitationTimings": "Minutage des mots des récitants (quran-align, CC BY 4.0)",
       "recitationTimingsQuranLab": "Minutage des mots de trois récitants (QuranLab, CC BY 4.0)",
       "understanding": "Sens et tafsir de la feuille d’un verset (QuranEnc, Tafsir Center, CC BY 4.0)",
-      "voiceModelLicence": "Licence Apache 2.0 (modèle de la voix)",
+      "voiceModelLicence": "Licence Apache 2.0",
+      "fontLicence": "Licence SIL Open Font 1.1",
+      "bsdLicence": "Licence BSD à 3 clauses (ieee754)",
       "packages": "Paquets de l’appli"
     }
   },

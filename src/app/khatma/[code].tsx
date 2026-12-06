@@ -13,7 +13,7 @@ export default function JoinKhatmaRoute() {
     <MemorialJoinPage
       code={code}
       onFound={(id) => <Redirect href={`/memorial/${id}/choose`} />}
-      onBack={() => router.replace('/quran')}
+      onBack={() => router.replace('/friends')}
     />
   );
 }

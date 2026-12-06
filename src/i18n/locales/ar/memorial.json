@@ -121,9 +121,9 @@
     "choose": "اختيار نصيبي",
     "duas": "أدعية",
     "legendDone": "مقروء {{count}}",
-    "legendTaken": "حجزه قريب {{count}}",
+    "legendTaken": "قيد القراءة {{count}}",
     "legendFree": "متاح {{count}}",
-    "legendLabel": "{{done}} مقروء، {{taken}} حجزه قريب، {{free}} متاح"
+    "legendLabel": "{{done}} مقروء، {{taken}} قيد القراءة، {{free}} متاح"
   },
   "reader": {
     "dedication": "من أجل {{name}}"

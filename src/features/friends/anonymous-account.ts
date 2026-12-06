@@ -9,6 +9,7 @@ import {
 import type { LocalDate } from '@/domain/shared/local-date';
 
 import { isFriendsAnonymousEnabled } from './anonymous-flag';
+import { latestOwnReadings } from './own-readings';
 import type { SocialClient, SocialNotice } from './social-store';
 
 /**
@@ -45,7 +46,7 @@ export function chooseSocialClient({
       newProfileName: () => ANONYMOUS_PROFILE_NAME,
     });
   }
-  return createDemoSocial({ today });
+  return createDemoSocial({ today, ownReadings: latestOwnReadings });
 }
 
 /**

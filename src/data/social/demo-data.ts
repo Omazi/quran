@@ -13,7 +13,9 @@ import {
   toGardenSummary,
   type Badge,
   type BondTables,
+  computeLeaderboard,
   type DailyReading,
+  type NamedLeaderboardEntry,
   type Gender,
   type GardenSummary,
   type GardenSummaryInput,
@@ -25,7 +27,14 @@ import {
 } from '@/domain/social';
 import { addDays, type LocalDate } from '@/domain/shared/local-date';
 
-import { DEMO_GROUP_ID, DEMO_GROUP_NAME, DEMO_HISTORY_DAYS, DEMO_USERS } from './config';
+import {
+  DEMO_GROUP_ID,
+  DEMO_GROUP_NAME,
+  DEMO_HISTORY_DAYS,
+  DEMO_NAMES,
+  DEMO_SIGNED_IN_USER,
+  DEMO_USERS,
+} from './config';
 
 /**
  * The starting data of the demonstration: Omar, two friends in two different states (flourishing,
@@ -63,7 +72,7 @@ function pattern(step: number, shift: number): (daysAgo: number) => number {
 const PEOPLE: readonly DemoPerson[] = [
   {
     id: omar,
-    name: 'Omar',
+    name: DEMO_NAMES.omar,
     gender: 'male',
     joinedDaysAgo: 120,
     garden: {
@@ -83,7 +92,7 @@ const PEOPLE: readonly DemoPerson[] = [
   {
     // A flourishing garden: watered every day for weeks.
     id: mustapha,
-    name: 'Mostapha',
+    name: DEMO_NAMES.mustapha,
     gender: 'male',
     joinedDaysAgo: 110,
     garden: {
@@ -103,7 +112,7 @@ const PEOPLE: readonly DemoPerson[] = [
   {
     // A garden that is thirsty: nothing read for six days, by a reader of three khatmas.
     id: sarah,
-    name: 'Sarah',
+    name: DEMO_NAMES.sarah,
     gender: 'female',
     joinedDaysAgo: 100,
     garden: {
@@ -125,7 +134,7 @@ const PEOPLE: readonly DemoPerson[] = [
     // A complete garden: 60 hizb, the first khatma finished. She has asked Omar and waits: her
     // garden is seen once he accepts.
     id: taghread,
-    name: 'Taghread',
+    name: DEMO_NAMES.taghread,
     gender: 'female',
     joinedDaysAgo: 90,
     garden: {
@@ -233,4 +242,44 @@ export function createDemoSocialData(today: LocalDate): SocialData {
     badges: PEOPLE.flatMap((person) => badgesOf(person, today)),
     readingBackups: [],
   };
+}
+
+/** The pages a person read for the first time, by day (`summarizeJournal(…).newPagesByDay`). */
+export type OwnReadings = ReadonlyMap<LocalDate, number>;
+
+/**
+ * The readings of the demonstration with the phone's own in place of Omar's invented ones (review
+ * of 6 December 2026, bug 7; D121): the person signed in to the demonstration is the person
+ * holding the phone, so « me » in a leaderboard is what they really read, never a made-up number.
+ * Days after today are left out (a phone whose clock went back).
+ */
+export function withOwnReadings(
+  readings: readonly DailyReading[],
+  own: OwnReadings,
+  today: LocalDate,
+): DailyReading[] {
+  const mine = [...own]
+    .filter(([day, newPages]) => newPages > 0 && day <= today)
+    .map(([day, newPages]) => toDailyReading(DEMO_SIGNED_IN_USER, day, newPages, today));
+  return [...readings.filter((row) => row.userId !== DEMO_SIGNED_IN_USER), ...mine];
+}
+
+/**
+ * This week of the demonstration's group « Famille »: its members, their pages, their ranks, me
+ * with my own pages. What the example week of the Proches tab shows, so that it says the same as
+ * the group's own page.
+ */
+export function demoGroupWeek(today: LocalDate, own: OwnReadings): NamedLeaderboardEntry[] {
+  const data = createDemoSocialData(today);
+  const members = data.groupMembers
+    .filter((member) => member.groupId === DEMO_GROUP_ID)
+    .map((member) => member.userId);
+  const entries = computeLeaderboard(members, withOwnReadings(data.dailyReadings, own, today), {
+    kind: 'week',
+    day: today,
+  });
+  return entries.map((entry) => ({
+    ...entry,
+    displayName: data.profiles.find((profile) => profile.id === entry.userId)?.displayName ?? '',
+  }));
 }

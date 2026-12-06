@@ -198,4 +198,29 @@ describe("a friend's page, audit lot 5 (D109)", () => {
     await showFriend();
     expect(screen.getByTestId('friend-tab-veil', { includeHiddenElements: true })).toBeTruthy();
   });
+
+  // Bug 10 of the review of 6 December 2026 (D109, point 11): the « Niveau 3 » chip began right
+  // under the card, behind the tab bar, and read through its glass. At rest, the room of the bar
+  // under the first screen is empty sky: what follows starts below the bar.
+  it('leaves the room of the tab bar empty under the card at rest', async () => {
+    setDeviceConditions();
+    await showLanguage('fr');
+    await showFriend();
+    const veil = screen.getByTestId('friend-tab-veil', { includeHiddenElements: true });
+    const room = screen.getByTestId('friend-tab-room', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(room.props.style).height).toBe(
+      StyleSheet.flatten(veil.props.style).height,
+    );
+    const order = screen
+      .getByTestId('friend-scroll')
+      .queryAll(({ props }) =>
+        ['friend-first-screen', 'friend-tab-room', 'friend-level-section'].includes(props.testID),
+      )
+      .map(({ props }) => props.testID as string);
+    expect([...new Set(order)]).toEqual([
+      'friend-first-screen',
+      'friend-tab-room',
+      'friend-level-section',
+    ]);
+  });
 });

@@ -39,6 +39,7 @@ import { useWidgetSync } from '@/features/widgets';
 import { AppStoreProvider } from '@/store';
 import {
   appFonts,
+  barInkOf,
   pushedPageOptions,
   useColorValues,
   useStatusBarStyleOf,
@@ -291,7 +292,9 @@ function RootStack() {
           name="onboarding/index"
           options={{
             title: t('replayTitle'),
-            headerTintColor: colors.actionTint,
+            // The title and the back button follow the sky, as the time and the battery do: light
+            // over a dark top, the page's ink elsewhere (review of 6 December 2026, bug 2).
+            headerTintColor: barInkOf(onboardingBar, colors.ink),
             statusBarStyle: onboardingBar,
           }}
         />

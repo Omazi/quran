@@ -13,6 +13,8 @@ import type {
   UserId,
 } from '@/domain/social';
 
+import { AS_STORED, type DemoNaming } from './demo-names';
+
 import { gardenStateOf, waterStatusOf, type WaterStatus } from './friend-garden';
 
 /** What a friend's card shows: the picture of their garden, their hizb, their water. */
@@ -115,13 +117,19 @@ export interface FriendsModelInput {
   readonly requests: FriendRequests;
   readonly groups: readonly { readonly group: Group; readonly memberCount: number }[];
   readonly today: LocalDate;
+  /** How the demonstration's names are written (D121); as stored by default. */
+  readonly naming?: DemoNaming;
 }
 
-export function friendCardOf(friend: FriendView, today: LocalDate): FriendCard {
+export function friendCardOf(
+  friend: FriendView,
+  today: LocalDate,
+  naming: DemoNaming = AS_STORED,
+): FriendCard {
   const { garden } = friend;
   return {
     userId: friend.userId,
-    name: friend.displayName,
+    name: naming.person(friend.userId, friend.displayName),
     gender: friend.gender,
     garden: garden === null ? null : gardenStateOf(garden, today),
     hizbCompleted: garden === null ? null : garden.hizbCompleted,
@@ -131,6 +139,7 @@ export function friendCardOf(friend: FriendView, today: LocalDate): FriendCard {
 }
 
 export function buildFriendsModel(input: FriendsModelInput): FriendsModel {
+  const naming = input.naming ?? AS_STORED;
   return {
     isDemonstration: input.isDemonstration,
     gardensAreExamples: input.isDemonstration,
@@ -138,15 +147,15 @@ export function buildFriendsModel(input: FriendsModelInput): FriendsModel {
     // Only what was sent to me: my own requests wait on the other side, and a search shows them.
     requests: input.requests.incoming.map(({ person, sentOn }) => ({
       userId: person.userId,
-      name: person.displayName,
+      name: naming.person(person.userId, person.displayName),
       sentOn,
       mutualCount: 0,
       sharedGroupName: null,
     })),
-    friends: input.friends.map((friend) => friendCardOf(friend, input.today)),
+    friends: input.friends.map((friend) => friendCardOf(friend, input.today, naming)),
     groups: input.groups.map(({ group, memberCount }) => ({
       id: group.id,
-      name: group.name,
+      name: naming.group(group.id, group.name),
       memberCount,
     })),
   };
@@ -180,18 +189,21 @@ export interface FriendPageInput {
   readonly view: PersonView | null;
   readonly encouragedToday: boolean;
   readonly today: LocalDate;
+  readonly naming?: DemoNaming;
 }
 
 export function buildFriendPageModel(input: FriendPageInput): FriendPageModel {
   const { view, isDemonstration } = input;
+  const naming = input.naming ?? AS_STORED;
   if (view === null || view.kind === 'self') return { status: 'unavailable', isDemonstration };
   if (view.kind === 'other') {
-    return { status: 'not-friend', isDemonstration, userId: view.userId, name: view.displayName };
+    const name = naming.person(view.userId, view.displayName);
+    return { status: 'not-friend', isDemonstration, userId: view.userId, name };
   }
   return {
     status: 'friend',
     isDemonstration,
-    card: friendCardOf(view, input.today),
+    card: friendCardOf(view, input.today, naming),
     streakDays: view.garden === null ? null : view.garden.streakDays,
     level: view.level,
     encouragedToday: input.encouragedToday,
@@ -224,24 +236,29 @@ export interface GroupModelInput {
   readonly memberIds: readonly UserId[];
   readonly friends: readonly FriendView[];
   readonly myId: UserId;
+  readonly naming?: DemoNaming;
 }
 
 export function buildGroupModel(input: GroupModelInput): GroupModel {
   const members = new Set(input.memberIds);
+  const naming = input.naming ?? AS_STORED;
   return {
     isDemonstration: input.isDemonstration,
     id: input.group.id,
-    name: input.group.name,
+    name: naming.group(input.group.id, input.group.name),
     period: input.period,
     leaderboard: input.leaderboard.map((entry) => ({
       userId: entry.userId,
-      name: entry.displayName,
+      name: naming.person(entry.userId, entry.displayName),
       rank: entry.rank,
       newPages: entry.newPages,
       isMe: entry.userId === input.myId,
     })),
     friendsToAdd: input.friends
       .filter((friend) => !members.has(friend.userId))
-      .map((friend) => ({ userId: friend.userId, name: friend.displayName })),
+      .map((friend) => ({
+        userId: friend.userId,
+        name: naming.person(friend.userId, friend.displayName),
+      })),
   };
 }
