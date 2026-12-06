@@ -9,6 +9,7 @@ import type { TFunction } from 'i18next';
 
 import {
   earthPlanShown,
+  groundShownOf,
   homeFramingFor,
   LEVEL_1_ART,
   type GardenArt,
@@ -18,9 +19,18 @@ import {
   type WaterMood,
 } from '@/features/garden';
 import { gardenSceneLabel } from '@/features/garden/garden-words';
+import type { GardenState } from '@/domain/garden';
 
 import type { HomeReadyModel } from './home-model';
 import { isYoungDrought, isYoungGarden, youngGardenLabel } from './young-garden';
+
+/**
+ * The garden the home screen draws: the person's, as the garden module computed it; a young
+ * garden waiting for water keeps its ground whole, and never shows the dead earth (D115).
+ */
+export function homeGardenOf(model: HomeReadyModel): GardenState {
+  return isYoungDrought(model) ? groundShownOf(model.garden) : model.garden;
+}
 
 /**
  * How the garden rests (owner, 5 December 2026): the whole island, upright, until the first bed

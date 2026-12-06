@@ -9,10 +9,20 @@ import { useEffect, useRef, useState } from 'react';
 import { quranStructure } from '@/data/quran';
 import { useSocialStore } from '@/features/friends';
 import { deviceLocalDate } from '@/features/home';
-import { useAppStore, useAppStoreApi } from '@/store';
+import { useAppStore, useAppStoreApi, type KeyValueStorage } from '@/store';
 
 import { seedDemo, seedDrought, seedGardens, seedStory } from './demo-seed';
 import { checkAddress, isPushedOverTabs, type CheckLaunch } from './parse';
+
+/** The phone's storage, loaded when a seed needs it (none where it cannot be: no memory written). */
+function deviceStorageOrNull(): KeyValueStorage | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('@/data/storage') as typeof import('@/data/storage')).deviceStorage;
+  } catch {
+    return null;
+  }
+}
 
 export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
   const router = useRouter();
@@ -37,9 +47,12 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
               : seedDemo;
           const today = deviceLocalDate(new Date());
           const ranges = quranStructure.hizbPageRanges();
+          // What the phone remembers of the history too (the growth shown, the moments seen): a
+          // history is photographed at rest, unless the launch asks to see a moment happen (D117).
+          const memory = { storage: deviceStorageOrNull(), moment: launch.moment ?? null };
           if (launch.seedHistory !== null)
-            await seedStory(store, today, ranges, launch.seedHistory);
-          else await seed(store, today, ranges);
+            await seedStory(store, today, ranges, launch.seedHistory, memory);
+          else await seed(store, today, ranges, memory);
           // The friends of the demonstration, with its calm line, whatever client the build has:
           // with the keychain (work/account) it is the real one, and the simulator's sync makes
           // an empty real account at launch (iOS check of 423da7a: no friends, Mostapha's page

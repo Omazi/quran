@@ -18,7 +18,10 @@ import {
   buildReadingHistory,
   type ReadingHistoryName,
 } from '@/features/home/dev-preview/reading-histories';
-import type { AppStore } from '@/store';
+import type { AppStore, KeyValueStorage } from '@/store';
+
+import type { CheckMoment } from './parse';
+import { storyMemoryOf, writeStoryMemory } from './story-memory';
 
 /** Days of reading time written for the statistics, today included. */
 export const DEMO_TIME_DAYS = 14;
@@ -44,6 +47,14 @@ function demoTimeSpent(today: LocalDate): SecondsByDay {
   return Object.fromEntries(days) as SecondsByDay;
 }
 
+/** Where a seed writes what the phone remembers of its history, and the moment left to see. */
+export interface SeedMemory {
+  /** The phone's storage: the growth last shown, the moments seen (`story-memory.ts`). */
+  readonly storage?: KeyValueStorage | null;
+  /** The moment the check wants to see happen (`-screenCheckSeed first-water`), or none. */
+  readonly moment?: CheckMoment | null;
+}
+
 /**
  * Puts the demonstration history in the store (the journal of a garden at hizb 24 read every day,
  * three pages today, 14 days of time, the introduction done) and resolves once it is on the
@@ -54,8 +65,9 @@ export async function seedDemo(
   store: AppStore,
   today: LocalDate,
   hizbPageRanges: readonly HizbPageRange[],
+  memory: SeedMemory = {},
 ): Promise<void> {
-  await seedHistory(store, today, hizbPageRanges, 'thriving');
+  await seedHistory(store, today, hizbPageRanges, 'thriving', memory);
 }
 
 /**
@@ -67,8 +79,9 @@ export async function seedDrought(
   store: AppStore,
   today: LocalDate,
   hizbPageRanges: readonly HizbPageRange[],
+  memory: SeedMemory = {},
 ): Promise<void> {
-  await seedHistory(store, today, hizbPageRanges, 'dying');
+  await seedHistory(store, today, hizbPageRanges, 'dying', memory);
 }
 
 /**
@@ -80,17 +93,30 @@ export async function seedStory(
   today: LocalDate,
   hizbPageRanges: readonly HizbPageRange[],
   name: ReadingHistoryName,
+  memory: SeedMemory = {},
 ): Promise<void> {
-  await seedHistory(store, today, hizbPageRanges, name);
+  await seedHistory(store, today, hizbPageRanges, name, memory);
 }
 
+/**
+ * Everything the home screen reads is set, not only the journal (D117): each launch of the check
+ * finds the phone as the launch before left it, and what was left showed on the next picture
+ * (« Reprendre page 3 » on a garden where nothing was read: the reader's picture had opened page
+ * 3; a growth played in front of a garden left four days: the growth last shown was another
+ * history's). A history says what a real person in its state would see.
+ */
 async function seedHistory(
   store: AppStore,
   today: LocalDate,
   hizbPageRanges: readonly HizbPageRange[],
   name: ReadingHistoryName,
+  { storage = null, moment = null }: SeedMemory,
 ): Promise<void> {
   const history = buildReadingHistory(name, today, hizbPageRanges);
+  // Before the history: the home screen must never read the new journal with the old memory.
+  if (storage !== null) {
+    await writeStoryMemory(storage, storyMemoryOf(history, today, hizbPageRanges, moment));
+  }
   store.setState((state) => ({
     journal: history.journal,
     timeSpent: demoTimeSpent(today),
@@ -100,6 +126,10 @@ async function seedHistory(
       // The garden of the history (its trees' species): the same at every run of the check, where
       // the seed drawn at each first launch named another tree each time (D116).
       userSeed: history.settings.userSeed,
+      // Where the reading button opens: the history's own (the first unread page), not the page
+      // another picture of the check opened in the reader.
+      lastOpenedPage: history.settings.lastOpenedPage,
+      pauses: [...history.settings.pauses],
       onboardingCompleted: true,
     },
   }));
@@ -155,19 +185,32 @@ function gardensJournal(today: LocalDate): ReadingEntry[] {
  * Puts the gardens history in the store, for the pictures of the level, the badges, "Mes
  * jardins" and the celebration (D46): khatma 1 completed a month ago (its celebration already
  * seen, so none opens by itself), khatma 2 at about hizb 9, read every day, 14 days of time, the
- * introduction done. One change, apart from the sync, like `seedDemo`. `hizbPageRanges` is
- * unused: the history is described in pages.
+ * introduction done. One change, apart from the sync, like `seedDemo`. The history is described
+ * in pages; `hizbPageRanges` only tells what the phone remembers of its garden.
  */
 export async function seedGardens(
   store: AppStore,
   today: LocalDate,
-  _hizbPageRanges: readonly HizbPageRange[],
+  hizbPageRanges: readonly HizbPageRange[],
+  { storage = null }: SeedMemory = {},
 ): Promise<void> {
+  const journal = gardensJournal(today);
+  if (storage !== null) {
+    const { dailyGoalPages, userSeed } = store.getState().settings;
+    const source = {
+      journal,
+      settings: { dailyGoalPages, userSeed, lastOpenedPage: null, pauses: [] },
+    };
+    await writeStoryMemory(storage, storyMemoryOf(source, today, hizbPageRanges));
+  }
   store.setState((state) => ({
-    journal: gardensJournal(today),
+    journal,
     timeSpent: demoTimeSpent(today),
     settings: {
       ...state.settings,
+      // As in `seedHistory`: where the reading button opens is the history's own.
+      lastOpenedPage: null,
+      pauses: [],
       onboardingCompleted: true,
       celebratedKhatm: 1,
     },

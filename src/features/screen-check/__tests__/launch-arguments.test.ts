@@ -6,7 +6,11 @@
 
 type Arguments = typeof import('../launch-arguments');
 
-function load(os: string, settings: Record<string, unknown>, search?: string): Arguments {
+function load(
+  os: string,
+  settings: Record<string, unknown>,
+  search?: string,
+): Pick<Arguments, 'readLaunchArgument'> {
   const hadLocation = 'location' in globalThis;
   const before = (globalThis as { location?: unknown }).location;
   if (search === undefined) delete (globalThis as { location?: unknown }).location;

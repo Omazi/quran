@@ -26,7 +26,6 @@ import {
   GardenView3D,
   SkyLights,
   gardenLifeOf,
-  groundShownOf,
   mixHex,
   type GardenArt,
   type GardenControls,
@@ -68,6 +67,7 @@ import {
 import {
   beforeFirstDrop,
   homeFramingOf,
+  homeGardenOf,
   homePlanOf,
   homeRingOf,
   homeSceneLabelOf,
@@ -184,10 +184,7 @@ export function LivingHome({
   // tab bar follows them. Only while the garden is in front: another tab has its own.
   useStatusBarStyle('tabs', isFocused ? (appearance === 'dark' ? 'light' : 'dark') : null);
   // A young garden waiting for water keeps its ground whole, and never shows the dead earth (D115).
-  const garden = useMemo(
-    () => (isYoungDrought(model) ? groundShownOf(model.garden) : model.garden),
-    [model],
-  );
+  const garden = useMemo(() => homeGardenOf(model), [model]);
   const visibleElements = garden.visibleElements;
   const life = useMemo(
     () => gardenLifeOf(visibleElements, { isLowPower: false, isMotionReduced }),

@@ -90,16 +90,31 @@ export const READING_HISTORY_CONFIG = {
   /** The first tree (D116): the days read, at the daily goal, when it is ten pages grown. */
   firstTreeDays: 4,
   /**
-   * The seed of the two histories of the first tree: one whose first garden starts the cycle of
-   * species at the pomegranate, the garden of the mockups (« Un grenadier pousse »). With the
-   * seed above the first tree is a fig. A test reads the catalogue of this seed.
+   * The seed of the histories of the young garden, from the first day to the first tree: one
+   * person's garden, whose first garden starts the cycle of species at the pomegranate, the
+   * garden of the mockups (« Un grenadier pousse »). With the seed above the first tree is a fig:
+   * the photographs said « Un figuier pousse » the day the first hizb ended and « Un grenadier
+   * pousse » the day after (D117). A test reads the catalogue of this seed.
    */
   firstTreeSeed: 2032,
 } as const;
 
-/** The seed of the garden of a history: the garden of the mockups for the first tree. */
+/** The histories of the young garden: the same person from the bare earth to the first tree. */
+const YOUNG_GARDEN_HISTORIES: ReadonlySet<ReadingHistoryName> = new Set([
+  'bare-earth',
+  'first-pages',
+  'first-page',
+  'six-pages',
+  'first-hizb-done',
+  'young-left',
+  'young-dry',
+  'first-tree-growing',
+  'first-tree',
+]);
+
+/** The seed of the garden of a history: the garden of the mockups for the young garden. */
 function seedOf(name: ReadingHistoryName): number {
-  return name === 'first-tree-growing' || name === 'first-tree'
+  return YOUNG_GARDEN_HISTORIES.has(name)
     ? READING_HISTORY_CONFIG.firstTreeSeed
     : READING_HISTORY_CONFIG.userSeed;
 }
