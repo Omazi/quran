@@ -169,11 +169,14 @@ function StreakPill({
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: layout.screenMargin, paddingTop: layout.controlGap },
-  // The date and the pill on one line; at large text the pill wraps under the date.
+  // The date and the pill on one line; at large text the pill wraps under the date. A row that
+  // may wrap lays its lines at its top: `alignContent` centres them, so the date alone keeps the
+  // place it has beside the pill (D122).
   dateRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    alignContent: 'center',
     columnGap: spacing.md,
     minHeight: layout.touchTarget,
   },

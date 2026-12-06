@@ -60,9 +60,18 @@ function useArrivalGarden(hizb: number): { state: GardenState; styleId: GardenSt
  * The mockup also shows the verse that inspired the element: none is validated by a teacher yet
  * (`displayableVerse`), so none is shown.
  */
+/**
+ * An element's name inside a sentence: the garden module writes it for a title (« Parterre »),
+ * the sentence takes it as a common noun (mockup `j3-feuille-fr.jpg`: « … : dallage. », D122).
+ * Arabic has no capitals: unchanged.
+ */
+function inSentence(name: string, language: string): string {
+  return name.charAt(0).toLocaleLowerCase(language) + name.slice(1);
+}
+
 export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps) {
   const { t } = useGenderedTranslation('home');
-  const { t: tGarden } = useTranslation('garden');
+  const { t: tGarden, i18n } = useTranslation('garden');
   const garden = useArrivalGarden(arrival.hizb);
   const next = arrival.next;
   return (
@@ -96,7 +105,7 @@ export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps)
           <AppText variant="subhead" color="muted" align="center">
             {t('arrival.next', {
               hizb: next.hizb,
-              element: tGarden(`kinds.${next.kind}`),
+              element: inSentence(tGarden(`kinds.${next.kind}`), i18n.language),
             })}
           </AppText>
         )}
