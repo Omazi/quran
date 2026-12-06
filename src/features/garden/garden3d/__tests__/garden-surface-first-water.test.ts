@@ -7,13 +7,14 @@ import type * as THREE from 'three';
 
 import { plantKey } from '../../growth-motion';
 import { skyStateAt } from '../../sky/sky-state';
-import { DEFAULT_ORBIT, sameOrbit } from '../camera-rig';
+import { closeUpOf, DEFAULT_ORBIT, sameOrbit } from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import { FIRST_WATER, WATER_REACH_ALL } from '../first-water';
 import { readGardenModel } from '../garden-model';
 import { DROP_WAIT_MS, GardenSurface, type GardenSurfaceOptions } from '../garden-surface';
 import type { GardenThree } from '../garden-three';
 import { parseGlb } from '../glb';
+import { projectGardenPoint } from '../project-point';
 import { fakeFrames } from '../test-support/fake-frames';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 import { stageFrameFor } from '../stage-frame';
@@ -381,5 +382,58 @@ describe('nothing runs when nothing moves', () => {
     const before = drawn.length;
     frames.advance(2000);
     expect(drawn.length).toBe(before);
+  });
+});
+
+describe('the camera of the first hizb’s water shows the whole cross (D117)', () => {
+  // The validated mockup (sequence-premiere-page-fr.jpg): the camera goes to the basin and the
+  // four beds stay in view, the wave of light crossing the plan and the water running along the
+  // arms. The glide was the plant's close-up (1.9 times the close garden, 2.9 times the whole
+  // island): on the phone the arms and the plan were off the screen.
+  const ISLAND = stageFrameFor(VIEW, ROOM, { framing: 'island' });
+  /** The four far ends of the arms, on the ground (the plot is 18 m: the arms stop near 8 m). */
+  const ENDS = [
+    [8, 0, 0],
+    [-8, 0, 0],
+    [0, 0, 8],
+    [0, 0, -8],
+  ] as const;
+
+  it('goes to the basin wide enough for the four arms and the four beds to stay on the screen', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(ISLAND);
+    view.playGrowth(FIRST_PAGE);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    const orbit = view.controller.orbit;
+    expect(orbit.zoom).toBeCloseTo(GARDEN_3D.glide.waterZoom, 3);
+    for (const end of ENDS) {
+      const at = projectGardenPoint(orbit, ISLAND, VIEW, end);
+      expect(at.x).toBeGreaterThan(0);
+      expect(at.x).toBeLessThan(VIEW.width);
+      expect(at.y).toBeGreaterThan(0);
+      expect(at.y).toBeLessThan(VIEW.height);
+    }
+    // The basin at the middle of the screen, as any growth is.
+    const basin = projectGardenPoint(orbit, ISLAND, VIEW, [0, 0, 0]);
+    expect(basin.x).toBeCloseTo(VIEW.width / 2, 0);
+  });
+
+  it('every page of the first hizb, whose water runs along the arms: the same wide view', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(ISLAND);
+    view.setGrowth({ hizb: 1, growth: page(5) });
+    view.playGrowth([{ plant: plantKey(1, 1), hizb: 1, from: page(5), to: page(6) }]);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.waterZoom, 3);
+  });
+
+  it('keeps the close-up for a plant: the first tree, at the second hizb', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(ISLAND);
+    view.setStage({ count: 1, water: 2, foliage: 0 });
+    view.setGrowth({ hizb: 2, growth: page(1) });
+    view.playGrowth([{ plant: plantKey(1, 2), hizb: 2, from: page(1), to: page(2) }]);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.zoom * closeUpOf(ISLAND), 3);
   });
 });

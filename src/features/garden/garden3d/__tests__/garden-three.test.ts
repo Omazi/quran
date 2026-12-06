@@ -600,4 +600,26 @@ describe('letting the scene go frees its GPU memory', () => {
     expect(plan?.visible).toBe(false);
     garden.dispose();
   });
+
+  // D117. The plan is the app's own shader, and three.js converts a colour to the screen's colour
+  // space only in its own materials: the gold of the token (`planGold`, the mockup's F6DC9C) was
+  // written as it is computed, in linear light, and showed as a darker, more orange gold (EBB755
+  // measured on the simulator and on the web export: « pâle » beside the validated mockup, whose
+  // line measures FBD992). The shader hands its colour to the screen as three.js's materials do.
+  it('draws the gold of the plan as the token says it, in the colour space of the screen', () => {
+    const garden = buildGardenThree(MODEL);
+    const plan = garden.scene.getObjectByName('garden-plan');
+    const strips = (plan?.children ?? []) as THREE.Mesh[];
+    expect(strips).toHaveLength(2);
+    for (const strip of strips) {
+      const material = strip.material as THREE.ShaderMaterial;
+      // The colour given is the token's (three.js keeps it in linear light)...
+      const gold = (material.uniforms.uColor?.value as THREE.Color).getHexString();
+      expect(gold).toBe('f6dc9c');
+      // ...and the last thing the shader does is to convert what it wrote for the screen.
+      const body = material.fragmentShader.replace(/\s+/g, ' ');
+      expect(body).toMatch(/gl_FragColor = vec4\(.*\); #include <colorspace_fragment> }$/);
+    }
+    garden.dispose();
+  });
 });

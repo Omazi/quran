@@ -817,13 +817,13 @@ export class GardenSurface {
     const glide: Glide = { from, segments, phase: 'to', holdFrame: null };
     this.glide = glide;
     this.onGlideChange?.(true);
-    const target = focusOrbit(
-      from,
-      focus,
-      this.size.width / this.size.height,
-      this.anchor,
-      GARDEN_3D.glide.zoom * closeUpOf(this.anchor),
-    );
+    // A plant is looked at close; the first hizb's water, which is the whole cross, from far
+    // enough to see it run (D117).
+    const zoom =
+      this.engine?.three.growsFirstWater() === true
+        ? GARDEN_3D.glide.waterZoom
+        : GARDEN_3D.glide.zoom * closeUpOf(this.anchor);
+    const target = focusOrbit(from, focus, this.size.width / this.size.height, this.anchor, zoom);
     const { toMs, easeInOut } = GARDEN_3D.glide;
     this.controller.glideTo(target, toMs, easeInOut, () => this.growDuringGlide(glide));
   }

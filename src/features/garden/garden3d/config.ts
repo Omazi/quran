@@ -228,6 +228,15 @@ export const GARDEN_3D = {
    */
   glide: {
     zoom: 1.9,
+    /**
+     * The first hizb's water (D117): its element is the whole cross, from the basin to the four
+     * ends, and its moments cross the whole plan (the wave of light, the water running along the
+     * arms). The camera goes to the basin this close only, times the island at rest, so that the
+     * four arms and the four beds stay in view: the validated mockup's camera
+     * (`sequence-premiere-page-fr.jpg`, images 2 to 5). The plant's close-up above (2.9 times the
+     * whole island) left the arms and the plan off the screen.
+     */
+    waterZoom: 1.45,
     focusY: 0.5,
     toMs: 800,
     /** The growth during the glide: its own duration, but never longer than this. */

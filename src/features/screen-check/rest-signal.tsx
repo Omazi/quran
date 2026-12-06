@@ -31,11 +31,12 @@ const POLL_MS = 250;
 
 /**
  * How long after it starts a moment is held, on the garden's own clock. « La première eau »: the
- * drop has landed, the basin is filling, the wave of light is crossing the gold plan (it leaves
- * the basin 200 ms after the drop and takes 1300 ms: `GARDEN_3D.earthPlan`).
+ * key picture « L'eau monte » of the validated mockup (`sequence-premiere-page-fr.jpg`: 3 250 ms,
+ * the impact being at 2 480 ms): the drop has landed, the basin fills, the wave of light crosses
+ * the gold plan.
  */
 export const CHECK_MOMENT_HOLD_MS: Readonly<Record<CheckMoment, number>> = {
-  'first-water': 700,
+  'first-water': 770,
 };
 
 const screenFrames = {
