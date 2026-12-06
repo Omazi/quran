@@ -6050,3 +6050,68 @@ d'un iPhone, de jour et de nuit, en tournant le jardin ; la caméra de l'eau qui
 
 _Changerait si_ le propriétaire veut un halo plus fort de nuit (la maquette est un peu plus large),
 la casse de titre pour l'anglais de l'accueil, ou un autre geste pour « Encourager » un exemple.
+
+## D121 — Les défauts d'interface de Proches, Profil et Réglages (TestFlight 20261206.291, 6 décembre 2026)
+
+**Contexte** : relecture du 6 décembre 2026 (`/home/claude/gen/revue-ui/proches-profil-reglages/rapport.md`,
+16 défauts). Méthode : un test qui échoue, puis le code ; captures web avant / après dans
+`corrige/` du même dossier. Aucune dépendance nouvelle.
+
+1. **Khatma terminée** : la page défile quand elle dépasse l'écran (375 × 667, 320 × 568, grand
+   texte) ; sur un grand iPhone elle ne bouge pas (`scroll-views.md › Best practices`).
+2. **Présentation revue depuis Réglages** : le titre et la flèche suivent le ciel comme l'heure et
+   la batterie : clairs sur un haut sombre, à l'encre ailleurs, jamais le vert (`barInkOf`,
+   `liquid-glass.md` : des mots monochromes sur le verre).
+3. **Mentions et licences** : chaque fichier de notices dit, entre « --- Shown in the app --- » et
+   « --- End of what the app shows --- », ce qu'une licence demande de montrer (l'œuvre, son auteur,
+   sa licence et son texte quand elle l'exige, la source, les changements des œuvres sous CC BY) ;
+   le reste du fichier est la note du projet, jamais dans l'appli. Les textes des licences Apache
+   2.0, OFL 1.1 et BSD à 3 clauses (ieee754) sont donnés entiers. Les lignes coupées à 100
+   caractères sont recollées pour la colonne d'un téléphone. Un test échoue si une note de travail
+   (décision, chemin, « owner », tâche, commande, miroir, branche) repasse dans la page, ou si une
+   mention exigée disparaît. Les crédits des œuvres CC0 (Quaternius, Kenney, les sons) restent en
+   une ligne : rien ne les exige, ils remercient.
+4. **Titres en arabe** : Amiri seulement pour un titre qui a des lettres arabes ; un prénom latin
+   et des chiffres gardent Fraunces.
+5. **« المصادر والتراخيص »** (les sources et les licences) remplace « الإشعارات والتراخيص », qui
+   commençait par le mot des notifications (`ux-writing` › Naming : le nom dit ce que la page
+   contient, et ne se confond pas avec la ligne voisine).
+6. **La démonstration dans la langue de l'appli** : le groupe « Famille » s'écrit « Family »,
+   « العائلة » ; ses personnes « مصطفى », « سارة », « تغريد », « عمر » en arabe (`friends.demo`), tant
+   que personne ne les a renommées.
+7. **Une seule démonstration** (règle) : partout où elle paraît, les mêmes personnes et les mêmes
+   chiffres. La semaine d'exemple de Proches est la semaine du groupe « Famille » de la
+   démonstration (Mostapha, toi, Sarah ; pas Taghread, dont la demande attend) ; « toi » y est,
+   comme dans la page du groupe, le nombre de pages que la personne a vraiment lues pour la
+   première fois cette semaine, tiré du journal du téléphone : le même que les pages du Profil.
+   Les autres sont ceux de la démonstration. Reste différent : la page 8 de la présentation, qui
+   montre la maquette (Mostapha 41, toi 23, Taghread 18) avant toute donnée.
+8. **« Toi » dans un classement** : la pastille verte de la personne, avec sa silhouette, et son
+   nom en vert, comme la maquette `decouverte-proches` ; plus de lavis d'eau sur sa ligne. Une
+   personne garde sa couleur partout (l'exemple prend les identifiants de la démonstration).
+9. **Rien sous la barre d'onglets au repos** dans le jardin d'un proche : la hauteur de la barre
+   reste vide sous la carte (D109, point 11).
+10. **Réglages** : une ligne qui ouvre une page écrit ses mots à l'encre, plus dans la teinte du
+    bouton du système (`grouped-list.tsx`).
+11. **Khatma pour un défunt** : la légende de l'anneau dit « En cours » (toute part en lecture,
+    la mienne comprise, comme l'anneau la dessine) ; « Commencer » remplace la présentation, et le
+    retour de la khatma faite mène à Proches ; les retours de secours vont à Proches, plus à Coran.
+12. **Mes jardins** : les mots d'une carte s'arrêtent 80 points avant le bord de la carte, où se
+    lève l'image, et passent à la ligne (la date reste entière).
+13. **Profil › Mois** : une date de deux chiffres déborde de sa colonne au lieu d'être coupée.
+14. **Petits mélanges** : chiffres latins dans la ligne d'heure (Android et web) ; « ≈ » avant son
+    chiffre en arabe (marque droite-à-gauche) ; boutons d'une page de proche en casse de titre en
+    anglais (« Read with Him », « Pin to the Top of My Friends ») et titres accordés (« His
+    Gardens », « حدائقها ») ; « Notices and Licenses » (orthographe américaine, celle de
+    « Recognize ») ; « Eau envoyée » une fois l'eau envoyée (un bouton garde son nom, charte ›
+    Voix) ; « Lis avec tes proches. » en Title 1, le message de l'écran, sur une ligne.
+
+Écarts au registre (`docs/design/SKILLS.md`) : 429 à 431.
+
+**Pas vérifié sur un iPhone** : la page qui défile au plus grand texte, la couleur de la barre de la
+présentation revue sur chaque ciel, l'encre des lignes de Réglages (SwiftUI), l'espace sous la
+barre d'onglets du jardin d'un proche, l'arabe en miroir (Proches, Profil), la ligne d'heure du
+système (le sélecteur d'iOS suit la langue du téléphone).
+
+_Changerait si_ le propriétaire choisit un autre nom arabe pour les licences, l'anglais britannique,
+ou un exemple de Proches aux chiffres de la maquette plutôt qu'à ceux de la démonstration.
