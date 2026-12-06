@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { mixHex } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
@@ -12,14 +11,18 @@ import {
   ProgressThread,
   spacing,
   useColors,
-  useColorValues,
+  type IconSymbol,
 } from '@/ui';
 
 import { avatarIndexOf, initialOf } from './friend-avatar';
 import type { LeaderboardLine } from './friends-model';
 
-/** My row is washed with 9 % of the water (`.lead.me`). */
-const ME_TINT = 0.09;
+/**
+ * Me: the leaf pastille with a person's silhouette, my name in green (validated mockup
+ * `decouverte-proches`, review of 6 December 2026, bug 8): the same in the example week and in a
+ * group's page, never an initial in a friend's colour.
+ */
+const ME_SYMBOL: IconSymbol = { ios: 'person', android: 'person' };
 
 export interface LeaderboardCardProps {
   readonly lines: readonly LeaderboardLine[];
@@ -34,7 +37,7 @@ export interface LeaderboardCardProps {
 /**
  * The week's leaderboard in threads of water (ui-award `group`, « Le fil d'eau », D88: one gesture
  * for every progress), one row per member: the rank, the initial, the name and the pages, the
- * thread under them, measured against the first; my row tinted. No medal, no podium (Gentler
+ * thread under them, measured against the first; me in the leaf green, with a silhouette (D121). No medal, no podium (Gentler
  * Streak). Each row is one sentence for VoiceOver. Shared by a group's page and by the example
  * week of the Proches invitation (D114), so that the example looks like what it promises.
  */
@@ -47,7 +50,6 @@ export function LeaderboardCard({
 }: LeaderboardCardProps) {
   const { t, i18n } = useGenderedTranslation('friends');
   const colors = useColors();
-  const values = useColorValues();
   const most = Math.max(1, ...lines.map((line) => line.newPages));
   const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
   return (
@@ -61,10 +63,7 @@ export function LeaderboardCard({
             key={line.userId}
             accessible
             accessibilityLabel={`${t('group.rank', { rank: line.rank, name })}, ${pages}`}
-            style={[
-              styles.line,
-              line.isMe && { backgroundColor: mixHex(values.card, values.waterFill, ME_TINT) },
-            ]}
+            style={styles.line}
             testID={lineTestID(line)}
           >
             {index === 0 && header === undefined ? null : (
@@ -73,14 +72,27 @@ export function LeaderboardCard({
             <AppText variant="title3" color="muted" align="center" style={styles.rank}>
               {number(line.rank)}
             </AppText>
-            <Avatar
-              content={{ initial: initialOf(line.name) }}
-              color={avatarIndexOf(line.userId)}
-              size="medium"
-            />
+            {line.isMe ? (
+              <Avatar
+                content={{ symbol: ME_SYMBOL }}
+                color="self"
+                size="medium"
+                testID="leaderboard-me-pastille"
+              />
+            ) : (
+              <Avatar
+                content={{ initial: initialOf(line.name) }}
+                color={avatarIndexOf(line.userId)}
+                size="medium"
+              />
+            )}
             <View style={styles.lineWords}>
               <View style={styles.nameRow}>
-                <AppText variant="headline" color="heading" style={styles.name}>
+                <AppText
+                  variant="headline"
+                  color={line.isMe ? 'actionTint' : 'heading'}
+                  style={styles.name}
+                >
                   {name}
                 </AppText>
                 <AppText variant="subhead" color="muted">

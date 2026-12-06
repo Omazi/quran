@@ -15,6 +15,7 @@ export {
   isPageRead,
   recordPageRead,
 } from './journal';
+export { summarizeJournal } from './journal-summary';
 export { getKhatmProgress } from './progress';
 export { requiredReadingSeconds, type ReadingTimeRules } from './reading-time';
 export type {

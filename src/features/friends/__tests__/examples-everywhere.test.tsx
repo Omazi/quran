@@ -68,17 +68,17 @@ const LANGUAGES: readonly Words[] = [
     language: 'en',
     mark: 'Example',
     request: 'Example: Taghread, Wants to be your friend',
-    group: 'Example: Famille, 3 members',
-    groupTitle: 'Example: Famille',
+    group: 'Example: Family, 3 members',
+    groupTitle: 'Example: Family',
     friend: 'Example: Mostapha',
   },
   {
     language: 'ar',
     mark: 'مثال',
-    request: 'مثال: Taghread، طلب للانضمام إلى أحبّتك',
-    group: 'مثال: Famille، 3 أعضاء',
-    groupTitle: 'مثال: Famille',
-    friend: 'مثال: Mostapha',
+    request: 'مثال: تغريد، طلب للانضمام إلى أحبّتك',
+    group: 'مثال: العائلة، 3 أعضاء',
+    groupTitle: 'مثال: العائلة',
+    friend: 'مثال: مصطفى',
   },
 ];
 

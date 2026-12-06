@@ -41,6 +41,7 @@ import {
   type UserId,
 } from '@/domain/social';
 
+import { withOwnReadings, type OwnReadings } from './demo-data';
 import type { DemoStore } from './demo-store';
 
 /**
@@ -57,6 +58,8 @@ export interface DemoRepositoryOptions {
   readonly randomIndex: (size: number) => number;
   /** Who acts: the signed-in person, or a fixed person for a demonstration of the other side. */
   readonly actingUser: () => UserId;
+  /** The phone's own pages, in place of Omar's invented ones (D121). */
+  readonly ownReadings?: () => OwnReadings;
 }
 
 /** Tries a new code until one is free: two live invitations never share a code. */
@@ -314,7 +317,11 @@ export function createDemoRepository(options: DemoRepositoryOptions): SocialRepo
 
     async getGroupLeaderboard(groupId, period) {
       const memberIds = groupState(groupId).members.map((row) => row.userId);
-      const entries = computeLeaderboard(memberIds, store.data.dailyReadings, period);
+      const readings =
+        options.ownReadings === undefined
+          ? store.data.dailyReadings
+          : withOwnReadings(store.data.dailyReadings, options.ownReadings(), today());
+      const entries = computeLeaderboard(memberIds, readings, period);
       return entries.map((entry): NamedLeaderboardEntry => ({
         ...entry,
         displayName: profileOf(entry.userId).displayName,

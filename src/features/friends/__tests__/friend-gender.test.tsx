@@ -50,7 +50,7 @@ describe('the button to read with a friend', () => {
     ['en', null, 'Read with Sarah'],
     ['ar', 'male', 'اقرأ معه'],
     ['ar', 'female', 'اقرأ معها'],
-    ['ar', null, 'اقرأ مع Sarah'],
+    ['ar', null, 'اقرأ مع سارة'],
   ] as const)('in %s, for a friend who is %s: "%s"', async (language, friend, label) => {
     const button = await visit({ language, friend, viewer: null });
 
@@ -63,8 +63,8 @@ describe('the button to read with a friend', () => {
     ['male', 'female', 'اقرأ معها'],
     ['female', 'male', 'اقرئي معه'],
     ['female', 'female', 'اقرئي معها'],
-    ['female', null, 'اقرئي مع Sarah'],
-    [null, null, 'اقرأ مع Sarah'],
+    ['female', null, 'اقرئي مع سارة'],
+    [null, null, 'اقرأ مع سارة'],
   ] as const)(
     'in Arabic, the verb follows the person who reads (%s) and the pronoun the friend (%s): "%s"',
     async (viewer, friend, label) => {
@@ -142,9 +142,9 @@ describe('what a friend does not share', () => {
     ['en', 'male', 'Sarah doesn’t share his level or his reading.'],
     ['en', 'female', 'Sarah doesn’t share her level or her reading.'],
     ['en', null, 'Sarah doesn’t share their level or their reading.'],
-    ['ar', 'male', 'لا يشارك Sarah مستواه ولا قراءته.'],
-    ['ar', 'female', 'لا تشارك Sarah مستواها ولا قراءتها.'],
-    ['ar', null, 'المستوى والقراءة غير مشارَكين لدى Sarah.'],
+    ['ar', 'male', 'لا يشارك سارة مستواه ولا قراءته.'],
+    ['ar', 'female', 'لا تشارك سارة مستواها ولا قراءتها.'],
+    ['ar', null, 'المستوى والقراءة غير مشارَكين لدى سارة.'],
   ] as const)('says it in %s for a friend who is %s', async (language, friend, sentence) => {
     await showLanguage(language);
     const { store, demo } = await signedInDemoForTest();

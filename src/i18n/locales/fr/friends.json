@@ -237,6 +237,12 @@
     "title": "Inviter un proche",
     "text": "Par QR code, ou avec ton code"
   },
+  "demo": {
+    "omar": "Omar",
+    "mustapha": "Mostapha",
+    "sarah": "Sarah",
+    "taghread": "Taghread"
+  },
   "invitation": {
     "title": "Lis avec tes proches.",
     "text": "Vos jardins côte à côte. Encouragez-vous, créez un groupe, et voyez chaque semaine qui a lu le plus.",

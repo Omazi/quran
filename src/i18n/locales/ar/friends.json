@@ -307,6 +307,12 @@
     "title": "دعوة أحد المقرّبين",
     "text": "برمز QR أو برمزك"
   },
+  "demo": {
+    "omar": "عمر",
+    "mustapha": "مصطفى",
+    "sarah": "سارة",
+    "taghread": "تغريد"
+  },
   "invitation": {
     "title": "اقرأ مع أهلك.",
     "title_female": "اقرئي مع أهلك.",
