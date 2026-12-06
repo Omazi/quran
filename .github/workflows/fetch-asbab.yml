@@ -1,0 +1,123 @@
+name: Fetch asbab (research)
+
+# One research run, asked by the owner on 6 December 2026: read the table of the causes of
+# revelation (asbab an-nuzul) in the Tafsir Center's quran.db (CC BY 4.0), so that it can be
+# compared with al-Wahidi and as-Suyuti before anything is decided. The owner's machine may not
+# reach Hugging Face; GitHub's servers do, as for Ibn Kathir (fetch-data.yml, D99).
+# Nothing here enters the app: the export goes to the branch `data/asbab-tafsir-center`
+# (this run's own token, one commit, no pull request), with the source and the licence beside it.
+
+on:
+  # GitHub only registers workflow_dispatch for a workflow on the default branch, and nothing of
+  # this is merged into main. A push of this file to the work branch runs it instead.
+  push:
+    branches: [work/data-fetch]
+    paths: ['.github/workflows/fetch-asbab.yml']
+
+permissions:
+  contents: write # pushes the branch data/asbab-tafsir-center, nothing else
+
+concurrency:
+  group: fetch-asbab
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Tafsir Center (dataset card, CC BY 4.0 check, then quran.db)
+        run: |
+          set -u
+          RAW="$RUNNER_TEMP/raw"
+          mkdir -p "$RAW"
+          echo "RAW=$RAW" >> "$GITHUB_ENV"
+          base=https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data
+          code=$(curl -sS -L --retry 3 -o "$RAW/CARD.md" -w '%{http_code}' "$base/raw/main/README.md")
+          echo "tafsir card: HTTP $code"
+          [ "$code" = 200 ]
+          curl -sS -L --retry 3 -o "$RAW/tree.json" "https://huggingface.co/api/datasets/tafsircenter/tafsir-mcp-data/tree/main" || true
+          # The licence must be CC BY 4.0 in the card's metadata before the file is taken.
+          grep -iE '^license:\s*cc-by-4\.0\s*$' "$RAW/CARD.md" \
+            || { echo "The dataset card does not say license: cc-by-4.0"; head -40 "$RAW/CARD.md"; exit 1; }
+          code=$(curl -sS -L --retry 3 -o "$RAW/quran.db" -w '%{http_code}' "$base/resolve/main/quran.db")
+          echo "tafsir quran.db: HTTP $code"
+          [ "$code" = 200 ]
+          sha256sum "$RAW/quran.db"
+
+      - name: Export the table of the causes of revelation (the text is not changed)
+        run: |
+          set -eu
+          OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          cp "$RAW/CARD.md" "$OUT/CARD.md"
+          [ -s "$RAW/tree.json" ] && cp "$RAW/tree.json" "$OUT/tree.json" || true
+          python3 -I - "$RAW/quran.db" "$OUT" <<'PY'
+          import hashlib, json, pathlib, sqlite3, sys
+
+          db_path, out = sys.argv[1], pathlib.Path(sys.argv[2])
+          db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+          db.row_factory = sqlite3.Row
+
+          # What the base holds: every table, its columns and its number of rows.
+          schema = []
+          for (name,) in db.execute("select name from sqlite_master where type='table' order by name"):
+              columns = [row["name"] for row in db.execute(f'pragma table_info("{name}")')]
+              count = db.execute(f'select count(*) from "{name}"').fetchone()[0]
+              schema.append({"table": name, "columns": columns, "rows": count})
+              print(f"{name}: {count} rows, columns {columns}")
+          (out / "schema.json").write_text(json.dumps(schema, ensure_ascii=False, indent=1), encoding="utf-8")
+
+          # The tables of the causes of revelation, whole and unchanged.
+          wanted = [t["table"] for t in schema if any(k in t["table"].lower() for k in ("nozool", "nuzool", "nuzul", "asbab"))]
+          print("tables exported:", wanted)
+          if not wanted:
+              sys.exit("no table of the causes of revelation was found")
+          for name in wanted:
+              rows = [dict(row) for row in db.execute(f'select * from "{name}"')]
+              for row in rows:
+                  for key, value in row.items():
+                      if isinstance(value, bytes):
+                          row[key] = value.decode("utf-8", "replace")
+              (out / f"{name}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+              print(f"{name}: {len(rows)} rows written")
+              if rows:
+                  first = {k: (v[:160] if isinstance(v, str) else v) for k, v in rows[0].items()}
+                  print("first row:", json.dumps(first, ensure_ascii=False))
+
+          sha = hashlib.sha256(pathlib.Path(db_path).read_bytes()).hexdigest()
+          (out / "README.md").write_text(
+              "# Causes of revelation, as found in the Tafsir Center's quran.db (research copy)\n\n"
+              "Source: Tafsir Center for Quranic Studies (https://tafsir.net), database `quran.db`, "
+              f"table(s) {', '.join('`' + n + '`' for n in wanted)}, published with "
+              "https://github.com/tafsircenter/tafsir-mcp (dataset "
+              "https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data).\n\n"
+              "Licence of the data: Creative Commons Attribution 4.0 International (CC BY 4.0), "
+              "https://creativecommons.org/licenses/by/4.0/ (the dataset card is copied in `CARD.md`).\n\n"
+              f"SHA-256 of quran.db: `{sha}`\n\n"
+              "Changes: the text is not changed. The rows are written as JSON, one file per table; "
+              "`schema.json` lists every table of the base with its columns and its number of rows.\n\n"
+              "This copy is for research only (comparison with al-Wahidi and as-Suyuti). "
+              "It is not used by the Jannatuk app.\n",
+              encoding="utf-8",
+          )
+          PY
+          ls -la "$OUT"
+
+      - name: Replace the branch data/asbab-tafsir-center
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$OUT"
+          git init -q -b data/asbab-tafsir-center
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Causes of revelation of the Tafsir Center's quran.db, research copy (run $GITHUB_RUN_ID)"
+          # One commit, no history: the branch is replaced each time.
+          BASIC=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$BASIC"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $BASIC" \
+            push --force "https://github.com/$GITHUB_REPOSITORY.git" data/asbab-tafsir-center
+          echo "Export: https://github.com/$GITHUB_REPOSITORY/tree/data/asbab-tafsir-center" >> "$GITHUB_STEP_SUMMARY"
