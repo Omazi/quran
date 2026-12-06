@@ -177,8 +177,7 @@ describe('GardenView3D and the screen check (D117)', () => {
   };
   interface Rest {
     isAtRest(): boolean;
-    framesDrawn(): number;
-    isLooping(): boolean;
+    settle(): void;
   }
 
   afterEach(closeHandles);
@@ -195,8 +194,7 @@ describe('GardenView3D and the screen check (D117)', () => {
     // The 3D garden takes the picture's place in a short fade: at rest once it is whole.
     await waitFor(() => expect(rest()?.isAtRest()).toBe(true));
     expect(picture()).toBeNull();
-    expect(rest()?.framesDrawn()).toBeGreaterThan(0);
-    expect(rest()?.isLooping()).toBe(true);
+    expect(() => rest()?.settle()).not.toThrow();
   });
 
   it('says nothing of a garden that is not the home’s, nor outside the check', async () => {

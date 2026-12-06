@@ -7,13 +7,13 @@
 import { createRestWatch, type GardenRest } from '../rest-watch';
 
 function probes() {
-  const state = { home: true, garden: true, frames: 10, looping: true, held: false };
+  const state = { home: true, garden: true, held: false };
+  /** What happened, in order: the garden asked to put its state on the screen, the word written. */
+  const events: string[] = [];
   const garden: GardenRest = {
     isAtRest: () => state.garden,
-    framesDrawn: () => state.frames,
-    isLooping: () => state.looping,
+    settle: () => events.push('settle'),
   };
-  const lines: string[] = [];
   let hasHome = true;
   let hasGarden = true;
   const watch = (moment: 'first-water' | null = null) =>
@@ -22,11 +22,11 @@ function probes() {
       garden: () => (hasGarden ? garden : undefined),
       moment,
       isHeld: () => state.held,
-      write: (line) => lines.push(line),
+      write: (line) => events.push(line),
     });
   return {
     state,
-    lines,
+    events,
     watch,
     without: (which: 'home' | 'garden') => {
       if (which === 'home') hasHome = false;
@@ -36,73 +36,49 @@ function probes() {
 }
 
 describe('the rest of the home screen', () => {
-  it('is told once the screen and its garden are at rest and that rest is on the screen', () => {
-    const { state, lines, watch } = probes();
+  it('is told once the screen and its garden are seen at rest twice, and that rest is on the screen', () => {
+    const { events, watch } = probes();
     const rest = watch();
     rest.step();
-    expect(lines).toEqual([]);
-    // Two frames drawn since: the first of them is on the screen for sure.
-    state.frames += 1;
+    expect(events).toEqual([]);
     rest.step();
-    expect(lines).toEqual([]);
-    state.frames += 1;
-    rest.step();
-    expect(lines).toEqual(['rest']);
+    // The garden first puts what it is on the screen (it waits for its GL), then the word.
+    expect(events).toEqual(['settle', 'rest']);
     // Told once.
-    state.frames += 5;
     rest.step();
-    expect(lines).toEqual(['rest']);
+    rest.step();
+    expect(events).toEqual(['settle', 'rest']);
     expect(rest.isDone()).toBe(true);
   });
 
   it('is not told during a moment: the camera away, a drop falling, words on glass', () => {
-    const { state, lines, watch } = probes();
+    const { state, events, watch } = probes();
     const rest = watch();
     state.garden = false;
-    for (let poll = 0; poll < 10; poll += 1) {
-      state.frames += 3;
-      rest.step();
-    }
-    expect(lines).toEqual([]);
+    for (let poll = 0; poll < 10; poll += 1) rest.step();
+    expect(events).toEqual([]);
     // The garden is back, the words of the screen are not gone yet.
     state.garden = true;
     state.home = false;
-    for (let poll = 0; poll < 10; poll += 1) {
-      state.frames += 3;
-      rest.step();
-    }
-    expect(lines).toEqual([]);
+    for (let poll = 0; poll < 10; poll += 1) rest.step();
+    expect(events).toEqual([]);
     state.home = true;
     rest.step();
-    state.frames += 2;
     rest.step();
-    expect(lines).toEqual(['rest']);
+    expect(events).toEqual(['settle', 'rest']);
   });
 
-  it('starts again when the rest is broken before it is on the screen', () => {
-    const { state, lines, watch } = probes();
+  it('starts again when the rest is broken between two looks', () => {
+    const { state, events, watch } = probes();
     const rest = watch();
     rest.step();
-    state.frames += 1;
     state.garden = false;
     rest.step();
     state.garden = true;
-    state.frames += 1;
     rest.step();
-    expect(lines).toEqual([]);
-    state.frames += 2;
+    expect(events).toEqual([]);
     rest.step();
-    expect(lines).toEqual(['rest']);
-  });
-
-  it('is told for a garden that draws only on change (Reduce Motion): rest seen twice', () => {
-    const { state, lines, watch } = probes();
-    state.looping = false;
-    const rest = watch();
-    rest.step();
-    expect(lines).toEqual([]);
-    rest.step();
-    expect(lines).toEqual(['rest']);
+    expect(events).toEqual(['settle', 'rest']);
   });
 
   it('is never told for a screen that is not there (no home, no garden)', () => {
@@ -110,46 +86,38 @@ describe('the rest of the home screen', () => {
     none.without('garden');
     const rest = none.watch();
     for (let poll = 0; poll < 20; poll += 1) rest.step();
-    expect(none.lines).toEqual([]);
+    expect(none.events).toEqual([]);
     const noHome = probes();
     noHome.without('home');
     const other = noHome.watch();
     for (let poll = 0; poll < 20; poll += 1) other.step();
-    expect(noHome.lines).toEqual([]);
+    expect(noHome.events).toEqual([]);
   });
 });
 
 describe('a moment held for its photograph', () => {
   it('is told once the garden’s clock stands still and that instant is on the screen', () => {
-    const { state, lines, watch } = probes();
+    const { state, events, watch } = probes();
     const moment = watch('first-water');
     // The moment plays: the garden is not at rest, and « rest » is not what is waited for.
     state.garden = false;
-    for (let poll = 0; poll < 5; poll += 1) {
-      state.frames += 3;
-      moment.step();
-    }
-    expect(lines).toEqual([]);
+    for (let poll = 0; poll < 5; poll += 1) moment.step();
+    expect(events).toEqual([]);
     state.held = true;
     moment.step();
-    expect(lines).toEqual([]);
-    state.frames += 1;
+    expect(events).toEqual([]);
+    // A garden whose clock stands still draws nothing more by itself: it is asked to draw the
+    // instant held and to wait for it (the web export waited for frames that never came).
     moment.step();
-    expect(lines).toEqual([]);
-    state.frames += 1;
+    expect(events).toEqual(['settle', 'moment first-water']);
     moment.step();
-    expect(lines).toEqual(['moment first-water']);
-    moment.step();
-    expect(lines).toEqual(['moment first-water']);
+    expect(events).toEqual(['settle', 'moment first-water']);
   });
 
   it('never says « rest » before its moment: the garden at rest before the camera leaves', () => {
-    const { state, lines, watch } = probes();
+    const { events, watch } = probes();
     const moment = watch('first-water');
-    for (let poll = 0; poll < 10; poll += 1) {
-      state.frames += 3;
-      moment.step();
-    }
-    expect(lines).toEqual([]);
+    for (let poll = 0; poll < 10; poll += 1) moment.step();
+    expect(events).toEqual([]);
   });
 });

@@ -5834,7 +5834,11 @@ exportée pour le web avec la version du contrôle et photographiée avec les m�
 
 **Outil gardé** : la version du contrôle lit ses demandes dans l'adresse de la page quand elle
 tourne dans un navigateur (`?screenCheckGo=garden&screenCheckSeed=young-left&screenCheckHour=22`).
-On peut donc photographier la vraie appli, avec les vraies graines, sans Mac (docs/BUILD.md).
+On peut donc photographier la vraie appli, avec les vraies graines, sans Mac
+(`tools/ci/web-screens.py`, docs/BUILD.md). C'est en le faisant qu'un dernier défaut a été vu : le
+mot d'un moment tenu ne venait pas toujours, parce qu'un jardin dont l'horloge est arrêtée ne
+dessine plus rien de lui-même. Avant d'écrire son mot, l'appli demande donc au jardin de dessiner
+ce qu'il est et d'attendre que ce soit à l'écran.
 
 **Touché hors de la zone donnée** : `.github/workflows/ios-check.yml` (la boucle des photos lit
 deux champs de plus et attend le mot de l'appli pour l'écran du jardin) ; sans cela le point 4 ne

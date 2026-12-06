@@ -200,8 +200,6 @@ export class GardenSurface {
   private failed = false;
   /** A frame drawn into a buffer with a size is on the screen, and `onReady` has been told. */
   private hasDrawnFrame = false;
-  /** Frames handed to the GL (`framesDrawn`). */
-  private frameCount = 0;
   /**
    * The first frame is queued for the GL thread and not known to be drawn yet: the wait for it,
    * at the next screen frame. No other frame is queued behind it meanwhile.
@@ -385,9 +383,20 @@ export class GardenSurface {
     return this.loopFrame !== null;
   }
 
-  /** The frames handed to the GL since the garden was made: for the tests and the screen check. */
-  get framesDrawn(): number {
-    return this.frameCount;
+  /**
+   * Draws the garden as it is now and returns once that frame is on the screen (it waits for
+   * expo-gl's GL thread; nothing to wait for in a browser). For the screen check, which
+   * photographs right after (D117): a garden whose clock is held draws nothing by itself.
+   */
+  settle(): void {
+    const engine = this.engine;
+    if (engine === null || this.isDisposed) return;
+    this.drawNow();
+    try {
+      waitForGlThread(engine.gl);
+    } catch (error) {
+      this.fail(error);
+    }
   }
 
   /**
@@ -1291,7 +1300,6 @@ export class GardenSurface {
         engine.three.backdrop,
         { onWait: this.onWait, fallbackSize: this.fallbackSize(engine) },
       );
-      if (isDrawn) this.frameCount += 1;
       if (isDrawn && !this.hasDrawnFrame) this.confirmFirstFrame(engine);
       if (isDrawn) this.tellAnchors(engine);
     } catch (error) {

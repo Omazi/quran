@@ -258,12 +258,22 @@ describe('the garden says when it is at rest (the check photographs it then, D11
     expect(view.isAtRest).toBe(true);
   });
 
-  it('counts the frames it hands to the GL', () => {
-    const { view, frames } = surface(BROWSER_GL);
-    const before = view.framesDrawn;
-    expect(before).toBeGreaterThanOrEqual(1);
-    frames.advance(500);
-    expect(view.framesDrawn).toBe(mockQueued);
-    expect(view.framesDrawn).toBeGreaterThan(before);
+  it('puts what it is on the screen when asked: it draws once more and waits for the GL thread', () => {
+    // A garden whose clock stands still (a moment held for its photograph) draws nothing by
+    // itself: the check asks, and the photograph is what was asked.
+    const { gl, flushEXP } = phoneGl();
+    const { view, frames } = surface(gl);
+    frames.advance(16);
+    const queued = mockQueued;
+    const waits = flushEXP.mock.calls.length;
+    flushEXP.mockImplementation(() => expect(mockQueued).toBe(queued + 1));
+    view.settle();
+    expect(mockQueued).toBe(queued + 1);
+    expect(flushEXP.mock.calls.length).toBe(waits + 1);
+    // Nothing to wait for in a browser, nor for a garden that is gone.
+    const browser = surface(BROWSER_GL);
+    expect(() => browser.view.settle()).not.toThrow();
+    view.dispose();
+    expect(() => view.settle()).not.toThrow();
   });
 });

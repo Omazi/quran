@@ -57,12 +57,13 @@ afterEach(() => {
 });
 
 /** The home screen and its garden, as they publish themselves. */
-function publishHome(state: { calm: boolean; rest: boolean; frames: number }) {
+function publishHome(state: { calm: boolean; rest: boolean; settled: number }) {
   publishHandle('home-rest', () => state.calm);
   publishHandle('home-garden-rest', {
     isAtRest: () => state.rest,
-    framesDrawn: () => state.frames,
-    isLooping: () => true,
+    settle: () => {
+      state.settled += 1;
+    },
   });
 }
 
@@ -70,18 +71,17 @@ describe('ScreenCheckRestSignal', () => {
   it('starts the file again at each launch, then writes « rest » once the screen is at rest', async () => {
     await render(<ScreenCheckRestSignal launch={launch()} />);
     expect(lines()).toEqual([expect.stringMatching(/^launch\n$/)]);
-    const state = { calm: true, rest: false, frames: 3 };
+    const state = { calm: true, rest: false, settled: 0 };
     publishHome(state);
     await act(async () => jest.advanceTimersByTime(2000));
     expect(lines()).toHaveLength(1);
     state.rest = true;
-    await act(async () => jest.advanceTimersByTime(300));
-    state.frames += 4;
-    await act(async () => jest.advanceTimersByTime(300));
+    await act(async () => jest.advanceTimersByTime(600));
     expect(lines()).toHaveLength(2);
     expect(lines()[1]).toMatch(/^rest \d+ ms\n$/);
+    // The garden was asked to put its rest on the screen before the word.
+    expect(state.settled).toBe(1);
     // Said once.
-    state.frames += 40;
     await act(async () => jest.advanceTimersByTime(5000));
     expect(lines()).toHaveLength(2);
   });
@@ -98,7 +98,7 @@ describe('ScreenCheckRestSignal', () => {
       onMoment: (moment: string) => void;
     }>('garden-check');
     expect(check).toBeDefined();
-    const state = { calm: false, rest: false, frames: 3 };
+    const state = { calm: false, rest: false, settled: 0 };
     publishHome(state);
     const start = check!.frames.now();
     // Another growth is not the moment asked: the clock runs on.
@@ -111,8 +111,7 @@ describe('ScreenCheckRestSignal', () => {
     check!.onMoment('first-water');
     await act(async () => jest.advanceTimersByTime(4000));
     expect(check!.frames.now() - grewAt).toBe(CHECK_MOMENT_HOLD_MS['first-water']);
-    state.frames += 4;
-    await act(async () => jest.advanceTimersByTime(600));
     expect(lines()[1]).toMatch(/^moment first-water \d+ ms\n$/);
+    expect(state.settled).toBe(1);
   });
 });

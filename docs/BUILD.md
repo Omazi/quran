@@ -91,8 +91,9 @@ que verrait une vraie personne dans cet état, quel que soit le lancement d'avan
 **Sans Mac : l'export web de cette version.** `EXPO_PUBLIC_SCREEN_CHECK=1 npx expo export
 --platform web` donne une appli qui lit les mêmes demandes dans l'adresse de la page
 (`/?screenCheckGo=garden&screenCheckSeed=young-left&screenCheckHour=22`), et garde les mêmes
-lignes dans `globalThis.screenCheckState`. On y photographie les mêmes états avec Playwright
-avant de lancer le contrôle sur GitHub (1 h 40). Ce que le web ne montre pas : la barre d'état,
+lignes dans `globalThis.screenCheckState`. `tools/ci/web-screens.py <dist> <sortie>` y photographie
+les mêmes états, dans l'ordre du plan et dans un seul profil de navigateur (comme le simulateur
+garde une seule installation), avant de lancer le contrôle sur GitHub (1 h 40). Ce que le web ne montre pas : la barre d'état,
 la barre d'onglets du système, et le dessin d'expo-gl (sur un téléphone, une image n'est que mise
 en file pour le fil GL ; dans un navigateur elle est dessinée aussitôt).
 

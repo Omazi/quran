@@ -3,12 +3,15 @@
  * does not guess it from a wait. Pure: what it reads and where it writes are given.
  *
  * - « rest »: the home screen is calm (no moment, no word on glass, the count caught up) and its
- *   garden is at rest (drawn for real, nothing gliding, growing or fading), and that state is on
- *   the screen: two frames were drawn since it was first seen at rest (the second one is only
- *   started once the first is done: garden-renderer.ts), or, for a garden that draws only when
- *   something changes, it was seen at rest twice.
+ *   garden is at rest (drawn for real, nothing gliding, growing or fading), seen so twice in a
+ *   row.
  * - « moment <name> »: the launch asked to see a moment happen; the garden's clock stands still
- *   at the instant chosen (`held-clock.ts`), and that instant is on the screen (two frames).
+ *   at the instant chosen (`held-clock.ts`), seen so twice in a row.
+ *
+ * Before the word, the garden is asked to put what it is on the screen (`settle`: it draws once
+ * more and waits for its GL): the photograph taken at the word is then that state, whatever the
+ * time a frame takes. Counting the frames drawn since was not enough: a garden whose clock
+ * stands still draws nothing more by itself, and the word of a moment never came.
  */
 
 import type { CheckMoment } from './parse';
@@ -17,10 +20,8 @@ import type { CheckMoment } from './parse';
 export interface GardenRest {
   /** Its first frame is on the screen (or its picture is, for good) and nothing moves in it. */
   isAtRest(): boolean;
-  /** Frames handed to the GL since the garden was made. */
-  framesDrawn(): number;
-  /** Whether it draws by itself, frame after frame (alive), or only when something changes. */
-  isLooping(): boolean;
+  /** Draws the garden as it is now and returns once that frame is on the screen. */
+  settle(): void;
 }
 
 export interface RestWatchSources {
@@ -35,8 +36,8 @@ export interface RestWatchSources {
   readonly write: (line: string) => void;
 }
 
-/** Frames drawn after a state before it is surely the one on the screen. */
-const FRAMES_TO_SHOW = 2;
+/** How many looks in a row must find the awaited state. */
+const LOOKS_IN_A_ROW = 2;
 
 export function createRestWatch({ home, garden, moment, isHeld, write }: RestWatchSources): {
   /** Looks once; call it at a regular pace. */
@@ -44,32 +45,24 @@ export function createRestWatch({ home, garden, moment, isHeld, write }: RestWat
   isDone(): boolean;
 } {
   let isDone = false;
-  /** The frames drawn when the awaited state was first seen, and how often it was seen since. */
-  let seen: { readonly frames: number; polls: number } | null = null;
+  let looks = 0;
   return {
     step() {
       if (isDone) return;
       const view = garden();
       const isHomeCalm = home();
-      if (view === undefined || isHomeCalm === undefined) {
-        seen = null;
-        return;
-      }
-      const isThere = moment === null ? isHomeCalm() && view.isAtRest() : isHeld();
+      const isThere =
+        view !== undefined &&
+        isHomeCalm !== undefined &&
+        (moment === null ? isHomeCalm() && view.isAtRest() : isHeld());
       if (!isThere) {
-        seen = null;
+        looks = 0;
         return;
       }
-      if (seen === null) {
-        seen = { frames: view.framesDrawn(), polls: 1 };
-        return;
-      }
-      seen.polls += 1;
-      const isShown = view.isLooping()
-        ? view.framesDrawn() - seen.frames >= FRAMES_TO_SHOW
-        : seen.polls >= FRAMES_TO_SHOW;
-      if (!isShown) return;
+      looks += 1;
+      if (looks < LOOKS_IN_A_ROW) return;
       isDone = true;
+      view.settle();
       write(moment === null ? 'rest' : `moment ${moment}`);
     },
     isDone: () => isDone,

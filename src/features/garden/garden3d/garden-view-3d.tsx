@@ -473,8 +473,7 @@ export function GardenView3D({
         if (now.hasPicture) return true;
         return now.isReady && now.isLoaded && isRevealed.current && surface.isAtRest;
       },
-      framesDrawn: () => surface.framesDrawn,
-      isLooping: () => surface.isLooping,
+      settle: () => surface.settle(),
     });
   }, [isLiving, surface]);
 
