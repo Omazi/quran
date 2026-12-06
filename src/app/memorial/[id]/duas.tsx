@@ -6,5 +6,5 @@ import { MemorialDuasPage } from '@/features/memorial';
 export default function MemorialDuasRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  return <MemorialDuasPage id={id} onBack={() => router.replace('/quran')} />;
+  return <MemorialDuasPage id={id} onBack={() => router.replace('/friends')} />;
 }

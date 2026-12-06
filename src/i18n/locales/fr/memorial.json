@@ -99,9 +99,9 @@
     "choose": "Choisir ma part",
     "duas": "Douas",
     "legendDone": "Lu {{count}}",
-    "legendTaken": "Pris par un proche {{count}}",
+    "legendTaken": "En cours {{count}}",
     "legendFree": "Libre {{count}}",
-    "legendLabel": "{{done}} juz lus, {{taken}} pris par un proche, {{free}} libres"
+    "legendLabel": "{{done}} juz lus, {{taken}} en cours de lecture, {{free}} libres"
   },
   "reader": {
     "dedication": "Pour {{name}}"

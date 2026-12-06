@@ -99,9 +99,9 @@
     "choose": "Choose my part",
     "duas": "Duas",
     "legendDone": "Read {{count}}",
-    "legendTaken": "Taken by a relative {{count}}",
+    "legendTaken": "Being read {{count}}",
     "legendFree": "Free {{count}}",
-    "legendLabel": "{{done}} juz read, {{taken}} taken by a relative, {{free}} free"
+    "legendLabel": "{{done}} juz read, {{taken}} being read, {{free}} free"
   },
   "reader": {
     "dedication": "For {{name}}"

@@ -3,6 +3,7 @@
  * this phone, its grid and its part, the demonstration's khatma and its completion, the duas, and
  * an invitation link this phone cannot open yet — never an error, never an empty screen.
  */
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
@@ -43,6 +44,7 @@ const ROUTES = {
   'memorial/[id]/duas': MemorialDuas,
   'khatma/[code]': KhatmaJoin,
   quran: () => <Stub name="Onglet Coran" />,
+  friends: () => <Stub name="Onglet Proches" />,
   'reader/[page]': () => <Stub name="Lecteur" />,
 };
 
@@ -99,11 +101,35 @@ describe('making a khatma on this phone', () => {
     expect(screen.getByText('0 pages sur 20')).toBeOnTheScreen();
     // The ring of thirty says its counts in its legend, and its value to VoiceOver (D94).
     expect(screen.getByText('Lu 0')).toBeOnTheScreen();
+    // Bug 12 of the review of 6 December 2026: my own part was counted « Pris par un proche ».
+    // The ring draws every part being read alike, so its legend says so: « En cours ».
+    expect(screen.getByText('En cours 1')).toBeOnTheScreen();
+    expect(screen.queryByText(/Pris par un proche/)).toBeNull();
     // Nobody has read yet: no pastille.
     expect(screen.queryByTestId('memorial-today')).toBeNull();
     expect(screen.getByTestId('memorial-ring')).toHaveProp('accessibilityValue', {
       text: '0 juz sur 30',
     });
+  });
+});
+
+// Bug 13 of the review of 6 December 2026: once the khatma was made, going back from it led to
+// the presentation « Commencer », as if to make it again, instead of Proches.
+describe('going back from a khatma just made', () => {
+  it('leads to Proches, never to the presentation', async () => {
+    await open('/friends');
+    await act(async () => router.push('/memorial'));
+    await fireEvent.press(await screen.findByTestId('memorial-intro-start'));
+    await fireEvent.changeText(await screen.findByTestId('memorial-name-field'), 'Fatima');
+    await fireEvent.press(screen.getByTestId('memorial-name-create'));
+    await fireEvent.press(await screen.findByTestId('memorial-born-choose'));
+    await fireEvent.press(await screen.findByTestId('memorial-cell-1'));
+    await fireEvent.press(screen.getByTestId('memorial-choose-take'));
+    await fireEvent.press(screen.getByTestId('memorial-choose-later'));
+    await screen.findByText('Ta part : juz 1');
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/friends');
+    expect(screen.queryByTestId('memorial-intro-start')).toBeNull();
   });
 });
 
@@ -119,7 +145,7 @@ describe('the demonstration khatma', () => {
     expect(screen.getByText('Lu 5')).toBeOnTheScreen();
     expect(screen.getByTestId('memorial-legend')).toHaveProp(
       'accessibilityLabel',
-      expect.stringMatching(/^5 juz lus, \d+ pris par un proche, \d+ libres$/),
+      expect.stringMatching(/^5 juz lus, \d+ en cours de lecture, \d+ libres$/),
     );
     // Who read today, back under the name (owner's choice, D97).
     expect(screen.getByText('Sarah a lu aujourd’hui')).toBeOnTheScreen();
@@ -158,7 +184,8 @@ describe('an invitation link', () => {
     expect(await screen.findByText('Rejoindre une khatma')).toBeOnTheScreen();
     expect(screen.getByText(/le lien ne relie pas encore deux téléphones/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('memorial-missing-back'));
-    expect(await screen.findByText('Onglet Coran')).toBeOnTheScreen();
+    // « Pour un défunt » lives in Proches since D109: the way back leads there.
+    expect(await screen.findByText('Onglet Proches')).toBeOnTheScreen();
   });
 
   it('to a khatma this phone has: its grid', async () => {

@@ -452,11 +452,22 @@ export function FriendScreen({
           <RisingHeart heart={{ progress: heartProgress, path: heartPath, isMotionReduced }} />
         </View>
 
+        {/* The room of the tab bar, empty at rest: nothing readable lies behind its glass until
+            the page is scrolled (D109 point 11; review of 6 December 2026, bug 10). */}
+        <View
+          style={{ height: area.bottom }}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="friend-tab-room"
+        />
+
         {/* Their level and badges (D46, friendProfile.png); nothing when they hide them. */}
         {level === null ? null : (
           <View style={styles.more}>
             <FriendLevelSection
               level={level}
+              gender={card.gender}
               hizbCompleted={card.hizbCompleted}
               onOpen={openBadgeGarden}
             />
