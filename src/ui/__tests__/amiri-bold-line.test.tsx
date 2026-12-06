@@ -20,6 +20,7 @@ import { render, screen } from '@testing-library/react-native';
 import { Dimensions, StyleSheet, type TextStyle } from 'react-native';
 
 import { AmiriBoldText } from '../components/amiri-bold-text';
+import { AppText } from '../components/app-text';
 import { amiriBoldInkMetrics, amiriBoldRoomStyle, inkMetrics } from '../ink-centre';
 import * as tokens from '../tokens';
 
@@ -185,6 +186,59 @@ describe('the texts in Amiri Bold keep all their letters (D123)', () => {
       marginBottom: -room.paddingBottom,
     });
     expect(screen.getByTestId('name').props.accessibilityLanguage).toBe('ar');
+  });
+
+  describe.each([1, 1.5, 2, 3])('D125, at a text size factor of %s', (fontScale) => {
+    it.each(D122_TITLES.map((path) => path.split('.')[1] as keyof typeof tokens.arabicTitleStyles))(
+      'keeps every letter of the Arabic %s title inside its frame, on the line of D122',
+      (name) => {
+        const { fontSize, lineHeight } = tokens.arabicTitleStyles[name];
+        const room = amiriBoldRoomStyle(fontSize, lineHeight, fontScale);
+        const scale = Math.max(1, fontScale);
+        expect(inkOutside(fontSize * scale, lineHeight * scale, room)).toBeLessThanOrEqual(-0.5);
+        expect(room.marginTop).toBe(0 - room.paddingTop);
+        expect(room.marginBottom).toBe(0 - room.paddingBottom);
+      },
+    );
+  });
+
+  it('measures the highest and the deepest Arabic line of the locale files (D125)', () => {
+    // « اقرأ بصوتٍ مسموع » (onboarding:scenes.voice) and « أُرسل » go far above the font's box;
+    // a verse in a notification title, below. tools/design-qa/test_design_qa.py measures them all.
+    expect(amiriBoldInkMetrics.inkTop).toBeGreaterThanOrEqual(1.38);
+    expect(amiriBoldInkMetrics.inkBottom).toBeGreaterThanOrEqual(0.778);
+  });
+
+  it('gives an Arabic title of AppText the room of its ink, its line and its margins kept (D125)', async () => {
+    const { fontScale } = Dimensions.get('window');
+    await render(
+      <AppText testID="title" variant="title1" style={{ marginTop: 10 }}>
+        لم يُحمَّل النموذج الصوتي
+      </AppText>,
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('title').props.style) as TextStyle;
+    const { fontSize, lineHeight } = tokens.arabicTitleStyles.title1;
+    const room = amiriBoldRoomStyle(fontSize, lineHeight, fontScale);
+    expect(style).toMatchObject({
+      fontFamily: tokens.fontFamily.quranTitle,
+      fontSize,
+      lineHeight,
+      paddingTop: room.paddingTop,
+      paddingBottom: room.paddingBottom,
+      marginTop: 10 - room.paddingTop,
+      marginBottom: 0 - room.paddingBottom,
+    });
+  });
+
+  it('leaves a Latin title as it was: no room, no margin (D125)', async () => {
+    await render(
+      <AppText testID="title" variant="title1">
+        Khatma terminée
+      </AppText>,
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('title').props.style) as TextStyle;
+    expect(style.paddingTop).toBeUndefined();
+    expect(style.marginTop).toBeUndefined();
   });
 
   it('lets no other file set Amiri Bold itself: it goes through AmiriBoldText', () => {

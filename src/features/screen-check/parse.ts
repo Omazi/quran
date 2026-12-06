@@ -23,6 +23,8 @@ export const CHECK_SCREENS = [
   'reciters',
   'player',
   'reader-listening',
+  // D125: the listening screen when the speech model does not load (simulated engine).
+  'listening-failed',
 ] as const;
 
 export type CheckScreen = (typeof CHECK_SCREENS)[number];
@@ -217,7 +219,19 @@ export function checkAddress({ screen, page, revived }: CheckLaunch): string {
       return '/listen?view=player&preview=play';
     case 'reader-listening':
       return `/reader/${page ?? CHECK_READER_PAGE}?listen=play`;
+    case 'listening-failed':
+      return '/listening?scenario=model-failed';
   }
+}
+
+/**
+ * Whether the check opens the listening screen as the app's own button does (D125): its
+ * presentation already seen, the screen marked as opened in the app, so that it starts by itself
+ * and the simulated engine fails. A link never starts it (docs/SECURITY.md); the check's build is
+ * the app here, and its engine is the simulation, which opens no microphone.
+ */
+export function startsListening({ screen }: CheckLaunch): boolean {
+  return screen === 'listening-failed';
 }
 
 /**
@@ -240,7 +254,8 @@ export function isPushedOverTabs({ screen }: CheckLaunch): boolean {
     screen === 'khatma' ||
     screen === 'reciters' ||
     screen === 'player' ||
-    screen === 'reader-listening'
+    screen === 'reader-listening' ||
+    screen === 'listening-failed'
   );
 }
 

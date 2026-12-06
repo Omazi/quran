@@ -4,11 +4,13 @@
  * engine exists (docs/specs/listening.md, section 2). It is never part of a published build:
  * the only way in is `speech-engine-door.ts`.
  */
-import type {
-  MicrophonePermission,
-  SpeechEndReason,
-  SpeechEngine,
-  Unsubscribe,
+import {
+  SpeechEngineError,
+  type MicrophonePermission,
+  type SpeechEndReason,
+  type SpeechEngine,
+  type SpeechFailure,
+  type Unsubscribe,
 } from '@/domain/listening';
 
 import { SIMULATED_VOICE } from '../config';
@@ -27,8 +29,8 @@ export interface SimulatedScript {
   readonly steps: readonly SimulatedStep[];
   /** Replays the steps every this many milliseconds until stopped. Not with an `end` step. */
   readonly loopEvery?: number;
-  /** `start` rejects, as an engine that cannot be used. */
-  readonly startFails?: boolean;
+  /** `start` rejects, as an engine that cannot be used; with a failure, as one that says why. */
+  readonly startFails?: boolean | SpeechFailure;
 }
 
 type Timer = ReturnType<typeof setTimeout>;
@@ -104,6 +106,11 @@ export function createSimulatedSpeechEngine(script: SimulatedScript): SpeechEngi
       }
       if (script.startFails === true) {
         return Promise.reject(new Error('Simulated engine: told to fail on start'));
+      }
+      if (typeof script.startFails === 'string') {
+        return Promise.reject(
+          new SpeechEngineError(script.startFails, 'Simulated engine: told to fail on start'),
+        );
       }
       clear();
       schedule(0);

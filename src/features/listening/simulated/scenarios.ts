@@ -19,6 +19,8 @@ export const SCENARIOS = [
   'silence',
   'denied',
   'failed',
+  // D125: the speech model does not load (the screen check photographs its Arabic title).
+  'model-failed',
   'listening',
   'keep-reciting',
   'follow',
@@ -79,6 +81,8 @@ function scriptOf(name: ScenarioName): SimulatedScript {
       return { permission: 'undetermined', answer: 'denied', steps: [] };
     case 'failed':
       return { permission: 'granted', steps: [], startFails: true };
+    case 'model-failed':
+      return { permission: 'granted', steps: [], startFails: 'model-failed' };
     case 'follow': {
       const words = recitationSteps(FOLLOW_WORDS, { startAt: LEAD_IN_MS, seed: 5 });
       const last = words[words.length - 1]?.at ?? LEAD_IN_MS;

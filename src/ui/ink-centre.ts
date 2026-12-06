@@ -68,14 +68,21 @@ export const inkMetrics = {
 export const basmalaInkMetrics: InkMetrics = { ...inkMetrics.quran, inkBottom: 0.755 };
 
 /**
- * Amiri Bold's measures for every text the app sets in it through `AmiriBoldText` (D123): the 114
- * names alone and as « سورة … », the reciters' names, and « تقبّل الله منك ». Its shadda and the
- * small alif over « الله » rise to 1.100 em, higher than any title (1.005, the hamza of « الأنعام »);
- * the final mim of « القلم » goes deepest, 0.663 em, past the font's box. The band stays the
- * titles' (`inkMetrics.quranTitle`): the frames that centre a title keep their measure.
- * `tools/design-qa/font_band.py --amiri-bold-texts` measures them; `test_design_qa.py` checks.
+ * Amiri Bold's measures for every Arabic text the app sets in it: through `AmiriBoldText` (D123:
+ * the 114 names alone and as « سورة … », the reciters, « تقبّل الله منك ») and as a title of
+ * `AppText` (D122), whose words may be any line of the Arabic locale files (D125). Two signs
+ * stacked on an alif rise far above the font's box (1.124 em): « أُرسل » 1.339 em, and 1.38 em for
+ * the highest line (`onboarding:scenes.voice`); a verse in a notification's title goes down to
+ * 0.778 em (`notifications:kinds.dead.title`), past the final mim of « القلم » (0.663). The band
+ * stays the titles' (`inkMetrics.quranTitle`): the frames that centre a title keep their measure.
+ * `tools/design-qa/font_band.py --amiri-bold-texts` measures them; `test_design_qa.py` checks
+ * that no line of the locale files goes further.
  */
-export const amiriBoldInkMetrics: InkMetrics = { ...inkMetrics.quranTitle, inkTop: 1.1 };
+export const amiriBoldInkMetrics: InkMetrics = {
+  ...inkMetrics.quranTitle,
+  inkTop: 1.38,
+  inkBottom: 0.778,
+};
 
 export interface CentredLine {
   /** The line height to give the text, in points. */

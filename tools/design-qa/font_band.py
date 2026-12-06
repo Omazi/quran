@@ -73,6 +73,42 @@ def amiri_bold_texts() -> list[str]:
     return names + ["سورة " + name for name in names] + reciters + sorted(phrases)
 
 
+ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def arabic_locale_lines() -> list[tuple[str, str]]:
+    """Every line with Arabic letters in the locale files of the Arabic interface, by its key
+    ("home:added.title"): a title of `AppText` or a text of `AmiriBoldText` may be any of them
+    (D125). A variable (`{{hizb}}`) is left out, a line break splits."""
+    root = Path(__file__).resolve().parents[2] / "src" / "i18n" / "locales" / "ar"
+
+    def strings(value, key):
+        if isinstance(value, dict):
+            for name, inner in value.items():
+                yield from strings(inner, f"{key}.{name}" if key else name)
+        elif isinstance(value, list):
+            for index, inner in enumerate(value):
+                yield from strings(inner, f"{key}.{index}")
+        elif isinstance(value, str):
+            yield key, value
+
+    lines = []
+    for file in sorted(root.glob("*.json")):
+        for key, text in strings(json.loads(file.read_text()), ""):
+            for line in re.sub(r"\{\{[^}]*\}\}", "", text).split("\n"):
+                if ARABIC.search(line):
+                    lines.append((f"{file.stem}:{key}", line.strip()))
+    return lines
+
+
+def ink_box(path: str, text: str) -> tuple[float, float]:
+    """How far `text` rises above the baseline and falls below it, in ems, from the shaped glyphs'
+    outlines (a hair more than `ink_band`'s pixels, and cheap for a long line)."""
+    font = ImageFont.truetype(path, SIZE, layout_engine=ImageFont.Layout.RAQM)
+    box = font.getbbox(text, anchor="ls", direction="rtl", language="ar")
+    return -box[1] / SIZE, box[3] / SIZE
+
+
 # The rule of src/ui/quran-display.ts (D53); test_design_qa.py checks that the two tables agree.
 SUBSTITUTIONS = {"\u0657": "\u08F0", "\u065E": "\u08F1", "\u0656": "\u08F2", "\u06EA": "\u065C"}
 SAJDA_LINE = "\u06E4"
@@ -116,6 +152,7 @@ if __name__ == "__main__":
     elif "--amiri-bold-texts" in sys.argv:
         top, bottom = ink_band(sys.argv[1])
         measured = [(ink_band(sys.argv[1], text), text) for text in amiri_bold_texts()]
+        measured += [(ink_box(sys.argv[1], line), key) for key, line in arabic_locale_lines()]
         (ink_top, _), above = max(measured, key=lambda m: m[0][0])
         (_, ink_bottom), below = max(measured, key=lambda m: m[0][1])
         print(f"inkTop {ink_top:.3f} ({above})  inkBottom {ink_bottom:.3f} ({below})")

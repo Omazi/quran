@@ -186,6 +186,11 @@ export function offsetInScreen(
     start += number(
       style.marginStart ?? style.marginLeft ?? style.marginHorizontal ?? style.margin,
     );
+    // The room of a text's ink, given back as a margin (AmiriBoldText, Arabic titles: D123, D125),
+    // leaves its words where they were: the element is placed by its words, not its padded frame.
+    const ownPadding = number(style.paddingTop ?? style.paddingVertical ?? style.padding);
+    const ownMargin = number(style.marginTop ?? style.marginVertical ?? style.margin);
+    if (isOwn && ownPadding > 0 && ownMargin <= -ownPadding) top += ownPadding;
     if (!isOwn) {
       top += number(style.paddingTop ?? style.paddingVertical ?? style.padding);
       start += number(
