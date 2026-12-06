@@ -94,6 +94,7 @@ import { homeSkyBodyCentre } from './sky-place';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
 import { useShownPages } from './use-shown-pages';
+import { dropWordKind } from './drop-word';
 import { isYoungDrought, skyIsGrey } from './young-garden';
 import { skyClock, useSkyChrome, useSunNotice, type SkyChrome } from './use-sky-chrome';
 
@@ -208,15 +209,23 @@ export function LivingHome({
   const dropWord = words[0] ?? null;
   const nextWordId = useRef(1);
   const growingKind = model.garden.nextElement?.element.kind ?? null;
+  const finishedKind = model.garden.lastUnlocked?.kind ?? null;
+  // The moment the garden plays: the drop's word names what the drop falls on (D122).
+  const grownMoment = useRef<GrowthMoment | null>(null);
   const firsts = useFirstMoments(firstMomentsStorage);
   const { mark: markFirst } = firsts;
   const wordText = useCallback(
     (kind: MomentWord): string | null => {
       if (kind === 'firstWater') return tReader('drop.firstWater');
       if (kind === 'firstGoal') return tReader('drop.firstGoal');
-      return growingKind === null ? null : tReader(`drop.toward.${growingKind}`);
+      const element = dropWordKind({
+        moment: grownMoment.current,
+        growing: growingKind,
+        finished: finishedKind,
+      });
+      return element === null ? null : tReader(`drop.toward.${element}`);
     },
-    [tReader, growingKind],
+    [tReader, growingKind, finishedKind],
   );
   /** Shows the words, in order, and says them to VoiceOver (the first water was said on return). */
   const sayWords = useCallback(
@@ -391,7 +400,10 @@ export function LivingHome({
     [t, contemplate],
   );
   // One sound and one haptic on the frame of the impact, by what the moment is (D111).
-  const onGrow = useCallback((growth: GrowthMoment) => playFeedback(feedbackOfMoment(growth)), []);
+  const onGrow = useCallback((growth: GrowthMoment) => {
+    grownMoment.current = growth;
+    playFeedback(feedbackOfMoment(growth));
+  }, []);
   // The room the layout leaves the garden: under the header and the friend line, over the dock,
   // whose top is the line of water. The garden rests close in it (D90), its sides past the screen's. Both are measured in the
   // overlay, which covers the screen from its top: their positions are the screen's, safe area

@@ -145,6 +145,25 @@ describe('the return glide, when the garden grew (owner, 27 November 2026)', () 
     expect(onGrow).toHaveBeenCalledTimes(1);
   });
 
+  // D122, point 9: back from the reader with hizb 5 finished on its last page, the garden is at
+  // stage 5 and the plant of hizb 5 ends its growth (`finishedGrowth`). The plant was looked for
+  // with the stage as it is (5 elements, nothing growing): no plant, no focus, no camera, no
+  // drop, and the sheet « Hizb terminé » came on its fallback. The stage of the growth is used.
+  it('goes to the plant of a hizb just finished, grows it to its end, and comes back', () => {
+    const { view, frames, onGrow, onGlideChange } = homeSurface();
+    view.setGrowth(null);
+    view.setStage({ count: 5, water: 2, foliage: 0 });
+    view.playGrowth([{ plant: plantKey(1, 5), hizb: 5, from: 0.9, to: 1 }]);
+    expect(view.isGliding).toBe(true);
+    expect(onGlideChange).toHaveBeenLastCalledWith(true);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(onGrow).toHaveBeenCalledWith('hizb-done');
+    const { growMaxMs, holdMs, backMs } = GARDEN_3D.glide;
+    frames.advance(growMaxMs + holdMs + backMs + 200);
+    expect(onGlideChange).toHaveBeenLastCalledWith(false);
+    expect(view.controller.orbit).toEqual(DEFAULT_ORBIT);
+  });
+
   it('takes about two seconds and a half from start to end', () => {
     const { view, frames } = homeSurface();
     view.playGrowth(SEGMENTS);

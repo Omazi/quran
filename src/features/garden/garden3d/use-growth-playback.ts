@@ -4,6 +4,7 @@ import type { GardenState } from '@/domain/garden';
 import type { KeyValueStorage } from '@/store';
 
 import {
+  finishedGrowth,
   growingTarget,
   growthSegments,
   lastShownGrowth,
@@ -103,7 +104,23 @@ export function useGrowthPlayback(
 
   useEffect(() => {
     if (target === null) {
-      sink.setGrowth(null);
+      // A hizb finished on its last page (D122): the plant that was growing grows to its end.
+      const ending =
+        remembers && storage !== null && isLoaded ? finishedGrowth(memory.current, state) : [];
+      const last = ending[0];
+      if (last === undefined) {
+        sink.setGrowth(null);
+        return;
+      }
+      if (!isActive || !isReady) {
+        // Where its end will start from, until it can be seen.
+        sink.setGrowth({ hizb: last.hizb, growth: last.from });
+        return;
+      }
+      if (!isMotionReduced) sink.playGrowth(ending);
+      else if (sink.settleGrowth !== undefined) sink.settleGrowth(ending);
+      memory.current = rememberGrowth(memory.current, last.plant, last.to);
+      storage?.setItem(GROWTH_MEMORY_KEY, writeGrowthMemory(memory.current)).catch(() => undefined);
       return;
     }
     const still: ShownGrowthFrame = { hizb: target.hizb, growth: target.growth };

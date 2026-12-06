@@ -8,6 +8,7 @@ import { GARDEN_PICTURE_PIXELS, islandPictureWidth } from '@/features/garden';
 import {
   firstDropShapes as F,
   pieceSizes,
+  storySunShape,
   introV2Shapes as V,
   voiceStoryDetails as D,
   voiceStoryLayout as L,
@@ -46,6 +47,11 @@ export interface StageLayout {
   readonly verseTop: number;
   readonly waveY: number;
   readonly copyTop: number;
+  /**
+   * Where the words would stand had the garden not given way (D122): the pages without the
+   * story's garden (the friends) keep it.
+   */
+  readonly usualCopyTop: number;
   readonly hintTop: number;
   readonly brandTop: number;
   readonly dotsTop: number;
@@ -55,6 +61,14 @@ export interface StageLayout {
   readonly remindersScale: number;
   readonly goalTop: number;
   readonly remindersTop: number;
+  /**
+   * The last page's sheet (D122): the gap from the screen's bottom edge to its bottom, and the
+   * most it may be tall, from there up to 8 points under the garden's caption.
+   */
+  readonly setupBottomGap: number;
+  readonly setupRoom: number;
+  /** The lowest the sun of a sky may stand: its disc 16 points above the words (D122). */
+  readonly sunLowestY: number;
   /** The mushaf page of the voice page: its top, side inset, text size and line height. */
   readonly pageTop: number;
   readonly pageTextSize: number;
@@ -67,7 +81,16 @@ export interface StageLayout {
 
 const PICTURE_RATIO = GARDEN_PICTURE_PIXELS.width / GARDEN_PICTURE_PIXELS.height;
 
-export function stageLayout({ width: W, height: H, top, bottom }: StageSize): StageLayout {
+/**
+ * `words.wordsHeight`: the tallest block of words the pages set at `copyTop`, as measured (page 3's
+ * with the room of « Touche ton jardin » under it). Where it does not fit above the indicator,
+ * the garden gives way first (D122): it shrinks from its slot's top, never under
+ * `gardenGiveWayMin` of its size, and the words rise under it.
+ */
+export function stageLayout(
+  { width: W, height: H, top, bottom }: StageSize,
+  words: { readonly wordsHeight?: number } = {},
+): StageLayout {
   if (!(W > 0) || !(H > 0)) throw new RangeError(`The stage needs a size, received ${W} × ${H}.`);
   // The garden's slot is the prototype's; the garden in it is never so wide that its island comes
   // closer than 16 points to an edge (« l'île entière », D75): narrower, it is centred in the slot,
@@ -80,20 +103,38 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     top + Math.max(L.gardenTopMin, H * L.gardenTopShare),
     verseTop + L.verseLineHeight + L.gardenBelowVerse,
   );
-  const gardenHeight = Math.min(
+  const fullHeight = Math.min(
     slotHeight,
     islandPictureWidth(W, GARDEN_PICTURE_PIXELS.width) / PICTURE_RATIO,
   );
-  const gardenWidth = gardenHeight * PICTURE_RATIO;
-  const centredTop = slotTop + (slotHeight - gardenHeight) / 2;
   // The thread of the voice no longer runs under the garden on the story's pages (ui-complet
   // chapter 2: no equaliser); its line is where it starts on the way into the voice page's bar.
   const waveY = slotTop + slotHeight + Math.max(L.waveGapMin, H * L.waveGapShare);
-  const copyTop = Math.max(
+  const usualCopyTop = Math.max(
     slotTop + slotHeight + L.copyBelowGarden,
     H - L.copyFromBottom - bottom,
     H * L.copyTopShare,
   );
+  const lowestWords = H - bottom - L.indicatorFromBottom - L.indicatorHeight - L.copyAboveIndicator;
+  const overflow =
+    words.wordsHeight === undefined ? 0 : usualCopyTop + words.wordsHeight - lowestWords;
+  // Short screen, tall words (D122): the garden gives way first, from its slot's top.
+  const gardenHeight =
+    overflow > 0
+      ? Math.min(
+          fullHeight,
+          Math.max(
+            fullHeight * L.gardenGiveWayMin,
+            lowestWords - (words.wordsHeight ?? 0) - L.copyBelowGarden - slotTop,
+          ),
+        )
+      : fullHeight;
+  const gardenWidth = gardenHeight * PICTURE_RATIO;
+  const centredTop = overflow > 0 ? slotTop : slotTop + (slotHeight - gardenHeight) / 2;
+  const copyTop =
+    overflow > 0
+      ? Math.max(slotTop + gardenHeight + L.copyBelowGarden, lowestWords - (words.wordsHeight ?? 0))
+      : usualCopyTop;
   // The garden comes down towards the words when the sky between them is empty (D110, audit A to
   // Z 4): at most `gardenAboveCopy` above them, never higher than its slot puts it.
   const gardenTop = Math.max(centredTop, copyTop - L.gardenAboveCopy - gardenHeight);
@@ -107,6 +148,13 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
   const rosetteRadius = Math.min(W * L.rosetteWidthShare, H * L.rosetteHeightShare);
   const rosetteY =
     top + Math.min(H * L.rosetteTopShare, copyTop - rosetteRadius * L.rosetteAboveCopy);
+  // The mockup's 30 points from the edge where there is a home indicator; the account sheet's 8
+  // over the inset where there is none (an iPhone SE).
+  const setupBottomGap = Math.max(
+    pieceSizes.accountPanelMargin,
+    Math.min(L.setupSheetFromEdge, bottom + pieceSizes.accountPanelMargin),
+  );
+  const setupTopMin = previewTop + L.captionTop + L.captionHeight + L.setupSheetBelowCaption;
   return {
     width: W,
     height: H,
@@ -122,6 +170,7 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     verseTop,
     waveY,
     copyTop,
+    usualCopyTop,
     hintTop: H - bottom - L.hintFromBottom,
     brandTop: top + L.brandTop,
     dotsTop: H / 2 - L.dotsAboveCentre,
@@ -130,6 +179,9 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     remindersScale,
     goalTop: previewTop + gardenHeight * goalScale + L.goalPanelGap,
     remindersTop: previewTop + gardenHeight * remindersScale + L.remindersPanelGap,
+    setupBottomGap,
+    setupRoom: H - setupBottomGap - setupTopMin,
+    sunLowestY: copyTop - storySunShape.disc - storySunShape.aboveWords,
     pageTop: top + Math.max(L.pageTopMin, H * L.pageTopShare),
     pageTextSize,
     pageLineHeight: Math.round(pageTextSize * L.pageLineEm),
@@ -264,25 +316,28 @@ export function recognitionPageLayout(
  * indicator's room on the last page). When the measured panel does not fit, it goes up and the
  * garden above it gets smaller, never under `previewScaleMin`.
  *
- * The last page (`setup`, D98) is a sheet of glass at the bottom, 8 points over the bottom inset as
- * the account's sheet (ui-award `intro-11`): the garden a month from now above it, as large as
- * the room allows up to the story's size, its foot a little under the glass (`lift` moves it there
- * when it is at its largest).
+ * The last page (`setup`, D98) is a sheet of glass at the bottom, where the validated mockup puts
+ * it (D122: 30 points from the edge, `setupBottomGap`): the garden a month from now above it, as
+ * large as the room allows up to the story's size, its foot a little under the glass (`lift` moves
+ * it there when it is at its largest). The sheet never rises over the garden's caption, the brand
+ * above it, or a garden smaller than a third: taller than `setupRoom`, it keeps that height and
+ * its content scrolls (`height`).
  */
 export function settingsPageLayout(
   stage: StageLayout,
   { kind, panelHeight }: { kind: 'goal' | 'reminders' | 'setup'; panelHeight: number },
-): { top: number; scale: number; lift: number } {
+): { top: number; scale: number; lift: number; height: number } {
   const previewTop = stage.top + L.previewTop;
   if (kind === 'setup') {
-    const top = stage.height - stage.bottom - pieceSizes.accountPanelMargin - panelHeight;
+    const height = Math.min(panelHeight, stage.setupRoom);
+    const top = stage.height - stage.setupBottomGap - height;
     const foot = top + L.setupGardenUnderSheet;
     const scale = Math.max(
       L.previewScaleMin,
       Math.min(L.setupPreviewMax, (foot - previewTop) / stage.garden.height),
     );
     const gardenTop = Math.max(previewTop, foot - stage.garden.height * scale);
-    return { top, scale, lift: gardenTop - stage.garden.top };
+    return { top, scale, lift: gardenTop - stage.garden.top, height };
   }
   const top = kind === 'goal' ? stage.goalTop : stage.remindersTop;
   const scale = kind === 'goal' ? stage.goalScale : stage.remindersScale;
@@ -290,10 +345,15 @@ export function settingsPageLayout(
   const lift = stage.previewLift;
   const limit =
     kind === 'goal' ? wordsLimit(stage) : stage.height - stage.bottom - L.indicatorFromBottom;
-  if (top + panelHeight <= limit) return { top, scale, lift };
+  if (top + panelHeight <= limit) return { top, scale, lift, height: panelHeight };
   const room = limit - panelHeight - gap - previewTop;
   const fitted = Math.max(L.previewScaleMin, Math.min(scale, room / stage.garden.height));
-  return { top: previewTop + stage.garden.height * fitted + gap, scale: fitted, lift };
+  return {
+    top: previewTop + stage.garden.height * fitted + gap,
+    scale: fitted,
+    lift,
+    height: panelHeight,
+  };
 }
 
 export interface FirstDropLayout {
@@ -458,15 +518,34 @@ export function friendsLayout(
   chipHeight: number,
   isRightToLeft: boolean,
 ): FriendsLayout {
-  const weekBottom = stage.copyTop - V.weekAboveCopy;
+  const weekBottom = stage.usualCopyTop - V.weekAboveCopy;
   const roomTop = stage.brandTop + L.brandHeight + V.islesBelowVerse;
   const roomBottom = weekBottom - cardHeight - V.islesBelowVerse;
+  const room = roomBottom - roomTop;
+  // Your garden's height for a scale of 1: your chip hangs under it, the friend's under its own
+  // garden, and never less than `chipsApart` under yours (D122: the gardens shrink with a short
+  // screen, the chips do not; « Mostapha » covered « Toi »).
+  const youHeight = V.friendYou.width / PICTURE_RATIO;
   const scale = Math.max(
     0,
-    Math.min(stage.width / V.mockWidth, (roomBottom - roomTop - chipHeight) / V.friendsHeight),
+    Math.min(
+      stage.width / V.mockWidth,
+      (room - V.chipBelowGarden - chipHeight) / V.friendsHeight,
+      (room - V.chipBelowGarden - 2 * chipHeight - V.chipsApart) / youHeight,
+    ),
   );
-  const span = V.friendsHeight * scale + chipHeight;
-  const top = roomTop + Math.max(0, (roomBottom - roomTop - span) / 2);
+  const youChipOffset = youHeight * scale + V.chipBelowGarden;
+  const otherChipOffset = Math.max(
+    V.friendsHeight * scale + V.chipBelowGarden,
+    youChipOffset + chipHeight + V.chipsApart,
+  );
+  const span = otherChipOffset + chipHeight;
+  // Where even the two chips do not fit (320 points wide, display zoom), they may use the margin
+  // under the app's name rather than cover the week.
+  const top =
+    span <= room
+      ? roomTop + (room - span) / 2
+      : Math.max(stage.brandTop + L.brandHeight, roomBottom - span);
   const side = isRightToLeft ? -1 : 1;
   const place = (shape: { x: number; top: number; width: number }): PlacedPicture => {
     const width = shape.width * scale;
@@ -482,8 +561,18 @@ export function friendsLayout(
   return {
     you,
     other,
-    youChipTop: you.top + you.height + V.chipBelowGarden,
-    otherChipTop: other.top + other.height + V.chipBelowGarden,
+    youChipTop: top + youChipOffset,
+    otherChipTop: top + otherChipOffset,
     weekBottom,
   };
+}
+
+/**
+ * The top of « Jardin 1 sur 7 » (D122): at the top of the front garden, which is the story's garden
+ * stepped back (`main`, scaled about its top centre), as every caption hangs at its garden's top.
+ * It followed the story's place before and sat on one of the islands (mockup `apres-page2-fr.jpg`:
+ * beside the front garden, over nothing).
+ */
+export function gardenCaptionTop(stage: StageLayout, archipelago: ArchipelagoLayout): number {
+  return stage.garden.top + archipelago.main.dy + L.captionTop;
 }

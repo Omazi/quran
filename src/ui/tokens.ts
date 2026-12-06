@@ -972,6 +972,11 @@ export type StorySunName = keyof typeof storySuns;
  * even over its centre (the dawn sun is under the first page's sentence).
  */
 export const storySunShape = {
+  /**
+   * The disc's edge stays this far above the words of its page (D122: the dawn's sun touched the
+   * first page's title; the mockup `apres-page1-fr.jpg` keeps it well above).
+   */
+  aboveWords: 16,
   haloReach: 170,
   disc: 19,
   discWhiteUntil: 0.55,
@@ -1592,24 +1597,55 @@ const designTextStyles = {
 export type DesignTextStyleName = keyof typeof designTextStyles;
 
 /**
+ * The height Amiri Bold asks for one line, in em (D122): its `hhea` ascender and descender, 1124
+ * and 634 for 1000 units. iOS draws a line no taller than its line height and cuts what stands
+ * above it: with 1.2 to 1.3 em the dots and hamzas of a title's first line were cut on the iPhone
+ * (« اقرأ » read « اقرا »). A test reads the font file and holds every Arabic title to it.
+ */
+export const AMIRI_BOLD_LINE_EM = 1.758;
+
+/** A line height for Amiri Bold at this size: what the font asks, in whole points. */
+function amiriBoldLine(fontSize: number): number {
+  return Math.ceil(fontSize * AMIRI_BOLD_LINE_EM);
+}
+
+/**
  * The four titles when they are Arabic (D106, owner's answer 2 of 4 December 2026): Amiri Bold, the
  * face that already writes the surah names, bundled and under the SIL Open Font License
  * (node_modules/@expo-google-fonts/amiri/LICENSE_FONT, compliance/THIRD_PARTY_NOTICES.md). Amiri's
- * naskh has a smaller eye than Fraunces, so each title goes one step up and gets an Arabic leading
- * of 1.2 to 1.3 em (audit-az mockup, kit.css: 43, 35 and 27 points; the display title keeps its 40).
- * No tracking: Arabic letters join. Same Dynamic Type ramps as the Latin titles. The hero figure
- * stays in the display font: it writes figures, which Fraunces draws.
+ * naskh has a smaller eye than Fraunces, so each title goes one step up (audit-az mockup, kit.css:
+ * 43, 35 and 27 points; the display title keeps its 40). Their line is the height the font asks
+ * (D122, `AMIRI_BOLD_LINE_EM`), not the mockup's 1.2 to 1.3 em: a browser lets the letters stand
+ * above a short line, iOS cuts them (typography skill › Rule 2: the system itself adds leading for
+ * tall scripts such as Arabic). No tracking: Arabic letters join. Same Dynamic Type ramps as the
+ * Latin titles, which scale the line with the size. The hero figure stays in the display font: it
+ * writes figures, which Fraunces draws.
  */
 export const arabicTitleStyles = {
-  display: { fontFamily: fontFamily.quranTitle, fontSize: 40, lineHeight: 52, fontWeight: '700' },
+  display: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 40,
+    lineHeight: amiriBoldLine(40),
+    fontWeight: '700',
+  },
   largeTitle: {
     fontFamily: fontFamily.quranTitle,
     fontSize: 43,
-    lineHeight: 52,
+    lineHeight: amiriBoldLine(43),
     fontWeight: '700',
   },
-  title1: { fontFamily: fontFamily.quranTitle, fontSize: 35, lineHeight: 46, fontWeight: '700' },
-  title2: { fontFamily: fontFamily.quranTitle, fontSize: 27, lineHeight: 35, fontWeight: '700' },
+  title1: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 35,
+    lineHeight: amiriBoldLine(35),
+    fontWeight: '700',
+  },
+  title2: {
+    fontFamily: fontFamily.quranTitle,
+    fontSize: 27,
+    lineHeight: amiriBoldLine(27),
+    fontWeight: '700',
+  },
 } as const satisfies Partial<Record<DesignTextStyleName, TextStyleToken>>;
 
 export type ArabicTitleStyleName = keyof typeof arabicTitleStyles;
@@ -2670,9 +2706,39 @@ export const voiceStoryLayout = {
    * large as the story's at most, going this far under the glass, so that the glass floats over a
    * scene (liquid-glass.md › Where the material belongs); the sheet's inner margins.
    */
+  /**
+   * On a short screen whose words do not fit above the indicator, the story's garden gives way
+   * first, down to this share of its size (D122: at 320 points wide page 3's words ran under its
+   * hint).
+   */
+  gardenGiveWayMin: 0.6,
   setupPreviewMax: 1,
   setupGardenUnderSheet: 48,
   setupSheetPadding: 20,
+  /**
+   * The sheet as the validated mockup measures it (D122; `presentation-courte` proto, app.css
+   * `.sheet`, `apres-page4-fr.jpg`: 527 points tall at 393 wide; it was 90 taller): its bottom 30
+   * points from the screen's edge (never closer to the bottom inset than the account's sheet), its
+   * top never over the garden's caption, 8 points under it; inside, 20 points above, 18 on the
+   * sides and below; the lead 3 under the title; the result 9 under the duration, 11 inside; «
+   * Me le rappeler » on a row of 31, 12 above and 8 below; the moments 44 tall, 8 apart; the note
+   * 9 under them; the button 14 under the note.
+   */
+  setupSheetFromEdge: 30,
+  setupSheetBelowCaption: 8,
+  setupSheetPaddingSide: 18,
+  setupSheetPaddingBottom: 18,
+  setupLeadGap: 3,
+  setupCaptionBelow: 7,
+  setupResultGap: 9,
+  setupResultPadding: 11,
+  setupRemindAbove: 12,
+  setupRemindBelow: 8,
+  setupRemindHeight: 31,
+  setupChoiceHeight: 44,
+  setupChoiceGap: 8,
+  setupNoteGap: 9,
+  setupFinishGap: 14,
   /** The settings: choice buttons, their corners and gaps; the result and list cards. */
   choiceHeight: 54,
   choiceSmallHeight: 48,
@@ -2833,6 +2899,11 @@ export const introV2Shapes = {
   friendsHeight: 206,
   /** A garden's chip hangs this far under the garden's picture. */
   chipBelowGarden: 2,
+  /**
+   * The friend's chip stays this far under yours (D122): the gardens shrink with a short screen,
+   * their chips do not, and « Mostapha » covered « Toi » on an iPhone SE.
+   */
+  chipsApart: 6,
   /** The week's card: above the words, its rows (`.v2-week`, `.v2-rk`). */
   weekAboveCopy: 22,
   weekRow: 44,

@@ -46,6 +46,8 @@ export function StageSky({
 }) {
   const curtainHeight = layout.height * STORY_MOTION.curtainHeight;
   const size = { width: layout.width, height: layout.height };
+  // Each sun stays above the words of the pages (D122: the dawn's touched the first title).
+  const sun = { ...size, lowestY: layout.sunLowestY };
   // The deep water is a curtain that comes down from the top and leaves upwards like dawn, by its
   // translation only (motion spec §4); with "reduce motion", it fades.
   const curtain = useAnimatedStyle(() => {
@@ -77,17 +79,17 @@ export function StageSky({
           name={name}
           layer={layer}
           sky={sky}
-          size={size}
+          size={sun}
           testID={layer < PAGE_SKIES.length ? `onboarding-sky-${name}` : 'onboarding-sky-return'}
         />
       ))}
       <Animated.View style={[StyleSheet.absoluteFill, back]} testID="onboarding-sky-back">
         <SkyGradient {...returnColors} />
-        <StorySunLight name={RETURN_SKY} {...size} testID="onboarding-sun-back" />
+        <StorySunLight name={RETURN_SKY} {...sun} testID="onboarding-sun-back" />
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, together]} testID="onboarding-sky-together">
         <SkyGradient {...togetherSky[appearance]} />
-        <StorySunLight name="together" {...size} testID="onboarding-sun-together" />
+        <StorySunLight name="together" {...sun} testID="onboarding-sun-together" />
       </Animated.View>
       <Animated.View
         style={[styles.curtain, { height: reducedMotion ? layout.height : curtainHeight }, curtain]}
@@ -115,7 +117,7 @@ function DaySky({
   name: StorySkyName;
   layer: number;
   sky: SharedValue<number>;
-  size: { width: number; height: number };
+  size: { width: number; height: number; lowestY: number };
   testID: string;
 }) {
   const colors = introSkyColors(name, useAppearance());

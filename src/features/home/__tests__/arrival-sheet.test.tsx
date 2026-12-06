@@ -38,6 +38,20 @@ describe('the sheet of a hizb finished (D91)', () => {
     expect(onShare).toHaveBeenCalledWith(expect.stringContaining('25'));
   });
 
+  // D122, point 10: the name is made for a title (« Parterre »); inside the sentence it is a
+  // common noun, in small letters, as the mockup writes it (`j3-feuille-fr.jpg`: « … : dallage. »).
+  it.each([
+    ['fr', 'Prochain élément, au hizb 26 : fleurs.'],
+    ['en', 'Next element, at hizb 26: flowers.'],
+  ] as const)(
+    'writes the next element in small letters inside its sentence (%s)',
+    async (language, line) => {
+      await showLanguage(language);
+      await render(<ArrivalSheet arrival={ARRIVAL} onDismiss={jest.fn()} onShare={jest.fn()} />);
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    },
+  );
+
   it('shows the element’s symbol when there is no store to draw the garden from', async () => {
     await showLanguage('fr');
     await render(<ArrivalSheet arrival={ARRIVAL} onDismiss={jest.fn()} onShare={jest.fn()} />);

@@ -39,21 +39,26 @@ const GARDEN = { base: 'h20-f0', water: 'h20-f0-w2' } as const;
 
 /**
  * The example khatma in 30 parts (the mockup's `WHO`): the first five read, eleven taken by
- * relatives (an initial each), the others free. No name of the deceased: nobody is invented.
+ * relatives (an initial each, then the colour of its avatar), the others free. No name of the
+ * deceased: nobody is invented. The initials are words of the language (`memorial.initials`, in
+ * the order of the parts): the mockup's in French and English; in Arabic those of the names page 8
+ * already writes, م, ت and س (D122: they were Latin letters).
  */
-const TAKEN: Readonly<Record<number, readonly [string, number]>> = {
-  6: ['K', 1],
-  7: ['S', 2],
-  9: ['M', 3],
-  10: ['T', 4],
-  13: ['Y', 2],
-  14: ['K', 1],
-  17: ['O', 0],
-  18: ['T', 4],
-  21: ['H', 3],
-  23: ['M', 3],
-  26: ['Z', 4],
+const TAKEN: Readonly<Record<number, number>> = {
+  6: 1,
+  7: 2,
+  9: 3,
+  10: 4,
+  13: 2,
+  14: 1,
+  17: 0,
+  18: 4,
+  21: 3,
+  23: 3,
+  26: 4,
 };
+/** The parts taken, in order: the n-th takes the n-th initial of `memorial.initials`. */
+const TAKEN_PARTS = Object.keys(TAKEN).map(Number);
 const READ = 5;
 const PARTS = 30;
 /** Above this text size the garden gives its room to the words (présentation v2: « grand texte »). */
@@ -208,6 +213,7 @@ export function MemorialGarden({
 function SharedKhatma({ appearance, cell }: { appearance: 'light' | 'dark'; cell: number }) {
   const { t } = useTranslation('onboarding');
   const values = useColorValues();
+  const initials = t('memorial.initials').split(' ');
   const done = {
     backgroundColor: values.memorialDoneBottom,
     backgroundImage: `linear-gradient(180deg, ${values.memorialDoneTop}, ${values.memorialDoneBottom})`,
@@ -241,9 +247,10 @@ function SharedKhatma({ appearance, cell }: { appearance: 'light' | 'dark'; cell
             const part = k + 1;
             const taken = TAKEN[part];
             if (taken !== undefined) {
+              const initial = initials[TAKEN_PARTS.indexOf(part)] ?? '';
               return (
                 <View key={part} style={[styles.cell, { width: cell }]}>
-                  <Avatar content={{ initial: taken[0] }} color={taken[1]} size="tiny" />
+                  <Avatar content={{ initial }} color={taken} size="tiny" />
                 </View>
               );
             }

@@ -70,4 +70,21 @@ describe('useShownPages', () => {
     await hook.rerender({ model: withPages(1, 6), isFocused: true });
     expect(hook.result.current.shown).toEqual({ today: 1, growing: 6 });
   });
+
+  // D122, point 8: back from the reader with a hizb finished, the home wrote « Hizb 3 : 10 pages
+  // sur 10 » a moment: the count kept was the old hizb's, the title already the new one's.
+  it('never keeps the count of a hizb that is no longer the one that grows', async () => {
+    const inHizb = (hizb: number, today: number, growing: number): HomeReadyModel => ({
+      ...withPages(today, growing),
+      hizb: { ...BASE.hizb, inProgress: hizb },
+    });
+    const hook = await shownFor(inHizb(2, 9, 10), true);
+    await hook.rerender({ model: inHizb(2, 9, 10), isFocused: false });
+    await hook.rerender({ model: inHizb(3, 10, 0), isFocused: false });
+    await hook.rerender({ model: inHizb(3, 10, 0), isFocused: true });
+    // The day's count still waits for the moment; the hizb's is the new hizb's at once.
+    expect(hook.result.current.shown).toEqual({ today: 9, growing: 0 });
+    await act(() => jest.advanceTimersByTime(DROP_HOME_MOTION.withoutDropMs));
+    expect(hook.result.current.shown).toEqual({ today: 10, growing: 0 });
+  });
 });

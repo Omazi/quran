@@ -39,4 +39,20 @@ describe('StorySunLight, the one light of a sky of the presentation (ui-award K.
     expect(sun).toHaveProp('accessibilityElementsHidden', true);
     expect(sun).toHaveProp('pointerEvents', 'none');
   });
+
+  // D122, point 5: the dawn's sun touched the first page's title (French, English and Arabic).
+  it('never comes lower than `lowestY`: its disc keeps off the words under it', async () => {
+    setDeviceConditions({ scheme: 'light' });
+    await render(<StorySunLight name="dawn" {...SIZE} lowestY={480} testID="sun" />);
+    expect(screen.getByTestId('sun-disc', hidden).props.cy).toBe(480);
+    expect(screen.getByTestId('sun-halo', hidden).props.cy).toBe(480);
+  });
+
+  it('stays where the mockup puts it when that is higher than `lowestY`', async () => {
+    setDeviceConditions({ scheme: 'light' });
+    await render(<StorySunLight name="morning" {...SIZE} lowestY={480} testID="sun" />);
+    expect(screen.getByTestId('sun-disc', hidden).props.cy).toBeCloseTo(
+      storySuns.morning.y * SIZE.height,
+    );
+  });
 });

@@ -208,15 +208,17 @@ agrandit). L'emphase est le style en demi-gras (`emphasized`), pas un autre styl
 arabe : en arabe (interface de droite à gauche, ou mots arabes), les quatre titres passent en **Amiri
 Bold** (`arabicTitleStyles`), la police qui écrit déjà les noms des sourates, embarquée et sous licence
 OFL. Le naskh d'Amiri a un œil plus petit que Fraunces : chaque titre monte d'un cran (maquette de
-l'audit, `kit.css`), sans approche, avec un interligne arabe, sur les mêmes rampes Dynamic Type. Le
-chiffre « hero » reste en Fraunces : il écrit des chiffres.
+l'audit, `kit.css`), sans approche, sur les mêmes rampes Dynamic Type. Son interligne est celui que
+la police demande (D122) : 1,758 fois la taille (montée 1124 et descente 634 pour 1000 dans le
+fichier d'Amiri Bold) ; avec 1,2 à 1,3, iOS coupait le haut de la première ligne (points et hamzas).
+Le chiffre « hero » reste en Fraunces : il écrit des chiffres.
 
 | Style arabe | Taille / interligne  |
 | ----------- | -------------------- |
-| Display     | 40 / 52, gras, Amiri |
-| Large Title | 43 / 52, gras, Amiri |
-| Title 1     | 35 / 46, gras, Amiri |
-| Title 2     | 27 / 35, gras, Amiri |
+| Display     | 40 / 71, gras, Amiri |
+| Large Title | 43 / 76, gras, Amiri |
+| Title 1     | 35 / 62, gras, Amiri |
+| Title 2     | 27 / 48, gras, Amiri |
 
 Les anciens noms (`displayTitle`, `figure`, `pillTitle`, `subheadEmphasized`,
 `footnoteEmphasized`, `calloutEmphasized`, `memorialName`, `cellNumber`) restent comme alias

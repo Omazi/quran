@@ -74,7 +74,7 @@ export function MushafDemo({
   voice: VoicePageLayout;
 }) {
   const { position, engine, marks, reducedMotion } = stage;
-  const { t } = useTranslation(['onboarding', 'reader']);
+  const { t, i18n } = useTranslation(['onboarding', 'reader']);
   const colors = useColorValues();
   const id = `page-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   const lines = useMemo(() => (fatiha === null ? [] : pageLines(fatiha)), [fatiha]);
@@ -330,7 +330,8 @@ export function MushafDemo({
                 key={verse}
                 verse={verse + 1}
                 text={t('recitation.verse', {
-                  surah: surah.nameTransliterated,
+                  // The name in the language of the interface: Arabic in Arabic (D122).
+                  surah: i18n.language === 'ar' ? surah.nameArabic : surah.nameTransliterated,
                   verse: verse + 1,
                 })}
                 recitation={recitation}

@@ -6169,3 +6169,88 @@ système (le sélecteur d'iOS suit la langue du téléphone).
 
 _Changerait si_ le propriétaire choisit un autre nom arabe pour les licences, l'anglais britannique,
 ou un exemple de Proches aux chiffres de la maquette plutôt qu'à ceux de la démonstration.
+
+## D122 — Les défauts d'interface de l'accueil et de la présentation, après le TestFlight 20261206.291 (6 décembre 2026)
+
+**Contexte** : le propriétaire a signalé « des bugs dans le UI » sur la version 20261206.291 ; un
+relecteur les a cherchés (`/home/claude/gen/revue-ui/accueil/rapport.md`). Ce lot corrige ceux de
+l'accueil, de la présentation du premier lancement et de sa relecture. Méthode : pour chaque
+défaut, un test qui échoue, vu en échec, puis le code (`test-driven-development`) ; chaque
+correction visible regardée sur l'export web, à côté des maquettes validées (images avant et après
+dans `/home/claude/gen/revue-ui/accueil/corrige/`). Aucune nouvelle dépendance, aucune règle du
+domaine changée.
+
+1. **Arabe : le haut des grands titres n'est plus coupé.** Amiri Bold demande 1,758 fois sa taille
+   en hauteur de ligne (mesuré dans le fichier de la police : montée 1124, descente 634 pour 1000) ;
+   les titres lui en donnaient 1,2 à 1,3 et iOS coupait ce qui dépassait en haut de la première
+   ligne (« اقرأ » se lisait « اقرا »). Les quatre styles arabes prennent ce que la police demande,
+   en points entiers : 40/71, 43/76, 35/62, 27/48 (`AMIRI_BOLD_LINE_EM`, `arabicTitleStyles`). Un
+   test lit le fichier de la police et tient chaque titre arabe à cette règle. Partout où un titre
+   passe par `AppText` (accueil, présentation, Profil, Proches, feuilles) ; les titres latins ne
+   changent pas. Ce que cela pousse : un titre arabe d'une ligne grandit de 13 à 24 points (son
+   bloc pousse le sous-titre de l'accueil et les mots de la présentation vers le bas ; la
+   présentation les remonte s'ils n'ont plus la place, point 3) ; un titre de deux lignes a plus
+   d'air entre ses lignes que la maquette (écart 437). La charte est mise à jour.
+2. **Page 4 « Ton objectif du jour » : la feuille aux mesures de la maquette.** Elle faisait environ
+   615 points sur un iPhone de 393 points de large, la maquette 527 (`apres-page4-fr.jpg`, proto
+   `app.css` `.sheet`) : marges 20, 18 et 18, le texte 3 points sous le titre, le résultat 9 points
+   sous la durée et 11 points à l'intérieur, « Me le rappeler » sur une rangée de 31 points, 12
+   au-dessus et 8 au-dessous, les moments de 44 points espacés de 8, la note 9 points sous eux, le
+   bouton 14 sous la note. Elle se pose à 30 points du bord bas, comme la maquette (8 au-dessus de
+   la zone sûre quand il n'y a pas de barre d'accueil). Son haut ne monte jamais au-dessus de la
+   pastille « Dans un mois », 8 points sous elle : plus haute que cette place (320 points de large),
+   elle garde cette place et son contenu défile (choix du coordinateur).
+3. **Petits écrans.** Les mots d'une page sont mesurés : sur un écran court, le jardin de l'histoire
+   leur cède la place d'abord (jusqu'à 60 % de sa taille), et les mots montent, au-dessus de
+   « Touche ton jardin : une page suffit. » à la page 3 ; plus hauts que leur place au-dessus du
+   fil des pages, ils défilent (page de la voix à 320 points). « Tu lis l'arabe ? » finit au-dessus
+   du fil : sa dernière réponse et sa note s'atteignent en faisant défiler, et la réponse coupée au
+   bord montre qu'il y a une suite (`scroll-views.md › Make it apparent when content is
+scrollable`) ; elle ne rebondit que si elle défile. Page 8 : l'étiquette du proche reste sous la
+   tienne, jamais dessus (les jardins rétrécissent avec l'écran, les étiquettes non).
+4. **« Jardin 1 sur 7 »** suit le jardin quand il recule : en haut du jardin de devant, à côté de
+   lui, sur aucune île (`apres-page2-fr.jpg`). Un test vérifie qu'elle ne touche aucune île, de
+   320 à 430 points de large, dans les deux sens d'écriture.
+5. **Le soleil d'une page ne touche jamais ses mots** : son disque reste à 16 points au moins
+   au-dessus d'eux (`storySunShape.aboveWords`). Il ne descend plus là où l'écran est court.
+6. **Arabe, page des proches** : les jardins étaient retournés deux fois (par la mise en page, puis
+   par `left`, que React Native retourne en arabe), les étiquettes une fois. Jardins, étiquettes et
+   jardins à venir (page 3) sont posés de la même façon, dans une rangée large comme l'écran et
+   déplacés par une translation (`PhysicalPlace`) : « أنت » sous ton jardin, à droite.
+7. **« Me le rappeler »** : en gras, 15 points, à l'encre des mots, comme la maquette ; son
+   interrupteur en face de lui. Cause vérifiée dans React Native 0.88 : `Switch.js` pose un
+   interrupteur iOS en haut de sa rangée (`alignSelf: 'flex-start'`), quelle que soit la rangée ;
+   la taille de sa boîte, elle, est bien celle de l'interrupteur (`IOSSwitchShadowNode.mm`).
+   Corrigé pour toutes les rangées à interrupteur de la présentation.
+8. **Au retour d'un hizb terminé**, le compte d'un hizb n'est jamais écrit avec le numéro du
+   suivant : le compte retenu jusqu'à la goutte est celui du hizb qui pousse, ou n'est pas retenu.
+9. **La feuille « Hizb terminé » sans le moment du jardin** : établi sur l'export web, avec des
+   traces temporaires (retirées). Ce n'était pas seulement le web : un hizb fini sur sa dernière
+   page, rien du suivant lu, l'élément suivant n'a pas encore germé, donc rien « ne poussait » ;
+   la fin de la plante ne jouait pas, ni caméra ni goutte, et la feuille montait sur son repli
+   (3 s ; 1,5 s avec « Réduire les animations », ce qu'avait vu le relecteur). Le même code tourne
+   sur l'iPhone. Maintenant la plante finit de pousser devant la personne, avec le moment d'un hizb
+   terminé (D111), la caméra la trouve (le jardin montre l'étape de la croissance dès qu'elle
+   commence), le mot de la goutte nomme l'élément sur lequel elle tombe (« Une goutte pour le
+   grenadier », pas le parterre à venir), puis la feuille monte 0,3 s après le retour de la caméra.
+   Vu sur l'export web : caméra à 0,5 s, retour à 5,4 s, feuille à 5,7 s.
+10. **Détails** : en arabe, « الفاتحة » dans la capsule « أستمع » et des initiales arabes à la
+    page 9 (celles des noms que la page 8 écrit déjà, م ت س ; le français garde celles de la
+    maquette) ; la date de l'accueil garde sa place sans la pastille de série (`alignContent`) ;
+    « Prochain élément, au hizb 3 : parterre. » en minuscule dans la phrase.
+
+**Pas changé ici** (redonné dans le rapport) : le titre de la fiche du compte ouverte depuis
+Réglages (« Ton jardin est prêt. » pour un jardin déjà avancé : question au propriétaire) ;
+« Mes jardins » et l'en-tête « Présentation » de la relecture (autre lot).
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 437 à 442.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir sur le simulateur ou un
+iPhone : surtout les titres arabes (le web ne coupe pas : seule une capture du simulateur prouvera
+le point 1), l'interrupteur en face de son libellé, la page 4 sur un iPhone SE, la feuille du hizb
+après le moment, la page des proches et les jardins à venir en arabe (l'export web ne retourne pas
+la mise en page).
+
+_Changerait si_ le propriétaire préfère un interligne arabe plus serré (il faudrait alors une
+marge au-dessus du titre plutôt qu'une ligne plus haute), ou une autre règle pour les écrans de 320
+points.

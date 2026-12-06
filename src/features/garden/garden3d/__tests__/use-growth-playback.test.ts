@@ -54,6 +54,34 @@ describe('useGrowthPlayback', () => {
     expect(plays()).toHaveLength(1);
   });
 
+  // D122, point 9: a hizb finished on its last page, nothing read of the next one yet. The next
+  // element has not sprouted, so nothing was « growing »: the plant's last growth never played,
+  // no camera, no drop, and the sheet « Hizb terminé » rose on its fallback, after 3 s (1.5 s with
+  // Reduce Motion). The plant that was growing now grows to its end, the moment of a finished hizb.
+  it('plays the end of the plant whose hizb was just finished, before the next one sprouts', async () => {
+    const storage = createMemoryStorage();
+    const cycle = gardenGrowing(24, 0.3).variant.cycle;
+    await storage.setItem(GROWTH_MEMORY_KEY, JSON.stringify({ plants: { [`${cycle}:25`]: 0.9 } }));
+    const { target, plays } = sink();
+    const { rerender } = await renderHook(
+      ({ state }: { state: GardenState }) =>
+        useGrowthPlayback(target, state, { ...options, storage }),
+      { initialProps: { state: gardenGrowing(25, 0) } },
+    );
+    await waitFor(() => expect(plays()).toHaveLength(1));
+    expect(plays()[0]?.value).toEqual([{ plant: plantKey(cycle, 25), hizb: 25, from: 0.9, to: 1 }]);
+    await waitFor(async () =>
+      expect(
+        shownGrowth(
+          readGrowthMemory(await storage.getItem(GROWTH_MEMORY_KEY)),
+          plantKey(cycle, 25),
+        ),
+      ).toBe(1),
+    );
+    await rerender({ state: gardenGrowing(25, 0) });
+    expect(plays()).toHaveLength(1);
+  });
+
   it('waits for the screen to be in front and the 3D garden drawn', async () => {
     const storage = createMemoryStorage();
     const { target, plays, calls } = sink();

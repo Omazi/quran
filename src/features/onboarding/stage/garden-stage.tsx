@@ -33,7 +33,7 @@ import { gardenToCome } from '../gardens-to-come';
 import { introBase, introRise, introWater } from '../intro-pictures';
 import type { PreviewStage } from '../preview-stage';
 import { GROWS_FROM, type StageCaption, type StageGarden } from '../pages';
-import { archipelagoLayout, type ArchipelagoLayout } from '../stage-layout';
+import { archipelagoLayout, gardenCaptionTop, type ArchipelagoLayout } from '../stage-layout';
 import { gardenScene, parallaxShift } from '../story-clock';
 import {
   captionOpacity,
@@ -49,6 +49,7 @@ import {
 } from '../story-math';
 import type { FirstDrop } from '../use-first-drop';
 import { IntroPicture } from './intro-picture';
+import { PhysicalPlace } from './physical-place';
 import { isNear, type StageProps } from './stage-props';
 import { RELEASE_AFTER_MS, useLingering, useSteadyLayers, type SteadyPlan } from './steady-layers';
 
@@ -756,6 +757,7 @@ function Archipelago({
             veil={veil}
             complete={complete}
             reducedMotion={reducedMotion}
+            stageWidth={width}
           />
         );
       })}
@@ -774,9 +776,11 @@ function Isle({
   veil,
   complete,
   reducedMotion,
+  stageWidth,
 }: {
   asset: number;
   index: number;
+  stageWidth: number;
   place: ArchipelagoLayout['isles'][number];
   appear: SharedValue<number>;
   settle: SharedValue<number>;
@@ -803,17 +807,22 @@ function Isle({
       transform: [{ translateY: reducedMotion ? 0 : (1 - shown) * V.isleRise }],
     };
   });
+  // Mirrored once in right to left, under its path (`PhysicalPlace`, D122).
   return (
-    <Animated.View
-      style={[
-        styles.isle,
-        { left: place.left, top: place.top, width: place.width, height: place.height },
-        style,
-      ]}
+    <PhysicalPlace
+      centre={place.left + place.width / 2}
+      top={place.top}
+      height={place.height}
+      stageWidth={stageWidth}
       testID={`onboarding-garden-to-come-${index + 2}`}
     >
-      <IntroPicture asset={asset} />
-    </Animated.View>
+      <Animated.View
+        style={[{ width: place.width, height: place.height }, style]}
+        testID={`onboarding-garden-to-come-${index + 2}`}
+      >
+        <IntroPicture asset={asset} />
+      </Animated.View>
+    </PhysicalPlace>
   );
 }
 
@@ -1125,7 +1134,7 @@ export function StageCaptions({
   const captions = useMemo(() => {
     const byWords = new Map<
       string,
-      { words: string; pages: number[]; isDry: boolean; isPreview: boolean }
+      { words: string; pages: number[]; isDry: boolean; isPreview: boolean; isGarden: boolean }
     >();
     pages.forEach((page, index) => {
       if (page.caption === null) return;
@@ -1135,12 +1144,18 @@ export function StageCaptions({
         pages: [],
         isDry: page.isDry,
         isPreview: page.caption.kind === 'preview',
+        isGarden: page.caption.kind === 'garden',
       };
       entry.pages.push(index);
       byWords.set(words, entry);
     });
     return [...byWords.values()];
   }, [pages, t, previewHizb]);
+  // « Jardin 1 sur 7 » hangs at the top of the front garden, which steps back (D122).
+  const frontCaptionTop = useMemo(
+    () => gardenCaptionTop(layout, archipelagoLayout(layout, isRightToLeft)),
+    [layout, isRightToLeft],
+  );
   return (
     <Animated.View style={[StyleSheet.absoluteFill, drift]} pointerEvents="none">
       {captions.map((caption) => (
@@ -1150,7 +1165,11 @@ export function StageCaptions({
           pagesOf={caption.pages}
           pageCount={pages.length}
           isDry={caption.isDry}
-          top={layout.garden.top + L.captionTop + (caption.isPreview ? layout.previewLift - 2 : 0)}
+          top={
+            caption.isGarden
+              ? frontCaptionTop
+              : layout.garden.top + L.captionTop + (caption.isPreview ? layout.previewLift - 2 : 0)
+          }
           position={shown}
           linked={linked}
           marks={marks}
@@ -1230,7 +1249,6 @@ const styles = StyleSheet.create({
   garden: { position: 'absolute', transformOrigin: 'top' },
   fromGround: { transformOrigin: 'bottom' },
   revivalMask: { position: 'absolute', overflow: 'hidden' },
-  isle: { position: 'absolute' },
   ring: { position: 'absolute' },
   caption: {
     position: 'absolute',

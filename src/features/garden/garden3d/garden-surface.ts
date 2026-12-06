@@ -209,6 +209,11 @@ export class GardenSurface {
   private firstFrame: { frame: number | null; readonly queuedAt: number } | null = null;
   /** The element growing on screen, and how far: what the player or `setGrowth` last said. */
   private growth: ShownGrowthFrame | null = null;
+  /**
+   * A growth is about to play: the stage is shown as during it (`shownStage`), so that the plant of
+   * a hizb just finished is there to be looked at (D122).
+   */
+  private isStartingGrowth = false;
   private readonly player: GrowthPlayer;
   private readonly frames: FrameScheduler;
   /** The screen is in front and the app in the foreground: the living garden may move. */
@@ -810,7 +815,9 @@ export class GardenSurface {
   playGrowth(segments: readonly GrowthSegment[]): void {
     this.finishGlideAtOnce();
     const first = segments[0];
-    // The plant is built at its starting growth, so that the camera knows where it stands.
+    // The plant is built at its starting growth, so that the camera knows where it stands: with
+    // the stage as during the growth, also when its hizb is already counted as finished (D122).
+    this.isStartingGrowth = true;
     if (first !== undefined) this.showGrowthFrame({ hizb: first.hizb, growth: first.from });
     const growthFocus = this.engine?.three.growthFocus() ?? null;
     // Water coming back to a young garden's dry bed runs from the basin to the four ends (D111):
@@ -825,8 +832,10 @@ export class GardenSurface {
     });
     if (!glides || focus === null) {
       this.player.play(segments);
+      this.isStartingGrowth = false;
       return;
     }
+    this.isStartingGrowth = false;
     const from = this.isGoingToRest ? DEFAULT_ORBIT : this.controller.orbit;
     this.isGoingToRest = false;
     const glide: Glide = { from, segments, phase: 'to', holdFrame: null };
@@ -1219,7 +1228,8 @@ export class GardenSurface {
   private shownStage(): GardenStage | null {
     const stage = this.stage;
     const growth = this.growth;
-    if (stage === null || growth === null || !this.player.isPlaying) return stage;
+    const isGrowing = this.player.isPlaying || this.isStartingGrowth || this.glide !== null;
+    if (stage === null || growth === null || !isGrowing) return stage;
     return stage.count >= growth.hizb ? { ...stage, count: growth.hizb - 1 } : stage;
   }
 

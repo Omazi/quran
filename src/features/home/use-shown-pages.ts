@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { DROP_HOME_MOTION } from './config';
 import type { HomeReadyModel } from './home-model';
@@ -9,12 +9,21 @@ export interface PagesShown {
   readonly growing: number | null;
 }
 
-function pagesOf(model: HomeReadyModel): PagesShown {
-  return { today: model.today.pagesRead, growing: model.growingPages?.read ?? null };
+/** The pages kept, and the hizb whose pages `growing` counts. */
+interface PagesKept extends PagesShown {
+  readonly hizb: number | null;
 }
 
-function samePages(a: PagesShown, b: PagesShown): boolean {
-  return a.today === b.today && a.growing === b.growing;
+function pagesOf(model: HomeReadyModel): PagesKept {
+  return {
+    today: model.today.pagesRead,
+    growing: model.growingPages?.read ?? null,
+    hizb: model.hizb.inProgress,
+  };
+}
+
+function samePages(a: PagesKept, b: PagesKept): boolean {
+  return a.today === b.today && a.growing === b.growing && a.hizb === b.hizb;
 }
 
 /**
@@ -24,7 +33,9 @@ function samePages(a: PagesShown, b: PagesShown): boolean {
  * (nothing grew, Reduce Motion, the glide was stopped) they move on `withoutDropMs` after the screen
  * is in front again, so the change is seen rather than found done (feedback.md › Best practices:
  * status integrated where it is described). A lower count (a new day) and any change while the
- * screen is in front show at once.
+ * screen is in front show at once. The count of a hizb is never kept once another hizb grows (a
+ * hizb finished in the reader, D122): the title already names the new hizb, and its line says
+ * that hizb's pages, never the old one's (« Hizb 3 : 10 pages sur 10 »).
  */
 export function useShownPages(
   model: HomeReadyModel,
@@ -37,13 +48,13 @@ export function useShownPages(
   hold: () => void;
 } {
   const actual = pagesOf(model);
-  const [shown, setShown] = useState<PagesShown>(actual);
+  const [shown, setShown] = useState<PagesKept>(actual);
   const latest = useRef(actual);
-  const { today, growing } = actual;
+  const { today, growing, hizb } = actual;
   // Before the effects below read it (layout effects run first).
   useLayoutEffect(() => {
-    latest.current = { today, growing };
-  }, [today, growing]);
+    latest.current = { today, growing, hizb };
+  }, [today, growing, hizb]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasFocused = useRef(isFocused);
 
@@ -76,5 +87,12 @@ export function useShownPages(
 
   useEffect(() => clear, [clear]);
 
-  return { shown, advance, hold };
+  // The hizb's count belongs to the hizb that grows: kept only while it is the same hizb.
+  const growingShown = shown.hizb === hizb ? shown.growing : growing;
+  const shownToday = shown.today;
+  const pages = useMemo<PagesShown>(
+    () => ({ today: shownToday, growing: growingShown }),
+    [shownToday, growingShown],
+  );
+  return { shown: pages, advance, hold };
 }

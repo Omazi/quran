@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import {
@@ -22,6 +22,7 @@ import {
   SegmentedChoice,
   glassVeilMinimum,
   pieceSizes,
+  radius,
   useAppearance,
   useColors,
   useElevation,
@@ -119,7 +120,11 @@ export function GoalPage(props: PageProps) {
 }
 
 /** What the goal means from today, in two figures that roll as the choice changes (`.res`). */
-function PlanResult({ model, reducedMotion }: Pick<PageProps, 'model' | 'reducedMotion'>) {
+function PlanResult({
+  model,
+  reducedMotion,
+  isCompact = false,
+}: Pick<PageProps, 'model' | 'reducedMotion'> & { isCompact?: boolean }) {
   const { t, i18n } = useTranslation('onboarding');
   const colors = useColors();
   const { plan } = model;
@@ -143,7 +148,7 @@ function PlanResult({ model, reducedMotion }: Pick<PageProps, 'model' | 'reduced
       accessibilityLabel={`${t('goal.perDay')} ${plan.pagesPerDay} ${t('goal.pagesUnit', { count: plan.pagesPerDay })}, ${t('goal.end')} ${end}`}
       testID="onboarding-plan"
     >
-      <SettingsCard isRow>
+      <SettingsCard isRow isCompact={isCompact}>
         <View style={styles.result}>
           <AppText variant="footnote" color="muted">
             {t('goal.perDay')}
@@ -204,12 +209,21 @@ export function SetupPage(props: PageProps) {
     );
     actions.finish();
   };
+  // The content's own height: the sheet keeps it when there is room, else its room, and the
+  // content scrolls inside (D122: at 320 points wide its title left the screen).
+  const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const onContentSize = (_width: number, height: number) => {
+    const rounded = Math.round(height);
+    setContentHeight(rounded);
+    props.onPanelHeight?.('setup', rounded);
+  };
+  const scrolls = contentHeight !== null && contentHeight > layout.setupRoom;
+  const isReminderAsked = page.asksReminder === true;
   return (
     <>
       <SceneDescription layout={layout} label={sceneLabel} />
       <Animated.View
-        style={[styles.sheet, { top: layout.goalTop }, style]}
-        onLayout={(event) => props.onPanelHeight?.('setup', event.nativeEvent.layout.height)}
+        style={[styles.sheet, { top: layout.goalTop, maxHeight: layout.setupRoom }, style]}
         testID="onboarding-setup"
       >
         {/* A sheet of glass over the garden a month from now (ui-award intro-11, D98): it floats
@@ -219,98 +233,110 @@ export function SetupPage(props: PageProps) {
           appearance={appearance}
           shape="sheet"
           veil={glassVeilMinimum.accountPanel[appearance]}
+          style={{ maxHeight: layout.setupRoom }}
           testID="onboarding-setup-glass"
         >
-          <View style={styles.sheetContent}>
-            <AppText variant="title1" color="heading" accessibilityRole="header">
-              {t(page.title)}
-            </AppText>
-            <AppText variant="body" color="muted" style={styles.lead}>
-              {t(page.text)}
-            </AppText>
-            <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
-              {t('goal.label')}
-            </AppText>
-            <View style={styles.captioned}>
-              {/* One choice, a duration: the system's segmented control (segmented-controls.md ›
-              Best practices: closely related choices, four segments on iPhone); in the larger
-              text sizes its words would be cut, so the choices stay two by two. */}
-              {fontScale > SEGMENTS_UP_TO ? (
-                <ChoiceGrid label={t('goal.label')}>
-                  {GOAL_KINDS.map((goal) => (
+          <ScrollView
+            style={styles.sheetScroll}
+            scrollEnabled={scrolls}
+            showsVerticalScrollIndicator={scrolls}
+            bounces={scrolls}
+            onContentSizeChange={onContentSize}
+            testID="onboarding-setup-scroll"
+          >
+            <View style={styles.sheetContent}>
+              <AppText variant="title1" color="heading" accessibilityRole="header">
+                {t(page.title)}
+              </AppText>
+              <AppText variant="body" color="muted" style={styles.sheetLead}>
+                {t(page.text)}
+              </AppText>
+              <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+                {t('goal.label')}
+              </AppText>
+              <View style={styles.sheetCaptioned}>
+                {/* One choice, a duration: the system's segmented control (segmented-controls.md ›
+                Best practices: closely related choices, four segments on iPhone); in the larger
+                text sizes its words would be cut, so the choices stay two by two. */}
+                {fontScale > SEGMENTS_UP_TO ? (
+                  <ChoiceGrid label={t('goal.label')} isCompact>
+                    {GOAL_KINDS.map((goal) => (
+                      <ChoiceButton
+                        key={goal}
+                        label={t(`goal.options.${goal}`)}
+                        isSelected={model.goal === goal}
+                        onPress={() => actions.chooseGoal(goal)}
+                        isSmall
+                        isCompact
+                        tone="tonal"
+                        testID={`onboarding-goal-${goal}`}
+                      />
+                    ))}
+                  </ChoiceGrid>
+                ) : (
+                  <SegmentedChoice
+                    label={t('goal.label')}
+                    options={GOAL_KINDS.map((goal) => ({
+                      value: goal,
+                      label: t(`goal.options.${goal}`),
+                    }))}
+                    value={model.goal}
+                    onChange={actions.chooseGoal}
+                    fit="content"
+                    testID="onboarding-goal"
+                  />
+                )}
+              </View>
+              <View style={styles.sheetResult}>
+                <PlanResult model={model} reducedMotion={reducedMotion} isCompact />
+              </View>
+              {isReminderAsked ? (
+                <View style={styles.sheetRemind}>
+                  <SwitchLine
+                    label={t('setup.remindLabel')}
+                    value={model.remind}
+                    onChange={actions.setRemind}
+                    isFirst
+                    isSheetHead
+                    testID="onboarding-remind"
+                  />
+                </View>
+              ) : (
+                <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
+                  {t('setup.remindLabel')}
+                </AppText>
+              )}
+              <View style={isReminderAsked ? undefined : styles.sheetCaptioned}>
+                <ChoiceGrid label={t('setup.remindLabel')} isCompact>
+                  {READING_MOMENTS.map((item) => (
                     <ChoiceButton
-                      key={goal}
-                      label={t(`goal.options.${goal}`)}
-                      isSelected={model.goal === goal}
-                      onPress={() => actions.chooseGoal(goal)}
+                      key={item}
+                      label={t(`reminders.moments.${item}`)}
+                      symbol={MOMENT_SYMBOLS[item]}
+                      // Switched off, no moment is chosen; a touch on one switches it back on.
+                      isSelected={model.remind && model.moment === item}
+                      isDimmed={!model.remind}
+                      onPress={() => actions.chooseMoment(item)}
                       isSmall
+                      isCompact
                       tone="tonal"
-                      testID={`onboarding-goal-${goal}`}
+                      testID={`onboarding-moment-${item}`}
                     />
                   ))}
                 </ChoiceGrid>
-              ) : (
-                <SegmentedChoice
-                  label={t('goal.label')}
-                  options={GOAL_KINDS.map((goal) => ({
-                    value: goal,
-                    label: t(`goal.options.${goal}`),
-                  }))}
-                  value={model.goal}
-                  onChange={actions.chooseGoal}
-                  fit="content"
-                  testID="onboarding-goal"
-                />
-              )}
-            </View>
-            <View style={styles.block}>
-              <PlanResult model={model} reducedMotion={reducedMotion} />
-            </View>
-            {page.asksReminder === true ? (
-              <View style={styles.caption}>
-                <SwitchLine
-                  label={t('setup.remindLabel')}
-                  value={model.remind}
-                  onChange={actions.setRemind}
-                  isFirst
-                  isCaption
-                  testID="onboarding-remind"
+              </View>
+              {isReminderAsked ? <ReminderNote model={model} /> : null}
+              <View style={styles.sheetFinish}>
+                <ActionButton
+                  label={t(model.isReplay ? 'finish.done' : 'finish.start')}
+                  onPress={finish}
+                  disabled={model.isFinishing}
+                  measureRef={finishButton}
+                  testID="onboarding-finish"
                 />
               </View>
-            ) : (
-              <AppText variant="footnoteEmphasized" color="muted" style={styles.caption}>
-                {t('setup.remindLabel')}
-              </AppText>
-            )}
-            <View style={page.asksReminder === true ? undefined : styles.captioned}>
-              <ChoiceGrid label={t('setup.remindLabel')}>
-                {READING_MOMENTS.map((item) => (
-                  <ChoiceButton
-                    key={item}
-                    label={t(`reminders.moments.${item}`)}
-                    symbol={MOMENT_SYMBOLS[item]}
-                    // Switched off, no moment is chosen; a touch on one switches it back on.
-                    isSelected={model.remind && model.moment === item}
-                    isDimmed={!model.remind}
-                    onPress={() => actions.chooseMoment(item)}
-                    isSmall
-                    tone="tonal"
-                    testID={`onboarding-moment-${item}`}
-                  />
-                ))}
-              </ChoiceGrid>
             </View>
-            {page.asksReminder === true ? <ReminderNote model={model} /> : null}
-            <View style={styles.finish}>
-              <ActionButton
-                label={t(model.isReplay ? 'finish.done' : 'finish.start')}
-                onPress={finish}
-                disabled={model.isFinishing}
-                measureRef={finishButton}
-                testID="onboarding-finish"
-              />
-            </View>
-          </View>
+          </ScrollView>
         </GlassSurface>
       </Animated.View>
     </>
@@ -334,7 +360,7 @@ function ReminderNote({ model }: Pick<PageProps, 'model'>) {
     <AppText
       variant="footnote"
       color="muted"
-      style={styles.note}
+      style={styles.sheetNote}
       accessibilityLiveRegion="polite"
       testID="onboarding-remind-note"
     >
@@ -465,7 +491,19 @@ const styles = StyleSheet.create({
     start: pieceSizes.accountPanelMargin,
     end: pieceSizes.accountPanelMargin,
   },
-  sheetContent: { padding: L.setupSheetPadding },
+  sheetScroll: { flexGrow: 0, borderRadius: radius.l },
+  // The mockup's `.sheet` (D122): 20 points above, 18 on the sides and below.
+  sheetContent: {
+    paddingTop: L.setupSheetPadding,
+    paddingHorizontal: L.setupSheetPaddingSide,
+    paddingBottom: L.setupSheetPaddingBottom,
+  },
+  sheetLead: { marginTop: L.setupLeadGap },
+  sheetCaptioned: { marginTop: L.setupCaptionBelow },
+  sheetResult: { marginTop: L.setupResultGap },
+  sheetRemind: { marginTop: L.setupRemindAbove, marginBottom: L.setupRemindBelow },
+  sheetNote: { marginTop: L.setupNoteGap },
+  sheetFinish: { marginTop: L.setupFinishGap },
   lead: { marginTop: L.leadGap },
   block: { marginTop: L.panelGap },
   result: { flex: 1, minWidth: 0 },
