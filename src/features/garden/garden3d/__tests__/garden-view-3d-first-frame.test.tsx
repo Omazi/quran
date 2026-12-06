@@ -20,6 +20,10 @@ import { showLanguage } from '../../test-support/screen-conditions';
 import { GardenView3D, type LivingGarden } from '../garden-view-3d';
 import { forgetGardenModel } from '../use-garden-model';
 import { shippedGardenBytes } from '../test-support/shipped-model';
+// The first GL context loads three.js (`engineModules`). Loaded there, that one-time cost fell in
+// the time of whichever case made the first context: 13 seconds from a cold transform cache,
+// against a budget of 5 (D124). Loaded with the file, it is paid where every other module is.
+import '../garden-three';
 
 /** The GL view the screen mounted: what a test needs to give it a context, as the phone does. */
 const mockGl: { createContext: ((gl: ExpoWebGLRenderingContext) => void) | null } = {
@@ -158,13 +162,27 @@ describe('GardenView3D on a phone, where expo-gl only queues a frame (D117)', ()
     await render(<GardenView3D state={GARDEN} fill hintPlacement="below" />);
     await resize(390, 640);
     await screen.findByTestId('garden-3d-gl');
-    await act(async () =>
-      mockGl.createContext?.({ flushEXP } as unknown as ExpoWebGLRenderingContext),
-    );
+    // The screen's next frame comes when the test says, not when a busy machine's clock lets it
+    // (in Jest a frame is a timer of 0 ms: it ran inside the act as soon as the act took a
+    // millisecond more, and the frame was already drawn; D124).
+    const nextFrame: FrameRequestCallback[] = [];
+    const request = jest
+      .spyOn(globalThis, 'requestAnimationFrame')
+      .mockImplementation((callback) => nextFrame.push(callback));
+    try {
+      await act(async () =>
+        mockGl.createContext?.({ flushEXP } as unknown as ExpoWebGLRenderingContext),
+      );
+    } finally {
+      request.mockRestore();
+    }
     // Queued, not drawn: the picture is what the person sees.
     expect(isDrawn).toBe(false);
     expect(picture()).toBeOnTheScreen();
 
+    // The next screen frame: it waits for the GL thread.
+    expect(nextFrame.length).toBeGreaterThan(0);
+    await act(async () => nextFrame.splice(0).forEach((frame) => frame(performance.now())));
     await waitFor(() => expect(picture()).toBeNull());
     expect(isDrawn).toBe(true);
   });
