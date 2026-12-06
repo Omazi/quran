@@ -41,7 +41,7 @@ COLUMNS = 4
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 15 * 1024 * 1024
-MAX_TOTAL_BYTES = 200 * 1024 * 1024  # all the pictures together: the branch is pushed whole
+MAX_TOTAL_BYTES = 400 * 1024 * 1024  # all the pictures together (97 today, about 2 MB each): the branch is pushed whole
 MAX_REPORT_BYTES = 320_000  # the crash hunt's text report, with its crash reports' text (D69)
 MAX_SIDE = 4000  # an iPhone screenshot is at most 1320 x 2868 pixels today
 
