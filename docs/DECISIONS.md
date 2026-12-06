@@ -6065,7 +6065,9 @@ la casse de titre pour l'anglais de l'accueil, ou un autre geste pour « Encoura
 3. **Mentions et licences** : chaque fichier de notices dit, entre « --- Shown in the app --- » et
    « --- End of what the app shows --- », ce qu'une licence demande de montrer (l'œuvre, son auteur,
    sa licence et son texte quand elle l'exige, la source, les changements des œuvres sous CC BY) ;
-   le reste du fichier est la note du projet, jamais dans l'appli. Les textes des licences Apache
+   le reste du fichier est la note du projet, jamais dans l'appli (la notice des données du Coran,
+   générée avec son empreinte par `tools/quran-data`, a sa partie publique dans
+   `tools/licences/public/quran-data.txt`, ses citations vérifiées mot pour mot). Les textes des licences Apache
    2.0, OFL 1.1 et BSD à 3 clauses (ieee754) sont donnés entiers. Les lignes coupées à 100
    caractères sont recollées pour la colonne d'un téléphone. Un test échoue si une note de travail
    (décision, chemin, « owner », tâche, commande, miroir, branche) repasse dans la page, ou si une

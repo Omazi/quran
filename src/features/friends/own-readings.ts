@@ -1,10 +1,21 @@
 import { useMemo } from 'react';
 
 import type { OwnReadings } from '@/data/social';
-import { summarizeJournal } from '@/domain/khatm';
+import type { ReadingJournal } from '@/domain/khatm';
+import type { LocalDate } from '@/domain/shared/local-date';
 import { useOptionalAppStore } from '@/store';
 
 const NONE: OwnReadings = new Map();
+
+/**
+ * Pages read for the first time, by day: one entry of the journal is one page read for the first
+ * time in its khatma, on its day (the count of `summarizeJournal`, the Profile's pages).
+ */
+export function newPagesByDayOf(journal: ReadingJournal): OwnReadings {
+  const byDay = new Map<LocalDate, number>();
+  for (const entry of journal) byDay.set(entry.date, (byDay.get(entry.date) ?? 0) + 1);
+  return byDay;
+}
 let latest: OwnReadings = NONE;
 
 /**
@@ -23,10 +34,7 @@ export function latestOwnReadings(): OwnReadings {
  */
 export function useOwnReadings(): OwnReadings {
   const journal = useOptionalAppStore((state) => state.journal, null);
-  const own = useMemo(
-    () => (journal === null ? NONE : summarizeJournal(journal).newPagesByDay),
-    [journal],
-  );
+  const own = useMemo(() => (journal === null ? NONE : newPagesByDayOf(journal)), [journal]);
   // Kept for the demonstration's leaderboard, which reads it when a group page asks.
   latest = own;
   return own;

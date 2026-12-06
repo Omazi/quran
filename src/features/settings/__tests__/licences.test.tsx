@@ -29,7 +29,8 @@ describe('the notices shipped in the app', () => {
     expect(LICENCE_NOTICES.map((notice) => notice.source)).toEqual(
       expect.arrayContaining([
         'NOTICE.txt',
-        'assets/data/NOTICE.txt',
+        // The public part of assets/data/NOTICE.txt, which tools/quran-data generates (D121).
+        'tools/licences/public/quran-data.txt',
         'assets/fonts/NOTICE.txt',
         'assets/models/garden/NOTICE.txt',
         'assets/sounds/NOTICE.txt',
@@ -145,6 +146,28 @@ describe('the name of the page in Arabic', () => {
     for (const words of [ar.licences.row, ar.licences.title]) {
       expect(words).not.toContain(ar.notifications.row);
       expect(words).toBe('المصادر والتراخيص');
+    }
+  });
+});
+
+// The data's notice is generated with a checksum (tools/quran-data): its public part lives in
+// tools/licences/public. The notices it quotes must still be those of the data, word for word.
+describe('the public part of the Quran data notice', () => {
+  it('quotes the notices of assets/data/NOTICE.txt word for word', () => {
+    const { readFileSync } = jest.requireActual<{
+      readFileSync: (file: string, encoding: 'utf8') => string;
+    }>('node:fs');
+    const source = readFileSync(resolve(ROOT, 'assets/data/NOTICE.txt'), 'utf8');
+    const shown = LICENCE_NOTICES.find((notice) => notice.id === 'quranData')?.text ?? '';
+    for (const quoted of [
+      'Tanzil Project - https://tanzil.net',
+      'Copyright (C) 2007-2025 Tanzil Project',
+      'License: Creative Commons Attribution 3.0',
+      'MIT License, Copyright (c) 2026 Mohamad Hajj Rabee',
+      'MIT License, Copyright (c) 2020 Quran-Center',
+    ]) {
+      expect(shown).toContain(quoted);
+      expect(source).toContain(quoted);
     }
   });
 });
