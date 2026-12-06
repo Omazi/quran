@@ -6254,3 +6254,47 @@ la mise en page).
 _Changerait si_ le propriétaire préfère un interligne arabe plus serré (il faudrait alors une
 marge au-dessus du titre plutôt qu'une ligne plus haute), ou une autre règle pour les écrans de 320
 points.
+
+## D124 — Le test instable du jardin et le compte du jour du dock sur deux lignes (6 décembre 2026)
+
+1. **Le test `garden-view-3d-first-frame` échouait au hasard : la cause est dans le test, pas
+   dans le jardin.** Reproduit seul : 1 échec sur 10 (le cas « empty buffer », « Exceeded timeout
+   of 5000 ms », 13,3 s). Le premier contexte GL charge three.js à la demande (`engineModules`,
+   voulu pour que les écrans sans jardin 3D ne le chargent pas). Ce chargement unique tombait dans
+   le temps du cas qui crée le premier contexte : mesuré à 13 294 ms à cache de transformation
+   froid (chaque modification de ces fichiers le refroidit), 297 ms à chaud, davantage sous charge.
+   Avec `--no-cache`, l'échec est certain (3 sur 3). Un deuxième défaut du même test est apparu sous
+   charge : le cas « téléphone » supposait que la prochaine image d'écran ne passe pas pendant le
+   `act` ; dans Jest une image est une minuterie de 0 ms, qui passe dès que le `act` prend une
+   milliseconde de plus (avec 30 ms de retard : 3 échecs sur 3). Sur l'iPhone, ni l'un ni l'autre
+   n'existe : le code de three.js est déjà dans l'appli, et que l'image vienne tôt ne change rien
+   (l'image du jardin reste jusqu'à ce que le fil GL ait dessiné). **Corrigé dans le test** :
+   three.js est chargé avec le fichier de test ; le cas « téléphone » tient lui-même la prochaine
+   image d'écran et la donne quand il veut. Rien n'est allongé ni retiré de ce qu'il vérifie.
+   Preuve : 30 réussites sur 30 seul (charge 1,3 à 2,9), 10 sur 10 avec trois autres fichiers du
+   dossier en `-w 2` (charge 2,0 à 3,8), 2 sur 2 à cache froid.
+2. **Le compte du jour du dock s'écrivait sur deux lignes, deux images, à chaque ouverture de
+   l'accueil.** Les images du lot D122 (`hizb-retour`) ne le montrent pas : « 6 pages sur 5 » y
+   est sur une ligne, au-dessus du bouton. Mesuré image par image sur l'export web (une sonde dans
+   le navigateur, 6 largeurs de 320 à 430 points, fr, en, ar, 3 états) : le dock essaie d'abord le
+   compte à côté du bouton (D90), le voit casser par `onLayout`, une image trop tard, puis le met
+   au-dessus du bouton (D107). Le compte était donc dessiné sur deux lignes pendant 2 images dans
+   39 cas sur 54 : de 320 à 375 points dans les trois langues, à 393 selon l'état, en arabe
+   jusqu'à 430 ; et de nouveau à chaque nouveau compte (la goutte : « 5 » puis « 6 pages sur 5 »).
+   Ce n'est pas un effet de police du web : Fraunces et Amiri sont dans l'appli. Le mécanisme
+   (mesure après l'image) est le même sur l'iPhone ; qu'une image y soit vraiment montrée n'est pas
+   vérifié ici. **Corrigé** : le compte est mesuré dans un effet de mise en page, avant que l'image
+   soit dessinée (`measure-now.ts`, `getBoundingClientRect` des éléments de React Native comme du
+   navigateur) ; `onLayout` reste en secours. Après : 0 image sur deux lignes dans les 54 cas, mêmes
+   dispositions finales, dock identique à l'image près. Au-dessus du bouton, le compte le plus long
+   tient sur une ligne à 320 points : 178 points en français (« 604 pages sur 60 »), 165 en
+   anglais, 204 en arabe, pour 280 de place. Avec le grand texte (au-delà de 1,35), le compte est
+   au-dessus du bouton et peut passer à la ligne entre deux mots, comme avant.
+
+**Écart au registre** (`docs/design/SKILLS.md`) : 460.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir : l'accueil sur un
+iPhone SE et un 16 Pro Max, en arabe, à l'ouverture et au retour d'une page lue.
+
+_Changerait si_ le propriétaire préfère que le compte reste toujours au-dessus du bouton (plus de
+changement de disposition quand un compte plus long arrive à 393 points).
