@@ -29,6 +29,7 @@ import { FIRST_WATER } from './first-water';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
+import { queuesFrames, waitForGlThread } from './gl-thread';
 import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
 import type { GrowthRingLook } from './life-three';
@@ -43,7 +44,8 @@ import {
 export interface GardenSurfaceOptions {
   /**
    * The first frame is on the screen, drawn into a view that has a size: the 3D garden can
-   * replace the picture. Never before, so that the picture is never taken away for nothing.
+   * replace the picture. Never before, so that the picture is never taken away for nothing: on a
+   * phone, not while the frame is only queued for expo-gl's GL thread (`confirmFirstFrame`).
    */
   readonly onReady: () => void;
   /** Something failed: the picture stays. */
@@ -196,8 +198,13 @@ export class GardenSurface {
   private motionReduced = false;
   private onUse: () => void = () => undefined;
   private failed = false;
-  /** A frame has been drawn into a buffer with a size, and `onReady` has been told. */
+  /** A frame drawn into a buffer with a size is on the screen, and `onReady` has been told. */
   private hasDrawnFrame = false;
+  /**
+   * The first frame is queued for the GL thread and not known to be drawn yet: the wait for it,
+   * at the next screen frame. No other frame is queued behind it meanwhile.
+   */
+  private firstFrame: { frame: number | null; readonly queuedAt: number } | null = null;
   /** The element growing on screen, and how far: what the player or `setGrowth` last said. */
   private growth: ShownGrowthFrame | null = null;
   private readonly player: GrowthPlayer;
@@ -556,6 +563,7 @@ export class GardenSurface {
   attach(gl: ExpoWebGLRenderingContext, model: GardenModel): void {
     if (this.failed || this.isDisposed) return;
     // A second context for the same view (its surface was made again): the first one is let go.
+    this.forgetFirstFrame();
     this.releaseEngine();
     this.options.note?.(
       `3D garden: GL context (${this.options.living === true ? 'living' : 'still'})`,
@@ -1233,6 +1241,8 @@ export class GardenSurface {
   private drawNow(): void {
     const engine = this.engine;
     if (engine === null || this.size.width === 0 || this.size.height === 0) return;
+    // The first frame is still with the GL thread: what changed since is drawn once it is there.
+    if (this.firstFrame !== null) return;
     const orbit = this.controller.orbit;
     const aspect = this.size.width / this.size.height;
     // The last gate before the GL (D92): a camera that is not a number, or an empty frame, is
@@ -1252,14 +1262,56 @@ export class GardenSurface {
         engine.three.backdrop,
         { onWait: this.onWait, fallbackSize: this.fallbackSize(engine) },
       );
-      if (isDrawn && !this.hasDrawnFrame) {
-        this.hasDrawnFrame = true;
-        this.options.onReady();
-      }
+      if (isDrawn && !this.hasDrawnFrame) this.confirmFirstFrame(engine);
       if (isDrawn) this.tellAnchors(engine);
     } catch (error) {
       this.fail(error);
     }
+  }
+
+  /**
+   * The first frame was handed to the GL (D117). In a browser it is drawn: the garden is ready.
+   * On a phone it is only queued for expo-gl's GL thread, which has every shader to compile
+   * before anything shows: a moment on a phone, ten seconds on the simulator of the iOS check,
+   * whose photographs showed the sky and no island (the picture had been taken away for a frame
+   * nobody could see yet). So « ready » waits for the GL thread, at the next screen frame, once:
+   * until then the picture stays and no other frame is queued behind the first.
+   */
+  private confirmFirstFrame(engine: Engine): void {
+    if (!queuesFrames(engine.gl)) {
+      this.firstFrameShown();
+      return;
+    }
+    const first = { frame: null as number | null, queuedAt: this.frames.now() };
+    this.firstFrame = first;
+    first.frame = this.frames.request(() => {
+      first.frame = null;
+      if (this.firstFrame !== first || this.engine !== engine || this.isDisposed) return;
+      try {
+        waitForGlThread(engine.gl);
+      } catch (error) {
+        this.firstFrame = null;
+        this.fail(error);
+        return;
+      }
+      this.firstFrame = null;
+      const waited = Math.round(this.frames.now() - first.queuedAt);
+      this.options.note?.(`3D garden: first frame on screen after ${waited} ms`);
+      this.firstFrameShown();
+      // What changed while the first frame was with the GL thread.
+      this.draw();
+    });
+  }
+
+  private firstFrameShown(): void {
+    this.hasDrawnFrame = true;
+    this.options.onReady();
+  }
+
+  private forgetFirstFrame(): void {
+    const first = this.firstFrame;
+    this.firstFrame = null;
+    if (first !== null && first.frame !== null) this.frames.cancel(first.frame);
   }
 
   /**
@@ -1273,6 +1325,7 @@ export class GardenSurface {
     if (this.loopFrame !== null) this.frames.cancel(this.loopFrame);
     this.loopFrame = null;
     if (this.engine !== null) this.options.note?.('3D garden: GL released (screen left)');
+    this.forgetFirstFrame();
     this.releaseEngine();
     this.hasDrawnFrame = false;
     this.toldAnchors = null;
@@ -1307,13 +1360,21 @@ export class GardenSurface {
     this.loopFrame = null;
     if (this.glide !== null && this.glide.holdFrame !== null)
       this.frames.cancel(this.glide.holdFrame);
+    // A moment in progress ends with the view (D117): what stepped aside for it (the header, the
+    // count of the day) is told, or it would never come back. The GL failing in the middle of a
+    // glide left the home screen without its header for good.
+    const wasAway = this.glide !== null || this.lookingFrom !== null || this.passingFrom !== null;
     this.glide = null;
+    this.lookingFrom = null;
+    this.passingFrom = null;
+    if (wasAway) this.onGlideChange?.(false);
     this.cancelArrival();
     if (this.waterFade !== null && this.waterFade.frame !== null)
       this.frames.cancel(this.waterFade.frame);
     this.waterFade = null;
     this.controller.dispose();
     this.player.stop();
+    this.forgetFirstFrame();
     this.releaseEngine();
   }
 
