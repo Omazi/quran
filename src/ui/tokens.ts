@@ -972,6 +972,11 @@ export type StorySunName = keyof typeof storySuns;
  * even over its centre (the dawn sun is under the first page's sentence).
  */
 export const storySunShape = {
+  /**
+   * The disc's edge stays this far above the words of its page (D122: the dawn's sun touched the
+   * first page's title; the mockup `apres-page1-fr.jpg` keeps it well above).
+   */
+  aboveWords: 16,
   haloReach: 170,
   disc: 19,
   discWhiteUntil: 0.55,

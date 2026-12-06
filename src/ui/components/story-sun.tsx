@@ -15,6 +15,11 @@ export interface StorySunLightProps {
   height: number;
   /** The night draws the halo only, dimmed; defaults to the appearance in force. */
   appearance?: 'light' | 'dark';
+  /**
+   * The lowest its centre may stand, in points from the top: above the words of the page, which
+   * it never touches (D122). Absent: where the mockup puts it.
+   */
+  lowestY?: number;
   testID?: string;
 }
 
@@ -26,13 +31,20 @@ export interface StorySunLightProps {
  * Drawn once; whoever shows it fades it with an opacity. Decoration: screen readers never reach
  * it, touches go through (images.md › decorative images).
  */
-export function StorySunLight({ name, width, height, appearance, testID }: StorySunLightProps) {
+export function StorySunLight({
+  name,
+  width,
+  height,
+  appearance,
+  lowestY,
+  testID,
+}: StorySunLightProps) {
   const inForce = useAppearance();
   const isNight = (appearance ?? inForce) === 'dark';
   const sun = storySuns[name];
   const id = `story-sun-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   const x = (getWritingDirection() === 'rtl' ? 1 - sun.x : sun.x) * width;
-  const y = sun.y * height;
+  const y = Math.min(sun.y * height, lowestY ?? Infinity);
   const { haloReach, disc, discWhiteUntil, glowReach, glowAlpha, nightHalo } = storySunShape;
   return (
     <View

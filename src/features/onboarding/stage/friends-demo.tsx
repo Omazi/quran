@@ -24,6 +24,7 @@ import { introBase, introWater } from '../intro-pictures';
 import { friendsLayout, type PlacedPicture } from '../stage-layout';
 import { clamp, presence } from '../story-math';
 import { IntroPicture } from './intro-picture';
+import { PhysicalPlace } from './physical-place';
 import { isNear, type StageProps } from './stage-props';
 import { RELEASE_AFTER_MS, useLingering } from './steady-layers';
 
@@ -96,10 +97,10 @@ export function FriendsDemo({
       importantForAccessibility="no-hide-descendants"
       testID="onboarding-friends"
     >
-      <Garden box={place.you}>
+      <Garden box={place.you} stageWidth={layout.width} testID="onboarding-friend-garden-you">
         <YourGarden base={you.base} water={you.water} />
       </Garden>
-      <Garden box={place.other}>
+      <Garden box={place.other} stageWidth={layout.width} testID="onboarding-friend-garden-other">
         <IntroPicture asset={gardenToCome(other.level)} />
       </Garden>
       <Chip
@@ -112,6 +113,7 @@ export function FriendsDemo({
         name={name(you.name)}
         line={t('friends.streak', { count: you.streak })}
         onLayout={onChip}
+        testID="onboarding-friend-chip-you"
       />
       <Chip
         appearance={appearance}
@@ -123,6 +125,7 @@ export function FriendsDemo({
         name={name(other.name)}
         line={t('friends.streak', { count: other.streak })}
         hasHeart
+        testID="onboarding-friend-chip-other"
       />
       <View
         style={[styles.week, { bottom: layout.height - place.weekBottom }]}
@@ -162,16 +165,30 @@ export function FriendsDemo({
   );
 }
 
-function Garden({ box, children }: { box: PlacedPicture; children: React.ReactNode }) {
+/** A garden where the layout puts it, mirrored once in right to left (`PhysicalPlace`, D122). */
+function Garden({
+  box,
+  stageWidth,
+  testID,
+  children,
+}: {
+  box: PlacedPicture;
+  stageWidth: number;
+  testID: string;
+  children: React.ReactNode;
+}) {
   return (
-    <View
-      style={[
-        styles.garden,
-        { left: box.left, top: box.top, width: box.width, height: box.height },
-      ]}
+    <PhysicalPlace
+      centre={box.left + box.width / 2}
+      top={box.top}
+      height={box.height}
+      stageWidth={stageWidth}
+      testID={testID}
     >
-      {children}
-    </View>
+      <View style={{ width: box.width, height: box.height }} testID={testID}>
+        {children}
+      </View>
+    </PhysicalPlace>
   );
 }
 
@@ -199,6 +216,7 @@ function Chip({
   line,
   hasHeart = false,
   onLayout,
+  testID,
 }: {
   appearance: 'light' | 'dark';
   centre: number;
@@ -210,16 +228,13 @@ function Chip({
   line: string;
   hasHeart?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
+  testID?: string;
 }) {
   const values = useColorValues();
-  // Centred under its garden, kept inside the screen's margins.
+  // Centred under its garden, placed as the garden is (`PhysicalPlace`, D122).
   return (
-    <View
-      style={[styles.chipRow, { top, left: 0, width }]}
-      onLayout={onLayout}
-      pointerEvents="none"
-    >
-      <View style={{ transform: [{ translateX: centre - width / 2 }] }}>
+    <PhysicalPlace centre={centre} top={top} stageWidth={width} testID={testID}>
+      <View onLayout={onLayout}>
         <GlassSurface
           appearance={appearance}
           shape="capsule"
@@ -245,7 +260,7 @@ function Chip({
           </View>
         </GlassSurface>
       </View>
-    </View>
+    </PhysicalPlace>
   );
 }
 
@@ -327,8 +342,6 @@ function WeekRow({
 }
 
 const styles = StyleSheet.create({
-  garden: { position: 'absolute' },
-  chipRow: { position: 'absolute', alignItems: 'center' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

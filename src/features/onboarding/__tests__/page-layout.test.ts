@@ -1,6 +1,8 @@
-import { pieceSizes, voiceStoryLayout as L } from '@/ui';
+import { pieceSizes, storySunShape, voiceStoryLayout as L } from '@/ui';
 
 import {
+  archipelagoLayout,
+  gardenCaptionTop,
   indicatorTop,
   recognitionPageLayout,
   settingsPageLayout,
@@ -254,4 +256,51 @@ describe('the story pages’ garden: close above the words (D110)', () => {
       layout.verseTop + L.verseLineHeight + L.gardenBelowVerse - 1e-6,
     );
   });
+});
+
+// D122, point 4: « Jardin 1 sur 7 » stayed where the story's garden had its top while that garden
+// stepped back (page 2 of the first launch, page 3 of the eleven): it sat on one of the islands.
+// As the mockup (`apres-page2-fr.jpg`), it hangs at the front garden's top, beside it, on nothing.
+describe('the caption of the complete garden follows it as it steps back (D122)', () => {
+  const ALL: readonly StageSize[] = [
+    ...SCREENS,
+    { width: 393, height: 852, top: 59, bottom: 34 },
+    { width: 402, height: 874, top: 62, bottom: 34 },
+    { width: 320, height: 568, top: 20, bottom: 0 },
+  ];
+  /** The widest caption of the three languages, « Jardin 1 sur 7 » with its dot, at most. */
+  const CAPTION_WIDTH = 150;
+
+  it.each(ALL)('hangs at the front garden’s top, over no island, on %o', (size) => {
+    for (const isRightToLeft of [false, true]) {
+      const stage = stageLayout(size);
+      const archipelago = archipelagoLayout(stage, isRightToLeft);
+      const top = gardenCaptionTop(stage, archipelago);
+      const frontTop = stage.garden.top + archipelago.main.dy;
+      expect(top).toBeCloseTo(frontTop + L.captionTop);
+      const left = isRightToLeft ? size.width - L.captionStart - CAPTION_WIDTH : L.captionStart;
+      for (const isle of archipelago.isles) {
+        const apart =
+          top >= isle.top + isle.height ||
+          top + L.captionHeight <= isle.top ||
+          left >= isle.left + isle.width ||
+          left + CAPTION_WIDTH <= isle.left;
+        expect(apart).toBe(true);
+      }
+    }
+  });
+});
+
+// D122, point 5: the sun of a page touched its title (page 1, page 5 of the eleven, page 8 at 375).
+describe('the sun of a page keeps off its words (D122)', () => {
+  it.each([...SCREENS, { width: 320, height: 568, top: 20, bottom: 0 }])(
+    'puts the lowest sun’s disc 16 points above the words at least, on %o',
+    (size) => {
+      const stage = stageLayout(size);
+      expect(stage.sunLowestY + storySunShape.disc + storySunShape.aboveWords).toBeLessThanOrEqual(
+        stage.copyTop,
+      );
+      expect(storySunShape.aboveWords).toBeGreaterThanOrEqual(16);
+    },
+  );
 });

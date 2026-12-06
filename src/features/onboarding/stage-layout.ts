@@ -8,6 +8,7 @@ import { GARDEN_PICTURE_PIXELS, islandPictureWidth } from '@/features/garden';
 import {
   firstDropShapes as F,
   pieceSizes,
+  storySunShape,
   introV2Shapes as V,
   voiceStoryDetails as D,
   voiceStoryLayout as L,
@@ -61,6 +62,8 @@ export interface StageLayout {
    */
   readonly setupBottomGap: number;
   readonly setupRoom: number;
+  /** The lowest the sun of a sky may stand: its disc 16 points above the words (D122). */
+  readonly sunLowestY: number;
   /** The mushaf page of the voice page: its top, side inset, text size and line height. */
   readonly pageTop: number;
   readonly pageTextSize: number;
@@ -145,6 +148,7 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     remindersTop: previewTop + gardenHeight * remindersScale + L.remindersPanelGap,
     setupBottomGap,
     setupRoom: H - setupBottomGap - setupTopMin,
+    sunLowestY: copyTop - storySunShape.disc - storySunShape.aboveWords,
     pageTop: top + Math.max(L.pageTopMin, H * L.pageTopShare),
     pageTextSize,
     pageLineHeight: Math.round(pageTextSize * L.pageLineEm),
@@ -509,4 +513,14 @@ export function friendsLayout(
     otherChipTop: other.top + other.height + V.chipBelowGarden,
     weekBottom,
   };
+}
+
+/**
+ * The top of « Jardin 1 sur 7 » (D122): at the top of the front garden, which is the story's garden
+ * stepped back (`main`, scaled about its top centre), as every caption hangs at its garden's top.
+ * It followed the story's place before and sat on one of the islands (mockup `apres-page2-fr.jpg`:
+ * beside the front garden, over nothing).
+ */
+export function gardenCaptionTop(stage: StageLayout, archipelago: ArchipelagoLayout): number {
+  return stage.garden.top + archipelago.main.dy + L.captionTop;
 }
