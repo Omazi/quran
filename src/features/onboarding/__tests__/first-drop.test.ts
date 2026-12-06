@@ -24,7 +24,6 @@ import {
   planLook,
   ringLook,
   signLook,
-  sproutLook,
   wordsArrival,
   type FirstDropPhase,
 } from '../first-drop';
@@ -221,11 +220,9 @@ describe('the sequence: a drop, the impact, the mirage, the dawn', () => {
     );
   });
 
-  it('leaves the plan of the garden traced in gold and a sprout, then the words', () => {
+  it('leaves the plan of the garden traced in gold, then the words', () => {
     expect(planLook(FULL.impactAt, FULL, 0)).toEqual({ draw: 0, opacity: 0 });
     expect(planLook(FULL.impactAt + FIRST_DROP.plan[1], FULL, 0)).toEqual({ draw: 1, opacity: 1 });
-    expect(sproutLook(FULL.impactAt, FULL, 0).opacity).toBe(0);
-    expect(sproutLook(FULL.impactAt + 2000, FULL, 0)).toEqual({ opacity: 1, scale: 1 });
     // « Une terre nue. » comes as the mirage leaves; then its sentence, the dots, the hint.
     const at = (piece: 'title' | 'text' | 'dots' | 'hint', t: number) =>
       wordsArrival(piece, FULL.impactAt + t, FULL, 0);
@@ -247,7 +244,6 @@ describe('the sequence: a drop, the impact, the mirage, the dawn', () => {
     expect(ringLook(t, FULL, 0).opacity).toBe(0);
     expect(mirageLook(t, FULL, 0).opacity).toBe(0);
     expect(planLook(t, FULL, 0)).toEqual({ draw: 1, opacity: 1 });
-    expect(sproutLook(t, FULL, 0)).toEqual({ opacity: 1, scale: 1 });
     expect(inkWholeAt(t, FULL, 0)).toBe(1);
   });
 });
@@ -270,7 +266,6 @@ describe('a tap during the sequence jumps to the dawn state', () => {
     expect(ringLook(t, FULL, 1).opacity).toBe(0);
     expect(mirageLook(t, FULL, 1).opacity).toBe(0);
     expect(planLook(t, FULL, 1)).toEqual({ draw: 1, opacity: 1 });
-    expect(sproutLook(t, FULL, 1)).toEqual({ opacity: 1, scale: 1 });
     expect(inkWholeAt(t, FULL, 1)).toBe(1);
     expect(signLook(t, INK.ayah, 'ayah', 1)).toEqual({ opacity: 1, scale: 1, rise: 0, turn: 0 });
     for (const piece of ['title', 'text', 'dots', 'hint'] as const) {
@@ -333,15 +328,14 @@ describe('with Reduce Motion: a crossfade, no stroke and no slow drop', () => {
     }
   });
 
-  it('crossfades the night into the dawn in 0.6 s, the plan and the sprout fading in whole', () => {
+  it('crossfades the night into the dawn in 0.6 s, the plan fading in whole', () => {
     const at = FIRST_DROP.reduced.impactMs;
     expect(REDUCED.impactAt).toBe(at);
     expect(nightAt(at, REDUCED, 0)).toBe(1);
     expect(nightAt(at + FIRST_DROP.reduced.dawnMs, REDUCED, 0)).toBe(0);
-    // Nothing is traced or grows: the plan is whole and the sprout at its size, only their opacity changes.
+    // Nothing is traced: the plan is whole, only its opacity changes.
     for (let t = 0; t <= REDUCED.endAt; t += 20) {
       expect(planLook(t, REDUCED, 0).draw).toBe(1);
-      expect(sproutLook(t, REDUCED, 0).scale).toBe(1);
     }
     expect(planLook(REDUCED.endAt, REDUCED, 0).opacity).toBe(1);
     expect(REDUCED.endAt).toBeLessThan(FULL.endAt);

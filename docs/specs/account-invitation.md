@@ -6,12 +6,21 @@ Périmètre : `src/features/home` (`account-invitation.tsx`, `account-invitation
 
 ## Comportement
 
-- La page d'accueil s'ouvre avec `?welcome=1` (« Créer mon jardin », fin du premier lancement). Le
-  jardin apparaît ; **0,8 s plus tard** (`ACCOUNT_INVITATION_DELAY_MS`), une feuille monte par-dessus.
-  Le moment est un seul réglage, `ACCOUNT_INVITATION_MOMENT` (`src/features/home/config.ts`, D115) :
-  `home-shown` (aujourd'hui : 0,8 s après l'arrivée sur l'accueil, donc pendant que l'onde du seuil
-  ouvre encore l'eau) ou `water-opened` (le délai compte à partir de l'ouverture de l'eau du seuil).
-  Le propriétaire choisit.
+- **Quand (D118, décision du propriétaire du 5 décembre 2026)** : après la première page lue, **à
+  l'ouverture suivante de l'appli**. Une ouverture est un nouveau lancement, ou un retour au premier
+  plan après l'arrière-plan (`useOpening`, `src/features/account/use-opening.ts`) ; ce n'est ni le
+  lecteur qui revient à l'accueil, ni un changement d'onglet, ni l'état « inactif » d'iOS. Une page
+  doit avoir été comptée **au début** de cette ouverture (le journal n'est pas vide à cet instant) :
+  une page comptée pendant l'ouverture rend la suivante éligible, pas celle-ci. Jamais le premier
+  jour avant une page lue ; `?welcome=1` ne la fait plus monter.
+- **Où et quand elle est libre** : sur l'accueil, au premier plan, une fois l'eau du lancement
+  ouverte sur le jardin, sans moment du jardin en cours ni fini depuis moins de `afterMomentMs`
+  (« La première eau » et ses mots sur verre), sans feuille de l'accueil qui attend (hizb terminé),
+  sans jardin contemplé, sans parcours du compte déjà ouvert ; puis `delayMs` de calme. Un de ces
+  points qui change remet le délai à zéro. Le moment est un seul réglage,
+  `ACCOUNT_INVITATION_MOMENT` (`src/features/home/config.ts`) : `next-opening` (la valeur de
+  l'appli), `home-shown` (0,8 s après l'arrivée sur l'accueil avec `?welcome=1`) ou `water-opened`
+  (le délai compte depuis l'ouverture de l'eau du seuil).
 - Texte : titre « Ton jardin est prêt. », « Crée un compte pour le retrouver sur tous tes appareils. »
   (trois langues, espace de noms `home`, clés `invitation.*`).
 - Boutons, dans l'ordre de l'écran de connexion de l'onglet Proches : **Apple** (noir, avec le logo sur
@@ -49,5 +58,6 @@ terminé) : le comportement de glisser est écrit une fois.
 ## Tests
 
 `src/features/home/__tests__/` : `account-invitation.test.tsx` (drapeau, délai, une fois, déjà
-connecté, stockage), `account-invitation-sheet.test.tsx` (textes, boutons, actions de connexion,
+connecté, stockage, rien lu, page lue puis retour du lecteur, appli rouverte, moment du jardin, feuille,
+contemplation) ; `src/features/account/__tests__/use-opening.test.tsx` (ce qu'est une ouverture), `account-invitation-sheet.test.tsx` (textes, boutons, actions de connexion,
 glisser), `home-route-welcome.test.tsx` (la route, avec drapeau allumé et éteint).

@@ -159,55 +159,47 @@ describe('catalogue: the 30 other hizb unlock tree-1 ... tree-30, in order', () 
   });
 });
 
-describe('catalogue of a variant: only the tree species shift', () => {
+describe('catalogue of a variant: the same for everyone (D118)', () => {
   const variants = Array.from({ length: 40 }, (_, index) => gardenVariant(index + 1, 2026));
 
-  it('the reference variant has the reference catalogue (no shift)', () => {
+  it('the reference variant has the reference catalogue', () => {
     expect(catalogForVariant(REFERENCE_GARDEN_VARIANT)).toEqual(GARDEN_CATALOG);
-    expect(REFERENCE_GARDEN_VARIANT.seed % 6).toBe(0);
   });
 
-  it('every variant keeps the 60 hizb, the ids, the order and the elements that are not trees', () => {
+  it('every variant has the catalogue of the garden that is drawn: same hizb, ids, order and trees', () => {
     for (const variant of variants) {
       const catalog = catalogForVariant(variant);
       expect(errorThrownBy(() => assertValidCatalog(catalog))).toBeUndefined();
-      expect(catalog.map((element) => [element.hizb, element.id])).toEqual(
-        GARDEN_CATALOG.map((element) => [element.hizb, element.id]),
-      );
-      for (const [hizb] of SPEC_NON_TREE_ELEMENTS) {
-        expect(elementAtHizb(hizb, catalog)).toEqual(elementAtHizb(hizb));
-      }
-    }
-  });
-
-  it('in every variant the trees follow the species cycle, started `seed % 6` species further', () => {
-    for (const variant of variants) {
-      const catalog = catalogForVariant(variant);
-      const shift = variant.seed % 6;
+      expect(catalog).toEqual(GARDEN_CATALOG);
       SPEC_TREE_HIZB.forEach((hizb, index) => {
-        expect(elementAtHizb(hizb, catalog).kind).toBe(SPEC_TREE_SPECIES[(index + shift) % 6]);
+        expect(elementAtHizb(hizb, catalog).kind).toBe(SPEC_TREE_SPECIES[index % 6]);
       });
     }
   });
 
-  it('the six shifts all happen over the first khatmas of a user', () => {
+  it('the seeds of a user still go through every old shift: none changes a name any more', () => {
     expect(new Set(variants.map((variant) => variant.seed % 6)).size).toBe(6);
+    for (const variant of variants) {
+      expect(elementAtHizb(2, catalogForVariant(variant))).toMatchObject({
+        id: 'tree-1',
+        kind: 'pomegranate',
+      });
+    }
   });
 
-  it('the garden shown uses the catalogue of its variant', () => {
+  it('the garden shown uses the catalogue of its variant, which is the drawn one', () => {
     const variant = variants.find((candidate) => candidate.seed % 6 === 2);
-    if (variant === undefined) throw new Error('No variant with a shift of 2 among the 40');
+    if (variant === undefined) throw new Error('No variant with a seed 2 modulo 6 among the 40');
     const state = computeGardenState(historyInput('W', { variant, hizbCompleted: 24 }));
-    expect(state.visibleElements).toEqual(catalogForVariant(variant).slice(0, 24));
-    // tree-1 (hizb 2): two species after pomegranate. tree-12 (hizb 25): two after orange.
-    expect(state.visibleElements[1]).toMatchObject({ id: 'tree-1', kind: 'olive' });
-    expect(state.nextElement?.element).toMatchObject({ id: 'tree-12', kind: 'date-palm' });
-    expect(completedGardenState(variant).visibleElements).toEqual(catalogForVariant(variant));
+    expect(state.visibleElements).toEqual(GARDEN_CATALOG.slice(0, 24));
+    expect(state.visibleElements[1]).toMatchObject({ id: 'tree-1', kind: 'pomegranate' });
+    expect(state.nextElement?.element).toMatchObject({ id: 'tree-12', kind: 'orange' });
+    expect(completedGardenState(variant).visibleElements).toEqual(GARDEN_CATALOG);
   });
 
   it('a catalogue given as input is used as it is, whatever the variant', () => {
     const variant = variants.find((candidate) => candidate.seed % 6 === 3);
-    if (variant === undefined) throw new Error('No variant with a shift of 3 among the 40');
+    if (variant === undefined) throw new Error('No variant with a seed 3 modulo 6 among the 40');
     const state = computeGardenState(
       historyInput('W', { variant, hizbCompleted: 24, catalog: GARDEN_CATALOG }),
     );
@@ -243,7 +235,7 @@ describe('verses: the associations of the spec, none of them displayable yet', (
     expect(actualIds).toHaveLength(26);
   });
 
-  it('in a shifted variant the verse follows the species, not the tree number', () => {
+  it('in every variant the verse follows the species of the tree', () => {
     for (let cycle = 1; cycle <= 12; cycle += 1) {
       for (const element of catalogForVariant(gardenVariant(cycle, 5))) {
         if (!isTreeKind(element.kind)) continue;

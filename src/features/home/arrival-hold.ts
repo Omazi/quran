@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Arrival } from './arrival';
+import { noteGardenMoment } from './garden-moment';
 
 /**
  * The sheet of a finished hizb rises after the garden's moment (D111, « Le premier hizb
@@ -70,6 +71,8 @@ export function useArrivalAfterMoment(given: {
   const onGardenMoment = useCallback(
     (playing: boolean) => {
       isPlaying.current = playing;
+      // The invitation to create an account waits for the moment too (D118).
+      noteGardenMoment(playing);
       if (latest.current === null) return;
       if (playing) clear();
       else releaseIn(ARRIVAL_HOLD.afterMomentMs);

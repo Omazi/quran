@@ -1,0 +1,194 @@
+/**
+ * What the presentation leaves in Réglages › Notifications (D118). « Me le rappeler » off on page 4
+ * switches every kind of notification off: the day's reminder, the Friday one (Al-Kahf) and the
+ * thirsty garden's. Nothing turns itself back on; the person switches on what they want, one by
+ * one. « Me le rappeler » on changes nothing.
+ */
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
+
+import {
+  createInertNotificationPermissions,
+  type NotificationPermissions,
+} from '@/data/notifications';
+import { quranRepository } from '@/data/quran';
+import type { MushafPage } from '@/domain/quran';
+import { parseLocalDate } from '@/domain/shared/local-date';
+import { NotificationsScreen } from '@/features/reminders/notifications-screen';
+import { useNotificationSettings } from '@/features/reminders/use-notification-settings';
+import { SettingsScreen, useSettings } from '@/features/settings';
+import {
+  createFixedDirection,
+  renderWithStore,
+} from '@/features/settings/test-support/render-with-store';
+import { DEFAULT_REMINDERS, type AppStore } from '@/store';
+import { resetDeviceConditions } from '@/ui/test-support/environment';
+
+import { OnboardingScreen } from '../onboarding-screen';
+import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('expo-notifications', () =>
+  jest
+    .requireActual<typeof import('@/data/notifications/test-support/quiet-expo-notifications')>(
+      '@/data/notifications/test-support/quiet-expo-notifications',
+    )
+    .loadQuietly(),
+);
+jest.mock('@/features/feedback', () => ({
+  ...jest.requireActual('@/features/feedback'),
+  playFeedback: jest.fn(),
+  playHaptic: jest.fn(),
+}));
+
+const TODAY = parseLocalDate('2026-12-05'); // a Saturday
+const NOW = new Date(2026, 11, 5, 9, 0);
+const WINDOW = { x: 0, y: 0, width: 390, height: 844 };
+
+let fatiha: MushafPage;
+beforeAll(async () => {
+  fatiha = await quranRepository.getPage(1);
+});
+afterEach(resetDeviceConditions);
+
+function Flow(props: Omit<OnboardingDependencies, 'today'>) {
+  const { model, actions } = useOnboarding({ ...props, today: TODAY });
+  return <OnboardingScreen model={model} actions={actions} fatiha={fatiha} />;
+}
+
+function Notifications({ notifications }: { notifications: NotificationPermissions }) {
+  const { model, actions } = useNotificationSettings({
+    notifications,
+    openSystemSettings: () => {},
+    openNight: () => {},
+    clock: () => NOW,
+    getTimeZone: () => 'Europe/Paris',
+  });
+  return <NotificationsScreen model={model} actions={actions} />;
+}
+
+function Settings({ notifications }: { notifications: NotificationPermissions }) {
+  const { model, actions } = useSettings({
+    notifications,
+    direction: createFixedDirection(false).platform,
+    confirm: jest.fn(),
+    getDeviceLanguageCodes: () => ['fr'],
+    openSystemSettings: () => {},
+    openIntroduction: () => {},
+  });
+  return <SettingsScreen model={model} actions={actions} onOpenNotifications={() => {}} />;
+}
+
+/** Page 4 of the first launch, « Créer mon jardin » pressed with « Me le rappeler » as given. */
+async function finishPresentation(remind: boolean): Promise<AppStore> {
+  const notifications = createInertNotificationPermissions({ status: 'granted' });
+  const store = await renderWithStore(
+    <Flow notifications={notifications} onFinished={jest.fn()} initialPageIndex={3} />,
+    { settings: { onboardingCompleted: false } },
+  );
+  await fireEvent(screen.getByTestId('onboarding'), 'layout', { nativeEvent: { layout: WINDOW } });
+  await fireEvent(screen.getByTestId('onboarding-pager-pages'), 'layout', {
+    nativeEvent: { layout: WINDOW },
+  });
+  if (!remind) {
+    await fireEvent(screen.getByRole('switch', { name: 'Me le rappeler' }), 'valueChange', false);
+  }
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
+  });
+  await screen.unmount();
+  return store;
+}
+
+async function openNotifications(store: AppStore) {
+  const notifications = createInertNotificationPermissions({ status: 'granted' });
+  await renderWithStore(<Notifications notifications={notifications} />, { store });
+}
+
+describe('« Me le rappeler » switched off on page 4', () => {
+  it('switches every kind of notification off: the day, the Friday one and the thirsty garden', async () => {
+    // The kinds are on until the person says otherwise (the first launch's defaults).
+    expect(DEFAULT_REMINDERS).toMatchObject({
+      dailyEnabled: true,
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: true,
+    });
+    const store = await finishPresentation(false);
+    expect(store.getState().settings.reminders).toMatchObject({
+      dailyEnabled: false,
+      fridayKahfEnabled: false,
+      thirstyGardenEnabled: false,
+    });
+  });
+
+  it('leaves what is not a kind of notification as it was: the times, the night, the prayers', async () => {
+    const store = await finishPresentation(false);
+    const { reminders } = store.getState().settings;
+    expect(reminders.fridayTime).toEqual(DEFAULT_REMINDERS.fridayTime);
+    expect(reminders.quietHours).toEqual(DEFAULT_REMINDERS.quietHours);
+    expect(reminders.prayerQuietEnabled).toBe(DEFAULT_REMINDERS.prayerQuietEnabled);
+  });
+
+  it('Réglages › Notifications says the truth: three switches off, no next notification, and why', async () => {
+    const store = await finishPresentation(false);
+    await openNotifications(store);
+    expect(screen.getByRole('switch', { name: /^Rappel du jour/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Quand le jardin a soif/ })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: /^Le vendredi/ })).not.toBeChecked();
+    expect(screen.queryByTestId('notifications-next')).toBeNull();
+    expect(
+      screen.getByText('Sans rappel, l’appli ne t’envoie aucune notification.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('the Notifications row of Réglages says « Aucune »', async () => {
+    const store = await finishPresentation(false);
+    await renderWithStore(
+      <Settings notifications={createInertNotificationPermissions({ status: 'granted' })} />,
+      { store },
+    );
+    const row = screen.getByRole('button', { name: /^Notifications/ });
+    expect(within(row).getByText('Aucune')).toBeOnTheScreen();
+    expect(screen.queryByText(/Chaque soir/)).toBeNull();
+    expect(screen.queryByText(/Le vendredi à/)).toBeNull();
+  });
+
+  it('nothing turns itself back on: the person switches on one kind, and only that one', async () => {
+    const store = await finishPresentation(false);
+    await openNotifications(store);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('switch', { name: /^Le vendredi/ }));
+    });
+    expect(store.getState().settings.reminders).toMatchObject({
+      dailyEnabled: false,
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: false,
+    });
+  });
+});
+
+describe('« Me le rappeler » left on', () => {
+  it('changes nothing: the day, the Friday one and the thirsty garden stay on, at 20:30', async () => {
+    const store = await finishPresentation(true);
+    expect(store.getState().settings.reminders).toMatchObject({
+      dailyEnabled: true,
+      dailyTime: { hour: 20, minute: 30 },
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: true,
+    });
+  });
+
+  it('Réglages › Notifications shows the next one, tonight at 20:30, and the row says it', async () => {
+    const store = await finishPresentation(true);
+    await openNotifications(store);
+    expect(screen.getByRole('switch', { name: /^Rappel du jour/ })).toBeChecked();
+    expect(screen.getByText('Ce soir à 20:30')).toBeOnTheScreen();
+    await screen.unmount();
+    await renderWithStore(
+      <Settings notifications={createInertNotificationPermissions({ status: 'granted' })} />,
+      { store },
+    );
+    expect(screen.getByText('Chaque soir à 20:30')).toBeOnTheScreen();
+  });
+});

@@ -37,7 +37,6 @@ import {
   ringLook,
   signFadeAt,
   signLook,
-  sproutLook,
   type InkSignKind,
 } from '../first-drop';
 import { introBase } from '../intro-pictures';
@@ -520,10 +519,11 @@ export function gardenPlanLines(box: { width: number; height: number }): PlanLin
 }
 
 /**
- * What the first page keeps on its bare earth: the plan of the garden traced in gold, and a
- * sprout where the first drop fell. Drawn in the garden's own box, so they move and turn with it.
- * They fade as the garden starts to grow (the scene, on its clock), and are back with the bare
- * earth.
+ * What the first page keeps on its bare earth: the plan of the garden traced in gold, its four
+ * beds and the two rings of the basin, as the first day of the home draws it (D118: nothing grows
+ * in the middle, the centre is the basin, where the first drop will fall). Drawn in the garden's
+ * own box, so it moves and turns with it. It fades as the garden starts to grow (the scene, on its
+ * clock), and is back with the bare earth.
  */
 export function EarthPlan({
   drop,
@@ -538,19 +538,10 @@ export function EarthPlan({
   const colors = useColorValues();
   const lines = useMemo(() => gardenPlanLines(box), [box]);
   const { t, skip, plan } = drop;
-  const kx = box.width / GARDEN_PICTURE_PIXELS.width;
-  const ky = box.height / GARDEN_PICTURE_PIXELS.height;
   const whole = useAnimatedStyle(() => ({
     // Gone by the time the first things grow (a third of the way to hizb 8).
     opacity: planLook(t.get(), plan, skip.get()).opacity * (1 - smooth(scene.get() * 3)),
   }));
-  const sprout = useAnimatedStyle(() => {
-    const look = sproutLook(t.get(), plan, skip.get());
-    return {
-      opacity: look.opacity * (1 - smooth(scene.get() * 3)),
-      transform: [{ scale: look.scale }],
-    };
-  });
   return (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, whole]} testID="first-drop-plan">
@@ -558,33 +549,6 @@ export function EarthPlan({
           {lines.map((line, index) => (
             <PlanStroke key={index} line={line} index={index} drop={drop} color={colors.planGold} />
           ))}
-        </Svg>
-      </Animated.View>
-      <Animated.View
-        style={[
-          styles.sprout,
-          { left: FOUNTAIN.cx * kx - F.sproutGlowWidth / 2, top: FOUNTAIN.cy * ky - F.sprout },
-          sprout,
-        ]}
-        testID="first-drop-sprout"
-      >
-        <View style={styles.sproutGlow}>
-          <SoftLight
-            color={colors.dawnLight}
-            width={F.sproutGlowWidth}
-            height={F.sproutGlowHeight}
-          />
-        </View>
-        <Svg width={F.sprout} height={F.sprout} viewBox="0 0 34 34">
-          <Path
-            d="M17 33 C17 26 17 22 17 17"
-            stroke={colors.sproutStem}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            fill="none"
-          />
-          <Path d="M17 19 C10 19 6 14 6 8 C13 8 17 12 17 19Z" fill={colors.sproutLeaf} />
-          <Path d="M17 16 C17 9 21 5 28 4 C28 11 24 16 17 16Z" fill={colors.sproutLeafLight} />
         </Svg>
       </Animated.View>
     </>
@@ -735,6 +699,4 @@ const styles = StyleSheet.create({
     transformOrigin: 'top',
   },
   mirage: { position: 'absolute', overflow: 'hidden' },
-  sprout: { position: 'absolute', width: F.sproutGlowWidth, alignItems: 'center' },
-  sproutGlow: { position: 'absolute', left: 0, top: F.sprout - F.sproutGlowHeight / 2 },
 });

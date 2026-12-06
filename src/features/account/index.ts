@@ -13,3 +13,4 @@ export {
   useAccountFlowRequest,
   type AccountEntry,
 } from './flow-store';
+export { useOpening, type AppStateSource, type Opening } from './use-opening';
