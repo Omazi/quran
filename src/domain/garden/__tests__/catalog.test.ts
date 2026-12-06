@@ -1,6 +1,5 @@
 import { HIZB_COUNT } from '@/domain/quran/types';
 
-import { catalogForTreeSpeciesOffset } from '../catalog';
 import {
   assertValidCatalog,
   displayableVerse,
@@ -27,10 +26,8 @@ const EXPECTED_IDS_IN_HIZB_ORDER = [
   'roses', 'waterfall', 'full-bloom',
 ];
 
-/** The six catalogues the module can serve: one per shift of the tree species cycle. */
-const ALL_BUILT_IN_CATALOGS = TREE_SPECIES_CYCLE.map((_species, offset) =>
-  catalogForTreeSpeciesOffset(offset),
-);
+/** The catalogues the module serves: the one of the drawn garden, for every variant (D118). */
+const ALL_BUILT_IN_CATALOGS = [GARDEN_CATALOG];
 
 function elementOfHizb(hizb: number): GardenElement {
   const element = GARDEN_CATALOG[hizb - 1];
@@ -142,49 +139,21 @@ describe('garden catalogue', () => {
   });
 });
 
-describe('tree species shifted by the variant', () => {
-  it('is the reference catalogue when the shift is 0', () => {
-    expect(catalogForTreeSpeciesOffset(0)).toBe(GARDEN_CATALOG);
+describe('tree species, the same for every variant (D118)', () => {
+  it('names, tree after tree, the tree the garden draws: the cycle from the pomegranate tree', () => {
+    const trees = GARDEN_CATALOG.filter((element) => isTreeKind(element.kind));
+    expect(trees).toHaveLength(30);
+    trees.forEach((tree, index) => {
+      expect(tree.id).toBe(`tree-${index + 1}`);
+      expect(tree.kind).toBe(TREE_SPECIES_CYCLE[index % TREE_SPECIES_CYCLE.length]);
+    });
+    expect(elementWithId('tree-1', GARDEN_CATALOG).kind).toBe('pomegranate');
   });
 
-  it.each([
-    [0, 'pomegranate'],
-    [1, 'date-palm'],
-    [2, 'olive'],
-    [3, 'fig'],
-    [4, 'cypress'],
-    [5, 'orange'],
-  ] as const)('with a shift of %i, tree-1 is a %s tree', (offset, species) => {
-    expect(elementWithId('tree-1', catalogForTreeSpeciesOffset(offset)).kind).toBe(species);
-  });
-
-  it('wraps around the cycle: with a shift of 5, tree-2 is a pomegranate tree again', () => {
-    const catalog = catalogForTreeSpeciesOffset(5);
-    expect(elementWithId('tree-2', catalog).kind).toBe('pomegranate');
-    expect(elementWithId('tree-30', catalog).kind).toBe('cypress');
-  });
-
-  it('changes nothing but the species of the trees: same ids, same order, same other elements', () => {
-    for (const catalog of ALL_BUILT_IN_CATALOGS) {
-      expect(catalog.map((element) => element.id)).toEqual(EXPECTED_IDS_IN_HIZB_ORDER);
-      catalog.forEach((element, index) => {
-        const reference = GARDEN_CATALOG[index];
-        if (!isTreeKind(element.kind)) expect(element).toEqual(reference);
-        else expect(isTreeKind(reference?.kind ?? 'roses')).toBe(true);
-      });
+  it('keeps the six species evenly spread, five trees each', () => {
+    for (const species of TREE_SPECIES_CYCLE) {
+      expect(GARDEN_CATALOG.filter((element) => element.kind === species)).toHaveLength(5);
     }
-  });
-
-  it('keeps the six species evenly spread, five trees each, whatever the shift', () => {
-    for (const catalog of ALL_BUILT_IN_CATALOGS) {
-      for (const species of TREE_SPECIES_CYCLE) {
-        expect(catalog.filter((element) => element.kind === species)).toHaveLength(5);
-      }
-    }
-  });
-
-  it.each([-1, 6, 1.5, Number.NaN])('rejects a shift of %d (outside 0..5)', (offset) => {
-    expect(() => catalogForTreeSpeciesOffset(offset)).toThrow(RangeError);
   });
 });
 

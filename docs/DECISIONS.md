@@ -5762,3 +5762,119 @@ l'iPhone X ; le widget après la mise à jour.
 
 _Changerait si_ le propriétaire veut un grenadier pour tout le monde au hizb 2, ou un autre seuil
 pour la douceur du jeune jardin (par exemple tant que l'arbre n'est qu'une pousse).
+
+## D118 — Quatre décisions du propriétaire sur le compte, les rappels, la page 1 et le nom de l'arbre (5 décembre 2026)
+
+**Contexte** : décisions du propriétaire du 5 décembre 2026, après D113 à D116. Aucune nouvelle
+dépendance.
+
+**Ce qui change d'autres décisions** : **D9** (voir le point 4 : ce qui reste de D9), **D113 point 1
+et sa question** (« Me le rappeler » coupé coupe tout), **D115 point 9 et sa question** (le moment de
+l'invitation à créer un compte), **D116 et l'écart 416** (le nom du premier arbre).
+
+**Décisions** :
+
+1. **L'invitation à créer un compte monte après la première page lue, à l'ouverture suivante de
+   l'appli** (`ACCOUNT_INVITATION_MOMENT.after = 'next-opening'`, `src/features/home/config.ts`,
+   toujours le seul réglage du moment ; `home-shown` et `water-opened` restent des choix possibles
+   et gardent leur comportement, avec `?welcome=1`). Ce qui est retenu, précisément :
+   - **Une ouverture** est un nouveau lancement de l'appli, ou un retour au premier plan après que
+     l'appli est passée en arrière-plan (`useOpening`, `src/features/account/use-opening.ts`). Ce n'est
+     pas le lecteur qui revient à l'accueil, ni un changement d'onglet, ni l'état « inactif » d'iOS
+     (une alerte du système, le centre de contrôle).
+   - **Une page avait été comptée** au début de cette ouverture : le journal n'était pas vide à cet
+     instant, et cela se lit une fois, au début, et reste vrai pour toute l'ouverture. Une page
+     comptée pendant une ouverture ne la rend pas éligible : elle rend la suivante éligible. Donc
+     jamais le premier jour avant une page lue, et jamais au retour du lecteur après la première
+     page.
+   - **Elle monte seulement** sur l'accueil, au premier plan, quand le garde est calme : l'eau du
+     lancement a fini de s'ouvrir sur le jardin, aucun moment du jardin ne joue ni n'a fini depuis
+     moins de `afterMomentMs` (4,42 s : le retour de la caméra puis les deux mots sur verre que
+     peut laisser un moment, « La première eau de ton jardin » et le premier objectif), aucune
+     feuille de l'accueil n'attend de monter (un hizb terminé), le jardin n'est pas contemplé, le
+     parcours du compte n'est pas déjà ouvert ; puis après `delayMs` (1 s) de calme. Un de ces
+     points qui change pendant l'attente remet le délai à zéro.
+   - Une seule fois, comme avant (`account-invitation-seen`, dès qu'elle monte) ; jamais pour une
+     personne déjà connectée (un compte anonyme du téléphone n'est pas un compte choisi : elle est
+     invitée) ; un stockage illisible veut dire « pas d'invitation ».
+   - Le signal « un moment du jardin joue » vient de `src/features/home/garden-moment.ts`, dit par
+     `arrival-hold.ts` (hors de ma zone : une ligne, voir le rapport) ; le reste est lu dans
+     l'invitation. `?welcome=1` ne la fait plus monter.
+   - Les valeurs 1 s et 4,42 s sont un jugement (écart 419).
+2. **« Me le rappeler » éteint à la page 4 coupe tout** (`use-onboarding.ts`, `finish`) : le rappel
+   du jour, celui du vendredi (Al-Kahf) et celui du jardin qui a soif sont tous éteints en
+   terminant la présentation. La personne rallume ce qu'elle veut dans Réglages › Notifications,
+   un par un, et rien d'autre ne se rallume tout seul. Allumé, rien ne change (les trois restent
+   allumés, à l'heure choisie). Ne sont pas des types de notification et ne bougent pas : les heures,
+   la nuit, « Autour des prières ». Réglages › Notifications et son résumé disent la vérité dans les
+   deux cas (testé : trois interrupteurs éteints, pas de « prochaine notification », la phrase « Sans
+   rappel, l'appli ne t'envoie aucune notification. », la rangée de Réglages dit « Aucune » ; allumé :
+   « Ce soir à 20:30 », « Chaque soir à 20:30 »). Les téléphones qui ont déjà fini la présentation
+   gardent ce qu'ils ont : rien n'est converti.
+3. **La page 1 (« Une terre nue. ») n'a plus de pousse**, comme l'accueil du premier jour : le plan
+   d'or et l'anneau sur le bassin. La pousse n'était ni dans une image ni dans un modèle : c'était du
+   code, `EarthPlan` (`src/features/onboarding/stage/first-drop-layers.tsx`), une petite pousse verte
+   et sa lueur posées au centre 0,38 s après l'impact de la goutte. Le plan d'or (les quatre
+   parterres et les deux cercles du bassin) est tracé par le même composant : il reste. La scène
+   est la même dans les onze pages de « Revoir la présentation » : la pousse y est retirée aussi.
+   Retirés avec elle : sa fonction de temps (`sproutLook`), ses trois durées, ses trois couleurs et
+   ses trois tailles (`src/ui/tokens.ts`). Aucune image n'est régénérée (la terre nue est déjà celle
+   de D116). Pas vérifié à l'écran : voir plus bas.
+4. **Le nom de l'arbre est celui de l'arbre dessiné, pour tout le monde.** État des lieux :
+   - **Où le nom est choisi** : `TREE_SPECIES_CYCLE` et `buildCatalog` (`src/domain/garden/catalog.ts`)
+     donnaient l'espèce de l'arbre n ; avant D118, six catalogues décalés (`catalogForTreeSpeciesOffset`),
+     celui de la personne choisi par `catalogForVariant` (`variant.ts`) selon `seed % 6`, la graine
+     venant de la graine de la personne et du numéro de khatma. Tout le reste lit cet état :
+     `computeGardenState` (`visibleElements`, `lastUnlocked`, `nextElement`) puis le titre de l'accueil
+     (`home-title.ts`), la feuille d'arrivée, le relevé du jardin (`garden-words.ts`), les mots sur
+     verre du lecteur, les rappels, le widget (`widget-snapshot.ts`), la phrase VoiceOver, « Mes
+     jardins » et le Profil.
+   - **Où le modèle 3D choisit l'arbre** : jamais par la variante. Le jardin du niveau 1 est cuit par
+     l'outil depuis `tools/garden-3d/source/layout.json` : pour l'élément `tree-n`, l'objet de rôle
+     `tree.<espèce>` (les 30 arbres : `tree-1` grenadier, `tree-2` dattier, `tree-3` olivier, `tree-4`
+     figuier, `tree-5` cyprès, `tree-6` oranger, puis le cycle recommence), dont `pack.json` donne
+     le modèle. C'est exactement la variante de référence (décalage 0). Les images fixes (`tools/
+garden-pictures`) et les widgets lisent `GARDEN_CATALOG` (le décalage 0) ou le nombre d'éléments :
+     ils dessinaient déjà le grenadier. Seul le nom, lu par la variante, se séparait du dessin.
+   - **Ce qui est fait** : `catalogForVariant` rend le catalogue du dessin (`GARDEN_CATALOG`) pour
+     toutes les variantes ; les cinq catalogues décalés et `catalogForTreeSpeciesOffset` sont
+     supprimés. Un test lit les fichiers de l'outil (`tools/garden-3d/__tests__/drawn-tree-names.test.ts`)
+     et échoue si le catalogue et le dessin se séparent : mêmes 60 étapes que `layout.json`, rôle de
+     chacun des 30 arbres égal à son espèce, puis, pour onze graines, huit khatmas et toutes les
+     variantes, les mêmes noms que le dessin. Vu échouer (12 échecs) en remettant l'ancien code.
+     Au premier arbre du premier jardin : « Un grenadier pousse », pour tout le monde.
+   - **Ce que cela fait aux jardins déjà commencés** : le nom affiché change une fois pour cinq
+     personnes sur six ; le dessin ne change pas ; rien de stocké n'est à convertir. Le stockage de
+     l'appli ne garde que la graine de la personne et les pages lues, jamais un nom d'arbre. Testé
+     (`src/store/__tests__/existing-gardens.test.ts`, une graine pour chacun des six anciens
+     décalages) : aucun nom d'espèce dans le texte stocké, un nouveau chargement ne réécrit rien, les
+     éléments sont les mêmes et leurs arbres ceux du dessin. Les rappels déjà programmés sont
+     remplacés d'eux-mêmes (leur signature porte l'empreinte des mots) ; le widget se recalcule à
+     l'ouverture.
+   - **Ce qui reste de D9** : un jardin par khatma, un badge par khatma terminée qui porte la vignette
+     du jardin complet, la khatma suivante repart d'une terre nue, la variante déterministe (cycle,
+     thème, graine ; `gardenVariant` ne change pas). Ce qui disparaît de D9 : que l'espèce de
+     l'arbre dépende de la personne et de la khatma. La graine et le thème ne changent plus rien de
+     visible (le thème n'est lu nulle part).
+   - **Les six autres jardins** (niveaux 2 à 7) : rien n'est régénéré. Leurs aménagements portent le
+     même catalogue (testé depuis D46) mais dessinent d'autres arbres sous les mêmes numéros : par
+     exemple au niveau 4 l'arbre 1 est un « Jeune pin » (rôle `tree.pine-small`), au niveau 5 un
+     cerisier (`tree.blossom`), au niveau 7 un arbre aux fleurs blanches (`tree.moon`), alors que
+     l'appli dit « grenadier ». Rendre les noms vrais là demande un nom par niveau, donc le niveau
+     passé à tous les textes ; les aménagements ont des noms en français seulement (`label`). Pas
+     fait : second lot, à trancher (question 3).
+5. **Écarts au registre** (`docs/design/SKILLS.md`) : 418 à 421 (et 416 est réglé).
+
+**Questions au propriétaire** : (1) 1 s de calme avant l'invitation et 4,4 s après un moment du jardin
+vous conviennent-ils ? (2) Les téléphones qui ont fini l'ancienne présentation avec « Me le rappeler »
+éteint gardent le vendredi et le jardin assoiffé allumés : faut-il les couper aussi (une conversion à
+faire une fois) ? (3) Aux niveaux 2 à 7, nommer l'arbre dessiné (un nom par niveau, dans les trois
+langues) dans le second lot ?
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir : l'invitation à
+l'ouverture suivante (le délai, après l'eau du lancement), la page 1 sans pousse au centre (l'anneau
+d'or seul sur le bassin) et le titre « Un grenadier pousse » au hizb 2 pour une graine qui disait
+autre chose.
+
+_Changerait si_ le propriétaire préfère un autre calme avant l'invitation, ou que la page 1 garde
+sa pousse ailleurs que sur le bassin.

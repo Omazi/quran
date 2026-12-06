@@ -181,23 +181,36 @@ export const HOME_SKY_BODY = {
 
 /**
  * When the invitation to create an account (« Ton jardin est prêt. », the account flow's choice)
- * rises over the new garden, at the end of the first launch:
+ * rises. The owner decided on 5 December 2026 (D118): after the first page read, at the next
+ * opening of the app, never during the first launch.
  *
- * - `home-shown`: `delayMs` after the new garden is on the screen. The garden is put under the
- *   threshold's water as soon as the water covers the screen (0.46 s after « Créer mon jardin »,
- *   D113), so with 0.8 s the invitation rises about 1.3 s in, while the threshold's drop has just
- *   landed and its ripple is still opening the water on the garden (it ends at 2.06 s);
- * - `water-opened`: `delayMs` after the threshold's water has started to open on the garden (no
- *   threshold: at once). With about 1 s the ripple has finished and the garden is seen first.
+ * - `next-opening` (the value of the app): at a new launch, or a return to the foreground after
+ *   the app was in the background, that begins with at least one page already counted. Never the
+ *   reader coming back to the home. It waits for the launch's water to have opened, then for the
+ *   garden to be quiet (no moment of the garden, no sheet, nothing contemplated, no account flow
+ *   already open), then `delayMs`; after a moment of the garden, `afterMomentMs` more, for its
+ *   words on glass;
+ * - `home-shown`: the first launch's moment, `delayMs` after the new garden is on the screen
+ *   (opened from « Créer mon jardin », `?welcome=1`). The garden is put under the threshold's water
+ *   as soon as the water covers the screen (0.46 s after « Créer mon jardin », D113), so with 0.8 s
+ *   it rises about 1.3 s in, while the threshold's ripple is still opening the water (it ends at
+ *   2.06 s);
+ * - `water-opened`: the same, `delayMs` after the threshold's water has started to open on the
+ *   garden (no threshold: at once).
  *
- * The owner decides (D115, question): this is the one setting to change. Today's moment is kept.
+ * This is the one setting of the moment (D115).
  */
 export type AccountInvitationMoment = {
-  readonly after: 'home-shown' | 'water-opened';
+  readonly after: 'home-shown' | 'water-opened' | 'next-opening';
   readonly delayMs: number;
+  /** After a moment of the garden: the words on glass that follow it, before the delay starts. */
+  readonly afterMomentMs: number;
 };
 
 export const ACCOUNT_INVITATION_MOMENT: AccountInvitationMoment = {
-  after: 'home-shown',
-  delayMs: 800,
+  after: 'next-opening',
+  // The garden is seen first, a breath after the launch's water has opened (D115: "about 1 s").
+  delayMs: 1000,
+  // The camera's return, then the two words a moment can leave (the first water, the first goal).
+  afterMomentMs: HOME_MOTION.topInMs + 2 * DROP_HOME_MOTION.wordShowMs,
 };

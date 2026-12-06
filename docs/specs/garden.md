@@ -48,10 +48,11 @@ dallage : l'arbre, hizb 2 ; avant lui rien ne peut faner) et `FIRST_BED_HIZB` / 
 parterre, hizb 3 ; avant lui le jardin de l'accueil se repose en île entière).
 
 Les 30 autres hizb débloquent chacun un arbre (`tree-1` … `tree-30`, dans l'ordre). Espèce
-de l'arbre n : cycle `pomegranate, date-palm, olive, fig, cypress, orange`, décalé selon la
-variante (pour la variante de référence des tests, sans décalage : arbre 1 = grenadier,
-l'arbre 12, au hizb 25, est un oranger
-et l'arbre 13, au hizb 26, un grenadier).
+de l'arbre n : cycle `pomegranate, date-palm, olive, fig, cypress, orange`, le même pour tout le
+monde et toutes les khatmas depuis D118 (arbre 1 = grenadier, l'arbre 12, au hizb 25, est un
+oranger et l'arbre 13, au hizb 26, un grenadier) : c'est l'arbre que dessine le jardin en 3D
+(`tools/garden-3d/source/layout.json`), un test échoue si les deux se séparent. Avant D118 le cycle
+était décalé de `graine % 6` selon la variante (D9) et le nom ne suivait pas le dessin.
 
 Versets associés (facultatifs, **à valider par un enseignant avant affichage**) :
 `channels` 2:25 · `springs` 55:66 · `pomegranate` et `date-palm` 55:68 · `olive` et `fig`

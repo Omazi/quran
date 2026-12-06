@@ -262,10 +262,6 @@ export const decorColors = {
   dawnLight: { light: '#FFF0C8', dark: '#FFF0C8' },
   /** The plan of the garden traced on the bare earth (`#plan`), and the tint of the mirage. */
   planGold: { light: '#F6DC9C', dark: '#F6DC9C' },
-  /** The sprout left where the first drop fell (`#sprout`): its stem and its two leaves. */
-  sproutStem: { light: '#3E8F4E', dark: '#3E8F4E' },
-  sproutLeaf: { light: '#6CC267', dark: '#6CC267' },
-  sproutLeafLight: { light: '#8FDB6B', dark: '#8FDB6B' },
   /**
    * The sentence of a page set on a sky of the day (`storySkies`): `muted` reaches 2:1 only on the
    * rose of the dawn. A deeper ink by day (the maquette's `--ink-soft`, a step darker: 5.1:1 at
@@ -989,7 +985,7 @@ export const storySunShape = {
  * 1 point per pixel on an iPhone 13): the basmala in gold ink (34 points where there is room
  * between the app's name and the earth, never under 20), the drop that hangs 13 points under its
  * ink, the light at the nib, the plan of the garden (its lines, their glow, its beds and its basin
- * in the garden's own measures: the earth is 18.6 across), the sprout.
+ * in the garden's own measures: the earth is 18.6 across).
  */
 export const firstDropShapes = {
   inkSizeMax: 34,
@@ -1010,9 +1006,6 @@ export const firstDropShapes = {
   bedCorner: 0.55,
   basinOuter: 1.55,
   basinInner: 0.62,
-  sprout: 34,
-  sproutGlowWidth: 60,
-  sproutGlowHeight: 26,
   mirageTint: 0.14,
   bloomWidth: 1.16,
   bloomHeight: 0.52,

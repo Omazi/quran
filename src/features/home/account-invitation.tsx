@@ -1,12 +1,19 @@
 import Constants from 'expo-constants';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { openAccountFlow } from '@/features/account';
+import {
+  openAccountFlow,
+  useAccountFlowRequest,
+  useOpening,
+  type AppStateSource,
+} from '@/features/account';
 import { useSession } from '@/features/friends';
 import { isLaunchCovering, onLaunchUncovered } from '@/features/launch/launch-session';
-import type { KeyValueStorage } from '@/store';
+import { useOptionalAppStore, type KeyValueStorage } from '@/store';
 
 import { ACCOUNT_INVITATION_MOMENT, type AccountInvitationMoment } from './config';
+import { useIsContemplating } from './contemplation';
+import { useGardenMomentBusy } from './garden-moment';
 
 /** Remembered as soon as the invitation is shown: it is offered once. */
 export const ACCOUNT_INVITATION_SEEN_KEY = 'account-invitation-seen';
@@ -49,10 +56,22 @@ export function deviceStorageOrNull(): KeyValueStorage | null {
 }
 
 export interface AccountInvitationTiming {
-  /** The home was opened with `?welcome=1`, from "Créer mon jardin". */
+  /** The home was opened with `?welcome=1`, from "Créer mon jardin" (the first-launch moments). */
   readonly requested: boolean;
   /** The garden is on the screen. */
   readonly gardenShown: boolean;
+  /**
+   * The opening of the app began with at least one page counted (`useOpening`, D118): what
+   * `next-opening` waits for.
+   */
+  readonly hasGarden?: boolean;
+  /** The app is in front, not in the background nor under a system alert. */
+  readonly isForeground?: boolean;
+  /**
+   * Nothing else holds the garden: no moment of the garden, no other sheet, nothing contemplated,
+   * no account flow open. A layer never rises over another.
+   */
+  readonly isQuiet?: boolean;
   /** Nobody is signed in: someone who is has nothing to be invited to. */
   readonly isSignedOut: boolean;
   readonly storage: KeyValueStorage | null;
@@ -71,14 +90,20 @@ function useWaterCovering(isFollowed: boolean): boolean {
 }
 
 /**
- * Whether the invitation is open: once the home was requested for a new garden, the garden is
- * shown, nobody is signed in and it was never seen, after `delayMs`. It is remembered as seen the
- * moment it opens, and `dismiss` closes it for good. An unreadable storage means no invitation
- * rather than one at every launch.
+ * Whether the invitation is open (D118). At the next opening after the first page read
+ * (`after: 'next-opening'`): the opening began with a page counted, the app is in front, the garden
+ * is shown and quiet, the launch's water has opened, nobody is signed in and it was never seen,
+ * after `delayMs`. With the first-launch moments (`home-shown`, `water-opened`) the home must
+ * instead have been requested for a new garden (`?welcome=1`). It is remembered as seen the moment
+ * it opens, and `dismiss` closes it for good. An unreadable storage means no invitation rather
+ * than one at every launch.
  */
 export function useAccountInvitation({
   requested,
   gardenShown,
+  hasGarden = false,
+  isForeground = true,
+  isQuiet = true,
   isSignedOut,
   storage,
   delayMs = ACCOUNT_INVITATION_DELAY_MS,
@@ -106,8 +131,11 @@ export function useAccountInvitation({
     };
   }, [storage]);
 
-  const isWaterCovering = useWaterCovering(after === 'water-opened');
-  const isDue = requested && gardenShown && isSignedOut && wasSeen === false && !isWaterCovering;
+  const isNextOpening = after === 'next-opening';
+  const isWaterCovering = useWaterCovering(after !== 'home-shown');
+  // The first launch's moments need `?welcome=1`; the next opening needs a garden to keep.
+  const isAsked = isNextOpening ? hasGarden && isForeground && isQuiet : requested;
+  const isDue = isAsked && gardenShown && isSignedOut && wasSeen === false && !isWaterCovering;
   useEffect(() => {
     if (!isDue || hasOpened.current) return undefined;
     const timer = setTimeout(() => {
@@ -126,10 +154,20 @@ export function useAccountInvitation({
 export interface AccountInvitationProps {
   /** The feature flag; defaults to this build's (`isAccountInvitationEnabled`). */
   readonly enabled?: boolean;
-  /** The home was opened with `?welcome=1`. */
+  /** The home was opened with `?welcome=1` (only the first-launch moments read it). */
   readonly requested: boolean;
   /** The garden is on the screen. */
   readonly gardenShown: boolean;
+  /**
+   * At least one page has been counted; defaults to the journal of the app's store. Read at the
+   * start of each opening (`useOpening`): a page counted during an opening makes the next opening
+   * one with a garden to keep.
+   */
+  readonly hasReadAPage?: boolean;
+  /** Nothing else of the home holds the garden (no finished hizb waiting to rise); defaults to true. */
+  readonly isHomeFree?: boolean;
+  /** The state of the app; defaults to React Native's `AppState`. Tests give their own. */
+  readonly appState?: AppStateSource;
   /**
    * Opens the account flow on its choice (docs/design/compte, state 01). Defaults to the app's
    * (`openAccountFlow`); tests give their own.
@@ -160,6 +198,9 @@ const openChoice = () => openAccountFlow({ kind: 'choice' });
 function EnabledAccountInvitation({
   requested,
   gardenShown,
+  hasReadAPage,
+  isHomeFree = true,
+  appState,
   onOpen = openChoice,
   storage,
   delayMs,
@@ -167,9 +208,20 @@ function EnabledAccountInvitation({
 }: Omit<AccountInvitationProps, 'enabled'>) {
   const session = useSession();
   const [deviceStorage] = useState(() => (storage === undefined ? deviceStorageOrNull() : storage));
+  // A page has counted when the journal is not empty; without the app's store (a test), none.
+  const hasJournal = useOptionalAppStore((state) => state.journal.length > 0, false);
+  const opening = useOpening(hasReadAPage ?? hasJournal, appState);
+  // A layer never rises over another: the garden's moment and its words, a sheet of the home, the
+  // contemplated garden, an account flow already open.
+  const isMomentBusy = useGardenMomentBusy(moment.afterMomentMs);
+  const isContemplating = useIsContemplating();
+  const isFlowOpen = useAccountFlowRequest().entry !== null;
   const { isOpen, dismiss } = useAccountInvitation({
     requested,
     gardenShown,
+    hasGarden: opening.hasGarden,
+    isForeground: opening.isForeground,
+    isQuiet: isHomeFree && !isMomentBusy && !isContemplating && !isFlowOpen,
     // The anonymous account of the phone is no account the person chose: they are still invited.
     isSignedOut:
       session.status === 'signed-out' ||

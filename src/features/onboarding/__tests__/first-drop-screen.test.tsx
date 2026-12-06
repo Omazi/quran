@@ -122,6 +122,33 @@ describe('the first page opens on the first drop', () => {
   });
 });
 
+describe('the bare earth of the first page, as the first day of the home draws it (D118)', () => {
+  // The centre of the garden is the basin: the home has a ring of light there, where the first
+  // drop will fall, and no sprout. The first page said the same with a green sprout in the middle.
+  it('has the gold plan with its beds and the two rings of the basin, and no sprout', async () => {
+    await open(0);
+    expect(screen.getByTestId('first-drop-plan', hidden)).toBeOnTheScreen();
+    expect(screen.queryByTestId('first-drop-sprout', hidden)).toBeNull();
+  });
+
+  it('has no sprout either when one comes back to the first page (and in the eleven pages)', async () => {
+    await open(1);
+    await fireEvent(
+      screen.getByTestId('onboarding-pager-indicator', hidden),
+      'accessibilityAction',
+      { nativeEvent: { actionName: 'decrement' } },
+    );
+    expect(screen.getByTestId('first-drop-plan', hidden)).toBeOnTheScreen();
+    expect(screen.queryByTestId('first-drop-sprout', hidden)).toBeNull();
+  });
+
+  it('has no sprout when the introduction is opened again from the settings', async () => {
+    await open(0, true);
+    expect(screen.getByTestId('first-drop-plan', hidden)).toBeOnTheScreen();
+    expect(screen.queryByTestId('first-drop-sprout', hidden)).toBeNull();
+  });
+});
+
 describe('only on the first page the introduction opens on', () => {
   it.each([1, 3, 6])(
     'has no night, no drop and no mirage when it opens on page %i',

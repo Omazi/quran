@@ -547,23 +547,17 @@ describe('the variant of the garden', () => {
     expect(computeGardenState(gardenInput('W', 'read')).variant).toEqual(REFERENCE_GARDEN_VARIANT);
   });
 
-  it('shifts the species of the trees and nothing else', () => {
-    const shiftedByOne: GardenVariant = { cycle: 2, themeId: 'theme-2', seed: 1 };
+  it('changes nothing in the elements: the same trees, named as drawn, whatever the variant (D118)', () => {
+    const other: GardenVariant = { cycle: 2, themeId: 'theme-2', seed: 1 };
     const reference = computeGardenState(gardenInput('W', 'read', { hizbCompleted: 26 }));
-    const shifted = computeGardenState(
-      gardenInput('W', 'read', { hizbCompleted: 26, variant: shiftedByOne }),
+    const state = computeGardenState(
+      gardenInput('W', 'read', { hizbCompleted: 26, variant: other }),
     );
-    expect(ids(shifted.visibleElements)).toEqual(ids(reference.visibleElements));
-    // tree-13: a pomegranate tree in the reference variant, a date palm one species further.
+    expect(state.visibleElements).toEqual(reference.visibleElements);
+    // tree-13 is a pomegranate tree for everyone: the tree the garden draws at that place.
     expect(reference.lastUnlocked).toMatchObject({ id: 'tree-13', kind: 'pomegranate' });
-    expect(shifted.lastUnlocked).toMatchObject({ id: 'tree-13', kind: 'date-palm' });
-    expect({ ...shifted, visibleElements: [], lastUnlocked: null, nextElement: null }).toEqual({
-      ...reference,
-      visibleElements: [],
-      lastUnlocked: null,
-      nextElement: null,
-      variant: shiftedByOne,
-    });
+    expect(state.lastUnlocked).toEqual(reference.lastUnlocked);
+    expect({ ...state, variant: reference.variant }).toEqual(reference);
   });
 
   it('does not change the rules: same drought, phase and water for every variant', () => {

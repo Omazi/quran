@@ -17,9 +17,9 @@ import { useResumePage } from '@/features/reader';
  * it, and this file says where each button leads. "Lire et arroser" opens the reader on the page
  * to resume (docs/specs/reader.md, section 4); opening it records nothing, only reading does.
  *
- * Opened with `?welcome=1` (from "Créer mon jardin" at the end of the introduction), the new garden
- * is followed by the invitation to create an account, where the `accountInvitation` flag allows it
- * (docs/specs/account-invitation.md).
+ * The invitation to create an account rises over the garden after the first page read, at the next
+ * opening of the app, where the `accountInvitation` flag allows it (D118,
+ * docs/specs/account-invitation.md); `?welcome=1` (from "Créer mon jardin") no longer brings it.
  */
 /** The listening, opened under the rosette the home screen has grown (no system animation). */
 function openListeningAfterPassage() {
@@ -76,6 +76,8 @@ export default function HomeRoute() {
       <AccountInvitation
         requested={welcome === '1'}
         gardenShown={model.status === 'ready' && isFocused}
+        // A finished hizb that waits to rise holds the garden (D118): a layer never rises over another.
+        isHomeFree={arrival === null}
       />
     </>
   );

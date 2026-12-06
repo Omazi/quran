@@ -6,12 +6,14 @@
  *   The words of the home, its sky, its ring and its plan, the reminders and the widget read it;
  * - the first bed (hizb 3): until it is laid, the home garden rests as the whole island.
  */
-import { catalogForTreeSpeciesOffset, isTreeKind } from '../catalog';
+import { isTreeKind } from '../catalog';
 import {
   FIRST_BED_HIZB,
   FIRST_PLANT_HIZB,
   GARDEN_CATALOG,
   TREE_SPECIES_CYCLE,
+  catalogForVariant,
+  gardenVariant,
   hasBed,
   hasPlant,
 } from '../index';
@@ -26,12 +28,12 @@ describe('the first plant of a garden', () => {
     expect(before.map((element) => element.kind)).toEqual(['channels']);
   });
 
-  it('is at the same hizb in every variant: only the species of the tree changes', () => {
-    for (const [offset, species] of TREE_SPECIES_CYCLE.entries()) {
-      const catalog = catalogForTreeSpeciesOffset(offset);
+  it('is at the same hizb, the same tree, in every variant (D118)', () => {
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
+      const catalog = catalogForVariant(gardenVariant(1, seed));
       const first = catalog.find((element) => element.hizb === FIRST_PLANT_HIZB);
       expect(first?.id).toBe('tree-1');
-      expect(first?.kind).toBe(species);
+      expect(first?.kind).toBe(TREE_SPECIES_CYCLE[0]);
       expect(first !== undefined && isTreeKind(first.kind)).toBe(true);
     }
   });
@@ -62,8 +64,8 @@ describe('the first bed of a garden', () => {
   });
 
   it('is at the same hizb in every variant', () => {
-    for (const [offset] of TREE_SPECIES_CYCLE.entries()) {
-      const catalog = catalogForTreeSpeciesOffset(offset);
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
+      const catalog = catalogForVariant(gardenVariant(1, seed));
       expect(catalog.find((element) => element.kind === 'bed')?.hizb).toBe(FIRST_BED_HIZB);
     }
   });

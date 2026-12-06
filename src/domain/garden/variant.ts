@@ -1,6 +1,7 @@
 /**
- * One garden per khatma (docs/DECISIONS.md, D9): each cycle grows a different variant of
- * the garden, and the same cycle of the same user always grows the same one.
+ * One garden per khatma (docs/DECISIONS.md, D9): each cycle grows a variant of the garden, and
+ * the same cycle of the same user always grows the same one. Since D118 a variant no longer
+ * changes the trees (their names are those of the drawn tree, the same for everyone).
  *
  * Nothing here is random and nothing reads the clock: a variant is computed from the
  * cycle number and from the user's seed (drawn once by the app, at first launch).
@@ -8,7 +9,7 @@
  * WARNING: once users have gardens and badges, changing the list of themes or the mixing
  * below changes the gardens they already earned.
  */
-import { catalogForTreeSpeciesOffset, TREE_SPECIES_CYCLE } from './catalog';
+import { GARDEN_CATALOG } from './catalog';
 import { isObject } from './checks';
 import type { GardenElement, GardenThemeId, GardenVariant } from './types';
 
@@ -31,8 +32,8 @@ const MIN_THEME_COUNT = 2;
 const UINT32_RANGE = 4_294_967_296;
 
 /**
- * The variant the tests and the mock-ups are written for: its seed does not shift the
- * tree species, so tree-1 is a pomegranate tree (docs/specs/garden.md).
+ * The variant the tests and the mock-ups are written for (docs/specs/garden.md). Since D118 every
+ * variant has the same trees: tree-1 is a pomegranate tree.
  */
 export const REFERENCE_GARDEN_VARIANT: GardenVariant = Object.freeze({
   cycle: 1,
@@ -138,13 +139,12 @@ export function assertValidVariant(variant: GardenVariant): void {
 }
 
 /**
- * The 60 elements of the garden of a variant, in unlocking order.
- *
- * From one variant to another only the species of the trees change: the species cycle
- * starts `seed % 6` species further (0: tree-1 is a pomegranate tree; 1: a date palm...).
- * Ids, order and the other elements never change.
+ * The 60 elements of the garden of a variant, in unlocking order: the same for every variant
+ * (D118). Until then the species of the trees started `seed % 6` species further, one garden per
+ * khatma, which the 3D garden never drew; the names must be those of the drawn tree, so the
+ * variant no longer changes them. It still carries the cycle, the theme and the seed.
  */
 export function catalogForVariant(variant: GardenVariant): readonly GardenElement[] {
   assertValidVariant(variant);
-  return catalogForTreeSpeciesOffset(variant.seed % TREE_SPECIES_CYCLE.length);
+  return GARDEN_CATALOG;
 }

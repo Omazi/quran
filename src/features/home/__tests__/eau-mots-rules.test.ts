@@ -105,13 +105,13 @@ describe('the title while the first hizb is read (« L’eau avance », D112)', 
     const tree = homeTitleOf(modelOf(twelve, POMEGRANATE_SEED), fr);
     expect(tree.title).toBe('Un grenadier pousse');
     expect(tree.subtitle).toBe('Hizb 2 : 2 pages sur 11');
-    // Each person's garden starts the cycle of species at its own tree (D9): with the seed of
-    // these tests the first tree is a fig, and the title names it.
+    // Every person's first tree is the one the garden draws, whatever the seed (D118; before, D9
+    // started the cycle of species at a different tree for each person).
     expect(modelOf(twelve).garden.nextElement?.element).toMatchObject({
       id: 'tree-1',
-      kind: 'fig',
+      kind: 'pomegranate',
     });
-    expect(homeTitleOf(modelOf(twelve), fr).title).toBe('Un figuier pousse');
+    expect(homeTitleOf(modelOf(twelve), fr).title).toBe('Un grenadier pousse');
     // Then the first bed, then the paving.
     const bed = homeTitleOf(
       modelOf(read(EMPTY_JOURNAL, 1, lastPageOf(2) + 1, TODAY)),

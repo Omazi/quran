@@ -14,8 +14,9 @@ clairière (6), jardin de nuit (7). Le niveau 1 (cour à fontaine) ne change pas
   sol, les plantes, et les points forts à la fin (pavillon, cascade, pleine floraison).
 - Oiseaux (3 étapes) et papillons : aucun modèle dans les packs, comme au niveau 1 : ces quatre
   étapes ne montrent rien. Les noms des arbres suivent le catalogue (le cycle des espèces), pas
-  leur dessin : un « grenadier » du jardin de cerisiers est un cerisier (comme au niveau 1, où
-  la variante décale déjà les espèces). À trancher par le propriétaire.
+  leur dessin : un « grenadier » du jardin de cerisiers est un cerisier. Au niveau 1, depuis D118, le
+  nom est celui de l'arbre dessiné (un test le garde) ; aux niveaux 2 à 7, un nom par niveau reste
+  à décider avec le second lot (D118, question 3).
 - Même caméra isométrique, même cadre (1170 × 816), même lumière que le niveau 1 ; le jardin de
   nuit a sa propre lumière (lune), lue dans le fichier, et des matières qui luisent (lanternes,
   fleurs blanches, lumière au sol).

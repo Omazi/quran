@@ -8,7 +8,7 @@
  * and falls slowly on the dark earth. Where it lands, the phone answers (a sound and a haptic on
  * that frame), a ring of light crosses the ground, and in its wake the complete garden shows for
  * a second and a half, as a mirage. Then the dawn has risen: the bare earth, the plan of the
- * garden traced in gold, a sprout, and « Une terre nue. ».
+ * garden traced in gold, and « Une terre nue. ».
  *
  * Everything here is a pure function of the moment's own clock (milliseconds since it started) and
  * of `skip`, which goes from 0 to 1 when the person touches the screen or turns the page: every
@@ -83,10 +83,6 @@ export const FIRST_DROP = {
   mirageHoldMs: 700,
   mirageOutMs: 1000,
   miragePeak: 0.93,
-  /** The sprout: 380 ms after the impact, in 560 ms, from a quarter of its size. */
-  sproutDelayMs: 380,
-  sproutMs: 560,
-  sproutScaleFrom: 0.25,
   /** The plan of the garden is traced from 0.7 s to 2.3 s after the impact, shown in 300 ms. */
   plan: [700, 2300],
   planFadeMs: 300,
@@ -459,22 +455,6 @@ export function planLineDrawn(draw: number, index: number): number {
   'worklet';
   const m = FIRST_DROP;
   return inOutSine(clamp(draw * m.planOverlap - index * m.planStagger));
-}
-
-/** The sprout where the drop fell. */
-export function sproutLook(
-  t: number,
-  plan: FirstDropPlan,
-  skip: number,
-): { readonly opacity: number; readonly scale: number } {
-  'worklet';
-  const m = FIRST_DROP;
-  if (plan.reduced) return { opacity: mix(dawnAt(t, plan), 1, skip), scale: 1 };
-  const p = ramp(t - plan.impactAt, m.sproutDelayMs, m.sproutDelayMs + m.sproutMs);
-  return {
-    opacity: mix(clamp(p * 3), 1, skip),
-    scale: mix(mix(m.sproutScaleFrom, 1, outBack(p)), 1, skip),
-  };
 }
 
 export type FirstDropWords = 'title' | 'text' | 'dots' | 'hint';

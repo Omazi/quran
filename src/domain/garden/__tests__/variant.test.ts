@@ -11,7 +11,6 @@ import {
   gardenVariant,
   isTreeKind,
   REFERENCE_GARDEN_VARIANT,
-  TREE_SPECIES_CYCLE,
   type GardenVariant,
 } from '../index';
 import { gardenInput } from '../test-support/garden-test-kit';
@@ -106,13 +105,14 @@ describe('gardenVariant: one garden per khatma', () => {
       }
     });
 
-    it('varies the species of the trees over the cycles of a user', () => {
+    it('no longer varies the species of the trees over the cycles of a user (D118)', () => {
       for (const userSeed of SOME_USER_SEEDS) {
         const species = new Set<string>();
         for (let cycle = 1; cycle <= 60; cycle += 1) {
           species.add(speciesOfFirstTree(gardenVariant(cycle, userSeed)));
         }
-        expect([...species].sort()).toEqual([...TREE_SPECIES_CYCLE].sort());
+        // The tree the garden draws at that place: a pomegranate tree for everyone.
+        expect([...species]).toEqual(['pomegranate']);
       }
     });
   });
@@ -195,19 +195,11 @@ describe('the reference variant of the tests', () => {
 });
 
 describe('catalogForVariant', () => {
-  it.each([
-    [0, 'pomegranate'],
-    [1, 'date-palm'],
-    [2, 'olive'],
-    [3, 'fig'],
-    [4, 'cypress'],
-    [5, 'orange'],
-    [6, 'pomegranate'],
-    [LARGEST_SEED, 'fig'], // 4294967295 = 6 * 715827882 + 3
-  ])(
-    'starts the species cycle "seed modulo 6" further: seed %i, tree-1 is a %s tree',
-    (seed, kind) => {
-      expect(speciesOfFirstTree({ cycle: 1, themeId: 'theme-1', seed })).toBe(kind);
+  it.each([0, 1, 2, 3, 4, 5, 6, LARGEST_SEED])(
+    'does not shift the tree species (D118): seed %i, tree-1 is a pomegranate tree',
+    (seed) => {
+      expect(speciesOfFirstTree({ cycle: 1, themeId: 'theme-1', seed })).toBe('pomegranate');
+      expect(catalogForVariant({ cycle: 1, themeId: 'theme-1', seed })).toBe(GARDEN_CATALOG);
     },
   );
 

@@ -60,8 +60,10 @@ const ELEMENTS_BY_HIZB: Readonly<
 };
 
 /**
- * Every other hizb unlocks a tree. Tree n takes the n-th species of this cycle; the garden
- * of each khatma starts the cycle at a different species (see `catalogForVariant`).
+ * Every other hizb unlocks a tree. Tree n takes the n-th species of this cycle, for every
+ * person and every khatma (D118): it is the tree the garden draws at that place
+ * (`tools/garden-3d/source/layout.json`, role `tree.<species>` of the element `tree-n`, kept equal
+ * to this list by `tools/garden-3d/__tests__/drawn-tree-names.test.ts`).
  */
 export const TREE_SPECIES_CYCLE: readonly TreeSpecies[] = Object.freeze([
   'pomegranate',
@@ -113,9 +115,9 @@ export function displayableVerse(element: GardenElement): VerseKey | null {
   return element.verse?.validatedByTeacher === true ? element.verse.key : null;
 }
 
-/** Species of the `treeNumber`-th tree (1-based) when the cycle is shifted by `offset`. */
-function treeSpeciesAt(treeNumber: number, treeSpeciesOffset: number): TreeSpecies {
-  const position = (treeNumber - 1 + treeSpeciesOffset) % TREE_SPECIES_CYCLE.length;
+/** Species of the `treeNumber`-th tree (1-based). */
+function treeSpeciesAt(treeNumber: number): TreeSpecies {
+  const position = (treeNumber - 1) % TREE_SPECIES_CYCLE.length;
   const species = TREE_SPECIES_CYCLE[position];
   if (species === undefined) {
     throw new RangeError(`Garden catalogue: no tree species at position ${position}`);
@@ -128,7 +130,7 @@ function elementOf(hizb: number, id: string, kind: GardenElementKind): GardenEle
   return Object.freeze(verse === undefined ? { hizb, id, kind } : { hizb, id, kind, verse });
 }
 
-function buildCatalog(treeSpeciesOffset: number): readonly GardenElement[] {
+function buildCatalog(): readonly GardenElement[] {
   const catalog: GardenElement[] = [];
   let treeCount = 0;
   for (let hizb = 1; hizb <= HIZB_COUNT; hizb += 1) {
@@ -138,7 +140,7 @@ function buildCatalog(treeSpeciesOffset: number): readonly GardenElement[] {
       continue;
     }
     treeCount += 1;
-    catalog.push(elementOf(hizb, `tree-${treeCount}`, treeSpeciesAt(treeCount, treeSpeciesOffset)));
+    catalog.push(elementOf(hizb, `tree-${treeCount}`, treeSpeciesAt(treeCount)));
   }
   return Object.freeze(catalog);
 }
@@ -207,34 +209,19 @@ export function assertValidCatalog(catalog: readonly GardenElement[]): void {
 }
 
 /**
- * One catalogue per shift of the tree species cycle, built once. A variant only changes
- * the species of the trees, so the gardens of thousands of khatmas share these six lists.
+ * The 60 elements of the garden, the same for everyone. A broken catalogue must stop the app at
+ * start-up, not show a wrong garden later.
+ *
+ * Until D118 the garden of each khatma started the cycle of species at a different tree (D9, six
+ * shifted catalogues), while the 3D garden has always drawn the one tree below for everyone: five
+ * people out of six read « Un dattier pousse » under a pomegranate tree. The names are now those of
+ * the tree that is drawn.
  */
-const CATALOG_BY_TREE_SPECIES_OFFSET: readonly (readonly GardenElement[])[] = Object.freeze(
-  TREE_SPECIES_CYCLE.map((_species, treeSpeciesOffset) => {
-    const catalog = buildCatalog(treeSpeciesOffset);
-    // A broken catalogue must stop the app at start-up, not show a wrong garden later.
-    assertValidCatalog(catalog);
-    return catalog;
-  }),
-);
-
-/**
- * The 60 elements of a garden whose tree species cycle is shifted by `treeSpeciesOffset`
- * (0..5). Ids, order and non-tree elements are the same for every shift.
- */
-export function catalogForTreeSpeciesOffset(treeSpeciesOffset: number): readonly GardenElement[] {
-  const catalog = CATALOG_BY_TREE_SPECIES_OFFSET[treeSpeciesOffset];
-  if (catalog === undefined) {
-    throw new RangeError(
-      `Garden catalogue: treeSpeciesOffset must be a whole number from 0 to ${TREE_SPECIES_CYCLE.length - 1}, got ${treeSpeciesOffset}`,
-    );
-  }
+export const GARDEN_CATALOG: readonly GardenElement[] = (() => {
+  const catalog = buildCatalog();
+  assertValidCatalog(catalog);
   return catalog;
-}
-
-/** The catalogue of the reference variant: no shift, tree-1 is a pomegranate tree. */
-export const GARDEN_CATALOG: readonly GardenElement[] = catalogForTreeSpeciesOffset(0);
+})();
 
 /**
  * The elements that are the ground, not a plant: the channels and the paving. Nothing in them can

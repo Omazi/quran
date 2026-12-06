@@ -205,8 +205,16 @@ export function useOnboarding({
     setReadingGoal(chosen);
     setReadingMoment(moment);
     // « Me le rappeler » is only on the last page of the four (D113); the eleven keep it on.
+    // Off, it cuts every kind of notification, not the day's alone (D118): the Friday one and the
+    // thirsty garden's would ring as soon as the system allows it. The person switches on what
+    // they want in Réglages › Notifications, one by one, and nothing turns itself back on.
     const daily = asksReminder ? remind : true;
-    const reminders = remindersForReadingMoment(moment, { daily, fridayKahf, thirstyGarden });
+    const reminders = remindersForReadingMoment(
+      moment,
+      daily
+        ? { daily, fridayKahf, thirstyGarden }
+        : { daily: false, fridayKahf: false, thirstyGarden: false },
+    );
     updateReminders({
       dailyEnabled: reminders.dailyEnabled,
       fridayKahfEnabled: reminders.fridayKahfEnabled,
