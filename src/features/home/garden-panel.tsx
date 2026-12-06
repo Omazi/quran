@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
@@ -19,6 +19,7 @@ import { arabicTitleStyles } from '@/ui/tokens';
 
 import { HOME_SYMBOLS } from './config';
 import type { HomeReadyModel } from './home-model';
+import { heightNow } from './measure-now';
 import { RecoveringBanner } from './notice-banner';
 import { resumePlaceOf } from './resume-place';
 
@@ -104,6 +105,16 @@ export function GardenPanel({
     if (event.nativeEvent.layout.height > oneLine * VALUE_BROKEN_AT) setBrokeFor(fits);
   };
   const isSideBySide = fontScale <= layout.sideBySideMaxFontScale && brokeFor !== fits;
+  // Measured before the frame is drawn, the broken line is never seen: `onLayout` came a frame
+  // later, and the web export showed « 1 page sur 5 » on two lines for two frames at each
+  // opening of the home, and again at each new count (D124). `onLayout` stays where a view
+  // cannot be measured at once.
+  const valueBox = useRef<ComponentRef<typeof View>>(null);
+  useLayoutEffect(() => {
+    if (!isSideBySide) return;
+    const height = heightNow(valueBox.current);
+    if (height !== null && height > oneLine * VALUE_BROKEN_AT) setBrokeFor(fits);
+  }, [fits, isSideBySide, oneLine]);
   // VoiceOver hears the day as it is, at once; only the picture waits for the drop (D90).
   const pagesHeard = t('today.pages', { count: today.pagesRead, goal: today.goalPages });
   const isDone = isGoalReached(pagesShown, today.goalPages);
@@ -142,16 +153,18 @@ export function GardenPanel({
             <AppText variant="footnote" color="heading">
               {t(isDone ? 'today.goalReached' : 'today.label')}
             </AppText>
-            <AppText
-              key={pagesToday}
-              variant="title2"
-              color="heading"
-              accessibilityRole="text"
-              onLayout={isSideBySide ? onValueLayout : undefined}
-              testID="home-today-value"
-            >
-              {pagesToday}
-            </AppText>
+            <View ref={valueBox}>
+              <AppText
+                key={pagesToday}
+                variant="title2"
+                color="heading"
+                accessibilityRole="text"
+                onLayout={isSideBySide ? onValueLayout : undefined}
+                testID="home-today-value"
+              >
+                {pagesToday}
+              </AppText>
+            </View>
           </View>
         ) : null}
         <ActionButton
