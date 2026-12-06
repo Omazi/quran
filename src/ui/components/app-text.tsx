@@ -14,6 +14,7 @@ import {
   type TextStyleName,
 } from '../tokens';
 import { useColors } from '../use-colors';
+import { useAmiriBoldRoom } from './amiri-bold-text';
 
 /** Alignment relative to the writing direction: `start` is the right edge in Arabic. */
 export type TextAlignment = 'start' | 'center' | 'end';
@@ -120,11 +121,13 @@ export function AppText({
   // Amiri Bold, one step larger (D106).
   const isArabic = !canTrack(children);
   const arabicTitle = ARABIC_TITLE_OF[variant];
-  const token =
-    arabicTitle !== undefined && isArabicTitle(children)
-      ? arabicTitleStyles[arabicTitle]
-      : textStyles[variant];
+  const arabicToken =
+    arabicTitle !== undefined && isArabicTitle(children) ? arabicTitleStyles[arabicTitle] : null;
+  const token = arabicToken ?? textStyles[variant];
   const isFixed = fixedSizeTextStyles.has(variant);
+  // An Arabic title keeps D122's line and gets the room of its ink above and below, given back as
+  // a margin: two signs stacked on an alif (« أُرسل ») rise above the font's box (D125).
+  const room = useAmiriBoldRoom(token.fontSize, token.lineHeight, !isFixed, style);
   return (
     <Text
       accessibilityRole={
@@ -141,6 +144,7 @@ export function AppText({
         isArabic ? NO_TRACKING : null,
         emphasized ? { fontWeight: emphasisWeight } : null,
         { color: toneInk ?? colors[color], textAlign: align },
+        arabicToken === null ? null : room,
       ]}
     >
       {children}

@@ -207,13 +207,20 @@ class ListTest(unittest.TestCase):
             self.assertIsNone(by_name[name].signal, name)
             self.assertLessEqual(by_name[name].timeout, screens.DEFAULT_WAIT + 4, name)
         # The 97 pictures of before, and no new switch of language (the app restarts on each).
-        self.assertEqual(len(screens.SHOTS), 97 + 4)
+        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
             if before.language != after.language and "ar" in (before.language, after.language)
         )
         self.assertEqual(switches, 4)
+
+    def test_an_arabic_title_with_stacked_signs_is_photographed(self):
+        # D125: « لم يُحمَّل النموذج الصوتي », a damma and a shadda over a letter, in an Arabic title
+        # of AppText (title1): the listening screen when the speech model does not load.
+        shot = {shot.name: shot for shot in screens.SHOTS}["ecran-ecoute-echec-ar-clair.png"]
+        self.assertEqual((shot.screen, shot.seed, shot.language, shot.signal), ("listening-failed", "demo", "ar", None))
+        self.assertLessEqual(shot.timeout, screens.DEFAULT_WAIT + 4)
 
     def test_the_labels_say_what_each_history_is(self):
         # D117: « six pages lues » with « 1 page sur 5 » on the screen read as a mistake; the

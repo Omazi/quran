@@ -42,22 +42,7 @@ export function AmiriBoldText({
   allowFontScaling,
   ...textProps
 }: AmiriBoldTextProps) {
-  const { fontScale } = useWindowDimensions();
-  const scale = allowFontScaling === false ? 1 : fontScale;
-  const room = useMemo(
-    () => amiriBoldRoomStyle(fontSize, lineHeight, scale),
-    [fontSize, lineHeight, scale],
-  );
-  // The margins and paddings the caller gives are kept: the room adds to them.
-  const own = StyleSheet.flatten(style) ?? {};
-  const roomStyle = {
-    paddingTop: Number(own.paddingTop ?? own.paddingVertical ?? own.padding ?? 0) + room.paddingTop,
-    paddingBottom:
-      Number(own.paddingBottom ?? own.paddingVertical ?? own.padding ?? 0) + room.paddingBottom,
-    marginTop: Number(own.marginTop ?? own.marginVertical ?? own.margin ?? 0) + room.marginTop,
-    marginBottom:
-      Number(own.marginBottom ?? own.marginVertical ?? own.margin ?? 0) + room.marginBottom,
-  };
+  const roomStyle = useAmiriBoldRoom(fontSize, lineHeight, allowFontScaling !== false, style);
   return (
     <Text
       accessibilityLanguage="ar"
@@ -78,3 +63,32 @@ export function AmiriBoldText({
 const styles = StyleSheet.create({
   text: { writingDirection: 'rtl' },
 });
+
+/**
+ * The style that gives a text in Amiri Bold the room of its ink (`amiriBoldRoomStyle`), added to
+ * the margins and paddings the caller gives, which are kept. `scales`: the text follows the
+ * person's text size, and its room with it. Used by `AmiriBoldText` and by the Arabic titles of
+ * `AppText` (D125); `lineHeight` undefined is the font's own line.
+ */
+export function useAmiriBoldRoom(
+  fontSize: number,
+  lineHeight: number | undefined,
+  scales: boolean,
+  style?: StyleProp<TextStyle>,
+): Pick<TextStyle, 'paddingTop' | 'paddingBottom' | 'marginTop' | 'marginBottom'> {
+  const { fontScale } = useWindowDimensions();
+  const scale = scales ? fontScale : 1;
+  const room = useMemo(
+    () => amiriBoldRoomStyle(fontSize, lineHeight, scale),
+    [fontSize, lineHeight, scale],
+  );
+  const own = StyleSheet.flatten(style) ?? {};
+  return {
+    paddingTop: Number(own.paddingTop ?? own.paddingVertical ?? own.padding ?? 0) + room.paddingTop,
+    paddingBottom:
+      Number(own.paddingBottom ?? own.paddingVertical ?? own.padding ?? 0) + room.paddingBottom,
+    marginTop: Number(own.marginTop ?? own.marginVertical ?? own.margin ?? 0) + room.marginTop,
+    marginBottom:
+      Number(own.marginBottom ?? own.marginVertical ?? own.margin ?? 0) + room.marginBottom,
+  };
+}

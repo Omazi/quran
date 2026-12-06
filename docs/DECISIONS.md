@@ -6393,3 +6393,74 @@ iPhone SE et un 16 Pro Max, en arabe, à l'ouverture et au retour d'une page lue
 
 _Changerait si_ le propriétaire préfère que le compte reste toujours au-dessus du bouton (plus de
 changement de disposition quand un compte plus long arrive à 393 points).
+
+## D125 — Les titres arabes à signes empilés : la place de toute l'encre, la ligne de D122 gardée (6 décembre 2026)
+
+**Contexte** : question 1 de D123. Deux signes empilés sur une lettre (« أُرسل » : hamza et damma
+sur l'alif ; « يُحمَّل » : damma, puis chadda et fatha) montent plus haut que la boîte d'Amiri Bold
+(1,124 em), donc plus haut que la ligne que D122 donne aux titres arabes de `AppText` ; iOS coupe
+ce qui dépasse en haut du cadre du texte (règle de D123). Mesure du coordinateur, refaite ici
+(Pillow + libraqm, contours des glyphes, variables retirées) : 2432 lignes arabes dans les
+fichiers de langue, 363 au-dessus de 1,124 em ; la plus haute 1,38 em (`onboarding:scenes.voice`),
+la plus basse 0,778 em sous la ligne de base (un verset dans `notifications:kinds.dead.title`).
+
+**Quels titres arabes sont touchés aujourd'hui** (lecture du code : un texte écrit par un style de
+titre de `AppText` ; 35 clés trouvées directement, 46 titres dont le texte vient d'une variable ne
+sont pas suivis) :
+
+| Titre (style)                                                               | Encre (haut / bas) | Coupé aujourd'hui |
+| --------------------------------------------------------------------------- | ------------------ | ----------------- |
+| `listening:failed.modelFailed.title` « لم يُحمَّل النموذج الصوتي » (title1)    | 1,160 / 0,557 em   | 1,0 pt en haut    |
+| `memorial:complete.title` (title1)                                          | 1,157 / 0,301 em   | 0,9 pt en haut    |
+| `memorial:born.title` (title2)                                              | 1,157 / 0,311 em   | 0,6 pt en haut    |
+| `onboarding:pages.hizb40.title` « تُفتح الأبواب. » (title1, s'il est montré) | 1,157 / 0,557 em   | 0,9 pt en haut    |
+| `account:profile.changeTitle` (title1)                                      | 0,735 / 0,646 em   | 0,2 pt en bas     |
+
+Les autres chaînes hautes (`home:added.title`, 1,339 em, n'est utilisée nulle part dans le code ;
+les titres des notifications, la bannière du système et l'aperçu en `subheadEmphasized` ; les
+messages) sont écrites dans la police du système, pas en Amiri Bold.
+
+**Ce qui est fait.**
+
+1. **Une seule mesure pour tout l'Amiri Bold** : `amiriBoldInkMetrics` tient désormais 1,38 em en
+   haut et 0,778 em en bas, l'encre de toutes les lignes arabes des fichiers de langue, et non plus
+   seulement des titres d'aujourd'hui : une nouvelle traduction ne peut pas être coupée.
+2. **Les titres arabes de `AppText`** gardent la ligne de D122 (40/71, 43/76, 35/62, 27/48) et
+   reçoivent, comme `AmiriBoldText`, la place de cette encre en haut et en bas, reprise par une marge
+   négative (`useAmiriBoldRoom`, sur `inkRoomStyle`) : 11, 12, 10 et 8 points en haut, 7, 7, 6 et 5 en
+   bas, à la taille de texte par défaut ; la place suit la taille choisie. Les marges données par
+   l'écran sont gardées. Un titre latin ne change pas.
+3. **Parents qui coupent** (`overflow: 'hidden'`) : cherchés dans les fichiers qui écrivent un titre
+   et dans les composants communs (`Card`, feuilles, cartes). Aucun titre n'est au ras d'un bord
+   qui coupe : la carte d'un proche (`friend-card-grid`) a 16 points au-dessus du nom, pour 8
+   demandés ; la carte d'un jardin (`my-gardens`) met le titre sous une ligne de note ; `Card`
+   (8 ou 16 points de marge intérieure) ne porte pas de titre dans le code lu ; la carte de
+   `phonetics-page` coupe sous le titre, pas autour. `AmiriBoldText` demande plus de place qu'en
+   D123 (un nom de récitant 14 points en haut, le nom en or de « Reprendre » 18) : sa carte ne coupe
+   pas, et les noms en arabe ne montent pas si haut.
+4. **Les tests** : `tools/design-qa/test_design_qa.py` lit la police et toutes les lignes arabes des
+   fichiers de langue (`font_band.arabic_locale_lines`, `ink_box`) et échoue si l'une monte ou
+   descend plus loin que `amiriBoldInkMetrics` ; `amiri-bold-line.test.tsx` vérifie la place des
+   quatre titres à 1, 1,5, 2 et 3 fois la taille, la mesure retenue, et le rendu d'un titre arabe et
+   d'un titre latin de `AppText`.
+5. **La preuve sur le simulateur** : aucune capture arabe existante ne montre un titre à signes
+   empilés. Une capture de plus (102) : `ecran-ecoute-echec-ar-clair`, l'écran d'écoute quand le
+   modèle vocal ne se charge pas, titre « لم يُحمَّل النموذج الصوتي ». La version de contrôle y mène
+   seule : moteur simulé qui échoue ainsi (scénario `model-failed`), présentation de l'écran déjà
+   vue, écran marqué comme ouvert depuis l'appli (`startsListening`) ; le moteur simulé n'ouvre aucun
+   micro. Temps fixe de 11 s, comme les autres écrans que l'accueil (D117).
+
+**Vérifié sur l'export web** : douze écrans en arabe et en français, avant et après, identiques au
+pixel hors du jardin 3D (son rendu varie d'une image à l'autre) ; l'écran d'échec s'affiche avec son
+titre entier.
+
+**La police du texte courant en arabe** (`AppText` hors titres : la police du système, SF Arabic
+sur iOS) : pas mesurée, elle n'est pas sur cette machine (police d'Apple). La même règle d'iOS
+s'applique à elle : une ligne plus basse que la police (body 17/23) perd le haut, et les signes
+empilés de « أُرسل » sont du texte courant (`friends:row.sentToast`, toasts). À regarder sur une
+capture du simulateur ; pas corrigé ici.
+
+**Pas couvert** : un nom écrit par la personne (un proche, un défunt) dans un titre peut porter
+d'autres signes ; la mesure couvre les fichiers de langue, pas ce que tape la personne.
+
+**Écart au registre** : 446.

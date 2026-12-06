@@ -172,17 +172,25 @@ class TheInkOfEveryAmiriBoldText(unittest.TestCase):
         self.assertEqual(len([t for t in texts if not t.startswith("سورة ")]), 114 + 9 + 1)
 
     def test_no_text_goes_further_than_the_measures_kept(self):
-        tops, bottoms = zip(*(font_band.ink_band(str(AMIRI_BOLD), text) for text in font_band.amiri_bold_texts()))
+        # D125: the measures hold every Arabic line of the locale files too, not only today's
+        # titles, so that a new translation is never cut (a title of `AppText`, or a text of
+        # `AmiriBoldText`). Measured on the font's outlines (`ink_box`): a long line is cheap.
+        measured = [font_band.ink_band(str(AMIRI_BOLD), text) for text in font_band.amiri_bold_texts()]
+        lines = font_band.arabic_locale_lines()
+        self.assertGreater(len(lines), 2000)
+        measured += [font_band.ink_box(str(AMIRI_BOLD), line) for _key, line in lines]
+        tops, bottoms = zip(*measured)
         kept = self.kept()
-        self.assertEqual(kept["inkTop"], 1.1)
+        self.assertGreaterEqual(kept["inkTop"], max(tops))
         self.assertAlmostEqual(kept["inkTop"], max(tops), delta=0.006)
-        self.assertGreaterEqual(kept["inkTop"] + 0.006, max(tops))
-        # Its bottom is the titles' (`...inkMetrics.quranTitle`): no text goes deeper.
-        source = (ROOT / "src" / "ui" / "ink-centre.ts").read_text()
-        titles = re.search(r"quranTitle: \{(.*?)\}", source, re.S).group(1)
-        bottom = float(re.search(r"inkBottom: ([\d.]+)", titles).group(1))
-        self.assertIn("...inkMetrics.quranTitle", source)
-        self.assertGreaterEqual(bottom + 0.006, max(bottoms))
+        self.assertGreaterEqual(kept["inkBottom"], max(bottoms))
+        self.assertAlmostEqual(kept["inkBottom"], max(bottoms), delta=0.006)
+
+    def test_the_locale_lines_are_read_as_the_app_shows_them(self):
+        lines = dict(font_band.arabic_locale_lines())
+        # A variable is left out (what it holds is not the locale file's), a line break splits.
+        self.assertEqual(lines["home:added.title"], "أُضيف عند الحزب")
+        self.assertTrue(all("{{" not in line and "\n" not in line for line in lines.values()))
 
 
 @unittest.skipUnless(features.check("raqm") and AMIRI_QURAN.exists(), "needs Pillow with libraqm and the font")

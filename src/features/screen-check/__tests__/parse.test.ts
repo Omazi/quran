@@ -3,6 +3,7 @@ import {
   checkAddress,
   isPushedOverTabs,
   resumePageAsked,
+  startsListening,
   parseCheckHour,
   parseCheckLaunch,
   parseCheckPage,
@@ -229,6 +230,8 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(checkAddress(launch('player'))).toBe('/listen?view=player&preview=play');
     expect(checkAddress(launch('reader-listening', 128))).toBe('/reader/128?listen=play');
     expect(checkAddress(launch('reader-listening'))).toBe('/reader/3?listen=play');
+    // D125: the listening screen when the speech model does not load (simulated engine).
+    expect(checkAddress(launch('listening-failed'))).toBe('/listening?scenario=model-failed');
   });
 
   it('opens the Quran tab on the page asked as the one to resume, and only that tab (D123)', () => {
@@ -236,6 +239,12 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(resumePageAsked(launch('quran'))).toBeNull();
     expect(resumePageAsked(launch('reader', 128))).toBeNull();
     expect(resumePageAsked(launch('garden', 128))).toBeNull();
+  });
+
+  it('starts the listening by itself only for the screen of its failure (D125)', () => {
+    expect(startsListening(launch('listening-failed'))).toBe(true);
+    expect(startsListening(launch('listening'))).toBe(false);
+    expect(startsListening(launch('quran'))).toBe(false);
   });
 
   it('puts the tabs behind the screens that are pushed over them', () => {
@@ -246,6 +255,7 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(isPushedOverTabs(launch('reciters'))).toBe(true);
     expect(isPushedOverTabs(launch('player'))).toBe(true);
     expect(isPushedOverTabs(launch('reader-listening'))).toBe(true);
+    expect(isPushedOverTabs(launch('listening-failed'))).toBe(true);
     expect(isPushedOverTabs(launch('garden'))).toBe(false);
     expect(isPushedOverTabs(launch('onboarding'))).toBe(false);
   });

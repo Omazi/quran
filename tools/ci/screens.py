@@ -75,6 +75,17 @@ AMIRI_BOLD_SCREENS = [
         "uthmani",
         4,
     ),
+    # D125: an Arabic title of AppText with stacked signs (« لم يُحمَّل النموذج الصوتي », a damma
+    # and a shadda over a letter): the listening screen when the speech model does not load.
+    (
+        "ecoute-echec",
+        "Écoute : le modèle vocal ne se charge pas, titre « لم يُحمَّل النموذج الصوتي »",
+        "ar",
+        "listening-failed",
+        None,
+        None,
+        2,
+    ),
 ]
 
 # Screens of the levels and badges (D46), opened after the app is filled with the gardens history
