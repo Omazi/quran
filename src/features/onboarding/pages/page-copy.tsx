@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -113,8 +113,17 @@ export function PageCopy({
     );
     return { opacity, transform: [{ translateX }, { translateY }] };
   });
-  const onLayout = (event: LayoutChangeEvent) =>
-    onCopyHeight?.(index, event.nativeEvent.layout.height);
+  // The words never go under the indicator (D122): taller than the room above it (a short screen,
+  // a large text size), they keep that room and scroll; their own height is what is reported. A
+  // scroll view only then: it would clip the words as they trail their page or rise.
+  const top = copyTop ?? layout.copyTop;
+  const room = indicatorTop(layout) - L.copyAboveIndicator - top;
+  const [wordsHeight, setWordsHeight] = useState<number | null>(null);
+  const onWordsHeight = (height: number) => {
+    setWordsHeight(height);
+    onCopyHeight?.(index, height);
+  };
+  const scrolls = wordsHeight !== null && wordsHeight > room + 1;
   const block = (shown: { title: string; text: string }) => (
     <>
       <Animated.View style={title}>
@@ -136,6 +145,20 @@ export function PageCopy({
       </Animated.View>
     </>
   );
+  const content = (
+    <>
+      <Animated.View style={words.incoming}>{block(words.current)}</Animated.View>
+      {words.previous === null ? null : (
+        <Animated.View
+          style={[styles.leaving, words.leaving]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {block(words.previous)}
+        </Animated.View>
+      )}
+    </>
+  );
   return (
     <>
       {waitsForTouch ? (
@@ -149,19 +172,24 @@ export function PageCopy({
         <SceneDescription layout={layout} label={sceneLabel} />
       )}
       <View
-        style={[styles.copy, { top: copyTop ?? layout.copyTop }]}
-        onLayout={onLayout}
+        style={[styles.copy, { top }, scrolls ? { maxHeight: Math.max(0, room) } : null]}
         testID={`onboarding-copy-${page.id}`}
       >
-        <Animated.View style={words.incoming}>{block(words.current)}</Animated.View>
-        {words.previous === null ? null : (
-          <Animated.View
-            style={[styles.leaving, words.leaving]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
+        {scrolls ? (
+          <ScrollView
+            style={styles.wordsScroll}
+            onContentSizeChange={(_width, height) => onWordsHeight(height)}
+            testID={`onboarding-copy-${page.id}-scroll`}
           >
-            {block(words.previous)}
-          </Animated.View>
+            {content}
+          </ScrollView>
+        ) : (
+          <View
+            onLayout={(event: LayoutChangeEvent) => onWordsHeight(event.nativeEvent.layout.height)}
+            testID={`onboarding-copy-${page.id}-words`}
+          >
+            {content}
+          </View>
         )}
       </View>
       {waitsForTouch ? (
@@ -400,6 +428,7 @@ export function sceneLabelKey(page: OnboardingPage): {
 const styles = StyleSheet.create({
   copy: { position: 'absolute', start: L.margin, end: L.margin },
   leaving: { position: 'absolute', top: 0, start: 0, end: 0 },
+  wordsScroll: { flexGrow: 0 },
   hintText: { flexShrink: 1 },
   touchHint: { paddingHorizontal: L.margin },
   text: { marginTop: L.copyGap },

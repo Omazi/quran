@@ -137,16 +137,22 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
         height={layout.height}
         testID="onboarding-reads-arabic-sun"
       />
+      {/* Its end stops above the indicator (D122: at 320 and 375 points wide the last answer
+          ran under it, the note off the screen); it bounces only when it scrolls, and the answer
+          cut at the edge shows there is more (scroll-views.md › Make it apparent when content is
+          scrollable). */}
       <ScrollView
-        bounces={false}
+        alwaysBounceVertical={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
           {
             paddingTop: layout.brandTop + SIZES.cardBelowBrand,
-            minHeight: indicatorTop(layout),
+            paddingBottom: layout.height - indicatorTop(layout) + L.copyAboveIndicator,
+            minHeight: layout.height,
           },
         ]}
+        testID="onboarding-reads-arabic-scroll"
       >
         <View
           style={[
@@ -254,7 +260,7 @@ export function ReadsArabicPage({ page, index, position, layout, model, actions 
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: L.margin - spacing.xs, paddingBottom: spacing.xl },
+  content: { paddingHorizontal: L.margin - spacing.xs },
   card: {
     minHeight: SIZES.cardHeight,
     borderRadius: SIZES.cardRadius,

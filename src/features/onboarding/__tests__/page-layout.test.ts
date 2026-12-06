@@ -1,7 +1,8 @@
-import { pieceSizes, storySunShape, voiceStoryLayout as L } from '@/ui';
+import { introV2Shapes as V, pieceSizes, storySunShape, voiceStoryLayout as L } from '@/ui';
 
 import {
   archipelagoLayout,
+  friendsLayout,
   gardenCaptionTop,
   indicatorTop,
   recognitionPageLayout,
@@ -303,4 +304,59 @@ describe('the sun of a page keeps off its words (D122)', () => {
       expect(storySunShape.aboveWords).toBeGreaterThanOrEqual(16);
     },
   );
+});
+
+// D122, point 3: on an iPhone SE and at 320 points wide, page 8's labels covered one another
+// (« Mostapha » over « Toi »): the gardens shrink with the screen, their labels do not.
+describe('the labels of page 8 never cover one another (D122)', () => {
+  const ALL: readonly StageSize[] = [
+    ...SCREENS,
+    { width: 393, height: 852, top: 59, bottom: 34 },
+    { width: 320, height: 568, top: 20, bottom: 0 },
+  ];
+  // The week's card and a chip as the web export measures them at 320 points wide.
+  const CARD = 176;
+  const CHIP = 42;
+
+  it.each(ALL)('stacks the friend’s label under yours, both above the week, on %o', (size) => {
+    for (const isRightToLeft of [false, true]) {
+      const stage = stageLayout(size);
+      const place = friendsLayout(stage, CARD, CHIP, isRightToLeft);
+      expect(place.otherChipTop).toBeGreaterThanOrEqual(place.youChipTop + CHIP + V.chipsApart);
+      expect(place.otherChipTop + CHIP).toBeLessThanOrEqual(
+        place.weekBottom - CARD - V.islesBelowVerse + 1e-6,
+      );
+      expect(place.you.top).toBeGreaterThanOrEqual(stage.brandTop + L.brandHeight);
+    }
+  });
+});
+
+// D122, point 3: at 320 points wide (display zoom), page 3's words ran under « Touche ton
+// jardin : une page suffit. ». Where the tallest words of the story pages do not fit above the
+// indicator, the garden gives way first (the reviewer's « réduire l'image d'abord »).
+describe('the garden gives way to the words on a short screen (D122)', () => {
+  const SHORT: StageSize = { width: 320, height: 568, top: 20, bottom: 0 };
+  const TALL_WORDS = 204;
+
+  it('raises the words above the indicator and shrinks the garden over them', () => {
+    const before = stageLayout(SHORT);
+    const after = stageLayout(SHORT, { wordsHeight: TALL_WORDS });
+    expect(after.copyTop + TALL_WORDS).toBeLessThanOrEqual(
+      indicatorTop(after) - L.copyAboveIndicator + 1e-6,
+    );
+    expect(after.garden.top + after.garden.height + L.copyBelowGarden).toBeLessThanOrEqual(
+      after.copyTop + 1e-6,
+    );
+    expect(after.garden.height).toBeLessThan(before.garden.height);
+    expect(after.garden.height).toBeGreaterThanOrEqual(before.garden.height * L.gardenGiveWayMin);
+    // Still the whole island, centred.
+    expect(after.garden.left + after.garden.width / 2).toBeCloseTo(SHORT.width / 2, 6);
+  });
+
+  // Page 3's words at 393 points wide, with the hint's room: two lines of title, three of text.
+  const USUAL_WORDS = 181;
+
+  it.each(SCREENS.slice(1))('changes nothing where the words fit, on %o', (size) => {
+    expect(stageLayout(size, { wordsHeight: USUAL_WORDS })).toEqual(stageLayout(size));
+  });
 });

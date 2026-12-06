@@ -2701,6 +2701,12 @@ export const voiceStoryLayout = {
    * large as the story's at most, going this far under the glass, so that the glass floats over a
    * scene (liquid-glass.md › Where the material belongs); the sheet's inner margins.
    */
+  /**
+   * On a short screen whose words do not fit above the indicator, the story's garden gives way
+   * first, down to this share of its size (D122: at 320 points wide page 3's words ran under its
+   * hint).
+   */
+  gardenGiveWayMin: 0.6,
   setupPreviewMax: 1,
   setupGardenUnderSheet: 48,
   setupSheetPadding: 20,
@@ -2888,6 +2894,11 @@ export const introV2Shapes = {
   friendsHeight: 206,
   /** A garden's chip hangs this far under the garden's picture. */
   chipBelowGarden: 2,
+  /**
+   * The friend's chip stays this far under yours (D122): the gardens shrink with a short screen,
+   * their chips do not, and « Mostapha » covered « Toi » on an iPhone SE.
+   */
+  chipsApart: 6,
   /** The week's card: above the words, its rows (`.v2-week`, `.v2-rk`). */
   weekAboveCopy: 22,
   weekRow: 44,

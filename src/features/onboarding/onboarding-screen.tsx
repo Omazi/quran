@@ -21,6 +21,7 @@ import {
   useReducedMotion,
   useSafeInsets,
   useStatusBarStyle,
+  voiceStoryLayout as L,
   type PagerDrive,
 } from '@/ui';
 
@@ -86,6 +87,11 @@ export interface OnboardingScreenProps {
 const COPY_ESTIMATE = 150;
 /** Until the card of the passage is measured: its head and two lines of the verse. */
 const CARD_ESTIMATE = 160;
+/**
+ * The room « Touche ton jardin : une page suffit. » takes under page 3's words (page-copy.tsx,
+ * `TouchHint`: its line over the indicator), with the hint's gap above it.
+ */
+const TOUCH_HINT_ROOM = L.hintHeight + L.hintAboveIndicator - L.copyAboveIndicator + L.hintGap;
 /** Al-Fatiha's lines on page 1 of the mushaf, until the page is loaded. */
 const FATIHA_LINES = 7;
 
@@ -144,9 +150,19 @@ export function OnboardingScreen({
   const dropShown = useSharedValue(0);
   const storyIndex = Math.round(stops[pageIndex] ?? 0);
   const recitation = useMemo(() => (fatiha === null ? null : buildRecitation(fatiha)), [fatiha]);
+  // The tallest words set where the story's words stand, measured (D122): on a short screen the
+  // garden gives way to them.
+  const [storyWords, setStoryWords] = useState<Readonly<Record<number, number>>>({});
+  const wordsHeight = Math.max(0, ...Object.values(storyWords));
   const base = useMemo(
-    () => (size === null ? null : stageLayout({ ...size, top: insets.top, bottom: insets.bottom })),
-    [size, insets.top, insets.bottom],
+    () =>
+      size === null
+        ? null
+        : stageLayout(
+            { ...size, top: insets.top, bottom: insets.bottom },
+            wordsHeight > 0 ? { wordsHeight } : {},
+          ),
+    [size, insets.top, insets.bottom, wordsHeight],
   );
   // Light status bar text over the dusk of the voice and listening pages, and over a sky of the
   // day whose top is dark (the night and the dawn of the first page); the phone's elsewhere (in
@@ -196,7 +212,14 @@ export function OnboardingScreen({
   }, [base, measured.goal, measured.reminders, measured.setup]);
   const onCopyHeight = useCallback(
     (index: number, height: number) => {
-      const kind = pages[index]?.kind;
+      const page = pages[index];
+      const kind = page?.kind;
+      if (kind === 'story') {
+        // Page 3's words keep the room of « Touche ton jardin » under them (D113).
+        const words = Math.ceil(height + (page?.revived === undefined ? 0 : TOUCH_HINT_ROOM));
+        setStoryWords((now) => (now[index] === words ? now : { ...now, [index]: words }));
+        return;
+      }
       if (kind !== 'voice' && kind !== 'recognition') return;
       setMeasured((now) => (now[kind] === height ? now : { ...now, [kind]: height }));
     },
@@ -668,8 +691,11 @@ function Page({
       return <PageCopy {...pageProps} copyTop={voice.copyTop} onCopyHeight={onCopyHeight} />;
     case 'recognition':
       return <PageCopy {...pageProps} copyTop={recognition.copyTop} onCopyHeight={onCopyHeight} />;
+    case 'friends':
+      // Its words keep their place when the story's garden gives way (D122).
+      return <PageCopy {...pageProps} copyTop={props.layout.usualCopyTop} />;
     default:
-      return <PageCopy {...pageProps} />;
+      return <PageCopy {...pageProps} onCopyHeight={onCopyHeight} />;
   }
 }
 
