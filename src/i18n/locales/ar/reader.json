@@ -10,12 +10,12 @@
     "today": {
       "label": "اليوم",
       "spokenLabel": "سقي اليوم",
-      "value_zero": "الصفحات: {{count}} من {{goal}}",
-      "value_one": "الصفحات: {{count}} من {{goal}}",
-      "value_two": "الصفحات: {{count}} من {{goal}}",
-      "value_few": "الصفحات: {{count}} من {{goal}}",
-      "value_many": "الصفحات: {{count}} من {{goal}}",
-      "value_other": "الصفحات: {{count}} من {{goal}}"
+      "value_zero": "الصفحات: {{count}} من {{goal}}",
+      "value_one": "الصفحات: {{count}} من {{goal}}",
+      "value_two": "الصفحات: {{count}} من {{goal}}",
+      "value_few": "الصفحات: {{count}} من {{goal}}",
+      "value_many": "الصفحات: {{count}} من {{goal}}",
+      "value_other": "الصفحات: {{count}} من {{goal}}"
     },
     "bookmarks": {
       "title": "العلامات المرجعية",
@@ -38,38 +38,38 @@
       "empty": "لا شيء لـ«{{query}}»",
       "emptyHint": "جرّب اسم سورة («{{example}}») أو رقم صفحة («{{page}}»).",
       "emptyHint_female": "جرّبي اسم سورة («{{example}}») أو رقم صفحة («{{page}}»).",
-      "page": "صفحة {{page}}",
-      "pageDetail": "{{surah}} · الجزء {{juz}}"
+      "page": "صفحة {{page}}",
+      "pageDetail": "{{surah}} · الجزء {{juz}}"
     },
     "surah": {
-      "detail_zero": "{{place}}، {{count}} آية",
+      "detail_zero": "{{place}}، {{count}} آية",
       "detail_one": "{{place}}، آية واحدة",
       "detail_two": "{{place}}، آيتان",
-      "detail_few": "{{place}}، {{count}} آيات",
-      "detail_many": "{{place}}، {{count}} آية",
-      "detail_other": "{{place}}، {{count}} آية",
+      "detail_few": "{{place}}، {{count}} آيات",
+      "detail_many": "{{place}}، {{count}} آية",
+      "detail_other": "{{place}}، {{count}} آية",
       "meccan": "مكية",
       "medinan": "مدنية",
       "spoken": "{{number}}. {{name}}، {{detail}}، صفحة {{page}}"
     },
     "juz": {
-      "title": "الجزء {{juz}}",
-      "hizb": "الحزب {{hizb}}",
-      "start": "{{surah}}، الآية {{verse}} · صفحة {{page}}",
+      "title": "الجزء {{juz}}",
+      "hizb": "الحزب {{hizb}}",
+      "start": "{{surah}}، الآية {{verse}} · صفحة {{page}}",
       "read": "مقروء"
     }
   },
   "page": {
     "surahTitle": "سورة {{name}}",
     "cartouche": {
-      "verses": "آياتها {{count}}",
+      "verses": "آياتها {{count}}",
       "meccan": "مكية",
       "medinan": "مدنية",
       "spoken": "{{title}}، {{place}}، {{verses}}"
     },
-    "loading": "جارٍ تحميل الصفحة {{page}}",
+    "loading": "جارٍ تحميل الصفحة {{page}}",
     "scroll": "نص القرآن",
-    "footer": "صفحة {{page}}",
+    "footer": "صفحة {{page}}",
     "footerSpoken": "نهاية الصفحة {{page}}",
     "error": {
       "title": "تعذّر عرض الصفحة",
@@ -81,7 +81,7 @@
     "bookmark": "علامة مرجعية",
     "listen": "رتّل ويتابعك التطبيق",
     "listen_female": "رتّلي ويتابعك التطبيق",
-    "page": "صفحة {{page}}",
+    "page": "صفحة {{page}}",
     "titleSpoken": "{{surah}}، الجزء {{juz}}، الحزب {{hizb}}، صفحة {{page}}",
     "recite": "اتلُ",
     "recite_female": "اتلي",
@@ -107,8 +107,8 @@
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
-    "description": "في المصحف 604 صفحات. اختر صفحة من 1 إلى 604.",
-    "description_female": "في المصحف 604 صفحات. اختاري صفحة من 1 إلى 604.",
+    "description": "في المصحف 604 صفحات. اختر صفحة من 1 إلى 604.",
+    "description_female": "في المصحف 604 صفحات. اختاري صفحة من 1 إلى 604.",
     "action": "فتح الفهرس"
   },
   "fontMissing": {
@@ -129,7 +129,7 @@
     "failedMicrophone": "الميكروفون غير متاح. ربما تستخدمه مكالمة أو تطبيق آخر."
   },
   "today": {
-    "goal": "من {{goal}}",
+    "goal": "من {{goal}}",
     "spoken_zero": "سقي اليوم: {{count}} صفحة من {{goal}}",
     "spoken_one": "سقي اليوم: صفحة واحدة من {{goal}}",
     "spoken_two": "سقي اليوم: صفحتان من {{goal}}",
@@ -199,19 +199,19 @@
     "firstWater": "أول ماء في حديقتك",
     "firstGoal": "لا شيء آخر مطلوب منك اليوم",
     "watered": "سُقيت حديقتك",
-    "hizbPages_zero": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
-    "hizbPages_one": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
-    "hizbPages_two": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
-    "hizbPages_few": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
-    "hizbPages_many": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
-    "hizbPages_other": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
+    "hizbPages_zero": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
+    "hizbPages_one": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
+    "hizbPages_two": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
+    "hizbPages_few": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
+    "hizbPages_many": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
+    "hizbPages_other": "الصفحات: {{count}} من {{total}} · الحزب {{hizb}}",
     "today_zero": "صفحات اليوم: {{count}}",
     "today_one": "صفحات اليوم: {{count}}",
     "today_two": "صفحات اليوم: {{count}}",
     "today_few": "صفحات اليوم: {{count}}",
     "today_many": "صفحات اليوم: {{count}}",
     "today_other": "صفحات اليوم: {{count}}",
-    "hizbCompleted": "اكتمل الحزب {{hizb}}",
+    "hizbCompleted": "اكتمل الحزب {{hizb}}",
     "newElement": "جديد في حديقتك: {{element}}",
     "spoken": "{{title}}، {{detail}}"
   },
@@ -339,11 +339,11 @@
     "close": "إغلاق"
   },
   "divisions": {
-    "juz": "الجزء {{juz}}",
-    "hizb": "الحزب {{hizb}}",
-    "quarter": "ربع الحزب {{hizb}}",
-    "half": "نصف الحزب {{hizb}}",
-    "threeQuarters": "ثلاثة أرباع الحزب {{hizb}}",
+    "juz": "الجزء {{juz}}",
+    "hizb": "الحزب {{hizb}}",
+    "quarter": "ربع الحزب {{hizb}}",
+    "half": "نصف الحزب {{hizb}}",
+    "threeQuarters": "ثلاثة أرباع الحزب {{hizb}}",
     "spoken": {
       "juz": "الجزء {{juz}}",
       "hizb": "الحزب {{hizb}}",

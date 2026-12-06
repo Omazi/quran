@@ -352,12 +352,12 @@ describe('a page counts once its section was seen long enough (spec 3, D8, D41)'
       const pill = () => screen.getByTestId('reader-feedback-content');
       expect(pill()).toHaveProp(
         'accessibilityLabel',
-        `Une goutte pour les canaux, 0 page sur ${HIZB_1_PAGES} du hizb 1`,
+        `Une goutte pour les canaux, 0\u00a0page sur\u00a0${HIZB_1_PAGES}\u00a0du hizb\u00a01`,
       );
       await letTheDropLand();
       expect(pill()).toHaveProp(
         'accessibilityLabel',
-        `Les canaux ont avancé, 1 page sur ${HIZB_1_PAGES} du hizb 1`,
+        `Les canaux ont avancé, 1\u00a0page sur\u00a0${HIZB_1_PAGES}\u00a0du hizb\u00a01`,
       );
       await act(async () => {
         jest.advanceTimersByTime(READER_CONFIG.dropPill.visibleSeconds * SECOND);
@@ -380,7 +380,7 @@ describe('a page counts once its section was seen long enough (spec 3, D8, D41)'
       expect(announce).not.toHaveBeenCalled();
       await letTheDropLand();
       expect(announce).toHaveBeenLastCalledWith(
-        `Les canaux ont avancé, 1 page sur ${HIZB_1_PAGES} du hizb 1`,
+        `Les canaux ont avancé, 1\u00a0page sur\u00a0${HIZB_1_PAGES}\u00a0du hizb\u00a01`,
       );
     } finally {
       await backToRealTimers();
@@ -498,7 +498,7 @@ describe('a page counts once its section was seen long enough (spec 3, D8, D41)'
       await scrollTo(1);
       await letTheDropLand();
       expect(screen.getByTestId('reader-feedback-content').props.accessibilityLabel).toMatch(
-        /^Hizb 1 terminé, Nouveau dans ton jardin : \S/,
+        /^Hizb\u00a01\u00a0terminé, Nouveau dans ton jardin : \S/,
       );
     } finally {
       await backToRealTimers();
@@ -992,7 +992,7 @@ describe('the drop follows the finger before its page counts, then falls on its 
       expect(playFeedback).toHaveBeenCalledTimes(2);
       expect(screen.getByTestId('reader-feedback-content')).toHaveProp(
         'accessibilityLabel',
-        `Les canaux ont avancé, 5 pages sur ${HIZB_1_PAGES} du hizb 1`,
+        `Les canaux ont avancé, 5\u00a0pages sur\u00a0${HIZB_1_PAGES}\u00a0du hizb\u00a01`,
       );
       // Nothing lands twice.
       await letTheDropLand();
@@ -1059,7 +1059,7 @@ describe('the drop and the glass pill: the moment a page counts (maquette-wow, s
       ).toBeTruthy();
       expect(screen.getByTestId('reader-feedback-content')).toHaveProp(
         'accessibilityLabel',
-        `Les canaux ont avancé, 5 pages sur ${HIZB_1_PAGES} du hizb 1`,
+        `Les canaux ont avancé, 5\u00a0pages sur\u00a0${HIZB_1_PAGES}\u00a0du hizb\u00a01`,
       );
       expect(playFeedback).toHaveBeenCalledTimes(2);
       expect(playFeedback).toHaveBeenLastCalledWith('drop-received');
@@ -1110,7 +1110,7 @@ describe('the drop and the glass pill: the moment a page counts (maquette-wow, s
     expect(screen.queryByTestId('reader-drop')).toBeNull();
     expect(screen.getByTestId('reader-feedback-content')).toHaveProp(
       'accessibilityLabel',
-      `Les canaux ont avancé, 1 page sur ${HIZB_1_PAGES} du hizb 1`,
+      `Les canaux ont avancé, 1\u00a0page sur\u00a0${HIZB_1_PAGES}\u00a0du hizb\u00a01`,
     );
     expect(styleOf(screen.getByTestId('reader-feedback-motion')).transform).toBeUndefined();
     expect(playFeedback).toHaveBeenCalledTimes(1);
@@ -1365,32 +1365,32 @@ describe('what the pill names (owner, 25 November 2026; maquette-wow)', () => {
     [
       'fr',
       'pomegranate',
-      'Une goutte pour le grenadier, 3 pages sur 10 du hizb 3',
-      'Le grenadier a grandi, 4 pages sur 10 du hizb 3',
+      'Une goutte pour le grenadier, 3\u00a0pages sur\u00a010\u00a0du hizb\u00a03',
+      'Le grenadier a grandi, 4\u00a0pages sur\u00a010\u00a0du hizb\u00a03',
     ],
     [
       'fr',
       'olive',
-      'Une goutte pour l’olivier, 3 pages sur 10 du hizb 3',
-      'L’olivier a grandi, 4 pages sur 10 du hizb 3',
+      'Une goutte pour l’olivier, 3\u00a0pages sur\u00a010\u00a0du hizb\u00a03',
+      'L’olivier a grandi, 4\u00a0pages sur\u00a010\u00a0du hizb\u00a03',
     ],
     [
       'fr',
       'channels',
-      'Une goutte pour les canaux, 3 pages sur 10 du hizb 3',
-      'Les canaux ont avancé, 4 pages sur 10 du hizb 3',
+      'Une goutte pour les canaux, 3\u00a0pages sur\u00a010\u00a0du hizb\u00a03',
+      'Les canaux ont avancé, 4\u00a0pages sur\u00a010\u00a0du hizb\u00a03',
     ],
     [
       'en',
       'roses',
-      'A drop for the roses, 3 pages of 10 in hizb 3',
-      'The roses grew, 4 pages of 10 in hizb 3',
+      'A drop for the roses, 3\u00a0pages of\u00a010\u00a0in hizb\u00a03',
+      'The roses grew, 4\u00a0pages of\u00a010\u00a0in hizb\u00a03',
     ],
     [
       'ar',
       'date-palm',
-      'قطرة للنخلة، الصفحات: 3 من 10 · الحزب 3',
-      'كبرت النخلة، الصفحات: 4 من 10 · الحزب 3',
+      'قطرة للنخلة، الصفحات: 3\u00a0من\u00a010 · الحزب\u00a03',
+      'كبرت النخلة، الصفحات: 4\u00a0من\u00a010 · الحزب\u00a03',
     ],
   ] as const)(
     'in %s, names the %s with its own grammar',
@@ -1410,7 +1410,7 @@ describe('what the pill names (owner, 25 November 2026; maquette-wow)', () => {
 
   it('waters the garden when nothing grows any more', async () => {
     await pillFor(null);
-    expect(pill()).toBe('Une goutte pour ton jardin, 1 page aujourd’hui');
+    expect(pill()).toBe('Une goutte pour ton jardin, 1\u00a0page aujourd’hui');
   });
 });
 

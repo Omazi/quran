@@ -10,8 +10,8 @@
     "today": {
       "label": "Aujourd’hui",
       "spokenLabel": "Arrosage du jour",
-      "value_one": "{{count}} page sur {{goal}}",
-      "value_other": "{{count}} pages sur {{goal}}"
+      "value_one": "{{count}} page sur {{goal}}",
+      "value_other": "{{count}} pages sur {{goal}}"
     },
     "bookmarks": {
       "title": "Marque-pages",
@@ -32,34 +32,34 @@
       "clear": "Effacer la recherche",
       "empty": "Rien pour « {{query}} »",
       "emptyHint": "Essaie le nom d’une sourate (« {{example}} ») ou un numéro de page (« {{page}} »).",
-      "page": "Page {{page}}",
-      "pageDetail": "{{surah}} · Juz {{juz}}"
+      "page": "Page {{page}}",
+      "pageDetail": "{{surah}} · Juz {{juz}}"
     },
     "surah": {
-      "detail_one": "{{place}}, {{count}} verset",
-      "detail_other": "{{place}}, {{count}} versets",
+      "detail_one": "{{place}}, {{count}} verset",
+      "detail_other": "{{place}}, {{count}} versets",
       "meccan": "Mecquoise",
       "medinan": "Médinoise",
       "spoken": "{{number}}. {{name}}, {{arabic}}, {{detail}}, page {{page}}"
     },
     "juz": {
-      "title": "Juz {{juz}}",
-      "hizb": "Hizb {{hizb}}",
-      "start": "{{surah}}, verset {{verse}} · Page {{page}}",
+      "title": "Juz {{juz}}",
+      "hizb": "Hizb {{hizb}}",
+      "start": "{{surah}}, verset {{verse}} · Page {{page}}",
       "read": "lu"
     }
   },
   "page": {
     "surahTitle": "سورة {{name}}",
     "cartouche": {
-      "verses": "آياتها {{count}}",
+      "verses": "آياتها {{count}}",
       "meccan": "مكية",
       "medinan": "مدنية",
       "spoken": "{{title}}، {{place}}، {{verses}}"
     },
-    "loading": "Chargement de la page {{page}}",
+    "loading": "Chargement de la page {{page}}",
     "scroll": "Texte du Coran",
-    "footer": "page {{page}}",
+    "footer": "page {{page}}",
     "footerSpoken": "Fin de la page {{page}}",
     "error": {
       "title": "Page illisible",
@@ -70,7 +70,7 @@
     "back": "Retour",
     "bookmark": "Marque-page",
     "listen": "Réciter, suivi par l’appli",
-    "page": "page {{page}}",
+    "page": "page {{page}}",
     "titleSpoken": "{{surah}}, juz {{juz}}, hizb {{hizb}}, page {{page}}",
     "recite": "Réciter",
     "reciter": "Écouter",
@@ -92,7 +92,7 @@
   },
   "notFound": {
     "title": "Page introuvable",
-    "description": "Le mushaf compte 604 pages. Choisis une page entre 1 et 604.",
+    "description": "Le mushaf compte 604 pages. Choisis une page entre 1 et 604.",
     "action": "Ouvrir le sommaire"
   },
   "fontMissing": {
@@ -108,7 +108,7 @@
     "failedMicrophone": "Micro indisponible. Un appel ou une autre app l’utilise peut-être."
   },
   "today": {
-    "goal": "sur {{goal}}",
+    "goal": "sur {{goal}}",
     "spoken_one": "Arrosage du jour : {{count}} page sur {{goal}}",
     "spoken_other": "Arrosage du jour : {{count}} pages sur {{goal}}",
     "caption": "pages"
@@ -174,11 +174,11 @@
     "firstWater": "La première eau de ton jardin",
     "firstGoal": "Rien de plus n’est demandé aujourd’hui",
     "watered": "Ton jardin est arrosé",
-    "hizbPages_one": "{{count}} page sur {{total}} du hizb {{hizb}}",
-    "hizbPages_other": "{{count}} pages sur {{total}} du hizb {{hizb}}",
-    "today_one": "{{count}} page aujourd’hui",
-    "today_other": "{{count}} pages aujourd’hui",
-    "hizbCompleted": "Hizb {{hizb}} terminé",
+    "hizbPages_one": "{{count}} page sur {{total}} du hizb {{hizb}}",
+    "hizbPages_other": "{{count}} pages sur {{total}} du hizb {{hizb}}",
+    "today_one": "{{count}} page aujourd’hui",
+    "today_other": "{{count}} pages aujourd’hui",
+    "hizbCompleted": "Hizb {{hizb}} terminé",
     "newElement": "Nouveau dans ton jardin : {{element}}",
     "spoken": "{{title}}, {{detail}}"
   },
@@ -276,11 +276,11 @@
     "close": "Fermer"
   },
   "divisions": {
-    "juz": "Juz {{juz}}",
-    "hizb": "Hizb {{hizb}}",
-    "quarter": "¼ du hizb {{hizb}}",
-    "half": "½ du hizb {{hizb}}",
-    "threeQuarters": "¾ du hizb {{hizb}}",
+    "juz": "Juz {{juz}}",
+    "hizb": "Hizb {{hizb}}",
+    "quarter": "¼ du hizb {{hizb}}",
+    "half": "½ du hizb {{hizb}}",
+    "threeQuarters": "¾ du hizb {{hizb}}",
     "spoken": {
       "juz": "Juz {{juz}}",
       "hizb": "Hizb {{hizb}}",

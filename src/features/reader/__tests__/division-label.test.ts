@@ -14,25 +14,29 @@ const t = (language: AppLanguage) => getTranslator(language, 'reader');
 describe('divisionLabel: the words of the margin of the Hafs mushaf (D93, owner, 2 December 2026)', () => {
   it('names a quarter, a half and three quarters of the hizb as the Arabic margin does', () => {
     const ar = t('ar');
-    expect(divisionLabel(ar, { mark: 'quarter', juz: 13, hizb: 25 })).toBe('ربع الحزب 25');
-    expect(divisionLabel(ar, { mark: 'half', juz: 13, hizb: 25 })).toBe('نصف الحزب 25');
+    expect(divisionLabel(ar, { mark: 'quarter', juz: 13, hizb: 25 })).toBe('ربع الحزب\u00a025');
+    expect(divisionLabel(ar, { mark: 'half', juz: 13, hizb: 25 })).toBe('نصف الحزب\u00a025');
     expect(divisionLabel(ar, { mark: 'threeQuarters', juz: 13, hizb: 25 })).toBe(
-      'ثلاثة أرباع الحزب 25',
+      'ثلاثة أرباع الحزب\u00a025',
     );
-    expect(divisionLabel(ar, { mark: 'hizb', juz: 13, hizb: 26 })).toBe('الحزب 26');
-    expect(divisionLabel(ar, { mark: 'juz', juz: 14, hizb: 27 })).toBe('الجزء 14');
+    expect(divisionLabel(ar, { mark: 'hizb', juz: 13, hizb: 26 })).toBe('الحزب\u00a026');
+    expect(divisionLabel(ar, { mark: 'juz', juz: 14, hizb: 27 })).toBe('الجزء\u00a014');
   });
 
   it('writes « ¼ » for a quarter passed in French and English, no composition « Juz · Hizb · ¼ »', () => {
-    expect(divisionLabel(t('fr'), { mark: 'quarter', juz: 13, hizb: 25 })).toBe('¼ du hizb 25');
-    expect(divisionLabel(t('fr'), { mark: 'half', juz: 13, hizb: 25 })).toBe('½ du hizb 25');
-    expect(divisionLabel(t('fr'), { mark: 'threeQuarters', juz: 13, hizb: 25 })).toBe(
-      '¾ du hizb 25',
+    expect(divisionLabel(t('fr'), { mark: 'quarter', juz: 13, hizb: 25 })).toBe(
+      '¼ du hizb\u00a025',
     );
-    expect(divisionLabel(t('fr'), { mark: 'hizb', juz: 13, hizb: 26 })).toBe('Hizb 26');
-    expect(divisionLabel(t('fr'), { mark: 'juz', juz: 14, hizb: 27 })).toBe('Juz 14');
-    expect(divisionLabel(t('en'), { mark: 'quarter', juz: 13, hizb: 25 })).toBe('¼ of hizb 25');
-    expect(divisionLabel(t('en'), { mark: 'juz', juz: 14, hizb: 27 })).toBe('Juz 14');
+    expect(divisionLabel(t('fr'), { mark: 'half', juz: 13, hizb: 25 })).toBe('½ du hizb\u00a025');
+    expect(divisionLabel(t('fr'), { mark: 'threeQuarters', juz: 13, hizb: 25 })).toBe(
+      '¾ du hizb\u00a025',
+    );
+    expect(divisionLabel(t('fr'), { mark: 'hizb', juz: 13, hizb: 26 })).toBe('Hizb\u00a026');
+    expect(divisionLabel(t('fr'), { mark: 'juz', juz: 14, hizb: 27 })).toBe('Juz\u00a014');
+    expect(divisionLabel(t('en'), { mark: 'quarter', juz: 13, hizb: 25 })).toBe(
+      '¼ of hizb\u00a025',
+    );
+    expect(divisionLabel(t('en'), { mark: 'juz', juz: 14, hizb: 27 })).toBe('Juz\u00a014');
   });
 
   it('says the fraction in words for VoiceOver', () => {

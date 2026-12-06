@@ -203,7 +203,7 @@ describe('the Quran tab (refonte 6.1)', () => {
     expectInOrder(['contents-resume-where', 'contents-resume-line', 'contents-resume-button']);
     // Where it resumes: the first quarter of hizb 25 passed (12:77, page 244); the page is the
     // button's.
-    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent('¼ du hizb 25');
+    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent('¼ du hizb\u00a025');
     expect(screen.getByTestId('contents-resume-where').props.accessibilityLabel).toBe(
       'Un quart du hizb 25',
     );
@@ -224,7 +224,7 @@ describe('the Quran tab (refonte 6.1)', () => {
     setDeviceConditions({ os: 'android', rightToLeft: true });
     await showLanguage('ar');
     await renderContents(createTestAppStore({ settings: { lastOpenedPage: 245 } }));
-    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent('ربع الحزب 25');
+    expect(screen.getByTestId('contents-resume-where')).toHaveTextContent('ربع الحزب\u00a025');
   });
 });
 
@@ -451,7 +451,7 @@ describe('the list', () => {
     await renderContents(createTestAppStore({ journal }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Juz' }));
     expect(screen.getByTestId('contents-hizb-1').props.accessibilityLabel).toBe(
-      'Hizb 1, Al-Fatiha, verset 1 · Page 1, lu',
+      'Hizb\u00a01, Al-Fatiha, verset\u00a01 · Page\u00a01, lu',
     );
     const hizb25 = screen.getByTestId('contents-hizb-25');
     expect(hizb25.props.accessibilityLabel).toMatch(/, Un quart du hizb 25$/);

@@ -482,7 +482,7 @@ describe('a page followed whole by the voice counts as read', () => {
     // Page 604 is outside the hizb in progress: its drop waters the garden.
     expect(screen.getByTestId('reader-feedback-content')).toHaveProp(
       'accessibilityLabel',
-      'Une goutte pour ton jardin, 0 page sur 11 du hizb 1',
+      'Une goutte pour ton jardin, 0\u00a0page sur\u00a011\u00a0du hizb\u00a01',
     );
   });
 

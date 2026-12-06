@@ -4,17 +4,17 @@
     "text": "Apprends une sourate par cœur, pas à pas, jusqu’à la réciter de mémoire.",
     "action": "Choisir une sourate",
     "resume": "Reprendre {{name}}",
-    "detail": "{{name}}, étape {{n}} sur 5",
+    "detail": "{{name}}, étape {{n}} sur 5",
     "shortcut": "Mémoriser"
   },
   "pick": {
     "title": "Apprendre par cœur",
     "lead": "Choisis une sourate. On avance pas à pas, jusqu’à la réciter de mémoire.",
     "resume": "Reprendre",
-    "step": "Étape {{n}} sur 5 : {{step}}",
+    "step": "Étape {{n}} sur 5 : {{step}}",
     "startHere": "Pour commencer",
-    "verses_one": "{{count}} verset",
-    "verses_other": "{{count}} versets",
+    "verses_one": "{{count}} verset",
+    "verses_other": "{{count}} versets",
     "continue": "Continuer"
   },
   "steps": {
@@ -29,7 +29,7 @@
     "byHeart": "De mémoire",
     "byHeartText": "Une page blanche : récite, elle s’écrit.",
     "done": "Fait",
-    "locked": "S’ouvre à 80 % de l’étape d’avant",
+    "locked": "S’ouvre à 80 % de l’étape d’avant",
     "redo": "Refaire",
     "score": "{{percent}} %"
   },
@@ -61,15 +61,15 @@
     "first": "Quel verset ouvre la sourate ?"
   },
   "round": {
-    "of": "{{n}} sur {{total}}",
+    "of": "{{n}} sur {{total}}",
     "right": "Juste",
     "wrong": "Pas celui-ci",
-    "score": "{{right}} sur {{total}}",
+    "score": "{{right}} sur {{total}}",
     "passed": "L’étape suivante est ouverte.",
-    "notYet": "Encore un peu : l’étape suivante s’ouvre à 80 %.",
+    "notYet": "Encore un peu : l’étape suivante s’ouvre à 80 %.",
     "again": "Recommencer",
     "toPath": "Retour au chemin",
-    "verseRef": "{{name}}, verset {{verse}}",
+    "verseRef": "{{name}}, verset {{verse}}",
     "thread": "Exercices",
     "mist": "La suite, encore cachée"
   },
@@ -84,7 +84,7 @@
     "takeTime": "Prends ton temps.",
     "sayAgain": "Redis ce mot :",
     "stop": "Arrêter l’écoute",
-    "counter": "{{n}} mots sur {{total}}",
+    "counter": "{{n}} mots sur {{total}}",
     "denied": "Le micro n’est pas autorisé. Autorise-le dans les Réglages pour réciter de mémoire.",
     "failed": "L’écoute n’a pas pu démarrer. Réessaie dans un instant.",
     "unavailable": "La reconnaissance vocale n’est pas disponible sur cet appareil. Les autres étapes restent ouvertes.",
@@ -93,7 +93,7 @@
   },
   "end": {
     "title": "{{name}}, de mémoire",
-    "words": "{{n}} mots sur {{total}}",
+    "words": "{{n}} mots sur {{total}}",
     "percent": "{{percent}} % sans aide",
     "review": "À revoir",
     "corrected": "Repris",
@@ -101,7 +101,7 @@
     "red": "À reprendre",
     "nothing": "Rien à revoir. Tu la connais par cœur.",
     "reviewThese_one": "Revoir ce mot",
-    "reviewThese_other": "Revoir ces {{count}} mots",
+    "reviewThese_other": "Revoir ces {{count}} mots",
     "again": "Réciter encore"
   },
   "close": "Fermer",

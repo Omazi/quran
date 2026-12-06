@@ -4,17 +4,17 @@
     "text": "Learn a surah by heart, step by step, until you can recite it from memory.",
     "action": "Choose a surah",
     "resume": "Resume {{name}}",
-    "detail": "{{name}}, step {{n}} of 5",
+    "detail": "{{name}}, step {{n}} of 5",
     "shortcut": "Memorize"
   },
   "pick": {
     "title": "Learn by heart",
     "lead": "Choose a surah. You go step by step, until you can recite it from memory.",
     "resume": "Resume",
-    "step": "Step {{n}} of 5: {{step}}",
+    "step": "Step {{n}} of 5: {{step}}",
     "startHere": "To begin",
-    "verses_one": "{{count}} verse",
-    "verses_other": "{{count}} verses",
+    "verses_one": "{{count}} verse",
+    "verses_other": "{{count}} verses",
     "continue": "Continue"
   },
   "steps": {
@@ -29,7 +29,7 @@
     "byHeart": "By heart",
     "byHeartText": "A blank page: recite, and it writes itself.",
     "done": "Done",
-    "locked": "Opens at 80% of the step before",
+    "locked": "Opens at 80% of the step before",
     "redo": "Do again",
     "score": "{{percent}}%"
   },
@@ -61,15 +61,15 @@
     "first": "Which verse opens the surah?"
   },
   "round": {
-    "of": "{{n}} of {{total}}",
+    "of": "{{n}} of {{total}}",
     "right": "Right",
     "wrong": "Not this one",
-    "score": "{{right}} of {{total}}",
+    "score": "{{right}} of {{total}}",
     "passed": "The next step is open.",
-    "notYet": "Almost: the next step opens at 80%.",
+    "notYet": "Almost: the next step opens at 80%.",
     "again": "Start again",
     "toPath": "Back to the path",
-    "verseRef": "{{name}}, verse {{verse}}",
+    "verseRef": "{{name}}, verse {{verse}}",
     "thread": "Exercises",
     "mist": "The rest, still hidden"
   },
@@ -82,7 +82,7 @@
     "takeTime": "Take your time.",
     "sayAgain": "Say this word again:",
     "stop": "Stop listening",
-    "counter": "{{n}} words of {{total}}",
+    "counter": "{{n}} words of {{total}}",
     "denied": "The microphone isn’t allowed. Allow it in Settings to recite from memory.",
     "failed": "Listening couldn’t start. Try again in a moment.",
     "unavailable": "Speech recognition isn’t available on this device. The other steps stay open.",
@@ -91,7 +91,7 @@
   },
   "end": {
     "title": "{{name}}, by heart",
-    "words": "{{n}} words of {{total}}",
+    "words": "{{n}} words of {{total}}",
     "percent": "{{percent}}% unaided",
     "review": "To review",
     "corrected": "Retaken",
@@ -99,7 +99,7 @@
     "red": "To retake",
     "nothing": "Nothing to review. You know it by heart.",
     "reviewThese_one": "Review this word",
-    "reviewThese_other": "Review these {{count}} words",
+    "reviewThese_other": "Review these {{count}} words",
     "again": "Recite again"
   },
   "close": "Close",
