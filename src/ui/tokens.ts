@@ -2699,6 +2699,30 @@ export const voiceStoryLayout = {
   setupPreviewMax: 1,
   setupGardenUnderSheet: 48,
   setupSheetPadding: 20,
+  /**
+   * The sheet as the validated mockup measures it (D122; `presentation-courte` proto, app.css
+   * `.sheet`, `apres-page4-fr.jpg`: 527 points tall at 393 wide; it was 90 taller): its bottom 30
+   * points from the screen's edge (never closer to the bottom inset than the account's sheet), its
+   * top never over the garden's caption, 8 points under it; inside, 20 points above, 18 on the
+   * sides and below; the lead 3 under the title; the result 9 under the duration, 11 inside; «
+   * Me le rappeler » on a row of 31, 12 above and 8 below; the moments 44 tall, 8 apart; the note
+   * 9 under them; the button 14 under the note.
+   */
+  setupSheetFromEdge: 30,
+  setupSheetBelowCaption: 8,
+  setupSheetPaddingSide: 18,
+  setupSheetPaddingBottom: 18,
+  setupLeadGap: 3,
+  setupCaptionBelow: 7,
+  setupResultGap: 9,
+  setupResultPadding: 11,
+  setupRemindAbove: 12,
+  setupRemindBelow: 8,
+  setupRemindHeight: 31,
+  setupChoiceHeight: 44,
+  setupChoiceGap: 8,
+  setupNoteGap: 9,
+  setupFinishGap: 14,
   /** The settings: choice buttons, their corners and gaps; the result and list cards. */
   choiceHeight: 54,
   choiceSmallHeight: 48,

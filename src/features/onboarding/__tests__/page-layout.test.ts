@@ -19,6 +19,14 @@ const SCREENS: readonly StageSize[] = [
 /** Al-Fatiha on page 1 of the mushaf: seven lines. */
 const FATIHA_LINES = 7;
 
+/** From the screen's bottom edge to the bottom of the last page's sheet (D122). */
+function setupSheetGap(size: StageSize): number {
+  return Math.max(
+    pieceSizes.accountPanelMargin,
+    Math.min(L.setupSheetFromEdge, size.bottom + pieceSizes.accountPanelMargin),
+  );
+}
+
 /** Long copy, as French with a large text size: two title lines, four sentence lines. */
 const TALL_COPY = 190;
 
@@ -151,25 +159,62 @@ describe('the settings pages: the panel stays above the indicator, the button on
     'sets the last page on a sheet of glass at the bottom, over its garden (D98), on %o',
     (size) => {
       const stage = stageLayout(size);
-      const panelHeight = 540;
+      const panelHeight = 500;
       const setup = settingsPageLayout(stage, { kind: 'setup', panelHeight });
-      // The sheet sits at the bottom, as the account's: 8 points over the bottom inset.
-      expect(setup.top + panelHeight).toBeCloseTo(
-        size.height - size.bottom - pieceSizes.accountPanelMargin,
-      );
+      // The sheet sits where the validated mockup puts it (D122, `.sheet { bottom: 30px }` on a
+      // screen whose bottom inset is 34), never closer to the inset than the account's sheet.
+      expect(setup.top + panelHeight).toBeCloseTo(size.height - setupSheetGap(size));
       // The garden a month from now goes a little under the glass (the glass needs a scene to
       // float over: liquid-glass.md › Where the material belongs), never under a third of its size.
-      const gardenBottom = stage.top + L.previewTop + stage.garden.height * setup.scale;
+      // Where the garden is drawn: its story place, lifted (`lift`), at its scale.
+      const gardenBottom = stage.garden.top + setup.lift + stage.garden.height * setup.scale;
       expect(gardenBottom).toBeGreaterThan(setup.top);
       expect(gardenBottom).toBeLessThanOrEqual(setup.top + L.setupGardenUnderSheet + 1e-6);
       expect(setup.scale).toBeGreaterThanOrEqual(L.previewScaleMin);
     },
   );
 
+  // D122, point 2: the sheet was 90 points taller than the mockup and nothing held its top: on an
+  // iPhone SE it covered the garden and bit into the app's name; at 320 points wide its title left
+  // the screen. The sheet keeps the brand, the garden's caption and the garden in view; when it is
+  // taller than that room it keeps the room and its content scrolls.
+  const SMALL: readonly StageSize[] = [
+    { width: 375, height: 667, top: 20, bottom: 0 },
+    { width: 320, height: 568, top: 20, bottom: 0 },
+  ];
+
+  it.each([...SCREENS, ...SMALL])(
+    'never lets the sheet rise over the app’s name or the garden’s caption, on %o',
+    (size) => {
+      const stage = stageLayout(size);
+      const floor = stage.top + L.previewTop + L.captionTop + L.captionHeight;
+      for (const panelHeight of [400, 527, 640, 900]) {
+        const setup = settingsPageLayout(stage, { kind: 'setup', panelHeight });
+        expect(setup.top).toBeGreaterThan(floor);
+        expect(setup.top).toBeGreaterThan(stage.brandTop + L.brandHeight);
+        // The sheet is never taller than its room: what does not fit scrolls inside it.
+        expect(setup.height).toBe(Math.min(panelHeight, stage.setupRoom));
+        expect(setup.top + setup.height).toBeCloseTo(size.height - setupSheetGap(size));
+        expect(setup.scale).toBeGreaterThanOrEqual(L.previewScaleMin);
+      }
+    },
+  );
+
+  it('holds the whole sheet of the mockup on an iPhone SE, without scrolling', () => {
+    // The mockup's sheet (`apres-page4-fr.jpg`, 393 points wide): 527 points tall.
+    const stage = stageLayout(SMALL[0] as StageSize);
+    expect(stage.setupRoom).toBeGreaterThanOrEqual(527);
+  });
+
   it('changes nothing where there is room', () => {
     const stage = stageLayout(SCREENS[2] as StageSize);
     const goal = settingsPageLayout(stage, { kind: 'goal', panelHeight: PANELS.goal });
-    expect(goal).toEqual({ top: stage.goalTop, scale: stage.goalScale, lift: stage.previewLift });
+    expect(goal).toEqual({
+      top: stage.goalTop,
+      scale: stage.goalScale,
+      lift: stage.previewLift,
+      height: PANELS.goal,
+    });
   });
 });
 

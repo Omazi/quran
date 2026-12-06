@@ -55,6 +55,12 @@ export interface StageLayout {
   readonly remindersScale: number;
   readonly goalTop: number;
   readonly remindersTop: number;
+  /**
+   * The last page's sheet (D122): the gap from the screen's bottom edge to its bottom, and the
+   * most it may be tall, from there up to 8 points under the garden's caption.
+   */
+  readonly setupBottomGap: number;
+  readonly setupRoom: number;
   /** The mushaf page of the voice page: its top, side inset, text size and line height. */
   readonly pageTop: number;
   readonly pageTextSize: number;
@@ -107,6 +113,13 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
   const rosetteRadius = Math.min(W * L.rosetteWidthShare, H * L.rosetteHeightShare);
   const rosetteY =
     top + Math.min(H * L.rosetteTopShare, copyTop - rosetteRadius * L.rosetteAboveCopy);
+  // The mockup's 30 points from the edge where there is a home indicator; the account sheet's 8
+  // over the inset where there is none (an iPhone SE).
+  const setupBottomGap = Math.max(
+    pieceSizes.accountPanelMargin,
+    Math.min(L.setupSheetFromEdge, bottom + pieceSizes.accountPanelMargin),
+  );
+  const setupTopMin = previewTop + L.captionTop + L.captionHeight + L.setupSheetBelowCaption;
   return {
     width: W,
     height: H,
@@ -130,6 +143,8 @@ export function stageLayout({ width: W, height: H, top, bottom }: StageSize): St
     remindersScale,
     goalTop: previewTop + gardenHeight * goalScale + L.goalPanelGap,
     remindersTop: previewTop + gardenHeight * remindersScale + L.remindersPanelGap,
+    setupBottomGap,
+    setupRoom: H - setupBottomGap - setupTopMin,
     pageTop: top + Math.max(L.pageTopMin, H * L.pageTopShare),
     pageTextSize,
     pageLineHeight: Math.round(pageTextSize * L.pageLineEm),
@@ -264,25 +279,28 @@ export function recognitionPageLayout(
  * indicator's room on the last page). When the measured panel does not fit, it goes up and the
  * garden above it gets smaller, never under `previewScaleMin`.
  *
- * The last page (`setup`, D98) is a sheet of glass at the bottom, 8 points over the bottom inset as
- * the account's sheet (ui-award `intro-11`): the garden a month from now above it, as large as
- * the room allows up to the story's size, its foot a little under the glass (`lift` moves it there
- * when it is at its largest).
+ * The last page (`setup`, D98) is a sheet of glass at the bottom, where the validated mockup puts
+ * it (D122: 30 points from the edge, `setupBottomGap`): the garden a month from now above it, as
+ * large as the room allows up to the story's size, its foot a little under the glass (`lift` moves
+ * it there when it is at its largest). The sheet never rises over the garden's caption, the brand
+ * above it, or a garden smaller than a third: taller than `setupRoom`, it keeps that height and
+ * its content scrolls (`height`).
  */
 export function settingsPageLayout(
   stage: StageLayout,
   { kind, panelHeight }: { kind: 'goal' | 'reminders' | 'setup'; panelHeight: number },
-): { top: number; scale: number; lift: number } {
+): { top: number; scale: number; lift: number; height: number } {
   const previewTop = stage.top + L.previewTop;
   if (kind === 'setup') {
-    const top = stage.height - stage.bottom - pieceSizes.accountPanelMargin - panelHeight;
+    const height = Math.min(panelHeight, stage.setupRoom);
+    const top = stage.height - stage.setupBottomGap - height;
     const foot = top + L.setupGardenUnderSheet;
     const scale = Math.max(
       L.previewScaleMin,
       Math.min(L.setupPreviewMax, (foot - previewTop) / stage.garden.height),
     );
     const gardenTop = Math.max(previewTop, foot - stage.garden.height * scale);
-    return { top, scale, lift: gardenTop - stage.garden.top };
+    return { top, scale, lift: gardenTop - stage.garden.top, height };
   }
   const top = kind === 'goal' ? stage.goalTop : stage.remindersTop;
   const scale = kind === 'goal' ? stage.goalScale : stage.remindersScale;
@@ -290,10 +308,15 @@ export function settingsPageLayout(
   const lift = stage.previewLift;
   const limit =
     kind === 'goal' ? wordsLimit(stage) : stage.height - stage.bottom - L.indicatorFromBottom;
-  if (top + panelHeight <= limit) return { top, scale, lift };
+  if (top + panelHeight <= limit) return { top, scale, lift, height: panelHeight };
   const room = limit - panelHeight - gap - previewTop;
   const fitted = Math.max(L.previewScaleMin, Math.min(scale, room / stage.garden.height));
-  return { top: previewTop + stage.garden.height * fitted + gap, scale: fitted, lift };
+  return {
+    top: previewTop + stage.garden.height * fitted + gap,
+    scale: fitted,
+    lift,
+    height: panelHeight,
+  };
 }
 
 export interface FirstDropLayout {

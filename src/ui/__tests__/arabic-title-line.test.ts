@@ -6,33 +6,35 @@
  * pinned here: every Arabic title style is at least as tall as the font asks, read from the font
  * file itself, so that a new style or a new font cannot bring the cut back.
  */
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
 import { AMIRI_BOLD_LINE_EM, arabicTitleStyles, fontFamily } from '../tokens';
 
+const { readFileSync } = jest.requireActual<{
+  readFileSync: (path: string) => Uint8Array;
+}>('node:fs');
+const { resolve } = jest.requireActual<{ resolve: (...segments: string[]) => string }>('node:path');
+
 /** The font the Arabic titles are set in (`fontFamily.quranTitle`), as the app bundles it. */
-const AMIRI_BOLD = path.join(
-  __dirname,
-  '../../../node_modules/@expo-google-fonts/amiri/700Bold/Amiri_700Bold.ttf',
-);
+const AMIRI_BOLD = resolve('node_modules/@expo-google-fonts/amiri/700Bold/Amiri_700Bold.ttf');
 
 /** The height the font asks for one line, in em: `hhea` ascender plus descender plus gap. */
 function fontLineEm(file: string): number {
-  const font = readFileSync(file);
-  const tables = font.readUInt16BE(4);
+  const bytes = readFileSync(file);
+  const font = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tables = font.getUint16(4);
+  const tagAt = (at: number) =>
+    String.fromCharCode(...Array.from({ length: 4 }, (_, k) => font.getUint8(at + k)));
   const offsetOf = (tag: string): number => {
     for (let i = 0; i < tables; i += 1) {
       const entry = 12 + i * 16;
-      if (font.toString('latin1', entry, entry + 4) === tag) return font.readUInt32BE(entry + 8);
+      if (tagAt(entry) === tag) return font.getUint32(entry + 8);
     }
     throw new Error(`No ${tag} table in ${file}`);
   };
-  const unitsPerEm = font.readUInt16BE(offsetOf('head') + 18);
+  const unitsPerEm = font.getUint16(offsetOf('head') + 18);
   const hhea = offsetOf('hhea');
-  const ascender = font.readInt16BE(hhea + 4);
-  const descender = font.readInt16BE(hhea + 6);
-  const lineGap = font.readInt16BE(hhea + 8);
+  const ascender = font.getInt16(hhea + 4);
+  const descender = font.getInt16(hhea + 6);
+  const lineGap = font.getInt16(hhea + 8);
   return (ascender - descender + lineGap) / unitsPerEm;
 }
 

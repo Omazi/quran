@@ -39,6 +39,7 @@ export function ChoiceButton({
   isSelected,
   onPress,
   isSmall = false,
+  isCompact = false,
   isDimmed = false,
   tone = 'action',
   testID,
@@ -48,6 +49,11 @@ export function ChoiceButton({
   isSelected: boolean;
   onPress: () => void;
   isSmall?: boolean;
+  /**
+   * 44 points tall, the mockup's moments on the last page's sheet (D122: `.chip`, min-height 44),
+   * still the touch target of a control (buttons.md › Best practices).
+   */
+  isCompact?: boolean;
   /**
    * Shown faint, still a button (« Me le rappeler » off, D113: a moment touched switches it back
    * on). Not disabled: VoiceOver still reaches it.
@@ -91,7 +97,11 @@ export function ChoiceButton({
         style={[
           styles.choice,
           {
-            minHeight: isSmall ? L.choiceSmallHeight : L.choiceHeight,
+            minHeight: isCompact
+              ? L.setupChoiceHeight
+              : isSmall
+                ? L.choiceSmallHeight
+                : L.choiceHeight,
             ...(isTonal
               ? {
                   backgroundColor: isSelected ? colors.actionTonal : colors.inset,
@@ -123,10 +133,25 @@ export function ChoiceButton({
   );
 }
 
-/** Two columns of choices (`.grid`), named for screen readers as one group. */
-export function ChoiceGrid({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * Two columns of choices (`.grid`), named for screen readers as one group. `isCompact`: the
+ * mockup's 8 points between the moments of the last page's sheet (D122, `.chips`).
+ */
+export function ChoiceGrid({
+  label,
+  isCompact = false,
+  children,
+}: {
+  label: string;
+  isCompact?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View
+      style={[styles.grid, isCompact && styles.gridCompact]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
       {children}
     </View>
   );
@@ -136,9 +161,12 @@ export function ChoiceGrid({ label, children }: { label: string; children: React
 export function SettingsCard({
   children,
   isRow = false,
+  isCompact = false,
 }: {
   children: ReactNode;
   isRow?: boolean;
+  /** The result on the last page's sheet: 11 points above and below, as the mockup (`.sum`, D122). */
+  isCompact?: boolean;
 }) {
   const colors = useColors();
   const shadow = useElevation('card');
@@ -147,6 +175,7 @@ export function SettingsCard({
       style={[
         styles.card,
         isRow && styles.cardRow,
+        isRow && isCompact && styles.cardRowCompact,
         { backgroundColor: colors.surface, boxShadow: shadow },
       ]}
     >
@@ -158,14 +187,16 @@ export function SettingsCard({
 /**
  * A row with a switch, in a list card: the system's switch (`Switch`, UISwitch on iOS) in a list
  * row (toggles.md › Mobile: "Use the switch toggle style only in a list row"), filled with the
- * app's action green as the prototype draws it (toggles.md allows the app's accent).
+ * app's action green as the prototype draws it (toggles.md allows the app's accent). The switch is
+ * centred on its label: React Native sets an iOS switch at the top of its row
+ * (`alignSelf: 'flex-start'` in Switch.js), 12 points above its label on the iPhone (D122).
  */
 export function SwitchLine({
   label,
   value,
   onChange,
   isFirst,
-  isCaption = false,
+  isSheetHead = false,
   testID,
 }: {
   label: string;
@@ -173,10 +204,11 @@ export function SwitchLine({
   onChange: (value: boolean) => void;
   isFirst: boolean;
   /**
-   * The label in the style of the captions of the sheet (« Finir le Coran en »): the switch of
-   * « Me le rappeler » heads the moments it governs (D113).
+   * « Me le rappeler » heading the moments it governs on the last page's sheet (D113), as the
+   * mockup writes it (D122, `.remind .lab`): semibold at 15 points, the ink of the words, on a
+   * row as tall as the switch.
    */
-  isCaption?: boolean;
+  isSheetHead?: boolean;
   testID?: string;
 }) {
   const colors = useColorValues();
@@ -184,12 +216,14 @@ export function SwitchLine({
     <View
       style={[
         styles.row,
+        isSheetHead && styles.sheetHeadRow,
         !isFirst && { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth },
       ]}
+      testID={testID === undefined ? undefined : `${testID}-row`}
     >
       <AppText
-        variant={isCaption ? 'footnoteEmphasized' : 'body'}
-        color={isCaption ? 'muted' : 'heading'}
+        variant={isSheetHead ? 'subheadEmphasized' : 'body'}
+        color="heading"
         style={styles.rowLabel}
       >
         {label}
@@ -199,6 +233,7 @@ export function SwitchLine({
         onValueChange={onChange}
         trackColor={{ true: colors.action, false: colors.track }}
         accessibilityLabel={label}
+        style={styles.switch}
         testID={testID}
       />
     </View>
@@ -283,6 +318,7 @@ function Rolling({
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: L.choiceGap },
+  gridCompact: { gap: L.setupChoiceGap },
   choiceSlot: { flexBasis: '47%', flexGrow: 1 },
   choice: {
     borderRadius: L.choiceRadius,
@@ -295,8 +331,11 @@ const styles = StyleSheet.create({
   card: { borderRadius: L.cardRadius, paddingHorizontal: L.cardPadding },
   dimmed: { opacity: SETUP_LOOK.dimmedChoice },
   cardRow: { flexDirection: 'row', paddingVertical: L.cardPadding },
+  cardRowCompact: { paddingVertical: L.setupResultPadding },
   row: { flexDirection: 'row', alignItems: 'center', gap: L.choiceGap, minHeight: L.rowMinHeight },
+  sheetHeadRow: { minHeight: L.setupRemindHeight },
   rowLabel: { flex: 1 },
+  switch: { alignSelf: 'center' },
   roll: { minHeight: L.rollHeight, marginTop: L.rollGap, overflow: 'hidden' },
   // The gap is the row's, not a space typed after a figure: in Arabic a lone figure is still
   // written left to right, and its trailing space fell on the outer side ("7صفحة" on the iPhone).
