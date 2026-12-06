@@ -1,8 +1,8 @@
 WORD TIMINGS OF THE RECITERS: SOURCE AND LICENCE
 
 --- Shown in the app ---
-Word timings of six reciters (As-Sudais, Ash-Shuraym, Alafasy, Al-Husary, Al-Minshawy,
-Abdul Basit): quran-align, by Collin Fair, https://github.com/cpfair/quran-align, data release of
+Word timings of six reciters (As-Sudais, Ash-Shuraym, Alafasy, Al-Husary, Al-Minshawy, Abdul
+Basit): quran-align, by Collin Fair, https://github.com/cpfair/quran-align, data release of
 24 November 2016.
 Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
 https://creativecommons.org/licenses/by/4.0/

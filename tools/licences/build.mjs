@@ -93,7 +93,37 @@ function publicPart(source, text) {
   }
   if (open !== null) throw new Error(`${source}: a public block is left open`);
   if (blocks.length === 0) throw new Error(`${source}: no public block ("${PUBLIC_START}")`);
-  return blocks.join('\n\n');
+  return blocks.map(reflow).join('\n\n');
+}
+
+/**
+ * The lines cut at 100 characters joined again, so that the page's narrow column wraps them itself
+ * (each line was broken in two on a phone). A line goes on the one before when that one ends
+ * mid-sentence. A line ending with « . » or « : », a line that starts with a label (« Licence: »,
+ * « Changes: »), a line indented by four spaces (a notice quoted as written) or a heading keeps its
+ * own line; the dashes under a heading are dropped.
+ */
+function reflow(block) {
+  const lines = [];
+  for (const line of block.split('\n')) {
+    const words = line.trim();
+    if (/^-{3,}$/.test(words)) {
+      if (lines.length > 0) lines[lines.length - 1].isEnded = true;
+      continue;
+    }
+    const last = lines[lines.length - 1];
+    const startsAlone =
+      words === '' ||
+      /^ {4,}\S/.test(line) ||
+      /^[A-Z][A-Za-z' -]{0,30}:\s/.test(words) ||
+      last === undefined ||
+      last.isEnded ||
+      last.words === '' ||
+      /[.:]$/.test(last.words);
+    if (startsAlone) lines.push({ words, isEnded: /^ {4,}\S/.test(line) });
+    else last.words = `${last.words} ${words}`;
+  }
+  return lines.map((line) => line.words).join('\n');
 }
 
 const LICENCE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
