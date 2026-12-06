@@ -619,7 +619,10 @@ describe('the home locale files', () => {
     expect(textsOf(frHome).filter((text) => / :/.test(text)).length).toBeGreaterThan(0);
   });
 
-  it('English titles are capitalised like the other titles', () => {
+  // One rule for the English titles of the home since D119: sentence case, as the titles of the
+  // garden module (« An orange tree is growing ») and the validated mockups write them
+  // (english-titles.test.ts; writing.md › Best practices). They were in title case before.
+  it('English titles are written in sentence case, like the titles of what grows', () => {
     const titles = [
       enHome.title,
       ...Object.values(enHome.thirst.title),
@@ -628,10 +631,13 @@ describe('the home locale files', () => {
       enHome.notice.recovering.title,
       enHome.firstDayTitle,
     ];
-    const lowercaseWords = titles.flatMap((title) =>
-      title.split(' ').filter((word) => /^[a-z]/.test(word)),
+    const capitalisedWords = titles.flatMap((title) =>
+      title
+        .split(' ')
+        .slice(1)
+        .filter((word) => /^[A-Z]/.test(word)),
     );
-    expect(lowercaseWords).toEqual([]);
+    expect(capitalisedWords).toEqual([]);
   });
 
   it('give Arabic its six plural forms', async () => {
