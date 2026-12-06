@@ -6464,3 +6464,48 @@ capture du simulateur ; pas corrigé ici.
 d'autres signes ; la mesure couvre les fichiers de langue, pas ce que tape la personne.
 
 **Écart au registre** : 446.
+
+## D126 — Ce que montrent les captures du simulateur des lots D119 à D122, et un nom de sourate en lettres latines en arabe (6 décembre 2026)
+
+**Contexte** : le contrôle « iOS check » 47682675224 a tourné sur le commit 9d92eab (lots D119 à
+D122) : 97 captures sur 97, chasse au plantage « VERDICT: OK ». Le coordinateur a regardé les
+captures, à côté de celles du TestFlight 20261206.291 (commit 8a92e60).
+
+**Vu corrigé sur le simulateur** (avant → après) :
+
+1. Arabe, page 1 : « ارض جرداء. » → « أرض جرداء. » : la hamza n'est plus coupée (D122, point 1).
+   Les autres titres arabes de l'accueil et de la présentation sont entiers.
+2. Page 4, français et arabe : la feuille « Ton objectif du jour » laisse voir le jardin, et
+   l'interrupteur est en face de « Me le rappeler » (D122, points 2 et 7).
+3. « Jardin 1 sur 7 » est à côté du jardin de devant, sur aucune île ; le soleil ne touche plus les
+   mots (D122, points 4 et 5).
+4. Arabe, page des proches : « أنت » est sous ton jardin, à droite ; « مصطفى » sous le sien
+   (D122, point 6).
+5. Revoir la présentation : « Présentation » / « التعريف » se lit sur chaque ciel, clair et sombre
+   (D121, point 2).
+6. Arabe : la capsule de la page de la voix écrit « الفاتحة، الآية 5 » ; les parts de la khatma
+   partagée portent des initiales arabes (D122, point 10).
+7. Accueil : « Hizb 3 : 0 page sur 10 » après un hizb terminé ; la date garde sa place sans la
+   pastille de série (D122, points 8 et 10).
+8. Proches et jardin d'un proche : la pastille « Exemple » (D119).
+
+**Trouvé sur ces captures et corrigé ici** : en arabe, la page « D'où vient ce passage ? » de la
+présentation écrivait « Al-Kahf، الآية 10 » sous le sceau et sur la carte du passage trouvé. Elle
+écrit « الكهف، الآية 10 », comme la page de la voix depuis D122 (`recognition-demo.tsx`). Test
+d'abord, vu en échec (`arabic-demo-names.test.tsx`). Les autres endroits qui nomment une sourate
+ont été relus : ils suivent déjà la langue.
+
+**Vu, pas changé (questions au propriétaire)** :
+
+- Un titre arabe sur deux lignes a plus d'air entre ses lignes qu'avant (interligne de la police,
+  D122, écart 437). Avec la place d'encre de D125, on pourrait revenir à l'interligne serré de la
+  maquette sans rien couper ; le risque est que les signes de deux lignes se touchent.
+- Revoir la présentation, dernière page : « Me le rappeler » est une petite étiquette sans
+  interrupteur, alors que la page 4 du premier lancement a l'interrupteur. C'était déjà le cas
+  dans le TestFlight.
+- Arabe, page « هل تقرأ العربية؟ » : la carte d'aperçu écrit « الفاتحة · ١ » en chiffres arabes
+  orientaux, le reste de l'interface écrit 1, 2, 3.
+- Anglais, accueil : « An orange tree is growing » passe sur deux lignes, avec « growing » seul.
+
+**Pas vérifié** : les lots D123 à D125 ne sont pas dans ces captures (prochain contrôle : 102
+captures) ; rien sur un iPhone réel ; le grand texte ; VoiceOver.

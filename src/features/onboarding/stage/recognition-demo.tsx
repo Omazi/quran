@@ -57,10 +57,12 @@ export function RecognitionDemo({
   onCardHeight: (height: number) => void;
 }) {
   const { engine, marks, pageIndex, reducedMotion } = stage;
-  const { t } = useTranslation('onboarding');
+  const { t, i18n } = useTranslation('onboarding');
   const light = useColorValues('light');
   const dark = useColorValues('dark');
   const passage = useSamplePassage(true);
+  // The name in the language of the interface: Arabic in Arabic, as the voice page does (D122).
+  const surahName = i18n.language === 'ar' ? passage.surahArabic : passage.surahName;
   // Room for the signs over the verse's first line and under its last (ink-centre.ts).
   const room = useQuranInkRoom(L.foundVerseSize, L.foundVerseSize * L.foundVerseLineEm);
   const isHere = pageIndex === marks.recognition;
@@ -130,7 +132,7 @@ export function RecognitionDemo({
   if (!isNear(pageIndex, marks.recognition)) return null;
   const stateLine =
     state === 'where'
-      ? t('recognition.where', { surah: passage.surahName, verse: passage.verse })
+      ? t('recognition.where', { surah: surahName, verse: passage.verse })
       : t(`recognition.state.${state}`);
   return (
     <View
@@ -194,7 +196,7 @@ export function RecognitionDemo({
               {t('recognition.found')}
             </Text>
             <Text style={[textStyles.title3, { color: light.heading }]}>
-              {t('recognition.where', { surah: passage.surahName, verse: passage.verse })}
+              {t('recognition.where', { surah: surahName, verse: passage.verse })}
             </Text>
           </View>
           <View style={[styles.pagePill, { backgroundColor: light.actionTonal }]}>

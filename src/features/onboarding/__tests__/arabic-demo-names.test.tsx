@@ -94,6 +94,19 @@ describe('the introduction writes the app’s Arabic names in Arabic (D122)', ()
     ).toBe(1);
   });
 
+  it('names Al-Kahf in Arabic on the card of the passage found (simulator, 6 December 2026)', async () => {
+    await openIn('ar', 'recognition');
+    const card = textsUnder('onboarding-found-card');
+    expect(card).toContain('الكهف، الآية 10');
+    for (const text of card) expect(text).not.toMatch(/Al-K/);
+    expect(screen.queryAllByText(/Al-K/, { includeHiddenElements: true })).toHaveLength(0);
+  });
+
+  it('keeps « Al-Kahf » on that card in French', async () => {
+    await openIn('fr', 'recognition');
+    expect(textsUnder('onboarding-found-card')).toContain('Al-Kahf, verset 10');
+  });
+
   it('marks the parts taken by relatives with Arabic initials, from the names of page 8', async () => {
     await openIn('ar', 'memorial');
     const initials = textsUnder('onboarding-memorial-parts').filter((text) => /^\D$/.test(text));
