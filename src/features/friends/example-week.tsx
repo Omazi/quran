@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
-import { AppText, radius, spacing, useColors } from '@/ui';
+import { AppText, ExampleChip, spacing } from '@/ui';
 
 import type { LeaderboardLine } from './friends-model';
 import { LeaderboardCard } from './leaderboard-card';
@@ -25,7 +25,6 @@ const EXAMPLE_PEOPLE = [
  */
 export function ExampleWeek() {
   const { t } = useGenderedTranslation('friends');
-  const colors = useColors();
   const title = t('invitation.exampleWeek', { name: t('invitation.exampleGroup') });
   const lines: readonly LeaderboardLine[] = EXAMPLE_PEOPLE.map((person, index) => ({
     userId: person.userId,
@@ -51,11 +50,7 @@ export function ExampleWeek() {
           <AppText variant="headline" color="heading" style={styles.title}>
             {title}
           </AppText>
-          <View style={[styles.chip, { backgroundColor: colors.exampleChip }]}>
-            <AppText variant="caption" color="dateLabel">
-              {t('card.example')}
-            </AppText>
-          </View>
+          <ExampleChip label={t('card.example')} ground="card" />
         </View>
       }
     />
@@ -73,9 +68,4 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   title: { flexShrink: 1 },
-  chip: {
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm - spacing.xs / 2,
-    paddingVertical: spacing.xs / 4,
-  },
 });

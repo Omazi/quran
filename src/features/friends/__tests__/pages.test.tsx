@@ -577,7 +577,8 @@ describe('adding a friend', () => {
     await waitFor(() =>
       expect(screen.getByTestId('add-my-code')).toHaveProp(
         'accessibilityLabel',
-        expect.stringMatching(/^Mon code, (\w ){3}\w, (\w ){3}\w$/),
+        // The demonstration's code is an example, and says so first (D119).
+        expect.stringMatching(/^Exemple : Mon code, (\w ){3}\w, (\w ){3}\w$/),
       ),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Partager mon code' }));
@@ -614,7 +615,7 @@ describe('adding a friend', () => {
     expect(screen.getByTestId('add-my-code')).toHaveTextContent(myCode);
     expect(screen.getByTestId('add-my-code')).toHaveProp(
       'accessibilityLabel',
-      `Mon code, ${[...myCode.slice(0, 4)].join(' ')}, ${[...myCode.slice(4)].join(' ')}`,
+      `Exemple : Mon code, ${[...myCode.slice(0, 4)].join(' ')}, ${[...myCode.slice(4)].join(' ')}`,
     );
     // The path drawn, read back module by module, is the code of that link.
     const path = screen.container.queryAll(({ type }) => type === 'RNSVGPath')[0];
@@ -622,7 +623,10 @@ describe('adding a friend', () => {
       qrCodeModules(inviteLink(myCode)),
     );
     expect(parseInviteLink(inviteLink(myCode))).toBe(myCode);
-    expect(screen.queryByText(/Démonstration/)).toBeNull();
+    // The demonstration's code links no two phones: the sheet says so where it promised that
+    // typing it adds a friend (D119; docs/specs/social.md, section 4: never shown as real).
+    expect(screen.queryByText(/Qui le tape devient ton proche/)).toBeNull();
+    expect(screen.getByText(/^Démonstration : les codes ne relient pas encore/)).toBeOnTheScreen();
   });
 
   it('asks for the camera only when the person taps Scanner, then opens the scanner', async () => {

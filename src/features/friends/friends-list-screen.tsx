@@ -15,6 +15,7 @@ import {
   AppText,
   Avatar,
   Card,
+  ExampleChip,
   friendShapes,
   GlassRoundButton,
   Icon,
@@ -54,7 +55,12 @@ import {
   FriendsToast,
   LetterIndex,
 } from './friends-kit';
-import { requestsLayoutOf, type FriendCard, type FriendsModel } from './friends-model';
+import {
+  requestsLayoutOf,
+  type FriendCard,
+  type FriendsModel,
+  type GroupLine,
+} from './friends-model';
 import type { ShownRefusal } from './refusal';
 import type { SocialNotice } from './social-store';
 import type { FriendsListActions } from './use-friends';
@@ -425,6 +431,17 @@ function Requests({
   const { t } = useGenderedTranslation('friends');
   const layoutKind = requestsLayoutOf(model.requests.length, false);
   if (layoutKind === 'none') return null;
+  // A request of the demonstration is an example, as its gardens are (D119): marked, seen and
+  // heard, so that no one takes Taghread for a real person asking. Its buttons do what they say
+  // on the phone only: « Accepter » makes her one more example friend, « Refuser » takes the
+  // request away; nothing is sent, and the demonstration starts again at the next launch.
+  const mark = model.isDemonstration ? (
+    <ExampleChip label={t('card.example')} ground="card" />
+  ) : undefined;
+  const heard = (name: string) => {
+    const label = t('card.label', { name, details: t('list.requestDetail') });
+    return model.isDemonstration ? t('card.exampleLabel', { label }) : label;
+  };
   return (
     <View style={styles.part}>
       {layoutKind === 'card' ? (
@@ -437,7 +454,9 @@ function Requests({
           >
             <FriendsRow
               label={request.name}
+              labelAccessory={mark}
               detail={t('list.requestDetail')}
+              accessibilityLabel={heard(request.name)}
               leading={
                 <Avatar
                   content={{ initial: initialOf(request.name) }}
@@ -476,7 +495,9 @@ function Requests({
               {index === 0 ? null : <FriendsSeparator />}
               <FriendsRow
                 label={request.name}
+                labelAccessory={mark}
                 detail={t('list.requestDetail')}
+                accessibilityLabel={heard(request.name)}
                 leading={
                   <Avatar
                     content={{ initial: initialOf(request.name) }}
@@ -537,6 +558,14 @@ function Together({
   together: ReactNode;
 }) {
   const { t } = useGenderedTranslation('friends');
+  // The group of the demonstration is an example: it says so first (D119).
+  const groupLabel = (group: GroupLine) => {
+    const label = t('card.label', {
+      name: group.name,
+      details: t('list.members', { count: group.memberCount }),
+    });
+    return model.isDemonstration ? t('card.exampleLabel', { label }) : label;
+  };
   return (
     <View style={styles.part} testID="friends-together">
       <SectionHeader title={t('list.togetherTitle')} />
@@ -548,10 +577,15 @@ function Together({
             <View key={group.id}>
               <FriendsRow
                 label={group.name}
+                labelAccessory={
+                  model.isDemonstration ? (
+                    <ExampleChip label={t('card.example')} ground="card" />
+                  ) : undefined
+                }
                 detail={t('list.members', { count: group.memberCount })}
                 leading={<Icon symbol={GROUP_SYMBOL} color="actionTint" />}
                 onPress={() => actions.openGroup(group.id)}
-                accessibilityLabel={`${group.name}, ${t('list.members', { count: group.memberCount })}`}
+                accessibilityLabel={groupLabel(group)}
                 testID={`group-${group.id}`}
               />
               <FriendsSeparator />

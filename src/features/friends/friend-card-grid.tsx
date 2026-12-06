@@ -10,18 +10,18 @@ import {
   AppearanceScope,
   AppText,
   ContextMenu,
+  type ContextMenuItem,
+  ExampleChip,
   friendShapes,
   GradientBackdrop,
+  type IconSymbol,
   layout,
   Placeholder,
   radius,
   spacing,
   stateOpacity,
-  colorValuesFor,
   useAppearance,
   useElevation,
-  type ContextMenuItem,
-  type IconSymbol,
 } from '@/ui';
 
 import { cardLines, rowLabel } from './friend-words';
@@ -108,7 +108,6 @@ export function FriendSkyCard({
   const { t } = useGenderedTranslation('friends');
   // The card's sky follows the appearance: the day's by day, the evening's at night (D109).
   const appearance = useAppearance();
-  const ground = colorValuesFor(appearance);
   const shadow = useElevation('skyCard');
   const { fontScale } = useWindowDimensions();
   const isLarge = fontScale > layout.sideBySideMaxFontScale;
@@ -167,14 +166,10 @@ export function FriendSkyCard({
                   {card.name}
                 </AppText>
                 {isExample ? (
-                  <View
-                    style={[styles.example, { backgroundColor: ground.exampleChip }]}
+                  <ExampleChip
+                    label={t('card.example')}
                     testID={`friend-card-${card.userId}-example`}
-                  >
-                    <AppText variant="caption" color="dateLabel">
-                      {t('card.example')}
-                    </AppText>
-                  </View>
+                  />
                 ) : null}
               </View>
               {lines === null ? (
@@ -293,11 +288,6 @@ const styles = StyleSheet.create({
   words: { gap: spacing.xs / 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
   name: { flexShrink: 1 },
-  example: {
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm - spacing.xs / 2,
-    paddingVertical: spacing.xs / 4,
-  },
   action: {
     position: 'absolute',
     start: friendShapes.card.paddingHorizontal,

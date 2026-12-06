@@ -221,6 +221,7 @@ export {
 export { ArabicDisplayText, type ArabicDisplayTextProps } from './components/arabic-display-text';
 export { Avatar, type AvatarProps } from './components/avatar';
 export { Card, type CardProps, type CardTone } from './components/card';
+export { ExampleChip, type ExampleChipProps } from './components/example-chip';
 export { GradientBackdrop, type GradientBackdropProps } from './components/gradient-backdrop';
 export { IconTile, type IconTileProps, type IconTileTone } from './components/icon-tile';
 export { Pill, type PillProps } from './components/pill';

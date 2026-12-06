@@ -9,6 +9,8 @@ import { arabicIndicDigits } from '@/features/reader/arabic-digits';
 import {
   ActionButton,
   AppText,
+  type ChoiceOption,
+  ExampleChip,
   Icon,
   layout,
   memorialShapes,
@@ -19,7 +21,6 @@ import {
   useAppearance,
   useColorValues,
   useElevation,
-  type ChoiceOption,
 } from '@/ui';
 
 import { MemorialBar } from './memorial-kit';
@@ -133,13 +134,7 @@ export function MemorialChooseScreen({
             >
               {t('choose.title')}
             </AppText>
-            {isExample ? (
-              <View style={[styles.example, { backgroundColor: colors.exampleChip }]}>
-                <AppText variant="caption" color="dateLabel">
-                  {t('example')}
-                </AppText>
-              </View>
-            ) : null}
+            {isExample ? <ExampleChip label={t('example')} /> : null}
           </View>
           <AppText variant="subhead" color="muted" style={styles.subtitle}>
             {t('choose.subtitle', { context: mode })}
@@ -298,11 +293,6 @@ const styles = StyleSheet.create({
     columnGap: spacing.sm,
   },
   title: { flexShrink: 1 },
-  example: {
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm - spacing.xs / 2,
-    paddingVertical: spacing.xs / 4,
-  },
   subtitle: { marginTop: spacing.xs },
   segment: { marginTop: spacing.md, marginBottom: spacing.md },
   grid: { rowGap: memorialShapes.cellGap },

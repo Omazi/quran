@@ -217,6 +217,7 @@ export function FriendsTile({
  */
 export function FriendsRow({
   label,
+  labelAccessory,
   detail,
   value,
   leading,
@@ -228,6 +229,8 @@ export function FriendsRow({
   testID,
 }: {
   label: string;
+  /** Beside the label, on its line: the mark « Exemple » of what is invented (D119). */
+  labelAccessory?: ReactNode;
   detail?: string;
   value?: string;
   leading?: ReactNode;
@@ -244,7 +247,16 @@ export function FriendsRow({
     <>
       {leading}
       <View style={styles.rowWords}>
-        <AppText color={labelColor}>{label}</AppText>
+        {labelAccessory === undefined ? (
+          <AppText color={labelColor}>{label}</AppText>
+        ) : (
+          <View style={styles.rowLabelLine}>
+            <AppText color={labelColor} style={styles.rowLabel}>
+              {label}
+            </AppText>
+            {labelAccessory}
+          </View>
+        )}
         {detail === undefined ? null : (
           <AppText variant="subhead" color="muted">
             {detail}
@@ -272,7 +284,12 @@ export function FriendsRow({
   ];
   if (onPress === undefined) {
     return (
-      <View style={rowStyle} testID={testID} accessible={accessibilityLabel !== undefined}>
+      <View
+        style={rowStyle}
+        testID={testID}
+        accessible={accessibilityLabel !== undefined}
+        accessibilityLabel={accessibilityLabel}
+      >
         {content}
       </View>
     );
@@ -411,6 +428,15 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   rowWords: { flex: 1, gap: spacing.xs / 2 },
+  // The label and its mark on one line, the mark under the label when the text is large.
+  rowLabelLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: spacing.xs / 2,
+  },
+  rowLabel: { flexShrink: 1 },
   rowValue: { flexShrink: 1 },
   field: {
     flexDirection: 'row',
