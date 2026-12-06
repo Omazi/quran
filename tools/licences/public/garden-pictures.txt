@@ -1,0 +1,8 @@
+The public part of assets/images/garden/NOTICE.txt (garden pictures: provenance and licences),
+which that folder cannot hold: tools/garden-pictures generates it. Only the block between the
+markers is shown in the app (tools/licences/build.mjs).
+
+--- Shown in the app ---
+The pictures of the garden are drawn from the 3D garden: the same models and the same credits as
+"The 3D garden" above.
+--- End of what the app shows ---

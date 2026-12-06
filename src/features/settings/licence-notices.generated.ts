@@ -38,7 +38,7 @@ export const LICENCE_NOTICES: readonly LicenceNotice[] = [
   },
   {
     "id": "gardenPictures",
-    "source": "assets/images/garden/NOTICE.txt",
+    "source": "tools/licences/public/garden-pictures.txt",
     "title": "Garden pictures",
     "text": "The pictures of the garden are drawn from the 3D garden: the same models and the same credits as \"The 3D garden\" above."
   },
