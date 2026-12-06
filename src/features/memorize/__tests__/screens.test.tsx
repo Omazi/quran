@@ -33,6 +33,7 @@ function textsOf(surah: number): SurahTexts {
   const heardVerses = (I[String(surah)] ?? []).map((verse) => splitVerseWords(verse));
   return {
     uthmani: { surah, verses: U[String(surah)] ?? [] },
+    basmala: surah === 1 || surah === 9 ? null : (U['1']?.[0] ?? null),
     heardWords: heardVerses.flat(),
     heardVerses,
     elsewhere: (U[String(surah + 1)] ?? []).slice(0, 5).flatMap((verse) => splitVerseWords(verse)),

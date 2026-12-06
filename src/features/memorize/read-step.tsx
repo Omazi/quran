@@ -1,15 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 
 import { useGenderedTranslation } from '@/features/gender';
-import { ActionButton, AppText, QuranText, Screen, layout, spacing } from '@/ui';
+import { ActionButton, AppText, QuranText, Screen, layout, quranVerseMark, spacing } from '@/ui';
 
 import { Cartouche, TopBar } from './parts';
 import type { SurahTexts } from './use-surah-texts';
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const arabicNumber = (n: number) => String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)] ?? d);
-
-/** Step 1: the surah, as the reader shows it, then "C'est lu". */
+/**
+ * Step 1: the surah, as the reader shows it, then "C'est lu": the basmala line above the first
+ * verse (but in Al-Fatiha and At-Tawba), and each verse ended by the mushaf's mark, the
+ * end-of-verse sign with its number in the ornament's gold (D120).
+ */
 export function ReadStep({
   title,
   texts,
@@ -24,7 +25,7 @@ export function ReadStep({
   const { t } = useGenderedTranslation('memorize');
   const runs = texts.uthmani.verses.flatMap((verse, index) => [
     { text: verse },
-    { text: arabicNumber(index + 1), isVerseMark: true },
+    { text: quranVerseMark(index + 1), isVerseMark: true },
   ]);
   return (
     <Screen background="paper" scroll testID="memorize-read">
@@ -40,7 +41,14 @@ export function ReadStep({
         <AppText variant="subhead" color="inkSecondary" align="center">
           {t('read.prompt')}
         </AppText>
-        <QuranText runs={runs} variant="verse" />
+        {texts.basmala === null ? null : (
+          <QuranText
+            runs={[{ text: texts.basmala }]}
+            variant="verse"
+            testID="memorize-read-basmala"
+          />
+        )}
+        <QuranText runs={runs} variant="verse" testID="memorize-read-verses" />
         <ActionButton label={t('read.done')} onPress={onDone} testID="memorize-read-done" />
       </View>
     </Screen>
