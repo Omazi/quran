@@ -5979,3 +5979,54 @@ autre chose.
 
 _Changerait si_ le propriétaire préfère un autre calme avant l'invitation, ou que la page 1 garde
 sa pousse ailleurs que sur le bassin.
+
+## D120 — Les défauts d'interface du lecteur et de l'onglet Coran (6 décembre 2026)
+
+**Contexte.** Le propriétaire a signalé « des bugs dans le UI » sur la version TestFlight
+20261206.291. Un relecteur en a trouvé neuf dans l'onglet Coran, le lecteur et Mémoriser
+(`gen/revue-ui/lecteur/rapport.md`). Ce lot les corrige.
+
+1. **« Reprendre » : la première lettre du verset était coupée sur l'iPhone** (« ال » pour « قال »).
+   Cause : la ligne était un texte qui se coupait lui-même (`numberOfLines={1}`, coupe nette). Sa
+   ligne de la page 245 est à peine plus large que la carte ; iOS pose une ligne trop large depuis le
+   bord gauche de son cadre (React Native y résout l'alignement « naturel » à gauche ou à droite
+   selon le sens calculé du nœud, puis le moteur de texte place la ligne qui déborde à partir de la
+   gauche) : le début arabe sortait à droite. Le web garde le bord de départ d'une ligne de droite à
+   gauche, d'où une ligne juste. Correction (`QuranText`, une ligne) : le texte ne déborde plus de son
+   propre cadre ; il est mesuré entier dans une rangée qui « défile » (la règle de Yoga d'une
+   `ScrollView` horizontale : l'enfant prend sa largeur entière ; la vue ne défile pas pour autant),
+   rangée de droite à gauche qui le pose sur son bord droit et coupe ce qui dépasse à gauche, sous le
+   fondu. Sur le web la rangée coupe seulement, comme avant. Seule la capture du simulateur le prouve.
+2. **Barre du lecteur : le compte du jour n'est plus jamais coupé.** Quand la rangée manque de place
+   (mesurée : la largeur du compte et celle des boutons avec leurs mots), « Écouter » et « Réciter »
+   gardent leur symbole seul, dans un cercle de 48 points, avec le même nom pour VoiceOver ; si même
+   cela ne tient pas, le compte prend sa rangée au-dessus, comme en grand texte. La largeur des
+   boutons avec leurs mots est gardée pour ces mots et cette taille de texte : de nouveaux mots sont
+   dessinés une fois en entier pour être mesurés (`bottom-bar-fit.ts`).
+3. **« Tu lis l'arabe ? »** : la dernière ligne nomme le menu par le titre qu'il affiche, « menu
+   Affichage, en haut du lecteur » (« the Display menu at the top of the reader », « قائمة العرض
+   أعلى القارئ »), et non par son symbole (« AA » sur l'iPhone, « Tт » ailleurs). La même phrase
+   sert la relecture de la présentation. La feuille prend le papier, les trois réponses la carte
+   blanche et son ombre, comme dans la maquette.
+4. **Marque-pages vides** : plus de second bouton « Reprendre page N » ; la carte au-dessus est le
+   seul bouton plein de l'écran.
+5. **Mémoriser › Lire** : la marque de fin de verset du lecteur (۝ et le numéro, dans l'or) et la
+   basmala au-dessus du premier verset, sauf Al-Fatiha et At-Tawba (la même règle que le lecteur,
+   `opensWithBasmalaLine`).
+6. **Mémoriser** : « Apprendre par cœur » une seule fois, en grand titre ; la barre garde son bouton
+   retour, sans titre.
+7. **Un nombre reste avec son mot** : dans les textes du lecteur et de Mémoriser, l'espace entre un
+   mot et un nombre est insécable (« Page 11 », « verset 75 », « 3 pages sur 5 »), gardé par un test.
+   Restent ordinaires : ce que dit VoiceOver, et « Reprendre page N » / « Commencer page N », que la
+   carte de l'accueil dit aussi (textes de l'accueil, pas de ce lot).
+8. **La bulle de « Réciter » a sa pointe**, qui vise le milieu de « Réciter » mesuré par la barre,
+   avec ou sans son mot, du côté de fin (à gauche en arabe).
+9. **Écarts au registre** : 425 à 429.
+
+**Pas changé, à confirmer par le propriétaire** : trois sourates et demie visibles dans l'onglet
+Coran au lieu de cinq (D108) ; le segment choisi plus sombre que sa piste la nuit ; un « « » seul en
+fin de ligne dans le sens de QuranEnc, texte qui ne doit pas être modifié.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir sur le simulateur : la
+première lettre de « Reprendre », la barre à 375 et 320 points, la pointe de la bulle sur le verre
+d'iOS, et la carte des réponses la nuit.
