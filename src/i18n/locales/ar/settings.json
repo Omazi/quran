@@ -160,19 +160,20 @@
     "quranTanzil": "أسماء السور وفهرس البحث: مشروع تنزيل (Tanzil Project)، نص «Uthmani Minimal» الإصدار 1.1، بترخيص المشاع الإبداعي نسب المصنف 3.0، مستعمل دون تعديل.",
     "quranLayout": "تخطيط مصحف المدينة: حزمة quran-qcf4 (MIT). بدايات الأحزاب والأجزاء: حزمة quran-meta (MIT).",
     "noticesTitle": "نصوص التراخيص",
-    "noticesNote": "النصوص التالية منقولة كما كتبها أصحابها، بالإنجليزية.",
+    "noticesNote": "تذكر النصوص التالية، بالإنجليزية، ما تطلبه كل رخصة: العمل ومؤلفه ورخصته، ونصها والتغييرات التي أُجريت حين تطلب ذلك.",
     "notices": {
       "app": "الحزم ونموذج الصوت",
       "quranData": "نص القرآن وتخطيطه",
       "fonts": "الخطوط",
       "garden3d": "الحديقة ثلاثية الأبعاد",
       "gardenPictures": "صور الحديقة",
-      "gardenMist": "الحدائق القادمة في الضباب",
       "sounds": "الأصوات",
       "recitationTimings": "توقيت كلمات القرّاء (quran-align، برخصة CC BY 4.0)",
       "recitationTimingsQuranLab": "توقيت كلمات ثلاثة قرّاء (QuranLab، برخصة CC BY 4.0)",
       "understanding": "المعنى والتفسير في نافذة الآية (QuranEnc، مركز تفسير، برخصة CC BY 4.0)",
-      "voiceModelLicence": "رخصة أباتشي 2.0 (نموذج الصوت)",
+      "voiceModelLicence": "رخصة أباتشي 2.0",
+      "fontLicence": "رخصة SIL للخطوط المفتوحة 1.1",
+      "bsdLicence": "رخصة BSD ذات البنود الثلاثة (ieee754)",
       "packages": "حزم التطبيق"
     }
   },

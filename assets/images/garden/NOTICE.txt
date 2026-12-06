@@ -1,6 +1,13 @@
 Garden pictures (level 1): provenance and licences
 =====================================================
 
+--- Shown in the app ---
+The pictures of the garden are drawn from the 3D garden: the same models and the same credits as
+"The 3D garden" above.
+--- End of what the app shows ---
+
+The app shows only the block above (tools/licences/build.mjs); the rest is the project's record.
+
 What these files are
 --------------------
 assets/images/garden/level-1/ holds pictures of the level-1 garden: the app's own 3D garden

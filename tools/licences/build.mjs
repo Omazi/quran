@@ -8,9 +8,16 @@
  *   node tools/licences/build.mjs           writes src/features/settings/licence-notices.generated.ts
  *   node tools/licences/build.mjs --verify  fails if that file is not what this script writes
  *
- * Sources, in this order: the notice files below, copied whole, then the packages the app ships
- * (package.json `dependencies`), each with the licence its package.json declares and the copyright
- * line of its licence file, read in node_modules. Nothing is written by hand in the output.
+ * Sources, in this order: the notice files below, then the packages the app ships (package.json
+ * `dependencies`), each with the licence its package.json declares and the copyright line of its
+ * licence file, read in node_modules. Nothing is written by hand in the output.
+ *
+ * Of a notice file, only its public blocks are shown: the lines between "--- Shown in the app ---"
+ * and "--- End of what the app shows ---" (D121). They hold what a licence asks to show: the work,
+ * its author, its licence and its text when asked, its source, and the changes made to a work
+ * under CC BY. The rest of the file is the project's own record (where a file came from, what is
+ * left to check, the decisions): never in the app. A notice file without a public block, or with
+ * a block left open, stops the build. A licence text (`whole`) is shown entire.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,18 +26,16 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUTPUT = 'src/features/settings/licence-notices.generated.ts';
 
-/** The notice files, each shown whole under its own heading (`id` names the heading's words). */
+/**
+ * The notice files, each under its own heading (`id` names the heading's words): their public
+ * blocks, or the whole file for a licence text (`whole`).
+ */
 const NOTICE_FILES = [
   { id: 'app', source: 'NOTICE.txt', title: 'Packages and the voice model' },
   { id: 'quranData', source: 'assets/data/NOTICE.txt', title: 'Quran text and layout' },
   { id: 'fonts', source: 'assets/fonts/NOTICE.txt', title: 'Fonts' },
   { id: 'garden3d', source: 'assets/models/garden/NOTICE.txt', title: 'The 3D garden' },
   { id: 'gardenPictures', source: 'assets/images/garden/NOTICE.txt', title: 'Garden pictures' },
-  {
-    id: 'gardenMist',
-    source: 'assets/images/garden/mist/NOTICE.txt',
-    title: 'Gardens to come, in the mist',
-  },
   { id: 'sounds', source: 'assets/sounds/NOTICE.txt', title: 'Sounds' },
   {
     id: 'recitationTimings',
@@ -50,9 +55,46 @@ const NOTICE_FILES = [
   {
     id: 'voiceModelLicence',
     source: 'modules/voice-capture/MODEL-LICENSE.txt',
-    title: 'Apache License 2.0 (voice model)',
+    title: 'Apache License 2.0',
+    whole: true,
+  },
+  {
+    id: 'fontLicence',
+    source: 'assets/fonts/AmiriQuran-OFL.txt',
+    title: 'SIL Open Font License 1.1',
+    whole: true,
+  },
+  {
+    id: 'bsdLicence',
+    source: 'node_modules/ieee754/LICENSE',
+    title: 'BSD 3-Clause License (ieee754)',
+    whole: true,
   },
 ];
+
+const PUBLIC_START = '--- Shown in the app ---';
+const PUBLIC_END = '--- End of what the app shows ---';
+
+/** The public blocks of a notice file, joined by a blank line (see the top of this file). */
+function publicPart(source, text) {
+  const blocks = [];
+  let open = null;
+  for (const line of text.split('\n')) {
+    if (line.trim() === PUBLIC_START) {
+      if (open !== null) throw new Error(`${source}: a public block opens inside another`);
+      open = [];
+    } else if (line.trim() === PUBLIC_END) {
+      if (open === null) throw new Error(`${source}: a public block ends without opening`);
+      blocks.push(open.join('\n').trim());
+      open = null;
+    } else if (open !== null) {
+      open.push(line);
+    }
+  }
+  if (open !== null) throw new Error(`${source}: a public block is left open`);
+  if (blocks.length === 0) throw new Error(`${source}: no public block ("${PUBLIC_START}")`);
+  return blocks.join('\n\n');
+}
 
 const LICENCE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 
@@ -76,9 +118,8 @@ function packagesNotice() {
   const manifest = JSON.parse(read('package.json'));
   const names = Object.keys(manifest.dependencies ?? {}).sort();
   const lines = [
-    'The packages the app ships (package.json, "dependencies"), with the licence each declares',
-    'and the copyright line of its licence file, read in node_modules when this page was built.',
-    'Those under MIT carry the permission notice copied at the end of NOTICE.txt above.',
+    'The packages of the app, each with its licence and the copyright line of its licence file.',
+    'The permission notice of the MIT licence is given above, under "Packages and the voice model".',
     '',
   ];
   for (const name of names) {
@@ -93,11 +134,11 @@ function packagesNotice() {
 }
 
 function build() {
-  const notices = NOTICE_FILES.map(({ id, source, title }) => ({
+  const notices = NOTICE_FILES.map(({ id, source, title, whole = false }) => ({
     id,
     source,
     title,
-    text: read(source),
+    text: whole ? read(source) : publicPart(source, read(source)),
   }));
   notices.push({
     id: 'packages',

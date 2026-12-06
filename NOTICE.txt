@@ -11,6 +11,40 @@ accepted (MIT, BSD, Apache-2.0).
 Packages installed earlier are not described here: the app's page of notices lists them all,
 with their licences (see the end of this file).
 
+What the app shows of this file
+-------------------------------
+The app's page « Mentions et licences » shows only the blocks between the lines
+"--- Shown in the app ---" and "--- End of what the app shows ---" of each notice file (tools/licences/build.mjs): what a licence asks
+to show (the work, its author, its licence and its text when asked, its source, the changes made
+to a work under CC BY). Everything else in the file is the project's own record, never shown.
+
+--- Shown in the app ---
+Inside the packages of the app
+------------------------------
+whisper.cpp and ggml (https://github.com/ggml-org/whisper.cpp), compiled into whisper.rn:
+MIT License, Copyright (c) 2023-2026 The ggml authors.
+YaRN rope scaling, one function of ggml: MIT License, Copyright (c) 2023 Jeffrey Quesnelle and Bowen Peng.
+safe-buffer 5.2.1: MIT License, Copyright (c) Feross Aboukhadijeh.
+base64-js 1.5.1: MIT License, Copyright (c) 2014 Jameson Little.
+ieee754 1.2.1: BSD 3-Clause License, Copyright 2008 Fair Oaks Labs, Inc. (its text is below).
+invariant 2.2.4: MIT License, Copyright (c) 2013-present, Facebook, Inc.
+barcode-detector 3.2.5: MIT License, Copyright (c) 2023 Ze-Zheng Wu.
+zxing-wasm 3.1.8: MIT License, Copyright (c) 2023 Ze-Zheng Wu.
+Amiri, the fonts of @expo-google-fonts/amiri: SIL Open Font License 1.1,
+Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
+GoogleSignIn for iOS 10.1.0, by Google, fetched with @react-native-google-signin/google-signin:
+Apache License 2.0 (its text is below).
+
+The voice model
+---------------
+Model: whisper-base-ar-quran (tarteel-ai/whisper-base-ar-quran), by Tarteel AI: OpenAI Whisper
+base fine-tuned on Quran recitation. File in the app: ggml-quran-base-q5_1.bin.
+Licence: Apache License 2.0 (its text is below).
+Changes: converted to the GGML format of whisper.cpp and quantized to q5_1 by the publisher of the
+file; the weights are otherwise unchanged.
+Base model: openai/whisper-base, by OpenAI (https://github.com/openai/whisper): MIT License.
+--- End of what the app shows ---
+
 
 expo-haptics 58.0.8 (dependency; version chosen by `npx expo install` for SDK 58)
 --------------------
@@ -299,6 +333,7 @@ The packages installed before this file (Expo, React Native, Reanimated, i18next
 the others of package.json) are not described here one by one: the page lists every package of
 package.json with the licence it declares and the copyright line of its licence file.
 
+--- Shown in the app ---
 The text of the MIT licence, as it appears in these packages:
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software
@@ -315,3 +350,4 @@ The text of the MIT licence, as it appears in these packages:
   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+--- End of what the app shows ---

@@ -103,9 +103,7 @@ describe('the khatma celebration', () => {
     expect(StyleSheet.flatten(page.props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
     // It only moves when there is more to see (scroll-views.md › Best practices).
     expect(page.props.alwaysBounceVertical).toBe(false);
-    expect(
-      within(page).getByRole('button', { name: 'Voir mon nouveau jardin' }),
-    ).toBeOnTheScreen();
+    expect(within(page).getByRole('button', { name: 'Voir mon nouveau jardin' })).toBeOnTheScreen();
   });
 
   // Audit A to Z, defect 38 (D110): the invocation in the deep gold made for a sky (goldOnSky,

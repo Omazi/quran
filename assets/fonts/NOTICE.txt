@@ -1,3 +1,13 @@
+--- Shown in the app ---
+Amiri Quran, version 1.003: Copyright 2010-2022 The Amiri Project Authors
+(https://github.com/aliftype/amiri). SIL Open Font License 1.1 (its text is below). The basmala
+written in gold ink on the first page of the first launch is drawn from its outlines.
+Fraunces SemiBold, version 1.000: Copyright 2020 The Fraunces Project Authors
+(https://github.com/undercasetype/Fraunces). SIL Open Font License 1.1 (its text is below).
+--- End of what the app shows ---
+
+The app shows only the block above (tools/licences/build.mjs); the rest is the project's record.
+
 Amiri Quran, version 1.003
 ==========================
 

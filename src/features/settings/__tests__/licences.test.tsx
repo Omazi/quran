@@ -46,6 +46,63 @@ describe('the notices shipped in the app', () => {
   });
 });
 
+// Bug 3 of the review of 6 December 2026: the page copied the notice files whole, working notes
+// included (« Raised to the owner », « no CocoaPods on this machine », paths, decisions). It shows
+// only what a licence asks to show: the work, its author, its licence (and its text when asked),
+// its source, and the changes made to a work under CC BY. Never a working note (D121).
+describe('what the page shows of the notices', () => {
+  const all = LICENCE_NOTICES.map((notice) => notice.text).join('\n');
+
+  it.each([
+    ['a decision number', /\bD\d{1,3}\b/],
+    ['a path of the repository', /\b(src|tools|docs|modules|assets|targets|dist)\/[\w.-]/],
+    ['node_modules', /node_modules/],
+    ['a notice file', /NOTICE(-quranlab)?\.txt/],
+    // « the copyright owner » is the Apache licence's own wording.
+    ['the owner', /(?<!copyright )\bowner\b/i],
+    ['the machine of the project', /this machine|the machine that/i],
+    // « furnished to do so » is the MIT licence's own wording.
+    ['a task to do', /\bto do\b(?! so)|\bto check\b|not read here|raised to/i],
+    ['a command', /`|npm (install|pack)|npx /],
+    ['a mirror or a checksum', /\bmirror\b|SHA-(1|256)|commit [0-9a-f]{7}/i],
+    ['a branch or a workflow', /\bbranch\b|\bworkflow\b/i],
+  ])('never shows %s', (_what, note) => {
+    expect(all).not.toMatch(note);
+  });
+
+  it.each([
+    // MIT: the copyright and the permission notice.
+    'Permission is hereby granted, free of charge',
+    'Copyright (c) 2026 Mohamad Hajj Rabee',
+    'Copyright (c) 2020 Quran-Center',
+    'Copyright (c) 2023-2026 The ggml authors',
+    'Jeffrey Quesnelle and Bowen Peng',
+    // BSD 3-Clause: its notice in a binary.
+    'Copyright 2008 Fair Oaks Labs, Inc.',
+    'Redistribution and use in source and binary forms',
+    // Tanzil: its notice, verbatim.
+    'Tanzil Project - https://tanzil.net',
+    'Copyright (C) 2007-2025 Tanzil Project',
+    // OFL: the fonts' copyright and the licence.
+    'Copyright 2010-2022 The Amiri Project Authors',
+    'Copyright 2020 The Fraunces Project Authors',
+    'SIL OPEN FONT LICENSE Version 1.1',
+    // Apache-2.0: the model, its licence, its changes.
+    'tarteel-ai/whisper-base-ar-quran',
+    'Apache License',
+    'quantized to q5_1',
+    // CC BY 4.0: the author, the source, the licence, the changes.
+    'Collin Fair',
+    'https://github.com/cpfair/quran-align',
+    'QuranLab',
+    'Tafsir Center for Quranic Studies (https://tafsir.net)',
+    'https://creativecommons.org/licenses/by/4.0/',
+    'Changes:',
+  ])('keeps what a licence asks: %s', (mention) => {
+    expect(all).toContain(mention);
+  });
+});
+
 describe('the "Mentions et licences" page', () => {
   it('credits Tanzil and links to tanzil.net, as its terms ask', async () => {
     await showLanguage('fr');
