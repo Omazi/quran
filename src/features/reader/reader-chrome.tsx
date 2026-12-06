@@ -31,6 +31,7 @@ import {
   ltrFigure,
 } from '@/ui';
 
+import { BOTTOM_BAR_GAP, useBottomBarFit } from './bottom-bar-fit';
 import { READER_CONFIG } from './config';
 import { ReaderGlass } from './reader-glass';
 import { surahDisplayName } from './surah-name';
@@ -447,7 +448,18 @@ export function ReaderBottomBar({
   const ring = useRef<ComponentRef<typeof View>>(null);
   const colors = useColors();
   // With very large text the counter takes its own row above the two buttons: nothing is cut.
-  const isTextLarge = useWindowDimensions().fontScale >= READER_CONFIG.stackBarFontScale;
+  const { fontScale } = useWindowDimensions();
+  const isTextLarge = fontScale >= READER_CONFIG.stackBarFontScale;
+  const reciteLabel = t('bar.recite');
+  const reciterLabel = onListenToReciter === undefined ? '' : t('bar.reciter');
+  // The count of the day is never cut: on a narrow iPhone the buttons keep their symbol alone
+  // (D120; toolbars.md › Best practices), then the counter takes its own row.
+  const { fit, onRowLayout, onCounterLayout, onButtonsLayout } = useBottomBarFit({
+    buttonCount: onListenToReciter === undefined ? 1 : 2,
+    isTextLarge,
+    labelsKey: `${reciterLabel}|${reciteLabel}|${fontScale}`,
+  });
+  const { isStacked, areButtonsLabelled } = fit;
   const pageStops = useBackdropGradient('readerPage');
   const pageFoot = pageStops[pageStops.length - 1]?.[1];
   return (
@@ -467,88 +479,106 @@ export function ReaderBottomBar({
           testID="reader-bar-veil"
         />
       )}
-      <ReaderGlass style={[styles.bottomBar, isTextLarge && styles.bottomBarStacked]}>
+      <ReaderGlass style={styles.bottomBar}>
         <View
-          accessible
-          accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
-          style={[styles.counter, isTextLarge && styles.counterStacked]}
-          testID="reader-today"
+          onLayout={onRowLayout}
+          style={[styles.bottomRow, isStacked && styles.bottomRowStacked]}
+          testID="reader-bar-row"
         >
           <View
-            ref={ring}
-            onLayout={() =>
-              ring.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
-            }
-            testID="reader-today-ring-room"
+            accessible
+            accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
+            style={[styles.counter, isStacked && styles.counterStacked]}
+            testID="reader-today"
           >
-            <ProgressRing
-              progress={goalPages > 0 ? Math.min(1, todayPages / goalPages) : 0}
-              size="small"
-              tone="water"
-              accessibilityLabel={t('today.caption')}
-              accessibilityValue={t('today.spoken', { count: todayPages, goal: goalPages })}
-              testID="reader-today-ring"
+            <View
+              onLayout={onCounterLayout}
+              style={styles.counterContent}
+              testID="reader-today-content"
             >
-              <Icon symbol={WATER_SYMBOL} textStyle="footnote" tint={colors.water} />
-            </ProgressRing>
-          </View>
-          <View style={styles.counterWords}>
-            {/* The count and « sur 5 » share a baseline (on the iPhone a drop in a row of
+              <View
+                ref={ring}
+                onLayout={() =>
+                  ring.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
+                }
+                testID="reader-today-ring-room"
+              >
+                <ProgressRing
+                  progress={goalPages > 0 ? Math.min(1, todayPages / goalPages) : 0}
+                  size="small"
+                  tone="water"
+                  accessibilityLabel={t('today.caption')}
+                  accessibilityValue={t('today.spoken', { count: todayPages, goal: goalPages })}
+                  testID="reader-today-ring"
+                >
+                  <Icon symbol={WATER_SYMBOL} textStyle="footnote" tint={colors.water} />
+                </ProgressRing>
+              </View>
+              <View style={styles.counterWords}>
+                {/* The count and « sur 5 » share a baseline (on the iPhone a drop in a row of
                 baselines hung 14 points low, so the drop lives in the ring). The row follows the
                 language now that the goal is words, « 3 من 5 » reading from the right in Arabic;
                 the count itself stays a left-to-right figure. */}
-            <View style={styles.figures} testID="reader-today-figures">
-              {/* The new number fades in when a drop lands; with Reduce Motion too, a fade being no
+                <View style={styles.figures} testID="reader-today-figures">
+                  {/* The new number fades in when a drop lands; with Reduce Motion too, a fade being no
                   movement (apple-design › Reduced motion: gentler, not none; D65). Reanimated
                   would skip it under the system setting unless told otherwise. */}
-              <Animated.View
-                key={todayPages}
-                entering={
-                  isMotionReduced
-                    ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
-                    : FadeIn.duration(READER_CONFIG.counterMs)
-                }
-              >
-                <AppText
-                  variant="subhead"
-                  emphasized
-                  color="ink"
-                  style={ltrFigure}
-                  testID="reader-today-count"
-                >
-                  {todayPages}
-                </AppText>
-              </Animated.View>
-              <AppText variant="subhead" emphasized color="ink" numberOfLines={1}>
-                {t('today.goal', { goal: goalPages })}
-              </AppText>
-            </View>
-            {/* One short word, « pages », on one line (audit A à Z, défaut 24: « pages du / jour »
+                  <Animated.View
+                    key={todayPages}
+                    entering={
+                      isMotionReduced
+                        ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
+                        : FadeIn.duration(READER_CONFIG.counterMs)
+                    }
+                  >
+                    <AppText
+                      variant="subhead"
+                      emphasized
+                      color="ink"
+                      style={ltrFigure}
+                      testID="reader-today-count"
+                    >
+                      {todayPages}
+                    </AppText>
+                  </Animated.View>
+                  <AppText variant="subhead" emphasized color="ink">
+                    {t('today.goal', { goal: goalPages })}
+                  </AppText>
+                </View>
+                {/* One short word, « pages », on one line (audit A à Z, défaut 24: « pages du / jour »
                 took three lines); the whole sentence is the group's label. */}
-            <AppText variant="caption" color="ink2" numberOfLines={1}>
-              {t('today.caption')}
-            </AppText>
+                <AppText variant="caption" color="ink2" numberOfLines={1}>
+                  {t('today.caption')}
+                </AppText>
+              </View>
+            </View>
+          </View>
+          <View onLayout={onButtonsLayout} style={styles.barButtons} testID="reader-bar-buttons">
+            {onListenToReciter === undefined ? null : (
+              <BarButton
+                symbol={HEADPHONES_SYMBOL}
+                label={reciterLabel}
+                isLabelled={areButtonsLabelled}
+                accessibilityLabel={t('bar.reciterSpoken')}
+                accessibilityHint={
+                  isReciterReady ? t('bar.reciterHintReady') : t('bar.reciterHint')
+                }
+                isPrimary={false}
+                onPress={onListenToReciter}
+                testID="reader-listen-reciter"
+              />
+            )}
+            <BarButton
+              symbol={MICROPHONE_SYMBOL}
+              label={reciteLabel}
+              isLabelled={areButtonsLabelled}
+              accessibilityLabel={t('bar.listen')}
+              isPrimary
+              onPress={onListen}
+              testID="reader-listen"
+            />
           </View>
         </View>
-        {onListenToReciter === undefined ? null : (
-          <BarButton
-            symbol={HEADPHONES_SYMBOL}
-            label={t('bar.reciter')}
-            accessibilityLabel={t('bar.reciterSpoken')}
-            accessibilityHint={isReciterReady ? t('bar.reciterHintReady') : t('bar.reciterHint')}
-            isPrimary={false}
-            onPress={onListenToReciter}
-            testID="reader-listen-reciter"
-          />
-        )}
-        <BarButton
-          symbol={MICROPHONE_SYMBOL}
-          label={t('bar.recite')}
-          accessibilityLabel={t('bar.listen')}
-          isPrimary
-          onPress={onListen}
-          testID="reader-listen"
-        />
       </ReaderGlass>
     </Animated.View>
   );
@@ -557,11 +587,14 @@ export function ReaderBottomBar({
 /**
  * A named capsule of the bottom bar (refonte, `.btn-s`): 44 points, a symbol and its word. The
  * primary one is filled with the action green; the other sits in the glass well (buttons.md ›
- * Style: style, not size, tells the preferred choice).
+ * Style: style, not size, tells the preferred choice). Where the bar is too narrow for the words
+ * (D120), a 48-point circle with the symbol alone; VoiceOver hears the same name (buttons.md ›
+ * Content: a symbol, a text label, or both).
  */
 function BarButton({
   symbol,
   label,
+  isLabelled,
   accessibilityLabel,
   accessibilityHint,
   isPrimary,
@@ -570,6 +603,7 @@ function BarButton({
 }: {
   symbol: IconSymbol;
   label: string;
+  isLabelled: boolean;
   accessibilityLabel: string;
   accessibilityHint?: string;
   isPrimary: boolean;
@@ -586,14 +620,17 @@ function BarButton({
       testID={testID}
       style={({ pressed }) => [
         styles.barButton,
+        !isLabelled && styles.barButtonCompact,
         { backgroundColor: isPrimary ? colors.action : colors.glassWell },
         pressed && styles.pressed,
       ]}
     >
       <Icon symbol={symbol} textStyle="callout" color={isPrimary ? 'onAction' : 'glassInk'} />
-      <AppText variant="headline" color={isPrimary ? 'onAction' : 'glassInk'} numberOfLines={1}>
-        {label}
-      </AppText>
+      {isLabelled ? (
+        <AppText variant="headline" color={isPrimary ? 'onAction' : 'glassInk'} numberOfLines={1}>
+          {label}
+        </AppText>
+      ) : null}
     </Pressable>
   );
 }
@@ -663,23 +700,32 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     minHeight: glassBarHeight,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.s2,
+    justifyContent: 'center',
     padding: glassBarPadding,
   },
+  bottomRow: { flexDirection: 'row', alignItems: 'center', gap: BOTTOM_BAR_GAP },
+  // The counter grows to push the buttons to the trailing edge, and never shrinks: the count of
+  // the day is never cut (D120).
   counter: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  // Its content at its own width: what the bar measures to know whether the words of the buttons
+  // fit beside it.
+  counterContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.s2 + spacing.s1 / 2,
     paddingStart: spacing.s1 / 2,
   },
-  // Own row at large text sizes; the buttons then share the row below.
-  bottomBarStacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  // Own row at large text sizes, or when even the symbols leave no room; the buttons then share
+  // the row below, on its trailing side.
+  bottomRowStacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
   counterStacked: { flexBasis: '100%' },
-  counterWords: { flexShrink: 1, minWidth: 0 },
+  counterWords: { flexShrink: 0 },
+  barButtons: { flexDirection: 'row', flexShrink: 0, gap: BOTTOM_BAR_GAP },
   figures: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s1 },
   barButton: {
     flexShrink: 0,
@@ -692,4 +738,5 @@ const styles = StyleSheet.create({
     gap: spacing.s1 + spacing.s1 / 2,
     paddingHorizontal: spacing.s3 + spacing.s1 / 2,
   },
+  barButtonCompact: { width: glassBarButton, paddingHorizontal: 0 },
 });
