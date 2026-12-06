@@ -9,6 +9,7 @@ import { buildGardenThree, DRAIN_BY_WATER, wiltChunkOf } from '../garden-three';
 import { BUILT_PLAN } from '../growth-three';
 import { GROWTH_RING } from '../life-three';
 import { parseGlb } from '../glb';
+import { EARTH_PLAN_ELEMENTS, earthPlanShapes, planDistance } from '../earth-plan';
 import { BEFORE_FIRST_TREE, FIRST_TREE_HIZB } from '../test-support/first-tree';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 import { skyStateAt } from '../../sky/sky-state';
@@ -611,15 +612,99 @@ describe('letting the scene go frees its GPU memory', () => {
     const plan = garden.scene.getObjectByName('garden-plan');
     const strips = (plan?.children ?? []) as THREE.Mesh[];
     expect(strips).toHaveLength(2);
+    // The line in the plan's gold; its halo in the gold of a line, deeper, as the mockup's light
+    // around the line is (D119).
+    const tokens: Record<string, string> = {
+      'garden-plan-line': 'f6dc9c',
+      'garden-plan-halo': 'ce9a3c',
+    };
     for (const strip of strips) {
       const material = strip.material as THREE.ShaderMaterial;
       // The colour given is the token's (three.js keeps it in linear light)...
       const gold = (material.uniforms.uColor?.value as THREE.Color).getHexString();
-      expect(gold).toBe('f6dc9c');
+      expect(gold).toBe(tokens[strip.name]);
       // ...and the last thing the shader does is to convert what it wrote for the screen.
       const body = material.fragmentShader.replace(/\s+/g, ' ');
       expect(body).toMatch(/gl_FragColor = vec4\(.*\); #include <colorspace_fragment> }$/);
     }
+    garden.dispose();
+  });
+});
+
+describe('the halo of the gold plan (D119)', () => {
+  // The validated mockups light the earth around the plan's line, wide and soft, on both sides,
+  // by day and brighter by night; the line itself is whiter by night. Computed in the shader, by
+  // the distance to each loop: no texture, no second pass, the same two draws as before.
+  const halo = (garden: ReturnType<typeof buildGardenThree>) => {
+    const mesh = garden.scene.getObjectByName('garden-plan-halo');
+    if (!(mesh instanceof THREE.Mesh)) throw new Error('no halo');
+    return { mesh, material: mesh.material as THREE.ShaderMaterial };
+  };
+  const line = (garden: ReturnType<typeof buildGardenThree>) =>
+    (garden.scene.getObjectByName('garden-plan-line') as THREE.Mesh)
+      .material as THREE.ShaderMaterial;
+
+  it('lights the earth around each loop in one draw: one flat square per loop, its light added', () => {
+    const garden = buildGardenThree(MODEL);
+    const { mesh, material } = halo(garden);
+    const shapes = earthPlanShapes();
+    // Two triangles per loop.
+    expect(mesh.geometry.getAttribute('position').count).toBe(shapes.length * 6);
+    expect(new Set(mesh.geometry.getAttribute('aLoop').array).size).toBe(shapes.length);
+    expect(material.blending).toBe(THREE.AdditiveBlending);
+    expect(material.depthTest).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    // Each square holds its loop and the whole reach of its halo.
+    const { reach } = GARDEN_3D.earthPlan.halo;
+    const positions = mesh.geometry.getAttribute('position').array;
+    shapes.forEach((shape, index) => {
+      const xs: number[] = [];
+      const zs: number[] = [];
+      for (let k = index * 6; k < index * 6 + 6; k += 1) {
+        xs.push(positions[k * 3] ?? 0);
+        zs.push(positions[k * 3 + 2] ?? 0);
+      }
+      expect(Math.min(...xs)).toBeLessThanOrEqual(shape.centre[0] - shape.half[0] - reach + 1e-6);
+      expect(Math.max(...xs)).toBeGreaterThanOrEqual(
+        shape.centre[0] + shape.half[0] + reach - 1e-6,
+      );
+      expect(Math.min(...zs)).toBeLessThanOrEqual(shape.centre[1] - shape.half[1] - reach + 1e-6);
+      expect(Math.max(...zs)).toBeGreaterThanOrEqual(
+        shape.centre[1] + shape.half[1] + reach - 1e-6,
+      );
+    });
+    expect(material.fragmentShader).toContain('planDistance');
+    garden.dispose();
+  });
+
+  it('is brighter by night, and the line whiter at its heart', () => {
+    const garden = buildGardenThree(MODEL);
+    garden.setSky(skyStateAt(12));
+    const dayHalo = halo(garden).material.uniforms.uNight?.value as number;
+    const dayLine = line(garden).uniforms.uNight?.value as number;
+    garden.setSky(skyStateAt(22.5));
+    expect(halo(garden).material.uniforms.uNight?.value).toBeGreaterThan(dayHalo);
+    expect(line(garden).uniforms.uNight?.value).toBeGreaterThan(dayLine);
+    expect(GARDEN_3D.earthPlan.halo.opacity.night).toBeGreaterThan(
+      GARDEN_3D.earthPlan.halo.opacity.day,
+    );
+    expect(GARDEN_3D.earthPlan.core.night).toBeGreaterThan(GARDEN_3D.earthPlan.core.day);
+    garden.dispose();
+  });
+
+  it('keeps off the first tree: its foot is farther from every bed than the halo reaches', () => {
+    const garden = buildGardenThree(MODEL);
+    garden.showStage(stage(BEFORE_FIRST_TREE, 2, 0));
+    garden.showGrowth({ hizb: FIRST_TREE_HIZB, growth: 0.5 });
+    const foot = garden.growthFocus();
+    if (foot === null) throw new Error('no tree');
+    const shapes = earthPlanShapes();
+    const nearest = Math.min(
+      ...shapes
+        .filter((_, index) => EARTH_PLAN_ELEMENTS[index] !== 'channels')
+        .map((shape) => Math.abs(planDistance(shape, foot[0], foot[2]))),
+    );
+    expect(nearest).toBeGreaterThan(GARDEN_3D.earthPlan.halo.reach);
     garden.dispose();
   });
 });

@@ -53,6 +53,7 @@ import type { NeighbourGardens } from '../neighbours';
 import { playFeedback } from '../feedback-events';
 import { chromeOf } from '../use-sky-chrome';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
+import { HALO_STROKES } from '@/features/garden/garden3d/earth-plan-picture';
 
 // The feedback service is the app's; here only which moment is played matters.
 jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
@@ -716,7 +717,7 @@ describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
     expect(screen.getByLabelText('Premier jour')).toHaveTextContent('Premier jour');
   });
 
-  /** The loops of the gold plan drawn over the still picture: each is two strokes. */
+  /** The loops of the gold plan drawn over the still picture: its halo's strokes and its line. */
   async function planLoops(model: (typeof MODELS)[keyof typeof MODELS]): Promise<number> {
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
@@ -734,7 +735,7 @@ describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
       }
     };
     walk(plan as unknown as Parameters<typeof walk>[0]);
-    return strokes.size / 2;
+    return strokes.size / (HALO_STROKES + 1);
   }
 
   it('traces the whole plan on day one: four beds and the basin’s two circles', async () => {
