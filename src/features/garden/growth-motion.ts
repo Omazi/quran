@@ -181,3 +181,19 @@ export function growingTarget(
     growth: next.growth,
   };
 }
+
+/**
+ * The end of the plant last shown, when its hizb has just been finished and nothing of the next
+ * one is read yet (D122): `growingTarget` has nothing then (the next element has not sprouted),
+ * but the plant still has to reach its full growth in front of the person, the moment of a
+ * finished hizb (D111), before the sheet « Hizb terminé ». Nothing for another cycle, a plant
+ * already whole, or a hizb not finished.
+ */
+export function finishedGrowth(memory: GrowthMemory, state: GardenState): GrowthSegment[] {
+  const shown = lastShownGrowth(memory);
+  if (shown === null || shown.growth >= 1) return [];
+  if (cycleOf(shown.plant) !== state.variant.cycle) return [];
+  const hizb = hizbOf(shown.plant);
+  if (hizb > state.hizbCompleted) return [];
+  return [{ plant: shown.plant, hizb, from: shown.growth, to: 1 }];
+}
