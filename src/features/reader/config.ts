@@ -123,6 +123,11 @@ export const READER_CONFIG = Object.freeze({
     // that appears needs no travel).
     bubbleFadeMs: 160,
     bubbleReducedFadeMs: 220,
+    /**
+     * The point under the bubble, toward « Réciter » (mockup `decouverte-voix`, `.tip::after`: a
+     * 16-point square turned a quarter, 7 points out under the bubble; D120).
+     */
+    bubblePointer: { width: 16, height: 7 },
   },
 
   dropPill: {

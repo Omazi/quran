@@ -418,6 +418,11 @@ export interface ReaderBottomBarProps {
    * it follows the finger, before the pill and its ring are there (D65).
    */
   onCounterCenter?: (centerX: number) => void;
+  /**
+   * How far the middle of « Réciter » is from the bar's trailing edge: where the bubble on
+   * « Réciter » points (D120). « Réciter » is the last piece of the bar, in both directions.
+   */
+  onReciteCenterFromEnd?: (distance: number) => void;
 }
 
 /**
@@ -443,6 +448,7 @@ export function ReaderBottomBar({
   isMotionReduced,
   onLayout,
   onCounterCenter,
+  onReciteCenterFromEnd,
 }: ReaderBottomBarProps) {
   const { t } = useGenderedTranslation('reader');
   const ring = useRef<ComponentRef<typeof View>>(null);
@@ -575,6 +581,9 @@ export function ReaderBottomBar({
               accessibilityLabel={t('bar.listen')}
               isPrimary
               onPress={onListen}
+              onLayout={(event) =>
+                onReciteCenterFromEnd?.(glassBarPadding + event.nativeEvent.layout.width / 2)
+              }
               testID="reader-listen"
             />
           </View>
@@ -599,6 +608,7 @@ function BarButton({
   accessibilityHint,
   isPrimary,
   onPress,
+  onLayout,
   testID,
 }: {
   symbol: IconSymbol;
@@ -608,6 +618,7 @@ function BarButton({
   accessibilityHint?: string;
   isPrimary: boolean;
   onPress: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
   testID: string;
 }) {
   const colors = useColors();
@@ -617,6 +628,7 @@ function BarButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
+      onLayout={onLayout}
       testID={testID}
       style={({ pressed }) => [
         styles.barButton,
