@@ -160,7 +160,14 @@ export function FriendsListScreen({
   const isInviting = layoutKind === 'cards' && model.isInvitation;
   const header = (
     <View style={styles.header}>
-      <AppText variant="largeTitle" color="heading" accessibilityRole="header" style={styles.title}>
+      {/* The invitation is the message of the screen, on one line as the mockup sets it (Title 1,
+          brand-spec › Typographie; review of 6 December 2026, bug 16); « Proches » its title. */}
+      <AppText
+        variant={isInviting ? 'title1' : 'largeTitle'}
+        color="heading"
+        accessibilityRole="header"
+        style={styles.title}
+      >
         {t(isInviting ? 'invitation.title' : 'title')}
       </AppText>
       <GlassRoundButton

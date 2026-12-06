@@ -223,6 +223,7 @@
     "never": "pas encore arrosé",
     "sendWater": "Envoyer de l’eau à {{name}}",
     "sentWater": "Eau envoyée à {{name}}",
+    "sentWaterShort": "Eau envoyée",
     "sendWaterShort": "Envoyer de l’eau",
     "compact": "Hizb {{hizb}} · {{water}}",
     "dryShort_one": "{{count}} jour sans eau",

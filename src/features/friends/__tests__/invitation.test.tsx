@@ -17,7 +17,7 @@ import {
   styleOf,
   touchTargetHeight,
 } from '@/ui/test-support/environment';
-import { palette } from '@/ui/tokens';
+import { palette, textStyles } from '@/ui/tokens';
 
 import { FriendsHome } from '../friends-pages';
 import { createSocialStore, type SocialStore } from '../social-store';
@@ -72,6 +72,18 @@ describe('with no real friend: the tab invites', () => {
     expect(screen.getByRole('header', { name: 'Lis avec tes proches.' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Proches' })).toBeNull();
     expect(screen.getByText(SENTENCE)).toBeOnTheScreen();
+  });
+
+  // Review of 6 December 2026, bug 16: the mockup sets the invitation on one line, smaller than a
+  // screen's title: it is the message of the screen (brand-spec › Typographie, Title 1).
+  it('sets the invitation as the message of the screen, on one line as the mockup', async () => {
+    setDeviceConditions({ os: 'android' });
+    await showLanguage('fr');
+    const { store } = await signedInDemoForTest();
+    await show(store);
+    expect(styleOf(screen.getByRole('header', { name: 'Lis avec tes proches.' })).fontSize).toBe(
+      textStyles.title1.fontSize,
+    );
   });
 
   it('with a real account that has no friend: the same invitation, and not the old empty state', async () => {

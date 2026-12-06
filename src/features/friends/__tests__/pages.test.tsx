@@ -140,6 +140,12 @@ describe.each(SCREEN_CONDITIONS)('Proches tab ($scheme, $language)', ({ language
     // A garden that waits for water gets one gesture: send water (the encouragement).
     const water = screen.getByTestId(`friend-water-${DEMO_USERS.sarah}`);
     expect(touchTargetHeight(water)).toBeGreaterThanOrEqual(44);
+    // Review of 6 December 2026, bug 16: once sent, the button keeps its words (« Eau envoyée »),
+    // not those of the other gesture (« Encouragée aujourd'hui »).
+    await fireEvent.press(water);
+    const sent = await screen.findByTestId(`friend-encourage-${DEMO_USERS.sarah}`);
+    expect(sent).toHaveTextContent(t('row.sentWaterShort'));
+    expect(sent).toHaveAccessibleName(t('row.sentWater', { name: t('demo.sarah') }));
     expect(screen.queryByTestId(`friend-water-${DEMO_USERS.mustapha}`)).toBeNull();
     expect(screen.getByTestId(`group-${DEMO_GROUP_ID}`)).toBeOnTheScreen();
     // The gardens of the demonstration are examples, each marked, in words for VoiceOver too.

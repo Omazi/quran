@@ -192,9 +192,16 @@ export function ChoiceRow<Value extends string>({
   );
 }
 
-/** The time as the device writes it, like the system pickers do (pickers.md). */
+/**
+ * The time as the device writes it, like the system pickers do (pickers.md), in Latin digits as
+ * the app writes every figure, Arabic included (D95; review of 6 December 2026, bug 16).
+ */
 function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    numberingSystem: 'latn',
+  }).format(date);
 }
 
 /**

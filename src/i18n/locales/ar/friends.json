@@ -288,6 +288,7 @@
     "sendWater": "أرسل ماءً إلى {{name}}",
     "sendWater_female": "أرسلي ماءً إلى {{name}}",
     "sentWater": "أُرسل الماء إلى {{name}}",
+    "sentWaterShort": "أُرسل الماء",
     "sendWaterShort": "أرسل ماءً",
     "sendWaterShort_female": "أرسلي ماءً",
     "compact": "الحزب {{hizb}} · {{water}}",
