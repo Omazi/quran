@@ -1,0 +1,283 @@
+[
+ {
+  "table": "QuranTafseer",
+  "columns": [
+   "id",
+   "surahNo",
+   "ayahNo",
+   "Mukhtasaren",
+   "Mukhtasarar",
+   "Mukhtasarbn"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "ayah_content_irab",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "irabAyah1"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "ayah_content_nozool",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "nozoolInfo"
+  ],
+  "rows": 201
+ },
+ {
+  "table": "ayah_content_tajweed",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "tajweed"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "ayah_fts",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "text_normalized",
+   "text_original"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "ayah_fts_config",
+  "columns": [
+   "k",
+   "v"
+  ],
+  "rows": 1
+ },
+ {
+  "table": "ayah_fts_content",
+  "columns": [
+   "id",
+   "c0",
+   "c1",
+   "c2",
+   "c3"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "ayah_fts_data",
+  "columns": [
+   "id",
+   "block"
+  ],
+  "rows": 209
+ },
+ {
+  "table": "ayah_fts_docsize",
+  "columns": [
+   "id",
+   "sz"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "ayah_fts_idx",
+  "columns": [
+   "segid",
+   "term",
+   "pgno"
+  ],
+  "rows": 203
+ },
+ {
+  "table": "mokhtasar_fawaed",
+  "columns": [
+   "page",
+   "content"
+  ],
+  "rows": 2212
+ },
+ {
+  "table": "qeraat_info",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "content",
+   "note"
+  ],
+  "rows": 77432
+ },
+ {
+  "table": "sqlite_sequence",
+  "columns": [
+   "name",
+   "seq"
+  ],
+  "rows": 0
+ },
+ {
+  "table": "surah_content",
+  "columns": [
+   "surahNo",
+   "surahNameInfo",
+   "surahNujoolInfo",
+   "surahFadael",
+   "surahAyahCount0",
+   "surahAyahCount1",
+   "surahGoals"
+  ],
+  "rows": 114
+ },
+ {
+  "table": "surah_stats",
+  "columns": [
+   "id",
+   "surahName",
+   "surahNo",
+   "revelationSeq",
+   "surahNameType",
+   "makkiMadani",
+   "surahClass",
+   "sujud",
+   "ayahCount",
+   "uniqueAyahCount",
+   "repeatedAyahs",
+   "wordCount",
+   "charCount",
+   "charNotOccured",
+   "haraqaCount",
+   "haraqaNotOccurred",
+   "charOccuredInEveryAyah",
+   "haraqaOccuredInEveryAyah",
+   "beginType",
+   "longestWord",
+   "mostFreqWord",
+   "mostFreqChar"
+  ],
+  "rows": 114
+ },
+ {
+  "table": "tafsir_baghawy",
+  "columns": [
+   "sura",
+   "aya",
+   "tafsir"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "tafsir_katheer",
+  "columns": [
+   "sura",
+   "aya",
+   "tafsir"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "tafsir_moyassar",
+  "columns": [
+   "sura",
+   "aya",
+   "tafsir"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "tafsir_saadi",
+  "columns": [
+   "sura",
+   "aya",
+   "tafsir"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "tafsir_tabary",
+  "columns": [
+   "id",
+   "sura",
+   "aya",
+   "tafsir"
+  ],
+  "rows": 6236
+ },
+ {
+  "table": "word_content_irab",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "irabMushakkal"
+  ],
+  "rows": 77432
+ },
+ {
+  "table": "word_content_locations",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "location"
+  ],
+  "rows": 140
+ },
+ {
+  "table": "word_content_meaning",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "meaning"
+  ],
+  "rows": 77432
+ },
+ {
+  "table": "word_content_rasm",
+  "columns": [
+   "id",
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "word",
+   "rasm"
+  ],
+  "rows": 77432
+ },
+ {
+  "table": "word_content_sarf",
+  "columns": [
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "sarf"
+  ],
+  "rows": 77432
+ },
+ {
+  "table": "word_statistics",
+  "columns": [
+   "ID",
+   "surahNo",
+   "ayahNo",
+   "wordNo",
+   "wordText",
+   "wordNoInSurah",
+   "wordNoInAyah",
+   "repeatitionCount",
+   "surahCountWithWord",
+   "ayahCountWithWord",
+   "sequenceInSimilarWords",
+   "root",
+   "rootRepeatitionCount",
+   "surahCountWithRoot",
+   "ayahCountWithRoot",
+   "sequenceInSimilarRoots"
+  ],
+  "rows": 77432
+ }
+]
