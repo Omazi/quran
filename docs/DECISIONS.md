@@ -6509,3 +6509,22 @@ ont été relus : ils suivent déjà la langue.
 
 **Pas vérifié** : les lots D123 à D125 ne sont pas dans ces captures (prochain contrôle : 102
 captures) ; rien sur un iPhone réel ; le grand texte ; VoiceOver.
+
+**Suite, le même soir : le second contrôle** (« iOS check » 47694149883, commit 9687d3b, lots D123
+à D126) : 102 captures sur 102, chasse au plantage « VERDICT: OK », « CI » de GitHub réussie.
+
+- Les cinq nouvelles captures, regardées à taille réelle : la hamza de « الأنعام » est entière sur
+  la carte « Reprendre » et dans le cartouche du lecteur ; les neuf noms du mur des récitants, le
+  grand nom du lecteur audio et le nom de la barre d'écoute sont entiers ; le titre
+  « لم يُحمَّل النموذج الصوتي » garde ses signes empilés (D123, D125).
+- Onglet Coran : la madda de « آل عمران », coupée à plat dans le TestFlight, est entière. C'est la
+  seule différence de cette capture avec celle du contrôle précédent (une zone de 22 × 3 pixels).
+- Les 97 captures communes aux deux contrôles, comparées pixel par pixel : 57 sont identiques ;
+  les autres ne diffèrent que par ce qui bouge (jardin, démonstrations : 1 % des pixels au plus), par les deux
+  corrections ci-dessus (« آل عمران », un signe de « تقبّل الله منك »), et trois par l'instant de
+  la capture (la page « D'où vient ce passage ? » en français et en arabe, prise à un autre moment
+  de son histoire ; la bulle « Lis à voix haute, l'appli te suit. » du lecteur simple).
+- **Pas prouvé par le simulateur** : « الكهف، الآية 10 » (D126). La capture arabe de cette page a
+  été prise pendant « أستمع... », avant la carte ; seul le test le prouve.
+- Vu sur le mur des récitants en arabe, pas changé : sous chaque nom arabe, le nom est écrit une
+  seconde fois en lettres latines. Question au propriétaire.
