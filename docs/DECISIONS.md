@@ -5762,3 +5762,100 @@ l'iPhone X ; le widget après la mise à jour.
 
 _Changerait si_ le propriétaire veut un grenadier pour tout le monde au hizb 2, ou un autre seuil
 pour la douceur du jeune jardin (par exemple tant que l'arbre n'est qu'une pousse).
+
+## D117 — Les défauts vus sur le simulateur : l'accueil du premier jour et de la première semaine (5 décembre 2026)
+
+**Contexte** : captures du simulateur du contrôle des écrans pour le commit 1cf9609
+(`/home/claude/gen/premier-contact/ci-1cf9609/`), comparées aux maquettes validées (« L'eau
+d'abord », « Le sol et l'arbre »). Les tests passaient et les rendus de l'outil étaient bons ;
+l'appli réelle ne montrait pas la même chose. Méthode : la cause d'abord (`systematic-debugging`),
+puis un test qui échoue, puis la correction (`test-driven-development`). La vraie appli a été
+exportée pour le web avec la version du contrôle et photographiée avec les mêmes graines
+(images dans `/home/claude/gen/premier-contact/defauts/`).
+
+**Les causes, et ce qui est décidé** :
+
+1. **Le jeune jardin sans île.** Sur un téléphone, expo-gl dessine sur son propre fil : « dessiner
+   une image » ne fait que la mettre en file. Le jardin disait « prêt » dès la mise en file, l'image
+   fixe était retirée, et l'écran n'avait plus de jardin tant que le fil GL n'avait pas fini
+   (tous les shaders à compiler). Sur le simulateur du contrôle une image prend une dizaine de
+   secondes (« GPU behind, a frame waited 11 344 ms » dans ses rapports) : la photo tombait dans
+   ce trou. Sur un iPhone, c'est le temps de la première image. **« Prêt » attend maintenant le
+   fil GL** (une fois, à l'image d'écran suivante) : l'image fixe reste jusque-là, aucune autre
+   image n'est mise en file derrière la première, et le journal note « first frame on screen after
+   N ms ». Dans un navigateur rien ne change (l'image y est dessinée aussitôt) : **ce défaut ne se
+   reproduit pas sur le web**.
+2. **Le plan d'or ne restait pas.** L'accueil gardait le plan seulement quand on ne lui donnait
+   aucun art de jardin, ce que font les tests et l'outil ; la route, elle, donne toujours l'art du
+   niveau de la personne. Dans l'appli le plan partait donc dès la première page. Le premier
+   jardin se reconnaît maintenant à son art (celui de l'appli, sans voile de couleur). Reproduit
+   sur le web, corrigé, et tenu par un test qui passe par la vraie route.
+3. **Le plan d'or pâle de jour.** Le shader du plan écrivait son or sans le convertir pour l'écran
+   (three.js ne le fait que dans ses propres matériaux) : l'or du jeton (`planGold`, F6DC9C)
+   sortait EBB755, plus sombre et plus orange. Mesuré : maquette FBD992, simulateur et web avant
+   E4B259, web après EED396. Le shader rend sa couleur à l'écran comme les matériaux de three.js.
+   La nuit, le plan s'éclaircit de même (maquette F5E6B7, après E3CA8E).
+4. **Les captures au milieu des moments.** Deux causes. (a) Le téléphone retient la pousse déjà
+   montrée ; les lancements du contrôle se suivent sur la même installation, chacun avec une autre
+   histoire, et chaque lancement jouait la pousse « depuis » l'histoire d'avant (la caméra partie,
+   l'en-tête effacé), qu'aucune personne dans cet état ne verrait. (b) Le contrôle attendait un
+   nombre de secondes. **Chaque graine écrit maintenant ce que le téléphone retient de son
+   histoire, et l'accueil dit lui-même quand il est au repos** : l'appli écrit `rest` dans un
+   fichier de son dossier, le contrôle l'attend (`tools/ci/wait-screen.py`, 90 s au plus, puis la
+   photo est prise quand même et le journal le dit). **Une image voulue de « La première eau »**
+   s'ajoute (`ecran-jeune-premiere-eau`, jour et nuit) : la graine `first-water` laisse le moment à
+   voir, le jardin tourne sur une horloge que le contrôle arrête 770 ms après l'impact (l'image
+   clé « L'eau monte » de la maquette), et la photo est prise là, quelle que soit la lenteur du
+   simulateur. **Un moment se termine toujours** : il est compté en temps, pas en images
+   dessinées ; et si la vue s'en va ou si le GL casse en plein moment, l'en-tête est rendu (il ne
+   l'était pas : trou trouvé et corrigé).
+5. **Les graines ne disaient pas la vérité.** « Reprendre page 3 » venait de la photo du lecteur,
+   prise avant : la graine ne remettait pas la page où le bouton ouvre. Une graine pose maintenant
+   tout ce que l'écran lit (journal, page de reprise, pauses, pousse montrée, moments vus,
+   astuce vue). Les histoires du jeune jardin sont **une seule personne** du jour 1 au premier
+   arbre (le même jardin : « Un grenadier pousse » dès que le premier hizb finit, plus « figuier »
+   puis « grenadier »). Un test dit pour chaque histoire le titre, la ligne, le compte du jour,
+   le bouton et la pastille qu'une vraie personne verrait. « Six pages lues » montre « 1 page sur
+   5 » : c'est juste (cinq hier, une aujourd'hui) ; le libellé de la photo le dit désormais.
+6. **La barre d'état la nuit.** La barre d'onglets du système monte tous les onglets au lancement.
+   Le jardin et le profil écrivaient dans la même case (« onglets ») ; le profil, derrière, ne
+   demandait rien, et « ne rien demander » effaçait la case : le « clair » du jardin disparaissait
+   aussitôt. Chaque écran a maintenant son propre souhait ; la case suit le dernier écran qui a
+   demandé. Les écrans, testés un par un, étaient justes : c'est pourquoi le défaut a tenu
+   plusieurs versions. La barre d'onglets, qui suit le même souhait, en profite.
+7. **La caméra de l'eau du premier hizb** (écart vu en comparant) : elle allait au bassin avec le
+   gros plan d'une plante (2,9 fois l'île entière) ; les bras et le plan d'or sortaient de
+   l'écran, alors que le moment est justement l'eau qui court et la vague sur le plan. Elle reste
+   à 1,45 fois l'île, la caméra de la maquette validée (`sequence-premiere-page-fr.jpg`, images
+   2 à 5). Le gros plan d'une plante ne change pas.
+8. **« Appuie longuement… » derrière le parcours de compte** (signalé par D118) : l'astuce pouvait
+   monter, et être consommée, derrière le voile du parcours de compte. Elle attend maintenant
+   qu'il soit fermé.
+
+**Outil gardé** : la version du contrôle lit ses demandes dans l'adresse de la page quand elle
+tourne dans un navigateur (`?screenCheckGo=garden&screenCheckSeed=young-left&screenCheckHour=22`).
+On peut donc photographier la vraie appli, avec les vraies graines, sans Mac (docs/BUILD.md).
+
+**Touché hors de la zone donnée** : `.github/workflows/ios-check.yml` (la boucle des photos lit
+deux champs de plus et attend le mot de l'appli pour l'écran du jardin) ; sans cela le point 4 ne
+pouvait pas se faire. `src/features/garden/garden3d/use-growth-playback.ts` rend maintenant
+« la mémoire a répondu ».
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 422 à 424.
+
+**Vérifié ici** : les tests (un test qui échoue avant chaque correction, noté dans le rapport), la
+vraie appli exportée pour le web et photographiée avant et après avec les graines du contrôle
+(défauts 2, 3, 4, 5 et 7 reproduits puis corrigés ; le mot `rest` arrive en 2 à 4 s, `moment
+first-water` en 6 s).
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni dans le simulateur (aucun compilateur iOS
+ici). À voir au prochain contrôle des écrans : l'île présente sur toutes les photos du jeune
+jardin (point 1 : la cause est lue dans les rapports et tenue par des tests, pas vue réparée) ;
+la barre d'état claire sur les photos de nuit (point 6 : même remarque) ; le fichier
+`screen-check-state.txt` lu par la boucle (la modification du workflow n'a pas pu être lancée) ;
+la durée du contrôle. À voir sur un iPhone : l'ouverture du jardin d'un proche (le fil de
+l'appli attend maintenant la première image du jardin, le temps de cette image).
+
+_Changerait si_ le propriétaire préfère le gros plan pour l'eau du premier hizb, ou si la
+première image d'un jardin immobile (proche, badge) fait sentir une attente sur un vieil iPhone :
+on ne garderait alors cette attente que pour le jardin vivant de l'accueil.
