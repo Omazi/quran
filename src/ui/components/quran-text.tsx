@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { quranDisplayText } from '../quran-display';
 import { fontFamily as fonts, quranTextStyles, type QuranTextStyleName } from '../tokens';
@@ -59,8 +59,15 @@ export function QuranText({
   // Room for the signs over the first line and under the last (the simple script's font keeps its
   // ink in its box: no room).
   const room = useQuranInkRoom(fontSize, lineHeight);
+  const isCutLine = numberOfLines === 1;
   return (
-    <View style={styles.rightToLeft}>
+    <View
+      style={[
+        styles.rightToLeft,
+        isCutLine ? styles.cutLineFrame : null,
+        isCutLine ? (Platform.OS === 'web' ? styles.clips : styles.measuresWhole) : null,
+      ]}
+    >
       <Text
         accessibilityLanguage="ar"
         accessibilityRole={isHeading ? 'header' : undefined}
@@ -94,6 +101,17 @@ export function QuranText({
 const styles = StyleSheet.create({
   // The block is laid out right to left, so `start` is its right edge in every interface.
   rightToLeft: { direction: 'rtl' },
+  // A line cut to one line (D120). iOS lays out a line wider than its text box from the box's left
+  // edge, whatever the alignment: a text that clipped itself lost the first letters of an Arabic
+  // line on the right (« ال » for « قال »). So the text never overflows its own box: in a row
+  // that scrolls, Yoga measures the child at its whole width (the rule a horizontal ScrollView
+  // relies on), the right-to-left row puts its start on the right edge, and the row clips what
+  // goes past the left, the end of the line. A View does not scroll: nothing moves under a finger.
+  // A browser would draw a scroll bar; there the text clips itself from its start edge (CSS), so
+  // the row only clips.
+  cutLineFrame: { flexDirection: 'row', justifyContent: 'flex-start' },
+  measuresWhole: { overflow: 'scroll' },
+  clips: { overflow: 'hidden' },
   text: { writingDirection: 'rtl' },
   centre: { textAlign: 'center' },
   start: { textAlign: 'auto' },
