@@ -137,6 +137,14 @@ export class OrbitController {
     this.frames = options.frames ?? screenFrames;
   }
 
+  /**
+   * Whether the camera moves, by a finger or by itself (a settle, a glide, a spin): for the tests
+   * and the screen check, which photographs a garden at rest.
+   */
+  get isMoving(): boolean {
+    return this.motion !== null || this.isDragging || this.isPinching;
+  }
+
   private get aspect(): number {
     const { width, height } = this.options.size();
     return height > 0 ? width / height : 1;

@@ -200,6 +200,8 @@ export class GardenSurface {
   private failed = false;
   /** A frame drawn into a buffer with a size is on the screen, and `onReady` has been told. */
   private hasDrawnFrame = false;
+  /** Frames handed to the GL (`framesDrawn`). */
+  private frameCount = 0;
   /**
    * The first frame is queued for the GL thread and not known to be drawn yet: the wait for it,
    * at the next screen frame. No other frame is queued behind it meanwhile.
@@ -381,6 +383,33 @@ export class GardenSurface {
   /** Whether the render loop of the living garden runs: for the tests and the screen check. */
   get isLooping(): boolean {
     return this.loopFrame !== null;
+  }
+
+  /** The frames handed to the GL since the garden was made: for the tests and the screen check. */
+  get framesDrawn(): number {
+    return this.frameCount;
+  }
+
+  /**
+   * Whether the garden is on the screen and nothing moves in it but its life (the wind, the
+   * water): no glide, no growth playing, no water arriving, no frame or trace changing, the camera
+   * still. The screen check photographs the garden then (D117); nothing else reads it.
+   */
+  get isAtRest(): boolean {
+    return (
+      this.hasDrawnFrame &&
+      this.glide === null &&
+      this.lookingFrom === null &&
+      this.passingFrom === null &&
+      this.arrival === null &&
+      this.waterFade === null &&
+      this.anchorTween === null &&
+      this.waterReturn === 'none' &&
+      !this.player.isPlaying &&
+      !this.controller.isMoving &&
+      this.engine?.three.isAnimating() !== true &&
+      this.engine?.three.isRippling() !== true
+    );
   }
 
   /** The sky of the hour: its light on the garden, its lights behind it. */
@@ -1262,6 +1291,7 @@ export class GardenSurface {
         engine.three.backdrop,
         { onWait: this.onWait, fallbackSize: this.fallbackSize(engine) },
       );
+      if (isDrawn) this.frameCount += 1;
       if (isDrawn && !this.hasDrawnFrame) this.confirmFirstFrame(engine);
       if (isDrawn) this.tellAnchors(engine);
     } catch (error) {

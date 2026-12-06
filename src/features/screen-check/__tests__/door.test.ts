@@ -38,6 +38,7 @@ function loadDoor(flag: string | undefined, autoSwipe?: string, voiceProof?: str
         ScreenCheckAutoRun: () => null,
       }));
       jest.doMock('../voice-proof', () => ({ ScreenCheckVoiceProof: () => null }));
+      jest.doMock('../rest-signal', () => ({ ScreenCheckRestSignal: () => null }));
       door = jest.requireActual('../door');
     });
     return door as typeof import('../door');
@@ -68,6 +69,7 @@ function loadWebDoor(flag: string | undefined, search: string) {
         ScreenCheckAutoRun: () => null,
       }));
       jest.doMock('../voice-proof', () => ({ ScreenCheckVoiceProof: () => null }));
+      jest.doMock('../rest-signal', () => ({ ScreenCheckRestSignal: () => null }));
       door = jest.requireActual('../door');
     });
     return door as typeof import('../door');
@@ -96,6 +98,10 @@ describe.each([undefined, '', '0', 'true', 'yes'])('with EXPO_PUBLIC_SCREEN_CHEC
   it('never plays the voice proof, even when the launch argument is there', () => {
     expect(loadDoor(flag, undefined, '1').ScreenCheckVoiceProof).toBeNull();
   });
+
+  it('never tells when a screen is at rest: nothing of the check is in the app', () => {
+    expect(loadDoor(flag).ScreenCheckRestSignal).toBeNull();
+  });
 });
 
 describe('with EXPO_PUBLIC_SCREEN_CHECK=1', () => {
@@ -122,6 +128,10 @@ describe('with EXPO_PUBLIC_SCREEN_CHECK=1', () => {
   it('plays the voice proof only when the launch asks with -screenCheckVoiceProof 1', () => {
     expect(loadDoor('1').ScreenCheckVoiceProof).toBeNull();
     expect(loadDoor('1', undefined, '1').ScreenCheckVoiceProof).not.toBeNull();
+  });
+
+  it('tells when the screen asked is at rest, for the photograph (D117)', () => {
+    expect(loadDoor('1').ScreenCheckRestSignal).not.toBeNull();
   });
 
   it("reads the launch from the page's address in a browser, with the same words (D117)", () => {

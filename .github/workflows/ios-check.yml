@@ -167,8 +167,9 @@ jobs:
           # a picture is taken whether or not the screen came up, and a failure never stops the loop.
           CURRENT_LANG=en
           CURRENT_LOOK=""
-          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour
+          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout
             local name=$1 look=$2 lang=$3 locale=$4 screen=$5 page=$6 script=$7 seed=$8 wait=$9 hour=${10}
+            local signal=${11} timeout=${12}
             if [ "$look" != "$CURRENT_LOOK" ]; then
               xcrun simctl ui "$SIM_UDID" appearance "$look" || true
               CURRENT_LOOK=$look
@@ -189,16 +190,34 @@ jobs:
             [ "$seed" = "-" ] || args+=(-screenCheckSeed "$seed")
             # Pins the sky of the home and the paper of the reader (else the CI's own clock, at night).
             [ "$hour" = "-" ] || args+=(-screenCheckHour "$hour")
+            # The home screen says itself when it can be photographed (D117): the app writes a line
+            # in screen-check-state.txt, in its own folder ("rest", or "moment ..." for a moment
+            # held: src/features/screen-check/rest-signal.tsx). The file of the launch before goes
+            # first. Every other screen keeps its wait in seconds.
+            local state=""
+            if [ "$signal" != "-" ]; then
+              local data
+              data=$(xcrun simctl get_app_container "$SIM_UDID" com.omazi.quran data 2>/dev/null || true)
+              if [ -n "$data" ]; then
+                state="$data/Documents/screen-check-state.txt"
+                rm -f "$state"
+              fi
+            fi
             xcrun simctl launch "$SIM_UDID" com.omazi.quran "${args[@]}" || true
-            sleep "$wait"   # idle: the screen is drawn and its texts and fonts are loaded
+            if [ -n "$state" ]; then
+              # Waits for the app's word, at most $timeout seconds; never fails the loop.
+              python3 tools/ci/wait-screen.py "$state" "$signal" "$timeout" || true
+            else
+              sleep "$wait"   # idle: the screen is drawn and its texts and fonts are loaded
+            fi
             xcrun simctl io "$SIM_UDID" screenshot "build/screens/$name.png" || true
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true
           }
           python3 tools/ci/screens.py plan > build/screens-plan.tsv
           wc -l build/screens-plan.tsv
-          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour; do
+          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout; do
             echo "== $name"
-            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour"
+            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout"
           done < build/screens-plan.tsv
           ls -la build/screens | tail -n +2 | wc -l
       - name: Voice proof (real recitations played to the real speech engine)

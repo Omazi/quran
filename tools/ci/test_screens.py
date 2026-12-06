@@ -131,12 +131,64 @@ class ListTest(unittest.TestCase):
             hour = line.split("\t")[9]
             self.assertRegex(hour, r"^(-|([01]?[0-9]|2[0-3])(:[0-5][0-9])?)$")
 
-    def test_plan_has_ten_fields_without_empty_ones(self):
+    def test_plan_has_twelve_fields_without_empty_ones(self):
         for line in screens.plan().splitlines():
             fields = line.split("\t")
-            self.assertEqual(len(fields), 10)
+            self.assertEqual(len(fields), 12)
             self.assertTrue(all(fields))
             self.assertRegex(fields[0], r"^[a-z0-9-]+$")
+
+    def test_the_home_garden_is_photographed_when_the_app_says_it_is_at_rest(self):
+        # D117: not after a wait chosen in advance. The pictures of 5 December 2026 fell in the
+        # middle of moments, or before the garden was drawn (ten seconds a frame on the simulator).
+        gardens = [shot for shot in screens.SHOTS if shot.screen == "garden"]
+        self.assertTrue(gardens)
+        for shot in gardens:
+            self.assertIn(shot.signal, ("rest", "moment"), shot.name)
+        # Every other screen keeps its wait: only the home screen says when it is at rest.
+        for shot in screens.SHOTS:
+            if shot.screen != "garden":
+                self.assertIsNone(shot.signal, shot.name)
+        for line in screens.plan().splitlines():
+            fields = line.split("\t")
+            signal, timeout, wait = fields[10], fields[11], fields[8]
+            self.assertIn(signal, ("-", "rest", "moment"))
+            self.assertRegex(timeout, r"^[0-9]+$")
+            if signal == "-":
+                self.assertEqual(timeout, wait)
+            else:
+                # The longest the check waits for the app's word: well over a slow first frame.
+                self.assertGreaterEqual(int(timeout), 60)
+                self.assertEqual(fields[4], "garden")
+
+    def test_the_first_water_is_photographed_as_a_moment_held_by_day_and_by_night(self):
+        # « La première eau » (D111): a picture wanted of the moment itself, apart from the
+        # pictures of the states at rest.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        day = by_name["ecran-jeune-premiere-eau-fr-clair.png"]
+        night = by_name["ecran-jeune-premiere-eau-nuit-fr-clair.png"]
+        self.assertEqual((day.screen, day.seed, day.hour, day.signal), ("garden", "first-water", "10", "moment"))
+        self.assertEqual((night.screen, night.seed, night.hour, night.signal), ("garden", "first-water", "22", "moment"))
+        moments = [shot for shot in screens.SHOTS if shot.signal == "moment"]
+        self.assertEqual({shot.seed for shot in moments}, {"first-water"})
+        # Its state at rest is photographed too, from its own seed.
+        self.assertEqual(by_name["ecran-jeune-1-page-fr-clair.png"].signal, "rest")
+        self.assertEqual(screens.SHOTS[-1].seed, "drought")
+
+    def test_the_workflow_reads_the_twelve_fields_and_waits_with_the_script(self):
+        workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
+        self.assertIn("read -r name look lang locale screen page script seed wait hour signal timeout", workflow)
+        self.assertIn("tools/ci/wait-screen.py", workflow)
+        self.assertIn(screens.STATE_FILE, workflow)
+
+    def test_the_state_file_is_the_one_the_app_writes(self):
+        app = (HERE.parent.parent / "src/features/screen-check/rest-signal.tsx").read_text(encoding="utf-8")
+        self.assertIn(f"STATE_FILE = '{screens.STATE_FILE}'", app)
+
+    def test_the_labels_say_what_each_history_is(self):
+        # D117: « six pages lues » with « 1 page sur 5 » on the screen read as a mistake; the
+        # label says how the pages were read.
+        self.assertIn("cinq hier, une aujourd'hui", screens.EXPECTED["ecran-jeune-6-pages-fr-clair.png"])
 
 
 class PublishTest(unittest.TestCase):

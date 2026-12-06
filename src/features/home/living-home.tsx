@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { LocalDate } from '@/domain/shared/local-date';
 import type { KeyValueStorage } from '@/store';
 import type { SunNotice } from '@/domain/sun';
+import { useAccountFlowRequest } from '@/features/account';
 import {
   FIRST_WATER,
   GardenView3D,
@@ -35,6 +36,7 @@ import {
   type StageRoom,
 } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
+import { publishHandle } from '@/features/screen-check/handles';
 import { DropOverlay } from '@/features/reader/drop-overlay';
 import {
   AppearanceScope,
@@ -556,8 +558,12 @@ export function LivingHome({
   // One layer at a time (D114, D115): it waits for the garden's moment, for a count that waits
   // for its drop, and for the words on glass (« La première eau de ton jardin »…), which sit where
   // it sits. Without this it rose during « La première eau », 1.2 s after the return.
+  // Nor behind the account flow, which lies over the garden on its veil (D117, D118): a tip that
+  // rose there was used up unseen.
+  const isAccountFlowOpen = useAccountFlowRequest().entry !== null;
   const isCalm =
     !isGliding &&
+    !isAccountFlowOpen &&
     words.length === 0 &&
     pages.shown.today >= model.today.pagesRead &&
     (pages.shown.growing ?? 0) >= (model.growingPages?.read ?? 0);
@@ -573,6 +579,24 @@ export function LivingHome({
   useEffect(() => {
     if (contemplation.isOn) retireTip();
   }, [contemplation.isOn, retireTip]);
+  // The iOS check photographs the screen when the screen says it is calm, not after a wait
+  // (D117): laid out, what was seen once known, no moment, no drop, no word on glass, no tip due
+  // or shown, the count caught up. Nothing is kept in any other build (`publishHandle`).
+  const isAtRest =
+    isCalm &&
+    firsts.seen !== null &&
+    headerBottom !== null &&
+    panelTop !== null &&
+    dropHome.drop === null &&
+    !tip.isShown &&
+    !tip.isDue &&
+    !contemplation.isOn &&
+    passage.passage === null;
+  const atRest = useRef(false);
+  useEffect(() => {
+    atRest.current = isAtRest;
+  }, [isAtRest]);
+  useEffect(() => publishHandle('home-rest', () => atRest.current), []);
   const gardenShare = useGardenShare({ displayName: selfName });
   const { share: shareGarden } = gardenShare;
   const onShare = useCallback(
@@ -713,6 +737,7 @@ export function LivingHome({
           <AnimatedScrollView
             style={[styles.panelScroll, dockStyle]}
             onLayout={onPanelLayout}
+            testID="home-dock"
             contentContainerStyle={styles.panelContent}
             bounces={false}
             showsVerticalScrollIndicator={false}

@@ -17,7 +17,9 @@ import {
   type GardenArt,
   type LivingGarden,
 } from '@/features/garden';
+import { closeAccountFlow, openAccountFlow } from '@/features/account';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
+import { closeHandles, getHandle, openHandles } from '@/features/screen-check/handles';
 import type { KeyValueStorage } from '@/store';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
@@ -428,5 +430,116 @@ describe('« Appuie longuement… » waits for the moments of the first day (D11
     await act(async () => jest.advanceTimersByTime(CONTEMPLATE_TIP.delayMs));
     expect(tip()).not.toBeNull();
     expect(word()).toBeNull();
+  });
+
+  // The account flow lies over the garden on its veil (D118: the invitation rises at an
+  // opening). A tip that rose behind it was used up unseen: shown once, it never comes again.
+  it('never rises, and is not used up, behind the account flow: it waits for it to close', async () => {
+    const tips = memory();
+    const at = (model: HomeReadyModel) => (
+      <LivingHome
+        model={model}
+        actions={ACTIONS}
+        today={TODAY}
+        neighbours={{ status: 'signed-out' }}
+        isFocused
+        chrome={chromeOf(skyStateAt(12), 'light')}
+        sunNotice={null}
+        firstMomentsStorage={memory('{"water":true,"goal":true}')}
+        contemplateTipStorage={tips}
+      />
+    );
+    await act(async () => openAccountFlow({ kind: 'choice' }));
+    try {
+      await render(at(readerOf(6, 1)));
+      await fireEvent(screen.getByTestId('home-top', { includeHiddenElements: true }), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 59, width: 393, height: 96 } },
+      });
+      await act(async () => undefined);
+      await act(async () => jest.advanceTimersByTime(CONTEMPLATE_TIP.delayMs + 5000));
+      expect(tip()).toBeNull();
+      // Not marked as seen: nobody saw it.
+      expect(tips.text()).toBeNull();
+      await act(async () => closeAccountFlow());
+      expect(tip()).toBeNull();
+      await act(async () => jest.advanceTimersByTime(CONTEMPLATE_TIP.delayMs + 50));
+      expect(tip()).not.toBeNull();
+      expect(tips.text()).toBe('1');
+      // The flow opens over a tip that is shown: the tip steps aside.
+      await act(async () => openAccountFlow({ kind: 'choice' }));
+      expect(tip()).toBeNull();
+    } finally {
+      await act(async () => closeAccountFlow());
+    }
+  });
+});
+
+describe('the home screen says when it is calm (the check photographs it then, D117)', () => {
+  const isCalm = () => getHandle<() => boolean>('home-rest')?.();
+  afterEach(closeHandles);
+
+  /** The header and the dock have their place: the screen is laid out. */
+  async function layOut() {
+    await fireEvent(screen.getByTestId('home-top', { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 59, width: 393, height: 96 } },
+    });
+    await fireEvent(screen.getByTestId('home-dock', { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 640, width: 393, height: 130 } },
+    });
+    await act(async () => undefined);
+  }
+
+  it('is calm once laid out, with what was seen known and nothing waiting', async () => {
+    openHandles();
+    await render(home(readerOf(6, 1), true, memory('{"water":true,"goal":true}')));
+    // Not before the device has said what was seen, nor before the header has its place.
+    expect(isCalm()).toBe(false);
+    await layOut();
+    expect(isCalm()).toBe(true);
+  });
+
+  it('is not calm from the return to the end of « La première eau » and of its word', async () => {
+    openHandles();
+    await backFromReading(readerOf(0, 0), readerOf(1, 1), memory());
+    await layOut();
+    // The count waits for its drop.
+    expect(isCalm()).toBe(false);
+    const glide = await playGlide('first-water');
+    expect(isCalm()).toBe(false);
+    await glide.comeBack();
+    // The word on glass: « La première eau de ton jardin ».
+    expect(word()).not.toBeNull();
+    expect(isCalm()).toBe(false);
+    await act(async () => jest.advanceTimersByTime(DROP_HOME_MOTION.wordShowMs + 50));
+    expect(isCalm()).toBe(true);
+  });
+
+  it('is not calm while « Appuie longuement… » waits to rise or is shown', async () => {
+    openHandles();
+    // A phone that has never shown the tip: it rises once the garden is calm, on the second day.
+    await render(
+      <LivingHome
+        model={readerOf(6, 1)}
+        actions={ACTIONS}
+        today={TODAY}
+        neighbours={{ status: 'signed-out' }}
+        isFocused
+        chrome={chromeOf(skyStateAt(12), 'light')}
+        sunNotice={null}
+        firstMomentsStorage={memory('{"water":true,"goal":true}')}
+        contemplateTipStorage={memory()}
+      />,
+    );
+    await layOut();
+    expect(isCalm()).toBe(false);
+    await act(async () => jest.advanceTimersByTime(CONTEMPLATE_TIP.delayMs + 50));
+    expect(isCalm()).toBe(false);
+    await act(async () => jest.advanceTimersByTime(CONTEMPLATE_TIP.visibleMs + 50));
+    expect(isCalm()).toBe(true);
+  });
+
+  it('keeps nothing outside the check', async () => {
+    await render(home(readerOf(6, 1), true, null));
+    expect(getHandle('home-rest')).toBeUndefined();
   });
 });

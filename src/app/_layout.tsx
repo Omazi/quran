@@ -30,6 +30,7 @@ import {
 } from '@/features/settings';
 import {
   ScreenCheckAutoRun,
+  ScreenCheckRestSignal,
   ScreenCheckVoiceProof,
   screenCheckLaunch,
 } from '@/features/screen-check';
@@ -119,6 +120,12 @@ export default function RootLayout() {
         <AppStoreProvider store={startedApp.store}>
           <SyncProvider source={sync}>
             <DiagnosticsProvider diagnostics={diagnostics}>
+              {/* The iOS check is told when the home screen can be photographed (D117); before
+                  the screens, which take what it gives them when they mount (null in every build
+                  a person uses). */}
+              {ScreenCheckRestSignal === null || screenCheckLaunch === null ? null : (
+                <ScreenCheckRestSignal launch={screenCheckLaunch} />
+              )}
               <RootStack />
               {/* The iOS check's automatic swipe and garden run (null in every build a person uses). */}
               {ScreenCheckAutoRun === null ? null : <ScreenCheckAutoRun />}

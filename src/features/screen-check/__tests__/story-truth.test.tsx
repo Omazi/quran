@@ -203,9 +203,9 @@ describe('what the phone remembers of a story (the growth shown, the moments see
         'young-dry',
       ];
       expect(seen.goal).toBe(goalReached.includes(word));
-      // « Appuie longuement… » comes once, on the second day at the latest: already seen then.
+      // « Appuie longuement… » comes once, after the first page read: already seen then.
       expect(await storage.getItem(CONTEMPLATE_TIP.storageKey)).toBe(
-        word === 'day-one' || word === 'first-page' ? null : '1',
+        word === 'day-one' ? null : '1',
       );
     },
   );
@@ -238,6 +238,8 @@ describe('what the phone remembers of a story (the growth shown, the moments see
       water: false,
       goal: false,
     });
+    // The tip comes after the moment: not seen yet either.
+    expect(await storage.getItem(CONTEMPLATE_TIP.storageKey)).toBeNull();
   });
 
   it('every other seed of the check asks for no moment', () => {

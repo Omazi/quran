@@ -68,9 +68,15 @@ DROUGHT_SCREENS = [
 # (slug, label, seed, seconds to wait once it is open).
 YOUNG_GARDEN_SCREENS = [
     ("jeune-jour-1", "Jardin : jour 1, avant de lire", "day-one", 5),
-    ("jeune-1-page", "Jardin : une page lue, le bassin plein", "first-page", 5),
-    ("jeune-6-pages", "Jardin : six pages lues, l'eau avance", "six-pages", 5),
-    ("jeune-hizb-1", "Jardin : hizb 1 terminé, l'eau aux quatre bouts", "first-hizb", 5),
+    ("jeune-1-page", "Jardin : une page lue aujourd'hui, le bassin plein", "first-page", 5),
+    # D117: each label says how the pages were read, so that the count of the day reads right.
+    ("jeune-6-pages", "Jardin : six pages lues (cinq hier, une aujourd'hui), l'eau avance", "six-pages", 5),
+    (
+        "jeune-hizb-1",
+        "Jardin : hizb 1 terminé aujourd'hui (onze pages en trois jours), l'eau aux quatre bouts",
+        "first-hizb",
+        5,
+    ),
     ("jeune-a-sec", "Jardin : jeune jardin laissé quatre jours", "young-left", 5),
     # D115: fourteen days, dead for the garden module; the screen is the young garden waiting.
     ("jeune-14-jours", "Jardin : jeune jardin laissé quatorze jours, l'eau t'attend", "young-dry", 5),
@@ -78,6 +84,28 @@ YOUNG_GARDEN_SCREENS = [
     ("jeune-arbre-pousse", "Jardin : le premier arbre pousse, hizb 2, dix pages sur onze", "tree-growing", 5),
     ("jeune-arbre", "Jardin : le premier arbre, hizb 2 terminé", "first-tree", 5),
 ]
+
+# The moments photographed while they happen (D117), apart from the states at rest: the history
+# is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
+# the app plays it and holds its garden at the moment's heart, then says so.
+# (slug, label, seed).
+MOMENT_SCREENS = [
+    (
+        "jeune-premiere-eau",
+        "Jardin : « La première eau », le bassin se remplit, la vague de lumière sur le plan (moment tenu)",
+        "first-water",
+    ),
+]
+
+# The home screen says when it can be photographed (D117): the app writes a line in this file of
+# its own folder (src/features/screen-check/rest-signal.tsx), `rest` once the screen and its garden
+# are at rest, `moment ...` once a moment asked is held. The check waits for that word
+# (tools/ci/wait-screen.py) instead of a number of seconds: the pictures of 5 December 2026 fell in
+# the middle of moments, or before the garden was drawn (a frame takes ten seconds on the
+# simulator). If the word never comes the picture is taken at the timeout, and the log says so.
+STATE_FILE = "screen-check-state.txt"
+REST_TIMEOUT = 90  # seconds: the first frame of the garden, several times over
+MOMENT_TIMEOUT = 150  # the first frame, the camera's glide, the drop, then the frame held
 
 # The hour the sky of the home and the paper of the reader are pinned to (-screenCheckHour). Without
 # it the photographs follow the clock of the CI machine, which runs at night. The dark appearance
@@ -104,13 +132,37 @@ class Shot:
     # seed: the made-up history to fill the app with ("demo", "gardens", "drought", or one of the
     # young garden's: "day-one", "first-page"...), or None for a first launch.
     # hour: the hour to pin the sky and the paper to ("10", "22:30"), or None for the real clock.
+    # signal: the word of the app the picture waits for ("rest", "moment"), or None for a wait in
+    # seconds. The home screen (the garden) always says when it is at rest.
     def __init__(
-        self, name, label, group, look, language, screen, page=None, script=None, seed=None, wait=0, hour=None
+        self,
+        name,
+        label,
+        group,
+        look,
+        language,
+        screen,
+        page=None,
+        script=None,
+        seed=None,
+        wait=0,
+        hour=None,
+        signal=None,
     ):
         self.name, self.label, self.group = name, label, group
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
+        self.signal = signal if signal is not None else ("rest" if screen == "garden" else None)
+
+    @property
+    def timeout(self):
+        # The longest the check waits before the picture: for the app's word, or its plain wait.
+        if self.signal == "moment":
+            return MOMENT_TIMEOUT
+        if self.signal == "rest":
+            return REST_TIMEOUT
+        return DEFAULT_WAIT + self.wait
 
 
 def _suffix(language, look):
@@ -255,6 +307,24 @@ def build() -> list[Shot]:
                     )
                 )
 
+    def moments(language, look):
+        group = f"Les moments du jeune jardin ({_how(language, look)})"
+        for slug, label, seed in MOMENT_SCREENS:
+            for tag, when, hour in (("", "de jour", DAY_HOUR), ("-nuit", "de nuit, 22 h", NIGHT_HOUR)):
+                shots.append(
+                    Shot(
+                        f"ecran-{slug}{tag}-{_suffix(language, look)}.png",
+                        f"{label}, {when}",
+                        group,
+                        look,
+                        language,
+                        "garden",
+                        seed=seed,
+                        hour=hour,
+                        signal="moment",
+                    )
+                )
+
     # The introduction first: once the app is filled, the flow is the replay of the settings.
     # Arabic comes before the filling too, so that it is photographed in its first-launch state.
     all_pages = range(1, FIRST_LAUNCH_PAGES + 1)
@@ -272,6 +342,7 @@ def build() -> list[Shot]:
     at_night("fr", "light")
     # Each of these sets its own history.
     young_garden("fr", "light")
+    moments("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
     in_a_drought("fr", "light")
     return shots
@@ -296,6 +367,8 @@ def plan() -> str:
             shot.seed or "",
             str(DEFAULT_WAIT + shot.wait),
             shot.hour or "",
+            shot.signal or "",
+            str(shot.timeout),
         ]
         # An empty field would be swallowed by `read` with a tab separator: "-" says "none".
         lines.append("\t".join(field or "-" for field in fields))

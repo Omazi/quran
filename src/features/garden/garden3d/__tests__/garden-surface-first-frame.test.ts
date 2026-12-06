@@ -213,3 +213,57 @@ describe('a moment always ends, even when no frame can be drawn any more (D117)'
     expect(onGlideChange).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe('the garden says when it is at rest (the check photographs it then, D117)', () => {
+  it('is not at rest before its first frame is on the screen', () => {
+    const { gl } = phoneGl();
+    const { view, frames } = surface(gl);
+    expect(view.isAtRest).toBe(false);
+    frames.advance(16);
+    expect(view.isAtRest).toBe(true);
+  });
+
+  it('is not at rest during the return glide, from the camera leaving to its return', () => {
+    const { view, frames } = surface(BROWSER_GL);
+    view.setGrowth({ hizb: 2, growth: 0.1 });
+    frames.advance(64);
+    expect(view.isAtRest).toBe(true);
+    view.playGrowth([{ plant: plantKey(1, 2), hizb: 2, from: 0.1, to: 0.2 }]);
+    const { toMs, growMaxMs, holdMs, backMs } = GARDEN_3D.glide;
+    for (let t = 0; t < toMs + growMaxMs + holdMs + backMs - 100; t += 100) {
+      expect(view.isAtRest).toBe(false);
+      frames.advance(100);
+    }
+    frames.advance(1000);
+    expect(view.isAtRest).toBe(true);
+  });
+
+  it('is not at rest while the camera settles, a trace of the plan fades or the frame moves', () => {
+    const { view, frames } = surface(BROWSER_GL);
+    frames.advance(64);
+    view.setPlan([true, true, true, true, false, false]);
+    frames.advance(GARDEN_3D.earthPlan.fadeMs + 200);
+    expect(view.isAtRest).toBe(true);
+    // A trace goes: it fades.
+    view.setPlan([true, true, true, false, false, false]);
+    frames.advance(32);
+    expect(view.isAtRest).toBe(false);
+    frames.advance(GARDEN_3D.earthPlan.fadeMs + 200);
+    expect(view.isAtRest).toBe(true);
+    // The camera is sent back to rest from a turn.
+    view.controller.jumpTo({ ...view.controller.orbit, azimuth: 1 });
+    view.controller.reset();
+    expect(view.isAtRest).toBe(false);
+    frames.advance(3000);
+    expect(view.isAtRest).toBe(true);
+  });
+
+  it('counts the frames it hands to the GL', () => {
+    const { view, frames } = surface(BROWSER_GL);
+    const before = view.framesDrawn;
+    expect(before).toBeGreaterThanOrEqual(1);
+    frames.advance(500);
+    expect(view.framesDrawn).toBe(mockQueued);
+    expect(view.framesDrawn).toBeGreaterThan(before);
+  });
+});

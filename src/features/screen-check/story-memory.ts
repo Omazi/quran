@@ -65,12 +65,13 @@ export function storyMemoryOf(
     moment === 'first-water'
       ? { water: false, goal: false }
       : { water: source.journal.length > 0, goal: hasReachedGoal };
-  // « Appuie longuement… » comes once the garden is calm, from the second day on.
-  const hasReadBefore = source.journal.some((entry) => entry.date !== today);
+  // « Appuie longuement… » comes once, when the garden is calm after the first page read: seen
+  // by whoever has read, unless the moment of that first page is still to play.
+  const hasSeenTip = source.journal.length > 0 && moment === null;
   return [
     [GROWTH_MEMORY_KEY, writeGrowthMemory(shown)],
     [FIRST_MOMENTS.storageKey, writeFirstMoments(seen)],
-    [CONTEMPLATE_TIP.storageKey, hasReadBefore ? '1' : null],
+    [CONTEMPLATE_TIP.storageKey, hasSeenTip ? '1' : null],
   ];
 }
 

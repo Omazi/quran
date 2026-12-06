@@ -1,0 +1,111 @@
+/**
+ * CHECK BUILD ONLY (loaded through `door.ts`; a published bundle does not contain it). Tells the
+ * iOS check when the home screen can be photographed (D117).
+ *
+ * The check used to wait a number of seconds, then take its picture: the photographs of
+ * 5 December 2026 fell in the middle of moments (the header gone, the camera at the basin, a
+ * drop falling) or before the garden was drawn at all (a frame takes ten seconds on its
+ * simulator). The app now writes one line in `screen-check-state.txt`, in its own folder, which
+ * the check waits for (tools/ci/wait-screen.py): `rest` when the home screen and its garden are
+ * at rest and that state is on the screen; `moment first-water` when the launch asked to see
+ * that moment (`-screenCheckSeed first-water`) and the garden is held at its heart. In a browser
+ * (the web export of the check's build) the same lines are kept in `globalThis.screenCheckState`.
+ */
+
+import { File, Paths } from 'expo-file-system';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+
+import { getHandle, openHandles, publishHandle } from './handles';
+import { createHeldClock, type HeldClock } from './held-clock';
+import type { CheckLaunch, CheckMoment } from './parse';
+import { createRestWatch, type GardenRest } from './rest-watch';
+
+// The home screen and its garden publish themselves from here on (as auto-run.tsx does).
+openHandles();
+
+export const STATE_FILE = 'screen-check-state.txt';
+
+/** How often the app looks whether its screen is at rest. */
+const POLL_MS = 250;
+
+/**
+ * How long after it starts a moment is held, on the garden's own clock. « La première eau »: the
+ * drop has landed, the basin is filling, the wave of light is crossing the gold plan (it leaves
+ * the basin 200 ms after the drop and takes 1300 ms: `GARDEN_3D.earthPlan`).
+ */
+export const CHECK_MOMENT_HOLD_MS: Readonly<Record<CheckMoment, number>> = {
+  'first-water': 700,
+};
+
+const screenFrames = {
+  now: () => performance.now(),
+  request: (callback: (time: number) => void) => requestAnimationFrame(callback),
+  cancel: (id: number) => cancelAnimationFrame(id),
+};
+
+/** Where the lines go: the file the check reads on the phone, a global in a browser. */
+function stateSink(): { reset: () => void; write: (line: string) => void } {
+  const stamp = (line: string) => `${line} ${Math.round(performance.now())} ms`;
+  if (Platform.OS === 'web') {
+    const kept: string[] = [];
+    (globalThis as { screenCheckState?: string[] }).screenCheckState = kept;
+    return { reset: () => kept.splice(0), write: (line) => kept.push(stamp(line)) };
+  }
+  const file = () => new File(Paths.document, STATE_FILE);
+  return {
+    // A file that cannot be written is not a finding: the check then waits its longest and
+    // photographs anyway.
+    reset: () => {
+      try {
+        const state = file();
+        if (state.exists) state.delete();
+        state.create();
+        state.writeSync('launch\n', { append: true });
+      } catch {
+        // see above
+      }
+    },
+    write: (line) => {
+      try {
+        file().writeSync(`${stamp(line)}\n`, { append: true });
+      } catch {
+        // see above
+      }
+    },
+  };
+}
+
+/** The clock of the home garden for a launch that asks to see a moment; none otherwise. */
+function momentClock(moment: CheckMoment | null): HeldClock | null {
+  if (moment === null) return null;
+  const clock = createHeldClock(screenFrames);
+  publishHandle('garden-check', {
+    frames: clock.frames,
+    // The moment asked plays: the garden's clock stops a little after, at the moment's heart.
+    onMoment: (played: string) => {
+      if (played === moment) clock.holdAfter(CHECK_MOMENT_HOLD_MS[moment]);
+    },
+  });
+  return clock;
+}
+
+export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
+  const moment = launch.moment ?? null;
+  // Before the home garden is made: it takes its clock when it mounts.
+  const [clock] = useState(() => momentClock(moment));
+  useEffect(() => {
+    const sink = stateSink();
+    sink.reset();
+    const watch = createRestWatch({
+      home: () => getHandle<() => boolean>('home-rest'),
+      garden: () => getHandle<GardenRest>('home-garden-rest'),
+      moment,
+      isHeld: () => clock?.isHeld() ?? false,
+      write: sink.write,
+    });
+    const timer = setInterval(() => watch.step(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [moment, clock]);
+  return null;
+}
