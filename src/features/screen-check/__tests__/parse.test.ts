@@ -56,6 +56,7 @@ describe('parseCheckLaunch', () => {
       seedsGardens: false,
       seedsDrought: false,
       seedHistory: null,
+      moment: null,
       autoSwipe: true,
       voiceProof: true,
       revived: false,
@@ -108,6 +109,7 @@ describe('parseCheckLaunch', () => {
       seedsGardens: false,
       seedsDrought: false,
       seedHistory: null,
+      moment: null,
       autoSwipe: false,
       voiceProof: false,
       revived: false,
@@ -164,6 +166,18 @@ describe('the histories of the young garden (D111)', () => {
       seedsGardens: false,
       seedsDrought: false,
       seedHistory: history,
+    });
+  });
+
+  it('fills the app with the first page and leaves its moment to see with first-water (D117)', () => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'garden', screenCheckSeed: 'first-water' }),
+      true,
+    );
+    expect(launch).toMatchObject({
+      seedsDemo: true,
+      seedHistory: 'first-page',
+      moment: 'first-water',
     });
   });
 

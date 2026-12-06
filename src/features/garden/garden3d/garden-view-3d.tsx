@@ -17,7 +17,7 @@ import type { GardenState } from '@/domain/garden';
 import { noteNative } from '@/features/diagnostics';
 import { useGenderedTranslation } from '@/features/gender';
 import { noteGardenDrawn } from '@/features/launch/launch-session';
-import { publishHandle } from '@/features/screen-check/handles';
+import { getHandle, publishHandle } from '@/features/screen-check/handles';
 import { Pill, spacing, useReducedMotion, type IconSymbol } from '@/ui';
 
 import { GARDEN_PICTURE_ASPECT_RATIO } from '../config';
@@ -43,6 +43,7 @@ import {
 import type { GrowthRingPlace, WaterMood } from './garden-three';
 import { projectGardenPoint } from './project-point';
 import type { GrowthRingLook } from './life-three';
+import type { FrameScheduler } from './orbit-controller';
 import { stageFrameFor, stagePictureRect, type StageFraming, type StageRoom } from './stage-frame';
 import { useGardenGestures, type GardenHold, type GardenPull } from './use-garden-gestures';
 import { useGardenHint } from './use-garden-hint';
@@ -181,6 +182,16 @@ export interface GardenControls {
   readonly wavePlan: () => void;
 }
 
+/**
+ * What the iOS check gives the home garden to photograph a moment (`screen-check/rest-signal.tsx`,
+ * D117): a clock it can stop, and where to tell that the moment plays. Published only in the
+ * check's build, and only for a launch that asks to see a moment: undefined everywhere else.
+ */
+interface GardenCheck {
+  readonly frames: FrameScheduler;
+  readonly onMoment: (moment: GrowthMoment) => void;
+}
+
 /** Whether the app is in the foreground: the living garden stops in the background. */
 function useAppIsActive(isWatched: boolean): boolean {
   const [isActive, setActive] = useState(AppState.currentState !== 'background');
@@ -274,6 +285,10 @@ export function GardenView3D({
   const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null);
   const hasSize = viewSize !== null;
   const [reveal] = useState(() => new Animated.Value(0));
+  // The 3D garden has taken the picture's place, whole (the end of the fade): the check waits.
+  const isRevealed = useRef(false);
+  // The check's clock for the home garden, when it photographs a moment (none in any other build).
+  const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
   const [surface] = useState(
     () =>
       new GardenSurface({
@@ -288,6 +303,7 @@ export function GardenView3D({
         },
         note: noteNative,
         pixelRatio: () => Math.min(PixelRatio.get(), GARDEN_3D.maxPixelRatio),
+        frames: check?.frames,
       }),
   );
 
@@ -302,7 +318,7 @@ export function GardenView3D({
 
   useEffect(() => surface.setStage(stage), [stage, surface]);
   // The plant of the hizb in progress, growing with its pages: played in the render loop.
-  useGrowthPlayback(surface, state, {
+  const playback = useGrowthPlayback(surface, state, {
     remembers: playsGrowth,
     isActive: isShown,
     isReady: isReady && !hasFailed,
@@ -323,6 +339,7 @@ export function GardenView3D({
       surface.detach();
       setReady(false);
       reveal.setValue(0);
+      isRevealed.current = false;
     };
   }, [keepsGl, surface, reveal]);
   // The light follows the phone (owner, 27 November 2026): the sensor runs only while the living
@@ -396,10 +413,17 @@ export function GardenView3D({
   const onGrow = living?.onGrow;
   const onGlideChange = living?.onGlideChange;
   const beforeGrow = living?.beforeGrow;
-  useEffect(
-    () => surface.setGlideListeners({ onGrow, onGlideChange, beforeGrow }),
-    [onGrow, onGlideChange, beforeGrow, surface],
-  );
+  useEffect(() => {
+    // The check is told of the moment that plays, on the frame it does (it holds its clock then).
+    const grows =
+      check === undefined
+        ? onGrow
+        : (moment: GrowthMoment) => {
+            check.onMoment(moment);
+            onGrow?.(moment);
+          };
+    surface.setGlideListeners({ onGrow: grows, onGlideChange, beforeGrow });
+  }, [onGrow, onGlideChange, beforeGrow, surface, check]);
   const onControlsReady = living?.onControlsReady;
   useEffect(() => {
     if (onControlsReady === undefined) return undefined;
@@ -429,6 +453,29 @@ export function GardenView3D({
   // The iOS check's automatic run turns and zooms the garden through its controller; nothing in
   // any other build (the handle is only kept when the check opened it).
   useEffect(() => publishHandle('garden-controller', surface.controller), [surface]);
+  // The iOS check photographs the home garden at rest, when the garden says so and not after a
+  // wait (D117): its first frame really on the screen and the fade over it done, or its picture
+  // for good; the growth to play known; nothing gliding, growing or fading. Same rule: nothing
+  // is kept in any other build.
+  const settled = useRef({ isReady: false, hasPicture: false, isLoaded: false });
+  useEffect(() => {
+    settled.current = {
+      isReady: isReady && !hasFailed,
+      hasPicture: hasFailed || modelStatus.status === 'failed',
+      isLoaded: playback.isLoaded,
+    };
+  });
+  useEffect(() => {
+    if (!isLiving) return undefined;
+    return publishHandle('home-garden-rest', {
+      isAtRest: () => {
+        const now = settled.current;
+        if (now.hasPicture) return true;
+        return now.isReady && now.isLoaded && isRevealed.current && surface.isAtRest;
+      },
+      settle: () => surface.settle(),
+    });
+  }, [isLiving, surface]);
 
   const gesture = useGardenGestures(
     surface.controller,
@@ -462,7 +509,9 @@ export function GardenView3D({
       duration: GARDEN_3D.revealMs,
       useNativeDriver: Platform.OS !== 'web',
     });
-    fade.start();
+    fade.start(({ finished }) => {
+      if (finished) isRevealed.current = true;
+    });
     return () => fade.stop();
   }, [isReady, reveal]);
 

@@ -1,0 +1,117 @@
+/**
+ * The app tells the iOS check when its home screen can be photographed (D117): one line in a
+ * text file of the app's folder, which the check waits for (tools/ci/wait-screen.py).
+ */
+import { act, render } from '@testing-library/react-native';
+
+import { closeHandles, getHandle, openHandles, publishHandle } from '../handles';
+import type { CheckLaunch } from '../parse';
+import { CHECK_MOMENT_HOLD_MS, STATE_FILE, ScreenCheckRestSignal } from '../rest-signal';
+
+const mockWritten: { name: string; text: string; append: boolean }[] = [];
+jest.mock('expo-file-system', () => {
+  class File {
+    exists = true;
+    name: string;
+    constructor(_folder: string, name: string) {
+      this.name = name;
+    }
+    create() {
+      mockWritten.push({ name: this.name, text: '', append: false });
+    }
+    delete() {}
+    writeSync(text: string, options?: { append?: boolean }) {
+      mockWritten.push({ name: this.name, text, append: options?.append === true });
+    }
+  }
+  return { File, Paths: { document: 'file:///documents' } };
+});
+
+const launch = (moment: CheckLaunch['moment'] = null): CheckLaunch => ({
+  screen: 'garden',
+  page: null,
+  script: null,
+  seedsDemo: true,
+  seedsGardens: false,
+  seedsDrought: false,
+  seedHistory: 'first-page',
+  moment,
+  autoSwipe: false,
+  voiceProof: false,
+});
+
+const lines = () =>
+  mockWritten
+    .filter((write) => write.name === STATE_FILE && write.append)
+    .map((write) => write.text);
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  mockWritten.length = 0;
+  // As the check's build does when it loads.
+  openHandles();
+});
+afterEach(() => {
+  jest.useRealTimers();
+  closeHandles();
+});
+
+/** The home screen and its garden, as they publish themselves. */
+function publishHome(state: { calm: boolean; rest: boolean; settled: number }) {
+  publishHandle('home-rest', () => state.calm);
+  publishHandle('home-garden-rest', {
+    isAtRest: () => state.rest,
+    settle: () => {
+      state.settled += 1;
+    },
+  });
+}
+
+describe('ScreenCheckRestSignal', () => {
+  it('starts the file again at each launch, then writes « rest » once the screen is at rest', async () => {
+    await render(<ScreenCheckRestSignal launch={launch()} />);
+    expect(lines()).toEqual([expect.stringMatching(/^launch\n$/)]);
+    const state = { calm: true, rest: false, settled: 0 };
+    publishHome(state);
+    await act(async () => jest.advanceTimersByTime(2000));
+    expect(lines()).toHaveLength(1);
+    state.rest = true;
+    await act(async () => jest.advanceTimersByTime(600));
+    expect(lines()).toHaveLength(2);
+    expect(lines()[1]).toMatch(/^rest \d+ ms\n$/);
+    // The garden was asked to put its rest on the screen before the word.
+    expect(state.settled).toBe(1);
+    // Said once.
+    await act(async () => jest.advanceTimersByTime(5000));
+    expect(lines()).toHaveLength(2);
+  });
+
+  it('gives the home garden no clock of its own unless a moment is asked', async () => {
+    await render(<ScreenCheckRestSignal launch={launch()} />);
+    expect(getHandle('garden-check')).toBeUndefined();
+  });
+
+  it('holds the garden’s clock a little after the moment asked starts, and says « moment »', async () => {
+    await render(<ScreenCheckRestSignal launch={launch('first-water')} />);
+    const check = getHandle<{
+      frames: { now: () => number };
+      onMoment: (moment: string) => void;
+    }>('garden-check');
+    expect(check).toBeDefined();
+    const state = { calm: false, rest: false, settled: 0 };
+    publishHome(state);
+    const start = check!.frames.now();
+    // Another growth is not the moment asked: the clock runs on.
+    check!.onMoment('page');
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(check!.frames.now() - start).toBeGreaterThanOrEqual(3000);
+    expect(lines()).toHaveLength(1);
+    // The first water: held at its heart.
+    const grewAt = check!.frames.now();
+    check!.onMoment('first-water');
+    await act(async () => jest.advanceTimersByTime(4000));
+    expect(check!.frames.now() - grewAt).toBe(CHECK_MOMENT_HOLD_MS['first-water']);
+    expect(lines()[1]).toMatch(/^moment first-water \d+ ms\n$/);
+    expect(state.settled).toBe(1);
+  });
+});

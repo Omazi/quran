@@ -51,6 +51,20 @@ export const CHECK_YOUNG_SEEDS: Readonly<Record<string, ReadingHistoryName>> = O
   'first-tree': 'first-tree',
 });
 
+/**
+ * The moments the check can ask to see happen (D117): the made-up history is then left as if its
+ * moment had not been seen yet, so that the app plays it; the check holds it at its heart for the
+ * photograph (`rest-signal.ts`). Every other seed shows its state at rest.
+ */
+export const CHECK_MOMENT_SEEDS: Readonly<
+  Record<string, { readonly history: ReadingHistoryName; readonly moment: CheckMoment }>
+> = Object.freeze({
+  /** « La première eau »: back from the very first page, the basin fills (D111). */
+  'first-water': { history: 'first-page', moment: 'first-water' },
+});
+
+export type CheckMoment = 'first-water';
+
 /** What a launch of the check asks for. */
 export interface CheckLaunch {
   readonly screen: CheckScreen;
@@ -83,6 +97,11 @@ export interface CheckLaunch {
    * of « L'eau d'abord » (D111); null for the other seeds. Implies `seedsDemo`.
    */
   readonly seedHistory: ReadingHistoryName | null;
+  /**
+   * The moment to see happen (`-screenCheckSeed first-water`: `CHECK_MOMENT_SEEDS`), held for the
+   * photograph; null for a state at rest. Its history is in `seedHistory`.
+   */
+  readonly moment?: CheckMoment | null;
   /**
    * True: the app swipes through the introduction by itself, then opens the demonstration friend's
    * page and works its garden (auto-run.tsx). Off unless the argument says 1.
@@ -137,7 +156,8 @@ export function parseCheckLaunch(
   if (screen === null || !(CHECK_SCREENS as readonly string[]).includes(screen)) return null;
   const script = firstText(read(CHECK_ARGUMENTS.script));
   const seed = firstText(read(CHECK_ARGUMENTS.seed));
-  const story = seed === null ? null : (CHECK_YOUNG_SEEDS[seed] ?? null);
+  const played = seed === null ? null : (CHECK_MOMENT_SEEDS[seed] ?? null);
+  const story = seed === null ? null : (CHECK_YOUNG_SEEDS[seed] ?? played?.history ?? null);
   return {
     screen: screen as CheckScreen,
     // The upper bound is the reader's (604); the introduction narrows it again where it is used.
@@ -149,6 +169,7 @@ export function parseCheckLaunch(
     seedsGardens: seed === 'gardens',
     seedsDrought: seed === 'drought',
     seedHistory: story,
+    moment: played?.moment ?? null,
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
     revived: seed === 'revived',

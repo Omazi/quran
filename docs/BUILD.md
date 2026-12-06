@@ -76,6 +76,27 @@ arguments et le paramètre sont ignorés. L'écoute s'ouvre sans lancer le micro
 lien. Les pages de l'introduction se photographient avant le remplissage (ensuite l'introduction
 n'est plus qu'une relecture) ; le nombre de pages est dans `tools/ci/screens.py`.
 
+**L'accueil dit lui-même quand le photographier (D117).** Pour l'écran du jardin, le contrôle
+n'attend plus un nombre de secondes : l'appli écrit une ligne dans `screen-check-state.txt`, dans
+son dossier (`Documents`), et `tools/ci/wait-screen.py` l'attend. `rest` : l'accueil est calme
+(aucun moment, aucun mot sur verre, le compte à jour) et son jardin est au repos, dessiné pour de
+vrai. `moment first-water` : le lancement a demandé à voir « La première eau »
+(`-screenCheckSeed first-water`) ; le jardin tourne alors sur une horloge que le contrôle arrête au
+cœur du moment, et l'image est prise là. Si le mot ne vient pas (90 s pour `rest`, 150 s pour un
+moment), la photo est prise quand même et le journal le dit. Les autres écrans gardent leur
+attente en secondes. Chaque graine écrit aussi ce que le téléphone retient de son histoire (la
+page où le bouton ouvre, la pousse déjà montrée, les moments déjà vus) : une histoire montre ce
+que verrait une vraie personne dans cet état, quel que soit le lancement d'avant.
+
+**Sans Mac : l'export web de cette version.** `EXPO_PUBLIC_SCREEN_CHECK=1 npx expo export
+--platform web` donne une appli qui lit les mêmes demandes dans l'adresse de la page
+(`/?screenCheckGo=garden&screenCheckSeed=young-left&screenCheckHour=22`), et garde les mêmes
+lignes dans `globalThis.screenCheckState`. `tools/ci/web-screens.py <dist> <sortie>` y photographie
+les mêmes états, dans l'ordre du plan et dans un seul profil de navigateur (comme le simulateur
+garde une seule installation), avant de lancer le contrôle sur GitHub (1 h 40). Ce que le web ne montre pas : la barre d'état,
+la barre d'onglets du système, et le dessin d'expo-gl (sur un téléphone, une image n'est que mise
+en file pour le fil GL ; dans un navigateur elle est dessinée aussitôt).
+
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 
 Deux signalements du propriétaire, sur iPhone en version TestFlight : l'appli se ferme (1) sur le

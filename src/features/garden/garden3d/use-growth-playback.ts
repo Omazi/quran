@@ -60,13 +60,16 @@ function deviceStorageOrNull(): KeyValueStorage | null {
  * when the garden is shown after some reading (the home screen in front again, back from the
  * reader), the plant grows from the growth last shown to its growth now, once; the growth shown
  * is then kept on the device. Without a memory (a friend's garden, or no storage) the plant is
- * shown at its growth.
+ * shown at its growth. Returns whether the memory has answered (the screen check waits for it).
  */
 export function useGrowthPlayback(
   sink: GrowthSink,
   state: GardenState,
   options: GrowthPlaybackOptions,
-): void {
+): {
+  /** The memory has answered: what is to play is known (and playing, if the garden is seen). */
+  readonly isLoaded: boolean;
+} {
   const { remembers, isActive, isReady, isMotionReduced } = options;
   const [storage] = useState(() =>
     options.storage !== undefined ? options.storage : remembers ? deviceStorageOrNull() : null,
@@ -135,4 +138,5 @@ export function useGrowthPlayback(
     // The target as a value: a new state object with the same plant and growth changes nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey, isLoaded, isActive, isReady, isMotionReduced, remembers, storage, sink]);
+  return { isLoaded };
 }

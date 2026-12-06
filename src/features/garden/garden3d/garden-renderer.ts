@@ -6,6 +6,8 @@
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import * as THREE from 'three';
 
+import { queuesFrames, waitForGlThread } from './gl-thread';
+
 interface CanvasStandIn {
   width: number;
   height: number;
@@ -92,11 +94,10 @@ function bufferSize(gl: ExpoWebGLRenderingContext, options: FrameOptions | undef
  * slows to the GPU's pace instead of piling frames up. Absent in a browser (real WebGL).
  */
 function waitForPreviousFrame(gl: ExpoWebGLRenderingContext, timing: FrameOptions | undefined) {
-  const flush = (gl as { flushEXP?: () => void }).flushEXP;
-  if (typeof flush !== 'function') return;
+  if (!queuesFrames(gl)) return;
   const now = timing?.now ?? Date.now;
   const start = now();
-  flush.call(gl);
+  waitForGlThread(gl);
   timing?.onWait?.(now() - start);
 }
 

@@ -369,7 +369,12 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
-/** The plan's gold, whitened where the wave of light passes (a ring leaving the basin). */
+/**
+ * The plan's gold, whitened where the wave of light passes (a ring leaving the basin). Its last
+ * line hands the colour to the screen's colour space, as three.js's own materials do and a
+ * shader of ours must ask for (D117): without it the gold of the token was shown as computed, in
+ * linear light, a darker and more orange gold than the mockup's (« pâle » by day).
+ */
 const PLAN_FRAGMENT = `uniform vec3 uColor;
 uniform vec3 uLight;
 uniform float uOpacity;
@@ -382,6 +387,7 @@ void main() {
   float a = min( 1.0, uOpacity * ( 1.0 + uWaveGlow * lit ) ) * vShown;
   if ( a < 0.003 ) discard;
   gl_FragColor = vec4( mix( uColor, uLight, lit ), a );
+  #include <colorspace_fragment>
 }`;
 
 /**

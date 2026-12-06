@@ -147,12 +147,23 @@ describe('buildHomeModel, on every state of the garden', () => {
 
   it.each(READING_HISTORIES)('%s: the garden is the one of this person and khatma', (preset) => {
     const { garden } = modelOf(preset);
-    // The seed of the histories; the two of the first tree have the garden of the mockups, whose
-    // first tree is a pomegranate (D116).
-    const isFirstTree = preset === 'first-tree-growing' || preset === 'first-tree';
-    const seed = isFirstTree
-      ? READING_HISTORY_CONFIG.firstTreeSeed
-      : READING_HISTORY_CONFIG.userSeed;
+    // The seed of the histories; those of the young garden, from the bare earth to the first
+    // tree, are one person's garden, the garden of the mockups, whose first tree is a pomegranate
+    // (D116, D117).
+    const isYoung = (
+      [
+        'bare-earth',
+        'first-pages',
+        'first-page',
+        'six-pages',
+        'first-hizb-done',
+        'young-left',
+        'young-dry',
+        'first-tree-growing',
+        'first-tree',
+      ] as string[]
+    ).includes(preset);
+    const seed = isYoung ? READING_HISTORY_CONFIG.firstTreeSeed : READING_HISTORY_CONFIG.userSeed;
     expect(inputOf(preset).settings.userSeed).toBe(seed);
     expect(garden.variant).toEqual(gardenVariant(1, seed));
   });

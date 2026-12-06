@@ -6,9 +6,18 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 
+import {
+  closeHandles,
+  getHandle,
+  openHandles,
+  publishHandle,
+} from '@/features/screen-check/handles';
+
 import { previewGardenState } from '../../garden-preview';
+import { gardenLifeOf } from '../../living/life-rules';
+import { skyStateAt } from '../../sky/sky-state';
 import { showLanguage } from '../../test-support/screen-conditions';
-import { GardenView3D } from '../garden-view-3d';
+import { GardenView3D, type LivingGarden } from '../garden-view-3d';
 import { forgetGardenModel } from '../use-garden-model';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
@@ -135,5 +144,102 @@ describe('GardenView3D, filling its parent, until its first frame', () => {
     // Under the garden, the hint keeps the same air above and below: on the iPhone it touched
     // the card that follows (0.7 point between the two: photo of 27 November 2026).
     expect(hint).toHaveStyle({ paddingVertical: 8 });
+  });
+});
+
+describe('GardenView3D on a phone, where expo-gl only queues a frame (D117)', () => {
+  it('keeps the picture while the first frame waits for the GL thread, then hands over', async () => {
+    // The GL thread is slow (the simulator of the iOS check: ten seconds a frame): the wait for
+    // it is the moment the frame is on the screen.
+    let isDrawn = false;
+    const flushEXP = jest.fn(() => {
+      isDrawn = true;
+    });
+    await render(<GardenView3D state={GARDEN} fill hintPlacement="below" />);
+    await resize(390, 640);
+    await screen.findByTestId('garden-3d-gl');
+    await act(async () =>
+      mockGl.createContext?.({ flushEXP } as unknown as ExpoWebGLRenderingContext),
+    );
+    // Queued, not drawn: the picture is what the person sees.
+    expect(isDrawn).toBe(false);
+    expect(picture()).toBeOnTheScreen();
+
+    await waitFor(() => expect(picture()).toBeNull());
+    expect(isDrawn).toBe(true);
+  });
+});
+
+describe('GardenView3D and the screen check (D117)', () => {
+  const living: LivingGarden = {
+    sky: skyStateAt(12),
+    life: gardenLifeOf([], { isLowPower: false, isMotionReduced: false }),
+  };
+  interface Rest {
+    isAtRest(): boolean;
+    settle(): void;
+  }
+
+  afterEach(closeHandles);
+
+  it('tells the check when the home garden is at rest: drawn for real, revealed, nothing moving', async () => {
+    openHandles();
+    await render(<GardenView3D state={GARDEN} living={living} />);
+    await resize(390, 844);
+    const rest = () => getHandle<Rest>('home-garden-rest');
+    expect(rest()).toBeDefined();
+    expect(rest()?.isAtRest()).toBe(false);
+    await screen.findByTestId('garden-3d-gl');
+    await act(async () => mockGl.createContext?.(GL));
+    // The 3D garden takes the picture's place in a short fade: at rest once it is whole.
+    await waitFor(() => expect(rest()?.isAtRest()).toBe(true));
+    expect(picture()).toBeNull();
+    expect(() => rest()?.settle()).not.toThrow();
+  });
+
+  it('says nothing of a garden that is not the home’s, nor outside the check', async () => {
+    openHandles();
+    await render(<GardenView3D state={GARDEN} fill hintPlacement="below" />);
+    await resize(390, 640);
+    expect(getHandle('home-garden-rest')).toBeUndefined();
+    closeHandles();
+    await render(<GardenView3D state={GARDEN} living={living} />);
+    await resize(390, 844);
+    expect(getHandle('home-garden-rest')).toBeUndefined();
+  });
+
+  it('is at rest with its picture for good when the 3D garden cannot be had', async () => {
+    openHandles();
+    loadGardenModelBytes.mockReset();
+    loadGardenModelBytes.mockRejectedValue(new Error('no model'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await render(<GardenView3D state={GARDEN} living={living} />);
+    await resize(390, 844);
+    await waitFor(() => expect(getHandle<Rest>('home-garden-rest')?.isAtRest()).toBe(true));
+    expect(picture()).toBeOnTheScreen();
+    warn.mockRestore();
+  });
+
+  it('runs on the clock the check gives it, and tells the check of the moment that plays', async () => {
+    openHandles();
+    const asked: number[] = [];
+    const moments: string[] = [];
+    publishHandle('garden-check', {
+      frames: {
+        now: () => performance.now(),
+        request: (callback: (time: number) => void) => {
+          asked.push(1);
+          return requestAnimationFrame(callback);
+        },
+        cancel: (id: number) => cancelAnimationFrame(id),
+      },
+      onMoment: (moment: string) => moments.push(moment),
+    });
+    const onGrow = jest.fn();
+    await render(<GardenView3D state={GARDEN} living={{ ...living, onGrow }} />);
+    await resize(390, 844);
+    await screen.findByTestId('garden-3d-gl');
+    await act(async () => mockGl.createContext?.(GL));
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0));
   });
 });

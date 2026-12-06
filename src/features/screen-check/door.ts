@@ -11,10 +11,10 @@
  */
 
 import type { ComponentType, ReactNode } from 'react';
-import { Platform, Settings } from 'react-native';
 
 import type { PagerDrive } from '@/ui';
 
+import { canReadLaunch, readLaunchArgument } from './launch-arguments';
 import { parseCheckLaunch, parseCheckPage, parseCheckRevived, type CheckLaunch } from './parse';
 
 type Launcher = typeof import('./launcher');
@@ -42,6 +42,15 @@ const voiceProof: VoiceProof | null =
     ? // Same rule as above: the bundler can only leave out a conditional `require`.
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       (require('./voice-proof') as VoiceProof)
+    : null;
+
+type RestSignal = typeof import('./rest-signal');
+
+const restSignal: RestSignal | null =
+  process.env.EXPO_PUBLIC_SCREEN_CHECK === '1'
+    ? // Same rule as above: the bundler can only leave out a conditional `require`.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      (require('./rest-signal') as RestSignal)
     : null;
 
 /** Opens the screen the check asked for; null in every build but the check's. */
@@ -72,9 +81,18 @@ export const ScreenCheckVoiceProof: ComponentType | null =
     ? voiceProof.ScreenCheckVoiceProof
     : null;
 
+/**
+ * Tells the check when the home screen can be photographed (`rest-signal.tsx`, D117), mounted
+ * once at the root, before the screens. Null in every build but the check's, and in the check's
+ * own when the launch asks for no screen.
+ */
+export const ScreenCheckRestSignal: ComponentType<{ launch: CheckLaunch }> | null =
+  restSignal !== null && screenCheckLaunch !== null ? restSignal.ScreenCheckRestSignal : null;
+
 function readLaunch(): CheckLaunch | null {
-  if (launcher === null || Platform.OS !== 'ios') return null;
-  return parseCheckLaunch((argument) => Settings.get(argument), true);
+  // The phone's launch arguments, or the page's address in a browser (`launch-arguments.ts`).
+  if (launcher === null || !canReadLaunch()) return null;
+  return parseCheckLaunch(readLaunchArgument, true);
 }
 
 /** The introduction's page asked by `?page=N` (1-based); null when the flag is off. */

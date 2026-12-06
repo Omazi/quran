@@ -1,6 +1,7 @@
 export {
   ScreenCheckAutoRun,
   ScreenCheckLauncher,
+  ScreenCheckRestSignal,
   ScreenCheckVoiceProof,
   screenCheckLaunch,
   screenCheckPage,

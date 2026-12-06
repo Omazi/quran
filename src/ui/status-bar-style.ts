@@ -13,8 +13,9 @@
  * screen passes it as the `statusBarStyle` option of that screen (`src/app/_layout.tsx`). The tab
  * bar over the home sky follows the same wish (`tabBarColorSchemeOf`, `src/app/(tabs)/_layout.tsx`).
  * Kept in memory only, never stored.
+
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
 /** The screens of the root stack whose status bar follows what they draw. */
@@ -24,40 +25,70 @@ export type StatusBarStyle = 'light' | 'dark' | 'auto';
 /** The colour scheme of the tab bar (react-native-screens, `TabsHost` › `colorScheme`). */
 export type TabBarColorScheme = 'light' | 'dark' | 'inherit';
 
-type Wishes = Partial<Record<StatusBarSurface, 'light' | 'dark'>>;
+/** What one screen asks for its place; the last screen to ask is the last of the list. */
+interface Wish {
+  /** Who asks: one mounted `useStatusBarStyle`. */
+  readonly owner: number;
+  readonly style: 'light' | 'dark';
+}
+type Wishes = Partial<Record<StatusBarSurface, readonly Wish[]>>;
 
 const useWishes = create<{ wishes: Wishes }>(() => ({ wishes: {} }));
+let nextOwner = 1;
 
-function setWish(surface: StatusBarSurface, style: 'light' | 'dark' | null): void {
+/**
+ * Each screen has its own wish (D117). The tabs are one place for several screens, all mounted at
+ * launch by the native tab bar (the garden, then the profile): while one case was shared, the
+ * profile, behind, asked for nothing and so erased the garden's « light »; the time and the
+ * battery stayed dark on the night sky in the app people have, though each screen alone was
+ * right. Asking nothing now only takes back one's own wish; the place follows the last screen
+ * that asked, which is the one that came in front.
+ */
+function setWish(surface: StatusBarSurface, owner: number, style: 'light' | 'dark' | null): void {
   useWishes.setState(({ wishes }) => {
-    if (style === null) {
-      if (wishes[surface] === undefined) return { wishes };
-      const { [surface]: _left, ...rest } = wishes;
-      return { wishes: rest };
-    }
-    return wishes[surface] === style ? { wishes } : { wishes: { ...wishes, [surface]: style } };
+    const asked = wishes[surface] ?? [];
+    const own = asked.find((wish) => wish.owner === owner);
+    if (style === null && own === undefined) return { wishes };
+    if (style !== null && own?.style === style) return { wishes };
+    const others = asked.filter((wish) => wish.owner !== owner);
+    const next = style === null ? others : [...others, { owner, style }];
+    if (next.length > 0) return { wishes: { ...wishes, [surface]: next } };
+    const { [surface]: _left, ...rest } = wishes;
+    return { wishes: rest };
   });
+}
+
+function styleOf(wishes: Wishes, surface: StatusBarSurface): StatusBarStyle {
+  const asked = wishes[surface];
+  return asked?.[asked.length - 1]?.style ?? 'auto';
 }
 
 /**
  * The style of the status bar while this screen is there; null asks nothing (the screen is not in
- * front, the phone decides). Pure state: no navigation needed, so screens stay testable alone.
+ * front, the phone decides, or another screen of the same place does). Pure state: no navigation
+ * needed, so screens stay testable alone.
  */
 export function useStatusBarStyle(surface: StatusBarSurface, style: 'light' | 'dark' | null): void {
+  const owner = useRef(0);
   useEffect(() => {
-    setWish(surface, style);
-    return () => setWish(surface, null);
+    if (owner.current === 0) {
+      owner.current = nextOwner;
+      nextOwner += 1;
+    }
+    const self = owner.current;
+    setWish(surface, self, style);
+    return () => setWish(surface, self, null);
   }, [surface, style]);
 }
 
-/** The style the screen at `surface` asked for, for its `statusBarStyle` option. */
+/** The style the screens at `surface` asked for, for its `statusBarStyle` option. */
 export function useStatusBarStyleOf(surface: StatusBarSurface): StatusBarStyle {
-  return useWishes((state) => state.wishes[surface] ?? 'auto');
+  return useWishes((state) => styleOf(state.wishes, surface));
 }
 
 /** The same, read once outside React (tests). */
 export function currentStatusBarStyle(surface: StatusBarSurface): StatusBarStyle {
-  return useWishes.getState().wishes[surface] ?? 'auto';
+  return styleOf(useWishes.getState().wishes, surface);
 }
 
 /** The tab bar matches the status bar: dark under light text (a night sky), light under dark. */

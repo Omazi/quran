@@ -26,7 +26,12 @@ function deviceStorageOrNull(): KeyValueStorage | null {
 export function useContemplateTip(
   isEligible: boolean,
   given?: KeyValueStorage,
-): { readonly isShown: boolean; readonly retire: () => void } {
+): {
+  readonly isShown: boolean;
+  /** The tip is about to rise (it waits its delay, or the device has not said yet if it was seen). */
+  readonly isDue: boolean;
+  readonly retire: () => void;
+} {
   const [storage] = useState(() => given ?? deviceStorageOrNull());
   const [state, setState] = useState<'unknown' | 'waiting' | 'shown' | 'done'>('unknown');
   useEffect(() => {
@@ -36,7 +41,10 @@ export function useContemplateTip(
       (value) => {
         if (isCurrent) setState(value === null ? 'waiting' : 'done');
       },
-      () => undefined,
+      // A device that cannot say: no tip, as before, and nothing left due.
+      () => {
+        if (isCurrent) setState('done');
+      },
     );
     return () => {
       isCurrent = false;
@@ -62,7 +70,8 @@ export function useContemplateTip(
       return 'done';
     });
   }, [storage]);
-  return { isShown: state === 'shown' && isEligible, retire };
+  const isDue = storage !== null && isEligible && (state === 'unknown' || state === 'waiting');
+  return { isShown: state === 'shown' && isEligible, isDue, retire };
 }
 
 export interface ContemplateTipProps {
