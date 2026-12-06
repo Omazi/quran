@@ -42,10 +42,10 @@ export function demoNaming(translate: (key: string) => string): DemoNaming {
 
 /** The naming of the demonstration while it runs, names as stored otherwise. */
 export function useDemoNaming(isDemonstration: boolean): DemoNaming {
-  const { t, i18n } = useTranslation('friends');
+  // `t` changes with the language.
+  const { t } = useTranslation('friends');
   return useMemo(
     () => (isDemonstration ? demoNaming((key) => t(key)) : AS_STORED),
-    // `t` changes with the language.
-    [isDemonstration, t, i18n.language],
+    [isDemonstration, t],
   );
 }

@@ -18,7 +18,7 @@ import { freshAppDemoForTest } from '@/features/friends/test-support/demo';
 import { DIRECTION_RESTART_KEY } from '@/features/settings';
 import { REJECTED_DATA_KEY, RESET_NOTICE_KEY, STORED_DATA_KEY, STORED_DATA_VERSION } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
-import { palette } from '@/ui/tokens';
+import { onNightSkyColors, palette } from '@/ui/tokens';
 import {
   iosPaletteColor,
   resetDeviceConditions,
@@ -538,8 +538,9 @@ describe('returning person', () => {
       .queryAll(({ type }) => type === 'RNSScreenStackHeaderConfig')
       .find(({ props }) => props.title === 'Présentation');
     expect(header).toHaveProp('hidden', false);
-    // The back button takes the action green of the app, not the system's blue.
-    expect(header).toHaveProp('color', palette.actionTint.light);
+    // The back button and the title follow the sky, as the time and the battery do: light over
+    // the dark dawn of page 1, never the green that read at 1.06:1 there (D121, bug 2).
+    expect(header).toHaveProp('color', onNightSkyColors.ink);
 
     // Opened again, it is the eleven pages (D113); the flow simply ends: "Terminé", and the system
     // is asked nothing.

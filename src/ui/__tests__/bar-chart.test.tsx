@@ -138,7 +138,9 @@ describe('BarChart › columns of water', () => {
       tickLabel: index % 7 === 0 ? String(index + 1) : undefined,
       accessibilityLabel: `jour ${index + 1}`,
     }));
-    await render(<BarChart bars={month} appearance="columns" formatValue={String} testID="chart" />);
+    await render(
+      <BarChart bars={month} appearance="columns" formatValue={String} testID="chart" />,
+    );
     expect(styleOf(screen.getByText('15', { includeHiddenElements: true }))).toMatchObject({
       minWidth: expect.any(Number),
     });

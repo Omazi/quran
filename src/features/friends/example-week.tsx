@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DEMO_SIGNED_IN_USER, demoGroupWeek } from '@/data/social';
@@ -25,19 +24,17 @@ export function ExampleWeek() {
   const today = useToday();
   const own = useOwnReadings();
   const title = t('invitation.exampleWeek', { name: t('invitation.exampleGroup') });
-  const lines = useMemo((): readonly LeaderboardLine[] => {
-    const naming = demoNaming((key) => t(key));
-    return demoGroupWeek(today, own).map((entry) => {
-      const isMe = entry.userId === DEMO_SIGNED_IN_USER;
-      return {
-        userId: entry.userId,
-        name: isMe ? t('invitation.me') : naming.person(entry.userId, entry.displayName),
-        rank: entry.rank,
-        newPages: entry.newPages,
-        isMe,
-      };
-    });
-  }, [today, own, t]);
+  const naming = demoNaming((key) => t(key));
+  const lines: readonly LeaderboardLine[] = demoGroupWeek(today, own).map((entry) => {
+    const isMe = entry.userId === DEMO_SIGNED_IN_USER;
+    return {
+      userId: entry.userId,
+      name: isMe ? t('invitation.me') : naming.person(entry.userId, entry.displayName),
+      rank: entry.rank,
+      newPages: entry.newPages,
+      isMe,
+    };
+  });
   return (
     <LeaderboardCard
       lines={lines}

@@ -378,7 +378,7 @@ describe('ProfileScreen › statistics', () => {
     await renderProfile({ language: 'ar' });
     expect(screen.getByText('الحسنات هذا الأسبوع')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-hasanat-note')).toHaveTextContent(/الترمذي، رقم 2910/);
-    expect(screen.getByTestId('profile-hero-value')).toHaveTextContent(/^≈\s28[,٬]000$/);
+    expect(screen.getByTestId('profile-hero-value')).toHaveTextContent(/^\u200f≈\s28[,٬]000$/);
     expect(directionDependentStyles(screen.getByTestId('profile'))).toEqual([]);
   });
 });
