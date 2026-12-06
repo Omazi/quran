@@ -18,6 +18,8 @@
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 
+import { onNightSkyColors } from './tokens';
+
 /** The screens of the root stack whose status bar follows what they draw. */
 export type StatusBarSurface = 'tabs' | 'reader' | 'onboarding' | 'celebration';
 /** `light` text over a dark background, `dark` over a light one, `auto` with the phone. */
@@ -96,4 +98,14 @@ export function tabBarColorSchemeOf(style: StatusBarStyle): TabBarColorScheme {
   if (style === 'light') return 'dark';
   if (style === 'dark') return 'light';
   return 'inherit';
+}
+
+/**
+ * The ink of the words and symbols of a bar laid over a sky (the introduction opened again from
+ * the settings): light where the status bar is light, over a dark top; the page's own `ink`
+ * elsewhere. Monochrome, like the system's words on glass (liquid-glass.md: darker over light
+ * content, lighter over dark), never the app's green, which fell to 1.06:1 on the dawn.
+ */
+export function barInkOf(style: StatusBarStyle, pageInk: string): string {
+  return style === 'light' ? onNightSkyColors.ink : pageInk;
 }

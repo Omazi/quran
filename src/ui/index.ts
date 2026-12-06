@@ -44,6 +44,7 @@ export {
 export { StorySunLight, type StorySunLightProps } from './components/story-sun';
 export { useSafeInsets } from './safe-insets';
 export {
+  barInkOf,
   tabBarColorSchemeOf,
   useStatusBarStyle,
   useStatusBarStyleOf,

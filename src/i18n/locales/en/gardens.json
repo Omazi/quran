@@ -85,7 +85,9 @@
     "unavailableMessage": "This device can’t share an image here."
   },
   "friend": {
-    "title": "Their gardens",
+    "title": "Their Gardens",
+    "title_male": "His Gardens",
+    "title_female": "Her Gardens",
     "completed_one": "{{count}} khatma completed",
     "completed_other": "{{count}} khatmas completed"
   },

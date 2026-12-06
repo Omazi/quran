@@ -262,6 +262,7 @@ function WaterColumns({ bars, testID }: Pick<BarChartProps, 'bars' | 'testID'>) 
                 color={bar.isCurrent ? 'water' : 'ink3'}
                 align="center"
                 numberOfLines={1}
+                style={styles.tickLabel}
               >
                 {bar.tickLabel}
               </AppText>

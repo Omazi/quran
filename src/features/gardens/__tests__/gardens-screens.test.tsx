@@ -26,6 +26,7 @@ import {
 import { BadgeShelf, badgeButtonStyle } from '../badge-shelf';
 import { FriendLevelSection } from '../friend-level-section';
 import { GardenViewerScreen } from '../garden-viewer-screen';
+import { cardWordsWidth } from '../garden-path';
 import { celebrationOf, ownGardenView, ownShelf } from '../gardens-model';
 import { KhatmaCelebrationScreen } from '../khatma-celebration-screen';
 import { MyGardensScreen } from '../my-gardens-screen';
@@ -90,6 +91,21 @@ describe('the khatma celebration', () => {
     const next = screen.getByTestId('khatma-celebration-next');
     expect(within(next).getByRole('button', { name: 'Voir mon nouveau jardin' })).toBeOnTheScreen();
     expect(screen.getByTestId('khatma-celebration-close')).toBeOnTheScreen();
+  });
+
+  // Bug 1 of the review of 6 December 2026: on a 375 × 667 phone (and 320 × 568, or at a large
+  // text size) the button was under the bottom of the screen and the page did not scroll.
+  it('keeps « Voir mon nouveau jardin » reachable: the page scrolls when it is taller than the screen', async () => {
+    await show();
+    const page = screen.getByTestId('khatma-celebration-scroll');
+    expect(page.type).toBe('RCTScrollView');
+    // As tall as the screen at least, so that a tall phone lays it out as before.
+    expect(StyleSheet.flatten(page.props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
+    // It only moves when there is more to see (scroll-views.md › Best practices).
+    expect(page.props.alwaysBounceVertical).toBe(false);
+    expect(
+      within(page).getByRole('button', { name: 'Voir mon nouveau jardin' }),
+    ).toBeOnTheScreen();
   });
 
   // Audit A to Z, defect 38 (D110): the invocation in the deep gold made for a sky (goldOnSky,
@@ -219,6 +235,23 @@ describe('"Mes jardins"', () => {
     );
   });
 
+  // Bug 14 of the review of 6 December 2026: « Khatma 1, le 6 novembre 2026 » lay on the picture
+  // at 375 points and touched it at 393. The words stop before the picture, whatever the width,
+  // and wrap under themselves.
+  it('keeps the words of a card off its picture', async () => {
+    expect(cardWordsWidth(440)).toBe(pieceSizes.gardenPath.wordsWidth);
+    expect(cardWordsWidth(393)).toBe(213);
+    expect(cardWordsWidth(375)).toBe(195);
+    expect(cardWordsWidth(320)).toBe(140);
+    setDeviceConditions();
+    await showLanguage('fr');
+    await render(<MyGardensScreen progression={progression} garden={null} />);
+    // The test window is 390 points wide.
+    expect(
+      StyleSheet.flatten(screen.getByTestId('my-gardens-level-1-words').props.style),
+    ).toMatchObject({ maxWidth: cardWordsWidth(390) });
+  });
+
   it('says more gardens will come once the last one is reached', async () => {
     await showLanguage('fr');
     const atTheTop = getProgression(buildCompletedKhatmas(6, START, 30), HIZB_PAGE_RANGES);
@@ -292,6 +325,18 @@ describe('a friend’s level', () => {
     ).toBeOnTheScreen();
     // What comes next in someone else's path is not shown.
     expect(screen.queryByLabelText(/à venir/)).toBeNull();
+  });
+
+  // Review of 6 December 2026, bug 16: « Their gardens » under « His Reading » on the same page.
+  it('says whose gardens they are as the page says whose reading it is', async () => {
+    await showLanguage('en');
+    await render(<FriendLevelSection level={shared} hizbCompleted={18} gender="male" />);
+    expect(screen.getByText('His Gardens')).toBeOnTheScreen();
+    await showLanguage('ar');
+    await render(<FriendLevelSection level={shared} hizbCompleted={18} gender="female" />);
+    expect(screen.getByText('حدائقها')).toBeOnTheScreen();
+    await render(<FriendLevelSection level={shared} hizbCompleted={18} gender={null} />);
+    expect(screen.getByText('الحدائق')).toBeOnTheScreen();
   });
 
   it('shows nothing when the friend hides their level', async () => {

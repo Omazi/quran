@@ -390,6 +390,29 @@ describe('AppText', () => {
     },
   );
 
+  // Bug 4 of the review of 6 December 2026: in Arabic, « Omar » and the figures of the profile
+  // took Amiri's Latin letters, and the top of the « O » was cut. A Latin word or a figure keeps
+  // the title's Latin font; an Arabic title stays in Amiri Bold (D106).
+  it.each(['largeTitle', 'display', 'title2'] as const)(
+    'keeps a Latin name or a figure in Fraunces in the right-to-left interface (%s)',
+    async (variant) => {
+      setDeviceConditions({ rightToLeft: true });
+      await render(
+        <>
+          <AppText variant={variant}>Omar</AppText>
+          <AppText variant={variant}>≈ 331,060</AppText>
+          <AppText variant={variant}>عمر</AppText>
+        </>,
+      );
+      expect(styleOf(screen.getByText('Omar'))).toMatchObject({
+        fontFamily: fontFamily.display,
+        fontSize: textStyles[variant].fontSize,
+      });
+      expect(styleOf(screen.getByText('≈ 331,060')).fontFamily).toBe(fontFamily.display);
+      expect(styleOf(screen.getByText('عمر')).fontFamily).toBe(fontFamily.quranTitle);
+    },
+  );
+
   it('sets an Arabic title in Amiri Bold in a left-to-right interface too', async () => {
     setDeviceConditions();
     await render(<AppText variant="title2">الفاتحة</AppText>);

@@ -70,6 +70,26 @@ function canTrack(children: ReactNode): boolean {
   return !(typeof children === 'string' && ARABIC_LETTER.test(children));
 }
 
+/** The words of `children` when it is plain text (strings and numbers); null otherwise. */
+function plainTextOf(children: ReactNode): string | null {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (!Array.isArray(children)) return null;
+  const parts = children.map(plainTextOf);
+  return parts.every((part) => part !== null) ? parts.join('') : null;
+}
+
+/**
+ * Whether a title is set in Amiri (D106): when it has Arabic letters. A Latin name (« Omar ») or
+ * figures (« ≈ 331,060 ») keep the title's Latin font in the Arabic interface, as Fraunces draws
+ * them; Amiri's Latin letters looked like another font and cut the top of the « O » (review of
+ * 6 December 2026, bug 4). A title made of other elements follows the interface, as before.
+ */
+function isArabicTitle(children: ReactNode): boolean {
+  const text = plainTextOf(children);
+  if (text === null) return getWritingDirection() === 'rtl';
+  return ARABIC_LETTER.test(text);
+}
+
 /** The Arabic title of each title style, its deprecated names included (D106). */
 const ARABIC_TITLE_OF: Partial<Record<TextStyleName, ArabicTitleStyleName>> = {
   display: 'display',
@@ -101,7 +121,9 @@ export function AppText({
   const isArabic = !canTrack(children);
   const arabicTitle = ARABIC_TITLE_OF[variant];
   const token =
-    isArabic && arabicTitle !== undefined ? arabicTitleStyles[arabicTitle] : textStyles[variant];
+    arabicTitle !== undefined && isArabicTitle(children)
+      ? arabicTitleStyles[arabicTitle]
+      : textStyles[variant];
   const isFixed = fixedSizeTextStyles.has(variant);
   return (
     <Text

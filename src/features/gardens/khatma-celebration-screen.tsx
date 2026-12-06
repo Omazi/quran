@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -131,11 +131,19 @@ export function KhatmaCelebrationScreen({
       <View style={styles.screen} accessibilityViewIsModal testID="khatma-celebration">
         <GradientBackdrop name="khatmaGold" style={StyleSheet.absoluteFill} />
         {reduceMotion ? null : <Petals width={width} />}
-        <View
-          style={[
+        {/* The page scrolls when it is taller than the screen (a 375 × 667 phone, a large text
+            size): the button was under the bottom edge, out of reach (review of 6 December 2026,
+            bug 1). As tall as the screen at least, so a tall phone lays it out as before, and it
+            only moves when there is more to see (scroll-views.md › Best practices). */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[
             styles.content,
             { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.md },
           ]}
+          contentInsetAdjustmentBehavior="never"
+          alwaysBounceVertical={false}
+          testID="khatma-celebration-scroll"
         >
           <View style={styles.closeRow}>
             {/* Close at the leading edge, share at the trailing one (ui-award `.nav`), in the glass
@@ -253,7 +261,7 @@ export function KhatmaCelebrationScreen({
               testID="khatma-celebration-see"
             />
           </GlassSurface>
-        </View>
+        </ScrollView>
         {sharing.host}
       </View>
     </AppearanceScope>
@@ -448,8 +456,9 @@ function Petal({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  scroll: { flex: 1 },
   content: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: layout.screenMargin + spacing.xs,
     justifyContent: 'space-between',
     rowGap: spacing.md,

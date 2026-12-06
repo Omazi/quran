@@ -76,3 +76,18 @@ describe('the "Mentions et licences" page', () => {
     }
   });
 });
+
+// Bug 5 of the review of 6 December 2026: in Arabic, the row of the licences began with the
+// word of the notifications (« الإشعارات »), the row just above it in the settings.
+describe('the name of the page in Arabic', () => {
+  it('never takes the word of the notifications', () => {
+    const ar = jest.requireActual<{
+      licences: { row: string; title: string };
+      notifications: { row: string };
+    }>('@/i18n/locales/ar/settings.json');
+    for (const words of [ar.licences.row, ar.licences.title]) {
+      expect(words).not.toContain(ar.notifications.row);
+      expect(words).toBe('المصادر والتراخيص');
+    }
+  });
+});

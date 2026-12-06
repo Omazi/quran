@@ -1,4 +1,5 @@
 import type { LevelStep } from '@/domain/levels';
+import { layout, pieceSizes } from '@/ui';
 
 /**
  * A garden's node on the path of « Mes jardins » (audit A to Z, board `10-mes-jardins`, D109): the
@@ -59,4 +60,16 @@ export function pathMarksOf(steps: readonly LevelStep[]): PathMark[] {
       below: after === undefined ? 'none' : channelBetween(node, after).below,
     };
   });
+}
+
+/**
+ * How wide the words of an earned or growing card may be on a window this wide (review of
+ * 6 December 2026, bug 14). The picture is pinned to the card's end, so a narrower card brought it
+ * under the words: « Khatma 1, le 6 novembre 2026 » lay on the garden at 375 points. The words keep
+ * the room the validated 393-point card leaves them before the picture (D109), and wrap below it.
+ */
+export function cardWordsWidth(windowWidth: number): number {
+  const { column, cardInset, wordsWidth, wordsEndRoom } = pieceSizes.gardenPath;
+  const card = windowWidth - 2 * layout.screenMargin - column;
+  return Math.max(0, Math.min(wordsWidth, card - cardInset - wordsEndRoom));
 }
