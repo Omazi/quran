@@ -34,7 +34,10 @@ const CHECK: IconSymbol = { ios: 'checkmark', android: 'check' };
 const LOCK: IconSymbol = { ios: 'lock', android: 'lock' };
 const EASE_OUT = Easing.bezier(...motion.curves.out);
 
-/** The top of every memorization screen: a round back (or close) button, and a title pill. */
+/**
+ * The top of every memorization screen: a round back (or close) button, and a title pill, or no
+ * title where the screen's large title says it.
+ */
 export function TopBar({
   title,
   subtitle,
@@ -43,7 +46,8 @@ export function TopBar({
   onLeave,
   trailing,
 }: {
-  title: string;
+  /** None where the screen's large title says it (toolbars.md › Titles: leave it empty). */
+  title?: string;
   subtitle?: string | null;
   kind: 'back' | 'close';
   label: string;
@@ -66,20 +70,24 @@ export function TopBar({
       >
         <Icon symbol={kind === 'back' ? BACK : CLOSE} textStyle="headline" color="ink" />
       </Pressable>
-      <View
-        accessible
-        accessibilityRole="header"
-        style={[styles.pill, { backgroundColor: colors.surface }]}
-      >
-        <AppText variant="headline" color="ink" numberOfLines={1}>
-          {title}
-        </AppText>
-        {subtitle ? (
-          <AppText variant="footnote" color="inkSecondary" numberOfLines={1}>
-            {subtitle}
+      {title === undefined ? (
+        <View style={styles.noTitle} />
+      ) : (
+        <View
+          accessible
+          accessibilityRole="header"
+          style={[styles.pill, { backgroundColor: colors.surface }]}
+        >
+          <AppText variant="headline" color="ink" numberOfLines={1}>
+            {title}
           </AppText>
-        ) : null}
-      </View>
+          {subtitle ? (
+            <AppText variant="footnote" color="inkSecondary" numberOfLines={1}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+      )}
       <View style={styles.trailing}>{trailing}</View>
     </View>
   );
@@ -399,6 +407,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   trailing: { minWidth: layout.touchTarget, alignItems: 'flex-end' },
+  // The middle of the bar, empty: the back button stays on its edge.
+  noTitle: { flex: 1 },
   pressed: { opacity: stateOpacity.pressed },
   cartouche: { alignItems: 'center', justifyContent: 'center', direction: 'rtl' },
   innerRule: { position: 'absolute', borderWidth: StyleSheet.hairlineWidth, opacity: 0.7 },

@@ -35,4 +35,5 @@ export {
   type RecitationFollowDependencies,
 } from './use-recitation-follow';
 export { useScriptTexts, type ScriptTexts } from './use-script-texts';
+export { BASMALA_VERSE, opensWithBasmalaLine } from './section-content';
 export { useResumePage, useResumeState, type ResumeState } from './use-resume-page';

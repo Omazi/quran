@@ -140,7 +140,9 @@ describe('« Tu lis l’arabe ? » on the real page', () => {
       expect(screen.getByRole('radio', { name })).toBeOnTheScreen();
     }
     expect(
-      screen.getByText('Tu pourras changer à tout moment : menu Tт du lecteur, ou Réglages.'),
+      screen.getByText(
+        'Tu pourras changer à tout moment : menu Affichage, en haut du lecteur, ou Réglages.',
+      ),
     ).toBeOnTheScreen();
     // The real page is behind it, not a preview.
     expect(screen.getByTestId('page-section-1')).toBeOnTheScreen();

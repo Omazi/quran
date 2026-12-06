@@ -89,7 +89,8 @@ export function PickScreen({
     resume === null ? null : (openSteps(stepScoresOf(progress, resume)).at(-1) ?? 'read');
   return (
     <Screen background="paper" scroll testID="memorize-pick">
-      <TopBar title={t('pick.title')} kind="back" label={t('back')} onLeave={onLeave} />
+      {/* The large title names the screen; the bar keeps the way back alone (D120). */}
+      <TopBar kind="back" label={t('back')} onLeave={onLeave} />
       <View style={styles.content}>
         <AppText variant="largeTitle" color="ink">
           {t('pick.title')}

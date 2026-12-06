@@ -49,7 +49,7 @@ describe('the digits of the Arabic texts', () => {
       section: { detail: string };
       pick: { step: string };
     };
-    expect(memorize.section.detail.replace('{{n}}', '3')).toMatch(/الخطوة 3 من 5$/);
-    expect(memorize.pick.step).toContain('من 5');
+    expect(memorize.section.detail.replace('{{n}}', '3')).toMatch(/الخطوة\u00a03\u00a0من\u00a05$/u);
+    expect(memorize.pick.step).toContain('من\u00a05');
   });
 });

@@ -406,7 +406,9 @@ describe('« Tu lis l’arabe ? », before the last page (D58)', () => {
     expect(screen.getByRole('radio', { name: /^Un peu/ })).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: /^Pas encore/ })).toBeOnTheScreen();
     expect(
-      screen.getByText('Tu pourras changer à tout moment : menu Tт du lecteur, ou Réglages.'),
+      screen.getByText(
+        'Tu pourras changer à tout moment : menu Affichage, en haut du lecteur, ou Réglages.',
+      ),
     ).toBeOnTheScreen();
   });
 

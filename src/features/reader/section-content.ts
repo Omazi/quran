@@ -31,9 +31,15 @@ export type SectionBlock =
   | { readonly kind: 'basmala'; readonly text: string }
   | { readonly kind: 'verses'; readonly surah: number; readonly verses: readonly SectionVerse[] };
 
-const BASMALA_VERSE: VerseRef = { surah: 1, verse: 1 };
+/** The verse whose words are the basmala line that opens a surah. */
+export const BASMALA_VERSE: VerseRef = { surah: 1, verse: 1 };
 /** Al-Fatiha: its first verse is the basmala. At-Tawba: it opens without one. */
 const SURAHS_WITHOUT_BASMALA_LINE: readonly number[] = [1, 9];
+
+/** Whether the mushaf sets a basmala line above the first verse of this surah. */
+export function opensWithBasmalaLine(surah: number): boolean {
+  return !SURAHS_WITHOUT_BASMALA_LINE.includes(surah);
+}
 
 /**
  * The mark that ends a verse: the same in both scripts, drawn in the Quran font. `_script` is
@@ -65,7 +71,7 @@ export function buildSectionBlocks(
   for (const segment of section.segments) {
     if (segment.startsSurah) {
       blocks.push({ kind: 'surah-header', surah: segment.surah });
-      if (!SURAHS_WITHOUT_BASMALA_LINE.includes(segment.surah)) {
+      if (opensWithBasmalaLine(segment.surah)) {
         blocks.push({ kind: 'basmala', text: textOrError(textOf, BASMALA_VERSE, section.page) });
       }
     }

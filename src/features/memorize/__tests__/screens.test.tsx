@@ -33,6 +33,7 @@ function textsOf(surah: number): SurahTexts {
   const heardVerses = (I[String(surah)] ?? []).map((verse) => splitVerseWords(verse));
   return {
     uthmani: { surah, verses: U[String(surah)] ?? [] },
+    basmala: surah === 1 || surah === 9 ? null : (U['1']?.[0] ?? null),
     heardWords: heardVerses.flat(),
     heardVerses,
     elsewhere: (U[String(surah + 1)] ?? []).slice(0, 5).flatMap((verse) => splitVerseWords(verse)),
@@ -136,9 +137,9 @@ describe('the path of a surah', () => {
     });
     await render(<PathScreen surah={112} onOpenStep={() => undefined} onLeave={() => undefined} />);
     expect(screen.getByRole('header', { name: 'Al-Ikhlas' })).toBeOnTheScreen();
-    expect(screen.getByText('Étape 3 sur 5 : La suite')).toBeOnTheScreen();
+    expect(screen.getByText('Étape\u00a03\u00a0sur\u00a05 : La suite')).toBeOnTheScreen();
     const thread = screen.getByTestId('memorize-path-thread');
-    expect(thread).toHaveAccessibilityValue({ text: 'Étape 3 sur 5 : La suite' });
+    expect(thread).toHaveAccessibilityValue({ text: 'Étape\u00a03\u00a0sur\u00a05 : La suite' });
     expect(thread).toHaveProp('accessibilityLabel', 'Chemin de la sourate');
     // The steps done keep their best score; the step of the day carries the one button.
     expect(screen.getByText('100 %')).toBeOnTheScreen();

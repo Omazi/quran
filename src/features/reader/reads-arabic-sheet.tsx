@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 // Deep import: the home feature's index imports the reader; the sheet is a leaf piece of it.
 import { DismissibleSheet } from '@/features/home/dismissible-sheet';
-import { AppText, radius, spacing, useColorValues } from '@/ui';
+import { AppText, radius, spacing, useColors, useElevation } from '@/ui';
 
 import { READER_CONFIG } from './config';
 import { READS_ARABIC_ANSWERS, type ReadsArabicAnswer } from './phonetics';
@@ -29,11 +29,17 @@ export interface ReadsArabicSheetProps {
  * says where to change it (onboarding.md › Consider providing a collection of context-specific
  * tips). An answer applies at once behind the sheet, so the person sees the page change, and the
  * sheet closes by itself a moment later (`chosenCloseMs`).
+ *
+ * As in the mockup (`.asheet` of strong glass, cream over the dimmed page; `.opts` of `--card` with
+ * the card's shadow), the sheet is the reading paper and the three answers sit on a white card:
+ * the white veil of glass they had vanished on a white sheet (D120). At night the card is the
+ * lighter of the two, as raised surfaces are (dark-mode.md › Dark Mode colors).
  */
 export function ReadsArabicSheet({ chosen, onChoose, onClose }: ReadsArabicSheetProps) {
   const { t } = useTranslation('onboarding');
   const { t: tReader } = useTranslation('reader');
-  const values = useColorValues();
+  const colors = useColors();
+  const cardShadow = useElevation('card');
   const { chosenCloseMs } = READER_CONFIG.discoveries;
   useEffect(() => {
     if (chosen === null) return undefined;
@@ -46,6 +52,7 @@ export function ReadsArabicSheet({ chosen, onChoose, onClose }: ReadsArabicSheet
       closeLabel={tReader('discover.readsArabic.close')}
       testID="reader-reads-arabic"
       closeTestID="reader-reads-arabic-close"
+      contentStyle={{ backgroundColor: colors.paper }}
     >
       <AppText variant="title1" color="heading" accessibilityRole="header">
         {t('pages.readsArabic.title')}
@@ -56,7 +63,8 @@ export function ReadsArabicSheet({ chosen, onChoose, onClose }: ReadsArabicSheet
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('pages.readsArabic.title')}
-        style={[styles.list, { backgroundColor: values.glassTonal }]}
+        style={[styles.list, { backgroundColor: colors.card, boxShadow: cardShadow }]}
+        testID="reader-reads-arabic-answers"
       >
         {READS_ARABIC_ANSWERS.map((answer, index) => (
           <ReadsArabicRow

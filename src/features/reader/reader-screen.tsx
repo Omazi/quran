@@ -198,6 +198,8 @@ function ReaderPage({
   const closeTextSize = useCallback(() => setTextSizeOpen(false), []);
   const [ringX, setRingX] = useState<number | null>(null);
   const [counterX, setCounterX] = useState<number | null>(null);
+  // Where the bubble on « Réciter » points: the middle of « Réciter », from the bar's end (D120).
+  const [reciteFromEnd, setReciteFromEnd] = useState<number | undefined>(undefined);
   const isFollowing = follow.status === 'starting' || follow.status === 'following';
   // A reciter is heard (D103): the page follows the voice and counts nothing (D82).
   const isListening = !isFollowing && recitation?.isListening === true;
@@ -542,6 +544,7 @@ function ReaderPage({
           isReciterReady={recitation !== null}
           isMotionReduced={isMotionReduced}
           onCounterCenter={setCounterX}
+          onReciteCenterFromEnd={setReciteFromEnd}
         />
       )}
       {recitation !== null && !isFollowing ? (
@@ -572,6 +575,7 @@ function ReaderPage({
           bottom={geometry.bottomBarOffset + readerShapes.glassBarHeight + spacing.sm}
           isMotionReduced={isMotionReduced}
           onDismiss={discoveries.retireBubble}
+          pointerFromEnd={reciteFromEnd}
         />
       ) : null}
       {discoveries.layer === 'sheet' ? (

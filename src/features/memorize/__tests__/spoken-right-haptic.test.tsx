@@ -34,6 +34,7 @@ const I = imlaei as unknown as Record<string, string[]>;
 const heardVerses = (I['1'] ?? []).map((verse) => splitVerseWords(verse));
 const texts: SurahTexts = {
   uthmani: { surah: 1, verses: U['1'] ?? [] },
+  basmala: null,
   heardWords: heardVerses.flat(),
   heardVerses,
   elsewhere: (U['2'] ?? []).slice(0, 5).flatMap((verse) => splitVerseWords(verse)),
