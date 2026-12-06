@@ -296,21 +296,32 @@ describe('the bookmarks (refonte 6.1 and 13.9)', () => {
         'Dans le lecteur, touche le marque-page en haut de la page : elle sera gardée ici.',
       ),
     ).toBeOnTheScreen();
-    // A way forward from the empty screen (writing.md › Provide clear next steps).
-    await fireEvent.press(within(empty).getByRole('button', { name: 'Reprendre page 245' }));
-    expect(openPage).toHaveBeenCalledWith(245);
     expect(screen.queryAllByTestId(/^contents-surah-/)).toHaveLength(0);
   });
 
-  it('offers « Commencer page 1 » from the empty bookmarks of a new person', async () => {
-    setDeviceConditions();
-    await showLanguage('fr');
-    await renderContents();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Marque-pages' }));
-    const empty = screen.getByTestId('contents-bookmarks-empty');
-    await fireEvent.press(within(empty).getByRole('button', { name: 'Commencer page 1' }));
-    expect(openPage).toHaveBeenCalledWith(1);
-  });
+  // D120 (TestFlight 20261206.291): the empty state repeated « Reprendre page 245 » under the card
+  // that says it, two filled buttons on one screen (buttons.md › Style: one prominent button).
+  // The way forward is the card just above (writing.md › Provide clear next steps).
+  it.each([
+    [{ settings: { lastOpenedPage: 245 } }, 'Reprendre page 245', 245],
+    [{}, 'Commencer page 1', 1],
+  ] as const)(
+    'leaves the one filled button of the screen to « Reprendre » (%o)',
+    async (state, label, page) => {
+      setDeviceConditions();
+      await showLanguage('fr');
+      await renderContents(createTestAppStore(state));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Marque-pages' }));
+      const empty = screen.getByTestId('contents-bookmarks-empty');
+      expect(within(empty).queryAllByRole('button')).toHaveLength(0);
+      // Its words once on the screen, on the card's button.
+      expect(screen.getAllByText(label)).toHaveLength(1);
+      const resume = screen.getByTestId('contents-resume-button');
+      expect(resume).toHaveTextContent(label);
+      await fireEvent.press(resume);
+      expect(openPage).toHaveBeenCalledWith(page);
+    },
+  );
 
   it('lists the bookmarks in the order of the pages, each opening its page', async () => {
     setDeviceConditions({ os: 'android' });

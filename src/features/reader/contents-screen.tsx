@@ -111,14 +111,7 @@ export function ContentsScreen({ model, actions, memorizeShortcut }: ContentsScr
 function ContentsList({ model, actions }: Pick<ContentsScreenProps, 'model' | 'actions'>) {
   const { t } = useTranslation('reader');
   if (model.view === 'bookmarks') {
-    return (
-      <BookmarksList
-        bookmarks={model.bookmarks}
-        resumePage={model.resume.page}
-        hasStarted={model.resume.hasStarted}
-        onOpen={actions.openPage}
-      />
-    );
+    return <BookmarksList bookmarks={model.bookmarks} onOpen={actions.openPage} />;
   }
   if (model.view === 'surahs') {
     // On the paper itself, no card: the list is the page (ui-award `coran.jpg`).

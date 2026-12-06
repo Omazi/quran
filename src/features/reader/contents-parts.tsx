@@ -452,18 +452,16 @@ export function HizbRow({
 
 /**
  * The pages bookmarked in the reader, the third view of the list (refonte 6.1), each row opening
- * its page. Before the first bookmark, the empty state of the refonte (13.9) says how to make one
- * and offers the page to resume (writing.md › Provide clear next steps on any blank screens).
+ * its page. Before the first bookmark, the empty state of the refonte (13.9) says how to make one.
+ * The way forward is the « Reprendre » card just above, the one filled button of the screen
+ * (buttons.md › Style; writing.md › Provide clear next steps): the empty state does not repeat it
+ * (D120).
  */
 export function BookmarksList({
   bookmarks,
-  resumePage,
-  hasStarted,
   onOpen,
 }: {
   bookmarks: ContentsModel['bookmarks'];
-  resumePage: number;
-  hasStarted: boolean;
   onOpen: (page: number) => void;
 }) {
   const { t } = useTranslation('reader');
@@ -475,13 +473,6 @@ export function BookmarksList({
         title={t('contents.bookmarks.empty.title')}
         text={t('contents.bookmarks.empty.text')}
         placement="top"
-        primary={{
-          label: t(hasStarted ? 'contents.resume.action' : 'contents.resume.start', {
-            page: resumePage,
-          }),
-          onPress: () => onOpen(resumePage),
-          testID: 'contents-bookmarks-empty-resume',
-        }}
         testID="contents-bookmarks-empty"
       />
     );
