@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { centredLine, inkMetrics } from '../ink-centre';
-import { fontFamily, layout, pieceSizes, radius } from '../tokens';
+import { layout, pieceSizes, radius } from '../tokens';
 import { useColors } from '../use-colors';
+import { AmiriBoldText } from './amiri-bold-text';
 
 export interface SurahNameCartoucheProps {
   /** The surah's Arabic name exactly as the data layer gives it ("الكهف"). */
@@ -41,21 +42,18 @@ export function SurahNameCartouche({ name, size = 'medium', testID }: SurahNameC
     >
       <View pointerEvents="none" style={[styles.outer, { borderColor: colors.ornamentLine }]} />
       <View pointerEvents="none" style={[styles.inner, { borderColor: colors.ornamentLine }]} />
-      <Text
+      <AmiriBoldText
         dynamicTypeRamp="title2"
         numberOfLines={1}
+        fontSize={shape.fontSize}
+        lineHeight={line.lineHeight}
         style={[
           styles.name,
-          {
-            fontSize: shape.fontSize,
-            lineHeight: line.lineHeight,
-            transform: [{ translateY: line.translateY }],
-            color: colors.ornament,
-          },
+          { transform: [{ translateY: line.translateY }], color: colors.ornament },
         ]}
       >
         {name}
-      </Text>
+      </AmiriBoldText>
     </View>
   );
 }
@@ -83,5 +81,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     opacity: pieceSizes.cartouche.innerRuleOpacity,
   },
-  name: { fontFamily: fontFamily.quranTitle, includeFontPadding: false, textAlign: 'center' },
+  name: { includeFontPadding: false, textAlign: 'center' },
 });

@@ -19,6 +19,10 @@ export const CHECK_SCREENS = [
   'settings',
   'gardens',
   'khatma',
+  // D123: the names in Amiri Bold of « Écouter » (states made of fakes: `listeningPreview`).
+  'reciters',
+  'player',
+  'reader-listening',
 ] as const;
 
 export type CheckScreen = (typeof CHECK_SCREENS)[number];
@@ -207,7 +211,22 @@ export function checkAddress({ screen, page, revived }: CheckLaunch): string {
       return '/my-gardens';
     case 'khatma':
       return `/khatma-complete?khatm=${CHECK_CELEBRATED_KHATMA}`;
+    case 'reciters':
+      return '/listen?view=reciters&preview=idle';
+    case 'player':
+      return '/listen?view=player&preview=play';
+    case 'reader-listening':
+      return `/reader/${page ?? CHECK_READER_PAGE}?listen=play`;
   }
+}
+
+/**
+ * The page the Quran tab is to resume (`-screenCheckGo quran -screenCheckPage 128`, D123): its
+ * card then names that page's surah, « Al-An’am » and « الأنعام » in gold. Null for any other
+ * screen, or when no page is asked: the history's own page stays.
+ */
+export function resumePageAsked({ screen, page }: CheckLaunch): number | null {
+  return screen === 'quran' ? page : null;
 }
 
 /** Whether the screen sits over the tabs (pushed), so the tabs are put behind it first. */
@@ -218,7 +237,10 @@ export function isPushedOverTabs({ screen }: CheckLaunch): boolean {
     screen === 'friend' ||
     screen === 'settings' ||
     screen === 'gardens' ||
-    screen === 'khatma'
+    screen === 'khatma' ||
+    screen === 'reciters' ||
+    screen === 'player' ||
+    screen === 'reader-listening'
   );
 }
 

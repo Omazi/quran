@@ -47,6 +47,36 @@ FILLED_SCREENS = [
     ("reglages", "Réglages", "settings", None, None, 0),
 ]
 
+# The names in Amiri Bold with tall letters (D123): on iOS the top of a line shorter than the font
+# was cut (the madda of « آل عمران » in a row of the Coran tab); only the simulator shows it, the
+# web never cuts. Opened with the demonstration's history, each once, in the language where the
+# name is drawn in Amiri Bold: the gold name of « Reprendre » is only written beside a Latin name
+# (in Arabic the card's title is the name, D122), the names of « Écouter » are Arabic in Arabic.
+# Placed in the blocks of their language, so that the app restarts for no new language.
+# (slug, label, language, screen, page, script, wait).
+AMIRI_BOLD_SCREENS = [
+    (
+        "coran-reprendre",
+        "Onglet Coran, « Reprendre » sur Al-An'am : « الأنعام » en or, la hamza sur l'alif",
+        "fr",
+        "quran",
+        128,
+        None,
+        0,
+    ),
+    ("recitants", "Écouter : le mur des récitants, leurs noms en arabe", "ar", "reciters", None, None, 2),
+    ("lecteur-audio", "Écouter : le lecteur, le grand nom du récitant", "ar", "player", None, None, 2),
+    (
+        "lecteur-ecoute",
+        "Lecteur page 128 : « سورة الأنعام » et la barre d'écoute avec le nom du récitant",
+        "ar",
+        "reader-listening",
+        128,
+        "uthmani",
+        4,
+    ),
+]
+
 # Screens of the levels and badges (D46), opened after the app is filled with the gardens history
 # (one khatma completed, the next under way: -screenCheckSeed gardens). Same fields.
 GARDEN_SCREENS = [
@@ -251,6 +281,27 @@ def build() -> list[Shot]:
                 )
             )
 
+    def in_amiri_bold(language, look):
+        group = f"Les noms en Amiri Bold, lettres hautes ({_how(language, look)})"
+        for slug, label, in_language, screen, page, script, wait in AMIRI_BOLD_SCREENS:
+            if in_language != language:
+                continue
+            shots.append(
+                Shot(
+                    f"ecran-{slug}-{_suffix(language, look)}.png",
+                    label,
+                    group,
+                    look,
+                    language,
+                    screen,
+                    page=page,
+                    script=script,
+                    seed="demo",
+                    wait=wait,
+                    hour=DAY_HOUR,
+                )
+            )
+
     def in_a_drought(language, look):
         group = f"Écrans de l'appli en sécheresse ({_how(language, look)})"
         for slug, label, screen, page, script, wait in DROUGHT_SCREENS:
@@ -333,11 +384,13 @@ def build() -> list[Shot]:
     introduction("en", "light", [1])
     introduction("ar", "light", all_pages)
     filled("fr", "light")
+    in_amiri_bold("fr", "light")
     replay("fr", "light")
     filled("fr", "dark")
     replay("fr", "dark")
     filled("en", "light", only={"jardin"})
     filled("ar", "light", only={"jardin", "profil-badges"})
+    in_amiri_bold("ar", "light")
     replay("ar", "light")
     at_night("fr", "light")
     # Each of these sets its own history.

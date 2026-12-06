@@ -220,6 +220,12 @@ Le chiffre « hero » reste en Fraunces : il écrit des chiffres.
 | Title 1     | 35 / 62, gras, Amiri |
 | Title 2     | 27 / 48, gras, Amiri |
 
+**Les autres textes en Amiri Bold (D123)** : noms de sourate en or, noms des récitants, la doua
+d'une khatma terminée, les cartouches. Ils gardent l'interligne de leur maquette (par exemple 19 / 26
+pour un récitant, 20 / 30 pour une rangée de sourate) et passent tous par `AmiriBoldText` : le
+texte reçoit en haut et en bas la place que son encre demande, reprise par une marge négative, de
+sorte que rien ne bouge et qu'aucune lettre n'est coupée sur un iPhone.
+
 Les anciens noms (`displayTitle`, `figure`, `pillTitle`, `subheadEmphasized`,
 `footnoteEmphasized`, `calloutEmphasized`, `memorialName`, `cellNumber`) restent comme alias
 dépréciés le temps de migrer les écrans. Minimum 11 points, pas de graisse fine

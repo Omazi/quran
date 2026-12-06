@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { quranTextStyles } from '../tokens';
 import { useColors } from '../use-colors';
+import { AmiriBoldText } from './amiri-bold-text';
 
 export interface ArabicDisplayTextProps {
   /** Arabic words as the data layer or the locale files give them: a surah's name, a blessing. */
@@ -36,24 +37,35 @@ export function ArabicDisplayText({
   testID,
 }: ArabicDisplayTextProps) {
   const colors = useColors();
-  const { fontFamily, fontSize, lineHeight, ramp } =
-    quranTextStyles[variant === 'title' ? 'surahName' : 'blessing'];
+  const look = [
+    { color: tone === 'onSky' ? colors.goldOnSky : colors.ornament },
+    align === 'center' ? styles.centre : styles.start,
+  ];
+  if (variant === 'title') {
+    // A name in Amiri Bold: drawn with the room its letters need (D123).
+    const { fontSize, lineHeight, ramp } = quranTextStyles.surahName;
+    return (
+      <View style={styles.rightToLeft}>
+        <AmiriBoldText
+          dynamicTypeRamp={ramp}
+          testID={testID}
+          fontSize={fontSize}
+          lineHeight={lineHeight}
+          style={look}
+        >
+          {text}
+        </AmiriBoldText>
+      </View>
+    );
+  }
+  const { fontFamily, fontSize, lineHeight, ramp } = quranTextStyles.blessing;
   return (
     <View style={styles.rightToLeft}>
       <Text
         accessibilityLanguage="ar"
         dynamicTypeRamp={ramp}
         testID={testID}
-        style={[
-          styles.text,
-          {
-            fontFamily,
-            fontSize,
-            lineHeight,
-            color: tone === 'onSky' ? colors.goldOnSky : colors.ornament,
-          },
-          align === 'center' ? styles.centre : styles.start,
-        ]}
+        style={[styles.text, { fontFamily, fontSize, lineHeight }, look]}
       >
         {text}
       </Text>

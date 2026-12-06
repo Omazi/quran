@@ -2,6 +2,7 @@ import {
   CHECK_FRIEND_ID,
   checkAddress,
   isPushedOverTabs,
+  resumePageAsked,
   parseCheckHour,
   parseCheckLaunch,
   parseCheckPage,
@@ -223,6 +224,18 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(checkAddress(launch('settings'))).toBe('/settings');
     expect(checkAddress(launch('gardens'))).toBe('/my-gardens');
     expect(checkAddress(launch('khatma'))).toBe('/khatma-complete?khatm=1');
+    // D123: the screens of « Écouter », in the states made of fakes of the check's build.
+    expect(checkAddress(launch('reciters'))).toBe('/listen?view=reciters&preview=idle');
+    expect(checkAddress(launch('player'))).toBe('/listen?view=player&preview=play');
+    expect(checkAddress(launch('reader-listening', 128))).toBe('/reader/128?listen=play');
+    expect(checkAddress(launch('reader-listening'))).toBe('/reader/3?listen=play');
+  });
+
+  it('opens the Quran tab on the page asked as the one to resume, and only that tab (D123)', () => {
+    expect(resumePageAsked(launch('quran', 128))).toBe(128);
+    expect(resumePageAsked(launch('quran'))).toBeNull();
+    expect(resumePageAsked(launch('reader', 128))).toBeNull();
+    expect(resumePageAsked(launch('garden', 128))).toBeNull();
   });
 
   it('puts the tabs behind the screens that are pushed over them', () => {
@@ -230,6 +243,9 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(isPushedOverTabs(launch('friend'))).toBe(true);
     expect(isPushedOverTabs(launch('gardens'))).toBe(true);
     expect(isPushedOverTabs(launch('khatma'))).toBe(true);
+    expect(isPushedOverTabs(launch('reciters'))).toBe(true);
+    expect(isPushedOverTabs(launch('player'))).toBe(true);
+    expect(isPushedOverTabs(launch('reader-listening'))).toBe(true);
     expect(isPushedOverTabs(launch('garden'))).toBe(false);
     expect(isPushedOverTabs(launch('onboarding'))).toBe(false);
   });

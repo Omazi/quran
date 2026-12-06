@@ -67,6 +67,16 @@ export const inkMetrics = {
  */
 export const basmalaInkMetrics: InkMetrics = { ...inkMetrics.quran, inkBottom: 0.755 };
 
+/**
+ * Amiri Bold's measures for every text the app sets in it through `AmiriBoldText` (D123): the 114
+ * names alone and as « سورة … », the reciters' names, and « تقبّل الله منك ». Its shadda and the
+ * small alif over « الله » rise to 1.100 em, higher than any title (1.005, the hamza of « الأنعام »);
+ * the final mim of « القلم » goes deepest, 0.663 em, past the font's box. The band stays the
+ * titles' (`inkMetrics.quranTitle`): the frames that centre a title keep their measure.
+ * `tools/design-qa/font_band.py --amiri-bold-texts` measures them; `test_design_qa.py` checks.
+ */
+export const amiriBoldInkMetrics: InkMetrics = { ...inkMetrics.quranTitle, inkTop: 1.1 };
+
 export interface CentredLine {
   /** The line height to give the text, in points. */
   readonly lineHeight: number;
@@ -250,4 +260,23 @@ export function gapBelowInk(
 ): number {
   const scale = Math.max(1, fontScale);
   return inkRoom(metrics, fontSize * scale, lineHeight * scale).bottom + gap;
+}
+
+/**
+ * The room a text in Amiri Bold needs around its lines (D123), as a style: `inkRoomStyle` with
+ * the ink of every Amiri Bold text of the app (`amiriBoldInkMetrics`). Its lines keep the height
+ * of their mockup, and the frame takes no more room than before. Why: on iOS a line shorter than
+ * the font (1.758 em) keeps the bottom of the font's box and loses the top, and a text view draws
+ * nothing outside its frame; React Native 0.88 adds no offset to such a line
+ * (`RCTApplyBaselineOffsetForRange`) and draws the text in a view as large as the text's frame,
+ * padding included. Measured on the simulator: the madda of « آل عمران » in a row of 30 points
+ * at 20 was cut 17.3 points above the baseline. `lineHeight` undefined: the font's own line.
+ */
+export function amiriBoldRoomStyle(
+  fontSize: number,
+  lineHeight: number | undefined,
+  fontScale = 1,
+): ReturnType<typeof inkRoomStyle> {
+  const fontLine = (amiriBoldInkMetrics.ascent + amiriBoldInkMetrics.descent) * fontSize;
+  return inkRoomStyle(amiriBoldInkMetrics, fontSize, lineHeight ?? fontLine, fontScale);
 }

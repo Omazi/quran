@@ -10,6 +10,7 @@ import Animated, {
 
 import { quranStructure } from '@/data/quran';
 import {
+  AmiriBoldText,
   AppText,
   Icon,
   fontFamily,
@@ -110,22 +111,28 @@ export function OpticalArabic({
   color: ColorValue;
   testID?: string;
 }) {
+  const look = {
+    color,
+    textAlign: 'center',
+    includeFontPadding: false,
+    transform: [{ translateY: opticalShift(font, size) }],
+  } as const;
+  if (font === 'quranTitle') {
+    // On the font's own line, with the room its deepest tails need (« القلم », D123).
+    return (
+      <AmiriBoldText testID={testID} numberOfLines={1} fontSize={size} style={look}>
+        {text}
+      </AmiriBoldText>
+    );
+  }
   return (
     <Text
       testID={testID}
       accessibilityLanguage="ar"
       numberOfLines={1}
-      style={{
-        fontFamily: font === 'quran' ? fontFamily.quran : fontFamily.quranTitle,
-        fontSize: size,
-        color,
-        writingDirection: 'rtl',
-        textAlign: 'center',
-        includeFontPadding: false,
-        transform: [{ translateY: opticalShift(font, size) }],
-      }}
+      style={[{ fontFamily: fontFamily.quran, fontSize: size, writingDirection: 'rtl' }, look]}
     >
-      {font === 'quran' ? quranDisplayText(text) : text}
+      {quranDisplayText(text)}
     </Text>
   );
 }

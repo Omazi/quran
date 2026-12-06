@@ -185,6 +185,36 @@ class ListTest(unittest.TestCase):
         app = (HERE.parent.parent / "src/features/screen-check/rest-signal.tsx").read_text(encoding="utf-8")
         self.assertIn(f"STATE_FILE = '{screens.STATE_FILE}'", app)
 
+    def test_the_texts_in_amiri_bold_are_photographed_with_their_tall_letters(self):
+        # D123: on iOS the top of a line shorter than Amiri Bold was cut (the madda of « آل عمران »
+        # in a row of the Coran tab); only the simulator shows it, the web never cuts.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        coran = by_name["ecran-coran-reprendre-fr-clair.png"]
+        # « Reprendre » on Al-An'am, page 128: « الأنعام » in gold, its hamza on the alif. The gold
+        # name is only written beside a Latin name: in Arabic the card's title is the name.
+        self.assertEqual((coran.screen, coran.page, coran.seed, coran.hour), ("quran", 128, "demo", "10"))
+        expected = {
+            "ecran-recitants-ar-clair.png": ("reciters", None),
+            "ecran-lecteur-audio-ar-clair.png": ("player", None),
+            # « سورة الأنعام » at the top of page 128, and the bar of « Écouter » with its name.
+            "ecran-lecteur-ecoute-ar-clair.png": ("reader-listening", 128),
+        }
+        for name, (screen, page) in expected.items():
+            shot = by_name[name]
+            self.assertEqual((shot.screen, shot.page, shot.seed, shot.language), (screen, page, "demo", "ar"), name)
+        for name in [*expected, coran.name]:
+            # Not the home screen: they keep a wait in seconds, a short one.
+            self.assertIsNone(by_name[name].signal, name)
+            self.assertLessEqual(by_name[name].timeout, screens.DEFAULT_WAIT + 4, name)
+        # The 97 pictures of before, and no new switch of language (the app restarts on each).
+        self.assertEqual(len(screens.SHOTS), 97 + 4)
+        switches = sum(
+            1
+            for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
+            if before.language != after.language and "ar" in (before.language, after.language)
+        )
+        self.assertEqual(switches, 4)
+
     def test_the_labels_say_what_each_history_is(self):
         # D117: « six pages lues » with « 1 page sur 5 » on the screen read as a mistake; the
         # label says how the pages were read.

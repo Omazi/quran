@@ -3,6 +3,7 @@
     python3 tools/design-qa/font_band.py <font.ttf> [text]
     python3 tools/design-qa/font_band.py <font.ttf> --surah-titles
     python3 tools/design-qa/font_band.py assets/fonts/AmiriQuran-Regular.ttf --uthmani
+    python3 tools/design-qa/font_band.py <Amiri_700Bold.ttf> --amiri-bold-texts
 
 Prints, in ems: the ascent and descent the layout engines use for the line (table `hhea`), and the
 band of Arabic letters without marks, from the top of alif-lam down to the bowls of ra and waw
@@ -19,6 +20,7 @@ uthmani.json`, word by word, as the Quran font is given them (`display_text`, th
 from __future__ import annotations
 
 import json
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -51,6 +53,24 @@ def ink_band(path: str, text: str = BAND_TEXT) -> tuple[float, float]:
 def surah_titles() -> list[str]:
     structure = Path(__file__).resolve().parents[2] / "assets" / "data" / "structure.json"
     return ["سورة " + surah["nameArabic"] for surah in json.loads(structure.read_text())["surahs"]]
+
+
+def amiri_bold_texts() -> list[str]:
+    """Every text the app draws in Amiri Bold through `AmiriBoldText` (D123): the 114 names, alone
+    (in gold, in Mémoriser, in the downloads) and as the cartouches write them ("سورة …"), the
+    reciters' names (src/domain/audio/reciters.ts), and the Arabic phrases set in it from the
+    locale files (`ArabicDisplayText` titles, the shared card's dua). Not the four titles of
+    `AppText` in Arabic (D122), which write the whole interface."""
+    root = Path(__file__).resolve().parents[2]
+    names = [surah["nameArabic"] for surah in json.loads((root / "assets" / "data" / "structure.json").read_text())["surahs"]]
+    reciters_source = (root / "src" / "domain" / "audio" / "reciters.ts").read_text()
+    reciters = re.findall(r"reciter\(\s*'[^']+',\s*'[^']+',\s*'([^']+)'", reciters_source)
+    phrases = set()
+    for language in ("ar", "en", "fr"):
+        locales = root / "src" / "i18n" / "locales" / language
+        phrases.add(json.loads((locales / "home.json").read_text())["complete"]["blessing"])
+        phrases.add(json.loads((locales / "gardens.json").read_text())["celebration"]["dua"])
+    return names + ["سورة " + name for name in names] + reciters + sorted(phrases)
 
 
 # The rule of src/ui/quran-display.ts (D53); test_design_qa.py checks that the two tables agree.
@@ -93,6 +113,12 @@ if __name__ == "__main__":
     ascent, descent = line_metrics(sys.argv[1])
     if "--surah-titles" in sys.argv:
         top, bottom = median_band(sys.argv[1], surah_titles())
+    elif "--amiri-bold-texts" in sys.argv:
+        top, bottom = ink_band(sys.argv[1])
+        measured = [(ink_band(sys.argv[1], text), text) for text in amiri_bold_texts()]
+        (ink_top, _), above = max(measured, key=lambda m: m[0][0])
+        (_, ink_bottom), below = max(measured, key=lambda m: m[0][1])
+        print(f"inkTop {ink_top:.3f} ({above})  inkBottom {ink_bottom:.3f} ({below})")
     elif "--uthmani" in sys.argv:
         top, bottom = ink_band(sys.argv[1])
         (ink_top, above), (ink_bottom, below) = uthmani_ink(sys.argv[1])

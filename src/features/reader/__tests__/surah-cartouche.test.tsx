@@ -45,8 +45,9 @@ describe('the surah header', () => {
       expect(title.lineHeight).toBe(line.lineHeight);
       // The measured lift of Amiri, and nothing else that could move the title in the frame.
       expect(title.transform).toEqual([{ translateY: line.translateY }]);
-      expect(title.paddingTop ?? 0).toBe(0);
-      expect(title.paddingBottom ?? 0).toBe(0);
+      // The room of its ink (AmiriBoldText, D123) is given back as a margin: the line stays put.
+      expect(title.marginTop).toBe(0 - (title.paddingTop as number));
+      expect(title.marginBottom).toBe(0 - (title.paddingBottom as number));
       expect(title.includeFontPadding).toBe(false);
       // The frame centres the line and holds it.
       expect(frame.justifyContent).toBe('center');

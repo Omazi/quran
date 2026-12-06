@@ -64,6 +64,8 @@ export {
 } from './direction';
 export { appFonts, simpleScriptFont } from './fonts';
 export {
+  amiriBoldInkMetrics,
+  amiriBoldRoomStyle,
   bandCentredLine,
   centredLine,
   basmalaInkMetrics,
@@ -219,6 +221,7 @@ export {
   type ActionButtonView,
   type ActionButtonVariant,
 } from './components/action-button';
+export { AmiriBoldText, type AmiriBoldTextProps } from './components/amiri-bold-text';
 export { ArabicDisplayText, type ArabicDisplayTextProps } from './components/arabic-display-text';
 export { Avatar, type AvatarProps } from './components/avatar';
 export { Card, type CardProps, type CardTone } from './components/card';

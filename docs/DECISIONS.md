@@ -6254,3 +6254,98 @@ la mise en page).
 _Changerait si_ le propriétaire préfère un interligne arabe plus serré (il faudrait alors une
 marge au-dessus du titre plutôt qu'une ligne plus haute), ou une autre règle pour les écrans de 320
 points.
+
+## D123 — Amiri Bold ailleurs : aucune lettre coupée dans les noms en or, les récitants et la doua (6 décembre 2026)
+
+**Contexte** : D122 a corrigé les grands titres arabes. D'autres textes sont écrits en Amiri Bold
+(`fontFamily.quranTitle`) sur une ligne plus basse que la police : noms de sourate en or, noms des
+récitants, doua d'une khatma terminée, cartouches. Sur la capture du simulateur (onglet Coran), la
+madda de « آل عمران » était coupée net.
+
+**La règle exacte, lue et mesurée** (`systematic-debugging`) :
+
+1. **Où va le manque.** Dans React Native 0.88, une ligne plus basse que la police
+   (`UIFont.lineHeight`, 1,758 fois la taille pour Amiri Bold) ne reçoit aucun décalage
+   (`RCTApplyBaselineOffsetForRange` s'arrête : le réglage `enableIOSCompressedTextFrameAdjustment`
+   est éteint par défaut et l'appli ne l'allume pas). TextKit garde alors le bas de la police sur le
+   bas de la ligne : **tout le manque tombe en haut**. La ligne de base est à « ligne − 0,634 ×
+   taille » sous le haut du texte. Une ligne au moins aussi haute que la police est centrée (iOS,
+   Android, web). Vérifié sur la capture : la madda de « آل عمران » (rangée 20/30) s'arrête 17,33
+   points au-dessus de la ligne de base ; la règle dit 17,32 (si le manque était partagé, 19,9).
+2. **Qui coupe.** Le texte lui-même : `RCTParagraphComponentView` dessine dans une vue aussi grande
+   que le cadre du texte, remplissage compris (`_textView.frame = self.bounds`), et rien n'est
+   dessiné hors de cette vue. Pas un parent.
+3. **La hauteur réelle des lettres** (fichier de la police, Pillow avec libraqm,
+   `tools/design-qa/font_band.py --amiri-bold-texts`) : noms de sourate jusqu'à 1,005 em au-dessus
+   de la ligne de base (la hamza de « الأنعام »، « الأعراف »، « الأنفال »، « الأنبياء ») et 0,662 em
+   dessous (« القلم ») ; noms des récitants jusqu'à 0,795 em (« عبد الباسط عبد الصمد ») ; « تقبّل الله
+   منك » jusqu'à 1,100 em (la chadda et le petit alif au-dessus de « الله »).
+
+**Avant cette correction, sur iPhone** (calcul de la règle sur les vrais textes ; les points sont
+ceux du téléphone, la carte partagée en pixels de l'image) :
+
+| Style (où)                                                  | Coupé aujourd'hui ?                                                                                  | Corrigé comment               |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `readerShapes.arabicName.large` 28/40 (carte « Reprendre ») | Oui, en haut, jusqu'à 5,9 pt, 13 noms sur 114 (hamza, madda, lam et kaf) ; en bas 0,8 pt (« القلم ») | `AmiriBoldText`               |
+| `readerShapes.arabicName.row` 20/30 (rangées des sourates)  | Oui, en haut jusqu'à 2,8 pt, 8 noms (آل عمران، الأنعام، الأعراف…) ; en bas 0,6 pt                    | `AmiriBoldText`               |
+| `reciterName` 19/26 (mur des récitants)                     | Oui, 8 noms sur 9, jusqu'à 1,2 pt en haut (le haut des alifs et lams)                                | `AmiriBoldText`               |
+| `reciterName` 19/26 (téléchargements en arabe : sourates)   | Oui, 87 noms sur 114, jusqu'à 5,1 pt en haut ; en bas 0,5 pt                                         | `AmiriBoldText`               |
+| `reciterNameBar` 18/24 (barre d'écoute en arabe)            | Oui, les 9 noms, jusqu'à 1,7 pt en haut                                                              | `AmiriBoldText`               |
+| `reciterNameHero` 24/34 (téléchargements)                   | Oui, 2 noms, 0,3 pt en haut                                                                          | `AmiriBoldText`               |
+| `reciterNameLarge` 30/44 (lecteur audio)                    | Non (1,1 pt de marge)                                                                                | `AmiriBoldText` (même règle)  |
+| `surahName` 28/48 (`ArabicDisplayText` : Mémoriser, khatma) | Noms : non en haut, 0,8 pt en bas (« القلم ») ; « تقبّل الله منك » : 0,6 pt en haut                   | `AmiriBoldText`               |
+| `shareCardShape.dua` 84/104 px (image partagée)             | Oui, 42 px sur les 92 de l'encre au-dessus de la ligne de base                                       | `AmiriBoldText`               |
+| `OpticalArabic` 22 et 26, ligne de la police (Mémoriser)    | Non en haut ; en bas 0,6 et 0,7 pt (« القلم »)                                                       | `AmiriBoldText`               |
+| Cartouches (`centredLine`, lecteur et « Comprendre »)       | Non : leur ligne tient l'encre                                                                       | `AmiriBoldText` (aucun effet) |
+| Tête de page de la présentation, 21, « سورة الفاتحة »       | Non                                                                                                  | `AmiriBoldText` (aucun effet) |
+
+**Ce qui est fait.**
+
+1. **Un seul endroit : `AmiriBoldText`** (`src/ui/components/amiri-bold-text.tsx`). Le texte garde
+   l'interligne de sa maquette ; il reçoit en haut et en bas la place que son encre demande, dans
+   les deux placements (iOS en ligne courte, et centré), reprise par une marge négative : son cadre
+   grandit, rien autour ne bouge (`amiriBoldRoomStyle`, construit sur `inkRoomStyle`, l'outil déjà
+   employé pour le texte du Coran). La place suit la taille du texte choisie par la personne, sauf
+   pour l'image partagée (`allowFontScaling={false}`). L'encre retenue est celle de tous les textes
+   que l'appli écrit dans cette police (`amiriBoldInkMetrics` : 1,100 em en haut, 0,663 en bas).
+   Pourquoi pas une ligne plus haute (exemple de la mission, D122) : cinq noms de récitants sur
+   neuf passent sur deux lignes dans le mur ; leurs lignes s'écarteraient et le mur grandirait
+   (écart 443).
+2. **Tous les textes en Amiri Bold y passent** : noms des récitants (mur, barre, lecteur,
+   téléchargements), noms en or de l'onglet Coran, `ArabicDisplayText` (Mémoriser, khatma
+   terminée), doua de l'image partagée, Mémoriser (`OpticalArabic`), les deux cartouches et la tête
+   de page de la présentation. Les quatre titres de D122 (`AppText`) ne changent pas.
+3. **Les tests** : `src/ui/__tests__/amiri-bold-line.test.tsx` lit la police, trouve tous les styles
+   Amiri Bold des jetons (un nouveau style échoue tant qu'il n'est pas tenu à la règle), vérifie à
+   1, 1,5, 2 et 3 fois la taille qu'aucune encre ne sort du cadre et que le cadre ne prend pas de
+   place, vérifie le rendu de `AmiriBoldText`, et refuse tout fichier qui écrirait la police
+   lui-même. `tools/design-qa/test_design_qa.py` vérifie que `amiriBoldInkMetrics` tient l'encre de
+   chaque texte (114 noms, 114 cartouches, 9 récitants, la doua des trois langues). Le test du
+   cartouche du lecteur demandait « aucun remplissage » ; il demande maintenant « le remplissage
+   repris par la marge » (même intention : rien ne bouge).
+4. **La preuve sur le simulateur** : quatre captures de plus au contrôle des écrans (101 au lieu de
+   97, les 97 inchangées) : `ecran-coran-reprendre-fr-clair` (onglet Coran, « Reprendre » sur la page
+   128, « الأنعام » en or ; en français, car en arabe la carte écrit le nom comme titre, en style de
+   D122, sans nom en or), `ecran-recitants-ar-clair`, `ecran-lecteur-audio-ar-clair`,
+   `ecran-lecteur-ecoute-ar-clair` (page 128, « سورة الأنعام », et la barre d'écoute avec le nom en
+   arabe). Les écrans d'« Écouter » sont ceux de démonstration de la version de contrôle
+   (`listeningPreview`), hors ligne. Comme tous les écrans autres que l'accueil, elles attendent un
+   temps fixe (9 à 13 s), pas le signal `rest` que seul l'accueil donne (D117) ; environ 1 min 20
+   de plus. Le contrôle sait ouvrir la page à reprendre (`resumePageAsked`).
+
+**Vérifié sur l'export web** (douze écrans, avant et après, à 3 pixels par point) : identiques au
+pixel (sauf le temps de lecture qui avance dans la barre) ; le web ne coupe pas, il prouve seulement que rien n'a
+bougé. Planches à côté des maquettes : `/tmp/amiri-measure/planche-*.jpg` (hors dépôt).
+
+**Pas vérifié** : rien ne tourne sur iPhone ici ; la preuve sera les quatre captures du prochain
+contrôle. L'image partagée n'a pas été regardée.
+
+**Trouvé, pas corrigé ici** (questions au propriétaire) : des textes de l'interface en arabe portent
+deux signes empilés sur un alif (« أُرسل » : 1,335 em, plus haut que la police elle-même) ; si l'un
+d'eux est un titre (styles de D122), son haut reste coupé même avec la ligne de D122. Le texte du
+Coran dans `QuranText` a déjà sa place d'encre (`useQuranInkRoom`) ; d'autres usages directs de la
+police du Coran (liste groupée, rangées de détail…) n'ont pas été mesurés.
+
+_Changerait si_ le propriétaire préfère que les noms soient placés sur iPhone exactement comme sur
+le web (centrés dans leur ligne) : il faudrait alors la ligne de la police et des marges, au prix
+du mur des récitants.

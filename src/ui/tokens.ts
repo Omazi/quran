@@ -2395,8 +2395,8 @@ export const readerShapes = {
    * they follow it with the Title 2 ramp.
    */
   arabicName: {
-    large: { fontSize: 28, lineHeight: 40 },
-    row: { fontSize: 20, lineHeight: 30 },
+    large: { fontFamily: fontFamily.quranTitle, fontSize: 28, lineHeight: 40 },
+    row: { fontFamily: fontFamily.quranTitle, fontSize: 20, lineHeight: 30 },
   },
   /**
    * The glass controls of the reader (maquette-wow, `.rd-top`, `.rd-bar`): a round button and the
@@ -3040,8 +3040,8 @@ export const shareCardShape = {
   figureLabelLineHeight: 46,
   figureDividerWidth: 2,
   figureDividerHeight: 96,
-  duaSize: 84,
-  duaLineHeight: 104,
+  /** The invocation, in Amiri Bold (drawn by `AmiriBoldText`, D123). */
+  dua: { fontFamily: fontFamily.quranTitle, fontSize: 84, lineHeight: 104 },
   appIconSize: 84,
   appIconRadiusShare: 0.225,
   appNameSize: 48,

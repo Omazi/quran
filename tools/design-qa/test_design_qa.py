@@ -154,6 +154,37 @@ class TheNumbersTheAppKeeps(unittest.TestCase):
         self.assertAlmostEqual(kept["inkBottom"], max(band[1] for band in bands), delta=0.006)
 
 
+@unittest.skipUnless(features.check("raqm") and AMIRI_BOLD.exists(), "needs Pillow with libraqm and the fonts")
+class TheInkOfEveryAmiriBoldText(unittest.TestCase):
+    """`amiriBoldInkMetrics` (src/ui/ink-centre.ts, D123) holds every text `AmiriBoldText` draws."""
+
+    def kept(self):
+        source = (ROOT / "src" / "ui" / "ink-centre.ts").read_text()
+        block = re.search(r"amiriBoldInkMetrics: InkMetrics = \{(.*?)\}", source, re.S).group(1)
+        return {name: float(value) for name, value in re.findall(r"(\w+): ([\d.]+)", block)}
+
+    def test_the_texts_are_those_the_app_shows(self):
+        texts = font_band.amiri_bold_texts()
+        self.assertIn("سورة الأنعام", texts)  # the cartouches
+        self.assertIn("آل عمران", texts)  # the names in gold
+        self.assertIn("عبد الباسط عبد الصمد", texts)  # the nine reciters
+        self.assertIn("تقبّل الله منك", texts)  # the dua of a completed khatma
+        self.assertEqual(len([t for t in texts if not t.startswith("سورة ")]), 114 + 9 + 1)
+
+    def test_no_text_goes_further_than_the_measures_kept(self):
+        tops, bottoms = zip(*(font_band.ink_band(str(AMIRI_BOLD), text) for text in font_band.amiri_bold_texts()))
+        kept = self.kept()
+        self.assertEqual(kept["inkTop"], 1.1)
+        self.assertAlmostEqual(kept["inkTop"], max(tops), delta=0.006)
+        self.assertGreaterEqual(kept["inkTop"] + 0.006, max(tops))
+        # Its bottom is the titles' (`...inkMetrics.quranTitle`): no text goes deeper.
+        source = (ROOT / "src" / "ui" / "ink-centre.ts").read_text()
+        titles = re.search(r"quranTitle: \{(.*?)\}", source, re.S).group(1)
+        bottom = float(re.search(r"inkBottom: ([\d.]+)", titles).group(1))
+        self.assertIn("...inkMetrics.quranTitle", source)
+        self.assertGreaterEqual(bottom + 0.006, max(bottoms))
+
+
 @unittest.skipUnless(features.check("raqm") and AMIRI_QURAN.exists(), "needs Pillow with libraqm and the font")
 class TheNumbersOfTheQuranFont(unittest.TestCase):
     """`src/ui/ink-centre.ts` keeps Amiri Quran's measures (D53); the ink is measured by `--uthmani`."""
