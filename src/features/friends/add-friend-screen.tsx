@@ -6,6 +6,7 @@ import { formatLongDate } from '@/features/home/format-date';
 import {
   ActionButton,
   AppText,
+  ExampleChip,
   friendShapes,
   layout,
   ProgressIndicator,
@@ -61,6 +62,14 @@ export function AddFriendScreen({ model, actions }: AddFriendScreenProps) {
           code.slice(0, SOCIAL_CONFIG.inviteCodeLength / 2),
           code.slice(SOCIAL_CONFIG.inviteCodeLength / 2),
         ];
+  // The code of the demonstration is an example: it links no two phones (D119). It says so, seen
+  // and heard, and its note says what the demonstration is instead of « Qui le tape devient ton
+  // proche », which it cannot keep.
+  const spoken =
+    groups === null
+      ? t('add.myCode')
+      : `${t('add.myCode')}, ${groups.map((group) => [...group].join(' ')).join(', ')}`;
+  const codeLabel = model.isDemonstration ? t('card.exampleLabel', { label: spoken }) : spoken;
   return (
     <FriendsPage isUnderBar testID="add-friend">
       <View testID="add-qr" style={styles.qrArea}>
@@ -82,19 +91,13 @@ export function AddFriendScreen({ model, actions }: AddFriendScreenProps) {
       </View>
 
       <View style={styles.codeArea}>
-        <AppText variant="subheadEmphasized" color="muted" align="center">
-          {t('add.myCode')}
-        </AppText>
-        <View
-          accessible
-          accessibilityLabel={
-            groups === null
-              ? t('add.myCode')
-              : `${t('add.myCode')}, ${groups.map((group) => [...group].join(' ')).join(', ')}`
-          }
-          style={styles.code}
-          testID="add-my-code"
-        >
+        <View style={styles.codeTitle} testID="add-my-code-title">
+          <AppText variant="subheadEmphasized" color="muted" align="center">
+            {t('add.myCode')}
+          </AppText>
+          {model.isDemonstration ? <ExampleChip label={t('card.example')} /> : null}
+        </View>
+        <View accessible accessibilityLabel={codeLabel} style={styles.code} testID="add-my-code">
           {groups === null ? (
             <ProgressIndicator accessibilityLabel={t('add.qrLoading')} />
           ) : (
@@ -116,7 +119,11 @@ export function AddFriendScreen({ model, actions }: AddFriendScreenProps) {
         </View>
         {model.invite === null ? null : (
           <AppText variant="footnote" color="muted" align="center">
-            {t('add.myCodeNote', { date: formatLongDate(model.invite.expiresOn, i18n.language) })}
+            {model.isDemonstration
+              ? t('demoNote')
+              : t('add.myCodeNote', {
+                  date: formatLongDate(model.invite.expiresOn, i18n.language),
+                })}
           </AppText>
         )}
         <FriendsButtonPair>
@@ -194,6 +201,13 @@ const styles = StyleSheet.create({
   },
   qr: { width: '100%' },
   codeArea: { gap: spacing.sm + spacing.xs / 2 },
+  codeTitle: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+  },
   // Two groups of four, which go on two lines when they do not fit (a small phone, large text).
   code: {
     flexDirection: 'row',

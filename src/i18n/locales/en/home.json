@@ -1,5 +1,5 @@
 {
-  "title": "Your Garden",
+  "title": "Your garden",
   "streak_one": "{{count}}-day watering streak",
   "streak_other": "{{count}}-day watering streak",
   "profile": "Profile",
@@ -55,7 +55,7 @@
   },
   "notice": {
     "recovering": {
-      "title": "The Water Is Back",
+      "title": "The water is back",
       "text": "Your garden is regaining its strength. Keep going tomorrow."
     }
   },
@@ -64,9 +64,9 @@
   },
   "thirst": {
     "title": {
-      "thirsty": "Your Garden Is Thirsty",
-      "wilting": "Your Garden Is Wilting",
-      "dying": "Your Garden Is Drying Up"
+      "thirsty": "Your garden is thirsty",
+      "wilting": "Your garden is wilting",
+      "dying": "Your garden is drying up"
     },
     "text": {
       "thirsty_one": "{{count}} day without reading: the water has stopped and the grass is turning yellow.",
@@ -86,7 +86,7 @@
     }
   },
   "dead": {
-    "title": "Your Garden Has Dried Up",
+    "title": "Your garden has dried up",
     "text_one": "{{count}} day without reading. Only dry earth is left.",
     "text_other": "{{count}} days without reading. Only dry earth is left.",
     "kept_one": "Your hizb still counts.",
@@ -95,7 +95,7 @@
   },
   "complete": {
     "count": "{{hizb}} of {{total}} hizb",
-    "title": "Your Garden Is Complete",
+    "title": "Your garden is complete",
     "blessing": "تقبّل الله منك",
     "blessingMeaning": "May Allah accept it from you.",
     "hizb": "hizb",
@@ -179,5 +179,5 @@
   "streakPill_one": "{{count}} day in a row",
   "streakPill_other": "{{count}} days in a row",
   "firstDay": "First day",
-  "firstDayTitle": "Bare Earth"
+  "firstDayTitle": "Bare earth"
 }

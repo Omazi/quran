@@ -160,10 +160,25 @@ export const GARDEN_3D = {
    * of light crosses the plan from the basin in `waveMs`, a band `waveWidth` metres wide that
    * whitens the line where it passes (gold on gold did not show), out to `waveReach` metres.
    */
+  /**
+   * D119, the halo of the validated mockups (premier-jour, sol-et-arbre « jour 1 »): a wide, soft
+   * light on the earth on both sides of the line, computed in the plan's shader from the distance
+   * to each loop (`planHaloAt`): a bell of width `sigma` metres, gone at `reach` (it fades out
+   * from `fadeFrom`), its light added to the earth's, `opacity` strong; by night wider, stronger
+   * and paler (`pale`: towards the light of the line), as the night mockup draws it. The line's
+   * heart whitens by `core` (the mockup's line is whiter at night). `reach` keeps the halo
+   * off the channels' water and the first tree's foot (earth-plan.test.ts, garden-three.test.ts).
+   */
   earthPlan: {
-    line: 0.075,
-    glow: 0.3,
-    glowOpacity: 0.34,
+    line: 0.12,
+    halo: {
+      sigma: { day: 0.15, night: 0.19 },
+      fadeFrom: 0.3,
+      reach: 0.55,
+      opacity: { day: 0.42, night: 0.7 },
+      pale: { day: 0, night: 0.1 },
+    },
+    core: { day: 0.05, night: 0.55 },
     lineOpacity: 1,
     height: 0.03,
     fadeMs: 400,

@@ -6,16 +6,17 @@ import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
   ContextMenu,
+  ExampleChip,
   friendShapes,
   GradientBackdrop,
   Icon,
+  type IconSymbol,
   layout,
   Placeholder,
   radius,
   spacing,
   stateOpacity,
   useColors,
-  type IconSymbol,
 } from '@/ui';
 
 import { pinMenuItems, type FriendGesture, type FriendPin } from './friend-card-grid';
@@ -128,9 +129,19 @@ export function FriendRow({
             )}
           </View>
           <View style={styles.words}>
-            <AppText variant="headline" color="heading">
-              {card.name}
-            </AppText>
+            <View style={styles.nameLine}>
+              <AppText variant="headline" color="heading" style={styles.name}>
+                {card.name}
+              </AppText>
+              {/* The same mark as the cards (D119): the row is read with it already. */}
+              {isExample ? (
+                <ExampleChip
+                  label={t('card.example')}
+                  ground="card"
+                  testID={`friend-example-${card.userId}`}
+                />
+              ) : null}
+            </View>
             <AppText variant="subhead" color="muted">
               {details}
             </AppText>
@@ -193,6 +204,14 @@ const styles = StyleSheet.create({
   },
   zoomed: { transform: [{ scale: PICTURE_ZOOM }] },
   words: { flex: 1, gap: spacing.xs / 2 },
+  nameLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: spacing.xs / 2,
+  },
+  name: { flexShrink: 1 },
   gesture: {
     width: layout.touchTarget,
     height: layout.touchTarget,

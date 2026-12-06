@@ -53,6 +53,7 @@ import type { NeighbourGardens } from '../neighbours';
 import { playFeedback } from '../feedback-events';
 import { chromeOf } from '../use-sky-chrome';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
+import { HALO_STROKES } from '@/features/garden/garden3d/earth-plan-picture';
 
 // The feedback service is the app's; here only which moment is played matters.
 jest.mock('../feedback-events', () => ({ playFeedback: jest.fn() }));
@@ -619,7 +620,10 @@ describe('the home locale files', () => {
     expect(textsOf(frHome).filter((text) => / :/.test(text)).length).toBeGreaterThan(0);
   });
 
-  it('English titles are capitalised like the other titles', () => {
+  // One rule for the English titles of the home since D119: sentence case, as the titles of the
+  // garden module (« An orange tree is growing ») and the validated mockups write them
+  // (english-titles.test.ts; writing.md › Best practices). They were in title case before.
+  it('English titles are written in sentence case, like the titles of what grows', () => {
     const titles = [
       enHome.title,
       ...Object.values(enHome.thirst.title),
@@ -628,10 +632,13 @@ describe('the home locale files', () => {
       enHome.notice.recovering.title,
       enHome.firstDayTitle,
     ];
-    const lowercaseWords = titles.flatMap((title) =>
-      title.split(' ').filter((word) => /^[a-z]/.test(word)),
+    const capitalisedWords = titles.flatMap((title) =>
+      title
+        .split(' ')
+        .slice(1)
+        .filter((word) => /^[A-Z]/.test(word)),
     );
-    expect(lowercaseWords).toEqual([]);
+    expect(capitalisedWords).toEqual([]);
   });
 
   it('give Arabic its six plural forms', async () => {
@@ -710,7 +717,7 @@ describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
     expect(screen.getByLabelText('Premier jour')).toHaveTextContent('Premier jour');
   });
 
-  /** The loops of the gold plan drawn over the still picture: each is two strokes. */
+  /** The loops of the gold plan drawn over the still picture: its halo's strokes and its line. */
   async function planLoops(model: (typeof MODELS)[keyof typeof MODELS]): Promise<number> {
     await showLanguage('fr');
     await render(<HomeScreen {...propsOf(model)} />);
@@ -728,7 +735,7 @@ describe('HomeScreen, day one on the bare earth (rendu 4.5)', () => {
       }
     };
     walk(plan as unknown as Parameters<typeof walk>[0]);
-    return strokes.size / 2;
+    return strokes.size / (HALO_STROKES + 1);
   }
 
   it('traces the whole plan on day one: four beds and the basin’s two circles', async () => {

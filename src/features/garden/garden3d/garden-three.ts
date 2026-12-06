@@ -22,7 +22,14 @@ import {
   type Orbit,
 } from './camera-rig';
 import { GARDEN_3D } from './config';
-import { earthPlanLoops, ribbonPositions } from './earth-plan';
+import {
+  earthPlanLoops,
+  earthPlanShapes,
+  haloSquarePositions,
+  PLAN_HALO_GLSL,
+  ribbonAcross,
+  ribbonPositions,
+} from './earth-plan';
 import { FIRST_WATER, WATER_REACH_ALL } from './first-water';
 import type { GardenLife } from '../living/life-rules';
 import type { SkyState } from '../sky/sky-state';
@@ -359,67 +366,125 @@ interface EarthPlanView {
 }
 
 const PLAN_VERTEX = `attribute float aLoop;
+attribute float aAcross;
 uniform float uShown[ PLAN_LOOPS ];
+uniform vec4 uShape[ PLAN_LOOPS ];
+uniform float uRound[ PLAN_LOOPS ];
 varying float vShown;
 varying vec2 vPlace;
+varying float vAcross;
+varying vec4 vShape;
+varying float vRound;
 void main() {
-  vShown = uShown[ int( aLoop + 0.5 ) ];
+  int loop = int( aLoop + 0.5 );
+  vShown = uShown[ loop ];
+  vShape = uShape[ loop ];
+  vRound = uRound[ loop ];
+  vAcross = aAcross;
   vec4 world = modelMatrix * vec4( position, 1.0 );
   vPlace = world.xz;
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
+/** How lit the plan is where the wave of light passes (a ring leaving the basin). */
+const PLAN_WAVE = `uniform vec2 uWave;
+float planWave( vec2 place ) {
+  return uWave.y * ( 1.0 - smoothstep( 0.0, PLAN_WAVE_WIDTH, abs( length( place ) - uWave.x ) ) );
+}`;
+
 /**
- * The plan's gold, whitened where the wave of light passes (a ring leaving the basin). Its last
- * line hands the colour to the screen's colour space, as three.js's own materials do and a
- * shader of ours must ask for (D117): without it the gold of the token was shown as computed, in
- * linear light, a darker and more orange gold than the mockup's (« pâle » by day).
+ * The line: the plan's gold, its heart whitened by `core` (more by night, as the mockup's line
+ * is), whitened too where the wave of light passes. Its last line hands the colour to the
+ * screen's colour space, as three.js's own materials do and a shader of ours must ask for (D117):
+ * without it the gold of the token was shown as computed, in linear light, a darker and more
+ * orange gold than the mockup's (« pâle » by day).
  */
-const PLAN_FRAGMENT = `uniform vec3 uColor;
+const PLAN_LINE_FRAGMENT = `uniform vec3 uColor;
 uniform vec3 uLight;
 uniform float uOpacity;
-uniform vec2 uWave;
-uniform float uWaveGlow;
+uniform float uNight;
+uniform vec2 uCore;
+${PLAN_WAVE}
 varying float vShown;
 varying vec2 vPlace;
+varying float vAcross;
 void main() {
-  float lit = uWave.y * ( 1.0 - smoothstep( 0.0, PLAN_WAVE_WIDTH, abs( length( vPlace ) - uWave.x ) ) );
-  float a = min( 1.0, uOpacity * ( 1.0 + uWaveGlow * lit ) ) * vShown;
+  float lit = planWave( vPlace );
+  float a = min( 1.0, uOpacity ) * vShown;
   if ( a < 0.003 ) discard;
-  gl_FragColor = vec4( mix( uColor, uLight, lit ), a );
+  float heart = mix( uCore.x, uCore.y, uNight ) * ( 1.0 - vAcross * vAcross );
+  gl_FragColor = vec4( mix( uColor, uLight, max( lit, heart ) ), a );
   #include <colorspace_fragment>
 }`;
 
 /**
- * The gold plan on the bare earth (rapport 4.5; D111): every loop of `earthPlanLoops` as a soft
- * wide strip under a fine one, unlit, the gold of the introduction's plan (`planGold`), drawn over
- * the earth. Two draws for the whole plan: each vertex knows its loop, and a loop shows or not by
- * a uniform, so that a trace goes when its element is there without anything being rebuilt.
+ * The halo (D119): the light on the earth around the line, a soft bell of the distance to the
+ * loop (`planHalo`, the same numbers as `planHaloAt`), on both sides, added to the earth's light
+ * (additive blending: the earth brightens, as in the mockup); by night wider, stronger, paler. The square
+ * of each loop holds the halo's whole reach; past the reach nothing is written.
  */
-function buildEarthPlan(disposables: { dispose(): void }[]): EarthPlanView {
+const PLAN_HALO_FRAGMENT = `uniform vec3 uColor;
+uniform vec3 uLight;
+uniform vec2 uOpacity;
+uniform vec2 uSigma;
+uniform vec2 uPale;
+uniform float uNight;
+uniform float uWaveGlow;
+${PLAN_WAVE}
+${PLAN_HALO_GLSL}
+varying float vShown;
+varying vec2 vPlace;
+varying vec4 vShape;
+varying float vRound;
+void main() {
+  float lit = planWave( vPlace );
+  float halo = planHalo( abs( planDistance( vPlace, vShape, vRound ) ), mix( uSigma.x, uSigma.y, uNight ) );
+  float a = min( 1.0, mix( uOpacity.x, uOpacity.y, uNight ) * halo * ( 1.0 + uWaveGlow * lit ) ) * vShown;
+  if ( a < 0.003 ) discard;
+  gl_FragColor = vec4( mix( uColor, uLight, max( lit, mix( uPale.x, uPale.y, uNight ) ) ), a );
+  #include <colorspace_fragment>
+}`;
+
+/**
+ * The gold plan on the bare earth (rapport 4.5; D111; D119): every loop of `earthPlanLoops` as a
+ * fine strip, unlit, the gold of the introduction's plan (`planGold`), over a halo computed from
+ * the distance to the loop (`earthPlanShapes`), drawn over the earth. Two draws for the whole
+ * plan: each vertex knows its loop, and a loop shows or not by a uniform, so that a trace goes
+ * when its element is there without anything being rebuilt.
+ */
+function buildEarthPlan(
+  disposables: { dispose(): void }[],
+  night: { value: number },
+): EarthPlanView {
   const group = new THREE.Group();
   group.name = 'garden-plan';
-  const { line, glow, glowOpacity, lineOpacity, height } = GARDEN_3D.earthPlan;
+  const { line, halo, core, lineOpacity, height } = GARDEN_3D.earthPlan;
   const { fadeMs, waveMs, waveDelayMs, waveWidth, waveReach, waveGlow } = GARDEN_3D.earthPlan;
   const loops = earthPlanLoops();
+  const shapes = earthPlanShapes();
   const shown = { value: loops.map(() => 0) };
   const target = loops.map(() => 0);
   const wave = { value: new THREE.Vector2(0, 0) };
-  const gold = new THREE.Color(palette.planGold.light);
   const light = new THREE.Color(skyLights.growRingLine);
-  const material = (opacity: number, lit: number) => {
+  const common = {
+    uShown: shown,
+    uShape: {
+      value: shapes.map(
+        (shape) =>
+          new THREE.Vector4(shape.centre[0], shape.centre[1], shape.half[0], shape.half[1]),
+      ),
+    },
+    uRound: { value: shapes.map((shape) => shape.radius) },
+    uWave: wave,
+    uLight: { value: light },
+    uNight: night,
+  };
+  const material = (fragmentShader: string, uniforms: Record<string, { value: unknown }>) => {
     const made = new THREE.ShaderMaterial({
-      uniforms: {
-        uShown: shown,
-        uWave: wave,
-        uColor: { value: gold },
-        uLight: { value: light },
-        uOpacity: { value: opacity },
-        uWaveGlow: { value: lit },
-      },
+      uniforms: { ...common, ...uniforms },
       defines: { PLAN_LOOPS: loops.length, PLAN_WAVE_WIDTH: waveWidth.toFixed(2) },
       vertexShader: PLAN_VERTEX,
-      fragmentShader: PLAN_FRAGMENT,
+      fragmentShader,
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -427,27 +492,66 @@ function buildEarthPlan(disposables: { dispose(): void }[]): EarthPlanView {
     disposables.push(made);
     return made;
   };
-  for (const [width, made, lift, name] of [
-    [glow, material(glowOpacity, waveGlow), height, 'garden-plan-glow'],
-    [line, material(lineOpacity, 0), height * 1.5, 'garden-plan-line'],
-  ] as const) {
-    const positions: number[] = [];
-    const loopOf: number[] = [];
-    loops.forEach((loop, index) => {
-      const ribbon = ribbonPositions(loop, width, lift);
-      for (const value of ribbon) positions.push(value);
-      for (let k = 0; k < ribbon.length / 3; k += 1) loopOf.push(index);
-    });
+  const meshOf = (
+    name: string,
+    made: THREE.ShaderMaterial,
+    positions: number[],
+    across: number[],
+    loopOf: number[],
+  ) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
     geometry.setAttribute('aLoop', new THREE.BufferAttribute(new Float32Array(loopOf), 1));
+    geometry.setAttribute('aAcross', new THREE.BufferAttribute(new Float32Array(across), 1));
     disposables.push(geometry);
     const mesh = new THREE.Mesh(geometry, made);
     mesh.name = name;
     mesh.frustumCulled = false;
     mesh.renderOrder = 1;
     group.add(mesh);
-  }
+  };
+
+  // The halo: one square per loop, under the line.
+  const haloMaterial = material(PLAN_HALO_FRAGMENT, {
+    uColor: { value: new THREE.Color(palette.goldLine.light) },
+    uOpacity: { value: new THREE.Vector2(halo.opacity.day, halo.opacity.night) },
+    uSigma: { value: new THREE.Vector2(halo.sigma.day, halo.sigma.night) },
+    uPale: { value: new THREE.Vector2(halo.pale.day, halo.pale.night) },
+    uWaveGlow: { value: waveGlow },
+  });
+  haloMaterial.blending = THREE.AdditiveBlending;
+  const haloPositions: number[] = [];
+  const haloLoops: number[] = [];
+  shapes.forEach((shape, index) => {
+    const square = haloSquarePositions(shape, halo.reach, height);
+    for (const value of square) haloPositions.push(value);
+    for (let k = 0; k < square.length / 3; k += 1) haloLoops.push(index);
+  });
+  meshOf(
+    'garden-plan-halo',
+    haloMaterial,
+    haloPositions,
+    haloLoops.map(() => 0),
+    haloLoops,
+  );
+
+  // The line, a fine strip along each loop, over the halo.
+  const lineMaterial = material(PLAN_LINE_FRAGMENT, {
+    uColor: { value: new THREE.Color(palette.planGold.light) },
+    uOpacity: { value: lineOpacity },
+    uCore: { value: new THREE.Vector2(core.day, core.night) },
+  });
+  const linePositions: number[] = [];
+  const lineAcross: number[] = [];
+  const lineLoops: number[] = [];
+  loops.forEach((loop, index) => {
+    const ribbon = ribbonPositions(loop, line, height * 1.5);
+    for (const value of ribbon) linePositions.push(value);
+    for (const value of ribbonAcross(loop)) lineAcross.push(value);
+    for (let k = 0; k < ribbon.length / 3; k += 1) lineLoops.push(index);
+  });
+  meshOf('garden-plan-line', lineMaterial, linePositions, lineAcross, lineLoops);
+
   group.visible = false;
   let waveStart: number | null = null;
   const isFading = () => target.some((value, index) => value !== shown.value[index]);
@@ -691,7 +795,7 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   life.group.visible = false;
   scene.add(life.group);
   const skyView = buildSkyView();
-  const plan = buildEarthPlan(disposables);
+  const plan = buildEarthPlan(disposables, living.uNight);
   scene.add(plan.group);
   // The channels' water on the ground (the first hizb's): the earth around it is wet (D111).
   const channelPieces = firstWaterPieces(model, { count: 0, water: 0, foliage: 0 });

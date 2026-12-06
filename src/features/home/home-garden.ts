@@ -18,7 +18,7 @@ import {
   type StageFraming,
   type WaterMood,
 } from '@/features/garden';
-import { gardenSceneLabel } from '@/features/garden/garden-words';
+import { gardenSceneLabel, gardenStateName } from '@/features/garden/garden-words';
 import type { GardenState } from '@/domain/garden';
 
 import type { HomeReadyModel } from './home-model';
@@ -152,6 +152,8 @@ export interface SceneLabelTranslators {
  *   l'eau avance, 3 pages sur 11 du hizb 1 », the title and the line of pages under it. The
  *   garden module calls this garden a bare earth (no hizb finished), which the picture no longer
  *   is: the basin is full and the water spreads;
+ * - the young garden back from a drought, once a page is read (D119): the young garden again, its
+ *   water running (« Jardin ranimé » said a revival of a garden that had nothing to wither);
  * - any other garden: as the garden module names it.
  *
  * `shownRead`: the pages of the hizb shown (`useShownPages`), which wait for the drop; null: the
@@ -173,7 +175,15 @@ export function homeSceneLabelOf(
     pages !== null &&
     pages.read > 0 &&
     read > 0;
-  if (!isFirstWater) return gardenSceneLabel(model.garden, t.garden);
+  if (!isFirstWater) {
+    // A young garden back from a drought (D119): the garden module names it `revived`, « Jardin
+    // ranimé », but it had no plant, so nothing withered and nothing was revived. It is the young
+    // garden, its water running again: « Jeune jardin, 1 hizb sur 60, l'eau coule ».
+    if (isYoungGarden(model) && gardenStateName(model.garden) === 'revived') {
+      return youngGardenLabel(model.garden, t.garden);
+    }
+    return gardenSceneLabel(model.garden, t.garden);
+  }
   return t.garden('scene.label.firstWater', {
     pages: t.home('growing.ofHizb', {
       pages: t.home('growing.pages', { count: read, total: pages.total }),

@@ -437,3 +437,49 @@ describe('the camera of the first hizb’s water shows the whole cross (D117)', 
     expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.zoom * closeUpOf(ISLAND), 3);
   });
 });
+
+describe('the camera of the water that comes back to a young garden is the wide one (D119)', () => {
+  // The water runs again from the basin to the four ends: the same moment as the first hizb's
+  // water, seen from as far (D117, 1.45 times the whole island), not the close-up of the sprout.
+  const ISLAND = stageFrameFor(VIEW, ROOM, { framing: 'island' });
+  const ENDS = [
+    [8, 0, 0],
+    [-8, 0, 0],
+    [0, 0, 8],
+    [0, 0, -8],
+  ] as const;
+
+  it('goes to the basin wide enough for the four arms to stay on the screen', () => {
+    const { view, frames, onGrow } = homeSurface();
+    view.setAnchor(ISLAND);
+    view.setStage({ count: 1, water: 0, foliage: 0 });
+    view.setGrowth({ hizb: 2, growth: 0.2 });
+    frames.advance(100);
+    view.setStage({ count: 1, water: 2, foliage: 0 });
+    view.playGrowth([{ plant: plantKey(1, 2), hizb: 2, from: 0.2, to: 0.3 }]);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(onGrow).toHaveBeenLastCalledWith('water-return');
+    const orbit = view.controller.orbit;
+    expect(orbit.zoom).toBeCloseTo(GARDEN_3D.glide.waterZoom, 3);
+    for (const end of ENDS) {
+      const at = projectGardenPoint(orbit, ISLAND, VIEW, end);
+      expect(at.x).toBeGreaterThan(0);
+      expect(at.x).toBeLessThan(VIEW.width);
+      expect(at.y).toBeGreaterThan(0);
+      expect(at.y).toBeLessThan(VIEW.height);
+    }
+    // The drop falls where the water leaves from: the basin, at the middle of the screen.
+    const basin = projectGardenPoint(orbit, ISLAND, VIEW, [0, 0, 0]);
+    expect(basin.x).toBeCloseTo(VIEW.width / 2, 0);
+  });
+
+  it('keeps the close-up of the sprout when the water is simply there', () => {
+    const { view, frames } = homeSurface();
+    view.setAnchor(ISLAND);
+    view.setStage({ count: 1, water: 2, foliage: 0 });
+    view.setGrowth({ hizb: 2, growth: 0.2 });
+    view.playGrowth([{ plant: plantKey(1, 2), hizb: 2, from: 0.2, to: 0.3 }]);
+    frames.advance(GARDEN_3D.glide.toMs + 50);
+    expect(view.controller.orbit.zoom).toBeCloseTo(GARDEN_3D.glide.zoom * closeUpOf(ISLAND), 3);
+  });
+});

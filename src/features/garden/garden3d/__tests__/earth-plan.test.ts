@@ -5,11 +5,15 @@ import {
   EARTH_PLAN_ELEMENTS,
   EARTH_PLAN_HIZB,
   earthPlanLoops,
+  earthPlanShapes,
   earthPlanShown,
+  planDistance,
+  planHaloAt,
   ribbonPositions,
 } from '../earth-plan';
 import { growingPieces, readGardenModel } from '../garden-model';
 import { parseGlb } from '../glb';
+import { firstWaterPieces, waterBoxesOf } from '../growth-three';
 import { positionsOf } from '../plant-parts';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
@@ -140,5 +144,61 @@ describe('the gold plan stays on what has not grown yet (D111)', () => {
   it('refuses a count of hizb that is not one', () => {
     expect(() => earthPlanShown({ hizbCompleted: -1, hasFirstWater: false })).toThrow(RangeError);
     expect(() => earthPlanShown({ hizbCompleted: 1.5, hasFirstWater: true })).toThrow(RangeError);
+  });
+});
+
+describe('the halo of the gold plan (D119)', () => {
+  // The validated mockups (premier-jour, sol-et-arbre « jour 1 ») draw the plan as a lit line
+  // with a wide soft light around it, on both sides. The halo is computed in the plan's shader
+  // from the distance to each loop: one shape per loop, no texture, no second pass.
+  const shapes = earthPlanShapes();
+  const loops = earthPlanLoops();
+  const { reach } = GARDEN_3D.earthPlan.halo;
+
+  it('knows the shape of each loop: every point of the line lies on it', () => {
+    expect(shapes).toHaveLength(loops.length);
+    loops.forEach((loop, index) => {
+      const shape = shapes[index];
+      if (shape === undefined) throw new Error(`no shape for loop ${index}`);
+      for (const [x, z] of loop) expect(Math.abs(planDistance(shape, x, z))).toBeLessThan(1e-6);
+    });
+  });
+
+  it('is brightest on the line, fades smoothly, and is gone at its reach', () => {
+    expect(planHaloAt(0)).toBeCloseTo(1, 6);
+    const samples = Array.from({ length: 40 }, (_, k) => planHaloAt((k / 40) * reach));
+    for (let k = 1; k < samples.length; k += 1) {
+      expect(samples[k]).toBeLessThanOrEqual(samples[k - 1] ?? 1);
+    }
+    expect(planHaloAt(reach)).toBe(0);
+    expect(planHaloAt(reach + 1)).toBe(0);
+    // Wide: half its light still at a line's width from the line (the mockup's soft glow), and
+    // wider by night.
+    const { line } = GARDEN_3D.earthPlan;
+    expect(planHaloAt(line)).toBeGreaterThan(0.5);
+    expect(planHaloAt(line * 2, 1)).toBeGreaterThan(planHaloAt(line * 2, 0));
+  });
+
+  it('never lights the water of the channels: the beds keep their halo off it', () => {
+    const MODEL = readGardenModel(parseGlb(shippedGardenBytes()));
+    const BARE = { count: 0, water: 0, foliage: 0 } as const;
+    const boxes = waterBoxesOf(MODEL, firstWaterPieces(MODEL, BARE) ?? []);
+    expect(boxes.length).toBeGreaterThan(0);
+    const STEP = 0.05;
+    EARTH_PLAN_ELEMENTS.forEach((element, index) => {
+      // The basin's circles are the water's edge: they go with the first drop (D111).
+      if (element === 'channels') return;
+      const shape = shapes[index];
+      if (shape === undefined) throw new Error(`no shape for loop ${index}`);
+      let nearest = Infinity;
+      for (const box of boxes) {
+        for (let x = box.x - box.halfX; x <= box.x + box.halfX; x += STEP) {
+          for (let z = box.z - box.halfZ; z <= box.z + box.halfZ; z += STEP) {
+            nearest = Math.min(nearest, Math.abs(planDistance(shape, x, z)));
+          }
+        }
+      }
+      expect(nearest).toBeGreaterThan(reach);
+    });
   });
 });

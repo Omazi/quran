@@ -46,6 +46,19 @@ sur chacune (`tab-bars.md › Best practices` ; l'écart 50 est résolu). Le lie
 `quranapp://invite/<CODE>` (`src/app/invite/[code].tsx`) ouvre « Ajouter un proche » avec le code
 dans son champ, sans l'accepter seul.
 
+## Chaque exemple le dit (D119)
+
+Tout ce que la démonstration invente porte la même étiquette « Exemple », un seul composant
+(`ExampleChip`, `src/ui`), et VoiceOver la lit d'abord (« Exemple : Taghread, Veut devenir ton
+proche ») : les cartes et les lignes des proches, la demande de Taghread (carte ou lignes), le groupe
+« Famille » sous « Ensemble », le titre de sa page, le nom sur la page d'un proche, la semaine
+d'exemple et « Mon code » de la feuille d'ajout, dont la note dit « Démonstration : les codes ne
+relient pas encore deux téléphones… » au lieu de promettre « Qui le tape devient ton proche ». Sur
+une carte, la capsule prend le fond creusé de la carte (`inset`, maquette `decouverte-proches`) ;
+sur un ciel ou le papier, la capsule blanche. Sur une demande d'exemple, « Accepter » en fait un
+proche d'exemple de plus (marqué comme les autres), « Refuser » retire la demande ; rien ne part du
+téléphone et la démonstration repart au lancement suivant (`__tests__/examples-everywhere.test.tsx`).
+
 ## Invitation tant qu'il n'y a pas de vrai proche (D114)
 
 Sans aucun proche, ou avec ceux de la démonstration (des exemples), l'onglet invite au lieu de se

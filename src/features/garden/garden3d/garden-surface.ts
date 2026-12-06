@@ -102,6 +102,8 @@ export type GrowthMoment = 'page' | 'first-water' | 'water-return' | 'hizb-done'
 /** The longest frame the living garden moves by: back from the background, it does not jump. */
 const MAX_LIFE_STEP_S = 0.064;
 const MS_PER_SECOND = 1000;
+/** The basin, at the garden's centre, on the ground: where the water of the channels leaves from. */
+const BASIN: readonly [number, number, number] = [0, 0, 0];
 /**
  * The life alone (wind, water, fireflies, light following the tilt) is drawn at 30 frames a
  * second at most (D52): it is slow, and a full-screen frame is the costly part. A frame asked by
@@ -810,7 +812,11 @@ export class GardenSurface {
     const first = segments[0];
     // The plant is built at its starting growth, so that the camera knows where it stands.
     if (first !== undefined) this.showGrowthFrame({ hizb: first.hizb, growth: first.from });
-    const focus = this.engine?.three.growthFocus() ?? null;
+    const growthFocus = this.engine?.three.growthFocus() ?? null;
+    // Water coming back to a young garden's dry bed runs from the basin to the four ends (D111):
+    // the camera looks at the basin, from as far as for the first hizb's water (D119).
+    const bringsWaterBack = this.waterReturn === 'held';
+    const focus = bringsWaterBack && growthFocus !== null ? BASIN : growthFocus;
     const glides = shouldGlideOnGrowth({
       segments: segments.length,
       isMotionReduced: this.motionReduced,
@@ -827,9 +833,9 @@ export class GardenSurface {
     this.glide = glide;
     this.onGlideChange?.(true);
     // A plant is looked at close; the first hizb's water, which is the whole cross, from far
-    // enough to see it run (D117).
+    // enough to see it run (D117), and so is the water that comes back to a dry bed (D119).
     const zoom =
-      this.engine?.three.growsFirstWater() === true
+      bringsWaterBack || this.engine?.three.growsFirstWater() === true
         ? GARDEN_3D.glide.waterZoom
         : GARDEN_3D.glide.zoom * closeUpOf(this.anchor);
     const target = focusOrbit(from, focus, this.size.width / this.size.height, this.anchor, zoom);
@@ -898,8 +904,10 @@ export class GardenSurface {
     if (this.glide !== glide || glide.phase === 'grow') return;
     glide.phase = 'grow';
     const three = this.engine?.three;
-    three?.rippleAtGrowth(this.lifeTime);
     const moment = this.momentOf(glide.segments);
+    // The ripple is where the drop fell: on the basin when the water comes back from it (D119).
+    if (moment === 'water-return') three?.rippleAtCentre(this.lifeTime);
+    else three?.rippleAtGrowth(this.lifeTime);
     // The first water and a finished element send a wave of light across the gold plan.
     if (moment === 'first-water' || moment === 'hizb-done') three?.wavePlan(this.lifeTime);
     if (this.waterReturn === 'held') {

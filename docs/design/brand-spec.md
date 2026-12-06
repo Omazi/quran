@@ -261,8 +261,10 @@ neutre et nommé.
 
 Phrases courtes, tutoiement, verbes simples, jamais de reproche. Un bouton dit ce qu'il
 fait et garde le même nom tout le long (Apple Design, angle 5). Majuscules : en français,
-en début de phrase seulement ; en anglais, celles des titres pour les boutons et les
-titres, comme le système.
+en début de phrase seulement ; en anglais, celles des titres pour les boutons et les titres de
+navigation, comme le système (`buttons.md › Content`). Depuis D119, les titres de l'accueil
+(« Your garden is thirsty », « A pomegranate tree is growing ») sont en casse de phrase : ce sont
+des phrases, et Apple demande un seul style par type d'élément (`writing.md › Best practices`).
 
 ### Icône
 

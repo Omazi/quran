@@ -11,6 +11,7 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { buildReadingHistory, type ReadingHistoryName } from '../dev-preview/reading-histories';
 import { deviceLocalDate } from '../use-today';
+import { HALO_STROKES } from '@/features/garden/garden3d/earth-plan-picture';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -137,7 +138,7 @@ describe('the "Jardin" tab', () => {
       nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
     });
     const plan = screen.getByTestId('garden-earth-plan', { includeHiddenElements: true });
-    // Each loop shown is two strokes: a glow and a line.
+    // Each loop shown is its halo's soft strokes and its line (D119).
     const strokes = new Set<string>();
     const walk = (node: { props: Record<string, unknown>; children: unknown[] }) => {
       if (typeof node.props.d === 'string') {
@@ -148,6 +149,6 @@ describe('the "Jardin" tab', () => {
       }
     };
     walk(plan as unknown as Parameters<typeof walk>[0]);
-    expect(strokes.size / 2).toBe(loops);
+    expect(strokes.size / (HALO_STROKES + 1)).toBe(loops);
   });
 });

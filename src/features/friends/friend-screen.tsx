@@ -33,7 +33,9 @@ import {
   AppText,
   Card,
   EdgeVeil,
+  ExampleChip,
   GlassSurface,
+  type IconSymbol,
   layout,
   pieceSizes,
   Placeholder,
@@ -43,7 +45,6 @@ import {
   stateOpacity,
   useColors,
   useColorValues,
-  type IconSymbol,
 } from '@/ui';
 
 import { visitSummary } from './friend-words';
@@ -349,7 +350,15 @@ export function FriendScreen({
           </View>
           <AppearanceScope appearance={chrome.appearance}>
             <View style={styles.head} onLayout={onHeadLayout}>
-              <View style={styles.nameRow}>
+              {/* An example friend's name and its mark are read as one: « Exemple : Mostapha »
+                  (D119). A real friend's name is read as it is. */}
+              <View
+                style={styles.nameRow}
+                accessible={model.isDemonstration}
+                accessibilityLabel={
+                  model.isDemonstration ? t('card.exampleLabel', { label: name }) : undefined
+                }
+              >
                 <AppText
                   variant="largeTitle"
                   color="heading"
@@ -358,13 +367,7 @@ export function FriendScreen({
                 >
                   {name}
                 </AppText>
-                {model.isDemonstration ? (
-                  <View style={[styles.example, { backgroundColor: skyColors.exampleChip }]}>
-                    <AppText variant="caption" color="dateLabel">
-                      {t('card.example')}
-                    </AppText>
-                  </View>
-                ) : null}
+                {model.isDemonstration ? <ExampleChip label={t('card.example')} /> : null}
               </View>
               <AppText
                 variant="subhead"
@@ -712,11 +715,6 @@ const styles = StyleSheet.create({
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
   name: { flexShrink: 1 },
-  example: {
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm - spacing.xs / 2,
-    paddingVertical: spacing.xs / 4,
-  },
   hiddenRoom: { flex: 1, justifyContent: 'center' },
   hiddenGarden: {
     aspectRatio: GARDEN_PICTURE_ASPECT_RATIO,

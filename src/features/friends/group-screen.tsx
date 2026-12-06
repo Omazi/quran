@@ -8,11 +8,10 @@ import {
   AppText,
   Avatar,
   Card,
-  radius,
+  ExampleChip,
+  type IconSymbol,
   SegmentedChoice,
   spacing,
-  useColors,
-  type IconSymbol,
 } from '@/ui';
 
 import { avatarIndexOf, initialOf } from './friend-avatar';
@@ -42,7 +41,6 @@ const PLUS: IconSymbol = { ios: 'plus', android: 'add' };
  */
 export function GroupScreen({ model, refusal, actions }: GroupScreenProps) {
   const { t } = useGenderedTranslation('friends');
-  const colors = useColors();
   const [isAdding, setAdding] = useState(false);
   const periods: readonly { value: LeaderboardPeriod['kind']; label: string }[] = [
     { value: 'week', label: t('group.week') },
@@ -52,22 +50,20 @@ export function GroupScreen({ model, refusal, actions }: GroupScreenProps) {
   return (
     <FriendsPage isUnderBar testID="group">
       <View style={styles.head}>
-        <View style={styles.titleRow}>
-          <AppText
-            variant="largeTitle"
-            color="heading"
-            accessibilityRole="header"
-            style={styles.title}
-          >
+        {/* The group of the demonstration is an example: its title and its mark are one heading
+            for VoiceOver, which hears « Exemple : Famille » (D119), as the example week does. */}
+        <View
+          style={styles.titleRow}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={
+            model.isDemonstration ? t('card.exampleLabel', { label: model.name }) : model.name
+          }
+        >
+          <AppText variant="largeTitle" color="heading" style={styles.title}>
             {model.name}
           </AppText>
-          {model.isDemonstration ? (
-            <View style={[styles.example, { backgroundColor: colors.exampleChip }]}>
-              <AppText variant="caption" color="dateLabel">
-                {t('card.example')}
-              </AppText>
-            </View>
-          ) : null}
+          {model.isDemonstration ? <ExampleChip label={t('card.example')} /> : null}
         </View>
         <AppText variant="subhead" color="muted">
           {t('list.members', { count: model.leaderboard.length })}
@@ -214,11 +210,6 @@ const styles = StyleSheet.create({
     columnGap: spacing.sm,
   },
   title: { flexShrink: 1 },
-  example: {
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.sm - spacing.xs / 2,
-    paddingVertical: spacing.xs / 4,
-  },
   part: { gap: spacing.sm },
   note: { paddingHorizontal: spacing.xs },
 });

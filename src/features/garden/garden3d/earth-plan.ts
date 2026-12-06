@@ -61,6 +61,111 @@ export function earthPlanLoops(): PlanLoop[] {
 }
 
 /**
+ * The shape of a loop, for the halo (D119): a rounded box, its centre and half size on the ground
+ * (x, z) in metres, its corners of `radius`. A circle is the box whose half size is its radius.
+ */
+export interface PlanShape {
+  readonly centre: readonly [number, number];
+  readonly half: readonly [number, number];
+  readonly radius: number;
+}
+
+/** The shapes of `earthPlanLoops`, in the same order: each loop lies on its shape. */
+export function earthPlanShapes(): PlanShape[] {
+  const middle = ((F.bedFrom + F.bedTo) / 2) * SCALE;
+  const half = ((F.bedTo - F.bedFrom) / 2) * SCALE;
+  const beds = (
+    [
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [1, -1],
+    ] as const
+  ).map(([sx, sz]): PlanShape => ({
+    centre: [middle * sx, middle * sz],
+    half: [half, half],
+    radius: F.bedCorner * SCALE,
+  }));
+  const circle = (radius: number): PlanShape => ({
+    centre: [0, 0],
+    half: [radius * SCALE, radius * SCALE],
+    radius: radius * SCALE,
+  });
+  return [...beds, circle(F.basinOuter), circle(F.basinInner)];
+}
+
+/**
+ * How far a point of the ground is from the line of a loop, in metres: negative inside, positive
+ * outside, 0 on the line (the distance to a rounded box). The shader computes the same.
+ */
+export function planDistance(shape: PlanShape, x: number, z: number): number {
+  const qx = Math.abs(x - shape.centre[0]) - shape.half[0] + shape.radius;
+  const qz = Math.abs(z - shape.centre[1]) - shape.half[1] + shape.radius;
+  const outside = Math.hypot(Math.max(qx, 0), Math.max(qz, 0));
+  return outside + Math.min(Math.max(qx, qz), 0) - shape.radius;
+}
+
+function smoothstep(from: number, to: number, value: number): number {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * The light of the halo at `distance` metres from the line, from 1 on it to 0 at its reach: a
+ * soft bell, wider by night (`night` from 0 to 1, the sky's), faded out before the reach so that
+ * it never ends on an edge. The shader computes the same (`PLAN_HALO_GLSL`).
+ */
+export function planHaloAt(distance: number, night = 0): number {
+  const { sigma, fadeFrom, reach } = GARDEN_3D.earthPlan.halo;
+  const d = Math.abs(distance);
+  if (d >= reach) return 0;
+  const width = sigma.day + (sigma.night - sigma.day) * night;
+  return Math.exp(-((d / width) ** 2)) * (1 - smoothstep(fadeFrom, reach, d));
+}
+
+/** `planDistance` and `planHaloAt` in GLSL, with the same numbers (`width`: the bell's sigma). */
+export const PLAN_HALO_GLSL = `float planDistance( vec2 p, vec4 shape, float radius ) {
+  vec2 q = abs( p - shape.xy ) - shape.zw + radius;
+  return length( max( q, 0.0 ) ) + min( max( q.x, q.y ), 0.0 ) - radius;
+}
+float planHalo( float d, float width ) {
+  float x = d / width;
+  return exp( -x * x ) * ( 1.0 - smoothstep( ${GARDEN_3D.earthPlan.halo.fadeFrom.toFixed(4)}, ${GARDEN_3D.earthPlan.halo.reach.toFixed(4)}, d ) );
+}`;
+
+/**
+ * Two triangles per loop for its halo: the square that holds the loop and the whole reach of its
+ * light, flat at `height`, as positions (x, y, z) for a non-indexed buffer.
+ */
+export function haloSquarePositions(shape: PlanShape, reach: number, height: number): Float32Array {
+  const [cx, cz] = shape.centre;
+  const x0 = cx - shape.half[0] - reach;
+  const x1 = cx + shape.half[0] + reach;
+  const z0 = cz - shape.half[1] - reach;
+  const z1 = cz + shape.half[1] + reach;
+  return new Float32Array([
+    x0,
+    height,
+    z0,
+    x1,
+    height,
+    z0,
+    x1,
+    height,
+    z1,
+    x0,
+    height,
+    z0,
+    x1,
+    height,
+    z1,
+    x0,
+    height,
+    z1,
+  ]);
+}
+
+/**
  * The element each loop of `earthPlanLoops` announces, in the same order (D111, « le plan d'or
  * reste sur ce qui n'a pas encore poussé »): the four beds, each in the quarter where the level-1
  * garden lays it (`tools/garden-3d/source/layout.json`, `plot.beds`; earth-plan.test.ts reads the
@@ -135,6 +240,20 @@ export function ribbonPositions(loop: PlanLoop, width: number, height: number): 
     const c = [next[0] + ex - nx, height, next[1] + ez - nz];
     const d = [next[0] + ex + nx, height, next[1] + ez + nz];
     out.push(...a, ...b, ...c, ...a, ...c, ...d);
+  });
+  return new Float32Array(out);
+}
+
+/**
+ * Where each vertex of `ribbonPositions` lies across its strip: 1 on one edge, -1 on the other.
+ * The line's heart (0) is whitened by the shader (D119).
+ */
+export function ribbonAcross(loop: PlanLoop): Float32Array {
+  const out: number[] = [];
+  loop.forEach((point, k) => {
+    const next = loop[(k + 1) % loop.length] ?? point;
+    if (Math.hypot(next[0] - point[0], next[1] - point[1]) === 0) return;
+    out.push(1, -1, -1, 1, -1, 1);
   });
   return new Float32Array(out);
 }

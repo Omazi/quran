@@ -5979,3 +5979,74 @@ autre chose.
 
 _Changerait si_ le propriétaire préfère un autre calme avant l'invitation, ou que la page 1 garde
 sa pousse ailleurs que sur le bassin.
+
+## D119 — Finitions après le TestFlight 20261206.291 : les exemples, le halo du plan d'or, l'eau qui revient, l'anglais de l'accueil (6 décembre 2026)
+
+**Contexte** : petit lot de finitions demandé après D111 à D118. Méthode : un test qui échoue, puis
+le code (`test-driven-development`) ; le halo est réglé en regardant la vraie appli exportée pour
+le web à côté des maquettes validées (images dans `/home/claude/gen/premier-contact/finitions-2/`).
+Aucune nouvelle dépendance, aucune règle du domaine changée.
+
+1. **Chaque exemple le dit.** Tout ce que la démonstration des Proches invente porte la même
+   étiquette « Exemple », un seul composant (`ExampleChip`, `src/ui`, qui remplace cinq copies), et
+   VoiceOver l'entend d'abord (« Exemple : Taghread, Veut devenir ton proche ») : la demande de
+   Taghread (carte, ou lignes à partir de deux), le groupe « Famille » sous « Ensemble » et le titre
+   de sa page, le nom sur la page d'un proche, les lignes compactes (dès sept proches), « Mon code »
+   de la feuille d'ajout ; les cartes des proches et la semaine d'exemple l'avaient. Sur une carte,
+   la capsule prend le fond creusé de la carte (`inset`, comme la maquette `decouverte-proches` la
+   dessine à côté de « Famille, cette semaine », où elle était blanche sur blanc) ; sur un ciel ou
+   le papier, la capsule blanche. Le code de la démonstration ne relie aucun téléphone : sa note dit
+   la ligne existante « Démonstration : les codes ne relient pas encore deux téléphones… » au lieu
+   de « Qui le tape devient ton proche » (`docs/specs/social.md`, section 4 : jamais présenté comme
+   réel). Ce que font les boutons d'une demande d'exemple : « Accepter » fait de Taghread un proche
+   d'exemple de plus, marqué comme les autres ; « Refuser » retire la demande ; rien ne part du
+   téléphone, et la démonstration repart au lancement suivant. Avec l'étiquette, rien ne laisse
+   croire à une vraie personne. Il n'y a ni demande envoyée affichée, ni défi, ni notification
+   sociale, ni écran des encouragements reçus ; la ligne des proches de l'accueil est vide dans la
+   démonstration (D112) ; la khatma pour un défunt d'exemple n'est listée nulle part et porte déjà
+   « Exemple ». Testé en français, anglais et arabe, VoiceOver compris.
+2. **Le halo du plan d'or** (écart 424 réglé). Le trait garde l'or du jeton, un peu plus large
+   (0,12 m au lieu de 0,075 : sur la maquette, il fait trois pixels là où l'appli en faisait un) ;
+   son cœur blanchit la nuit, comme sur la maquette. Autour, une lumière douce des deux côtés,
+   calculée dans le shader du plan par la distance à chaque tracé (un carré arrondi par parterre,
+   un cercle par anneau du bassin : `earthPlanShapes`, `planDistance`, `planHaloAt`, le même calcul
+   en GLSL) : une cloche ajoutée à la lumière de la terre, plus large, plus forte et un peu plus
+   pâle la nuit, éteinte avant 0,55 m. Ni texture ni passe de plus : toujours deux dessins pour tout
+   le plan (un carré par tracé pour le halo, les rubans pour le trait), sans recouvrement aux
+   coins. Le halo ne touche ni l'eau des canaux ni le pied du premier arbre (testé sur le modèle
+   livré : l'eau la plus proche est à plus de 0,55 m de chaque parterre, comme le pied de l'arbre).
+   Le plan de l'image fixe, montrée avant la première image 3D, prend le même halo (quatre traits
+   doux) et la même largeur de trait, pour que le passage à la 3D se fasse sans saut (D111).
+   Mesuré sur l'export web, de jour, en travers d'un trait : maquette trois pixels à 200-209 et une
+   lueur qui retombe sur six pixels ; avant un pixel à 207 ; après trois pixels à 204-210 et une
+   lueur qui retombe sur quatre à cinq pixels.
+3. **L'eau qui revient dans un jeune jardin à sec** est vue comme l'eau du premier hizb : la caméra
+   va au bassin, à 1,45 fois l'île entière (D117), les quatre bras et le plan restent à l'écran, la
+   goutte tombe sur le bassin d'où l'eau repart, et l'onde part de là. Avant, elle allait en gros plan
+   sur la pousse (2,94 fois). Le gros plan reste pour une pousse dont l'eau est simplement là.
+4. **VoiceOver, jeune jardin revenu de sécheresse** : à partir de six jours sans lecture, le
+   module du jardin le nomme `revived` ; l'accueil disait « Jardin ranimé, 1 hizb sur 60, l'eau
+   coule », faux pour un jardin sans plante (rien n'a fané). Il dit maintenant la phrase du jeune
+   jardin, sans phrase nouvelle : « Jeune jardin, 1 hizb sur 60, l'eau coule » (`scene.label.young`).
+   Un jardin qui avait une plante garde « Jardin ranimé ».
+5. **L'anglais de l'accueil** : une seule règle pour ses titres, la casse de phrase
+   (`writing.md › Best practices` : un style par type d'élément, la casse de phrase est la plus
+   chaleureuse ; la plupart de ces titres sont des phrases ; les titres de ce qui pousse, les plus
+   vus, l'étaient déjà, et la maquette validée en anglais écrit « A pomegranate tree is growing »).
+   Changés : « Your Garden » → « Your garden », « Bare Earth » → « Bare earth », « Your Garden Is
+   Thirsty / Wilting / Drying Up » → « Your garden is thirsty / wilting / drying up », « Your
+   Garden Has Dried Up » → « Your garden has dried up », « Your Garden Is Complete » → « Your garden
+   is complete », « The Water Is Back » → « The water is back ». Les boutons (« Water Now », « New
+   Khatma », « See All ») et les titres de navigation gardent la casse de titre (`buttons.md ›
+Content`). La charte est mise à jour ; le français et l'arabe ne changent pas.
+6. **Reste de D111 à D118** : vérifié sur l'export web, la page 1 de la présentation sans pousse
+   au centre (D118 point 3). Le reste demande le propriétaire ou un iPhone (rapport du chantier).
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 425 à 428 ; l'écart 424 est réglé.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir : le halo sur l'écran
+d'un iPhone, de jour et de nuit, en tournant le jardin ; la caméra de l'eau qui revient ; les
+étiquettes « Exemple » au plus grand texte et en arabe ; VoiceOver sur la demande d'exemple.
+
+_Changerait si_ le propriétaire veut un halo plus fort de nuit (la maquette est un peu plus large),
+la casse de titre pour l'anglais de l'accueil, ou un autre geste pour « Encourager » un exemple.

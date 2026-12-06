@@ -33,7 +33,7 @@ restent ouverts :
   et sombre, en anglais et en arabe (mise en page inversée, point courant à droite). L'écran
   est l'aperçu des états du jardin ; l'image du jardin y est un rectangle gris, parce que le
   jardin n'a pas encore ses images. À corriger : en anglais, « Bare Earth » dans le titre et
-  « Bare earth » dans l'image.
+  « Bare earth » dans l'image (corrigé par D119 : « Bare earth » partout).
 - GitHub signale que `actions/upload-artifact` v4.6.2 vise Node 20, qui est déprécié : à
   remplacer par une version plus récente, épinglée de la même façon.
 
