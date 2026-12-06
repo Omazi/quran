@@ -366,12 +366,13 @@ describe('AppText', () => {
   });
 
   // D106 (owner's answer 2 of 4 December 2026): Arabic titles in Amiri Bold, one step larger,
-  // because Amiri's naskh has a smaller eye than Fraunces (audit-az proto, kit.css).
+  // because Amiri's naskh has a smaller eye than Fraunces (audit-az proto, kit.css). Their line is
+  // the one the font asks for (D122: 1.758 em; with 1.2 to 1.3 iOS cut their dots and hamzas).
   it.each([
-    ['largeTitle', 43, 52],
-    ['title1', 35, 46],
-    ['title2', 27, 35],
-    ['display', 40, 52],
+    ['largeTitle', 43, 76],
+    ['title1', 35, 62],
+    ['title2', 27, 48],
+    ['display', 40, 71],
   ] as const)(
     'sets an Arabic %s in Amiri Bold at %i points, untracked',
     async (variant, size, line) => {
