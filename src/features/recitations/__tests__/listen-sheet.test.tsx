@@ -250,4 +250,19 @@ describe('in Arabic', () => {
       /^ستسمع آيتين، كل آية 3 مرات، ثم المقطع مرتين\./,
     );
   });
+
+  // D129: in Arabic a name is written once, in Arabic (as the Mémoriser list, the player, the
+  // listening bar and the downloads already do); French and English keep both, as the mockup.
+  it('writes each reciter of the wall once, in Arabic, and VoiceOver hears that name', async () => {
+    await showLanguage('ar');
+    await openSheet('reciters', { surah: 12, verse: 80 });
+    for (const reciter of readyReciters()) {
+      expect(screen.getByText(reciter.name.arabic)).toBeOnTheScreen();
+      expect(screen.queryByText(reciter.name.latin)).toBeNull();
+      expect(screen.getByTestId(`reciter-${reciter.id}`)).toHaveProp(
+        'accessibilityLabel',
+        expect.stringMatching(new RegExp(`^${reciter.name.arabic}، `)),
+      );
+    }
+  });
 });

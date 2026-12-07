@@ -6528,3 +6528,76 @@ captures) ; rien sur un iPhone réel ; le grand texte ; VoiceOver.
   été prise pendant « أستمع... », avant la carte ; seul le test le prouve.
 - Vu sur le mur des récitants en arabe, pas changé : sous chaque nom arabe, le nom est écrit une
   seconde fois en lettres latines. Question au propriétaire.
+
+## D129 — Petits changements logiques : un nom écrit une fois en arabe, les chiffres de l'interface, « Me le rappeler » dans la relecture, le titre du compte ouvert depuis Réglages (6 décembre 2026)
+
+**Contexte** : quatre points vus sur les 102 captures du simulateur (D126). Réponse du propriétaire :
+« suis la logique, et s'il y a des changements d'interface, fais-les ». La logique du projet : la
+maquette validée fait foi ; l'interface parle la langue de la personne ; un même réglage se
+présente partout de la même façon. Chaque point : un test qui échoue, vu en échec, puis le code.
+Aucune nouvelle dépendance.
+
+1. **En arabe, un nom n'est écrit qu'une fois.** Relu partout où un récitant ou une sourate est
+   nommé : le lecteur audio, la barre d'écoute, les téléchargements, Mémoriser, le sommaire et la
+   carte « Reprendre » de l'onglet Coran suivaient déjà la règle de `pick-screen.tsx`. Seul le mur
+   des récitants écrivait encore le nom latin sous le nom arabe : en arabe il écrit le nom arabe
+   seul (`reciters-view.tsx`), et VoiceOver lit ce nom arabe (« ماهر المعيقلي، كلمةً كلمة », phrase
+   `recitations:reciters.spoken`, avec la virgule de chaque langue) au lieu du nom latin. Français
+   et anglais : rien ne change (la maquette montre les deux noms). Vu sur l'export web en arabe,
+   avant et après : chaque case garde sceau, nom et « كلمةً كلمة » serrés, sans trou dans la
+   rangée ; le mur est plus court et la place reste sous lui, au-dessus du pied de la feuille.
+   Pas changé : le cartouche calligraphié de « Comprendre ce passage » à côté de « سورة الكهف »
+   (un emblème de la maquette D56, pas un nom écrit deux fois en lettres ; question 1).
+2. **Les chiffres de l'interface.** L'étiquette de la carte d'aperçu de « هل تقرأ العربية؟ » écrit
+   « الفاتحة · 1 » : c'est une étiquette de l'interface, pas le mushaf. Le test des chiffres arabes
+   n'a plus d'exception. Cherché ailleurs : trois formateurs prenaient la langue seule et
+   auraient pris les chiffres orientaux sur un iPhone réglé en arabe d'une région qui les écrit
+   (les nombres de Proches, le rang du classement, le jour de la semaine des rappels, qui n'a pas
+   de chiffre mais suit la règle) : ils demandent les chiffres occidentaux (`-u-nu-latn`). Un test
+   lit les sources et échoue si un formateur de nombre ou de date reçoit une langue sans cette
+   demande. Les numéros de verset à l'intérieur du texte du Coran viennent de la couche de données
+   et ne changent pas.
+3. **« Me le rappeler » dans Revoir la présentation.** Relu : D113 (point 6, « les onze pages
+   restent telles qu'avant ») gardait la relecture comme elle était sans décider qu'elle devait
+   rester sans interrupteur ; D118 dit « rien ne se rallume tout seul » ; D122 point 7 règle
+   l'interrupteur de toutes les rangées de la présentation. Rien ne justifie l'écart, et le code
+   en cachait un vrai défaut : « Terminé » dans la relecture rallumait le rappel du jour même s'il
+   était éteint dans Réglages. Maintenant la dernière page de la relecture montre la même rangée que
+   la page 4 (`asksReminder`), avec la même note dessous ; l'interrupteur part de l'état réel du
+   rappel du jour (`settings.reminders.dailyEnabled`) ; « Terminé » l'enregistre comme le ferait
+   Réglages › Notifications : il change le rappel du jour seul, et le vendredi et le jardin
+   assoiffé restent comme la personne les a laissés (au premier lancement, éteint coupe toujours
+   les trois, D118). Comme l'objectif et le moment de cette page, le choix est enregistré à
+   « Terminé ». La relecture ne demande jamais l'accord du système (D113 : premier lancement
+   seulement). Toucher un moment rallume le rappel, comme à la page 4.
+4. **La fiche du compte ouverte depuis Réglages.** « Ton jardin est prêt. » reste le titre de
+   l'invitation du premier jour (D118), qui l'ouvre maintenant en le disant
+   (`openAccountFlow({ kind: 'choice', isInvitation: true })`). Ouverte d'ailleurs (Réglages, et de
+   même « Continuer avec Apple » depuis Proches, qui montre ce même choix), elle dit
+   **« Garde ton jardin. »** / **« Keep your garden. »** / **« احفظ حديقتك. »**, puis la phrase de
+   l'invitation, déjà validée, « Crée un compte pour le retrouver sur tous tes appareils. » /
+   « Create an account to find it on all your devices. » ; en arabe « أنشئ حسابًا لتجدها على كل
+   أجهزتك. » (la phrase de l'invitation, « حساب واحد يحفظها لك… », redirait « يحفظ » sous le titre).
+   Le verbe est celui des mots validés de Réglages (« Un compte garde ton jardin et tes proches… »,
+   « An account keeps… », « الحساب يحفظ… ») ; le skill `ux-writing` : un titre qui porte seul le but
+   de l'écran (PACE › Purpose), vrai pour tout jardin, sans répétition. Un état de plus pour les
+   photos web : `?accountPreview=choice-settings`.
+
+**Captures** : aucune ajoutée. Les points 1 à 3 seront dans les captures existantes au prochain
+contrôle (`ecran-recitants-ar-clair`, `intro-revue-10-ar-clair`, `intro-revue-11-*`). Le point 4 n'a
+aucun état du contrôle qui y mène : l'aperçu des états du compte ne se lit que sur le web, et
+ouvrir le vrai parcours demande le service de compte. Le plafond de 103 captures n'est pas touché.
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 465 à 467.
+
+**Questions au propriétaire** : (1) « Comprendre ce passage » en arabe : le cartouche
+calligraphié à côté de « سورة الكهف » est-il un nom écrit deux fois ? Je l'ai gardé (emblème de la
+maquette). (2) Dans la relecture, le rappel s'enregistre à « Terminé », comme l'objectif ; faut-il
+qu'il change dès le toucher, comme dans Réglages ?
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir au prochain contrôle :
+le mur arabe (l'export web ne retourne pas la mise en page), la rangée « Me le rappeler » de la
+relecture (place de la feuille sous « Dans un mois », le soleil), la fiche du compte depuis Réglages.
+
+_Changerait si_ le propriétaire préfère garder les deux noms en arabe sur le mur, ou un autre titre
+pour la fiche du compte.

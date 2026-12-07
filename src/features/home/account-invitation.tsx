@@ -193,7 +193,8 @@ export function AccountInvitation({
   return enabled ? <EnabledAccountInvitation {...props} /> : null;
 }
 
-const openChoice = () => openAccountFlow({ kind: 'choice' });
+// The invitation's own title, « Ton jardin est prêt. » (D118, D129).
+const openChoice = () => openAccountFlow({ kind: 'choice', isInvitation: true });
 
 function EnabledAccountInvitation({
   requested,

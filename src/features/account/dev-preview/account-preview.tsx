@@ -14,13 +14,15 @@ import type {
 import type { PseudoField, PseudoStatus } from '../use-pseudo-field';
 
 /**
- * The 23 states of the account mockup (docs/design/compte/README.md, "Les états"), drawn by the
- * app's own screens with fixed models, to photograph them next to the mockup on the web
- * (`?accountPreview=up-used&sky=night`). Development and test builds only (`account-preview.ts`):
- * a published build does not contain this file.
+ * The 23 states of the account mockup (docs/design/compte/README.md, "Les états"), and the choice
+ * opened from Réglages (D129), drawn by the app's own screens with fixed models, to photograph
+ * them next to the mockup on the web (`?accountPreview=up-used&sky=night`). Development and test
+ * builds only (`account-preview.ts`): a published build does not contain this file.
  */
 export const PREVIEW_STATES = [
   'choice',
+  // D129: the same choice opened from Réglages, « Garde ton jardin. ».
+  'choice-settings',
   'apple-loading',
   'up',
   'up-typing',
@@ -52,6 +54,7 @@ const PASSWORD = 'jardinsecret1';
 
 const BASE: AccountFlowModel = {
   step: { name: 'choice' },
+  isInvitation: true,
   email: '',
   password: '',
   strength: 'empty',
@@ -86,6 +89,8 @@ export function previewModel(state: PreviewState): AccountFlowModel {
   switch (state) {
     case 'choice':
       return BASE;
+    case 'choice-settings':
+      return { ...BASE, isInvitation: false };
     case 'apple-loading':
       return { ...BASE, busy: 'apple' };
     case 'up':

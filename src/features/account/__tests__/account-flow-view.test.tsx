@@ -178,6 +178,32 @@ describe('the account states, drawn by the app (docs/design/compte)', () => {
     expect(given.chooseGender).toHaveBeenCalledWith(null);
   });
 
+  // D129: opened from Réglages, by someone whose garden may be far along, the choice does not say
+  // « Ton jardin est prêt. » (the invitation of the first day, D118, keeps it).
+  it('opened from Réglages, says what an account does, in the three languages', async () => {
+    const titles = {
+      fr: ['Garde ton jardin.', 'Crée un compte pour le retrouver sur tous tes appareils.'],
+      en: ['Keep your garden.', 'Create an account to find it on all your devices.'],
+      ar: ['احفظ حديقتك.', 'أنشئ حسابًا لتجدها على كل أجهزتك.'],
+    } as const;
+    for (const language of ['fr', 'en', 'ar'] as const) {
+      await showLanguage(language);
+      await show('choice-settings');
+      const [title, lead] = titles[language];
+      expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+      expect(screen.getByText(lead)).toBeOnTheScreen();
+      expect(
+        screen.queryByText(/^(Ton jardin est prêt\.|Your garden is ready\.|حديقتك جاهزة\.)$/),
+      ).toBeNull();
+    }
+  });
+
+  it('as the invitation of the first day, keeps « Ton jardin est prêt. »', async () => {
+    await showLanguage('fr');
+    await show('choice');
+    expect(screen.getByRole('header', { name: 'Ton jardin est prêt.' })).toBeOnTheScreen();
+  });
+
   it('follows the text size: nothing is cut at the largest sizes', async () => {
     await setDeviceConditions({ fontScale: 3 });
     await showLanguage('fr');

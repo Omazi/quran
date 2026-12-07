@@ -192,3 +192,88 @@ describe('« Me le rappeler » left on', () => {
     expect(screen.getByText('Chaque soir à 20:30')).toBeOnTheScreen();
   });
 });
+
+/**
+ * Réglages › Revoir la présentation, last page (D129): the same « Me le rappeler » as page 4, its
+ * switch in the state of the person's own daily reminder; « Terminé » saves it as Réglages ›
+ * Notifications would, and nothing else turns itself on or off.
+ */
+describe('« Me le rappeler » in Revoir la présentation', () => {
+  const REPLAY_SETUP = 10;
+
+  async function openReplay(reminders: Partial<typeof DEFAULT_REMINDERS>) {
+    const notifications = createInertNotificationPermissions({ status: 'undetermined' });
+    const request = jest.spyOn(notifications, 'request');
+    const store = await renderWithStore(
+      <Flow notifications={notifications} onFinished={jest.fn()} initialPageIndex={REPLAY_SETUP} />,
+      {
+        settings: {
+          onboardingCompleted: true,
+          reminders: { ...DEFAULT_REMINDERS, ...reminders },
+        },
+      },
+    );
+    await fireEvent(screen.getByTestId('onboarding'), 'layout', {
+      nativeEvent: { layout: WINDOW },
+    });
+    await fireEvent(screen.getByTestId('onboarding-pager-pages'), 'layout', {
+      nativeEvent: { layout: WINDOW },
+    });
+    return { store, request };
+  }
+
+  async function finishReplay() {
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Terminé' }));
+    });
+  }
+
+  it('shows the switch, off when the daily reminder is off, with the note of page 4', async () => {
+    await openReplay({ dailyEnabled: false });
+    expect(screen.getByRole('switch', { name: 'Me le rappeler' })).toHaveProp('value', false);
+    expect(screen.getByText('Sans rappel. Tu pourras l’activer dans Réglages.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Le soir' })).not.toBeSelected();
+  });
+
+  it('« Terminé » keeps an off reminder off: the replay turns nothing back on', async () => {
+    const { store } = await openReplay({
+      dailyEnabled: false,
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: false,
+    });
+    await finishReplay();
+    expect(store.getState().settings.reminders).toMatchObject({
+      dailyEnabled: false,
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: false,
+    });
+  });
+
+  it('switched on there, the daily reminder is on, as Réglages › Notifications says', async () => {
+    const { store, request } = await openReplay({ dailyEnabled: false });
+    await fireEvent(screen.getByRole('switch', { name: 'Me le rappeler' }), 'valueChange', true);
+    await finishReplay();
+    expect(store.getState().settings.reminders.dailyEnabled).toBe(true);
+    // The replay never brings the system's alert (D113: first launch only).
+    expect(request).not.toHaveBeenCalled();
+    await screen.unmount();
+    await openNotifications(store);
+    expect(screen.getByRole('switch', { name: /^Rappel du jour/ })).toBeChecked();
+  });
+
+  it('switched off there, only the daily reminder goes off, as its switch in Réglages', async () => {
+    const { store } = await openReplay({
+      dailyEnabled: true,
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: true,
+    });
+    expect(screen.getByRole('switch', { name: 'Me le rappeler' })).toHaveProp('value', true);
+    await fireEvent(screen.getByRole('switch', { name: 'Me le rappeler' }), 'valueChange', false);
+    await finishReplay();
+    expect(store.getState().settings.reminders).toMatchObject({
+      dailyEnabled: false,
+      fridayKahfEnabled: true,
+      thirstyGardenEnabled: true,
+    });
+  });
+});

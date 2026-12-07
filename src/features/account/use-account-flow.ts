@@ -69,6 +69,8 @@ export interface AccountProblemShown {
 
 export interface AccountFlowModel {
   readonly step: AccountStep;
+  /** The choice opened by the invitation of the first day (D118), not from Réglages (D129). */
+  readonly isInvitation: boolean;
   readonly email: string;
   readonly password: string;
   readonly strength: PasswordStrength;
@@ -523,6 +525,7 @@ export function useAccountFlow({
   return {
     model: {
       step,
+      isInvitation: entry.kind === 'choice' && entry.isInvitation === true,
       email,
       password,
       strength,

@@ -98,7 +98,7 @@ function Lead({ children, align = 'start' }: { children: ReactNode; align?: 'sta
 // --- 01, 02: the choice -------------------------------------------------------------------------
 
 /**
- * "Ton jardin est prêt." (state 01), then Apple turning while its answer comes back (02). Apple
+ * "Ton jardin est prêt." (state 01; « Garde ton jardin. » when opened from Réglages, D129), then Apple turning while its answer comes back (02). Apple
  * first and never smaller than the others (sign-in-with-apple.md › Displaying buttons), black by
  * day and white at night (› Black, › White: the panel is light by day, dark at night); Google in
  * its own colours; the e-mail as a quiet button; "Déjà un compte ? Se connecter"; "Plus tard".
@@ -112,8 +112,10 @@ export function ChoiceStep({ model, actions }: StepProps) {
     <View style={styles.stack} testID="account-choice">
       <StarMark size={pieceSizes.accountStar} variant="outline" />
       <View style={styles.words}>
-        <StepTitle>{t('choice.title')}</StepTitle>
-        <Lead>{t('choice.lead')}</Lead>
+        {/* « Ton jardin est prêt. » is true on the first day only (D118); opened from Réglages,
+            the title says what an account does for a garden that may be far along (D129). */}
+        <StepTitle>{t(model.isInvitation ? 'choice.title' : 'choice.keepTitle')}</StepTitle>
+        <Lead>{t(model.isInvitation ? 'choice.lead' : 'choice.keepLead')}</Lead>
       </View>
       <View style={styles.buttons}>
         {showsApple ? (

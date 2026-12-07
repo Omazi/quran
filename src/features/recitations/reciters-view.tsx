@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { readyReciters, type Reciter, type ReciterId } from '@/domain/audio';
 import type { VerseRef } from '@/domain/quran';
 import { useGenderedTranslation } from '@/features/gender';
+import { getDisplayedLanguage } from '@/i18n';
 import {
   ActionButton,
   AppText,
@@ -26,7 +27,8 @@ const S = recitationShapes;
 /**
  * Choosing a reciter (maquette `reciters`, D103). Only the voices that are ready are offered: the
  * reciters still « to confirm » are never shown (rule 2). No photograph: the name in Arabic and in
- * Latin letters, and the seal of the voice, on one screen; under each name whether the words are
+ * Latin letters (in Arabic, the Arabic name alone: D129), and the seal of the voice, on one
+ * screen; under each name whether the words are
  * followed or only the verse. A touch chooses (one choice among a few, shown selected by a ring and
  * a check, never the colour alone: accessibility.md › Vision); « Extrait » lets Al-Fatiha be heard;
  * the green button listens. At large text sizes, two seals to a row (typography.md › Supporting
@@ -145,12 +147,15 @@ function ReciterCell({
   const colors = useColors();
   const follow =
     reciter.wordTimings === null ? t('reciters.verseFollowed') : t('reciters.wordFollowed');
+  // In Arabic a name is written once, in Arabic (D129), as the player and the downloads write it.
+  const isArabic = getDisplayedLanguage() === 'ar';
+  const name = isArabic ? reciter.name.arabic : reciter.name.latin;
   const ring = S.chosenRingGap + S.chosenRing;
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected: isChosen, checked: isChosen }}
-      accessibilityLabel={`${reciter.name.latin}, ${follow}`}
+      accessibilityLabel={t('reciters.spoken', { name, follow })}
       onPress={onChoose}
       testID={`reciter-${reciter.id}`}
       style={({ pressed }) => [styles.cell, { width }, pressed && styles.pressed]}
@@ -180,9 +185,11 @@ function ReciterCell({
         variant="reciterName"
         color={isChosen ? 'actionInk' : 'ink'}
       />
-      <AppText variant="caption" align="center">
-        {reciter.name.latin}
-      </AppText>
+      {isArabic ? null : (
+        <AppText variant="caption" align="center">
+          {reciter.name.latin}
+        </AppText>
+      )}
       <AppText variant="caption" color="inkSecondary" align="center">
         {follow}
       </AppText>

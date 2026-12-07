@@ -101,7 +101,7 @@ export interface OnboardingPage {
    * presentation; the eleven pages keep `PAGE_SKY_PLACES`.
    */
   readonly skyPlace?: number;
-  /** « Me le rappeler » and its switch on the last page (D113). */
+  /** « Me le rappeler » and its switch on the last page (D113; the eleven pages too, D129). */
   readonly asksReminder?: boolean;
 }
 
@@ -273,13 +273,17 @@ export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
     title: 'pages.readsArabic.title',
     text: 'pages.readsArabic.text',
   }),
-  // The goal and the reminder, and the button, on one page.
-  stop('goal', {
-    id: 'setup',
-    kind: 'setup',
-    title: 'pages.setup.title',
-    text: 'pages.setup.text',
-  }),
+  // The goal and the reminder, and the button, on one page; « Me le rappeler » and its switch as
+  // on page 4 of the first launch (D129: one setting, shown the same way everywhere).
+  {
+    ...stop('goal', {
+      id: 'setup',
+      kind: 'setup',
+      title: 'pages.setup.title',
+      text: 'pages.setup.text',
+    }),
+    asksReminder: true,
+  },
 ];
 
 /** The same list, under the name the settings' language test reads. */

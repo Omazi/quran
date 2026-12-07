@@ -4,6 +4,8 @@
   "choice": {
     "title": "Your garden is ready.",
     "lead": "Create an account to find it on all your devices.",
+    "keepTitle": "Keep your garden.",
+    "keepLead": "Create an account to find it on all your devices.",
     "apple": "Continue with Apple",
     "google": "Continue with Google",
     "email": "Continue with Email",
