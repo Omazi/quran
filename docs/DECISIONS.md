@@ -6909,3 +6909,35 @@ la goutte, ni le mouvement.
 **Pas vérifié** : aucune capture du contrôle ne montre le lancement ; rien sur un iPhone. Le
 propriétaire le verra dans le TestFlight. La question des couleurs elles-mêmes reste entière : elle
 se règle par la nouvelle maquette.
+
+## D132 — Ce que montre le simulateur pour les lots D127 à D131 (7 décembre 2026)
+
+**Contexte** : « iOS check » 47747257433 et « CI » 47747257266 sur le commit b498d07 (lots D127 à
+D131) : réussis ; 102 captures sur 102, chasse au plantage « VERDICT: OK ». Tests sur la machine du
+coordinateur, même arbre : 7 480 + 5 025 réussis, aucun échec. Le coordinateur a comparé les 102
+captures au pixel avec celles du commit 9687d3b, puis regardé à taille réelle celles qui changent.
+
+**Vu sur le simulateur** :
+
+1. **D127** : les noms en Amiri Bold sont quelques points plus bas, à la hauteur du nom latin
+   voisin (rangées de l'onglet Coran, carte « Reprendre », grand nom du lecteur audio, barre
+   d'écoute), entiers ; les titres arabes ont l'interligne de la maquette, sans contact entre deux
+   lignes (« صفحة واحدة تكفي لتحيا / من جديد. ») ; l'accueil anglais écrit « An orange tree / is
+   growing ».
+2. **D128** : le compte du jour est au-dessus du bouton sur tous les états de l'accueil, jeune
+   jardin compris ; le jardin remonte d'autant.
+3. **D129** : en arabe, le mur des récitants écrit chaque nom une fois ; la dernière page de
+   « Revoir la présentation » a la rangée « Me le rappeler » avec son interrupteur et sa note.
+4. Rien de coupé ni de chevauché sur les captures regardées.
+
+**Différences qui ne viennent pas du code** : le contrôle a tourné un lundi (les captures
+précédentes, un dimanche) : la date, « Fin de ta khatma », et la semaine du Profil (un seul jour
+lu, « ≈ 16 290 ») changent avec le jour.
+
+**Pas vérifié** : le lancement (D131) et la fiche du compte (D129) n'ont pas de capture ; Ibn
+Kathir sans notes (D130) n'est vu que sur l'export web ; rien sur un iPhone réel ; grand texte ;
+VoiceOver.
+
+**TestFlight** : pas envoyé. Le propriétaire a répondu « suis la logique » à la question de
+l'envoi ; l'envoi a été refusé au coordinateur par le contrôle des permissions, qui demande son
+accord explicite. Commit à envoyer : b498d0705bd49a50206e6feb6c1127febc873ff9.
