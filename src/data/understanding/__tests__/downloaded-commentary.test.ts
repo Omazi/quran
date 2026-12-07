@@ -211,6 +211,37 @@ describe('the repository with Ibn Kathir downloaded', () => {
     });
   });
 
+  it("never gives the editor's notes, whatever reads the text (D130: taken out on reading)", async () => {
+    // The opening of 1:1 and of 103:1 in the files of data-ibn-kathir-ar-v1 (notes shortened).
+    const verses = Array.from({ length: 7 }, (_, index) => [`[FIXTURE] ${index + 1}`]);
+    verses[0] = [
+      'مقدمة مفيدة تذكر في أول التفسير قبل الفاتحة ¬هذا العنوان بكامله من (ن).¥\r\nقال أبو بكر بن الأنباري\r\n***\r\nبسم الله الرحمن الرحيم ¬من (ن).¥\r\nافتتح بها الصحابة',
+    ];
+    const opening = repositoryWith(
+      JSON.stringify({ edition: 'ibn-kathir-ar', surah: 1, verses }),
+      1,
+    );
+    await expect(
+      opening.repository.textOf('ibn-kathir-ar', { surah: 1, verse: 1 }),
+    ).resolves.toEqual({
+      text: 'بسم الله الرحمن الرحيم\r\nافتتح بها الصحابة',
+      footnotes: null,
+      introduction: 'مقدمة مفيدة تذكر في أول التفسير قبل الفاتحة\r\nقال أبو بكر بن الأنباري',
+      sharedWith: null,
+    });
+    const asr = repositoryWith(
+      surah103([['مسيلمة الكذاب [لعنه الله] ¬زيادة من (حم).¥، [وذلك'], ['ب ¬ج¥'], ['ب']]),
+      103,
+    );
+    await expect(
+      asr.repository.textOf('ibn-kathir-ar', { surah: 103, verse: 1 }),
+    ).resolves.toMatchObject({ text: 'مسيلمة الكذاب [لعنه الله]، [وذلك', sharedWith: null });
+    // Two verses whose texts differ only by a note are the same text once it is out: one group.
+    await expect(
+      asr.repository.textOf('ibn-kathir-ar', { surah: 103, verse: 2 }),
+    ).resolves.toMatchObject({ text: 'ب', sharedWith: { first: 2, last: 3 } });
+  });
+
   it('a download that fails is an unavailable surah, and the next opening tries again', async () => {
     const body = surah103([['[FIXTURE] أ'], ['[FIXTURE] ب'], ['[FIXTURE] ج']]);
     const { phone, repository } = repositoryWith(body, 103);

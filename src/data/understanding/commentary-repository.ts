@@ -2,6 +2,7 @@ import type { QuranStructure, VerseRef } from '@/domain/quran';
 import {
   separateIntroduction,
   sharedCommentarySpans,
+  withoutEditorNotes,
   type CommentaryText,
 } from '@/domain/understanding';
 
@@ -127,14 +128,21 @@ export function createCommentaryRepository({
 
 /**
  * The texts of a surah with what the edition's own shape tells (D99, « Données du 3 décembre »):
+ * the notes of a modern editor taken out first (D130: no path of the app ever receives them), then
  * the introduction set apart from the verse that carries it, and the group of verses a repeated
- * commentary explains. The texts themselves are untouched.
+ * commentary explains. Nothing else of the texts is touched.
  */
 function laidOut(
-  lines: readonly (CommentaryText | null)[],
+  source: readonly (CommentaryText | null)[],
   surah: number,
   edition: AvailableEdition | undefined,
 ): readonly (CommentaryText | null)[] {
+  const lines =
+    edition?.marksEditorNotes === true
+      ? source.map((line) =>
+          line === null ? null : { ...line, text: withoutEditorNotes(line.text) },
+        )
+      : source;
   const spans = edition?.repeatsGroupedCommentary === true ? sharedCommentarySpans(lines) : null;
   const rule = edition?.introduction;
   return lines.map((line, index) => {

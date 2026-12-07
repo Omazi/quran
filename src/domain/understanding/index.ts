@@ -6,14 +6,14 @@
 export { entryProblems, findUnderstanding, isShownIn, scopeVerses } from './entry-rules';
 export type { VerseCountOf } from './entry-rules';
 export { readingPlace, surahFacts } from './surah-facts';
+export { withoutEditorNotes } from './editor-notes';
 export {
-  editorNoteParagraphs,
   footnoteLines,
   paragraphsOf,
   separateIntroduction,
   sharedCommentarySpans,
 } from './commentary-layout';
-export type { CommentaryRun, IntroductionRule, VerseSpan } from './commentary-layout';
+export type { IntroductionRule, VerseSpan } from './commentary-layout';
 export { canOpenVerseSheet, verseSheetBlocks, verseSheetParts } from './verse-sheet';
 export type {
   CommentaryEdition,

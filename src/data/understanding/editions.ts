@@ -26,7 +26,10 @@ export interface ChosenEdition extends CommentaryEdition {
    * then names the group (« Commenté avec les versets X à Y »).
    */
   readonly repeatsGroupedCommentary?: boolean;
-  /** True when the text holds the editor's notes between « ¬ » and « ¥ » (Tafsir Center). */
+  /**
+   * True when the text holds a modern editor's notes between « ¬ » and « ¥ » (Tafsir Center): the
+   * repository takes them out on reading, with their calls (D130), so that nothing else sees them.
+   */
   readonly marksEditorNotes?: boolean;
 }
 

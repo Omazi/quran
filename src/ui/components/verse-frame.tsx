@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { getWritingDirection } from '../direction';
 import { layout, radius, spacing, stateOpacity, verseSheetShapes } from '../tokens';
@@ -42,14 +42,8 @@ export interface CommentaryCreditLine {
   readonly value: string;
 }
 
-/** A piece of a paragraph: the author's words, or a note of the editor of the printed edition. */
-export interface CommentaryRunView {
-  readonly text: string;
-  readonly isNote: boolean;
-}
-
 /** One paragraph of a commentary, as the source cuts its lines. */
-export type CommentaryParagraph = readonly CommentaryRunView[];
+export type CommentaryParagraph = string;
 
 export interface CommentaryBlockProps {
   /** "Le sens", "Tafsir". */
@@ -82,8 +76,8 @@ const COLLAPSE: IconSymbol = { ios: 'chevron.down', android: 'expand_more' };
  * font even in Arabic (never the Quran's), aligned to the start edge behind a thin grey rule, and
  * signed with its source and author. Its title is a heading for VoiceOver (voiceover.md ›
  * Navigation), and the text follows the person's text size (typography.md › Supporting Dynamic
- * Type). The source's lines stay lines; the notes of the editor of a printed edition are in the
- * secondary ink, inside their paragraph; an introduction is folded under a disclosure row
+ * Type). The source's lines stay lines (the notes of a modern editor never reach it, D130); an
+ * introduction is folded under a disclosure row
  * (disclosure-controls.md › Disclosure triangles).
  */
 export function CommentaryBlock({
@@ -160,33 +154,18 @@ function Paragraphs({
   language: string;
   testID: string;
 }) {
-  const colors = useColors();
   return (
     <View style={styles.paragraphs}>
-      {paragraphs.map((runs, index) => {
-        const [only] = runs;
-        const isPlain = runs.length === 1 && only !== undefined && !only.isNote;
-        return (
-          <AppText
-            key={index}
-            variant="body"
-            accessibilityLanguage={language}
-            testID={`${testID}-${index}`}
-          >
-            {isPlain
-              ? only.text
-              : runs.map((run, at) =>
-                  run.isNote ? (
-                    <Text key={at} style={{ color: colors.inkSecondary }}>
-                      {run.text}
-                    </Text>
-                  ) : (
-                    run.text
-                  ),
-                )}
-          </AppText>
-        );
-      })}
+      {paragraphs.map((paragraph, index) => (
+        <AppText
+          key={index}
+          variant="body"
+          accessibilityLanguage={language}
+          testID={`${testID}-${index}`}
+        >
+          {paragraph}
+        </AppText>
+      ))}
     </View>
   );
 }

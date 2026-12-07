@@ -1,11 +1,9 @@
 import type { QuranStructure, VerseRef } from '@/domain/quran';
 import {
-  editorNoteParagraphs,
   footnoteLines,
   paragraphsOf,
   verseSheetBlocks,
   type CommentaryRole,
-  type CommentaryRun,
   type CommentaryText,
   type ContentLanguage,
   type SheetBlock,
@@ -21,8 +19,11 @@ export interface VerseSheetPlace {
   readonly juz: number;
 }
 
-/** A paragraph as the screen draws it: runs of the author's words and of the editor's notes. */
-export type VerseSheetParagraph = readonly CommentaryRun[];
+/**
+ * A paragraph as the screen draws it: one line of the source. The notes of a modern editor never
+ * reach the sheet (taken out on reading, D130).
+ */
+export type VerseSheetParagraph = string;
 
 /** A block of the sheet with what its signature and its layout need. */
 export interface VerseSheetBlockView extends SheetBlock {
@@ -58,12 +59,6 @@ export interface VerseSheetSources {
    * 3 décembre »); the sheet then opens without it and shows the download. Absent: never.
    */
   readonly needsDownload?: (editionId: string, verse: VerseRef) => boolean;
-}
-
-function layoutOf(text: string, marksEditorNotes: boolean): readonly VerseSheetParagraph[] {
-  return marksEditorNotes
-    ? editorNoteParagraphs(text)
-    : paragraphsOf(text).map((line) => [{ text: line, isNote: false }]);
 }
 
 const STRAIGHT_APOSTROPHE = /'/g;
@@ -102,16 +97,15 @@ export function blockViews(
   return verseSheetBlocks(parts, (id) => texts.get(id) ?? null).map((block) => {
     const edition = editions.find((candidate) => candidate.id === block.editionId);
     if (edition === undefined) throw new RangeError(`No edition "${block.editionId}"`);
-    const marks = edition.marksEditorNotes === true;
     const introduction = block.introduction ?? null;
     return {
       ...block,
       language: edition.language,
       credit: edition.credit,
       version: edition.version,
-      paragraphs: layoutOf(block.text, marks),
+      paragraphs: paragraphsOf(block.text),
       footnoteLines: block.footnotes === null ? null : footnoteLines(block.footnotes),
-      introductionParagraphs: introduction === null ? null : layoutOf(introduction, marks),
+      introductionParagraphs: introduction === null ? null : paragraphsOf(introduction),
     };
   });
 }

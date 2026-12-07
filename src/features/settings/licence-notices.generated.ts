@@ -64,7 +64,7 @@ export const LICENCE_NOTICES: readonly LicenceNotice[] = [
     "id": "understanding",
     "source": "assets/understanding/NOTICE.txt",
     "title": "Meaning and tafsir of the sheet of a verse (QuranEnc, Tafsir Center, CC BY 4.0)",
-    "text": "French meaning: the translation of Rachid Maach, published by QuranEnc.com (https://quranenc.com/fr/browse/french_rashid), version 1.0.3, unchanged.\nArabic tafsir of Ibn Kathir: Tafsir Center for Quranic Studies (https://tafsir.net).\nLicence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/\nChanges: the text is not changed; it is split into one file per surah. In the app, the introduction of the book is shown apart, under a title; the editor's notes are shown in a lighter ink, without the signs around them; verses explained together are marked so."
+    "text": "French meaning: the translation of Rachid Maach, published by QuranEnc.com (https://quranenc.com/fr/browse/french_rashid), version 1.0.3, unchanged.\nArabic tafsir of Ibn Kathir: Tafsir Center for Quranic Studies (https://tafsir.net).\nLicence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/\nChanges: the text is split into one file per surah. In the app, the notes of the editor of the printed edition and their calls are taken out (only Ibn Kathir's text is shown), the web markup is read as line breaks and spaces, the introduction of the book is shown apart, under a title, and verses explained together are marked so."
   },
   {
     "id": "voiceModelLicence",

@@ -1,5 +1,4 @@
 import {
-  editorNoteParagraphs,
   footnoteLines,
   paragraphsOf,
   separateIntroduction,
@@ -80,39 +79,5 @@ describe('paragraphsOf and footnoteLines: lines kept, nothing rewritten', () => 
       '[1] [FIXTURE] Une note.',
       '[2] Une autre.',
     ]);
-  });
-});
-
-describe('editorNoteParagraphs: the notes of the editor of Ibn Kathir (between ¬ and ¥)', () => {
-  const plain = (text: string) => ({ text, isNote: false });
-  const note = (text: string) => ({ text, isNote: true });
-
-  it('marks what is inside the signs as a note and leaves the signs out of the runs', () => {
-    expect(editorNoteParagraphs('(القراء) ¬في (ك): "القرأة".¥ السبعة')).toEqual([
-      [plain('(القراء) '), note('في (ك): "القرأة".'), plain(' السبعة')],
-    ]);
-  });
-
-  it('keeps a note inside a note in the note', () => {
-    expect(editorNoteParagraphs('أ¬ب¬ج¥د¥هـ')).toEqual([[plain('أ'), note('بجد'), plain('هـ')]]);
-  });
-
-  it('follows a note over a line break, and keeps the source lines as paragraphs', () => {
-    expect(editorNoteParagraphs('أ ¬ب\r\nج¥ د\r\n\r\nهـ')).toEqual([
-      [plain('أ '), note('ب')],
-      [note('ج'), plain(' د')],
-      [plain('هـ')],
-    ]);
-  });
-
-  it('shows a text whose signs do not pair up exactly as stored, signs included', () => {
-    expect(editorNoteParagraphs('أ¬ب\nج')).toEqual([[plain('أ¬ب')], [plain('ج')]]);
-    // Line by line then: the lines whose signs pair up keep their notes marked.
-    expect(editorNoteParagraphs('أ¬ب¥\nج¥')).toEqual([[plain('أ'), note('ب')], [plain('ج¥')]]);
-    expect(editorNoteParagraphs('أ¥ب')).toEqual([[plain('أ¥ب')]]);
-  });
-
-  it('gives a plain text as one run a paragraph', () => {
-    expect(editorNoteParagraphs('[FIXTURE] نص')).toEqual([[plain('[FIXTURE] نص')]]);
   });
 });
