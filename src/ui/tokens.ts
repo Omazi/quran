@@ -1600,7 +1600,8 @@ export type DesignTextStyleName = keyof typeof designTextStyles;
  * The height Amiri Bold asks for one line, in em (D122): its `hhea` ascender and descender, 1124
  * and 634 for 1000 units. iOS draws a line no taller than its line height and cuts what stands
  * above it: with 1.2 to 1.3 em the dots and hamzas of a title's first line were cut on the iPhone
- * (« اقرأ » read « اقرا »). A test reads the font file and holds every Arabic title to it.
+ * (« اقرأ » read « اقرا »), until the room of the ink came (D123, D125). An Arabic title takes this
+ * line at the accessibility sizes (`arabicTitleStyle`, D127).
  */
 export const AMIRI_BOLD_LINE_EM = 1.758;
 
@@ -1614,39 +1615,50 @@ function amiriBoldLine(fontSize: number): number {
  * face that already writes the surah names, bundled and under the SIL Open Font License
  * (node_modules/@expo-google-fonts/amiri/LICENSE_FONT, compliance/THIRD_PARTY_NOTICES.md). Amiri's
  * naskh has a smaller eye than Fraunces, so each title goes one step up (audit-az mockup, kit.css:
- * 43, 35 and 27 points; the display title keeps its 40). Their line is the height the font asks
- * (D122, `AMIRI_BOLD_LINE_EM`), not the mockup's 1.2 to 1.3 em: a browser lets the letters stand
- * above a short line, iOS cuts them (typography skill › Rule 2: the system itself adds leading for
- * tall scripts such as Arabic). No tracking: Arabic letters join. Same Dynamic Type ramps as the
- * Latin titles, which scale the line with the size. The hero figure stays in the display font: it
- * writes figures, which Fraunces draws.
+ * 43, 35 and 27 points; the display title keeps its 40). Their line is the validated mockup's
+ * (kit.css: 1.3, 1.2 for the large title; D127), shorter than the font (1.758 em): no letter is
+ * cut, since every text in Amiri Bold gets the room of its ink above and below (`useAmiriBoldRoom`,
+ * D125), and on an iPhone it sits where the mockup puts it (D127). Measured before going back to
+ * it (D127): at this line two lines of a real title never touch, at any useful width from 320 to
+ * 430 points and at every standard text size; at the accessibility sizes they can, on narrow
+ * widths, and the title takes the font's line there (`arabicTitleStyle`). No tracking: Arabic
+ * letters join. Same Dynamic Type ramps as the Latin titles, which scale the line with the size.
+ * The hero figure stays in the display font: it writes figures, which Fraunces draws.
  */
 export const arabicTitleStyles = {
-  display: {
-    fontFamily: fontFamily.quranTitle,
-    fontSize: 40,
-    lineHeight: amiriBoldLine(40),
-    fontWeight: '700',
-  },
+  display: { fontFamily: fontFamily.quranTitle, fontSize: 40, lineHeight: 52, fontWeight: '700' },
   largeTitle: {
     fontFamily: fontFamily.quranTitle,
     fontSize: 43,
-    lineHeight: amiriBoldLine(43),
+    lineHeight: 52,
     fontWeight: '700',
   },
-  title1: {
-    fontFamily: fontFamily.quranTitle,
-    fontSize: 35,
-    lineHeight: amiriBoldLine(35),
-    fontWeight: '700',
-  },
-  title2: {
-    fontFamily: fontFamily.quranTitle,
-    fontSize: 27,
-    lineHeight: amiriBoldLine(27),
-    fontWeight: '700',
-  },
+  title1: { fontFamily: fontFamily.quranTitle, fontSize: 35, lineHeight: 46, fontWeight: '700' },
+  title2: { fontFamily: fontFamily.quranTitle, fontSize: 27, lineHeight: 35, fontWeight: '700' },
 } as const satisfies Partial<Record<DesignTextStyleName, TextStyleToken>>;
+
+/**
+ * The smallest accessibility text size (AX1), as React Native reports it on iOS: its text size
+ * factor for `UIContentSizeCategoryAccessibilityMedium` (RCTAccessibilityManager.mm; xxxLarge, the
+ * largest standard size, is 1.353). typography skill › The Dynamic Type ladder: at the
+ * accessibility sizes, relax the layout.
+ */
+export const ACCESSIBILITY_FONT_SCALE = 1.786;
+
+/**
+ * An Arabic title's style at the person's text size factor (`useWindowDimensions().fontScale`):
+ * the mockup's line, and the font's own line (D122) from the accessibility sizes on, where two
+ * lines of « هل تقرأ العربية؟ » or « صفحة واحدة تكفي لتحيا من جديد. » touched on narrow widths at
+ * the mockup's line (D127, measured with the font).
+ */
+export function arabicTitleStyle(
+  name: keyof typeof arabicTitleStyles,
+  fontScale: number,
+): TextStyleToken & { readonly fontFamily: string; readonly lineHeight: number } {
+  const style = arabicTitleStyles[name];
+  if (fontScale < ACCESSIBILITY_FONT_SCALE) return style;
+  return { ...style, lineHeight: amiriBoldLine(style.fontSize) };
+}
 
 export type ArabicTitleStyleName = keyof typeof arabicTitleStyles;
 

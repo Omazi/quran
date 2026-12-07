@@ -6528,3 +6528,100 @@ captures) ; rien sur un iPhone réel ; le grand texte ; VoiceOver.
   été prise pendant « أستمع... », avant la carte ; seul le test le prouve.
 - Vu sur le mur des récitants en arabe, pas changé : sous chaque nom arabe, le nom est écrit une
   seconde fois en lettres latines. Question au propriétaire.
+
+## D127 — Titres et noms arabes à la place de la maquette (6 décembre 2026)
+
+**Contexte** : questions de D126. Le propriétaire : « suis la logique, et s'il y a des changements
+d'interface, fais-les ». La logique du projet : la maquette validée fait foi. Trois points.
+
+1. **Les titres arabes reprennent l'interligne de la maquette.** D122 leur avait donné la hauteur
+   de la police (40/71, 43/76, 35/62, 27/48) : un titre de deux lignes avait plus d'air que la
+   maquette et tout ce qui le suit descendait de 13 à 24 points par ligne. Depuis D125, la place
+   d'encre garde toutes les lettres quelle que soit la ligne. Ils reprennent donc la ligne de la
+   maquette (`kit.css` de l'audit : 1,3, et 1,2 pour le grand titre ; vérifiée aussi dans
+   `44abae3e`) : **40/52, 43/52, 35/46, 27/35**, la place d'encre recalculée pour ces lignes
+   (`arabicTitleStyles`).
+
+   **Mesuré avant** (Pillow + libraqm, la police de l'appli, comme `font_band.py`) : les titres
+   arabes réellement écrits dans un style de titre de `AppText` (34 clés directes, les clés derrière
+   les variables quand on peut les suivre : pages de la présentation, écran d'écoute, étapes de
+   Mémoriser, titre du compte, des proches…, les 114 noms de sourate, les deux titres de
+   l'écran d'erreur), chaque titre coupé en lignes à chaque largeur utile de 140 à 430 points (coupe
+   simple, et coupe `push-out` du point 3), chaque paire de lignes voisines dessinée à 3 pixels par
+   point, alignée à droite et centrée, puis la plus petite distance entre l'encre d'une ligne et
+   celle de la suivante. Pour comparer, toutes les lignes arabes des fichiers de langue (2432) ont
+   aussi été mesurées dans les quatre styles, dans une première passe (de 200 à 430 points, les
+   espaces insécables pris pour des espaces) : 488 clés s'y touchent, presque toutes des phrases qui
+   ne sont jamais écrites en titre.
+   - **De 320 à 430 points de large utile : aucun contact**, ni en coupe simple ni en `push-out` ;
+     six titres y passent sur deux lignes, le plus proche à 5,0 points
+     (« في منتصف الطريق ترتفع / الأسوار. »). De 225 à 430 points, aucun contact non plus ; le plus
+     proche à 1,4 point (« لم يُحمَّل / النموذج الصوتي »).
+   - **En dessous de 225 points de large utile, des contacts** : « هل / تقرأ العربية؟ » (grand titre,
+     jusqu'à 224 points, en `push-out`), « تكفي / لتحيا من جديد. » (title1, jusqu'à 221, en
+     `push-out`), « اقرئي مع / أحبّتك » (183), « اقرئي / مع أهلك. » (177), « القراءة / لمتوفّى »
+     (grand titre, 173), « تُفتح / الأبواب. » (160). La hampe d'un lam ou la queue d'un ya touche la
+     hamza ou le premier lam de la ligne du dessous. Une largeur aussi étroite n'arrive qu'aux tailles
+     de texte d'accessibilité (une largeur utile de 327 points à AX2 sur un écran de 375 points
+     vaut 213 points à la taille par défaut) ; à toutes les tailles standard, même à xxxLarge sur
+     320 points, aucun contact.
+   - **Donc** : la ligne de la maquette à toutes les tailles standard ; **la ligne de la police
+     (D122) aux tailles d'accessibilité** (`arabicTitleStyle`, à partir de `fontScale` 1,786, AX1
+     dans React Native), où aucune paire ne s'approche à moins de 3 points. La maquette ne montre
+     pas ces tailles (écart 447 ; `typography` › The Dynamic Type ladder).
+
+   Ce que D122 avait déplacé reprend sa place sans autre changement : le sous-titre de l'accueil, les
+   mots mesurés de la présentation (mesurés à l'écran) et le dock lisent la ligne du jeton. Les tests
+   de D122 tiennent maintenant la règle « la ligne de la maquette, et l'encre tient dans le cadre plus
+   sa place » (`arabic-title-line.test.ts`, `components.test.tsx`).
+
+2. **Sur iPhone, la même place que la maquette.** Une ligne plus basse que la police garde sur iOS
+   le bas de la police sur le bas de la ligne (D123) : tout le manque tombe en haut, le texte est
+   dessiné plus haut que sur le web, qui partage le manque, de la moitié du manque. Sur iOS
+   seulement, le texte descend de cette moitié (`iosShortLineRise`) : 2,6 points pour une rangée de
+   sourate (20/30), 3,7 pour un nom du mur des récitants (19/26), 3,8 pour la barre d'écoute (18/24),
+   4,1 (24/34), 4,4 pour le lecteur audio (30/44), 4,6 pour le nom en or de « Reprendre » (28/40),
+   0,6 pour `ArabicDisplayText` (28/48) ; titres : 9,2 (40/52), 11,8 (43/52), 7,8 (35/46), 6,2
+   (27/35). Rien pour une ligne qui tient la police (cartouches, têtes de page, Mémoriser : iOS les
+   centre déjà). **Comment** : lu dans React Native 0.88, la vue du texte
+   (`RCTParagraphComponentView`) est aussi grande que son cadre (`_textView.frame = self.bounds`) et
+   dessine le texte dans le cadre moins son remplissage (`getContentFrame`). Le décalage est donc un
+   remplissage de plus en haut, repris par la marge du bas : les lettres descendent, le cadre
+   grandit d'autant vers le bas (il garde toute l'encre), rien autour ne bouge. Pas une
+   translation : celle que l'appelant donne est gardée telle quelle. Un seul endroit :
+   `amiriBoldRoomStyle(…, Platform.OS)` dans `useAmiriBoldRoom`, qui sert `AmiriBoldText` et les
+   titres arabes de `AppText`. Rien ne change sur le web ni sur Android (tests sur le style produit).
+   Aux grandes tailles de texte, un titre suit la rampe d'Apple de son style, que React Native ne
+   donne pas au JavaScript : le décalage y suit le facteur général (`fontScale`), au plus 1 point de
+   trop à xxxLarge pour un title1.
+
+3. **Pas de mot seul sur la dernière ligne d'un titre.** Les six styles de titre de `AppText`
+   (display, largeTitle, title1, title2 et leurs anciens noms) demandent à iOS la coupe
+   `push-out` (`lineBreakStrategyIOS`). Vérifié dans React Native 0.88 : la propriété existe
+   (`TextProps.js`, valeurs `none`, `standard`, `hangul-word`, `push-out`, `none` par défaut) et
+   passe au style de paragraphe du texte (`RCTAttributedTextUtils.mm`,
+   `NSLineBreakStrategyPushOut` : iOS pousse un mot vers la dernière ligne plutôt que d'y laisser un
+   mot seul). Android et le web l'ignorent. Le skill `typography` n'en parle pas ; c'est la
+   demande de la mission, constatée sur le simulateur (« An orange tree is / growing »).
+
+**Trouvé, pas corrigé ici (zone d'un autre agent)** : le dock de l'accueil
+(`garden-panel.tsx`) juge que le compte du jour « a cassé » si la hauteur du texte dépasse 1,5 ligne
+du style, mesurée par `onLayout` sur le texte lui-même. Ce cadre comprend la place d'encre (D125) :
+en arabe, avec la ligne de la maquette (27/35), le cadre d'une ligne fait 68 points (74 sur iOS
+avec le décalage) pour un seuil de 52,5 ; le compte passerait toujours au-dessus du bouton. Avec la
+ligne de D122 il faisait 61 points pour un seuil de 72. Correction proposée : mesurer la vue qui
+l'entoure (`valueBox`, dont la hauteur est celle des lignes, la place d'encre étant reprise par les
+marges), comme le fait déjà l'effet de mise en page.
+
+**Écarts au registre** (`docs/design/SKILLS.md`) : 447, 448.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. Le prochain contrôle du
+simulateur doit montrer, comparé aux captures de `9687d3b` : les noms en Amiri Bold plus bas des
+valeurs ci-dessus, les titres arabes plus serrés et ce qui les suit plus haut, et les titres
+coupés sans mot seul à la fin (liste dans le rapport de la mission). La coupe `push-out` face aux
+espaces insécables des titres de la présentation (« pour le faire revivre » collé) n'est pas
+connue : à regarder sur les captures.
+
+_Changerait si_ le propriétaire préfère la ligne de la police aussi aux tailles standard (plus
+d'air, pas la maquette), ou la ligne de la maquette même aux tailles d'accessibilité (des lettres
+qui se touchent sur un écran étroit).

@@ -270,6 +270,22 @@ export function gapBelowInk(
 }
 
 /**
+ * How far iOS draws a text higher than the web does, in points, when its line is shorter than its
+ * font's box: half the shortfall. iOS keeps the bottom of the box on the bottom of such a line, so
+ * the whole shortfall falls at the top (React Native 0.88 adds no offset to such a line,
+ * `RCTApplyBaselineOffsetForRange`); the web and Android keep the box in the middle of the line,
+ * so the shortfall is shared. Zero for a line that holds the box: every platform centres it.
+ */
+export function iosShortLineRise(
+  metrics: InkMetrics,
+  fontSize: number,
+  lineHeight: number,
+): number {
+  const fontBox = (metrics.ascent + metrics.descent) * fontSize;
+  return Math.max(0, (fontBox - lineHeight) / 2);
+}
+
+/**
  * The room a text in Amiri Bold needs around its lines (D123), as a style: `inkRoomStyle` with
  * the ink of every Amiri Bold text of the app (`amiriBoldInkMetrics`). Its lines keep the height
  * of their mockup, and the frame takes no more room than before. Why: on iOS a line shorter than
@@ -278,12 +294,30 @@ export function gapBelowInk(
  * (`RCTApplyBaselineOffsetForRange`) and draws the text in a view as large as the text's frame,
  * padding included. Measured on the simulator: the madda of « آل عمران » in a row of 30 points
  * at 20 was cut 17.3 points above the baseline. `lineHeight` undefined: the font's own line.
+ *
+ * On iOS (`os` 'ios', D127) the text is also moved down by the height iOS draws it above the web
+ * (`iosShortLineRise`: 2.6 points at 20/30, 4.6 at 28/40, 9.2 at 40/52), so that it sits where the
+ * mockup puts it: that much more padding on top, the same taken back from the bottom margin. The
+ * text's view (`RCTParagraphComponentView`) is as large as its frame and draws the text in the
+ * frame minus its padding: the letters move with the padding, the frame grows downwards by as
+ * much, so it still holds every letter, and nothing around the text moves. Not a transform: a
+ * caller's own transform is kept as it is. The web and Android are left as they were.
  */
 export function amiriBoldRoomStyle(
   fontSize: number,
   lineHeight: number | undefined,
   fontScale = 1,
+  os?: string,
 ): ReturnType<typeof inkRoomStyle> {
   const fontLine = (amiriBoldInkMetrics.ascent + amiriBoldInkMetrics.descent) * fontSize;
-  return inkRoomStyle(amiriBoldInkMetrics, fontSize, lineHeight ?? fontLine, fontScale);
+  const line = lineHeight ?? fontLine;
+  const room = inkRoomStyle(amiriBoldInkMetrics, fontSize, line, fontScale);
+  if (os !== 'ios') return room;
+  const scale = Math.max(1, fontScale);
+  const rise = iosShortLineRise(amiriBoldInkMetrics, fontSize * scale, line * scale);
+  return {
+    ...room,
+    paddingTop: room.paddingTop + rise,
+    marginBottom: room.marginBottom - rise + 0,
+  };
 }

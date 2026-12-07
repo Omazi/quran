@@ -208,23 +208,28 @@ agrandit). L'emphase est le style en demi-gras (`emphasized`), pas un autre styl
 arabe : en arabe (interface de droite à gauche, ou mots arabes), les quatre titres passent en **Amiri
 Bold** (`arabicTitleStyles`), la police qui écrit déjà les noms des sourates, embarquée et sous licence
 OFL. Le naskh d'Amiri a un œil plus petit que Fraunces : chaque titre monte d'un cran (maquette de
-l'audit, `kit.css`), sans approche, sur les mêmes rampes Dynamic Type. Son interligne est celui que
-la police demande (D122) : 1,758 fois la taille (montée 1124 et descente 634 pour 1000 dans le
-fichier d'Amiri Bold) ; avec 1,2 à 1,3, iOS coupait le haut de la première ligne (points et hamzas).
-Le chiffre « hero » reste en Fraunces : il écrit des chiffres.
+l'audit, `kit.css`), sans approche, sur les mêmes rampes Dynamic Type. Son interligne est celui de
+la maquette (D127 : 1,3, et 1,2 pour le grand titre), plus bas que la police (1,758 fois la taille) :
+aucune lettre n'est coupée, car le titre reçoit en haut et en bas la place de son encre, reprise par
+une marge négative (D125), et sur iPhone il est posé là où la maquette le pose (D127). Aux tailles de
+texte d'accessibilité, il prend la ligne de la police (D122), car deux lignes d'un titre pouvaient
+s'y toucher sur une largeur étroite. Sur iPhone, un titre (latin ou arabe) ne laisse pas un mot seul
+sur sa dernière ligne (coupe `push-out`, D127). Le chiffre « hero » reste en Fraunces : il écrit des
+chiffres.
 
-| Style arabe | Taille / interligne  |
-| ----------- | -------------------- |
-| Display     | 40 / 71, gras, Amiri |
-| Large Title | 43 / 76, gras, Amiri |
-| Title 1     | 35 / 62, gras, Amiri |
-| Title 2     | 27 / 48, gras, Amiri |
+| Style arabe | Taille / interligne  | Aux tailles d'accessibilité |
+| ----------- | -------------------- | --------------------------- |
+| Display     | 40 / 52, gras, Amiri | 40 / 71                     |
+| Large Title | 43 / 52, gras, Amiri | 43 / 76                     |
+| Title 1     | 35 / 46, gras, Amiri | 35 / 62                     |
+| Title 2     | 27 / 35, gras, Amiri | 27 / 48                     |
 
 **Les autres textes en Amiri Bold (D123)** : noms de sourate en or, noms des récitants, la doua
 d'une khatma terminée, les cartouches. Ils gardent l'interligne de leur maquette (par exemple 19 / 26
 pour un récitant, 20 / 30 pour une rangée de sourate) et passent tous par `AmiriBoldText` : le
 texte reçoit en haut et en bas la place que son encre demande, reprise par une marge négative, de
-sorte que rien ne bouge et qu'aucune lettre n'est coupée sur un iPhone.
+sorte que rien ne bouge et qu'aucune lettre n'est coupée sur un iPhone. Sur iPhone, un texte dont la
+ligne est plus basse que la police descend de la moitié du manque, là où la maquette le pose (D127).
 
 Les anciens noms (`displayTitle`, `figure`, `pillTitle`, `subheadEmphasized`,
 `footnoteEmphasized`, `calloutEmphasized`, `memorialName`, `cellNumber`) restent comme alias

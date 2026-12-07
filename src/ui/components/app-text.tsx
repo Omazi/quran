@@ -1,10 +1,16 @@
 import type { ReactNode } from 'react';
-import { Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
+import {
+  Text,
+  useWindowDimensions,
+  type StyleProp,
+  type TextProps,
+  type TextStyle,
+} from 'react-native';
 
 import { getWritingDirection } from '../direction';
 import {
   appleTextStyles,
-  arabicTitleStyles,
+  arabicTitleStyle,
   emphasisWeight,
   fixedSizeTextStyles,
   textStyles,
@@ -53,7 +59,11 @@ export interface AppTextProps extends Omit<
 /** San Francisco, the platform font, unless the text style names the system serif. */
 const SYSTEM_FONT = { fontFamily: undefined };
 
-/** The title styles are headings for screen readers (voiceover.md › Navigation). */
+/**
+ * The title styles are headings for screen readers (voiceover.md › Navigation). On iOS their lines
+ * break so that no word is left alone on the last one (`lineBreakStrategyIOS` 'push-out',
+ * `NSLineBreakStrategyPushOut`, D127): « An orange tree is / growing » on the simulator.
+ */
 const HEADING_VARIANTS: ReadonlySet<TextStyleName> = new Set([
   'display',
   'largeTitle',
@@ -117,22 +127,28 @@ export function AppText({
   ...rest
 }: AppTextProps) {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   // Arabic (the right-to-left interface, or Arabic words) is never tracked, and its titles take
   // Amiri Bold, one step larger (D106).
   const isArabic = !canTrack(children);
   const arabicTitle = ARABIC_TITLE_OF[variant];
+  // The mockup's line; the font's own line at the accessibility sizes (D127).
   const arabicToken =
-    arabicTitle !== undefined && isArabicTitle(children) ? arabicTitleStyles[arabicTitle] : null;
+    arabicTitle !== undefined && isArabicTitle(children)
+      ? arabicTitleStyle(arabicTitle, fontScale)
+      : null;
   const token = arabicToken ?? textStyles[variant];
   const isFixed = fixedSizeTextStyles.has(variant);
-  // An Arabic title keeps D122's line and gets the room of its ink above and below, given back as
-  // a margin: two signs stacked on an alif (« أُرسل ») rise above the font's box (D125).
+  // An Arabic title gets the room of its ink above and below, given back as a margin: two signs
+  // stacked on an alif (« أُرسل ») rise above the font's box (D125). On iOS it also moves down to
+  // where the mockup puts it, which a line shorter than the font does not do by itself (D127).
   const room = useAmiriBoldRoom(token.fontSize, token.lineHeight, !isFixed, style);
   return (
     <Text
       accessibilityRole={
         accessibilityRole ?? (HEADING_VARIANTS.has(variant) ? 'header' : undefined)
       }
+      lineBreakStrategyIOS={HEADING_VARIANTS.has(variant) ? 'push-out' : undefined}
       {...rest}
       dynamicTypeRamp={appleTextStyles[variant]}
       // A tab label does not grow: the system's Large Content Viewer shows it instead.
