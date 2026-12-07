@@ -6,9 +6,10 @@ French meaning: the translation of Rachid Maach, published by QuranEnc.com
 Arabic tafsir of Ibn Kathir: Tafsir Center for Quranic Studies (https://tafsir.net).
 Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
 https://creativecommons.org/licenses/by/4.0/
-Changes: the text is not changed; it is split into one file per surah. In the app, the
-introduction of the book is shown apart, under a title; the editor's notes are shown in a lighter
-ink, without the signs around them; verses explained together are marked so.
+Changes: the text is split into one file per surah. In the app, the notes of the editor of the
+printed edition and their calls are taken out (only Ibn Kathir's text is shown), the web markup
+is read as line breaks and spaces, the introduction of the book is shown apart, under a title, and
+verses explained together are marked so.
 --- End of what the app shows ---
 
 The app shows only the block above (tools/licences/build.mjs); the rest is the project's record.
@@ -64,8 +65,15 @@ Licence:    Creative Commons Attribution 4.0 International (CC BY 4.0)
             https://creativecommons.org/licenses/by/4.0/
             Terms: https://github.com/tafsircenter/tafsir-mcp/blob/main/LICENSE-DATA
             Attribution required: "Tafsir Center for Quranic Studies (https://tafsir.net)"
-Changes:    the text is not changed; it is split into one file per surah and stored as JSON. In
-            the app, the introduction of the book (stored on 1:1 before a line of three stars) is
-            shown apart, folded under a title; the editor's notes written between the signs
-            "¬" and "¥" are shown in a lighter ink without the signs; verses that carry the same
-            commentary are marked "explained together with verses X to Y".
+Changes:    split into one file per surah and stored as JSON. In the app (D130), the notes of
+            the modern editor of the printed edition (Hikmat Bashir Yasin, Dar Ibn al-Jawzi,
+            1431 AH, identified from four notes of 1:1), written between the signs "¬" and "¥",
+            are taken out when a file is read, with the calls left in the text ("(2)" after a
+            bracket, "[*]"...): nothing says the CC BY 4.0 of the Tafsir Center covers them, and
+            only Ibn Kathir's text is shown. "<br>" is read as a line break and "&nbsp;" as a
+            space. Where the signs do not pair up, what could be a note is hidden and marked "[…]" (rule in
+            src/domain/understanding/editor-notes.ts). The introduction of the book (stored on
+            1:1 before a line of three stars) is shown apart, folded under a title; verses that
+            carry the same commentary are marked "explained together with verses X to Y".
+            tools/understanding-data/without_notes.py writes the same files without the notes,
+            for a later Release (not published on 6 December 2026).

@@ -28,7 +28,6 @@ export {
   type CommentaryBlockProps,
   type CommentaryCreditLine,
   type CommentaryParagraph,
-  type CommentaryRunView,
 } from './components/verse-frame';
 export { Screen, type ScreenBackground, type ScreenProps } from './components/screen';
 export { EdgeVeil, type EdgeVeilProps } from './components/edge-veil';

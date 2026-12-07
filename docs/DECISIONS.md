@@ -6790,6 +6790,105 @@ relecture (place de la feuille sous « Dans un mois », le soleil), la fiche du 
 _Changerait si_ le propriétaire préfère garder les deux noms en arabe sur le mur, ou un autre titre
 pour la fiche du compte.
 
+## D130 — Ibn Kathir sans les notes de l'éditeur
+
+**Contexte** : le tafsir d'Ibn Kathir de la fiche « Comprendre ce passage » (édition `ibn-kathir-ar`,
+Release publique `data-ibn-kathir-ar-v1`) porte, dans le texte, l'apparat de l'édition imprimée dont
+le Tafsir Center l'a tiré : l'édition de Hikmat Bashîr Yâsîn (Dâr Ibn al-Jawzî, 1431 H), reconnue à
+quatre notes de 1:1 (`gen/sources-coran/asbab-2/rapport.md`, 0.5). Ces notes sont le travail d'un
+éditeur contemporain ; rien ne dit que la CC BY 4.0 du Centre les couvre. D99 (point 5) les
+montrait en encre secondaire. Le propriétaire a choisi l'option recommandée : **ne plus montrer les
+notes, garder le texte d'Ibn Kathir** (mort en 774 H, texte libre).
+
+**Décisions** :
+
+1. **Retrait à la lecture du fichier, dans le domaine** : `withoutEditorNotes`
+   (`src/domain/understanding/editor-notes.ts`), appelé par le dépôt des commentaires
+   (`commentary-repository.ts`) pour toute édition marquée `marksEditorNotes`, avant la mise à part
+   de l'introduction et la recherche des versets commentés ensemble. Aucun autre chemin (écran,
+   VoiceOver, une copie ou un partage futurs) ne reçoit une note. La fiche ne connaît plus de
+   « morceau de note » : `editorNoteParagraphs`, `CommentaryRun` et l'encre secondaire des notes de
+   `CommentaryBlock` sont retirés ; un paragraphe est une ligne de texte.
+2. **La règle**, dans l'ordre :
+   - le balisage web : `<br>` est un saut de ligne, `&nbsp;` une espace ;
+   - une note va de « ¬ » au « ¥ » suivant et est retirée, sauts de ligne compris (le texte de
+     l'auteur autour reste d'un seul tenant) ; les notes ne s'emboîtent jamais (aucun texte apparié
+     de la v1 n'en a) ;
+   - les appels de note restés dans le texte, hors des accolades du Coran : un nombre entre
+     parenthèses juste après « ] », « ) » ou des guillemets (« العابد] (2) ») ; en début de ligne
+     devant « [ » ou « ( » (« (19) [وخمسة ») ; après un mot sans voyelles et devant une ponctuation
+     ou la fin de la ligne (« اللغات (1). »), sauf après « رقم », « الآية », « آية » (un numéro de
+     verset) ; et « [_] », « (_) » (appel d'une note du préparateur de la Shamela, 10:79 à 10:82) ;
+   - aux coutures seulement : pas d'espace devant une ponctuation ou un saut de ligne, ni en début de
+     ligne, ni deux espaces entre deux mots. Rien d'autre n'est touché (les 138 doubles espaces qui
+     restent sont ceux de la source, hors coutures).
+3. **Règle de secours** (signes non appariés) : dans le doute, ce qui pourrait être une note n'est
+   pas montré, le texte de l'auteur n'est coupé qu'à un signe, et **jamais un sens faux ne lui est
+   prêté** (demande du coordinateur, 6 décembre) :
+   - un « ¬ » suivi d'une espace ou de « ) » n'ouvre rien : signe isolé, retiré seul (avec ses
+     parenthèses vides dans « (¬) ») ; il ne cache rien, donc pas de marque ; cas de 1:1
+     « (¬ الرازي) » et de 2:58 « (¬) » (et 2:59, même texte) ;
+   - une note encore ouverte quand vient le « ¬ » suivant finit là (son « ¥ » s'est perdu) ; la
+     note suivante **et la fin de sa phrase** (jusqu'au point, au point d'interrogation ou
+     d'exclamation, au saut de ligne, ou avant une citation du Coran, jamais coupée) sont cachées
+     avec elle, car elles peuvent dépendre du passage caché : 19:56 (et 19:57), 21:87, 39:36 ;
+   - une note encore ouverte à la fin du texte finit avec lui : 3:1, 3:90 ;
+   - un « ¥ » sans ouverture cache ce qui le précède sur sa ligne, jusqu'à la dernière note (aucun
+     cas dans la v1).
+     Là où ces trois dernières règles cachent un passage dont on ne sait pas s'il est de l'éditeur ou
+     de l'auteur, l'appli met **« […] »**, la marque d'omission des éditions savantes, une seule,
+     précédée d'une espace (sauf en début de ligne), sans espace devant la ponctuation qui suit. Les
+     notes bien fermées n'en ont pas : ce sont les notes de l'éditeur, pas une omission.
+     Les « 73 paragraphes » de D99 venaient de la lecture ligne à ligne : chaque texte non apparié
+     n'a en fait qu'**un seul** signe en trop (7 textes distincts). Comptes sur les 6 236 versets :
+     3 signes isolés, 6 notes non fermées, **1 517 caractères cachés par la règle de secours**.
+     Les six passages relus après correction :
+   - 3:1 : « … واللّه أعلم.\r\n[قال الطبراني […] » : la fin du texte annonce un récit d'aṭ-Ṭabarânî
+     dont la suite manque ; rien n'est prêté à l'auteur (le « [ » ouvert est celui de la source).
+   - 3:90 : « هكذا رواه، وإسناده جيد […] » : le jugement est bien d'Ibn Kathir (la note cachée le dit).
+   - 19:56 et 19:57 : avant « قال: السماء الرابعة، وهكذا قال الضحاك » (faux : ad-Daḥḥâk parlait du
+     sixième ciel, avec al-'Awfî) ; après « قال: السماء الرابعة […].\r\nوقال الحسن … » : le dire de
+     Mujâhid reste juste, celui d'al-'Awfî et la phrase qui en dépend sont cachés, l'omission est
+     visible.
+   - 21:87 : « … والحسن، وقتادة […]. قال ابن مسعود وابن عباس وغيرهما: … » : le dire de Sâlim ibn
+     Abî l-Ja'd est caché, la liste et la phrase suivante restent justes.
+   - 39:36 : « "أفلح من هُدِيَ إلى الإسلام وكان عيشه كفافًا وقنع به" […]. » : le hadith reste
+     entier ; la mention de ses rapporteurs (at-Tirmidhî, an-Nasâ'î) est cachée.
+4. **Comptes** : 33 534 notes retirées (en comptant chaque verset d'un groupe ; sans les 6 notes cachées dans une omission), 88 appels, 22,4 %
+   des caractères. Par sourate : 1 : 721 notes ; 2 : 7 171 ; 3 : 1 491 ; 18 : 429 ; 112 : 88.
+5. **Fichiers sans notes pour une prochaine Release** : `tools/understanding-data/without_notes.py`
+   (même règle, en Python ; les deux tests partagent `src/domain/understanding/__fixtures__/
+editor-notes-cases.json`). Lancé le 6 décembre hors du dépôt : `gen/ibn-kathir-v2/` (114
+   fichiers, `meta.json`, `SHA256SUMS`, `report.json`, `report.md`) ; 24,78 Mo devenus 19,40 Mo
+   (Al-Baqara 3,48 → 2,41 Mo). **Rien n'est publié** ; l'adresse et les empreintes de l'appli
+   restent celles de la v1 : le coordinateur décidera. Le jour où la v2 est publiée, il suffit de
+   changer `IBN_KATHIR_RELEASE_URL` et `IBN_KATHIR_RELEASE_SHA256` (empreintes du `SHA256SUMS`) ;
+   la règle ne change rien aux fichiers sans notes (vérifié sur les 6 236 versets).
+6. **Crédit** : la fiche écrit toujours « تفسير ابن كثير », « أبو الفداء إسماعيل بن كثير (ت. 774هـ) »,
+   « مركز تفسير للدراسات القرآنية (tafsir.net)، بترخيص CC BY 4.0 » ; c'est juste (la source et la
+   licence du texte montré). La page des licences (`assets/understanding/NOTICE.txt`, régénérée) dit
+   maintenant le changement exigé par CC BY : notes de l'éditeur et appels retirés, balisage lu.
+   `docs/DATA_SOURCES.md` est à jour. **Proposition, non appliquée** : nommer dans la fiche
+   l'édition dont vient le texte établi (« بتحقيق حكمت بشير ياسين، دار ابن الجوزي ») ; c'est l'usage
+   savant, mais cela affiche aussi la réserve sur le texte établi lui-même (rapport, 0.5) : à
+   trancher avec la réponse du Tafsir Center.
+
+**Vérifié** (6 décembre) : tests d'abord, vus en échec (`editor-notes.test.ts` : module absent ;
+`downloaded-commentary.test.ts` : notes encore là ; `test_without_notes.py` : module absent), puis
+verts ; la règle de l'appli (TypeScript, lancée par node) sur les 114 fichiers de la v1 : aucun signe
+restant, 0 changement au second passage, et **les 6 236 textes identiques, caractère pour caractère,
+aux fichiers écrits par l'outil Python** (relancé après l'ajout de « […] ») ; `without_notes.py --check` : 0 problème ; export web
+(393 × 852, en arabe) avant (main 91f92116) et après pour 1:1, 2:255 et 18:10 (clair, et sombre
+pour 18:10) : plus de note ni de signe, aucun paragraphe vide, aucun double espace, aucune espace
+en début ou fin de paragraphe due au retrait (une seule, celle de la source dans 2:255) ; 1:1 passe
+de 184 à 137 paragraphes.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ; VoiceOver réel ; la v2 n'a pas été lue par l'appli
+au travers du téléchargement (ses empreintes ne sont pas dans l'appli).
+
+_Changerait si_ le Tafsir Center confirme que ses droits couvrent les notes (on pourrait les
+remontrer, en nommant l'édition), ou si le propriétaire veut nommer l'édition dans le crédit.
+
 ## D131 — Écran de lancement : le nom reprend l'or clair de la maquette validée (7 décembre 2026)
 
 **Contexte** : le propriétaire, le 7 décembre : « Les couleurs de l'écran de lancement sont très

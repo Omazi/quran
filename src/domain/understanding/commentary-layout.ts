@@ -6,7 +6,7 @@ import type { CommentaryText } from './verse-sheet';
  * How the texts of the sheet of a verse are laid out (D99, « Données du 3 décembre »), without
  * ever rewriting them: a text is cut into its own lines, an introduction is set apart from the
  * first verse, and the verses a tafsir explains together are named. Every character shown is the
- * source's.
+ * source's (the notes of a modern editor are taken out before, on reading: ./editor-notes.ts).
  */
 
 /** Verses of one surah, both ends included. */
@@ -76,64 +76,4 @@ export function paragraphsOf(text: string): readonly string[] {
 /** The notes of a verse (« [1] … »), one per line, as the source writes them. */
 export function footnoteLines(footnotes: string): readonly string[] {
   return paragraphsOf(footnotes);
-}
-
-/** A piece of a paragraph: the author's words, or a note of the editor of the printed edition. */
-export interface CommentaryRun {
-  readonly text: string;
-  readonly isNote: boolean;
-}
-
-const NOTE_OPEN = '¬';
-const NOTE_CLOSE = '¥';
-
-/**
- * The notes of the editor in Ibn Kathir's text, paragraph by paragraph: the Tafsir Center's base
- * writes the critical apparatus of the printed edition (manuscript variants, references) between
- * « ¬ » and « ¥ », and a note may run over a line break. The signs are markup, so they are left
- * out of the runs and the note is marked; a note inside a note stays in the note. When the signs
- * of the whole text do not pair up, each line is read alone, and a line whose signs do not pair
- * up is shown as stored, signs included, rather than guessed.
- */
-export function editorNoteParagraphs(text: string): readonly (readonly CommentaryRun[])[] {
-  return (
-    notesOver(text) ??
-    paragraphsOf(text).map((line) => notesOver(line)?.[0] ?? [{ text: line, isNote: false }])
-  );
-}
-
-/** The paragraphs of a text with its notes marked, or null when its signs do not pair up. */
-function notesOver(text: string): CommentaryRun[][] | null {
-  const paragraphs: CommentaryRun[][] = [];
-  let runs: CommentaryRun[] = [];
-  let current = '';
-  let depth = 0;
-  const flush = () => {
-    if (current !== '') runs.push({ text: current, isNote: depth > 0 });
-    current = '';
-  };
-  const endParagraph = () => {
-    flush();
-    if (runs.some((run) => run.text.trim() !== '')) paragraphs.push(runs);
-    runs = [];
-  };
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index] as string;
-    if (character === NOTE_OPEN) {
-      if (depth === 0) flush();
-      depth += 1;
-    } else if (character === NOTE_CLOSE) {
-      if (depth === 0) return null;
-      if (depth === 1) flush();
-      depth -= 1;
-    } else if (character === '\n') {
-      if (current.endsWith('\r')) current = current.slice(0, -1);
-      endParagraph();
-    } else {
-      current += character;
-    }
-  }
-  if (depth !== 0) return null;
-  endParagraph();
-  return paragraphs;
 }

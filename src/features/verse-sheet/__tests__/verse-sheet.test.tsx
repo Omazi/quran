@@ -287,14 +287,15 @@ describe('the data of 3 December 2026 (D99, « Données du 3 décembre »)', () 
     );
   });
 
-  it("Arabic: names the verses Ibn Kathir explains together, and greys the editor's notes", async () => {
+  it('Arabic: names the verses Ibn Kathir explains together', async () => {
+    // The editor's notes are taken out before, on reading (D130, the repository's test).
     const sources = sourcesWith({
-      textOf: async () => ARABIC_TEXT({ text: 'أ ¬حاشية¥ ب', sharedWith: { first: 9, last: 12 } }),
+      textOf: async () => ARABIC_TEXT({ text: 'أ ب', sharedWith: { first: 9, last: 12 } }),
     });
     await openSheet('ar', sources);
     expect(screen.getByTestId('verse-sheet-tafsir-group')).toHaveTextContent(
       'فُسِّرت مع الآيات من 9 إلى 12',
     );
-    expect(screen.getByTestId('verse-sheet-tafsir-text-0')).toHaveTextContent('أ حاشية ب');
+    expect(screen.getByTestId('verse-sheet-tafsir-text-0').props.children).toBe('أ ب');
   });
 });
