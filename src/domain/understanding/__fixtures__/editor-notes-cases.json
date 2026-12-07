@@ -1,5 +1,5 @@
 {
-  "_": "Short excerpts of data-ibn-kathir-ar-v1, some notes shortened, the last case made up: the app's rule (editor-notes.ts) and the tool's (tools/understanding-data/without_notes.py) must give the same text (D130).",
+  "_": "Short excerpts of data-ibn-kathir-ar-v1, some notes shortened (not 19:56), the last case made up: the app's rule (editor-notes.ts) and the tool's (tools/understanding-data/without_notes.py) must give the same text (D130).",
   "cases": [
     {
       "source": "مسيلمة الكذاب [لعنه الله] ¬زيادة من (حم).¥، [وذلك",
@@ -71,15 +71,15 @@
     },
     {
       "source": "وإسناده جيد ¬حكم عليه الحافظ ابن كثير بجودة إسناده.",
-      "expected": "وإسناده جيد"
+      "expected": "وإسناده جيد […]"
     },
     {
-      "source": "السماء الرابعة ¬أخرجه الثوري، وقال العوفي فمات بها ¬أخرجه الطبري.¥، وهكذا قال",
-      "expected": "السماء الرابعة، وهكذا قال"
+      "source": "قال: السماء الرابعة ¬أخرجه الثوري بسنده ومتنه، وسنده صحيح موافق للحديث الصحيح المتقدم في بداية تفسير سورة الإسراء، وقال العوفي، عن ابن عباس: {وَرَفَعْنَاهُ مَكَانًا عَلِيًّا (57)} قال: رفع إلى السماء السادسة فمات بها ¬أخرجه الطبري بسند ضعيف من طريق العوفي به.¥، وهكذا قال الضحاك بن مزاحم ¬أخرجه البستي بسند حسن من طريق عبيد بن سليمان، وهو مخالف لما في الصحيحين أنه في السماء الرابعة.¥.\r\nوقال الحسن وغيره في قوله:",
+      "expected": "قال: السماء الرابعة […].\r\nوقال الحسن وغيره في قوله:"
     },
     {
       "source": "أ.\r\nب ج¥ د ¬هـ¥ و",
-      "expected": "أ.\r\nد و"
+      "expected": "أ.\r\n[…] د و"
     }
   ]
 }

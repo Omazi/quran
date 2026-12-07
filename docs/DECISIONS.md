@@ -6635,21 +6635,38 @@ notes, garder le texte d'Ibn Kathir** (mort en 774 H, texte libre).
      ligne, ni deux espaces entre deux mots. Rien d'autre n'est touché (les 138 doubles espaces qui
      restent sont ceux de la source, hors coutures).
 3. **Règle de secours** (signes non appariés) : dans le doute, ce qui pourrait être une note n'est
-   pas montré, et le texte de l'auteur n'est coupé qu'à un signe :
+   pas montré, le texte de l'auteur n'est coupé qu'à un signe, et **jamais un sens faux ne lui est
+   prêté** (demande du coordinateur, 6 décembre) :
    - un « ¬ » suivi d'une espace ou de « ) » n'ouvre rien : signe isolé, retiré seul (avec ses
-     parenthèses vides dans « (¬) ») ; cas de 1:1 « (¬ الرازي) » et de 2:58 « (¬) » (et 2:59, même texte) ;
-   - une note encore ouverte quand vient le « ¬ » suivant finit là (son « ¥ » s'est perdu) : 19:56
-     (et 19:57, même texte), 21:87, 39:36 ;
+     parenthèses vides dans « (¬) ») ; il ne cache rien, donc pas de marque ; cas de 1:1
+     « (¬ الرازي) » et de 2:58 « (¬) » (et 2:59, même texte) ;
+   - une note encore ouverte quand vient le « ¬ » suivant finit là (son « ¥ » s'est perdu) ; la
+     note suivante **et la fin de sa phrase** (jusqu'au point, au point d'interrogation ou
+     d'exclamation, au saut de ligne, ou avant une citation du Coran, jamais coupée) sont cachées
+     avec elle, car elles peuvent dépendre du passage caché : 19:56 (et 19:57), 21:87, 39:36 ;
    - une note encore ouverte à la fin du texte finit avec lui : 3:1, 3:90 ;
    - un « ¥ » sans ouverture cache ce qui le précède sur sa ligne, jusqu'à la dernière note (aucun
      cas dans la v1).
+     Là où ces trois dernières règles cachent un passage dont on ne sait pas s'il est de l'éditeur ou
+     de l'auteur, l'appli met **« […] »**, la marque d'omission des éditions savantes, une seule,
+     précédée d'une espace (sauf en début de ligne), sans espace devant la ponctuation qui suit. Les
+     notes bien fermées n'en ont pas : ce sont les notes de l'éditeur, pas une omission.
      Les « 73 paragraphes » de D99 venaient de la lecture ligne à ligne : chaque texte non apparié
      n'a en fait qu'**un seul** signe en trop (7 textes distincts). Comptes sur les 6 236 versets :
-     3 signes isolés, 6 notes non fermées, **1 058 caractères cachés par la règle de secours**, dont
-     du texte de l'auteur dans 19:56 (« وقال العوفي، عن ابن عباس: {…} قال: رفع إلى السماء السادسة
-     فمات بها »), 21:87 (« وقال سالم بن أبي الجعد: ظلمة حوت في بطن حوت آخر في ظلمة البحر ») et
-     39:36 (la fin d'une phrase de takhrîj mêlée au texte) : la source ne dit pas où la note finit.
-4. **Comptes** : 33 540 notes retirées (en comptant chaque verset d'un groupe), 88 appels, 22,4 %
+     3 signes isolés, 6 notes non fermées, **1 517 caractères cachés par la règle de secours**.
+     Les six passages relus après correction :
+   - 3:1 : « … واللّه أعلم.\r\n[قال الطبراني […] » : la fin du texte annonce un récit d'aṭ-Ṭabarânî
+     dont la suite manque ; rien n'est prêté à l'auteur (le « [ » ouvert est celui de la source).
+   - 3:90 : « هكذا رواه، وإسناده جيد […] » : le jugement est bien d'Ibn Kathir (la note cachée le dit).
+   - 19:56 et 19:57 : avant « قال: السماء الرابعة، وهكذا قال الضحاك » (faux : ad-Daḥḥâk parlait du
+     sixième ciel, avec al-'Awfî) ; après « قال: السماء الرابعة […].\r\nوقال الحسن … » : le dire de
+     Mujâhid reste juste, celui d'al-'Awfî et la phrase qui en dépend sont cachés, l'omission est
+     visible.
+   - 21:87 : « … والحسن، وقتادة […]. قال ابن مسعود وابن عباس وغيرهما: … » : le dire de Sâlim ibn
+     Abî l-Ja'd est caché, la liste et la phrase suivante restent justes.
+   - 39:36 : « "أفلح من هُدِيَ إلى الإسلام وكان عيشه كفافًا وقنع به" […]. » : le hadith reste
+     entier ; la mention de ses rapporteurs (at-Tirmidhî, an-Nasâ'î) est cachée.
+4. **Comptes** : 33 534 notes retirées (en comptant chaque verset d'un groupe ; sans les 6 notes cachées dans une omission), 88 appels, 22,4 %
    des caractères. Par sourate : 1 : 721 notes ; 2 : 7 171 ; 3 : 1 491 ; 18 : 429 ; 112 : 88.
 5. **Fichiers sans notes pour une prochaine Release** : `tools/understanding-data/without_notes.py`
    (même règle, en Python ; les deux tests partagent `src/domain/understanding/__fixtures__/
@@ -6672,7 +6689,7 @@ editor-notes-cases.json`). Lancé le 6 décembre hors du dépôt : `gen/ibn-kath
 `downloaded-commentary.test.ts` : notes encore là ; `test_without_notes.py` : module absent), puis
 verts ; la règle de l'appli (TypeScript, lancée par node) sur les 114 fichiers de la v1 : aucun signe
 restant, 0 changement au second passage, et **les 6 236 textes identiques, caractère pour caractère,
-aux fichiers écrits par l'outil Python** ; `without_notes.py --check` : 0 problème ; export web
+aux fichiers écrits par l'outil Python** (relancé après l'ajout de « […] ») ; `without_notes.py --check` : 0 problème ; export web
 (393 × 852, en arabe) avant (main 91f92116) et après pour 1:1, 2:255 et 18:10 (clair, et sombre
 pour 18:10) : plus de note ni de signe, aucun paragraphe vide, aucun double espace, aucune espace
 en début ou fin de paragraphe due au retrait (une seule, celle de la source dans 2:255) ; 1:1 passe

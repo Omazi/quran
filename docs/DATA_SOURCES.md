@@ -508,13 +508,14 @@ avis `assets/understanding/NOTICE.txt` :
 `data-ibn-kathir-ar-v1` portent, dans le texte d'Ibn Kathir, l'apparat de l'édition imprimée dont
 le Tafsir Center l'a tiré : l'édition de Hikmat Bashîr Yâsîn (Dâr Ibn al-Jawzî, 1431 H), reconnue
 à quatre notes de 1:1 (`gen/sources-coran/asbab-2/rapport.md`, 0.5). Ces notes (entre « ¬ » et
-« ¥ », 33 540 en comptant les versets commentés ensemble, 22 % du texte) sont le travail d'un
+« ¥ », 33 534 en comptant les versets commentés ensemble, 22 % du texte) sont le travail d'un
 éditeur contemporain, et rien ne dit que la CC BY 4.0 du Centre les couvre. Choix du propriétaire :
 **elles ne sont plus montrées**, le texte d'Ibn Kathir (mort en 774 H, libre) reste.
 
 - Dans l'appli : retirées **à la lecture du fichier** (`src/domain/understanding/editor-notes.ts`,
   appelé par le dépôt des commentaires), avec les appels de note restés dans le texte et le
-  balisage web (`<br>`, `&nbsp;`) ; rien d'autre (écran, VoiceOver, copie ou partage futurs) ne
+  balisage web (`<br>`, `&nbsp;`) ; là où des signes non appariés obligent à cacher un passage
+  dont l'auteur est incertain (six textes), la marque d'omission « […] » le dit au lecteur ; rien d'autre (écran, VoiceOver, copie ou partage futurs) ne
   reçoit une note. Les fichiers de la v1 déjà sur les téléphones sont donc lus justes.
 - Pour une prochaine Release : `python3 -I tools/understanding-data/without_notes.py <dossier v1>
 <sortie>` écrit les 114 fichiers sans notes, `SHA256SUMS` et un rapport ; `--check` vérifie

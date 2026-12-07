@@ -32,6 +32,7 @@ EDITION = "ibn-kathir-ar"
 NOTE_OPEN = "¬"
 NOTE_CLOSE = "¥"
 LINE_BREAK = "\r\n"
+OMISSION = "[…]"
 
 BREAK_TAG = re.compile(r"(?:[ \t]|&nbsp;)*<br\s*/?>(?:[ \t]|&nbsp;)*", re.IGNORECASE)
 NBSP_RUN = re.compile(r"[ \t]*(?:&nbsp;[ \t]*)+", re.IGNORECASE)
@@ -79,6 +80,12 @@ def without_notes(text: str, tally: Tally) -> str:
         state["last_cut"] = len(current)
         return resume
 
+    def mark_omission() -> None:
+        current = joined()
+        if current and current[-1] not in " \t\n":
+            current += " "
+        kept[:] = [current + OMISSION]
+
     at = 0
     while at < len(text):
         character = text[at]
@@ -102,7 +109,15 @@ def without_notes(text: str, tally: Tally) -> str:
                     tally.last_resort_chars += end - at
                     ending = "the next note" if end < len(text) else "the end of the text"
                     tally.last_resort.append({"kind": f"note left open, ended at {ending}", "hidden": text[at:end]})
-                at = seam(end + 1 if closed else end)
+                if closed:
+                    at = seam(end + 1)
+                else:
+                    kept[:] = [TRAILING_SPACES.sub("", joined())]
+                    mark_omission()
+                    resume = end_of_dependent_sentence(text, end) if end < len(text) else end
+                    tally.last_resort_chars += resume - end
+                    tally.last_resort[-1]["hidden"] = text[at:resume]
+                    at = seam(resume)
         elif character == NOTE_CLOSE:
             current = joined()
             start = max(current.rfind("\n") + 1, state["last_cut"])
@@ -110,11 +125,29 @@ def without_notes(text: str, tally: Tally) -> str:
             tally.last_resort_chars += len(current) - start
             tally.last_resort.append({"kind": "closing sign without an opening one", "hidden": current[start:]})
             kept[:] = [current[:start]]
+            mark_omission()
             at = seam(at + 1)
         else:
             kept.append(character)
             at += 1
     return joined()
+
+
+SENTENCE_END = set(".؟!?\r\n{")
+
+
+def end_of_dependent_sentence(text: str, start: int) -> int:
+    """Where the sentence after a hidden passage ends (see editor-notes.ts): skipped notes included."""
+    in_note = False
+    for at in range(start, len(text)):
+        character = text[at]
+        if character == NOTE_OPEN:
+            in_note = True
+        elif character == NOTE_CLOSE:
+            in_note = False
+        elif not in_note and character in SENTENCE_END:
+            return at
+    return len(text)
 
 
 def _calls() -> list[tuple[re.Pattern[str], object]]:

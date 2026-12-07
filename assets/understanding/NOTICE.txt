@@ -71,7 +71,7 @@ Changes:    split into one file per surah and stored as JSON. In the app (D130),
             are taken out when a file is read, with the calls left in the text ("(2)" after a
             bracket, "[*]"...): nothing says the CC BY 4.0 of the Tafsir Center covers them, and
             only Ibn Kathir's text is shown. "<br>" is read as a line break and "&nbsp;" as a
-            space. Where the signs do not pair up, what could be a note is hidden (rule in
+            space. Where the signs do not pair up, what could be a note is hidden and marked "[…]" (rule in
             src/domain/understanding/editor-notes.ts). The introduction of the book (stored on
             1:1 before a line of three stars) is shown apart, folded under a title; verses that
             carry the same commentary are marked "explained together with verses X to Y".

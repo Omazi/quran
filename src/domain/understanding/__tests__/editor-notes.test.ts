@@ -102,25 +102,25 @@ describe('withoutEditorNotes: signs that do not pair up (D130, the rule of last 
     ).toBe('أنها بيت المقدس].\r\n(وكان هذا) لما خرجوا');
   });
 
-  it('hides a note left open up to the end of the text (3:90)', () => {
+  it('hides a note left open up to the end of the text, and says so with « […] » (3:90)', () => {
     expect(
       withoutEditorNotes(
         'هكذا رواه، وإسناده جيد ¬حكم عليه الحافظ ابن كثير بجودة إسناده، وهو إسناد الطبري المتقدم عن ابن عباس.',
       ),
-    ).toBe('هكذا رواه، وإسناده جيد');
+    ).toBe('هكذا رواه، وإسناده جيد […]');
   });
 
-  it('ends a note left open where the next note opens: in doubt, what follows it is hidden (19:56)', () => {
+  it('ends a note left open where the next note opens, hides the rest of the sentence that may hang on it, marks it « […] » (19:56)', () => {
     expect(
       withoutEditorNotes(
-        'قال: السماء الرابعة ¬أخرجه الثوري بسنده ومتنه، وسنده صحيح موافق للحديث الصحيح المتقدم في بداية تفسير سورة الإسراء، وقال العوفي، عن ابن عباس: {وَرَفَعْنَاهُ مَكَانًا عَلِيًّا (57)} قال: رفع إلى السماء السادسة فمات بها ¬أخرجه الطبري بسند ضعيف من طريق العوفي به.¥، وهكذا قال الضحاك بن مزاحم',
+        'قال: السماء الرابعة ¬أخرجه الثوري بسنده ومتنه، وسنده صحيح موافق للحديث الصحيح المتقدم في بداية تفسير سورة الإسراء، وقال العوفي، عن ابن عباس: {وَرَفَعْنَاهُ مَكَانًا عَلِيًّا (57)} قال: رفع إلى السماء السادسة فمات بها ¬أخرجه الطبري بسند ضعيف من طريق العوفي به.¥، وهكذا قال الضحاك بن مزاحم ¬أخرجه البستي بسند حسن من طريق عبيد بن سليمان، وهو مخالف لما في الصحيحين أنه في السماء الرابعة.¥.\r\nوقال الحسن وغيره في قوله:',
       ),
-    ).toBe('قال: السماء الرابعة، وهكذا قال الضحاك بن مزاحم');
+    ).toBe('قال: السماء الرابعة […].\r\nوقال الحسن وغيره في قوله:');
   });
 
-  it('hides what comes before a closing sign without an opening one, back to the line start', () => {
+  it('hides what comes before a closing sign without an opening one, back to the line start, marked « […] »', () => {
     // [FIXTURE] no such sign in data-ibn-kathir-ar-v1; the rule is written for a later file.
-    expect(withoutEditorNotes('أ.\r\nب ج¥ د ¬هـ¥ و')).toBe('أ.\r\nد و');
+    expect(withoutEditorNotes('أ.\r\nب ج¥ د ¬هـ¥ و')).toBe('أ.\r\n[…] د و');
   });
 });
 

@@ -18,9 +18,14 @@
  *    and the author's text is only ever cut at a sign:
  *    - a « ¬ » followed by a space or « ) » opens nothing: it is a stray sign, dropped alone (with
  *      its empty parentheses when it stands in « (¬) »);
- *    - a note still open when the next « ¬ » comes ends there (its « ¥ » was lost);
+ *    - a note still open when the next « ¬ » comes ends there (its « ¥ » was lost); the next note
+ *      and the rest of its sentence, which may hang on the hidden passage, are hidden with it;
  *    - a note still open at the end of the text ends with the text;
  *    - a « ¥ » with no note open hides what precedes it on its line, back to the last note.
+ *    What these last three hide may be the author's: « […] », the mark of an omission in scholarly
+ *    editions, stands in its place (once, with one space before it), so that the reader knows
+ *    something is missing there and no sentence seems whole when it is not (coordinator, D130).
+ *    A stray sign hides nothing, and a closed note is the editor's: no mark for them.
  * 3. The note calls left in the text, outside the Quran's braces { }: a number in parentheses
  *    right after « ] », « ) » or quotes; at the start of a line before « [ » or « ( »; after a word
  *    written without vowel signs and before a punctuation mark or the end of the line (except after
@@ -32,6 +37,8 @@
 const NOTE_OPEN = '¬';
 const NOTE_CLOSE = '¥';
 const LINE_BREAK = '\r\n';
+/** The mark of an omission in scholarly editions, put where the rule of last resort hides text. */
+export const OMISSION = '[…]';
 
 /** The text without the editor's notes, their calls and the web markup (D130). */
 export function withoutEditorNotes(text: string): string {
@@ -56,6 +63,11 @@ function withoutNotes(text: string): string {
   let lastCut = 0;
   let at = 0;
   /** Joins what is kept to the text that resumes at `next`; returns where reading goes on. */
+  /** Puts the mark of an omission, « […] », where a passage of unknown author was hidden. */
+  const markOmission = () => {
+    if (kept !== '' && !/[ \t\n]$/.test(kept)) kept += ' ';
+    kept += OMISSION;
+  };
   const seam = (next: number): number => {
     let resume = next;
     const following = text.slice(resume, resume + 1);
@@ -79,10 +91,17 @@ function withoutNotes(text: string): string {
       } else {
         let end = at + 1;
         while (end < text.length && text[end] !== NOTE_OPEN && text[end] !== NOTE_CLOSE) end += 1;
-        at = seam(text[end] === NOTE_CLOSE ? end + 1 : end);
+        if (text[end] === NOTE_CLOSE) {
+          at = seam(end + 1);
+        } else {
+          kept = kept.replace(TRAILING_SPACES, '');
+          markOmission();
+          at = seam(end < text.length ? endOfDependentSentence(text, end) : end);
+        }
       }
     } else if (character === NOTE_CLOSE) {
       kept = kept.slice(0, Math.max(kept.lastIndexOf('\n') + 1, lastCut));
+      markOmission();
       at = seam(at + 1);
     } else {
       kept += character;
@@ -90,6 +109,28 @@ function withoutNotes(text: string): string {
     }
   }
   return kept;
+}
+
+const SENTENCE_END = new Set(['.', '؟', '!', '?', '\r', '\n', '{']);
+
+/**
+ * Where the sentence that follows a hidden passage ends: the note that opens at `from` is skipped,
+ * then the words up to the end of the sentence (a full stop, a question or exclamation mark, a line
+ * break; or before a quotation of the Quran, which is never cut), notes inside them included. They
+ * may hang on what was hidden (« وهكذا قال … », « likewise said … », 19:56): in doubt, they are
+ * hidden with it, inside the same « […] ».
+ */
+function endOfDependentSentence(text: string, from: number): number {
+  let at = from;
+  let inNote = false;
+  while (at < text.length) {
+    const character = text[at] as string;
+    if (character === NOTE_OPEN) inNote = true;
+    else if (character === NOTE_CLOSE) inNote = false;
+    else if (!inNote && SENTENCE_END.has(character)) return at;
+    at += 1;
+  }
+  return at;
 }
 
 /** A replacement of calls: the regular expression, and what it keeps of each match. */
