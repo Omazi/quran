@@ -528,6 +528,9 @@ export function LivingHome({
     ],
   }));
   const veilStyle = useAnimatedStyle(() => ({ opacity: shownChrome.get() }));
+  // While the camera is close on the garden, the island can pass under the day's words: a second
+  // veil comes over the foot veil with the header's own timing, and leaves with it (D128).
+  const closeVeilStyle = useAnimatedStyle(() => ({ opacity: away.get() * shownChrome.get() }));
   // Pulled down, the contemplated garden follows the finger and shrinks a little (rendu 4.17).
   const gardenStyle = useAnimatedStyle(() => {
     const { shrinkTo, shrinkOver } = CONTEMPLATE_MOTION.pull;
@@ -672,6 +675,20 @@ export function LivingHome({
             <ScrollEdgeVeil
               appearance={appearance}
               opacity={chrome.footVeil}
+              edge="bottom"
+              style={styles.fill}
+            />
+          </Animated.View>
+        )}
+        {panelTop === null ? null : (
+          <Animated.View
+            style={[styles.footVeil, { top: panelTop - FOOT_VEIL_FADE }, closeVeilStyle]}
+            pointerEvents="none"
+            testID="home-foot-veil-close"
+          >
+            <ScrollEdgeVeil
+              appearance={appearance}
+              opacity={chrome.footVeilClose}
               edge="bottom"
               style={styles.fill}
             />
