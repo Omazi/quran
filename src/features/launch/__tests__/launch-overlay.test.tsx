@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { makeMutable } from 'react-native-reanimated';
 
 import { launchColors, launchInk } from '@/ui';
+import { contrastRatio } from '@/ui/test-support/contrast';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { LaunchOverlay, type LaunchOverlayProps } from '../launch-overlay';
@@ -79,6 +80,16 @@ describe('LaunchOverlay', () => {
       transform: [{ translateX: (390 - 210) / 2 }, { translateY: (844 * 226) / 852 }],
     });
     expect(launchInk.markWidth).toBe(210);
+  });
+
+  it('writes the name in the light gold of the validated mockup, readable on the water (D76, D61: 8.9:1)', () => {
+    // The owner, 7 December 2026: « les couleurs de l'écran de lancement sont très moches ». The
+    // name was written in the gold made for paper (#86590F): a dull brown on the deep water.
+    expect(launchInk.ink.gold).toBe('#F3DCA2');
+    for (const water of [launchColors.water.light, launchColors.water.dark]) {
+      expect(contrastRatio(launchInk.ink.gold, water)).toBeGreaterThanOrEqual(8.9);
+      expect(contrastRatio(launchInk.ink.white, water)).toBeGreaterThanOrEqual(8.9);
+    }
   });
 
   it('shows the drop of water and the name at their first frame: nothing yet', async () => {

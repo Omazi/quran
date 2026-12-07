@@ -6789,3 +6789,24 @@ relecture (place de la feuille sous « Dans un mois », le soleil), la fiche du 
 
 _Changerait si_ le propriétaire préfère garder les deux noms en arabe sur le mur, ou un autre titre
 pour la fiche du compte.
+
+## D131 — Écran de lancement : le nom reprend l'or clair de la maquette validée (7 décembre 2026)
+
+**Contexte** : le propriétaire, le 7 décembre : « Les couleurs de l'écran de lancement sont très
+moches et simples. » Une nouvelle maquette du lancement est à l'étude (`gen/accueil-v2/`, rien de
+construit avant son accord). En l'étudiant, l'agent de design a trouvé un défaut de construction,
+que le coordinateur a vérifié dans le code.
+
+**Le défaut** : depuis D76, le nom « جنتك » du lancement était écrit avec `palette.goldInk.light`
+(#86590F), l'or fait pour le papier. Sur l'eau sombre du lancement (#0B3C44, #072C33 la nuit), c'est
+un brun terne, à 2:1 environ. La maquette validée (« La goutte d'encre », D61, D76) et le
+commentaire du code lui-même annonçaient l'or clair, « 8,9:1 sur l'eau ».
+
+**La correction** : `launchInk.ink.gold` est `palette.goldLight` (#F3DCA2), l'or fait pour l'eau
+profonde. Test d'abord, vu en échec (`launch-overlay.test.tsx` : la valeur, et 8,9:1 au moins sur
+les deux eaux, pour l'or comme pour le blanc). Rien d'autre ne change : ni l'eau, ni la feuille, ni
+la goutte, ni le mouvement.
+
+**Pas vérifié** : aucune capture du contrôle ne montre le lancement ; rien sur un iPhone. Le
+propriétaire le verra dans le TestFlight. La question des couleurs elles-mêmes reste entière : elle
+se règle par la nouvelle maquette.

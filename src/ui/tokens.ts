@@ -3100,7 +3100,9 @@ export const launchInk = {
    * the drop lands: the first drop's gold (8.9:1 on the water, D61) or the icon's white. The owner
    * chooses (`LAUNCH_SETTINGS.ink`).
    */
-  ink: { gold: palette.goldInk.light, white: '#FFFFFF' },
+  // `goldLight`, the gold made for the deep water. `goldInk`, the gold made for paper, was written
+  // here from D76 to D131: a dull brown on the water (2:1).
+  ink: { gold: palette.goldLight.light, white: '#FFFFFF' },
   light: { gold: palette.dawnLight.light, white: '#FFFFFF' },
   /** The leaf of the kaf: the app's green (`actionTint` at night), whatever the ink. */
   leaf: palette.actionTint.dark,
