@@ -6,6 +6,7 @@
     "subtitle": "The Hafs reading, the one this app’s text follows.",
     "wordFollowed": "word by word",
     "verseFollowed": "verse by verse",
+    "spoken": "{{name}}, {{follow}}",
     "chosen": "chosen",
     "choose": "Choose {{name}}",
     "listen": "Listen to {{surah}}",

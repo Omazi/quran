@@ -153,7 +153,9 @@ export function FriendsListScreen({
         : null,
     };
   };
-  const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
+  // Western digits in every language, as the rest of the app (D129).
+  const number = (value: number) =>
+    new Intl.NumberFormat(`${i18n.language}-u-nu-latn`).format(value);
 
   // While there is no real friend, the title is the invitation (D114): the tab does not title
   // itself « Proches » over nothing, it says what it is for. The tab bar already says « Proches ».

@@ -162,7 +162,10 @@ export function useOnboarding({
   const [isReplay] = useState(settings.onboardingCompleted);
   const introduction = givenIntroduction ?? introductionFor(isReplay);
   const reducedMotion = useReducedMotion();
-  const [remind, setRemindState] = useState(true);
+  // On at the first launch (D113); opened again, the person's own daily reminder (D129).
+  const [remind, setRemindState] = useState(() =>
+    settings.onboardingCompleted ? settings.reminders.dailyEnabled : true,
+  );
   const [isRevived, setRevived] = useState(startsRevived);
   // Where « Créer mon jardin » is on the screen: the threshold's water rises from there (D113).
   const finishPlace = useRef<Point | null>(null);
@@ -204,16 +207,19 @@ export function useOnboarding({
     playHaptic('medium');
     setReadingGoal(chosen);
     setReadingMoment(moment);
-    // « Me le rappeler » is only on the last page of the four (D113); the eleven keep it on.
-    // Off, it cuts every kind of notification, not the day's alone (D118): the Friday one and the
-    // thirsty garden's would ring as soon as the system allows it. The person switches on what
-    // they want in Réglages › Notifications, one by one, and nothing turns itself back on.
+    // « Me le rappeler » on the last page (D113). At the first launch, off cuts every kind of
+    // notification, not the day's alone (D118): the Friday one and the thirsty garden's would ring
+    // as soon as the system allows it. The person switches on what they want in Réglages ›
+    // Notifications, one by one, and nothing turns itself back on. Opened again from Réglages, it
+    // is the daily reminder's own switch, as in Réglages › Notifications (D129): it changes that
+    // one, and the two others stay as the person left them.
     const daily = asksReminder ? remind : true;
+    const cutsEverything = !daily && !isReplay;
     const reminders = remindersForReadingMoment(
       moment,
-      daily
-        ? { daily, fridayKahf, thirstyGarden }
-        : { daily: false, fridayKahf: false, thirstyGarden: false },
+      cutsEverything
+        ? { daily: false, fridayKahf: false, thirstyGarden: false }
+        : { daily, fridayKahf, thirstyGarden },
     );
     updateReminders({
       dailyEnabled: reminders.dailyEnabled,

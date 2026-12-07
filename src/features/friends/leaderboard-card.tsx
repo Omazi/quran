@@ -51,7 +51,9 @@ export function LeaderboardCard({
   const { t, i18n } = useGenderedTranslation('friends');
   const colors = useColors();
   const most = Math.max(1, ...lines.map((line) => line.newPages));
-  const number = (value: number) => new Intl.NumberFormat(i18n.language).format(value);
+  // Western digits in every language, as the rest of the app (D129).
+  const number = (value: number) =>
+    new Intl.NumberFormat(`${i18n.language}-u-nu-latn`).format(value);
   return (
     <Card padding="sm" contentGap="none" style={styles.board} testID={testID}>
       {header}

@@ -32,7 +32,8 @@ function dayNumber(moment: Date): number {
 
 /** The day of the week, as a sentence starts with it (« Vendredi »). */
 function weekday(moment: Date, language: AppLanguage): string {
-  const name = new Intl.DateTimeFormat(language, { weekday: 'long' }).format(moment);
+  // Western digits, as every formatter of the app (D129), though a weekday writes none.
+  const name = new Intl.DateTimeFormat(`${language}-u-nu-latn`, { weekday: 'long' }).format(moment);
   return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
 }
 

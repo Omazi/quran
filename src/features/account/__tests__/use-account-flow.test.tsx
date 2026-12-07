@@ -68,6 +68,15 @@ describe('the account flow (docs/design/compte, "Parcours")', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  // D129: « Ton jardin est prêt. » is the invitation's title (D118); opened from anywhere else,
+  // the choice says what is true of a garden that may be far along.
+  it('knows whether the choice is the first invitation or opened from elsewhere', async () => {
+    const fromSettings = await setup();
+    expect(fromSettings.result.current.model.isInvitation).toBe(false);
+    const invited = await setup({ entry: { kind: 'choice', isInvitation: true } });
+    expect(invited.result.current.model.isInvitation).toBe(true);
+  });
+
   it('Apple → profile (the first name given by Apple, its pseudo) → gender → done', async () => {
     let answer: (value: { givenName: string | null }) => void = () => undefined;
     const service = fakeService({

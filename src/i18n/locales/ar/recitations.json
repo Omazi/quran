@@ -6,6 +6,7 @@
     "subtitle": "برواية حفص، وهي رواية نص التطبيق.",
     "wordFollowed": "كلمةً كلمة",
     "verseFollowed": "آيةً آية",
+    "spoken": "{{name}}، {{follow}}",
     "chosen": "مختار",
     "choose": "اختيار {{name}}",
     "listen": "استمع إلى {{surah}}",

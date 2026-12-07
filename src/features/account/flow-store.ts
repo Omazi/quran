@@ -6,7 +6,14 @@ import { useSyncExternalStore } from 'react';
  * (a change in the settings), or the link of an e-mail that opened the app.
  */
 export type AccountEntry =
-  | { readonly kind: 'choice' }
+  | {
+      readonly kind: 'choice';
+      /**
+       * The invitation of the first day (D118), titled « Ton jardin est prêt. »; anywhere else
+       * (Réglages) the garden may be far along, and the choice says what an account does (D129).
+       */
+      readonly isInvitation?: boolean;
+    }
   /** A tap on "Continuer avec Apple" elsewhere (the Proches tab): the choice, Apple already asked. */
   | { readonly kind: 'provider'; readonly method: 'apple' | 'google' }
   | { readonly kind: 'email'; readonly mode: 'up' | 'in' }

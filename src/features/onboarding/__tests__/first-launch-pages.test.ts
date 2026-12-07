@@ -81,9 +81,12 @@ describe('the short presentation of the first launch (D113): four pages', () => 
     );
   });
 
-  it('asks « Me le rappeler » on its last page only (the eleven pages keep theirs as they are)', () => {
-    expect(FIRST_LAUNCH_PAGES.at(-1)?.asksReminder).toBe(true);
-    expect(ONBOARDING_PAGES.some((page) => page.asksReminder === true)).toBe(false);
+  // D129: the eleven pages of Revoir la présentation show the same setting on their last page.
+  it('asks « Me le rappeler » on the last page only, in the four pages and in the eleven', () => {
+    for (const pages of [FIRST_LAUNCH_PAGES, ONBOARDING_PAGES]) {
+      expect(pages.at(-1)?.asksReminder).toBe(true);
+      expect(pages.filter((page) => page.asksReminder === true)).toHaveLength(1);
+    }
   });
 
   it('shows the revived page 3 once the water came back, and nothing else changes', () => {

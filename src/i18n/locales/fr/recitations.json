@@ -6,6 +6,7 @@
     "subtitle": "Lecture de Hafs, celle du texte de l’appli.",
     "wordFollowed": "mot suivi",
     "verseFollowed": "verset suivi",
+    "spoken": "{{name}}, {{follow}}",
     "chosen": "choisi",
     "choose": "Choisir {{name}}",
     "listen": "Écouter {{surah}}",
