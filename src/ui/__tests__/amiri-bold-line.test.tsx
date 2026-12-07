@@ -17,11 +17,12 @@
  * tools/design-qa/test_design_qa.py.
  */
 import { render, screen } from '@testing-library/react-native';
-import { Dimensions, StyleSheet, type TextStyle } from 'react-native';
+import { Dimensions, Platform, StyleSheet, type TextStyle } from 'react-native';
 
 import { AmiriBoldText } from '../components/amiri-bold-text';
 import { AppText } from '../components/app-text';
 import { amiriBoldInkMetrics, amiriBoldRoomStyle, inkMetrics } from '../ink-centre';
+import { resetDeviceConditions, setDeviceConditions } from '../test-support/environment';
 import * as tokens from '../tokens';
 
 const { readFileSync, readdirSync, statSync } = jest.requireActual<{
@@ -173,7 +174,7 @@ describe('the texts in Amiri Bold keep all their letters (D123)', () => {
       </AmiriBoldText>,
     );
     const style = StyleSheet.flatten(screen.getByTestId('name').props.style) as TextStyle;
-    const room = amiriBoldRoomStyle(19, 26, fontScale);
+    const room = amiriBoldRoomStyle(19, 26, fontScale, Platform.OS);
     expect(style).toMatchObject({
       fontFamily: tokens.fontFamily.quranTitle,
       fontSize: 19,
@@ -182,15 +183,15 @@ describe('the texts in Amiri Bold keep all their letters (D123)', () => {
       textAlign: 'center',
       paddingTop: room.paddingTop,
       paddingBottom: room.paddingBottom,
-      marginTop: 10 - room.paddingTop,
-      marginBottom: -room.paddingBottom,
+      marginTop: 10 + room.marginTop,
+      marginBottom: room.marginBottom,
     });
     expect(screen.getByTestId('name').props.accessibilityLanguage).toBe('ar');
   });
 
   describe.each([1, 1.5, 2, 3])('D125, at a text size factor of %s', (fontScale) => {
     it.each(D122_TITLES.map((path) => path.split('.')[1] as keyof typeof tokens.arabicTitleStyles))(
-      'keeps every letter of the Arabic %s title inside its frame, on the line of D122',
+      'keeps every letter of the Arabic %s title inside its frame, on the line of the mockup (D127)',
       (name) => {
         const { fontSize, lineHeight } = tokens.arabicTitleStyles[name];
         const room = amiriBoldRoomStyle(fontSize, lineHeight, fontScale);
@@ -217,16 +218,17 @@ describe('the texts in Amiri Bold keep all their letters (D123)', () => {
       </AppText>,
     );
     const style = StyleSheet.flatten(screen.getByTestId('title').props.style) as TextStyle;
-    const { fontSize, lineHeight } = tokens.arabicTitleStyles.title1;
-    const room = amiriBoldRoomStyle(fontSize, lineHeight, fontScale);
+    // Jest's window reports a text size factor of 2: an accessibility size (D127).
+    const { fontSize, lineHeight } = tokens.arabicTitleStyle('title1', fontScale);
+    const room = amiriBoldRoomStyle(fontSize, lineHeight, fontScale, Platform.OS);
     expect(style).toMatchObject({
       fontFamily: tokens.fontFamily.quranTitle,
       fontSize,
       lineHeight,
       paddingTop: room.paddingTop,
       paddingBottom: room.paddingBottom,
-      marginTop: 10 - room.paddingTop,
-      marginBottom: 0 - room.paddingBottom,
+      marginTop: 10 + room.marginTop,
+      marginBottom: room.marginBottom,
     });
   });
 
@@ -261,4 +263,191 @@ describe('the texts in Amiri Bold keep all their letters (D123)', () => {
       );
     expect(offenders).toEqual([]);
   });
+});
+
+/**
+ * D127: on an iPhone a text in Amiri Bold sits where the mockup (the web) puts it. iOS keeps the
+ * bottom of the font's box on the bottom of a shorter line, so the whole shortfall falls at the
+ * top and the text is drawn higher than on the web, which shares it: by half the shortfall. On
+ * iOS only, the text is moved down by that much (more top padding), its frame keeps every letter,
+ * and nothing around it moves (the bottom margin gives it back).
+ */
+describe('on an iPhone, a text in Amiri Bold sits where the mockup puts it (D127)', () => {
+  afterEach(resetDeviceConditions);
+
+  const STYLES: [string, number, number][] = [
+    ...Object.entries(AMIRI_BOLD_STYLES).map(
+      ([path, [size, line]]) => [path, size, line] as [string, number, number],
+    ),
+    ...Object.entries(tokens.arabicTitleStyles).map(
+      ([name, style]) =>
+        [`arabicTitleStyles.${name}`, style.fontSize, style.lineHeight] as [string, number, number],
+    ),
+  ];
+
+  describe.each([1, 1.5, 2, 3])('at a text size factor of %s', (fontScale) => {
+    it.each(STYLES)(
+      'puts the baseline of %s where the web puts it, every letter inside the frame',
+      (_path, fontSize, lineHeight) => {
+        const scale = Math.max(1, fontScale);
+        const size = fontSize * scale;
+        const line = lineHeight * scale;
+        const ios = amiriBoldRoomStyle(fontSize, lineHeight, fontScale, 'ios');
+        const { ios: iosBaseline, centred } = baselines(size, line);
+        // Where the line's top lands under the place the layout gives it.
+        const contentTop = ios.marginTop + ios.paddingTop;
+        expect(contentTop + iosBaseline).toBeCloseTo(centred, 5);
+        // Nothing around it moves.
+        expect(ios.marginTop + ios.paddingTop + ios.paddingBottom + ios.marginBottom).toBeCloseTo(
+          0,
+          9,
+        );
+        // Every letter inside the frame, top and bottom.
+        const { inkTop, inkBottom } = amiriBoldInkMetrics;
+        expect(inkTop * size).toBeLessThanOrEqual(ios.paddingTop + iosBaseline - 0.5);
+        expect(inkBottom * size).toBeLessThanOrEqual(line - iosBaseline + ios.paddingBottom - 0.5);
+      },
+    );
+
+    it.each(STYLES)('changes nothing for %s on the web or Android', (_path, fontSize, line) => {
+      const neutral = amiriBoldRoomStyle(fontSize, line, fontScale);
+      expect(amiriBoldRoomStyle(fontSize, line, fontScale, 'web')).toEqual(neutral);
+      expect(amiriBoldRoomStyle(fontSize, line, fontScale, 'android')).toEqual(neutral);
+    });
+  });
+
+  it.each([
+    [20, 30, 2.58],
+    [28, 40, 4.612],
+    [40, 52, 9.16],
+  ])('moves a text of %s/%s down by half the shortfall: %s points', (size, line, drop) => {
+    const ios = amiriBoldRoomStyle(size, line, 1, 'ios');
+    const web = amiriBoldRoomStyle(size, line, 1, 'web');
+    expect(ios.paddingTop - web.paddingTop).toBeCloseTo(drop, 2);
+    expect(ios.marginTop).toBe(web.marginTop);
+    expect(ios.paddingBottom).toBe(web.paddingBottom);
+    expect(ios.marginBottom - web.marginBottom).toBeCloseTo(-drop, 2);
+  });
+
+  it.each([18, 21, 26])(
+    'leaves a text on the font’s own line where it is (%s points): iOS centres it',
+    (size) => {
+      expect(amiriBoldRoomStyle(size, undefined, 1, 'ios')).toEqual(
+        amiriBoldRoomStyle(size, undefined, 1, 'web'),
+      );
+    },
+  );
+
+  it('draws a name lower on iOS, and as before on the web', async () => {
+    const name = (
+      <AmiriBoldText testID="name" fontSize={20} lineHeight={30} style={{ marginBottom: 4 }}>
+        آل عمران
+      </AmiriBoldText>
+    );
+    setDeviceConditions({ os: 'ios' });
+    await render(name);
+    const onIOS = StyleSheet.flatten(screen.getByTestId('name').props.style) as TextStyle;
+    setDeviceConditions({ os: 'web' });
+    await render(name);
+    const onWeb = StyleSheet.flatten(screen.getByTestId('name').props.style) as TextStyle;
+    const web = amiriBoldRoomStyle(20, 30, 1);
+    expect(onWeb).toMatchObject({
+      paddingTop: web.paddingTop,
+      marginTop: web.marginTop,
+      paddingBottom: web.paddingBottom,
+      marginBottom: 4 + web.marginBottom,
+    });
+    expect(Number(onIOS.paddingTop) - Number(onWeb.paddingTop)).toBeCloseTo(2.58, 2);
+    expect(onIOS.marginTop).toBe(onWeb.marginTop);
+    expect(onIOS.paddingBottom).toBe(onWeb.paddingBottom);
+    expect(Number(onIOS.marginBottom) - Number(onWeb.marginBottom)).toBeCloseTo(-2.58, 2);
+  });
+
+  it('draws an Arabic title of AppText lower on iOS, and as before on the web', async () => {
+    const title = (
+      <AppText testID="title" variant="largeTitle">
+        اقرأ مع أهلك.
+      </AppText>
+    );
+    const { fontSize, lineHeight } = tokens.arabicTitleStyles.largeTitle;
+    setDeviceConditions({ os: 'ios' });
+    await render(title);
+    const onIOS = StyleSheet.flatten(screen.getByTestId('title').props.style) as TextStyle;
+    setDeviceConditions({ os: 'web' });
+    await render(title);
+    const onWeb = StyleSheet.flatten(screen.getByTestId('title').props.style) as TextStyle;
+    const drop = (amiriBoldInkMetrics.ascent + amiriBoldInkMetrics.descent) * fontSize - lineHeight;
+    expect(onWeb.paddingTop).toBe(amiriBoldRoomStyle(fontSize, lineHeight, 1).paddingTop);
+    expect(Number(onIOS.paddingTop) - Number(onWeb.paddingTop)).toBeCloseTo(drop / 2, 5);
+    expect(Number(onIOS.marginBottom) - Number(onWeb.marginBottom)).toBeCloseTo(-drop / 2, 5);
+  });
+});
+
+/**
+ * D127: an Arabic title takes the font's line at the accessibility sizes, where two lines of a
+ * title touched on narrow widths at the mockup's line (D127, measured).
+ */
+describe('an Arabic title at the accessibility sizes (D127)', () => {
+  afterEach(resetDeviceConditions);
+
+  it.each([
+    [1, 'the mockup’s line'],
+    [1.353, 'the mockup’s line'],
+    [1.786, 'the font’s line'],
+    [3.571, 'the font’s line'],
+  ])('at a text size factor of %s, gives an Arabic title %s', async (fontScale) => {
+    setDeviceConditions({ os: 'ios', fontScale });
+    await render(
+      <AppText testID="title" variant="title1">
+        صفحة واحدة تكفي لتحيا من جديد.
+      </AppText>,
+    );
+    const style = StyleSheet.flatten(screen.getByTestId('title').props.style) as TextStyle;
+    const token = tokens.arabicTitleStyle('title1', fontScale);
+    const room = amiriBoldRoomStyle(token.fontSize, token.lineHeight, fontScale, 'ios');
+    expect(style).toMatchObject({
+      lineHeight: fontScale < 1.786 ? 46 : 62,
+      paddingTop: room.paddingTop,
+      marginBottom: room.marginBottom,
+    });
+  });
+});
+
+/**
+ * D127: no word alone on the last line of a title. The simulator wrote « An orange tree is /
+ * growing » on the English home. React Native 0.88 passes `lineBreakStrategyIOS` to the
+ * paragraph style of the text (`RCTAttributedTextUtils.mm`: `paragraphStyle.lineBreakStrategy`);
+ * `push-out` is `NSLineBreakStrategyPushOut`, which pushes a word down rather than leave one
+ * alone on the last line. iOS only: Android and the web ignore it.
+ */
+describe('a title keeps no word alone on its last line (D127)', () => {
+  it.each(['display', 'largeTitle', 'title1', 'title2', 'displayTitle', 'memorialName'] as const)(
+    'asks iOS to push words out for the %s style, in Latin and in Arabic',
+    async (variant) => {
+      await render(
+        <>
+          <AppText testID="latin" variant={variant}>
+            An orange tree is growing
+          </AppText>
+          <AppText testID="arabic" variant={variant}>
+            شجرة برتقال تنمو
+          </AppText>
+        </>,
+      );
+      expect(screen.getByTestId('latin').props.lineBreakStrategyIOS).toBe('push-out');
+      expect(screen.getByTestId('arabic').props.lineBreakStrategyIOS).toBe('push-out');
+    },
+  );
+
+  it.each(['title3', 'headline', 'body', 'footnote'] as const)(
+    'leaves the %s style to the system’s standard breaking',
+    async (variant) => {
+      await render(
+        <AppText testID="text" variant={variant}>
+          An orange tree is growing
+        </AppText>,
+      );
+      expect(screen.getByTestId('text').props.lineBreakStrategyIOS).toBeUndefined();
+    },
+  );
 });

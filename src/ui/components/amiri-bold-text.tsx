@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import {
+  Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -29,10 +30,11 @@ export interface AmiriBoldTextProps extends Omit<TextProps, 'style' | 'children'
  * iOS a line shorter than the font loses the top of the font's box, and a text view draws nothing
  * outside its frame: without this room, the hamza of « الأنفال » or the madda of « آل عمران » were
  * cut (simulator, 6 December 2026). Typography skill, Rule 2: the system gives tall scripts their
- * leading; here the mockup's leading stays and the letters get their room. The room follows the
- * person's text size (`fontScale`), unless the text does not (`allowFontScaling={false}`). The
- * four Arabic titles of `AppText` keep their own rule (D122). It reads right to left and is heard
- * in Arabic.
+ * leading; here the mockup's leading stays and the letters get their room. On iOS, where such a
+ * line puts the letters higher than the web, they move down to the mockup's place (D127). The room
+ * follows the person's text size (`fontScale`), unless the text does not
+ * (`allowFontScaling={false}`). The four Arabic titles of `AppText` get the same room and place
+ * (`useAmiriBoldRoom`). It reads right to left and is heard in Arabic.
  */
 export function AmiriBoldText({
   fontSize,
@@ -68,7 +70,9 @@ const styles = StyleSheet.create({
  * The style that gives a text in Amiri Bold the room of its ink (`amiriBoldRoomStyle`), added to
  * the margins and paddings the caller gives, which are kept. `scales`: the text follows the
  * person's text size, and its room with it. Used by `AmiriBoldText` and by the Arabic titles of
- * `AppText` (D125); `lineHeight` undefined is the font's own line.
+ * `AppText` (D125); `lineHeight` undefined is the font's own line. On iOS a text on a line shorter
+ * than the font also moves down to where the mockup (the web) puts it (D127): the one place where
+ * that happens for every text in Amiri Bold.
  */
 export function useAmiriBoldRoom(
   fontSize: number,
@@ -79,7 +83,7 @@ export function useAmiriBoldRoom(
   const { fontScale } = useWindowDimensions();
   const scale = scales ? fontScale : 1;
   const room = useMemo(
-    () => amiriBoldRoomStyle(fontSize, lineHeight, scale),
+    () => amiriBoldRoomStyle(fontSize, lineHeight, scale, Platform.OS),
     [fontSize, lineHeight, scale],
   );
   const own = StyleSheet.flatten(style) ?? {};
