@@ -3,6 +3,7 @@ import { useColorScheme } from 'react-native';
 
 import {
   chromeAppearanceOf,
+  mixHex,
   skyForAppearance,
   skyInDrought,
   skyHourAt,
@@ -55,6 +56,14 @@ export interface SkyChrome {
    * hour needs it for the words to be read.
    */
   readonly footVeil: number;
+  /**
+   * Opacity of a second veil, laid over the foot veil while the camera is close on the garden (the
+   * moment of a return, D128): the island can then pass under « Aujourd’hui » and its count. Thick
+   * enough, with the foot veil, for the words to read on anything as dark (or, at night, as light)
+   * as the words themselves: the island's brown side, measured at 2.3 to 2.9:1 under the « 6 » of
+   * « 6 pages sur 5 », is far from it.
+   */
+  readonly footVeilClose: number;
   /** Opacity of the glass's tint where the app draws it: chips, and the panel. */
   readonly chipVeil: number;
   readonly panelVeil: number;
@@ -88,6 +97,12 @@ export function chromeOf(
   const text = (color: string) => ({ color, minimum: TEXT_CONTRAST });
   // Light words over the sky: the mockups' blue shade behind them (D88).
   const isShade = appearance === 'dark';
+  const footVeil = veilOpacityFor(
+    behind.panel,
+    colors.glassVeil,
+    [text(colors.heading)],
+    glassVeilMinimum.foot[appearance],
+  );
   return {
     sky,
     appearance,
@@ -104,11 +119,12 @@ export function chromeOf(
       isShade ? glassVeilMinimum.titleShade[appearance] : glassVeilMinimum.header[appearance],
     ),
     headerVeilTone: isShade ? 'shade' : 'glass',
-    footVeil: veilOpacityFor(
-      behind.panel,
+    footVeil,
+    footVeilClose: veilOpacityFor(
+      [...behind.panel, colors.heading].map((colour) => mixHex(colour, colors.glassVeil, footVeil)),
       colors.glassVeil,
       [text(colors.heading)],
-      glassVeilMinimum.foot[appearance],
+      0,
     ),
     chipVeil: veilOpacityFor(
       behind.header,

@@ -214,3 +214,28 @@ export const ACCOUNT_INVITATION_MOMENT: AccountInvitationMoment = {
   // The camera's return, then the two words a moment can leave (the first water, the first goal).
   afterMomentMs: HOME_MOTION.topInMs + 2 * DROP_HOME_MOTION.wordShowMs,
 };
+
+/**
+ * How wide each digit is in the dock's count face (Fraunces SemiBold, advance in font units, read
+ * from `assets/fonts/Fraunces-SemiBold.ttf`; D128). Its digits are proportional: « 40 » is the
+ * widest count of two digits, « 11 » the narrowest. Amiri Bold, the Arabic count's face, has
+ * tabular digits (532 units each): any count of two digits is as wide there.
+ */
+export const DAY_COUNT_DIGIT_WIDTHS: Readonly<Record<string, number>> = {
+  '0': 1350,
+  '1': 937,
+  '2': 1236,
+  '3': 1130,
+  '4': 1257,
+  '5': 1175,
+  '6': 1237,
+  '7': 1055,
+  '8': 1234,
+  '9': 1243,
+};
+
+/**
+ * The counts a day can reasonably write (D128): under 100 pages. A count of three digits is
+ * still possible; the dock's count may then go above the button, once.
+ */
+export const DAY_COUNT_REASONABLE_UNDER = 100;

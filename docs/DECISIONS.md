@@ -6528,3 +6528,94 @@ captures) ; rien sur un iPhone réel ; le grand texte ; VoiceOver.
   été prise pendant « أستمع... », avant la carte ; seul le test le prouve.
 - Vu sur le mur des récitants en arabe, pas changé : sous chaque nom arabe, le nom est écrit une
   seconde fois en lettres latines. Question au propriétaire.
+
+## D128 — Le dock garde sa disposition toute la journée, et le compte se lit pendant le gros plan du retour (6 décembre 2026)
+
+**Contexte** : les deux questions laissées par D124. Réponse du propriétaire : « suis la logique, et
+s'il y a des changements d'interface, fais-les ». La page d'accueil sera revue (nouvelle
+maquette) : ici, le plus petit changement qui règle les deux défauts.
+
+1. **La place du compte du jour ne change plus pendant qu'on regarde.** Avant, le dock choisissait
+   « compte à côté du bouton » (D90) ou « compte au-dessus » (D107) d'après le compte du moment : à
+   393 points, « 1 page sur 5 » était à côté du bouton et « 2 pages sur 5 » sautait au-dessus,
+   pendant la goutte ; en arabe à 430 points, l'inverse (« صفحة واحدة » au-dessus, « 5 صفحات » à
+   côté, « 10 صفحات » de nouveau au-dessus). **Maintenant** la disposition est choisie d'après le
+   compte le plus large que la journée peut raisonnablement écrire avec l'objectif du jour, dans la
+   langue et la taille de texte en cours : une forme par pluriel de la langue sous 100 pages, avec
+   le plus de chiffres que cette forme prend, puis les chiffres les plus larges de la police du
+   compte (`widestDayCounts` : français 0 et 40, anglais 1 et 40, arabe 0, 1, 2, 10 et 40 ; largeur
+   des chiffres de Fraunces dans `DAY_COUNT_DIGIT_WIDTHS`, Amiri Bold a des chiffres de même
+   largeur). Ces comptes sont posés, invisibles et muets, dans la largeur du compte, et mesurés
+   avant l'image comme en D124. Un compte à trois chiffres reste possible : il passe alors au-dessus,
+   une fois, et y reste jusqu'au changement de langue, d'objectif, de taille de texte ou de bouton.
+
+   **Changement visible : sur les iPhone courants (393 et 402 points), le compte est maintenant
+   toujours au-dessus du bouton**, en français, en anglais et en arabe. Il n'est à côté qu'à 430
+   points en français et en anglais (avec l'objectif de 5 pages et « Reprendre page 7 »).
+
+   | Largeur | fr avant                         | fr après  | en avant                    | en après  | ar avant                          | ar après  |
+   | ------- | -------------------------------- | --------- | --------------------------- | --------- | --------------------------------- | --------- |
+   | 375     | au-dessus                        | au-dessus | au-dessus                   | au-dessus | au-dessus                         | au-dessus |
+   | 393     | à côté à 1, au-dessus dès 2      | au-dessus | à côté à 1, au-dessus dès 2 | au-dessus | au-dessus                         | au-dessus |
+   | 402     | à côté à 0 et 1, au-dessus dès 2 | au-dessus | à côté à 1, au-dessus dès 2 | au-dessus | à côté à 0 et 2, au-dessus sinon  | au-dessus |
+   | 430     | à côté jusqu'à 99                | à côté    | à côté jusqu'à 99           | à côté    | au-dessus à 1 et 10, à côté sinon | au-dessus |
+
+   Mesuré sur l'export web, objectif 5 pages, bouton « Reprendre page 7 » : place à côté du bouton
+   375 → 105 points (fr), 393 → 123, 402 → 132, 430 → 160 ; compte le plus large 149 points en
+   français (« 40 pages sur 5 »), 136 en anglais, 175 en arabe (« صفحة واحدة من 5 »).
+
+   **Reste possible** : le bouton change de largeur quand son numéro de page prend un chiffre
+   (« page 9 » → « page 10 », « page 99 » → « page 100 », et « Commencer page 1 » → « Reprendre
+   page 2 ») : à la limite (anglais, 430 points, « Continue on page 21 »), le compte peut alors passer
+   au-dessus, une fois.
+
+2. **La hauteur du compte est lue sur la boîte des lignes, pas sur le cadre du texte** (signalé par
+   l'agent des titres arabes, D127). Un titre arabe en Amiri Bold porte la place de son encre en
+   remplissage, reprise par une marge négative (D125) : son cadre est plus haut que ses lignes
+   (export web, 430 points : cadre 61 points, lignes 48). `onLayout` était posé sur le texte ; avec
+   la ligne de D127, une seule ligne aurait été jugée « cassée » et le compte arabe serait toujours
+   passé au-dessus. `onLayout` est maintenant sur la boîte qui entoure le texte, déjà lue par
+   `getBoundingClientRect` dans l'effet de mise en page (vérifié : 48 points, la ligne).
+
+3. **Le compte se lit pendant le gros plan du retour.** Ce que montraient les images de D124
+   (`hizb-retour`, 0,9 s, 1,5 s, 2,5 s ; 393 points, français, jour) : le « 6 » de « 6 pages sur 5 »
+   (title2, Fraunces 22 points, encre `heading` #1D2A23) posé sur le flanc brun de l'île
+   (environ #8A6747, le dixième le plus sombre #77583C) : **2,9:1, et 2,3:1 au plus sombre**, sous le
+   3:1 d'un grand texte ; « Objectif atteint » (13 points) touchait le bord. Les images de D124
+   placent ce moment entre 0,3–0,9 s et 2,5–3,5 s après le retour ; sur nos enregistrements, la
+   caméra est près du jardin d'environ 0,3 s à 4,2 s. Le cadrage varie d'un enregistrement à
+   l'autre : l'île passe tantôt sous le compte, tantôt juste au-dessus du fil. Cause : au repos,
+   l'île garde 16 points avec le dock (D75) et le voile du pied n'est épais que pour le ciel de
+   l'heure (rapport 4.1, D106) : 0 de jour. Pendant le gros plan, l'île déborde sous les mots.
+
+   **Corrigé selon la règle déjà validée** (les mots posés sur le jardin restent lisibles par un
+   voile calculé sur ce qu'il y a derrière, comme le voile du titre qui s'épaissit sous le halo du
+   soleil) : pendant que la caméra est près du jardin, un second voile du pied, le même
+   (`ScrollEdgeVeil`, même place), vient sur le premier au rythme où l'en-tête s'efface et revient
+   (`away`, 260 et 420 ms, D90), et repart avec lui. Son épaisseur (`footVeilClose`) est calculée par
+   `veilOpacityFor` : les mots lisibles à 4,5:1 sur le ciel et sur quelque chose d'aussi sombre que
+   les mots eux-mêmes (de nuit, aussi clair). Total : 0,48 de jour en clair, 0,61 à 0,62 en sombre et
+   de nuit (la vitre du dock est à 0,62). Sur le brun de l'île : 2,2:1 → 6,3:1 de jour. Mesuré sur
+   l'export web après : au plus bas 6,9:1 à côté du compte, l'île passant sous lui. Le jardin 3D et
+   la caméra ne changent pas. Ce voile vient à chaque retour avec gros plan (chaque goutte), pas
+   seulement à la fin d'un hizb. Avec « Réduire les animations », la caméra ne bouge pas : pas de
+   gros plan, pas de voile.
+
+**Tests, vus en échec d'abord** : `widest-day-count.test.ts` (module absent),
+`garden-panel-one-line.test.tsx` (comptes les plus larges absents ; le compte arabe jugé sur son
+cadre : « Received: onValueLayout »), `close-up-veil.test.tsx` (champ et voile absents).
+
+**Vérifié sur l'export web** : tableau ci-dessus avant et après (dispositions mesurées et prévues
+identiques dans les 12 cas) ; sonde de D124 image par image après : 36 cas (4 largeurs, 3 langues,
+3 états), 0 image du compte sur deux lignes ; planche avant / après du dock ; retour d'un hizb avant
+et après, enregistré.
+
+**Pas vérifié sur un iPhone** : rien ne tourne sur un téléphone ici. À voir : l'accueil à 393 et
+402 points (le compte au-dessus), le retour d'une page lue en clair et en sombre (le voile qui vient
+avec le gros plan), en arabe.
+
+**Écarts au registre** : 455, 456.
+
+_Changerait si_ le propriétaire préfère garder le compte à côté du bouton sur les iPhone courants
+(il faudrait alors un compte plus court, ou un bouton plus étroit), ou trouve le voile du gros plan
+trop présent (option : ne l'épaissir que pour le brun mesuré de l'île, environ 0,3 de jour).
