@@ -51,3 +51,16 @@ export {
 export { useSkyChrome, type SkyChrome } from './use-sky-chrome';
 // While the home garden is contemplated, the tabs layout hides the system's tab bar (v3).
 export { useIsContemplating } from './contemplation';
+// Where the sun and the moon stand, and how the words over the sky stay readable: the profile's
+// head follows the same rule (D137).
+export { HOME_SKY_BODY } from './config';
+export { homeSkyBodyCentre, type ScreenBox } from './sky-place';
+export {
+  contrastRatio,
+  LARGE_TEXT_CONTRAST,
+  moonLightOver,
+  sunLightOver,
+  TEXT_CONTRAST,
+  veilOpacityFor,
+  type Ink,
+} from './sky-contrast';

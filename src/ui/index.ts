@@ -148,6 +148,8 @@ export {
   glassVeilMinimum,
   glassTones,
   scrollEdgeShade,
+  scrollEdgeVeilSolid,
+  skyFadeLength,
   type GlassTone,
   type BackdropName,
   type PaletteRole,

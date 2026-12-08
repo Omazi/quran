@@ -5,7 +5,14 @@
  * least opacity of the tint that lets every word reach its contrast out.
  */
 
-import { mixHex, relativeLuminance, skyBodiesOf, type SkyState } from '@/features/garden';
+import {
+  mixHex,
+  relativeLuminance,
+  skyBodiesOf,
+  type MoonBody,
+  type SkyState,
+  type SunBody,
+} from '@/features/garden';
 import { skyLights, skyLightShapes } from '@/ui/sky-tokens';
 
 import { homeSkyBodyCentre } from './sky-place';
@@ -139,6 +146,40 @@ export function wideHaloAlphaAt(distance: number, radius: number): number {
 }
 
 /**
+ * The colour of `base` under the sun's light `distance` points from its centre: its disc's glow
+ * and its wide halo (D88), as `SkyLights` draws them. Null where neither reaches.
+ */
+export function sunLightOver(base: string, sun: SunBody, distance: number): string | null {
+  // The gradient's radius: half the square's side, to its corners (`SunLight`).
+  const { alpha, isCore } = haloAlphaAt(distance, (sun.size / 2) * Math.SQRT2);
+  // The wide halo of the award redesign lies under the disc's own light (D88): both reach.
+  const wide = wideHaloAlphaAt(distance, sun.halo);
+  const strength = 1 - (1 - alpha * sun.opacity) * (1 - wide * sun.opacity);
+  if (strength <= 0) return null;
+  return mixHex(base, isCore ? skyLights.sunCore : sun.tint, strength);
+}
+
+/**
+ * The colour of `base` under the moon's light `distance` points from its centre (its face, then
+ * its pale blue halo, `MoonLight`). Null where it does not reach (D137).
+ */
+export function moonLightOver(base: string, moon: MoonBody, distance: number): string | null {
+  const stops = skyLightShapes.moon;
+  const at = distance / ((moon.size / 2) * Math.SQRT2);
+  const colours = { face: skyLights.moonFace, halo: skyLights.moonHalo } as const;
+  for (let k = 0; k < stops.length; k += 1) {
+    const after = stops[k]!;
+    if (at > after.at) continue;
+    const before = stops[k - 1] ?? after;
+    const share = after.at > before.at ? (at - before.at) / (after.at - before.at) : 0;
+    const alpha = (before.alpha + (after.alpha - before.alpha) * share) * moon.opacity;
+    if (alpha <= 0) return null;
+    return mixHex(base, colours[at <= before.at ? before.color : after.color], alpha);
+  }
+  return null;
+}
+
+/**
  * The sky behind the title where the sun's halo lies over it, or null when the halo does not reach
  * it: the colour of the halo at the title's nearest point, over the top of the sky.
  */
@@ -149,11 +190,5 @@ export function sunHaloBehindTitle(sky: SkyState): string | null {
   const nearestX = Math.min(Math.max(sun.center.x, left), right);
   const nearestY = Math.min(Math.max(sun.center.y, top), bottom);
   const distance = Math.hypot(sun.center.x - nearestX, sun.center.y - nearestY);
-  // The gradient's radius: half the square's side, to its corners (`SunLight`).
-  const { alpha, isCore } = haloAlphaAt(distance, (sun.size / 2) * Math.SQRT2);
-  // The wide halo of the award redesign lies under the disc's own light (D88): both reach the title.
-  const wide = wideHaloAlphaAt(distance, sun.halo);
-  const strength = 1 - (1 - alpha * sun.opacity) * (1 - wide * sun.opacity);
-  if (strength <= 0) return null;
-  return mixHex(sky.top, isCore ? skyLights.sunCore : sun.tint, strength);
+  return sunLightOver(sky.top, sun, distance);
 }

@@ -11,6 +11,7 @@ import {
   GlassRoundButton,
   layout,
   profileShapes,
+  ScrollEdgeVeil,
   SkyGradient,
   spacing,
   StarMark,
@@ -19,6 +20,7 @@ import {
 } from '@/ui';
 
 import { PROFILE_PULL_ROOM_STEPS, PROFILE_SYMBOLS } from './config';
+import { useProfileHeadSky } from './use-profile-head-sky';
 
 /** What the garden's portrait shows now: the garden in progress, or the evening of a day held. */
 export interface PortraitView {
@@ -67,19 +69,38 @@ export function ProfileHero({
   const { art } = useGardenArt(progression?.styleId ?? null);
   // A dark sky melts into the page over 150 points (D106); by day the gradient's last stop is the page.
   const isDark = chrome.appearance === 'dark';
+  // The gradient starts above the head, by the status bar and the room of the scroll's bounce.
+  const skyTop = -(insets.top + spacing.xxl * PROFILE_PULL_ROOM_STEPS);
+  // D137: the light's place and the veil behind the words, from the head as it is laid out.
+  const headSky = useProfileHeadSky(chrome, canvas, skyTop, progression !== null);
   return (
-    <View style={styles.hero} testID="profile-sky">
+    <View style={styles.hero} testID="profile-sky" onLayout={headSky.onHeadLayout}>
       <SkyGradient
         top={sky.top}
         mid={sky.mid}
         low={sky.low}
         bottom={isDark ? sky.low : canvas}
         fadeInto={isDark ? canvas : undefined}
-        style={{ top: -(insets.top + spacing.xxl * PROFILE_PULL_ROOM_STEPS) }}
+        style={{ top: skyTop }}
         testID="profile-sky-gradient"
       />
-      {/* The sun's soft light by day, the crescent at night, as on the home and a friend's garden. */}
-      <SkyLights sky={sky} testID="profile-sky-lights" />
+      {/* The sun's soft light by day, the crescent at night, where the home's rule puts them: at the
+          trailing end, beside the level line or under it, never on the words (D137). Until the
+          words are laid out, none: they never show where they would not stay. */}
+      {headSky.centre === undefined ? null : (
+        <SkyLights sky={sky} centre={headSky.centre} testID="profile-sky-lights" />
+      )}
+      {/* The home's scroll edge veil behind the words, as thick as the sky of the hour and the
+          light beside them need for the words to read (accessibility.md › Vision; D137). */}
+      {headSky.veil === null ? null : (
+        <ScrollEdgeVeil
+          appearance={chrome.appearance}
+          opacity={headSky.veil.opacity}
+          tone={headSky.veil.tone}
+          style={[styles.veil, { top: headSky.veil.top, height: headSky.veil.height }]}
+          testID="profile-sky-veil"
+        />
+      )}
       <View style={styles.bar}>
         <GlassRoundButton
           symbol={PROFILE_SYMBOLS.settings}
@@ -91,8 +112,15 @@ export function ProfileHero({
       </View>
       {/* The words on the sky take its ink: light on a night sky (D121, point 2). */}
       <AppearanceScope appearance={chrome.appearance}>
-        <View style={styles.who}>
-          <AppText variant="largeTitle" color="heading" accessibilityRole="header">
+        <View style={styles.who} onLayout={headSky.onWordsLayout} testID="profile-who">
+          <AppText
+            variant="largeTitle"
+            color="heading"
+            accessibilityRole="header"
+            onLayout={headSky.onNameLayout}
+            style={styles.hug}
+            testID="profile-name"
+          >
             {name}
           </AppText>
           {progression === null ? null : (
@@ -103,6 +131,7 @@ export function ProfileHero({
                 garden: tGardens(`styles.${progression.styleId}`),
               })}
               style={styles.level}
+              onLayout={headSky.onLevelLayout}
               testID="profile-level"
             >
               <StarMark size={spacing.s4} variant="seal" />
@@ -143,5 +172,14 @@ const styles = StyleSheet.create({
     rowGap: spacing.xs,
   },
   portrait: { marginTop: -profileShapes.portraitRise },
-  level: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
+  // The name and the level are as wide as their words, so the light's place can be measured.
+  hug: { alignSelf: 'flex-start' },
+  level: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    columnGap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  veil: { position: 'absolute', start: 0, end: 0 },
 });

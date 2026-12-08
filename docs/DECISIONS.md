@@ -7214,3 +7214,47 @@ unittest (12), licences.
 **Pas vérifié** : l'effet sur l'iPhone. Les deux causes sont établies par la mesure des captures
 et par la lecture du code, pas par une exécution : la preuve sera la capture suivante. Je n'ai
 pas pu rejouer le calcul de Yoga sur cette machine.
+
+## D137 — Profil : l'astre à sa place et les mots lisibles sur le ciel
+
+**Le défaut** (captures du simulateur, 8 décembre 2026). Dans l'en-tête du Profil : (1) à 10 h, le
+halo du soleil passait derrière « Niveau 1 Cour à fontaine » ; (2) en apparence sombre, le nom du
+jardin (encre secondaire) se lisait à environ 2,2 pour 1 sur le ciel, 1,4 pour 1 devant le halo.
+
+**La cause.** (1) `SkyLights` était posé sans place : il suivait l'arc de l'heure. L'écart 496
+(D134) disait « comme l'accueil », mais l'accueil fixe la place de l'astre depuis l'audit A à Z.
+(2) Aucun voile derrière les mots du Profil : sur le ciel de jour assombri par le mode sombre, et à
+l'aube et au crépuscule, l'encre secondaire n'avait pas son contraste.
+
+**La correction.**
+
+- L'astre suit la règle de l'accueil (`homeSkyBodyCentre`, `src/features/profile/profile-sky.ts`) :
+  centre à 59 points du bord côté fin (à droite en français, à gauche en arabe), à côté de la ligne
+  du niveau (sur son milieu) si elle lui laisse la place et si le nom au-dessus est dégagé, sinon
+  22 + 20 points sous la ligne. Rien n'est dessiné tant que l'en-tête n'est pas mesuré
+  (`useProfileHeadSky`). Le nom et la ligne du niveau sont maintenant aussi larges que leurs mots
+  (`alignSelf: 'flex-start'`), pour que la mesure dise où ils finissent ; rien ne bouge à l'écran.
+- Les mots ont le voile de l'accueil (`ScrollEdgeVeil`, même calcul `veilOpacityFor`) : l'ombre
+  bleue sous les mots clairs (au moins 0,26, comme l'accueil), la teinte du verre sous les mots
+  foncés (0 quand le ciel suffit). Son épaisseur se calcule sur le ciel réellement derrière les mots
+  dans le dégradé du Profil (échantillonné tous les 2 points), plus la lumière du soleil ou de la
+  lune à l'endroit des mots le plus proche (`sunLightOver`, `moonLightOver`, tirés de l'accueil).
+  Le nom doit avoir 3 pour 1 (grand titre), « Niveau N » et le nom du jardin 4,5 pour 1. Le voile
+  part du haut du ciel et sa partie pleine (62 %, jeton `scrollEdgeVeilSolid`) descend jusqu'au bas
+  des mots. Le nom du jardin garde l'encre secondaire : la hiérarchie de la maquette reste.
+- Sur le web, les dégradés de l'astre avaient le même identifiant sur l'accueil et le Profil : le
+  soleil du Profil prenait celui de l'accueil et ne se voyait pas. Chaque `SkyLights` nomme
+  maintenant les siens (`useId`) ; rien ne change sur iPhone.
+- Écarts : 496 corrigé ; 498 (l'astre se règle sur la ligne du niveau, pas sur le nom) ; 499 (le
+  voile pâlit l'astre quand l'heure demande un voile épais).
+
+**Vérifié.** Tests `profile-sky.test.ts` (chaque quart d'heure, clair et sombre, six en-têtes dont
+l'arabe et les noms longs en grand texte : pire cas 4,50 pour 1 sur le nom du jardin ; le disque ne
+touche ni le nom, ni la ligne, ni le bouton des réglages), `profile-screen.test.tsx`,
+`sky-lights-ids.test.tsx`, tests du ciel de l'accueil ; `tsc`, eslint, prettier. Export web
+photographié (français clair et sombre, arabe clair, 10 h et 22 h) : planches dans
+`gen/profil-v2/ciel/planche-ciel-*.jpg`.
+
+**Pas vérifié.** Rien sur un iPhone (pas de compilateur ici). Le web ne met pas l'arabe en miroir
+(l'astre y reste à droite), ne montre ni la barre d'état ni le grand texte. L'île d'autres niveaux
+(arbres plus hauts) n'a pas été regardée près de l'astre.

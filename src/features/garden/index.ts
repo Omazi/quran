@@ -78,6 +78,7 @@ export {
   SKY_BODIES,
   loweredSunY,
   skyBodiesOf,
+  type MoonBody,
   type SkyBodiesOptions,
   type SunBody,
 } from './sky/sky-bodies';
