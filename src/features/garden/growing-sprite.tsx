@@ -15,6 +15,8 @@ export interface GrowingSpriteProps {
   /** The size of the scene, once laid out. */
   box: { readonly width: number; readonly height: number };
   anchor: 'bottom' | 'center';
+  /** Grows to a new size (default), or takes it at once (a still image: the portrait, D133). */
+  animates?: boolean;
 }
 
 /**
@@ -30,14 +32,20 @@ const EASE_OUT = Easing.bezier(...motion.curves.out);
  * it grows, one step per stage of its growth (`pictureStep`). A step grows into the next; with
  * Reduce Motion it comes at once. Not an element of its own for VoiceOver: the scene says it.
  */
-export function GrowingSprite({ sprite, growth, box, anchor }: GrowingSpriteProps) {
+export function GrowingSprite({
+  sprite,
+  growth,
+  box,
+  anchor,
+  animates = true,
+}: GrowingSpriteProps) {
   const isMotionReduced = useReducedMotion();
   const step = pictureStep(growth);
   const target = step?.scale ?? 0;
   const [scale] = useState(() => new Animated.Value(target));
 
   useEffect(() => {
-    if (isMotionReduced) {
+    if (isMotionReduced || !animates) {
       scale.setValue(target);
       return undefined;
     }
@@ -49,7 +57,7 @@ export function GrowingSprite({ sprite, growth, box, anchor }: GrowingSpriteProp
     });
     grow.start();
     return () => grow.stop();
-  }, [target, isMotionReduced, scale]);
+  }, [target, isMotionReduced, animates, scale]);
 
   if (sprite === undefined || step === null || box.width === 0) return null;
   const picture = pictureRect(box, GARDEN_PICTURE_SIZE.width / GARDEN_PICTURE_SIZE.height, anchor);

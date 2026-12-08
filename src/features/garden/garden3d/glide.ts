@@ -76,7 +76,12 @@ export function focusOrbit(
   };
 }
 
-type Curve = { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number };
+export type Curve = {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+};
 
 function bezier(a: number, b: number, t: number): number {
   const u = 1 - t;

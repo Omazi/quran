@@ -6942,6 +6942,110 @@ VoiceOver.
 l'envoi ; l'envoi a été refusé au coordinateur par le contrôle des permissions, qui demande son
 accord explicite. Commit à envoyer : b498d0705bd49a50206e6feb6c1127febc873ff9.
 
+## D133 — Le portrait du jardin pour le Profil : une image fixe de la scène de l'accueil, ses lueurs d'or, un seul contexte GL tant que le Profil est devant (8 décembre 2026)
+
+Décidé le 8 décembre 2026 (agent « portrait », branche `work/profil-jardin`), pour la maquette
+« La semaine au jardin » validée le même jour (`/home/claude/gen/profil-v2/`, contrat
+`contrat-construction.md`). L'écran qui s'en sert est l'affaire de D134.
+
+**Ce qui est construit** : `GardenPortrait` (`src/features/garden/garden-portrait.tsx`, exporté par
+`src/features/garden/index.ts`), avec l'interface du contrat, et deux réglages en plus, facultatifs :
+`art` (le jardin d'un niveau autre que le 1, donné par `useGardenArt(styleId).art` ; absent, le jardin
+du niveau 1, comme l'accueil tant que le paquet n'est pas là) et `isActive` (faux quand l'écran du
+Profil n'est pas devant : le contexte GL est rendu, comme celui de l'accueil, D52 point 7 et D57).
+`GardenVariantId` est `GardenStyleId`, la valeur par laquelle l'accueil choisit son jardin.
+
+1. **La scène de l'accueil, pas une copie.** Le portrait se sert du même modèle, des mêmes
+   matériaux, de la même lumière de l'heure (`buildGardenThree`, `skyStateAt`), de l'eau et de
+   l'ombre sous l'île de l'accueil vivant, arrêtés à un instant (3 s, comme les rendus de la
+   maquette), sans le ciel derrière (l'écran dessine le sien), sans luciole, oiseau ni anneau.
+   L'île entière, à l'angle de l'accueil, à 16 points des bords : environ 90 % de la largeur.
+   `PORTRAIT_ASPECT_RATIO` donne la hauteur (1,27 : 309 points de haut pour 393 de large ; la bande
+   du haut garde la place des plus grands éléments des jardins suivants).
+2. **Une image fixe par état, aucune boucle.** Une image quand le Profil s'ouvre, une autre quand le
+   soir (`hizbDone`, `pagesInHizb`), l'heure, les lueurs ou l'élément éclairé changent ; entre deux,
+   rien n'est dessiné. Le passage d'une image à l'autre est un fondu de 0,15 s (courbe ease-out du
+   système), le même avec « Réduire les animations » (un fondu ne déplace rien) ; la plante qui
+   pousse ce soir-là est montrée à sa taille, jamais en mouvement.
+3. **La dernière demande gagne.** Une demande remplace celle qui attend ; au plus une image est
+   dessinée par image d'écran, la dernière demandée. Une demande pendant un fondu garde l'image telle
+   qu'elle est à l'écran à ce moment, et la nouvelle se fond par-dessus (pas de saut).
+4. **Le jardin d'un autre soir** est demandé au module du jardin (`computeGardenState`) : les hizb
+   finis, et la part du hizb suivant lue (pages lues sur pages du hizb, d'après le mushaf). Le jardin
+   est montré comme un soir où l'on a lu : en pleine santé, l'eau qui coule (le contrat ne donne pas
+   la soif d'un soir passé ; voir la question 2).
+5. **La lueur d'or vient de la scène.** Les silhouettes des éléments demandés (leurs morceaux, tirés
+   du modèle, feuilles découpées selon leur texture, sur les mêmes tampons que la scène) sont
+   dessinées dans un petit masque (moitié de la taille), floutées (un quart de la taille), puis l'or
+   (`goldA`) est posé autour de chaque silhouette, jamais sur elle : l'élément n'est pas teinté, la
+   lumière semble venir de derrière, comme `outils/lueurs.py`. Plus douce la nuit (0,8 contre 0,95).
+   Un identifiant que le catalogue n'a pas est refusé ; un élément pas encore arrivé ce soir-là ne
+   luit pas (il n'est pas là).
+6. **Un élément éclairé** (`focus`) : lui seul garde sa lueur (plus forte), le reste du jardin est
+   assombri de 38 % le jour, 20 % la nuit (les valeurs de l'outil de la maquette), sauf une large
+   zone autour de lui.
+7. **Sans GL et pendant le chargement** : l'image figée du même soir (les images de `garden-images`,
+   sans lueur), posée exactement où la scène dessine l'île, en fondu de 0,15 s d'un soir à l'autre,
+   sans passer par les soirs du milieu. Jamais un cadre vide. Trouvé sur l'export web : la vue GL
+   d'expo-gl lève une erreur dans un navigateur sans WebGL (« Browser does not support WebGL ») et
+   l'écran entier tombait sur « Un problème est survenu » ; le portrait la garde maintenant dans une
+   barrière d'erreur et reste sur son image. **Le jardin de l'accueil (`GardenView3D`) a la même
+   faiblesse ; non corrigé ici** (hors du périmètre ; voir la question 4).
+8. **VoiceOver** : le portrait est une image décorative, cachée (`voiceover.md` › Exclude purely
+   decorative images) ; l'écran porte les mots.
+
+**La mémoire (le choix)** : un seul contexte GL, celui du portrait, tant que l'écran du Profil est
+devant et l'appli au premier plan ; rendu quand on change d'onglet, qu'on pousse une page ou que
+l'appli passe en arrière-plan, et rien n'est gardé de lui. Pourquoi ce choix plutôt que les autres :
+
+- _Partager le contexte de l'accueil_ : impossible proprement, une vue GL d'expo-gl a son contexte ;
+  et l'accueil rend déjà le sien quand on le quitte (D52 point 7, `GardenView3D` : la vue GL est
+  retirée dès que l'onglet n'est plus devant). Quand le Profil est devant, l'accueil n'a donc plus de
+  contexte : les deux ne vivent jamais ensemble, sauf l'instant du changement d'onglet.
+- _Dessiner puis relâcher à chaque image_ : chaque soir sous le doigt referait le contexte, les
+  programmes et la carte d'ombres (sur le simulateur de la CI, la première image de l'accueil attend
+  des secondes, D117) ; le doigt qui glisse verrait l'image figée sans lueur, puis la scène.
+- _Capturer l'image et libérer le contexte_ : même problème pour le glissement, plus une capture
+  écrite en fichier à chaque soir.
+  Ce que le contexte du portrait tient, **calculé** (pas mesuré) pour 393 × 309 points à 2 pixels par
+  point (786 × 618 pixels, le plafond de D52) : l'écran du contexte ≈ 4 Mo, l'image de la scène et sa
+  profondeur ≈ 4 Mo, les deux copies du fondu ≈ 4 Mo, masque et flous < 1 Mo, la carte d'ombres
+  1024² ≈ 8 Mo (celle de l'accueil est en 2048², 32 Mo) : ≈ 20 Mo, plus les tampons du modèle et ses
+  textures (le fichier fait 6,7 Mo ; leur taille dans le GPU n'est pas mesurée), les mêmes que ceux de
+  l'accueil, que l'accueil a rendus.
+
+**Mesuré sur l'export web** (Chromium, rendu logiciel SwiftShader, `EXPO_PUBLIC_STATE_PREVIEW=1`,
+page de développement `?portraitPreview=…`) : un seul contexte WebGL créé pour un portrait, toile de
+786 × 618 ; tas JavaScript 68 Mo avec un portrait, 77 Mo après le glissement ; le glissement simulé
+(sept soirs par seconde pendant trois secondes, 21 demandes) a montré 20 images, et la dernière
+montrée est la dernière demandée (aucune file). Sans WebGL : l'image figée du même soir, sans
+lueur, au même endroit. **Rien de cela n'est mesuré sur un iPhone** : la mémoire réelle du contexte,
+le temps de la première image, le temps d'une image pendant le glissement et l'absence de saccade
+restent à mesurer sur un téléphone (le journal de la session note « garden portrait: GL context »,
+« GL released » et « first frame on screen after … ms »).
+
+**Changé dans le jardin pour cela, sans rien changer à l'accueil** : `buildGardenThree` prend une
+taille de carte d'ombres et prête sa géométrie et ses textures (`resources`) ; `GardenScene` et
+`GrowingSprite` savent montrer une image fixe par état (`fadeMs`, `animates`) ; `bufferSize`,
+`instanceMatrix` et le type `Curve` sont exportés. Les tests de `src/features/garden` et de
+`src/features/home` passent.
+
+**Questions pour le propriétaire**
+
+1. Quand un mot est touché, les cinq autres lueurs s'éteignent (comme le rendu « un mot touché » de
+   la maquette) ; le contrat dit « cet élément garde sa lumière et sa lueur ». Garder aussi les
+   autres lueurs, plus faibles ?
+2. Le jardin d'un soir passé est montré en pleine santé, l'eau qui coule. Un jardin qui a soif
+   aujourd'hui doit-il paraître assoiffé dans le portrait d'aujourd'hui ? (Le contrat ne le donne pas.)
+3. L'image figée (sans GL, ou le temps du chargement) est celle des images de l'appli, à la lumière
+   du jour : la nuit, elle se montre de jour jusqu'à ce que la scène soit dessinée. Acceptable, ou
+   faut-il un jeu d'images de nuit ?
+4. Corriger aussi l'accueil (`GardenView3D`) pour un navigateur sans WebGL ?
+
+_Changerait si_ la mémoire ou le temps mesurés sur un iPhone ne suivent pas (alors l'option (b) de la
+question 5 de la maquette : des images rendues à cet angle) ; si le propriétaire répond autrement aux
+questions ci-dessus.
+
 ## D135 — Ibn Kathir sans les notes : la Release v2 est publiée, l'appli la télécharge ; le TestFlight des corrections est envoyé (8 décembre 2026)
 
 **Contexte** : le propriétaire, le 8 décembre, en réponse à la liste des décisions qui

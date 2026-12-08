@@ -76,8 +76,11 @@ export interface FrameOptions {
   readonly fallbackSize?: { readonly width: number; readonly height: number };
 }
 
-/** The size to draw at: expo-gl's, or the view's when expo-gl says 0. */
-function bufferSize(gl: ExpoWebGLRenderingContext, options: FrameOptions | undefined) {
+/** The size to draw at: expo-gl's, or the view's when expo-gl says 0 (also the portrait's, D133). */
+export function bufferSize(
+  gl: ExpoWebGLRenderingContext,
+  options: Pick<FrameOptions, 'fallbackSize'> | undefined,
+): { readonly width: number; readonly height: number } | null {
   if (gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0) {
     return { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight };
   }
