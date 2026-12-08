@@ -65,6 +65,10 @@ export interface GardenPortraitProps {
   readonly focus?: string | null;
   /** Called when the image asked for is on the screen. */
   readonly onShown?: () => void;
+  /**
+   * Its place and size. With no size it takes the width it is given and its own proportions
+   * (`PORTRAIT_ASPECT_RATIO`); with a width and a height, that box.
+   */
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
   /**
@@ -287,9 +291,16 @@ export function GardenPortrait({
     <GardenScene state={state} size="fill" anchor="center" art={art} fadeMs={PORTRAIT.fadeMs} />
   );
 
+  // A screen that gives both a width and a height gives the box: the portrait's own proportions
+  // step aside. With all three, the phone's layout engine (Yoga) works the width out again from
+  // the height and the proportions, whatever width was asked: the island left the screen on one
+  // side (simulator, 8 December 2026). A browser ignores the proportions there; the phone does not.
+  const given = StyleSheet.flatten(style);
+  const givesBox = given?.width !== undefined && given.height !== undefined;
+
   return (
     <View
-      style={[styles.root, style]}
+      style={[givesBox ? styles.box : styles.root, style]}
       onLayout={onLayout}
       pointerEvents="none"
       // A decorative image: the screen's words say what it shows.
@@ -337,5 +348,6 @@ export function GardenPortrait({
 
 const styles = StyleSheet.create({
   root: { alignSelf: 'stretch', aspectRatio: PORTRAIT_ASPECT_RATIO },
+  box: { alignSelf: 'stretch' },
   picture: { position: 'absolute' },
 });

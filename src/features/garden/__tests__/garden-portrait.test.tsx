@@ -8,7 +8,7 @@ import { GardenPortrait } from '../garden-portrait';
 import { forgetGardenModel } from '../garden3d/use-garden-model';
 import { stagePictureRect } from '../garden3d/stage-frame';
 import { PORTRAIT } from '../portrait/config';
-import { portraitFrameFor, portraitScene } from '../portrait/portrait-state';
+import { PORTRAIT_ASPECT_RATIO, portraitFrameFor, portraitScene } from '../portrait/portrait-state';
 import { PortraitSurface } from '../portrait/portrait-surface';
 import { pictureStep } from '../growth-pose';
 import { showLanguage } from '../test-support/screen-conditions';
@@ -163,6 +163,37 @@ describe('without GL, and while the 3D garden loads', () => {
     await screen.rerender(<GardenPortrait {...WEEK} hizbDone={23} onShown={onShown} />);
     await act(async () => jest.advanceTimersByTime(PORTRAIT.fadeMs));
     expect(onShown).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('its box', () => {
+  const rootStyle = () =>
+    StyleSheet.flatten(screen.getByTestId('garden-portrait', HIDDEN).props.style);
+
+  it('takes its own proportions from the width it is given, when the screen gives no box', async () => {
+    loadGardenModelBytes.mockReturnValue(new Promise(() => undefined));
+    await render(<GardenPortrait {...WEEK} />);
+    expect(rootStyle()).toMatchObject({ alignSelf: 'stretch', aspectRatio: PORTRAIT_ASPECT_RATIO });
+  });
+
+  // On the iPhone (simulator, 8 December 2026) the profile's island was a fifth too large, pushed
+  // to one side and cut by the screen's edge: the screen gives the portrait a width and a height,
+  // and the layout engine of the phone works the width out again from the height and the
+  // proportions when it has all three. A browser does not: the web export showed nothing.
+  it('keeps the width and height a screen gives it: its own proportions step aside', async () => {
+    loadGardenModelBytes.mockReturnValue(new Promise(() => undefined));
+    await render(<GardenPortrait {...WEEK} style={{ width: 402, height: 375 }} />);
+    const style = rootStyle();
+    expect(style).toMatchObject({ width: 402, height: 375 });
+    expect(style.aspectRatio).toBeUndefined();
+  });
+
+  it('keeps its proportions beside a width alone, or a height alone', async () => {
+    loadGardenModelBytes.mockReturnValue(new Promise(() => undefined));
+    const view = await render(<GardenPortrait {...WEEK} style={{ width: 300 }} />);
+    expect(rootStyle()).toMatchObject({ width: 300, aspectRatio: PORTRAIT_ASPECT_RATIO });
+    await view.rerender(<GardenPortrait {...WEEK} style={{ height: 200 }} />);
+    expect(rootStyle()).toMatchObject({ height: 200, aspectRatio: PORTRAIT_ASPECT_RATIO });
   });
 });
 

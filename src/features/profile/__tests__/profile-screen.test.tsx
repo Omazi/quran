@@ -14,6 +14,7 @@ import {
 } from '@/features/settings/test-support/render-with-store';
 import type { AppLanguage } from '@/i18n';
 import { useAppStore } from '@/store';
+import { profileShapes } from '@/ui';
 import {
   APPEARANCES_AND_DIRECTIONS,
   directionDependentStyles,
@@ -147,17 +148,23 @@ function plain(text: string): string {
   return text.replace(/[  ]/g, ' ');
 }
 
-function textOf(testID: string): string {
-  const texts: string[] = [];
-  const walk = (node: { children?: unknown[]; props?: { children?: unknown } } | string) => {
-    if (typeof node === 'string') {
-      texts.push(node);
-      return;
-    }
-    for (const child of node.children ?? []) walk(child as never);
-  };
-  walk(screen.getByTestId(testID) as never);
-  return plain(texts.join(''));
+type TextTree = { children?: unknown[] } | string;
+
+/** Every text written under a node, in order. */
+function textsUnder(node: TextTree): string[] {
+  if (typeof node === 'string') return [node];
+  return (node.children ?? []).flatMap((child) => textsUnder(child as TextTree));
+}
+
+/**
+ * The sentence of the new things as it reads: the words of each group together, a space where
+ * the row's gap separates two groups (a sentence without names is one text).
+ */
+function sentenceRead(): string {
+  const sentence = screen.getByTestId('profile-new-things') as { children?: unknown[] };
+  return plain(
+    (sentence.children ?? []).map((group) => textsUnder(group as TextTree).join('')).join(' '),
+  );
 }
 
 beforeEach(() => {
@@ -241,9 +248,7 @@ describe('ProfileScreen › the period, in a menu under the title (question 3)',
     expect(plain(screen.getByTestId('profile-hasanat-value').props.children)).toBe(
       `≈ ${(3 * PAGE_HASANAT).toLocaleString('fr-FR').replace(/[  ]/g, ' ')}`,
     );
-    expect(textOf('profile-new-things')).toBe(
-      'Rien de neuf encore : le figuier t’attend, encore 7 pages.',
-    );
+    expect(sentenceRead()).toBe('Rien de neuf encore : le figuier t’attend, encore 7 pages.');
   });
 
   it('draws the month in thirty narrower slabs, and all time in twelve months', async () => {
@@ -264,7 +269,7 @@ describe('ProfileScreen › the period, in a menu under the title (question 3)',
 describe('ProfileScreen › the sentence of the new things', () => {
   it('names what the week grew, each name a button that lights its element while touched', async () => {
     await renderProfile();
-    expect(textOf('profile-new-things')).toBe('Deux nouveautés : un olivier et la fontaine.');
+    expect(sentenceRead()).toBe('Deux nouveautés : un olivier et la fontaine.');
     const fountain = screen.getByRole('button', {
       name: 'La fontaine, arrivée mardi. La montrer dans le jardin',
     });
@@ -440,16 +445,43 @@ describe('ProfileScreen › languages', () => {
     expect(screen.getByRole('button', { name: 'Period' }).props.accessibilityValue).toEqual({
       text: 'This Week',
     });
-    expect(textOf('profile-new-things')).toBe('Two new things: an olive tree and the fountain.');
+    expect(sentenceRead()).toBe('Two new things: an olive tree and the fountain.');
   });
 
   it('is written in Arabic, mirrored, with Western digits', async () => {
     setDeviceConditions({ rightToLeft: true });
     await renderProfile({ language: 'ar' });
-    expect(textOf('profile-new-things')).toBe('إضافتان: شجرة زيتون، والنافورة.');
+    expect(sentenceRead()).toBe('إضافتان: شجرة زيتون، والنافورة.');
     expect(screen.getByText('الحسنات هذا الأسبوع')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-hasanat-value')).toHaveTextContent(/^‏≈\s92[,٬]000$/);
     expect(directionDependentStyles(screen.getByTestId('profile'))).toEqual([]);
+  });
+});
+
+describe('ProfileScreen › the words of the sentence keep their spaces', () => {
+  // On the iPhone (simulator, 8 December 2026) the Arabic sentence had lost every space after a
+  // comma and after the colon: each space ended a text of its own, and the phone does not count
+  // a space that ends a text written from right to left. The space is the row's gap, in every
+  // language: nothing to measure.
+  it.each(['fr', 'ar'] as const)(
+    'in %s: the row’s gap separates them, no text begins or ends with a space',
+    async (language) => {
+      setDeviceConditions({ rightToLeft: language === 'ar' });
+      await renderProfile({ language });
+      const sentence = screen.getByTestId('profile-new-things');
+      const texts = textsUnder(sentence as TextTree);
+      expect(texts.length).toBeGreaterThan(3);
+      expect(texts.filter((text) => text !== text.trim() || text === '')).toEqual([]);
+      expect(StyleSheet.flatten(sentence.props.style).columnGap).toBe(profileShapes.wordSpace);
+    },
+  );
+
+  it('widens the gap with the text size the person chose', async () => {
+    setDeviceConditions({ fontScale: 2 });
+    await renderProfile();
+    expect(StyleSheet.flatten(screen.getByTestId('profile-new-things').props.style).columnGap).toBe(
+      profileShapes.wordSpace * 2,
+    );
   });
 });
 

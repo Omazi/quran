@@ -122,6 +122,10 @@ interface Unit {
  * The sentence cut where it may break (at a space), so that each name can be a button of its own
  * on a line of words: a name and the punctuation that touches it stay together, the « و » with
  * its Arabic name.
+ *
+ * The spaces themselves are not kept: the row's gap separates two groups (`wordSpace`). A space
+ * that ends a text is not counted by the iPhone when the text is written from right to left: the
+ * Arabic sentence had lost every space after a comma (simulator, 8 December 2026).
  */
 function unitsOf(parts: readonly SentencePart[]): Unit[] {
   const units: Unit[] = [];
@@ -137,19 +141,8 @@ function unitsOf(parts: readonly SentencePart[]): Unit[] {
     }
     for (const piece of part.text.split(/(\s+)/)) {
       if (piece === '') continue;
-      if (/^\s+$/.test(piece)) {
-        const last = current[current.length - 1];
-        if (last === undefined) continue;
-        current[current.length - 1] = { ...last, text: `${last.text}${piece}` };
-        // A name keeps its space outside its underline.
-        if (last.elementId !== undefined) {
-          current[current.length - 1] = last;
-          current.push({ text: piece });
-        }
-        close();
-      } else {
-        current.push({ ...part, text: piece });
-      }
+      if (/^\s+$/.test(piece)) close();
+      else current.push({ ...part, text: piece });
     }
   }
   close();
@@ -173,6 +166,9 @@ function NewThings({
   const { profile: t } = words;
   const values = useColorValues();
   const appearance = useAppearance();
+  // The space between two words grows with the text (typography.md › Support Dynamic Type).
+  const { fontScale } = useWindowDimensions();
+  const wordGap = { columnGap: profileShapes.wordSpace * fontScale };
   const dayOf = (arrival: GardenArrival) =>
     period === 'today' || period === 'week'
       ? formatWeekdayLong(arrival.date, i18n.language)
@@ -195,7 +191,7 @@ function NewThings({
     );
   }
   return (
-    <View style={[styles.sentence, along]} testID="profile-new-things">
+    <View style={[styles.sentence, along, wordGap]} testID="profile-new-things">
       {unitsOf(parts).map((unit) => (
         <View key={unit.key} style={[styles.unit, along]}>
           {unit.parts.map((part, index) => {
