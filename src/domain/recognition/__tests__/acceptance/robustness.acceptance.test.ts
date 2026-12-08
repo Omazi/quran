@@ -340,9 +340,12 @@ describeWithCorpus('Robustness of the recognition module', () => {
         return Math.min(...times);
       };
       searchTime(100, 2);
-      const fiveHundred = searchTime(500, 2);
-      const thousand = searchTime(1_000, 2);
-      const twoThousand = searchTime(2_000, 1);
+      // The best of three runs for each length. The 2,000 words were timed once until 8 December
+      // 2026: on the shared CI machine one pause gave 264 ms for them (45 ms for 1,000 words,
+      // x5.9) and failed a run whose code had not changed; the same search takes 56 ms alone.
+      const fiveHundred = searchTime(500, 3);
+      const thousand = searchTime(1_000, 3);
+      const twoThousand = searchTime(2_000, 3);
       const random = seededRandom(64);
       const unrelated = (wordCount: number): number => {
         const words = Array.from(
