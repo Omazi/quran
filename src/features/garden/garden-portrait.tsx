@@ -24,6 +24,7 @@ import {
 
 import { GARDEN_STYLES, type GardenStyleId } from '@/domain/levels';
 import { noteNative } from '@/features/diagnostics';
+import { publishHandle } from '@/features/screen-check/handles';
 import { screenCheckClock } from '@/features/screen-check/pinned-clock';
 import { useSunMoment } from '@/features/sky-clock';
 import { motion } from '@/ui';
@@ -272,6 +273,23 @@ export function GardenPortrait({
     console.warn('The garden portrait has no GL here; its picture stays.', error);
     setFailed(true);
   }, []);
+
+  // For the check's photograph (D117, as the home garden): at rest once the 3D image asked for
+  // is whole on the screen, or on the picture when the 3D garden cannot come. In the app people
+  // have, publishing keeps nothing (`handles.ts`).
+  const staysOnPicture = hasFailed || modelStatus.status === 'failed';
+  const staysOnPictureRef = useRef(staysOnPicture);
+  useEffect(() => {
+    staysOnPictureRef.current = staysOnPicture;
+  });
+  useEffect(
+    () =>
+      publishHandle('garden-portrait-rest', {
+        isAtRest: () => staysOnPictureRef.current || (isRevealedRef.current && surface.isAtRest),
+        settle: () => surface.settle(),
+      }),
+    [surface],
+  );
 
   const model = modelStatus.status === 'ready' ? modelStatus.model : null;
   const onContextCreate = useCallback(

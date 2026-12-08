@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { closeHandles, getHandle, openHandles } from '@/features/screen-check/handles';
+import type { GardenRest } from '@/features/screen-check/rest-watch';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { baseAsset, waterAsset } from '../garden-images';
@@ -163,6 +165,52 @@ describe('without GL, and while the 3D garden loads', () => {
     await screen.rerender(<GardenPortrait {...WEEK} hizbDone={23} onShown={onShown} />);
     await act(async () => jest.advanceTimersByTime(PORTRAIT.fadeMs));
     expect(onShown).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('for the check: it says when it can be photographed', () => {
+  const rest = () => getHandle<GardenRest>('garden-portrait-rest');
+
+  beforeEach(() => openHandles());
+  afterEach(() => closeHandles());
+
+  it('is not at rest while the 3D garden loads: its still picture is only standing in', async () => {
+    loadGardenModelBytes.mockReturnValue(new Promise(() => undefined));
+    await render(<GardenPortrait {...WEEK} />);
+    await layOut();
+    expect(rest()?.isAtRest()).toBe(false);
+  });
+
+  it('is at rest on its picture when the 3D garden cannot come', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    loadGardenModelBytes.mockRejectedValue(new Error('no model'));
+    await render(<GardenPortrait {...WEEK} />);
+    await layOut();
+    await act(async () => undefined);
+    expect(rest()?.isAtRest()).toBe(true);
+  });
+
+  it('waits for the 3D image to have faded in over the picture, and settles it on the screen', async () => {
+    loadGardenModelBytes.mockResolvedValue(shippedGardenBytes());
+    const atRest = jest.spyOn(PortraitSurface.prototype, 'isAtRest', 'get').mockReturnValue(true);
+    const settle = jest.spyOn(PortraitSurface.prototype, 'settle').mockImplementation(() => {});
+    await render(<GardenPortrait {...WEEK} />);
+    await layOut();
+    expect(await screen.findByTestId('garden-portrait-gl', HIDDEN)).toBeOnTheScreen();
+    // Drawn, but the 3D image has not yet faded in over the picture.
+    expect(rest()?.isAtRest()).toBe(false);
+    rest()?.settle();
+    expect(settle).toHaveBeenCalledTimes(1);
+    atRest.mockRestore();
+    settle.mockRestore();
+  });
+
+  it('takes its word back when it leaves the screen', async () => {
+    loadGardenModelBytes.mockReturnValue(new Promise(() => undefined));
+    const view = await render(<GardenPortrait {...WEEK} />);
+    expect(rest()).toBeDefined();
+    await view.unmount();
+    expect(rest()).toBeUndefined();
   });
 });
 

@@ -190,7 +190,8 @@ jobs:
             [ "$seed" = "-" ] || args+=(-screenCheckSeed "$seed")
             # Pins the sky of the home and the paper of the reader (else the CI's own clock, at night).
             [ "$hour" = "-" ] || args+=(-screenCheckHour "$hour")
-            # The home screen says itself when it can be photographed (D117): the app writes a line
+            # The home screen and the profile say themselves when they can be photographed (D117,
+            # D134; tools/ci/screens.py, SAYS_ITS_REST): the app writes a line
             # in screen-check-state.txt, in its own folder ("rest", or "moment ..." for a moment
             # held: src/features/screen-check/rest-signal.tsx). The file of the launch before goes
             # first. Every other screen keeps its wait in seconds.

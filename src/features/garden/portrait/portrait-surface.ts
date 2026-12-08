@@ -182,6 +182,33 @@ export class PortraitSurface {
     return this.fade !== null;
   }
 
+  /**
+   * The image asked for is whole on the screen and nothing more is to draw: what the check waits
+   * for before its photograph (`screen-check/rest-watch`).
+   */
+  get isAtRest(): boolean {
+    return (
+      this.engine !== null &&
+      this.hasImage &&
+      this.firstFrame === null &&
+      this.fade === null &&
+      this.frame === null &&
+      this.wanted !== null &&
+      this.wanted.key === this.drawnKey
+    );
+  }
+
+  /** Returns once what was drawn is on the screen: on a phone, expo-gl's GL thread has caught up. */
+  settle(): void {
+    const engine = this.engine;
+    if (engine === null || !queuesFrames(engine.gl)) return;
+    try {
+      waitForGlThread(engine.gl);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+
   private release(): void {
     const engine = this.engine;
     this.engine = null;

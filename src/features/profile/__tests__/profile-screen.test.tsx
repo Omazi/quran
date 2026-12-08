@@ -7,6 +7,7 @@ import { createInertNotificationPermissions } from '@/data/notifications';
 import type { SecondsByDay } from '@/domain/stats';
 import { useProgression } from '@/features/gardens';
 import { useResumeState } from '@/features/reader';
+import { closeHandles, getHandle, openHandles } from '@/features/screen-check/handles';
 import { useSettings } from '@/features/settings';
 import {
   createFixedDirection,
@@ -59,7 +60,9 @@ jest.mock('@/features/feedback', () => ({
 }));
 
 const table = buildFixtureTable();
-const loadTable = () => Promise.resolve(table);
+// A test may hold the table back, to see the screen while its figures are prepared.
+const tableGate: { held: Promise<typeof table> | null } = { held: null };
+const loadTable = () => tableGate.held ?? Promise.resolve(table);
 // Wednesday 25 November 2026, in the afternoon.
 const clock = () => new Date('2026-11-25T15:00:00');
 
@@ -455,6 +458,36 @@ describe('ProfileScreen › languages', () => {
     expect(screen.getByText('الحسنات هذا الأسبوع')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-hasanat-value')).toHaveTextContent(/^‏≈\s92[,٬]000$/);
     expect(directionDependentStyles(screen.getByTestId('profile'))).toEqual([]);
+  });
+});
+
+describe('ProfileScreen › for the check: it says when it can be photographed', () => {
+  const calm = () => getHandle<() => boolean>('profile-rest');
+
+  beforeEach(() => openHandles());
+  afterEach(() => {
+    closeHandles();
+    tableGate.held = null;
+  });
+
+  // The pictures of 8 December 2026 were taken after a number of seconds: three of four showed
+  // the wheel of the figures still being prepared (the simulator draws the garden slowly).
+  it('is calm once its figures are on the screen, not while they are prepared', async () => {
+    let release: (value: typeof table) => void = () => undefined;
+    tableGate.held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await renderWithStore(<ProfileHarness />, {
+      language: 'fr',
+      settings: { onboardingCompleted: true, lastOpenedPage: null },
+      journal: weekJournal,
+      timeSpent: readingTime,
+    });
+    expect(screen.getByTestId('profile-stats-loading')).toBeOnTheScreen();
+    expect(calm()?.()).toBe(false);
+    await act(async () => release(table));
+    await screen.findByTestId('profile-story');
+    expect(calm()?.()).toBe(true);
   });
 });
 

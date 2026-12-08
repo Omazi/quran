@@ -1,6 +1,6 @@
 /**
  * CHECK BUILD ONLY (loaded through `door.ts`; a published bundle does not contain it). Tells the
- * iOS check when the home screen can be photographed (D117).
+ * iOS check when the home screen, or the profile (D134), can be photographed (D117).
  *
  * The check used to wait a number of seconds, then take its picture: the photographs of
  * 5 December 2026 fell in the middle of moments (the header gone, the camera at the basin, a
@@ -25,6 +25,16 @@ import { createRestWatch, type GardenRest } from './rest-watch';
 openHandles();
 
 export const STATE_FILE = 'screen-check-state.txt';
+
+/**
+ * Who says the screen photographed is at rest: the screen's own calm and its garden's. The home
+ * and its living garden; on the profile (D134), the profile (its figures are on the screen) and
+ * the garden's portrait (its 3D image is whole on the screen).
+ */
+const REST_HANDLES = {
+  home: { screen: 'home-rest', garden: 'home-garden-rest' },
+  profile: { screen: 'profile-rest', garden: 'garden-portrait-rest' },
+} as const;
 
 /** How often the app looks whether its screen is at rest. */
 const POLL_MS = 250;
@@ -98,15 +108,16 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
   useEffect(() => {
     const sink = stateSink();
     sink.reset();
+    const names = REST_HANDLES[launch.screen === 'profile' ? 'profile' : 'home'];
     const watch = createRestWatch({
-      home: () => getHandle<() => boolean>('home-rest'),
-      garden: () => getHandle<GardenRest>('home-garden-rest'),
+      home: () => getHandle<() => boolean>(names.screen),
+      garden: () => getHandle<GardenRest>(names.garden),
       moment,
       isHeld: () => clock?.isHeld() ?? false,
       write: sink.write,
     });
     const timer = setInterval(() => watch.step(), POLL_MS);
     return () => clearInterval(timer);
-  }, [moment, clock]);
+  }, [moment, clock, launch.screen]);
   return null;
 }

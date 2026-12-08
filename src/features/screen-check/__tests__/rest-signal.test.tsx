@@ -86,6 +86,30 @@ describe('ScreenCheckRestSignal', () => {
     expect(lines()).toHaveLength(2);
   });
 
+  // The profile (D134) draws a garden too and prepares its figures: its pictures of 8 December
+  // 2026, taken after a number of seconds, showed the wheel and the still picture standing in.
+  it('on the profile, waits for the profile and its portrait, not for the home', async () => {
+    await render(<ScreenCheckRestSignal launch={{ ...launch(), screen: 'profile' }} />);
+    // The home under the tabs may be at rest: it is not the screen photographed.
+    publishHome({ calm: true, rest: true, settled: 0 });
+    await act(async () => jest.advanceTimersByTime(2000));
+    expect(lines()).toHaveLength(1);
+    const state = { calm: false, rest: true, settled: 0 };
+    publishHandle('profile-rest', () => state.calm);
+    publishHandle('garden-portrait-rest', {
+      isAtRest: () => state.rest,
+      settle: () => {
+        state.settled += 1;
+      },
+    });
+    await act(async () => jest.advanceTimersByTime(2000));
+    expect(lines()).toHaveLength(1);
+    state.calm = true;
+    await act(async () => jest.advanceTimersByTime(600));
+    expect(lines()[1]).toMatch(/^rest \d+ ms\n$/);
+    expect(state.settled).toBe(1);
+  });
+
   it('gives the home garden no clock of its own unless a moment is asked', async () => {
     await render(<ScreenCheckRestSignal launch={launch()} />);
     expect(getHandle('garden-check')).toBeUndefined();

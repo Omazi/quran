@@ -155,6 +155,10 @@ MOMENT_SCREENS = [
 # the middle of moments, or before the garden was drawn (a frame takes ten seconds on the
 # simulator). If the word never comes the picture is taken at the timeout, and the log says so.
 STATE_FILE = "screen-check-state.txt"
+# The screens that say it: the home (D117) and the profile, which draws the garden's portrait and
+# prepares its figures (D134; its pictures of 8 December 2026, taken after ten seconds, showed the
+# wheel of the figures and the still picture standing in for the garden).
+SAYS_ITS_REST = ("garden", "profile")
 REST_TIMEOUT = 90  # seconds: the first frame of the garden, several times over
 MOMENT_TIMEOUT = 150  # the first frame, the camera's glide, the drop, then the frame held
 
@@ -184,7 +188,7 @@ class Shot:
     # young garden's: "day-one", "first-page"...), or None for a first launch.
     # hour: the hour to pin the sky and the paper to ("10", "22:30"), or None for the real clock.
     # signal: the word of the app the picture waits for ("rest", "moment"), or None for a wait in
-    # seconds. The home screen (the garden) always says when it is at rest.
+    # seconds. The home screen (the garden) and the profile always say when they are at rest.
     def __init__(
         self,
         name,
@@ -204,7 +208,7 @@ class Shot:
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
-        self.signal = signal if signal is not None else ("rest" if screen == "garden" else None)
+        self.signal = signal if signal is not None else ("rest" if screen in SAYS_ITS_REST else None)
 
     @property
     def timeout(self):

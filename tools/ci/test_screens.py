@@ -161,9 +161,17 @@ class ListTest(unittest.TestCase):
         self.assertTrue(gardens)
         for shot in gardens:
             self.assertIn(shot.signal, ("rest", "moment"), shot.name)
-        # Every other screen keeps its wait: only the home screen says when it is at rest.
+        # The profile draws a garden too (its portrait, D133) and prepares its figures: its pictures
+        # of 8 December 2026, taken after ten seconds, showed the wheel of the figures and the still
+        # picture standing in for the garden. It says when it is at rest, as the home does.
+        profiles = [shot for shot in screens.SHOTS if shot.screen == "profile"]
+        self.assertGreaterEqual(len(profiles), 8)
+        for shot in profiles:
+            self.assertEqual(shot.signal, "rest", shot.name)
+            self.assertEqual(shot.timeout, screens.REST_TIMEOUT, shot.name)
+        # Every other screen keeps its wait.
         for shot in screens.SHOTS:
-            if shot.screen != "garden":
+            if shot.screen not in ("garden", "profile"):
                 self.assertIsNone(shot.signal, shot.name)
         for line in screens.plan().splitlines():
             fields = line.split("\t")
@@ -175,7 +183,7 @@ class ListTest(unittest.TestCase):
             else:
                 # The longest the check waits for the app's word: well over a slow first frame.
                 self.assertGreaterEqual(int(timeout), 60)
-                self.assertEqual(fields[4], "garden")
+                self.assertIn(fields[4], screens.SAYS_ITS_REST)
 
     def test_the_first_water_is_photographed_as_a_moment_held_by_day_and_by_night(self):
         # « La première eau » (D111): a picture wanted of the moment itself, apart from the

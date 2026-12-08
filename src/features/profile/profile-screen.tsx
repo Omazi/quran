@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -16,6 +16,7 @@ import { playHaptic } from '@/features/feedback';
 import { useGenderedTranslation } from '@/features/gender';
 import { ShowLevelCard, type GardenViewBadge } from '@/features/gardens';
 import { useSkyChrome } from '@/features/home';
+import { publishHandle } from '@/features/screen-check/handles';
 import { DataResetNoticeCard, type SettingsActions, type SettingsModel } from '@/features/settings';
 import {
   ActionButton,
@@ -135,6 +136,14 @@ export function ProfileScreen({
   const name = displayName ?? t('title');
   const ready = stats.status === 'ready' ? stats : null;
   const isFirstDay = ready !== null && !ready.stats.hasRead;
+
+  // For the check's photograph (D117, as the home screen): calm once the figures are on the
+  // screen (or their failure is said). In the app people have, publishing keeps nothing.
+  const isCalm = useRef(false);
+  useEffect(() => {
+    isCalm.current = stats.status !== 'loading';
+  }, [stats.status]);
+  useEffect(() => publishHandle('profile-rest', () => isCalm.current), []);
 
   // The day held on the canal: a past or present slab, its arrivals, the garden of that evening.
   const bars = ready?.stats.chart.bars ?? [];

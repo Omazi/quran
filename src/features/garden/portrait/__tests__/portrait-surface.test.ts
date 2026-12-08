@@ -130,6 +130,38 @@ describe('one still image per state, no loop', () => {
   });
 });
 
+describe('at rest: what the check waits for before its photograph', () => {
+  it('is not at rest before the image asked for is whole on the screen, and is after', () => {
+    const { view, frames } = surface();
+    expect(view.isAtRest).toBe(false);
+    view.request(request());
+    expect(view.isAtRest).toBe(false);
+    view.attach(GL, MODEL);
+    expect(view.isAtRest).toBe(false);
+    frames.advance(100);
+    expect(view.isAtRest).toBe(true);
+
+    // Another evening: not at rest while it is drawn and fades in.
+    view.request(request({ hizbDone: 23 }));
+    expect(view.isAtRest).toBe(false);
+    frames.advance(PORTRAIT.fadeMs / 2);
+    expect(view.isAtRest).toBe(false);
+    frames.advance(PORTRAIT.fadeMs);
+    expect(view.isAtRest).toBe(true);
+    view.dispose();
+  });
+
+  it('is not at rest without its GL (let go, or never come)', () => {
+    const { view, frames } = surface();
+    view.request(request());
+    view.attach(GL, MODEL);
+    frames.advance(100);
+    view.detach();
+    expect(view.isAtRest).toBe(false);
+    view.dispose();
+  });
+});
+
 describe('the finger on the channel: the last request wins', () => {
   it('seven evenings in a second: never a queue, the last one on screen', () => {
     const { view, frames, events } = surface();
