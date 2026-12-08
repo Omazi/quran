@@ -7,7 +7,15 @@
  */
 
 import { canReadLaunch, readLaunchArgument } from './launch-arguments';
-import { CHECK_ARGUMENTS, parseCheckHour, pinnedClock } from './parse';
+import {
+  CHECK_ARGUMENTS,
+  CHECK_WEEK_SEED,
+  parseCheckHour,
+  parseCheckLaunch,
+  pinnedClock,
+  profileDayAsked,
+  weekEndingClock,
+} from './parse';
 
 function readClock(): (() => Date) | null {
   if (process.env.EXPO_PUBLIC_SCREEN_CHECK !== '1' || !canReadLaunch()) return null;
@@ -17,3 +25,27 @@ function readClock(): (() => Date) | null {
 
 /** A clock pinned to the hour the check asked for; null in every other case (the real clock). */
 export const screenCheckClock: (() => Date) | null = readClock();
+
+function isCheckLaunch(): boolean {
+  return process.env.EXPO_PUBLIC_SCREEN_CHECK === '1' && canReadLaunch();
+}
+
+function readWeekClock(): (() => Date) | null {
+  if (!isCheckLaunch() || readLaunchArgument(CHECK_ARGUMENTS.seed) !== CHECK_WEEK_SEED) return null;
+  return weekEndingClock(parseCheckHour(readLaunchArgument(CHECK_ARGUMENTS.hour), true));
+}
+
+/**
+ * The clock of the profile's week in the check (`-screenCheckSeed week`, D134): the last Sunday,
+ * so that its week is filled from Monday whatever day the check runs; null in every other case.
+ */
+export const screenCheckWeekClock: (() => Date) | null = readWeekClock();
+
+function readHeldDay(): number | null {
+  if (!isCheckLaunch()) return null;
+  const launch = parseCheckLaunch(readLaunchArgument, true);
+  return launch === null ? null : profileDayAsked(launch);
+}
+
+/** The day of the profile's canal the check holds, as the finger would (D134); null otherwise. */
+export const screenCheckHeldDay: number | null = readHeldDay();

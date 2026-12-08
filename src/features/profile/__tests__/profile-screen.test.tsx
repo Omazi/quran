@@ -1,15 +1,19 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import { Dimensions, StyleSheet } from 'react-native';
 
 import { createInertNotificationPermissions } from '@/data/notifications';
 import type { SecondsByDay } from '@/domain/stats';
+import { useProgression } from '@/features/gardens';
+import { useResumeState } from '@/features/reader';
+import { useSettings } from '@/features/settings';
 import {
   createFixedDirection,
   renderWithStore,
 } from '@/features/settings/test-support/render-with-store';
-import { useResumeState } from '@/features/reader';
-import { useSettings } from '@/features/settings';
 import type { AppLanguage } from '@/i18n';
+import { useAppStore } from '@/store';
 import {
   APPEARANCES_AND_DIRECTIONS,
   directionDependentStyles,
@@ -17,9 +21,6 @@ import {
   setDeviceConditions,
   swiftUIViewsWithoutHost,
 } from '@/ui/test-support/environment';
-
-import { useProgression } from '@/features/gardens';
-import { useAppStore } from '@/store';
 
 import { ProfileScreen } from '../profile-screen';
 import { buildFixtureTable, day, FIXTURE_PAGE, journalOf } from '../test-support/stats-fixtures';
@@ -36,9 +37,25 @@ jest.mock('expo-notifications', () =>
     )
     .loadQuietly(),
 );
-
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(), releaseCapture: jest.fn() }));
+
+// The portrait is the « portrait » agent's (D133): a probe that keeps what the screen asks of it.
+jest.mock('@/features/garden/garden-portrait', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  // The test renderer keeps any prop of a host view: the probe holds the portrait's props.
+  const ProbeView = View as unknown as (mockProps: Record<string, unknown>) => React.JSX.Element;
+  return {
+    GardenPortrait: (mockPortrait: Record<string, unknown>) => (
+      <ProbeView testID="portrait-probe" portrait={mockPortrait} />
+    ),
+  };
+});
+
+const mockHaptics: string[] = [];
+jest.mock('@/features/feedback', () => ({
+  playHaptic: (kind: string) => mockHaptics.push(kind),
+}));
 
 const table = buildFixtureTable();
 const loadTable = () => Promise.resolve(table);
@@ -49,8 +66,7 @@ const openSettings = jest.fn();
 const read = jest.fn();
 const openGardens = jest.fn();
 
-/** The profile tab as its route composes it, with a table and a clock the test controls. */
-function ProfileHarness() {
+function ProfileHarness({ displayName = null }: { displayName?: string | null }) {
   const { model: stats, actions: statsActions } = useProfileStats({ clock, loadTable });
   const garden = useProfileGarden({ clock });
   const progression = useProgression();
@@ -74,61 +90,122 @@ function ProfileHarness() {
       progression={progression}
       showLevel={showLevel}
       resume={resume}
+      displayName={displayName}
       actions={{ openSettings, read, openGardens, setShowLevel }}
     />
   );
 }
 
-const readingJournal = journalOf([
-  ['2026-09-01', 604],
-  ['2026-11-23', 4],
+// With the real hizb of the mushaf: up to page 181, hizb 18; pages 182..192 end hizb 19 (an olive
+// tree) on Monday, pages 193..201 end hizb 20 (the fountain) on Tuesday, three pages on
+// Wednesday: hizb 21 (pages 201..211, the fig tree) has 4 of its 11 pages.
+const weekJournal = journalOf([
+  ['2026-11-02', 181],
+  ['2026-11-23', 11],
+  ['2026-11-24', 9],
   ['2026-11-25', 3],
 ]);
 const readingTime: SecondsByDay = {
   [day('2026-11-23')]: { app: 1800, reader: 1500 },
   [day('2026-11-25')]: { app: 4500, reader: 4200 },
 };
+// One khatma completed in September, the second one under way since Monday.
+const levelTwoJournal = journalOf([
+  ['2026-09-01', 604],
+  ['2026-11-23', 4],
+  ['2026-11-25', 3],
+]);
+
+const PAGE_HASANAT = FIXTURE_PAGE.letters * 10;
 
 async function renderProfile(
   options: {
     language?: AppLanguage;
-    empty?: boolean;
+    journal?: 'week' | 'level-two' | 'empty';
     lastOpenedPage?: number;
-    dataResetNotice?: 'journal' | null;
+    displayName?: string | null;
   } = {},
 ) {
-  const store = await renderWithStore(<ProfileHarness />, {
+  const journal = options.journal ?? 'week';
+  const store = await renderWithStore(<ProfileHarness displayName={options.displayName} />, {
     language: options.language ?? 'fr',
     settings: { onboardingCompleted: true, lastOpenedPage: options.lastOpenedPage ?? null },
-    journal: options.empty ? undefined : readingJournal,
-    timeSpent: options.empty ? undefined : readingTime,
-    dataResetNotice: options.dataResetNotice ?? null,
+    journal: journal === 'empty' ? undefined : journal === 'week' ? weekJournal : levelTwoJournal,
+    timeSpent: journal === 'empty' ? undefined : readingTime,
   });
-  await screen.findByTestId(options.empty ? 'profile-stats-empty' : 'profile-hero');
+  await screen.findByTestId(journal === 'empty' ? 'profile-first-day' : 'profile-story');
   return store;
 }
 
-/** Text with the grouping spaces of French (narrow no-break) made plain, to compare. */
-function plain(text: string): string {
-  return text.replace(/[  ]/g, ' ');
+/** What the screen asks of the garden's portrait now. */
+function portrait(): Record<string, unknown> {
+  return screen.getByTestId('portrait-probe', { includeHiddenElements: true }).props.portrait;
 }
+
+/** Text with the grouping spaces of French (narrow no-break) and no-break spaces made plain. */
+function plain(text: string): string {
+  return text.replace(/[  ]/g, ' ');
+}
+
+function textOf(testID: string): string {
+  const texts: string[] = [];
+  const walk = (node: { children?: unknown[]; props?: { children?: unknown } } | string) => {
+    if (typeof node === 'string') {
+      texts.push(node);
+      return;
+    }
+    for (const child of node.children ?? []) walk(child as never);
+  };
+  walk(screen.getByTestId(testID) as never);
+  return plain(texts.join(''));
+}
+
+beforeEach(() => {
+  mockHaptics.length = 0;
+});
 
 afterEach(async () => {
   await resetDeviceConditions();
   openSettings.mockClear();
   read.mockClear();
+  openGardens.mockClear();
 });
 
-describe('ProfileScreen › the garden under its sky (ui-award step 6)', () => {
-  it('opens on the garden under the sky of the hour, then the name and the level', async () => {
-    await renderProfile();
-    const sky = screen.getByTestId('profile-sky');
-    // The picture is described by the words under it, not by itself.
+describe('ProfileScreen › the head: the sky, the name, the level, the settings', () => {
+  it('opens on the name of the account in the title face, and the level on one line', async () => {
+    await renderProfile({ displayName: 'Omar' });
+    expect(screen.getByRole('header', { name: 'Omar' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Niveau 1, Cour à fontaine')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('profile-level')).getByText('Niveau 1')).toBeOnTheScreen();
     expect(
-      within(sky).getByTestId('garden-scene', { includeHiddenElements: true }),
+      within(screen.getByTestId('profile-level')).getByText('Cour à fontaine'),
     ).toBeOnTheScreen();
+  });
+
+  it('lays the sun of the hour on its sky, as the home does', async () => {
+    await renderProfile();
+    expect(screen.getByTestId('profile-sky-lights', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('is titled « Profil » without an account name', async () => {
+    await renderProfile();
     expect(screen.getByRole('header', { name: 'Profil' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Niveau 2, Oasis')).toBeOnTheScreen();
+  });
+
+  it('opens the settings from the round glass button over the sky', async () => {
+    await renderProfile();
+    await fireEvent.press(screen.getByRole('button', { name: 'Réglages' }));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the garden in progress, the new things of the week in its glow, nothing in focus', async () => {
+    await renderProfile();
+    expect(portrait()).toMatchObject({
+      variant: 'fountain-courtyard',
+      hizbDone: 20,
+      glow: ['tree-9', 'fountain'],
+      focus: null,
+    });
   });
 
   // D106 (couleurs.md, audit 59): at night the sky melts into the page over 150 points, no band.
@@ -137,10 +214,8 @@ describe('ProfileScreen › the garden under its sky (ui-award step 6)', () => {
     await renderProfile();
     const fade = screen.getByTestId('profile-sky-gradient-fade', { includeHiddenElements: true });
     expect(StyleSheet.flatten(fade.props.style)).toMatchObject({ height: 150 });
-    expect(StyleSheet.flatten(fade.props.style).backgroundImage).toContain('rgba(23, 21, 18, 1)');
   });
 
-  // D106 (audit 75): what scrolls dies out before it passes under the tab bar.
   it('lays the veil of the page under the tab bar', async () => {
     await renderProfile();
     expect(screen.getByTestId('profile-tab-veil', { includeHiddenElements: true })).toHaveProp(
@@ -148,269 +223,255 @@ describe('ProfileScreen › the garden under its sky (ui-award step 6)', () => {
       'none',
     );
   });
+});
 
-  it('no longer asks « homme ou femme »: that lives in Réglages (« Je suis »)', async () => {
+describe('ProfileScreen › the period, in a menu under the title (question 3)', () => {
+  it('names the period in a pop-up button, and the bar of four buttons is gone', async () => {
     await renderProfile();
-    expect(screen.queryByTestId('gender-question')).toBeNull();
-    expect(screen.queryByText('Pour s’adresser à toi correctement')).toBeNull();
+    const menu = screen.getByRole('button', { name: 'Période' });
+    expect(menu.props.accessibilityValue).toEqual({ text: 'Cette semaine' });
+    expect(screen.queryByRole('radio', { name: 'Semaine' })).toBeNull();
+  });
+
+  it('changes the sentence, the canal and the figure with the period', async () => {
+    await renderProfile();
+    await fireEvent.press(screen.getByRole('button', { name: 'Période' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Aujourd’hui' }));
+    expect(screen.getByText('hasanat aujourd’hui')).toBeOnTheScreen();
+    expect(plain(screen.getByTestId('profile-hasanat-value').props.children)).toBe(
+      `≈ ${(3 * PAGE_HASANAT).toLocaleString('fr-FR').replace(/[  ]/g, ' ')}`,
+    );
+    expect(textOf('profile-new-things')).toBe(
+      'Rien de neuf encore : le figuier t’attend, encore 7 pages.',
+    );
+  });
+
+  it('draws the month in thirty narrower slabs, and all time in twelve months', async () => {
+    await renderProfile();
+    await fireEvent.press(screen.getByRole('button', { name: 'Période' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Ce mois-ci' }));
+    const captions = () =>
+      screen.getAllByTestId(/^profile-canal-caption-/, { includeHiddenElements: true });
+    expect(captions()).toHaveLength(30);
+    await fireEvent.press(screen.getByRole('button', { name: 'Période' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Depuis le début' }));
+    expect(captions()).toHaveLength(12);
+    expect(screen.getByText('hasanat depuis le début')).toBeOnTheScreen();
+    expect(screen.getByText('Meilleur mois')).toBeOnTheScreen();
   });
 });
 
-describe('ProfileScreen › statistics', () => {
-  it('opens on the week: the hasanat written large, with its source in the same card', async () => {
+describe('ProfileScreen › the sentence of the new things', () => {
+  it('names what the week grew, each name a button that lights its element while touched', async () => {
     await renderProfile();
-    const pagesThisWeek = 7;
-    const hero = screen.getByTestId('profile-hero');
-    expect(within(hero).getByText('Hasanat cette semaine')).toBeOnTheScreen();
-    expect(plain(screen.getByTestId('profile-hero-value').props.children)).toBe(
-      `≈ ${(pagesThisWeek * FIXTURE_PAGE.letters * 10).toLocaleString('fr-FR').replace(/[  ]/g, ' ')}`,
-    );
+    expect(textOf('profile-new-things')).toBe('Deux nouveautés : un olivier et la fontaine.');
+    const fountain = screen.getByRole('button', {
+      name: 'La fontaine, arrivée mardi. La montrer dans le jardin',
+    });
+    await fireEvent(fountain, 'pressIn');
+    expect(portrait()).toMatchObject({ focus: 'fountain' });
+    await fireEvent(fountain, 'pressOut');
+    expect(portrait()).toMatchObject({ focus: null });
     expect(
-      within(screen.getByTestId('profile-stats')).getByTestId('profile-hasanat-note'),
-    ).toHaveTextContent(/Estimation .*Tirmidhî n° 2910.*Allah seul connaît la récompense\./);
-  });
-
-  it('names the four other figures of the period in a row, each one a way to follow it', async () => {
-    await renderProfile();
-    expect(screen.queryByTestId('profile-figure-hasanat')).toBeNull();
-    expect(within(screen.getByTestId('profile-figure-verses')).getByText('70')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('profile-figure-words')).getByText('700')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('profile-figure-pages')).getByText('7')).toBeOnTheScreen();
-    // « 95 / Minutes », not « 1 h 35 min / Temps de / lecture » on three lines (audit-az 57).
-    const time = screen.getByTestId('profile-figure-readingTime');
-    expect(within(time).getByText('95')).toBeOnTheScreen();
-    expect(within(time).getByText('Minutes')).toBeOnTheScreen();
-    // The four values on one line: each figure starts from its top, never centred on its name.
-    for (const metric of ['verses', 'words', 'pages', 'readingTime']) {
-      expect(
-        StyleSheet.flatten(screen.getByTestId(`profile-figure-${metric}`).props.style),
-      ).toMatchObject({ justifyContent: 'flex-start' });
-    }
-    const verses = screen.getByRole('button', { name: 'Versets, 70' });
-    expect(verses).toHaveProp('accessibilityHint', 'Le grand chiffre et les colonnes le suivent');
-  });
-
-  it('no longer writes the time in the app under the figures, the hasanat note stays (D97)', async () => {
-    await renderProfile();
-    expect(screen.queryByTestId('profile-app-time')).toBeNull();
-    expect(screen.queryByText(/Temps dans l’appli/)).toBeNull();
-    expect(screen.getByTestId('profile-hasanat-note')).toBeOnTheScreen();
-  });
-
-  it('reads the times in words, not in abbreviations', async () => {
-    await renderProfile();
-    expect(
-      screen.getByRole('button', { name: 'Temps de lecture, 1 heure 35 minutes' }),
+      screen.getByRole('button', { name: 'Un olivier, arrivé lundi. Le montrer dans le jardin' }),
     ).toBeOnTheScreen();
   });
+});
 
-  it('changes every figure with the period', async () => {
+describe('ProfileScreen › the canal and the finger on a day', () => {
+  it('is one adjustable element that says today, with its pages and its hasanat', async () => {
     await renderProfile();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Jour' }));
-    expect(screen.getByText('Hasanat aujourd’hui')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('profile-figure-pages')).getByText('3')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Tout' }));
-    expect(screen.getByText('Hasanat depuis le début')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('profile-figure-pages')).getByText('611')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-chart-summary')).toHaveTextContent(/^Meilleur mois/);
-    expect(screen.getByTestId('profile-chart-summary').props.accessibilityLabel).toMatch(
-      /^Meilleur mois : /,
+    const canal = screen.getByRole('adjustable', { name: 'Les pages de chaque jour' });
+    expect(plain(canal.props.accessibilityValue.text)).toBe(
+      'Mercredi 25 novembre, 3 pages, environ 12 000 hasanat',
     );
   });
 
-  it('says the best day beside the figure, then draws each day, read by VoiceOver', async () => {
+  it('writes the letter and the pages under each day, nothing under the days to come', async () => {
     await renderProfile();
-    // What the chart shows is said before it (charts.md › Descriptive content), beside the figure
-    // it explains (audit-az `05-profil.jpg`): « Meilleur jour », then « lundi, 16 000 ».
-    const best = within(screen.getByTestId('profile-hero')).getByTestId('profile-chart-summary');
+    const caption = (index: number) =>
+      screen.getByTestId(`profile-canal-caption-${index}`, { includeHiddenElements: true });
+    ['11', '9', '3'].forEach((value, index) => {
+      expect(within(caption(index)).getByText(value, { includeHiddenElements: true })).toBeTruthy();
+    });
+    expect(within(caption(0)).getByText('L', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(caption(4)).queryByText(/\d/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('holds Tuesday: the line, the gold figure of the day, the garden of that evening', async () => {
+    await renderProfile();
+    const canal = screen.getByRole('adjustable', { name: 'Les pages de chaque jour' });
+    await fireEvent(canal, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(plain(screen.getByTestId('profile-day-line').props.children)).toBe(
+      'Mardi 24 novembre · 9 pages · la fontaine',
+    );
+    expect(plain(screen.getByTestId('profile-hasanat-value').props.children)).toBe('≈ 36 000');
+    expect(screen.getByText('hasanat mardi')).toBeOnTheScreen();
+    expect(screen.queryByText('Meilleur jour')).toBeNull();
+    expect(portrait()).toMatchObject({ hizbDone: 20, glow: ['fountain'], focus: 'fountain' });
+    expect(plain(canal.props.accessibilityValue.text)).toBe(
+      'Mardi 24 novembre, 9 pages, environ 36 000 hasanat, la fontaine est arrivée',
+    );
+    // A selection tick, as the finger reaches another day (playing-haptics.md › Selection).
+    expect(mockHaptics).toEqual(['selection']);
+  });
+
+  it('holds each day the finger slides over, and comes back to today when it lifts', async () => {
+    await renderProfile();
+    const column = (Dimensions.get('window').width - 40) / 7;
+    fireGestureHandler(getByGestureTestId('profile-canal-slide'), [
+      { state: State.BEGAN, x: column * 0.5 },
+      { state: State.ACTIVE, x: column * 1.5 },
+    ]);
+    expect(await screen.findByTestId('profile-day-line')).toBeOnTheScreen();
+    expect(portrait()).toMatchObject({ focus: 'fountain' });
+    fireGestureHandler(getByGestureTestId('profile-canal-slide'), [
+      { state: State.ACTIVE, x: column * 1.5 },
+      { state: State.END, x: column * 1.5 },
+    ]);
+    await waitFor(() => expect(screen.queryByTestId('profile-day-line')).toBeNull());
+    expect(portrait()).toMatchObject({ hizbDone: 20, focus: null });
+  });
+});
+
+describe('ProfileScreen › the hasanat and the facts', () => {
+  it('writes the hasanat in gold with « ≈ », the best day beside them', async () => {
+    await renderProfile();
+    expect(plain(screen.getByTestId('profile-hasanat-value').props.children)).toBe('≈ 92 000');
+    expect(screen.getByText('hasanat cette semaine')).toBeOnTheScreen();
+    const best = screen.getByTestId('profile-best');
     expect(within(best).getByText('Meilleur jour')).toBeOnTheScreen();
-    expect(plain(within(best).getByTestId('profile-best-value').props.children)).toBe(
-      'lundi, 16 000',
-    );
-    // VoiceOver hears the whole date.
-    expect(best).toHaveProp('accessible', true);
-    expect(plain(best.props.accessibilityLabel)).toBe('Meilleur jour : lundi 23 novembre, 16 000');
-    // The figure, the best day, then the columns, across the whole width.
-    const ids = ['profile-hero-value', 'profile-chart-summary', 'profile-chart'];
-    const all = screen.container.queryAll(
-      (element) => typeof element.props.testID === 'string' && ids.includes(element.props.testID),
-    );
-    const seen = ids.map((id) => all.findIndex((element) => element.props.testID === id));
-    expect([...seen].sort((a, b) => a - b)).toEqual(seen);
-    expect(
-      within(screen.getByTestId('profile-hero-row')).queryByTestId('profile-chart'),
-    ).toBeNull();
-    expect(screen.getByLabelText(/^lundi 23 novembre, Hasanat : /)).toBeOnTheScreen();
-    // The days still to come are not read.
-    expect(screen.queryByLabelText(/^jeudi 26 novembre/)).toBeNull();
+    expect(plain(best.props.accessibilityLabel)).toBe('Meilleur jour : lundi 23 novembre, 44 000');
   });
 
-  it('makes the chosen figure the large one, and the chart follows it', async () => {
+  it('gives the four facts as plain facts, none of them a button (question 2)', async () => {
     await renderProfile();
-    await fireEvent.press(screen.getByRole('button', { name: /^Temps de lecture, / }));
-    expect(
-      within(screen.getByTestId('profile-hero')).getByText('Temps de lecture cette semaine'),
-    ).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-hero-value')).toHaveTextContent('1 h 35 min');
-    // The hasanat take the place it leaves in the row.
-    expect(screen.queryByTestId('profile-figure-readingTime')).toBeNull();
-    expect(screen.getByRole('button', { name: /^Hasanat, environ/ })).toBeOnTheScreen();
-    await waitFor(() =>
-      expect(
-        screen.getByLabelText('mercredi 25 novembre, Temps de lecture : 1 heure 10 minutes'),
-      ).toBeOnTheScreen(),
-    );
-    // The source of the estimate stays with the hasanat, still listed in the card.
-    expect(screen.getByTestId('profile-hasanat-note')).toBeOnTheScreen();
+    const facts = screen.getByTestId('profile-facts');
+    expect(within(facts).getByText('230')).toBeOnTheScreen();
+    expect(within(facts).getByText('versets')).toBeOnTheScreen();
+    expect(within(facts).getByText('2 300'.replace(' ', ' '))).toBeOnTheScreen();
+    expect(within(facts).getByText('23')).toBeOnTheScreen();
+    // 1 500 + 4 200 seconds in the reader this week: 95 minutes.
+    expect(within(facts).getByText('95')).toBeOnTheScreen();
+    expect(within(facts).queryAllByRole('button')).toEqual([]);
   });
 
-  it('tells each khatma as the garden it grew, the one in progress first, with its estimated end', async () => {
-    await renderProfile();
-    expect(screen.getByRole('header', { name: 'Tes jardins' })).toBeOnTheScreen();
-    // 597 pages left at the daily goal of 5 pages, 3 already read today.
-    expect(
-      within(screen.getByTestId('profile-khatma-2')).getByText(
-        'Jardin 2 · en cours · fin estimée le 24 mars 2027',
-      ),
-    ).toBeOnTheScreen();
-    expect(screen.getByText(/^Jardin 1 · achevé le 1 sept\. 2026$/)).toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId('profile-khatma-1')).getByText(/^Khatma 1 · 604 pages/),
-    ).toBeOnTheScreen();
-  });
-
-  it('gives the source of the estimate once', async () => {
+  it('gives the source of the estimate once, word for word', async () => {
     await renderProfile();
     expect(screen.getAllByText(/Tirmidhî/)).toHaveLength(1);
+    expect(screen.getByTestId('profile-hasanat-note')).toHaveTextContent(
+      /^Estimation : dix hasanat par lettre lue, .*Allah seul connaît la récompense\.$/,
+    );
   });
 
-  it('opens "Mes jardins" from the badges', async () => {
+  it('puts the facts in one column at the largest text sizes', async () => {
+    setDeviceConditions({ fontScale: 1.35 });
     await renderProfile();
-    openGardens.mockClear();
-    await fireEvent.press(screen.getByRole('button', { name: 'Mes jardins' }));
+    const fact = screen.getByTestId('profile-fact-verses');
+    expect(StyleSheet.flatten(fact.props.style)).toMatchObject({ flexBasis: '100%' });
+  });
+});
+
+describe('ProfileScreen › « Tes jardins », « Montrer mon niveau »', () => {
+  it('shows the garden in progress then six numbered skies, the estimated end, and opens « Mes jardins »', async () => {
+    await renderProfile();
+    const band = screen.getByRole('button', { name: 'Mes jardins' });
+    expect(plain(band.props.accessibilityValue.text)).toBe('Cour à fontaine, 20 hizb sur 60');
+    for (const level of [2, 3, 4, 5, 6, 7]) {
+      expect(within(band).getByText(String(level), { includeHiddenElements: true })).toBeTruthy();
+    }
+    expect(screen.getByTestId('profile-band-note')).toHaveTextContent(
+      /^Fin estimée le .+, au rythme de 5 pages par jour\. Les six jardins suivants restent une surprise\.$/,
+    );
+    await fireEvent.press(band);
     expect(openGardens).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the days as columns of water, the best day and today lit, read one by one by VoiceOver', async () => {
-    await renderProfile();
-    const column = (date: string) =>
-      StyleSheet.flatten(
-        screen.getByTestId(`profile-chart-column-${date}`, { includeHiddenElements: true }).props
-          .style,
-      );
-    // Hasanat: Monday is the best day, said beside the figure, lit and glowing (D108).
-    expect(column('2026-11-23')).toMatchObject({ opacity: 1 });
-    expect(String(column('2026-11-23').boxShadow)).toMatch(/^0px 0px /);
-    // Today lit, without the glow of the best.
-    expect(column('2026-11-25')).toMatchObject({ opacity: 1 });
-    expect(column('2026-11-25').boxShadow).toBeUndefined();
-    expect(String(column('2026-11-25').backgroundImage)).toMatch(/^linear-gradient\(180deg, /);
-    // Reading time: today is the best, Monday pales.
-    await fireEvent.press(screen.getByRole('button', { name: /^Temps de lecture, / }));
-    await waitFor(() => expect(column('2026-11-23').opacity).toBeLessThan(1));
+  it('no longer lists the badges: their share stays in « Mes jardins » and on « Khatma terminée »', async () => {
+    await renderProfile({ journal: 'level-two' });
+    expect(screen.queryByRole('button', { name: /^Partager le badge/ })).toBeNull();
+    expect(screen.getByTestId('profile-band-note')).toHaveTextContent(
+      /Les cinq jardins suivants restent une surprise\.$/,
+    );
   });
 
-  it('shows the badge earned, the garden in progress and the next level kept a surprise', async () => {
-    await renderProfile();
-    expect(
-      screen.getByLabelText('Badge de la khatma 1, Cour à fontaine, obtenu le 1 septembre 2026'),
-    ).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Oasis, en cours, /)).toBeOnTheScreen();
-    // No hizb of the new garden yet: « En cours », never « 0 hizb sur 60 » (D90).
-    expect(within(screen.getByTestId('profile-badges')).getByText('En cours')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('profile-badges')).queryByText(/^0 hizb/)).toBeNull();
-    expect(screen.getByLabelText('Niveau 3, à venir')).toBeOnTheScreen();
-    // The garden to come is never named.
-    expect(screen.queryByText('Verger au bord de l’eau')).toBeNull();
-  });
-
-  it('shares the badge earned as a picture, from the "Partager" under it', async () => {
-    await renderProfile();
-    expect(screen.getAllByRole('button', { name: /^Partager le badge/ })).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Partager le badge de la khatma 1' }));
-    expect(
-      await screen.findByText('Khatma n°1 terminée', { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
-  });
-
-  it('lets the person hide their level from friends, and says what they see', async () => {
+  it('lets the person hide their level from friends, as before', async () => {
     await renderProfile();
     expect(screen.getByText('Tes proches voient ton niveau et tes badges.')).toBeOnTheScreen();
     await fireEvent(screen.getByTestId('profile-show-level-switch'), 'valueChange', false);
     expect(screen.getByText('Ton niveau et tes badges restent pour toi.')).toBeOnTheScreen();
   });
+});
 
-  it('says what will be counted, without a zero, before anything is read', async () => {
-    await renderProfile({ empty: true });
+describe('ProfileScreen › the first day', () => {
+  it('shows the bare earth, says what will grow, and opens the reader, without a zero', async () => {
+    await renderProfile({ journal: 'empty' });
     expect(screen.getByText('Ta première page t’attend')).toBeOnTheScreen();
-    expect(screen.queryByTestId('profile-hero')).toBeNull();
-    expect(screen.queryByTestId('profile-period')).toBeNull();
-    // The bare garden under its sky.
     expect(
-      within(screen.getByTestId('profile-sky')).getByTestId('garden-scene', {
-        includeHiddenElements: true,
-      }),
+      screen.getByText(
+        'Elle fera couler l’eau dans ton jardin. Ensuite, tu verras ici ce qui pousse, jour après jour.',
+      ),
     ).toBeOnTheScreen();
-    expect(screen.queryByText(/hizb/)).toBeNull();
-  });
-
-  it('gives a blank profile its next step: the button that opens the reader', async () => {
-    await renderProfile({ empty: true });
-    // The home's name for a person who has read nothing (owner, 4 December 2026).
+    expect(portrait()).toMatchObject({ hizbDone: 0, glow: [] });
+    expect(screen.queryByText(/≈/)).toBeNull();
+    expect(screen.queryByText(/^0/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('profile-facts')).toBeNull();
+    expect(screen.getByRole('adjustable', { name: 'Les pages de chaque jour' })).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-band-note')).toHaveTextContent(
+      'Sept jardins, de l’aube à la nuit. Chaque khatma en ouvre un.',
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Commencer page 1' }));
     expect(read).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: 'Lire et arroser' })).toBeNull();
   });
 
-  it('says « Reprendre page N » on a blank profile once the reader was opened', async () => {
-    await renderProfile({ empty: true, lastOpenedPage: 245 });
-    await fireEvent.press(screen.getByRole('button', { name: 'Reprendre page 245' }));
-    expect(read).toHaveBeenCalledTimes(1);
+  it('says « Reprendre page N » once the reader was opened', async () => {
+    await renderProfile({ journal: 'empty', lastOpenedPage: 245 });
+    expect(screen.getByRole('button', { name: 'Reprendre page 245' })).toBeOnTheScreen();
   });
+});
 
+describe('ProfileScreen › languages', () => {
   it('says it in English', async () => {
-    await renderProfile({ empty: true, language: 'en' });
-    expect(screen.getByRole('button', { name: 'Start on page 1' })).toBeOnTheScreen();
+    await renderProfile({ language: 'en' });
+    expect(screen.getByRole('button', { name: 'Period' }).props.accessibilityValue).toEqual({
+      text: 'This Week',
+    });
+    expect(textOf('profile-new-things')).toBe('Two new things: an olive tree and the fountain.');
   });
 
   it('is written in Arabic, mirrored, with Western digits', async () => {
     setDeviceConditions({ rightToLeft: true });
     await renderProfile({ language: 'ar' });
+    expect(textOf('profile-new-things')).toBe('إضافتان: شجرة زيتون، والنافورة.');
     expect(screen.getByText('الحسنات هذا الأسبوع')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-hasanat-note')).toHaveTextContent(/الترمذي، رقم 2910/);
-    expect(screen.getByTestId('profile-hero-value')).toHaveTextContent(/^\u200f≈\s28[,٬]000$/);
+    expect(screen.getByTestId('profile-hasanat-value')).toHaveTextContent(/^‏≈\s92[,٬]000$/);
     expect(directionDependentStyles(screen.getByTestId('profile'))).toEqual([]);
   });
 });
 
-describe('ProfileScreen › settings behind one button', () => {
-  it('lists no setting itself: the round button over the sky opens the settings', async () => {
-    await renderProfile();
-    expect(screen.queryByTestId('language')).toBeNull();
-    expect(screen.queryByRole('adjustable', { name: 'Pages par jour' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Réglages' }));
-    expect(openSettings).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the button on a blank profile', async () => {
-    await renderProfile({ empty: true });
-    expect(screen.getByRole('button', { name: 'Réglages' })).toBeOnTheScreen();
-  });
-
-  it('says first, above the statistics, what data could not be read back, until it is read', async () => {
-    await renderProfile({ dataResetNotice: 'journal' });
-    expect(screen.getByRole('header', { name: 'À savoir' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('dismiss-data-reset-notice'));
-    await waitFor(() => expect(screen.queryByRole('header', { name: 'À savoir' })).toBeNull());
+describe('ProfileScreen › the Arabic sentence keeps its own direction', () => {
+  it('lays its words from right to left, whether the interface is mirrored or not', async () => {
+    const direction = () =>
+      StyleSheet.flatten(screen.getByTestId('profile-new-things').props.style).flexDirection;
+    setDeviceConditions({ rightToLeft: true });
+    await renderProfile({ language: 'ar' });
+    expect(direction()).toBe('row');
+    await resetDeviceConditions();
+    setDeviceConditions({ rightToLeft: false });
+    await renderProfile({ language: 'ar' });
+    expect(direction()).toBe('row-reverse');
   });
 });
 
 describe.each(APPEARANCES_AND_DIRECTIONS)('ProfileScreen in %o', (conditions) => {
-  it.each([false, true])('renders, empty: %s, with no left or right of its own', async (empty) => {
-    setDeviceConditions(conditions);
-    await renderProfile({ empty, language: conditions.rightToLeft ? 'ar' : 'fr' });
-    expect(directionDependentStyles(screen.getByTestId('profile'))).toEqual([]);
-  });
+  it.each(['week', 'empty'] as const)(
+    'renders the %s with no left or right of its own',
+    async (journal) => {
+      setDeviceConditions(conditions);
+      await renderProfile({ journal, language: conditions.rightToLeft ? 'ar' : 'fr' });
+      expect(directionDependentStyles(screen.getByTestId('profile'))).toEqual([]);
+    },
+  );
 });
 
 describe('ProfileScreen on an iPhone', () => {
@@ -418,10 +479,10 @@ describe('ProfileScreen on an iPhone', () => {
     await renderWithStore(<ProfileHarness />, {
       onIOS: true,
       settings: { onboardingCompleted: true },
-      journal: readingJournal,
+      journal: weekJournal,
       timeSpent: readingTime,
     });
-    expect(await screen.findByTestId('profile-hero')).toBeOnTheScreen();
+    expect(await screen.findByTestId('profile-story')).toBeOnTheScreen();
     expect(swiftUIViewsWithoutHost()).toEqual([]);
   });
 });

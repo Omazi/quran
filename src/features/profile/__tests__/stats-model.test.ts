@@ -1,7 +1,9 @@
 import { EMPTY_JOURNAL } from '@/domain/khatm';
 import type { SecondsByDay } from '@/domain/stats';
 
-import { buildProfileStats, STATS_METRICS } from '../stats-model';
+import { HIZB_PAGE_RANGES } from '@/domain/khatm/__fixtures__/hizb-page-ranges';
+
+import { buildProfileStats } from '../stats-model';
 import { buildFixtureTable, day, FIXTURE_PAGE, journalOf } from '../test-support/stats-fixtures';
 
 const table = buildFixtureTable();
@@ -26,7 +28,7 @@ function build(
     table,
     timeSpent: time,
     period: 'week',
-    metric: 'hasanat',
+    hizbPageRanges: HIZB_PAGE_RANGES,
     today,
     dailyGoalPages: 5,
     ...overrides,
@@ -56,11 +58,14 @@ describe('buildProfileStats › empty state', () => {
   it('says nothing was ever read nor timed on a first launch', () => {
     const stats = build({ journal: EMPTY_JOURNAL, timeSpent: {} });
     expect(stats.hasAnything).toBe(false);
+    expect(stats.hasRead).toBe(false);
     expect(stats.khatmas).toEqual([]);
   });
 
-  it('is not empty once time was counted, even without a page', () => {
+  it('is not empty once time was counted, even without a page, but nothing is read yet', () => {
     expect(build({ journal: EMPTY_JOURNAL }).hasAnything).toBe(true);
+    expect(build({ journal: EMPTY_JOURNAL }).hasRead).toBe(false);
+    expect(build().hasRead).toBe(true);
   });
 
   it('is not empty in a period without reading when something was read before', () => {
@@ -76,7 +81,7 @@ describe('buildProfileStats › empty state', () => {
 
 describe('buildProfileStats › chart of the daily evolution', () => {
   it('today: the last seven days, ending today', () => {
-    const { chart } = build({ period: 'today', metric: 'pages' });
+    const { chart } = build({ period: 'today' });
     expect(chart.unit).toBe('day');
     expect(chart.bars.map((bar) => bar.start)).toEqual([
       '2026-11-19',
@@ -87,14 +92,14 @@ describe('buildProfileStats › chart of the daily evolution', () => {
       '2026-11-24',
       '2026-11-25',
     ]);
-    expect(chart.bars.map((bar) => bar.value)).toEqual([0, 0, 0, 0, 0, 2, 3]);
+    expect(chart.bars.map((bar) => bar.pages)).toEqual([0, 0, 0, 0, 0, 2, 3]);
     expect(chart.bars.filter((bar) => bar.isCurrent).map((bar) => bar.start)).toEqual([
       '2026-11-25',
     ]);
   });
 
   it('week: Monday to Sunday, the days after today marked as to come', () => {
-    const { chart } = build({ metric: 'pages' });
+    const { chart } = build();
     expect(chart.bars.map((bar) => bar.start)[0]).toBe('2026-11-23');
     expect(chart.bars).toHaveLength(7);
     expect(chart.bars.map((bar) => bar.isFuture)).toEqual([
@@ -109,37 +114,31 @@ describe('buildProfileStats › chart of the daily evolution', () => {
   });
 
   it('month: every day of the month, 30 in November', () => {
-    const { chart } = build({ period: 'month', metric: 'pages' });
+    const { chart } = build({ period: 'month' });
     expect(chart.bars).toHaveLength(30);
     expect(chart.bars[0]?.start).toBe('2026-11-01');
     expect(chart.bars[29]?.start).toBe('2026-11-30');
   });
 
   it('all time: the last twelve months, one bar per month', () => {
-    const { chart } = build({ period: 'all-time', metric: 'pages' });
+    const { chart } = build({ period: 'all-time' });
     expect(chart.unit).toBe('month');
     expect(chart.bars).toHaveLength(12);
     expect(chart.bars[0]).toMatchObject({ start: '2025-12-01', end: '2025-12-31' });
     const october = chart.bars.find((bar) => bar.start === '2026-10-01');
-    expect(october?.value).toBe(4);
-    expect(chart.bars[11]).toMatchObject({ start: '2026-11-01', value: 5, isCurrent: true });
+    expect(october?.pages).toBe(4);
+    expect(chart.bars[11]).toMatchObject({ start: '2026-11-01', pages: 5, isCurrent: true });
   });
 
-  it('gives each metric its own values', () => {
-    const lastBar = (metric: (typeof STATS_METRICS)[number]) =>
-      build({ period: 'today', metric }).chart.bars[6]?.value;
-    expect(lastBar('pages')).toBe(3);
-    expect(lastBar('verses')).toBe(3 * FIXTURE_PAGE.verses);
-    expect(lastBar('words')).toBe(3 * FIXTURE_PAGE.words);
-    expect(lastBar('hasanat')).toBe(3 * FIXTURE_PAGE.letters * 10);
-    expect(lastBar('readingTime')).toBe(60);
+  it('gives each slab its pages and its hasanat', () => {
+    const last = build({ period: 'today' }).chart.bars[6];
+    expect(last).toMatchObject({ pages: 3, hasanat: 3 * FIXTURE_PAGE.letters * 10 });
   });
 
-  it('names the best bar, the earliest one when two are equal, and none when all are zero', () => {
-    expect(build({ period: 'today', metric: 'pages' }).chart.best?.start).toBe('2026-11-25');
+  it('names the best slab by its hasanat, the earliest one when two are equal, and none when all are zero', () => {
+    expect(build({ period: 'today' }).chart.best?.start).toBe('2026-11-25');
     const tie = build({
       period: 'today',
-      metric: 'pages',
       journal: journalOf([
         ['2026-11-24', 2],
         ['2026-11-25', 2],
@@ -148,10 +147,35 @@ describe('buildProfileStats › chart of the daily evolution', () => {
     expect(tie.chart.best?.start).toBe('2026-11-24');
     expect(build({ period: 'today', journal: EMPTY_JOURNAL, timeSpent: {} }).chart.best).toBeNull();
   });
+});
 
-  it('refuses a metric it does not know', () => {
-    // A value from outside the type, as a damaged caller could pass.
-    expect(() => build({ metric: 'letters' as never })).toThrow(RangeError);
+describe('buildProfileStats › what the period grew (D134)', () => {
+  // The fixture's hizb h ends on page 1 + 10 h: 11 pages end hizb 1, 21 end hizb 2.
+  const journal = journalOf([
+    ['2026-11-16', 11],
+    ['2026-11-24', 10],
+    ['2026-11-25', 3],
+  ]);
+
+  it('names the elements whose hizb ended in the period, and what grows next', () => {
+    const { growth } = build({ journal });
+    expect(growth.arrivals.map((arrival) => arrival.element.id)).toEqual(['tree-1']);
+    expect(growth.next?.element.id).toBe('bed-1');
+    // Hizb 3 is pages 21..31: 21, 22, 23 and 24 are read.
+    expect(growth.next?.pagesLeft).toBe(7);
+  });
+
+  it('keeps the arrivals of every slab of the canal, for the day under the finger', () => {
+    const { chartArrivals } = build({ journal, period: 'today' });
+    expect(chartArrivals.map((arrival) => arrival.date)).toEqual(['2026-11-24']);
+    expect(build({ journal, period: 'all-time' }).chartArrivals).toHaveLength(2);
+  });
+
+  it('tells the garden in progress: nothing yet once a khatma ended and the next has no page', () => {
+    const { growth } = build({ journal: journalOf([['2026-11-25', 604]]), period: 'today' });
+    expect(growth.khatm).toBe(2);
+    expect(growth.arrivals).toEqual([]);
+    expect(growth.next?.element.id).toBe('channels');
   });
 });
 

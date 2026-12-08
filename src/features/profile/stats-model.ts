@@ -1,18 +1,25 @@
 /**
- * What the statistics section of the profile shows, as plain numbers: the counts of a period,
- * the time of that period, the bars of the daily evolution of one figure, and each khatma.
- * Pure: the day is a parameter, and nothing here formats a word (the screen does).
- * Every count comes from `src/domain/stats` (docs/specs/stats.md).
+ * What the statistics of the profile show, as plain numbers (D134, « La semaine au jardin »): the
+ * counts of a period, its time, the slabs of its canal (each day's pages and hasanat), what the
+ * period grew in the garden in progress, and each khatma. Pure: the day is a parameter, and
+ * nothing here formats a word (the screen does). Every count comes from `src/domain/stats`
+ * (docs/specs/stats.md); what grew, from `src/domain/period-growth`.
  */
 
-import { estimateFinishDate, type ReadingJournal } from '@/domain/khatm';
+import {
+  estimateFinishDate,
+  getCurrentKhatm,
+  type HizbPageRange,
+  type ReadingJournal,
+} from '@/domain/khatm';
+import { getPeriodGrowth, type GardenArrival, type PeriodGrowth } from '@/domain/period-growth';
 import { addDays, parseLocalDate, type LocalDate } from '@/domain/shared/local-date';
 import {
   getDailyReadingStats,
   getKhatmStats,
+  getPeriodRange,
   getReadingStats,
   getSecondsInPeriod,
-  type DayReadingStats,
   type DaySeconds,
   type PageStatsTable,
   type ReadingCounts,
@@ -22,19 +29,18 @@ import {
 
 import { PROFILE_STATS_CONFIG } from './config';
 
-/** The figures the chart can follow. Reading time is in seconds. */
-export const STATS_METRICS = ['hasanat', 'verses', 'words', 'pages', 'readingTime'] as const;
-export type StatsMetric = (typeof STATS_METRICS)[number];
-
 export const STATS_PERIODS: readonly StatsPeriod[] = ['today', 'week', 'month', 'all-time'];
 
-/** One bar: a day, or a month for the whole history. */
+/** One slab of the canal: a day, or a month for the whole history. */
 export interface ChartBar {
-  /** First day the bar covers; its key. */
+  /** First day the slab covers; its key. */
   readonly start: LocalDate;
-  /** Last day the bar covers (the same day for a day bar). */
+  /** Last day the slab covers (the same day for a day slab). */
   readonly end: LocalDate;
-  readonly value: number;
+  /** Pages read for the first time in their khatma: the width of the water. */
+  readonly pages: number;
+  /** The estimate of the hasanat: the figure in gold under the finger. */
+  readonly hasanat: number;
   /** The bar that holds today. */
   readonly isCurrent: boolean;
   /** A day after today, shown as a slot without a bar. */
@@ -44,7 +50,7 @@ export interface ChartBar {
 export interface StatsChart {
   readonly unit: 'day' | 'month';
   readonly bars: readonly ChartBar[];
-  /** The highest bar above zero, the earliest of equals; null when every bar is zero. */
+  /** The slab with the most hasanat, the earliest of equals; null when every slab is empty. */
   readonly best: ChartBar | null;
 }
 
@@ -64,11 +70,17 @@ export interface KhatmaSummary {
 export interface ProfileStats {
   /** False on a first launch: no page read and no time counted, ever. */
   readonly hasAnything: boolean;
+  /** False until a first page is read: the profile's first day (D134). */
+  readonly hasRead: boolean;
   readonly counts: ReadingCounts;
   readonly time: DaySeconds;
   readonly chart: StatsChart;
   /** The khatma in progress first. */
   readonly khatmas: readonly KhatmaSummary[];
+  /** What the period grew in the garden in progress, and what grows next. */
+  readonly growth: PeriodGrowth;
+  /** The elements that arrived over the whole canal, for the slab under the finger. */
+  readonly chartArrivals: readonly GardenArrival[];
 }
 
 export interface ProfileStatsInput {
@@ -76,8 +88,9 @@ export interface ProfileStatsInput {
   readonly table: PageStatsTable;
   readonly timeSpent: SecondsByDay;
   readonly period: StatsPeriod;
-  readonly metric: StatsMetric;
   readonly today: LocalDate;
+  /** The 60 hizb of the mushaf: when an element of the garden arrived. */
+  readonly hizbPageRanges: readonly HizbPageRange[];
   /** The person's daily goal, in pages: the pace of the estimated end of a khatma. */
   readonly dailyGoalPages: number;
 }
@@ -87,12 +100,6 @@ function assertDailyGoal(pages: number): void {
     throw new RangeError(
       `Invalid daily goal: ${pages} (expected a whole number of pages, at least 1)`,
     );
-  }
-}
-
-function assertMetric(metric: string): asserts metric is StatsMetric {
-  if (!(STATS_METRICS as readonly string[]).includes(metric)) {
-    throw new RangeError(`Invalid metric: ${JSON.stringify(metric)}`);
   }
 }
 
@@ -118,25 +125,6 @@ function lastOfMonth(date: LocalDate): LocalDate {
 function weekdayFromMonday(date: LocalDate): number {
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   return (weekday + 6) % 7;
-}
-
-function valueOfDay(
-  metric: StatsMetric,
-  counts: DayReadingStats | undefined,
-  seconds: DaySeconds | undefined,
-): number {
-  switch (metric) {
-    case 'hasanat':
-      return counts?.hasanatEstimate ?? 0;
-    case 'verses':
-      return counts?.verses ?? 0;
-    case 'words':
-      return counts?.words ?? 0;
-    case 'pages':
-      return counts?.pages ?? 0;
-    case 'readingTime':
-      return seconds?.reader ?? 0;
-  }
 }
 
 /** The days a chart covers for a period, and whether its bars are days or months. */
@@ -169,13 +157,14 @@ function chartRange(
 }
 
 function buildChart(input: ProfileStatsInput): StatsChart {
-  const { journal, table, timeSpent, period, metric, today } = input;
+  const { journal, table, period, today } = input;
   const { unit, from, to } = chartRange(period, today);
   // Days after today hold nothing yet: the domain is only asked up to today.
   const lastCounted = to < today ? to : today;
   const daily = getDailyReadingStats(journal, table, from, lastCounted);
   const countsByDay = new Map(daily.map((counts) => [counts.date, counts]));
-  const dayValue = (date: LocalDate) => valueOfDay(metric, countsByDay.get(date), timeSpent[date]);
+  const dayPages = (date: LocalDate) => countsByDay.get(date)?.pages ?? 0;
+  const dayHasanat = (date: LocalDate) => countsByDay.get(date)?.hasanatEstimate ?? 0;
 
   const bars: ChartBar[] = [];
   if (unit === 'day') {
@@ -183,7 +172,8 @@ function buildChart(input: ProfileStatsInput): StatsChart {
       bars.push({
         start: date,
         end: date,
-        value: date > today ? 0 : dayValue(date),
+        pages: date > today ? 0 : dayPages(date),
+        hasanat: date > today ? 0 : dayHasanat(date),
         isCurrent: date === today,
         isFuture: date > today,
       });
@@ -191,16 +181,25 @@ function buildChart(input: ProfileStatsInput): StatsChart {
   } else {
     for (let start = from; start <= to; start = shiftMonth(start, 1)) {
       const end = lastOfMonth(start);
-      let value = 0;
+      let pages = 0;
+      let hasanat = 0;
       for (let date = start; date <= end && date <= today; date = addDays(date, 1)) {
-        value += dayValue(date);
+        pages += dayPages(date);
+        hasanat += dayHasanat(date);
       }
-      bars.push({ start, end, value, isCurrent: start <= today && today <= end, isFuture: false });
+      bars.push({
+        start,
+        end,
+        pages,
+        hasanat,
+        isCurrent: start <= today && today <= end,
+        isFuture: false,
+      });
     }
   }
 
   const best = bars.reduce<ChartBar | null>(
-    (highest, bar) => (bar.value > (highest?.value ?? 0) ? bar : highest),
+    (highest, bar) => (bar.hasanat > (highest?.hasanat ?? 0) ? bar : highest),
     null,
   );
   return { unit, bars, best };
@@ -236,16 +235,45 @@ function buildKhatmas(
     });
 }
 
-/** The whole statistics section for one period and one chart figure. */
+/** The first day anything of the journal was read: where « Depuis le début » starts. */
+function firstDayOf(journal: ReadingJournal, today: LocalDate): LocalDate {
+  return journal.reduce<LocalDate>(
+    (first, entry) => (entry.date < first ? entry.date : first),
+    today,
+  );
+}
+
+/** The whole statistics of the profile for one period. */
 export function buildProfileStats(input: ProfileStatsInput): ProfileStats {
-  assertMetric(input.metric);
   assertDailyGoal(input.dailyGoalPages);
-  const { journal, table, timeSpent, period, today, dailyGoalPages } = input;
+  const { journal, table, timeSpent, period, today, dailyGoalPages, hizbPageRanges } = input;
+  const chart = buildChart(input);
+  // The garden on the profile is the one in progress (the next one, bare, once a khatma ended).
+  const khatm = getCurrentKhatm(journal);
+  const range = getPeriodRange(period, today);
+  const growth = getPeriodGrowth({
+    journal,
+    hizbPageRanges,
+    khatm,
+    from: range.from ?? firstDayOf(journal, today),
+    to: range.to ?? today,
+  });
+  const first = chart.bars[0]?.start ?? today;
+  const chartArrivals = getPeriodGrowth({
+    journal,
+    hizbPageRanges,
+    khatm,
+    from: first < today ? first : today,
+    to: today,
+  }).arrivals;
   return {
     hasAnything: journal.length > 0 || Object.keys(timeSpent).length > 0,
+    hasRead: journal.length > 0,
     counts: getReadingStats(journal, table, period, today),
     time: getSecondsInPeriod(timeSpent, period, today),
-    chart: buildChart(input),
+    chart,
     khatmas: buildKhatmas(journal, table, today, dailyGoalPages),
+    growth,
+    chartArrivals,
   };
 }

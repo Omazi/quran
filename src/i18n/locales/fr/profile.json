@@ -2,83 +2,189 @@
   "title": "Profil",
   "periods": {
     "label": "Période",
-    "today": "Jour",
-    "week": "Semaine",
-    "month": "Mois",
-    "all-time": "Tout"
+    "today": "Aujourd’hui",
+    "week": "Cette semaine",
+    "month": "Ce mois-ci",
+    "all-time": "Depuis le début"
   },
   "hero": {
     "caption": {
       "hasanat": {
-        "today": "Hasanat aujourd’hui",
-        "week": "Hasanat cette semaine",
-        "month": "Hasanat ce mois-ci",
-        "all-time": "Hasanat depuis le début"
-      },
-      "verses": {
-        "today": "Versets aujourd’hui",
-        "week": "Versets cette semaine",
-        "month": "Versets ce mois-ci",
-        "all-time": "Versets depuis le début"
-      },
-      "words": {
-        "today": "Mots aujourd’hui",
-        "week": "Mots cette semaine",
-        "month": "Mots ce mois-ci",
-        "all-time": "Mots depuis le début"
-      },
-      "pages": {
-        "today": "Pages aujourd’hui",
-        "week": "Pages cette semaine",
-        "month": "Pages ce mois-ci",
-        "all-time": "Pages depuis le début"
-      },
-      "readingTime": {
-        "today": "Temps de lecture aujourd’hui",
-        "week": "Temps de lecture cette semaine",
-        "month": "Temps de lecture ce mois-ci",
-        "all-time": "Temps de lecture depuis le début"
+        "today": "hasanat aujourd’hui",
+        "week": "hasanat cette semaine",
+        "month": "hasanat ce mois-ci",
+        "all-time": "hasanat depuis le début"
       }
-    }
+    },
+    "dayCaption": "hasanat {{day}}",
+    "monthCaption": "hasanat en {{month}}",
+    "dateCaption": "hasanat le {{date}}"
   },
   "hasanat": {
     "value": "≈ {{value}}",
     "valueSpoken": "Environ {{value}} hasanat, une estimation",
     "note": "Estimation : dix hasanat par lettre lue, d’après le hadith rapporté par Ibn Mas‘ûd (Sunan at-Tirmidhî n° 2910). Allah seul connaît la récompense."
   },
-  "figures": {
-    "label": "Chiffre suivi",
-    "choice": "{{name}}, {{value}}",
-    "hasanatSpoken": "environ {{value}}",
-    "hint": "Le grand chiffre et les colonnes le suivent",
-    "minutes": "Minutes",
+  "newThings": {
+    "lead": {
+      "1": "Une nouveauté",
+      "2": "Deux nouveautés",
+      "3": "Trois nouveautés",
+      "4": "Quatre nouveautés",
+      "5": "Cinq nouveautés",
+      "6": "Six nouveautés"
+    },
+    "sentence": "{{lead}} : {{list}}.",
+    "many_one": "{{count}} nouveautés, dont {{list}}",
+    "many_other": "{{count}} nouveautés, dont {{list}}",
+    "none_one": "Rien de neuf encore : {{waiting}}, encore {{count}} page.",
+    "none_other": "Rien de neuf encore : {{waiting}}, encore {{count}} pages.",
+    "join": {
+      "middle": ", {{name}}",
+      "last": " et {{name}}",
+      "pair": " et {{name}}"
+    },
+    "names": {
+      "pomegranate": "un grenadier",
+      "date-palm": "un palmier-dattier",
+      "olive": "un olivier",
+      "fig": "un figuier",
+      "cypress": "un cyprès",
+      "orange": "un oranger",
+      "channels": "les canaux",
+      "paving": "le dallage",
+      "bed": "un parterre",
+      "stepping-stones": "un chemin de pierres",
+      "flowers": "des fleurs",
+      "fountain": "la fontaine",
+      "springs": "des sources",
+      "birds": "des oiseaux",
+      "wall": "un mur",
+      "trellis": "la treille",
+      "gate": "une porte",
+      "lanterns": "des lanternes",
+      "butterflies": "des papillons",
+      "pavilion": "le pavillon",
+      "carpets": "des tapis",
+      "cushions": "des coussins",
+      "lectern": "le pupitre",
+      "roses": "des roses",
+      "waterfall": "la cascade",
+      "full-bloom": "la pleine floraison"
+    },
+    "arrived": {
+      "pomegranate": "un grenadier est arrivé",
+      "date-palm": "un palmier-dattier est arrivé",
+      "olive": "un olivier est arrivé",
+      "fig": "un figuier est arrivé",
+      "cypress": "un cyprès est arrivé",
+      "orange": "un oranger est arrivé",
+      "channels": "les canaux sont arrivés",
+      "paving": "le dallage est arrivé",
+      "bed": "un parterre est arrivé",
+      "stepping-stones": "un chemin de pierres est arrivé",
+      "flowers": "des fleurs sont arrivées",
+      "fountain": "la fontaine est arrivée",
+      "springs": "des sources sont arrivées",
+      "birds": "des oiseaux sont arrivés",
+      "wall": "un mur est arrivé",
+      "trellis": "la treille est arrivée",
+      "gate": "une porte est arrivée",
+      "lanterns": "des lanternes sont arrivées",
+      "butterflies": "des papillons sont arrivés",
+      "pavilion": "le pavillon est arrivé",
+      "carpets": "des tapis sont arrivés",
+      "cushions": "des coussins sont arrivés",
+      "lectern": "le pupitre est arrivé",
+      "roses": "des roses sont arrivées",
+      "waterfall": "la cascade est arrivée",
+      "full-bloom": "la pleine floraison est arrivée"
+    },
+    "wordLabel": {
+      "pomegranate": "Un grenadier, arrivé {{day}}. Le montrer dans le jardin",
+      "date-palm": "Un palmier-dattier, arrivé {{day}}. Le montrer dans le jardin",
+      "olive": "Un olivier, arrivé {{day}}. Le montrer dans le jardin",
+      "fig": "Un figuier, arrivé {{day}}. Le montrer dans le jardin",
+      "cypress": "Un cyprès, arrivé {{day}}. Le montrer dans le jardin",
+      "orange": "Un oranger, arrivé {{day}}. Le montrer dans le jardin",
+      "channels": "Les canaux, arrivés {{day}}. Les montrer dans le jardin",
+      "paving": "Le dallage, arrivé {{day}}. Le montrer dans le jardin",
+      "bed": "Un parterre, arrivé {{day}}. Le montrer dans le jardin",
+      "stepping-stones": "Un chemin de pierres, arrivé {{day}}. Le montrer dans le jardin",
+      "flowers": "Des fleurs, arrivées {{day}}. Les montrer dans le jardin",
+      "fountain": "La fontaine, arrivée {{day}}. La montrer dans le jardin",
+      "springs": "Des sources, arrivées {{day}}. Les montrer dans le jardin",
+      "birds": "Des oiseaux, arrivés {{day}}. Les montrer dans le jardin",
+      "wall": "Un mur, arrivé {{day}}. Le montrer dans le jardin",
+      "trellis": "La treille, arrivée {{day}}. La montrer dans le jardin",
+      "gate": "Une porte, arrivée {{day}}. La montrer dans le jardin",
+      "lanterns": "Des lanternes, arrivées {{day}}. Les montrer dans le jardin",
+      "butterflies": "Des papillons, arrivés {{day}}. Les montrer dans le jardin",
+      "pavilion": "Le pavillon, arrivé {{day}}. Le montrer dans le jardin",
+      "carpets": "Des tapis, arrivés {{day}}. Les montrer dans le jardin",
+      "cushions": "Des coussins, arrivés {{day}}. Les montrer dans le jardin",
+      "lectern": "Le pupitre, arrivé {{day}}. Le montrer dans le jardin",
+      "roses": "Des roses, arrivées {{day}}. Les montrer dans le jardin",
+      "waterfall": "La cascade, arrivée {{day}}. La montrer dans le jardin",
+      "full-bloom": "La pleine floraison, arrivée {{day}}. La montrer dans le jardin"
+    }
+  },
+  "canal": {
+    "label": "Les pages de chaque jour",
+    "labelMonths": "Les pages de chaque mois",
+    "hint": "Balaie vers le haut ou le bas pour passer d’un jour à l’autre",
+    "value": "{{date}}, {{pages}}, environ {{hasanat}} hasanat",
+    "noReading": "{{date}}, pas de lecture",
+    "withArrivals": "{{value}}, {{arrived}}"
+  },
+  "scrub": {
+    "date": "{{weekday}} {{day}} {{month}}",
+    "firstOfMonth": "{{day}}er",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "noReading": "Pas de lecture",
+    "onWeekday": "{{weekday}}",
+    "onDay": "le {{date}}"
+  },
+  "facts": {
+    "verses_one": "verset",
+    "verses_other": "versets",
+    "words_one": "mot",
+    "words_other": "mots",
+    "pages_one": "page",
+    "pages_other": "pages",
+    "minutes_one": "minute",
+    "minutes_other": "minutes",
     "lessThanOneMinute": "< 1"
   },
-  "chart": {
-    "metrics": {
-      "hasanat": "Hasanat",
-      "verses": "Versets",
-      "words": "Mots",
-      "pages": "Pages",
-      "readingTime": "Temps de lecture"
-    },
-    "bestDay": "Meilleur jour : {{date}}, {{value}}",
-    "bestMonth": "Meilleur mois : {{date}}, {{value}}",
-    "nothingYet": "Pas encore de lecture sur cette période",
-    "bar": "{{date}}, {{metric}} : {{value}}"
+  "best": {
+    "day": "Meilleur jour",
+    "month": "Meilleur mois",
+    "value": "{{date}}, {{value}}"
   },
-  "khatmas": {
+  "chart": {
+    "nothingYet": "Pas encore de lecture sur cette période",
+    "bestDay": "Meilleur jour : {{date}}, {{value}}",
+    "bestMonth": "Meilleur mois : {{date}}, {{value}}"
+  },
+  "band": {
     "title": "Tes jardins",
-    "inProgress": "Jardin {{number}} · en cours",
-    "inProgressUntil": "Jardin {{number}} · en cours · fin estimée le {{date}}",
-    "complete": "Jardin {{number}} · achevé le {{date}}",
-    "detail": "Khatma {{number}} · {{pages}} pages · {{verses}} versets · {{words}} mots · ≈ {{hasanat}} hasanat",
-    "pace_one": "Fin estimée au rythme de ton objectif : {{count}} page par jour.",
-    "pace_other": "Fin estimée au rythme de ton objectif : {{count}} pages par jour."
+    "value": "{{garden}}, {{detail}}",
+    "estimate_one": "Fin estimée le {{date}}, au rythme de {{count}} page par jour.",
+    "estimate_other": "Fin estimée le {{date}}, au rythme de {{count}} pages par jour.",
+    "surprise": {
+      "1": "Le jardin suivant reste une surprise.",
+      "2": "Les deux jardins suivants restent une surprise.",
+      "3": "Les trois jardins suivants restent une surprise.",
+      "4": "Les quatre jardins suivants restent une surprise.",
+      "5": "Les cinq jardins suivants restent une surprise.",
+      "6": "Les six jardins suivants restent une surprise."
+    },
+    "first": "Sept jardins, de l’aube à la nuit. Chaque khatma en ouvre un."
   },
   "empty": {
     "title": "Ta première page t’attend",
-    "description": "Chaque page lue ici compte : versets, mots, hasanat et temps de lecture, jour après jour."
+    "description": "Elle fera couler l’eau dans ton jardin. Ensuite, tu verras ici ce qui pousse, jour après jour."
   },
   "loading": "Calcul de tes statistiques",
   "failed": {
@@ -100,10 +206,5 @@
     "minutes_other": "{{count}} minutes",
     "join": "{{hours}} {{minutes}}",
     "lessThanMinute": "moins d’une minute"
-  },
-  "best": {
-    "day": "Meilleur jour",
-    "month": "Meilleur mois",
-    "value": "{{date}}, {{value}}"
   }
 }

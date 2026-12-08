@@ -1,13 +1,23 @@
 import { useMemo, useState } from 'react';
 
+import { quranStructure } from '@/data/quran';
+import { getCurrentKhatm, type HizbPageRange } from '@/domain/khatm';
+import { gardenOnEvening } from '@/domain/period-growth';
 import type { LocalDate } from '@/domain/shared/local-date';
 import type { PageStatsTable, StatsPeriod } from '@/domain/stats';
 import { useToday, type Clock } from '@/features/home';
 import { useAppStore } from '@/store';
 
+import { profileCheckClock } from './check-clock';
 import { usePageStatsTable } from './page-stats-table';
 import { usePreviewedStatsSource } from './state-preview';
-import { buildProfileStats, type ProfileStats, type StatsMetric } from './stats-model';
+import { buildProfileStats, type ProfileStats } from './stats-model';
+
+/** The garden in progress as it was at the end of a day: for the portrait under the finger. */
+export interface GardenEvening {
+  readonly hizbDone: number;
+  readonly pagesInHizb: number;
+}
 
 export type ProfileStatsModel =
   | { readonly status: 'loading' }
@@ -15,16 +25,16 @@ export type ProfileStatsModel =
   | {
       readonly status: 'ready';
       readonly period: StatsPeriod;
-      readonly metric: StatsMetric;
       readonly today: LocalDate;
       /** The pace of the estimated end of the khatma in progress, said beside it. */
       readonly dailyGoalPages: number;
       readonly stats: ProfileStats;
+      /** The garden in progress at the end of `day` (a day held on the canal). */
+      readonly gardenOn: (day: LocalDate) => GardenEvening;
     };
 
 export interface ProfileStatsActions {
   readonly selectPeriod: (period: StatsPeriod) => void;
-  readonly selectMetric: (metric: StatsMetric) => void;
 }
 
 export interface ProfileStatsDependencies {
@@ -32,17 +42,24 @@ export interface ProfileStatsDependencies {
   readonly clock?: Clock;
   /** Defaults to the table of the app's mushaf, built once. */
   readonly loadTable?: () => Promise<PageStatsTable>;
+  /** Defaults to the 60 hizb of the app's mushaf. */
+  readonly hizbPageRanges?: readonly HizbPageRange[];
 }
 
 /** The period first shown: the week, which has a shape on a chart from the first days. */
 const FIRST_PERIOD: StatsPeriod = 'week';
-const FIRST_METRIC: StatsMetric = 'hasanat';
+/** The device's clock, or the check's (the week of its pictures always filled, D134). */
+const systemClock: Clock = profileCheckClock ?? (() => new Date());
 
 /**
- * The statistics section's model: the person's journal and time, the period and the figure they
- * chose, rebuilt only when one of them, the table or the day changes.
+ * The profile's model (D134): the person's journal and time over the period they chose, what it
+ * grew in the garden in progress, rebuilt only when one of them, the table or the day changes.
  */
-export function useProfileStats({ clock, loadTable }: ProfileStatsDependencies = {}): {
+export function useProfileStats({
+  clock = systemClock,
+  loadTable,
+  hizbPageRanges = quranStructure.hizbPageRanges(),
+}: ProfileStatsDependencies = {}): {
   model: ProfileStatsModel;
   actions: ProfileStatsActions;
 } {
@@ -56,7 +73,6 @@ export function useProfileStats({ clock, loadTable }: ProfileStatsDependencies =
     timeSpent: storedTime,
   });
   const [period, setPeriod] = useState<StatsPeriod>(FIRST_PERIOD);
-  const [metric, setMetric] = useState<StatsMetric>(FIRST_METRIC);
 
   const model = useMemo((): ProfileStatsModel => {
     if (tableState.status !== 'ready') return tableState;
@@ -66,18 +82,20 @@ export function useProfileStats({ clock, loadTable }: ProfileStatsDependencies =
         table: tableState.table,
         timeSpent,
         period,
-        metric,
         today,
         dailyGoalPages,
+        hizbPageRanges,
       });
-      return { status: 'ready', period, metric, today, dailyGoalPages, stats };
+      const khatm = getCurrentKhatm(journal);
+      const gardenOn = (day: LocalDate) => gardenOnEvening({ journal, hizbPageRanges, khatm, day });
+      return { status: 'ready', period, today, dailyGoalPages, stats, gardenOn };
     } catch (error) {
       // A damaged journal: an explanation on screen, never made-up numbers.
       console.error('The statistics could not be computed.', error);
       return { status: 'failed' };
     }
-  }, [tableState, journal, timeSpent, period, metric, today, dailyGoalPages]);
+  }, [tableState, journal, timeSpent, period, today, dailyGoalPages, hizbPageRanges]);
 
-  const actions = useMemo(() => ({ selectPeriod: setPeriod, selectMetric: setMetric }), []);
+  const actions = useMemo(() => ({ selectPeriod: setPeriod }), []);
   return { model, actions };
 }

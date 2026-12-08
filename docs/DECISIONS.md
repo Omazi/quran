@@ -7046,6 +7046,87 @@ _Changerait si_ la mémoire ou le temps mesurés sur un iPhone ne suivent pas (a
 question 5 de la maquette : des images rendues à cet angle) ; si le propriétaire répond autrement aux
 questions ci-dessus.
 
+## D134 — Le nouvel écran Profil : « La semaine au jardin » (8 décembre 2026)
+
+**Contexte** : le propriétaire trouvait le Profil « moche ». La maquette « La semaine au jardin »
+est validée le 8 décembre 2026 (`/home/claude/gen/profil-v2/`, « Vas-y fait »). Deux agents ont
+construit en même temps : le portrait du jardin (D133) et le reste de l'écran (ici). Plan :
+`docs/plans/2026-12-08-profil-semaine-au-jardin.md`.
+
+**Ce qui est fait** :
+
+1. **L'en-tête** : le ciel de l'heure fondu dans le papier, avec le soleil (ou la lune) comme sur
+   l'accueil ; le prénom (pseudo du compte, sinon « Profil ») en Fraunces ; « Niveau 1 » et le nom
+   du jardin sur une ligne avec l'étoile d'or ; le bouton rond des réglages en verre.
+2. **Le jardin** : le portrait de D133, avec la lueur sur les nouveautés de la période, l'élément
+   éclairé quand un mot est touché, et le jardin du soir choisi quand le doigt est sur le canal.
+3. **La période en menu** sous le jardin (« Aujourd'hui », « Cette semaine », « Ce mois-ci »,
+   « Depuis le début ») : un nouveau contrôle `MenuPicker` (le menu du système sur iPhone, une liste
+   maison ailleurs). La barre de quatre boutons disparaît. « Aujourd'hui » montre aujourd'hui parmi
+   les sept derniers jours ; le mois, ses jours en 28 à 31 dalles ; « Depuis le début », douze mois.
+4. **La phrase des nouveautés** : un module pur, `src/domain/period-growth` : les éléments du jardin
+   en cours dont le hizb s'est terminé dans la période (le n-ième hizb terminé apporte le n-ième
+   élément de `catalog.ts`, daté du jour de sa dernière page), et l'élément qui pousse avec ses
+   pages restantes. Un à six noms : « Six nouveautés : un olivier, la fontaine… et des sources. » ;
+   au-delà : « 14 nouveautés, dont un cyprès et des sources » (les deux plus récents) ; aucun :
+   « Rien de neuf encore : l'oranger t'attend, encore 7 pages. » Les 26 noms « dans une phrase »
+   sont écrits en trois langues. Chaque nom est souligné d'or et est un bouton : il éclaire
+   l'élément tant que le doigt reste posé (VoiceOver : un double toucher l'éclaire).
+5. **Le canal** (`src/ui/components/water-canal.tsx`, react-native-svg) : rives de pierre fines,
+   sans cadre, bouts fondus dans le papier ; l'eau s'élargit avec les pages ; aujourd'hui ouvert
+   jusqu'à la goutte ; l'étoile d'or du meilleur jour ; la lettre et les pages sous chaque jour.
+6. **Le geste** : le doigt qui glisse le long du canal (ou qui s'y pose un instant) tient chaque
+   jour : la dalle s'éclaire, les autres pâlissent, une vibration de sélection, la ligne « Mardi 1er
+   décembre · 10 pages · la fontaine », le chiffre d'or du jour, le jardin de ce soir-là ; le doigt
+   levé, tout revient à aujourd'hui. Rien ne bouge seul : « Réduire les animations » n'a rien à
+   arrêter (le portrait passe d'une image à l'autre en fondu). VoiceOver : le canal est un réglage
+   ajustable qui dit « Mardi 1er décembre, 10 pages, environ 52 150 hasanat, la fontaine est arrivée ».
+7. **Les hasanat** en or avec « ≈ » et « Meilleur jour » sur la même ligne, le filet, les quatre
+   faits (versets, mots, pages, minutes) qu'on ne touche plus, la phrase de la source mot pour mot
+   avec son filet d'or.
+8. **« Tes jardins »** : une bande, le jardin en cours sous le ciel de son heure puis six ciels
+   numérotés, la fin estimée de la khatma et « Les six jardins suivants restent une surprise » (le
+   nombre suit le niveau). Toute la bande ouvre « Mes jardins ». Les badges et la carte des khatmas
+   quittent le Profil : rien ne disparaît de l'appli, vérifié dans le code : « Partager » un badge
+   reste sur chaque niveau achevé de « Mes jardins » (`my-gardens-screen.tsx`) et sur « Khatma
+   terminée » (`khatma-celebration-screen.tsx`). `stats-sections.tsx` est retiré.
+9. **« Montrer mon niveau »** comme avant.
+10. **Le premier jour** : la terre nue, « Ta première page t'attend », la phrase de la maquette, le
+    canal vide jusqu'à aujourd'hui, « Commencer page 1 » (ou « Reprendre page N ») ; aucun zéro.
+11. **Le contrôle des écrans** : un nouvel état `-screenCheckSeed week` (l'histoire de la
+    démonstration avec aujourd'hui le dernier dimanche, pour le Profil seulement) : la semaine est
+    remplie du lundi au dimanche quel que soit le jour où le contrôle tourne. `-screenCheckPage 2`
+    tient le deuxième jour du canal (mardi). Captures : le Profil en français clair et sombre et en
+    arabe, « le doigt sur mardi », « premier jour » (l'histoire `day-one`).
+
+**Choix pris sans maquette** (questions au propriétaire) :
+
+- La phrase parle du jardin en cours seulement (même « Depuis le début ») : c'est le jardin montré
+  au-dessus. Le jour où une khatma se termine, avant la première page de la suivante, le Profil
+  montre le jardin nu du niveau suivant, comme avant.
+- Un jour sans lecture sous le doigt : « Jeudi 3 décembre · Pas de lecture », sans lueur.
+- La bande garde l'ordre des sept jardins : les jardins achevés avant le jardin en cours, sans
+  marque à part (un badge et son partage sont dans « Mes jardins »).
+- Les phrases arabes nouvelles viennent de `questions.md` ; celles qu'il n'avait pas (deux à cinq
+  nouveautés, les jardins suivants pour un autre nombre que six, « لا قراءة », les noms et « وصلت »
+  des 26 éléments) sont de moi. **Rien n'a été relu par un arabophone.**
+- En anglais, « l'oranger t'attend » reprend le mot déjà dans l'appli : « the orange tree is
+  waiting for you » (la maquette dit « is waiting »).
+
+Écarts au registre (`docs/design/SKILLS.md`) : 490 à 497.
+
+**Vérifié** : les tests (domaine, modèle, phrase, canal, geste, menu, écran : états, VoiceOver,
+miroir, grand texte, sombre, hôtes SwiftUI), `tsc`, eslint et prettier sur les fichiers touchés,
+`python3 -m pytest -q tools/ci`. L'export web, à côté de la maquette :
+`/home/claude/gen/profil-v2/construit/` (clair, sombre, arabe, petit écran, premier jour, le doigt
+sur mardi, un mot touché, bas de page).
+
+**Pas vérifié** : rien sur un iPhone (ni le menu du système, ni la vibration, ni le geste au doigt,
+ni VoiceOver pour de vrai). Le web ne met pas l'arabe en miroir (le canal et les rangées y restent de
+gauche à droite ; seule la phrase suit son sens) et ne connaît pas le grand texte : ces deux états
+ne sont vus que dans les tests. La suite complète de jest n'a pas été lancée (le coordinateur la
+lance après la fusion).
+
 ## D135 — Ibn Kathir sans les notes : la Release v2 est publiée, l'appli la télécharge ; le TestFlight des corrections est envoyé (8 décembre 2026)
 
 **Contexte** : le propriétaire, le 8 décembre, en réponse à la liste des décisions qui

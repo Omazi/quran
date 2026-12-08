@@ -83,6 +83,22 @@ class ListTest(unittest.TestCase):
         self.assertIn("gardens", {fields[7] for fields in lines})
         self.assertIn("demo", {fields[7] for fields in lines})
 
+    def test_the_profile_is_photographed_with_its_week_filled_whatever_the_day(self):
+        # D134: the week of the profile ends on the last Sunday (`-screenCheckSeed week`), so that
+        # a check run on a Monday still shows a week filled from its Monday.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        for name in ("ecran-profil-fr-clair.png", "ecran-profil-fr-sombre.png", "ecran-profil-ar-clair.png"):
+            shot = by_name[name]
+            self.assertEqual((shot.screen, shot.seed, shot.page, shot.hour), ("profile", "week", None, "10"))
+        tuesday = by_name["ecran-profil-doigt-mardi-fr-clair.png"]
+        self.assertEqual((tuesday.screen, tuesday.seed, tuesday.page), ("profile", "week", 2))
+        first = by_name["ecran-profil-premier-jour-fr-clair.png"]
+        self.assertEqual((first.screen, first.seed, first.page), ("profile", "day-one", None))
+        # The words the app reads (src/features/screen-check/parse.ts).
+        parse = (HERE.parent.parent / "src/features/screen-check/parse.ts").read_text(encoding="utf-8")
+        self.assertIn("export const CHECK_WEEK_SEED = 'week';", parse)
+        self.assertIn("'day-one': 'bare-earth'", parse)
+
     def test_the_dry_garden_is_photographed_last_with_the_drought_history(self):
         by_name = {shot.name: shot for shot in screens.SHOTS}
         dry = by_name["ecran-jardin-sec-fr-clair.png"]
@@ -206,8 +222,9 @@ class ListTest(unittest.TestCase):
             # Not the home screen: they keep a wait in seconds, a short one.
             self.assertIsNone(by_name[name].signal, name)
             self.assertLessEqual(by_name[name].timeout, screens.DEFAULT_WAIT + 4, name)
-        # The 97 pictures of before, and no new switch of language (the app restarts on each).
-        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1)
+        # The 97 pictures of before, and no new switch of language (the app restarts on each). D134:
+        # the profile in Arabic, the finger on Tuesday and the first day (three more).
+        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
