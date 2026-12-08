@@ -25,22 +25,22 @@ src/domain     règles métier en TypeScript pur : aucun import React, Expo, sto
 
 ## Modules du domaine
 
-| Module                   | Rôle                                                                                              | Spécification                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `domain/shared`          | Dates locales (`LocalDate`)                                                                       | —                                              |
-| `domain/quran`           | Vocabulaire commun, structure du mushaf (sourates, pages, hizb), intégrité du texte               | [quran.md](specs/quran.md)                     |
-| `domain/khatm`           | Journal de lecture, progression, objectif du jour, série                                          | [khatm.md](specs/khatm.md)                     |
-| `domain/garden`          | État du jardin : 60 étapes, santé, dégradation, renaissance                                       | [garden.md](specs/garden.md)                   |
-| `domain/reminders`       | Plan des rappels à venir, déduit de l'état du jardin                                              | [reminders.md](specs/reminders.md)             |
-| `domain/recognition`     | Normalisation de l'arabe, recherche de versets tolérante, suivi mot à mot                         | [recognition.md](specs/recognition.md)         |
-| `domain/sync`            | Événements de synchronisation, fusion déterministe, horloge, métadonnées du téléphone             | [sync.md](specs/sync.md)                       |
-| `domain/levels`          | Niveaux, style du jardin de chaque niveau, badges, célébration d'une khatma                       | [README](../src/domain/levels/README.md)       |
-| `domain/account`         | Règle du mot de passe et sa jauge, règle du pseudo, premier pseudo proposé, problèmes d'un compte | [compte](design/compte/README.md)              |
-| `domain/goal-plan`       | Objectif du premier lancement (pages par jour, date de fin), moment de lecture                    | [goal-plan.md](specs/goal-plan.md)             |
-| `domain/sun`             | Lever, coucher et crépuscule civil du vrai soleil, place estimée depuis le fuseau                 | [sun.md](specs/sun.md)                         |
-| `domain/transliteration` | Phonétique : le texte uthmani en lettres latines, un mot latin par mot arabe (FR, EN)             | [transliteration.md](specs/transliteration.md) |
-| `domain/memorial`        | Khatma partagée pour un défunt : 60 hizb, parts, pages, fin, étape du jardin du souvenir (D59)    | [README](../src/domain/memorial/README.md)     |
-| `domain/audio`           | Écouter un récitant : récitants, file verset par verset, Répéter, mot en cours, téléchargements   | [recitations.md](specs/recitations.md)         |
+| Module                   | Rôle                                                                                              | Spécification                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `domain/shared`          | Dates locales (`LocalDate`)                                                                       | —                                               |
+| `domain/quran`           | Vocabulaire commun, structure du mushaf (sourates, pages, hizb), intégrité du texte               | [quran.md](specs/quran.md)                      |
+| `domain/khatm`           | Journal de lecture, progression, objectif du jour, série                                          | [khatm.md](specs/khatm.md)                      |
+| `domain/garden`          | État du jardin : 60 étapes, santé, dégradation, renaissance                                       | [garden.md](specs/garden.md)                    |
+| `domain/reminders`       | Plan des rappels à venir, déduit de l'état du jardin                                              | [reminders.md](specs/reminders.md)              |
+| `domain/recognition`     | Normalisation de l'arabe, recherche de versets tolérante, suivi mot à mot                         | [recognition.md](specs/recognition.md)          |
+| `domain/sync`            | Événements de synchronisation, fusion déterministe, horloge, métadonnées du téléphone             | [sync.md](specs/sync.md)                        |
+| `domain/levels`          | Niveaux, style du jardin de chaque niveau, badges, célébration d'une khatma                       | [README](../src/domain/levels/README.md)        |
+| `domain/account`         | Règle du mot de passe et sa jauge, règle du pseudo, premier pseudo proposé, problèmes d'un compte | [compte](design/compte/README.md)               |
+| `domain/goal-plan`       | Objectif du premier lancement (pages par jour, date de fin), moment de lecture                    | [goal-plan.md](specs/goal-plan.md)              |
+| `domain/sun`             | Lever, coucher et crépuscule civil du vrai soleil, place estimée depuis le fuseau                 | [sun.md](specs/sun.md)                          |
+| `domain/transliteration` | Phonétique : le texte uthmani en lettres latines, un mot latin par mot arabe (FR, EN)             | [transliteration.md](specs/transliteration.md)  |
+| `domain/memorial`        | Khatma partagée pour un défunt : 60 hizb, parts, pages, fin, étape du jardin du souvenir (D59)    | [README](../src/domain/memorial/README.md)      |
+| `domain/audio`           | Écouter un récitant : récitants, file verset par verset, Répéter, mot en cours, téléchargements   | [recitations.md](specs/recitations.md)          |
 | `domain/period-growth`   | Ce que la période a fait pousser dans le jardin en cours, et le jardin d'un soir (Profil, D134)   | [README](../src/domain/period-growth/README.md) |
 
 Les modules communiquent par des valeurs simples passées en paramètre. Exemple : le jardin
