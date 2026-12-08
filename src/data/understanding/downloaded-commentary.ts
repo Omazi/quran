@@ -4,7 +4,8 @@ import { sha256Hex } from './sha256';
 /**
  * The editions too large to ship inside the app, downloaded a surah at a time at its first
  * opening and kept on the phone for reading offline (owner, 3 December 2026, D99 « Données du
- * 3 décembre »). Ibn Kathir weighs 24.8 MB for the 114 surahs (Al-Baqara alone 3.5 MB).
+ * 3 décembre »). Ibn Kathir weighs 19.4 MB for the 114 surahs (Al-Baqara alone 2.4 MB) since the
+ * editor's notes were taken out (data v2, D135); 24.8 MB before.
  */
 export interface DownloadedEdition {
   readonly id: string;
@@ -16,8 +17,11 @@ export interface DownloadedEdition {
   readonly sha256: readonly string[];
 }
 
+// Data v2 since 8 December 2026 (D135): the same text without the notes of the modern editor
+// (D130). A phone that kept files of data v1 goes on reading them: a kept file is not hashed again,
+// and the notes are taken out when a file is read, whichever release it came from.
 export const IBN_KATHIR_RELEASE_URL =
-  'https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v1';
+  'https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v2';
 
 export const DOWNLOADED_EDITIONS: readonly DownloadedEdition[] = [
   {

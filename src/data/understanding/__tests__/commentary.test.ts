@@ -162,7 +162,7 @@ describe('what the app ships (D99)', () => {
     expect(ibnKathir?.sha256).toHaveLength(114);
     for (const digest of ibnKathir?.sha256 ?? []) expect(digest).toMatch(/^[0-9a-f]{64}$/);
     expect(ibnKathir?.urlOf(1)).toBe(
-      'https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v1/001.json',
+      'https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v2/001.json',
     );
     expect(ibnKathir?.urlOf(114)).toMatch(/\/114\.json$/);
   });

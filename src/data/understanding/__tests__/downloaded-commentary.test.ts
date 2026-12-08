@@ -11,7 +11,9 @@ import rashid103 from '../../../../assets/understanding/rashid-fr/103.json';
 import { createCommentaryRepository } from '../commentary-repository';
 import {
   CommentaryUnavailableError,
+  DOWNLOADED_EDITIONS,
   downloadedSurahs,
+  IBN_KATHIR_RELEASE_URL,
   storedPathOf,
   type CommentaryFilesPort,
   type DownloadedEdition,
@@ -19,6 +21,12 @@ import {
 import { CHOSEN_EDITIONS } from '../editions';
 import { IBN_KATHIR_RELEASE_SHA256 } from '../ibn-kathir-release';
 import { sha256Hex } from '../sha256';
+
+// The repository has no Node types: the two functions the test needs, typed here.
+const { readFileSync } = jest.requireActual<{
+  readFileSync: (path: string, encoding: 'utf8') => string;
+}>('node:fs');
+const { resolve } = jest.requireActual<{ resolve: (...segments: string[]) => string }>('node:path');
 
 const structure = createQuranStructure(structureFile);
 const encode = (text: string) => new TextEncoder().encode(text);
@@ -145,13 +153,28 @@ describe('downloadedSurahs: a surah downloaded at its first opening, then kept',
     await expect(surahs.load(103)).resolves.toEqual(JSON.parse(BODY));
   });
 
-  it('carries the digest of the real file of surah 103, as published', () => {
-    // The release's 103.json, built by tools/understanding-data/build.py from the published
-    // quran.db; the file itself is not in the repository: its digest is checked at the source
-    // (GitHub's API, 3 December 2026). Here, only the shape of the list.
-    expect(IBN_KATHIR_RELEASE_SHA256[102]).toBe(
-      '338badf7bf573b3547ca648491f560fa94fa2a11c53d72da55845bcec44ecb13',
+  it("downloads from the Release without the editor's notes, data v2 (D135)", () => {
+    expect(IBN_KATHIR_RELEASE_URL).toBe(
+      'https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v2',
     );
+    expect(DOWNLOADED_EDITIONS[0]?.urlOf(3)).toBe(`${IBN_KATHIR_RELEASE_URL}/003.json`);
+  });
+
+  it('carries the digests of the 114 files of data v2, as the Release publishes them', () => {
+    // The Release's own SHA256SUMS, kept beside the tool that wrote the files
+    // (tools/understanding-data/without_notes.py); the workflow that published the Release
+    // checked the same list against the files it wrote (8 December 2026).
+    const published = readFileSync(
+      resolve('tools/understanding-data/ibn-kathir-ar-v2.SHA256SUMS'),
+      'utf8',
+    )
+      .trim()
+      .split('\n')
+      .map((line) => line.split(/\s+/));
+    expect(published.map(([, name]) => name)).toEqual(
+      Array.from({ length: 114 }, (_, index) => `${String(index + 1).padStart(3, '0')}.json`),
+    );
+    expect(IBN_KATHIR_RELEASE_SHA256).toEqual(published.map(([digest]) => digest));
   });
 });
 

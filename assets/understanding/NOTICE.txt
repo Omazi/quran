@@ -21,8 +21,8 @@ section « Comprendre ».
 
 Status on 3 December 2026: the files were fetched and converted on GitHub's servers (workflow
 fetch-data). In the app: rashid-fr/ (bundled, version 1.0.3). Ibn Kathir is not in the app: it is
-published as the GitHub Release data-ibn-kathir-ar-v1 and downloaded a surah at a time at its first
-opening. Pickthall is not there yet (Project Gutenberg was in maintenance).
+published as a GitHub Release (data-ibn-kathir-ar-v2 since 8 December 2026, without the notes of
+the modern editor) and downloaded a surah at a time at its first opening. Pickthall is not there yet (Project Gutenberg was in maintenance).
 
 
 rashid-fr/  (French meaning: Rachid Maach)
@@ -55,7 +55,7 @@ In the app: Pickthall's text only, cut verse by verse; the Project Gutenberg hea
 
 ibn-kathir-ar  (Arabic tafsir: Ibn Kathir, d. 774 AH) -- downloaded, not bundled
 -------------
-Release:    https://github.com/Omazi/quran/releases/tag/data-ibn-kathir-ar-v1 (001.json to
+Release:    https://github.com/Omazi/quran/releases/tag/data-ibn-kathir-ar-v2 (001.json to
             114.json, meta.json, SHA256SUMS); the app checks each file against its SHA-256 and
             keeps it in its private storage.
 Source:     Tafsir Center for Quranic Studies (https://tafsir.net), database quran.db

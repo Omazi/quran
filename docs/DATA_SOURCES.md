@@ -490,11 +490,15 @@ le sens en français est celui de **Rachid Maach** (et non plus Hamidullah) ; Ib
 avis `assets/understanding/NOTICE.txt` :
 
 - `rashid-fr` est **dans l'appli** (`assets/understanding/rashid-fr/`, version 1.0.3, 1,22 Mo) ;
-- `ibn-kathir-ar` est **publié en Release GitHub** `data-ibn-kathir-ar-v1`
-  (`https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v1/<NNN>.json`, 24,8 Mo
-  pour les 114 sourates) : l'appli télécharge une sourate à sa première ouverture, vérifie son
-  SHA-256 (liste dans `src/data/understanding/ibn-kathir-release.ts`) et la garde dans son stockage
-  privé pour la lecture hors connexion ;
+- `ibn-kathir-ar` est **publié en Release GitHub** `data-ibn-kathir-ar-v2` depuis le 8 décembre
+  2026 (`https://github.com/Omazi/quran/releases/download/data-ibn-kathir-ar-v2/<NNN>.json`,
+  19,4 Mo pour les 114 sourates, sans les notes de l'éditeur : voir plus bas) : l'appli télécharge
+  une sourate à sa première ouverture, vérifie son SHA-256 (liste dans
+  `src/data/understanding/ibn-kathir-release.ts`, la même que
+  `tools/understanding-data/ibn-kathir-ar-v2.SHA256SUMS`) et la garde dans son stockage privé pour
+  la lecture hors connexion. La Release `data-ibn-kathir-ar-v1` (24,8 Mo, avec les notes) existe
+  encore : les versions TestFlight déjà envoyées la téléchargent ; elle sera à supprimer par le
+  propriétaire quand ces versions ne seront plus utilisées ;
 - `pickthall-en` n'est **pas encore là** (Project Gutenberg en maintenance) : en anglais, la
   feuille reste fermée.
 
@@ -517,12 +521,13 @@ le Tafsir Center l'a tiré : l'édition de Hikmat Bashîr Yâsîn (Dâr Ibn al-J
   balisage web (`<br>`, `&nbsp;`) ; là où des signes non appariés obligent à cacher un passage
   dont l'auteur est incertain (six textes), la marque d'omission « […] » le dit au lecteur ; rien d'autre (écran, VoiceOver, copie ou partage futurs) ne
   reçoit une note. Les fichiers de la v1 déjà sur les téléphones sont donc lus justes.
-- Pour une prochaine Release : `python3 -I tools/understanding-data/without_notes.py <dossier v1>
+- La Release sans notes : `python3 -I tools/understanding-data/without_notes.py <dossier v1>
 <sortie>` écrit les 114 fichiers sans notes, `SHA256SUMS` et un rapport ; `--check` vérifie
-  qu'aucun signe ne reste et que chaque texte est celui de la v1 sans ses notes. Résultat du
-  6 décembre (hors du dépôt, `gen/ibn-kathir-v2/`) : 24,78 Mo devenus 19,40 Mo. **Rien n'est
-  publié** ; l'adresse et les empreintes de l'appli (`ibn-kathir-release.ts`) restent celles de la
-  v1 tant que le coordinateur n'a pas décidé.
+  qu'aucun signe ne reste et que chaque texte est celui de la v1 sans ses notes (24,78 Mo devenus
+  19,40 Mo). **Publiée le 8 décembre 2026** (D135) comme `data-ibn-kathir-ar-v2` par le workflow
+  `publish-ibn-kathir-v2` de la branche `work/data-fetch` : il reprend les fichiers de la v1,
+  lance cet outil au commit b498d07, compare les empreintes à celles faites sur la machine du
+  coordinateur (identiques), puis crée la Release. L'appli télécharge la v2 depuis D135.
 - Crédit affiché (inchangé) : « تفسير ابن كثير », Ibn Kathir, « مركز تفسير للدراسات القرآنية
   (tafsir.net)، بترخيص CC BY 4.0 ». L'édition imprimée n'est pas nommée (question ouverte, D130).
 - Réserve qui demeure : le texte établi par l'éditeur à partir des manuscrits peut, dans certains

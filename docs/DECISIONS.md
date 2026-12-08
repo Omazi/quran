@@ -6941,3 +6941,37 @@ VoiceOver.
 **TestFlight** : pas envoyé. Le propriétaire a répondu « suis la logique » à la question de
 l'envoi ; l'envoi a été refusé au coordinateur par le contrôle des permissions, qui demande son
 accord explicite. Commit à envoyer : b498d0705bd49a50206e6feb6c1127febc873ff9.
+
+## D135 — Ibn Kathir sans les notes : la Release v2 est publiée, l'appli la télécharge ; le TestFlight des corrections est envoyé (8 décembre 2026)
+
+**Contexte** : le propriétaire, le 8 décembre, en réponse à la liste des décisions qui
+l'attendaient (envoyer le TestFlight ; publier les fichiers d'Ibn Kathir sans notes ; construire le
+Profil ; le lancement ; l'accueil posé sur l'eau) : « Vas-y fait ».
+
+**Fait** :
+
+1. **TestFlight** : le commit b498d0705bd49a50206e6feb6c1127febc873ff9 (lots D119 à D131, vérifié
+   par D132) est envoyé par le workflow « Quran — TestFlight » (exécution 48011474723).
+2. **Release `data-ibn-kathir-ar-v2`** : publiée par le workflow `publish-ibn-kathir-v2` (branche
+   `work/data-fetch`, exécution 48012050959). Il télécharge les 114 fichiers de la v1 et vérifie
+   leurs empreintes, lance `tools/understanding-data/without_notes.py` au commit b498d07, puis
+   `--check`, compare les empreintes obtenues à celles faites sur la machine du coordinateur
+   (identiques), et crée la Release : 114 fichiers, `meta.json`, `SHA256SUMS`, `report.md`, avec la
+   source, la licence CC BY 4.0, l'attribution et le changement décrits. Vérifié après coup : le
+   `SHA256SUMS` publié est celui de `gen/ibn-kathir-v2/`, et `001.json` téléchargé a l'empreinte
+   attendue.
+3. **L'appli télécharge la v2** : `IBN_KATHIR_RELEASE_URL` et les 114 empreintes
+   (`ibn-kathir-release.ts`, les mêmes que `tools/understanding-data/ibn-kathir-ar-v2.SHA256SUMS`).
+   Tests d'abord, vus en échec. Un téléphone qui garde des fichiers de la v1 continue à les lire :
+   un fichier gardé n'est pas vérifié de nouveau, et les notes sont retirées à la lecture (D130).
+
+**Ce qui reste** :
+
+- La Release `data-ibn-kathir-ar-v1`, avec les notes, est toujours publique : les versions
+  TestFlight déjà envoyées (dont celle de ce jour) la téléchargent. Elle sera à supprimer par le
+  propriétaire quand une version qui télécharge la v2 les aura remplacées.
+- La branche publique `data/asbab-tafsir-center` reste à supprimer par le propriétaire.
+- Le lancement : la direction « La page enluminée », enrichie, est à lui montrer avant de
+  construire. L'accueil posé sur l'eau : après le Profil et le lancement.
+
+**Pas vérifié** : le téléchargement de la v2 par l'appli sur un iPhone.
