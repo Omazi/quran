@@ -7169,3 +7169,48 @@ Profil ; le lancement ; l'accueil posé sur l'eau) : « Vas-y fait ».
   construire. L'accueil posé sur l'eau : après le Profil et le lancement.
 
 **Pas vérifié** : le téléchargement de la v2 par l'appli sur un iPhone.
+
+## D136 — Le Profil sur l'iPhone : ce que les captures du simulateur ont montré, et que l'export web ne montrait pas (8 décembre 2026)
+
+Les captures de `d1a29f19` (« iOS check » 48029319345, 105 sur 105, VERDICT OK) ont été regardées
+une par une à côté de la maquette. Le nouveau Profil y avait trois défauts que ni les tests ni
+l'export web ne pouvaient montrer :
+
+1. **L'île trop grande, poussée d'un côté et coupée par le bord de l'écran** (de l'autre côté en
+   arabe), le titre de la période posé sur sa pointe. Cause : l'en-tête donne au portrait une
+   largeur et une hauteur, et le portrait gardait en plus ses propres proportions
+   (`aspectRatio`). Avec les trois, le moteur de mise en page du téléphone (Yoga) recalcule la
+   largeur à partir de la hauteur : 402 points devenaient 477 (mesuré sur la capture : centre de
+   l'île à 241 points au lieu de 201, bord gauche à 17, bord droit hors de l'écran). Un navigateur
+   ignore les proportions dans ce cas. Correction : quand un écran donne une largeur **et** une
+   hauteur, le portrait prend cette boîte et laisse ses proportions (`garden-portrait.tsx`).
+2. **La phrase des nouveautés sans espaces en arabe** (« إضافات:شجرة زيتون،والنافورة »). Cause :
+   chaque espace terminait un texte, et l'iPhone ne compte pas l'espace qui termine un texte écrit
+   de droite à gauche. Correction : les mots sont séparés par l'écart de la rangée
+   (`profileShapes.wordSpace`, qui grandit avec la taille du texte), dans toutes les langues.
+3. **Des captures prises trop tôt** : la roue des chiffres et l'image fixe à la place du jardin 3D
+   (une image du jardin prend dix secondes sur le simulateur). Comme l'accueil depuis D117, le
+   Profil dit maintenant lui-même quand il peut être photographié : `profile-rest` (ses chiffres
+   sont à l'écran) et `garden-portrait-rest` (l'image 3D demandée est entière à l'écran, ou
+   l'image fixe quand le 3D ne peut pas venir). `tools/ci/screens.py` : les captures du Profil
+   attendent ce mot, 90 secondes au plus.
+
+**Reste à corriger (vu sur les mêmes captures)** : en apparence sombre, le nom du jardin
+(« Cour à fontaine ») est presque illisible sur le ciel (environ 2 pour 1, moins encore devant le
+halo de l'astre, qui passe derrière la ligne du niveau). La maquette place l'astre en haut à
+l'opposé du nom. L'accueil a déjà la règle (astre à place fixe, voile derrière les mots) : le
+Profil doit la prendre.
+
+**Autres écarts de cette exécution, sans lien établi avec le code** : le jardin d'un proche
+photographié sur son image fixe et l'écran d'échec de l'écoute photographié pendant « Un
+instant… ». Dans le journal, l'attente fixe de 11 secondes a duré 38 secondes à cet endroit : la
+machine de GitHub s'est figée. À revoir sur l'exécution suivante avant de conclure.
+
+**Vérifié** : les tests écrits d'abord et vus échouer (boîte du portrait, espaces de la phrase en
+français et en arabe, mot du Profil, mot du portrait, repos de la surface, signal, plan des
+captures) ; la suite complète (7 492 + 5 119 tests), `tsc`, eslint, prettier, pytest (84),
+unittest (12), licences.
+
+**Pas vérifié** : l'effet sur l'iPhone. Les deux causes sont établies par la mesure des captures
+et par la lecture du code, pas par une exécution : la preuve sera la capture suivante. Je n'ai
+pas pu rejouer le calcul de Yoga sur cette machine.
