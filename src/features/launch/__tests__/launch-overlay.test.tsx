@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react-native';
 import { makeMutable } from 'react-native-reanimated';
 
-import { launchColors, launchInk } from '@/ui';
+import { launchPage } from '@/ui';
 import { contrastRatio } from '@/ui/test-support/contrast';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
 import { LaunchOverlay, type LaunchOverlayProps } from '../launch-overlay';
 import { NEVER, launchPlan, type LaunchMotion } from '../launch-timeline';
+import { pageLayout } from '../page-geometry';
 
 const { readFileSync } = jest.requireActual<{
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -36,34 +37,36 @@ afterEach(resetDeviceConditions);
 
 describe('LaunchOverlay', () => {
   it.each([
-    ['light', launchColors.water.light],
-    ['dark', launchColors.water.dark],
+    ['light', launchPage.paper.light],
+    ['dark', launchPage.paper.dark],
   ] as const)(
-    'is the water of the native launch screen in the %s appearance before anything moves',
-    async (scheme, water) => {
+    'is the flat paper of the native launch screen in the %s appearance before anything moves',
+    async (scheme, paper) => {
       setDeviceConditions({ scheme });
       await render(<LaunchOverlay {...props(null)} />);
       expect(screen.queryByTestId('launch-mark', hidden)).toBeNull();
       const flat = overlay().children[0] as unknown as { props: { style?: unknown } };
-      expect(styleOf(flat).backgroundColor).toBe(water);
+      expect(styleOf(flat).backgroundColor).toBe(paper);
     },
   );
 
   it.each([
-    ['light', launchColors.water.light],
-    ['dark', launchColors.water.dark],
+    ['light', launchPage.paper.light],
+    ['dark', launchPage.paper.dark],
   ] as const)(
-    'starts its first frame on that same water in the %s appearance: no flash',
-    async (scheme, water) => {
+    'starts its first frame on that same paper in the %s appearance: no flash',
+    async (scheme, paper) => {
       setDeviceConditions({ scheme });
       await render(<LaunchOverlay {...props('full')} />);
-      expect(screen.getByTestId('launch-water', hidden)).toHaveStyle({ backgroundColor: water });
+      expect(screen.getByTestId('launch-page', hidden)).toHaveStyle({ backgroundColor: paper });
     },
   );
 
-  it('draws the name, its drop of water, and nothing that can be read', async () => {
+  it('draws the page, the medallion, the name and its drop, and nothing that can be read', async () => {
     for (const motion of ['full', 'brief', 'reduced'] as const) {
       const { unmount } = await render(<LaunchOverlay {...props(motion)} />);
+      expect(screen.getByTestId('launch-medallion', hidden)).toBeTruthy();
+      expect(screen.getByTestId('launch-rule', hidden)).toBeTruthy();
       expect(screen.getByTestId('launch-mark', hidden)).toBeTruthy();
       expect(screen.getByTestId('launch-drop', hidden)).toBeTruthy();
       expect(screen.queryByText(/./)).toBeNull();
@@ -71,31 +74,27 @@ describe('LaunchOverlay', () => {
     }
   });
 
-  it('places the name 210 points wide, centred, at the mockup’s height (226 of 852 points)', async () => {
-    // The test window is an iPhone 13's, 390 × 844 points.
+  it('places the name 194 points wide at the heart of the medallion (the test window: 390 × 844)', async () => {
     setDeviceConditions();
     await render(<LaunchOverlay {...props('full')} />);
+    const layout = pageLayout(390, 844);
     const box = screen.getByTestId('launch-mark', hidden).parent;
-    expect(box).toHaveStyle({
-      transform: [{ translateX: (390 - 210) / 2 }, { translateY: (844 * 226) / 852 }],
-    });
-    expect(launchInk.markWidth).toBe(210);
+    expect(box).toHaveStyle({ left: layout.name.left, top: layout.name.top });
+    expect(layout.name.side).toBeCloseTo(194 * (390 / 393), 6);
   });
 
-  it('writes the name in the light gold of the validated mockup, readable on the water (D76, D61: 8.9:1)', () => {
-    // The owner, 7 December 2026: « les couleurs de l'écran de lancement sont très moches ». The
-    // name was written in the gold made for paper (#86590F): a dull brown on the deep water.
-    expect(launchInk.ink.gold).toBe('#F3DCA2');
-    for (const water of [launchColors.water.light, launchColors.water.dark]) {
-      expect(contrastRatio(launchInk.ink.gold, water)).toBeGreaterThanOrEqual(8.9);
-      expect(contrastRatio(launchInk.ink.white, water)).toBeGreaterThanOrEqual(8.9);
-    }
+  it('writes the name in the app’s ink: 13:1 on the paper, 15:1 on the warm black (the mockup)', () => {
+    expect(contrastRatio(launchPage.ink.light, launchPage.paper.light)).toBeGreaterThanOrEqual(13);
+    expect(contrastRatio(launchPage.ink.dark, launchPage.paper.dark)).toBeGreaterThanOrEqual(15);
+    // Where the name sits: on the field of the medallion, a hair lighter than the page (the
+    // mockup measured on the page; on its field at night it is 14.3:1, measured here).
+    expect(contrastRatio(launchPage.ink.light, launchPage.field.light)).toBeGreaterThanOrEqual(13);
+    expect(contrastRatio(launchPage.ink.dark, launchPage.field.dark)).toBeGreaterThanOrEqual(14);
   });
 
-  it('shows the drop of water and the name at their first frame: nothing yet', async () => {
+  it('shows nothing of the name or its drop at the first frame', async () => {
     await render(<LaunchOverlay {...props('full')} />);
     expect(screen.getByTestId('launch-drop', hidden)).toHaveStyle({ opacity: 0 });
-    expect(screen.getByTestId('launch-mark', hidden)).toHaveStyle({ opacity: 1 });
   });
 
   it('is hidden from VoiceOver, says nothing, and keeps left and right in any language', async () => {
@@ -139,14 +138,14 @@ describe('the native launch screen', () => {
     dark: { backgroundColor: string };
   };
 
-  it('is the colour the overlay takes over, in both appearances, so nothing flashes', () => {
-    expect(splash.backgroundColor).toBe('#0B3C44');
-    expect(splash.dark.backgroundColor).toBe('#072C33');
-    expect(splash.backgroundColor).toBe(launchColors.water.light);
-    expect(splash.dark.backgroundColor).toBe(launchColors.water.dark);
+  it('is the paper the overlay takes over, the warm black at night, so nothing flashes', () => {
+    expect(splash.backgroundColor).toBe('#F4F0E6');
+    expect(splash.dark.backgroundColor).toBe('#171512');
+    expect(splash.backgroundColor).toBe(launchPage.paper.light);
+    expect(splash.dark.backgroundColor).toBe(launchPage.paper.dark);
   });
 
-  it('shows no picture: the name is written by the overlay, which must start from bare water', () => {
+  it('shows no picture: the page is drawn by the overlay, which must start from bare paper', () => {
     expect(splash).not.toHaveProperty('image');
     expect(splash.dark).not.toHaveProperty('image');
   });

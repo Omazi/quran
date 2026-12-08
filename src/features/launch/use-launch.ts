@@ -2,8 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { localDateInTimeZone } from '@/domain/shared/local-date';
 import { playFeedback } from '@/features/feedback';
+import { publishHandle } from '@/features/screen-check/handles';
+import type { KeyValueStorage } from '@/store';
 import { noteWorkletError } from '@/ui';
+
+import { formOfToday } from './launch-day';
 
 import {
   hasGardenDrawn,
@@ -15,13 +20,15 @@ import {
   type ThresholdAsk,
 } from './launch-session';
 import {
+  CHECK_INSTANTS_MS,
   LAUNCH_SETTINGS,
   NEVER,
-  REDUCED_TIMELINE,
+  REDUCED_TIMELINES,
   launchMoments,
   launchPlan,
   launchStep,
   thresholdPlan,
+  type LaunchCheckInstant,
   type LaunchForm,
   type LaunchMotion,
   type LaunchPlan,
@@ -43,6 +50,48 @@ export const END_SLACK_MS = 500;
 /** A late frame does not skip a part of the launch (as the first drop's clock). */
 const LONGEST_FRAME_MS = 50;
 
+/**
+ * The longest the launch waits to know whether it is the day's first opening (D139, 4); past it,
+ * the full version. The native launch screen's flat paper stays meanwhile: nothing jumps.
+ */
+export const FORM_WAIT_MS = 300;
+
+/**
+ * The device's storage, loaded when the launch first needs it rather than with the module: where
+ * it does not exist (the tests), the day is not remembered and the full version plays.
+ */
+function deviceStorageOrNull(): KeyValueStorage | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return (require('@/data/storage') as typeof import('@/data/storage')).deviceStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Today's form, remembered on the phone, in its own time zone. */
+function readDeviceForm(): Promise<LaunchForm> {
+  const today = localDateInTimeZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+  return formOfToday(deviceStorageOrNull(), today);
+}
+
+/** `promise`, or `fallback` if it has not answered (or failed) within `ms`. */
+function withinTime<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(fallback);
+      },
+    );
+  });
+}
+
 export interface UseLaunchOptions {
   /** The first screen can be shown: fonts loaded, settings read. */
   isReady: boolean;
@@ -57,8 +106,19 @@ export interface UseLaunchOptions {
   readReducedMotion: () => Promise<boolean>;
   /** The overlay is never shown: the iOS check's pictures of each screen (docs/BUILD.md). */
   isSkipped?: boolean;
-  /** The gesture played when motion is allowed (`LAUNCH_SETTINGS.form` unless a test says). */
-  form?: LaunchForm;
+  /**
+   * Which version plays (`LAUNCH_SETTINGS.form` unless a test says): `daily`, the full one at the
+   * first opening of the day and the brief one after (D139, 4); or one of them every time.
+   */
+  form?: LaunchForm | 'daily';
+  /** Whether today's opening is the first (`full`) or not (`brief`); the phone's memory by default. */
+  readTodaysForm?: () => Promise<LaunchForm>;
+  /**
+   * CHECK BUILD ONLY: the full launch is held at this instant (`CHECK_INSTANTS_MS`, or milliseconds) to be
+   * photographed, once the app and its home garden are there; it never ends, a touch does nothing,
+   * and it says so (`launch-held`, screen-check/handles.ts). Null in every build a person uses.
+   */
+  heldAt?: LaunchCheckInstant | number | null;
   /** One soft impact when the drop lands (`LAUNCH_SETTINGS.haptic` unless a test says). */
   hasHaptic?: boolean;
 }
@@ -110,14 +170,19 @@ export function useLaunch({
   readReducedMotion,
   isSkipped = false,
   form = LAUNCH_SETTINGS.form,
+  readTodaysForm = readDeviceForm,
   hasHaptic = LAUNCH_SETTINGS.haptic,
+  heldAt = null,
 }: UseLaunchOptions): LaunchState {
+  const heldMs =
+    heldAt === null ? null : typeof heldAt === 'number' ? heldAt : CHECK_INSTANTS_MS[heldAt];
   // Decided once: an overlay that is already gone must not come back when the layout renders.
   const [isShown, setIsShown] = useState(() => !isSkipped && !hasLaunchPlayed());
   // The threshold asked by the introduction (D113): the end of the launch, once more.
   const [threshold, setThreshold] = useState<ThresholdAsk | null>(null);
   const [isLaidOut, setIsLaidOut] = useState(false);
   const [motion, setMotion] = useState<LaunchMotion | null>(null);
+  const [dayForm, setDayForm] = useState<LaunchForm>('full');
   const [isLeaving, setIsLeaving] = useState(false);
   const [gardenDrawn, setGardenDrawn] = useState(hasGardenDrawn);
   const [gardenWaitOver, setGardenWaitOver] = useState(false);
@@ -133,9 +198,9 @@ export function useLaunch({
   const clock = useMemo(() => ({ t, readyAt, touchAt }), [t, readyAt, touchAt]);
 
   const plan = useMemo(() => {
-    if (threshold !== null) return thresholdPlan(motion ?? form);
-    return motion === null ? null : launchPlan(motion);
-  }, [motion, threshold, form]);
+    if (threshold !== null) return thresholdPlan(motion ?? 'full');
+    return motion === null ? null : launchPlan(motion, dayForm);
+  }, [motion, dayForm, threshold]);
 
   // The introduction asks for the threshold: the clock starts again from the water's rise, the
   // app is ready, nobody has touched. In the check's build nothing is drawn: straight on.
@@ -163,8 +228,8 @@ export function useLaunch({
         // Reduce Motion is known when the launch played; asked now when it did not (a reload).
         if (motionRef.current === null) {
           readReducedMotion().then(
-            (reduced) => setMotion(reduced ? 'reduced' : form),
-            () => setMotion(form),
+            (reduced) => setMotion(reduced ? 'reduced' : 'full'),
+            () => setMotion('full'),
           );
         }
         t.set(0);
@@ -174,14 +239,14 @@ export function useLaunch({
         setThreshold(ask);
         setIsLeaving(false);
         setIsShown(true);
-        const moments = launchMoments(thresholdPlan(motionRef.current ?? form), 0, NEVER);
+        const moments = launchMoments(thresholdPlan(motionRef.current ?? 'full'), 0, NEVER);
         thresholdFallbacks.current.forEach(clearTimeout);
         thresholdFallbacks.current = [
           setTimeout(() => coverOnce(ask), moments.coveredAt + END_SLACK_MS),
           setTimeout(() => finishRef.current(), moments.endAt + 2 * END_SLACK_MS),
         ];
       }),
-    [isSkipped, t, readyAt, touchAt, said, readReducedMotion, form],
+    [isSkipped, t, readyAt, touchAt, said, readReducedMotion],
   );
   // The garden is put under the water once it covers the screen: told once per threshold.
   const covered = useCallback(() => {
@@ -194,20 +259,24 @@ export function useLaunch({
     hideSplash();
   }, [hideSplash]);
 
-  // Reduce Motion is read once, before anything moves. A device that cannot tell is treated as
-  // "motion allowed", as the rest of the app does (device-settings.ts).
+  // Reduce Motion and the day's form are read once, before anything moves. A device that cannot
+  // tell is treated as "motion allowed", as the rest of the app does (device-settings.ts). The
+  // check's picture is always of the full version.
   useEffect(() => {
     if (!isShown) return;
     let isCurrent = true;
-    const allowed: LaunchMotion = form;
-    readReducedMotion().then(
-      (reduced) => {
-        if (isCurrent) setMotion(reduced ? 'reduced' : allowed);
-      },
-      () => {
-        if (isCurrent) setMotion(allowed);
-      },
-    );
+    const reducedMotion = readReducedMotion().catch(() => false);
+    const todays: Promise<LaunchForm> =
+      heldMs !== null
+        ? Promise.resolve('full')
+        : form !== 'daily'
+          ? Promise.resolve(form)
+          : withinTime(readTodaysForm(), FORM_WAIT_MS, 'full');
+    void Promise.all([reducedMotion, todays]).then(([reduced, chosen]) => {
+      if (!isCurrent) return;
+      setDayForm(chosen);
+      setMotion(reduced ? 'reduced' : chosen);
+    });
     return () => {
       isCurrent = false;
     };
@@ -236,31 +305,33 @@ export function useLaunch({
     return () => clearTimeout(timer);
   }, [isShown, isReady]);
 
+  // The check's picture waits for the garden itself: the water opens onto it, not onto its picture.
   const canReveal =
     isReady &&
     opensOnIntroduction !== null &&
-    (opensOnIntroduction || gardenDrawn || gardenWaitOver);
+    (opensOnIntroduction || gardenDrawn || (gardenWaitOver && heldMs === null));
 
   // Told once: the first screen is there. On the introduction, the name is written and then
   // resolves without falling, as a touch would: its first page writes its own drop (D61).
   useEffect(() => {
     if (!isShown || plan === null || !canReveal || readyAt.get() < NEVER) return;
-    const now = t.get();
+    // Held for the check: the clock has waited at 0 for the app, which is ready from the start.
+    const now = heldMs !== null ? 0 : t.get();
     readyAt.set(now);
-    if (opensOnIntroduction === true && touchAt.get() >= NEVER) {
+    if (opensOnIntroduction === true && touchAt.get() >= NEVER && heldMs === null) {
       const resolveFrom =
         plan.motion === 'reduced'
-          ? REDUCED_TIMELINE.fadeIn
+          ? REDUCED_TIMELINES[plan.form].fadeIn
           : plan.timeline.dropAt - plan.timeline.hangMs;
       touchAt.set(Math.max(now, resolveFrom));
     }
-  }, [isShown, plan, canReveal, opensOnIntroduction, t, readyAt, touchAt]);
+  }, [isShown, plan, canReveal, opensOnIntroduction, t, readyAt, touchAt, heldMs]);
 
   const onTouch = useCallback(() => {
-    if (touchAt.get() < NEVER) return;
+    if (touchAt.get() < NEVER || heldMs !== null) return;
     touchAt.set(t.get());
     setTold((count) => count + 1);
-  }, [t, touchAt]);
+  }, [t, touchAt, heldMs]);
 
   const leave = useCallback(() => setIsLeaving(true), []);
   const finish = useCallback(() => {
@@ -276,7 +347,12 @@ export function useLaunch({
     'worklet';
     if (plan === null || said.get() >= 2) return;
     const before = t.get();
-    const now = before + Math.min(LONGEST_FRAME_MS, timeSincePreviousFrame ?? 16);
+    let now = before + Math.min(LONGEST_FRAME_MS, timeSincePreviousFrame ?? 16);
+    if (heldMs !== null) {
+      // Held for the check: the clock waits for the app, then stops at the instant asked.
+      if (readyAt.get() >= NEVER) return;
+      now = Math.min(heldMs, now);
+    }
     t.set(now);
     const happened = launchStep(before, now, plan, readyAt.get(), touchAt.get());
     // The phone answers on the frame the drop lands (apple-design › Multimodal feedback), and
@@ -308,7 +384,7 @@ export function useLaunch({
   // The same moments on this side, a little later for the end: the overlay never stays. Declared
   // after the effect that tells the launch it is ready, so it reads what that one has just set.
   useEffect(() => {
-    if (!isPlaying || plan === null || readyAt.get() >= NEVER) return undefined;
+    if (!isPlaying || plan === null || readyAt.get() >= NEVER || heldMs !== null) return undefined;
     const now = t.get();
     const moments = launchMoments(plan, readyAt.get(), touchAt.get());
     const leaving = setTimeout(leave, Math.max(0, moments.leavesAt - now));
@@ -321,7 +397,14 @@ export function useLaunch({
       clearTimeout(ending);
       if (covering !== null) clearTimeout(covering);
     };
-  }, [isPlaying, plan, canReveal, told, t, readyAt, touchAt, leave, finish, covered]);
+  }, [isPlaying, plan, canReveal, told, t, readyAt, touchAt, leave, finish, covered, heldMs]);
+
+  // CHECK BUILD ONLY: says when the held instant is on the screen (a no-op until the check opens
+  // the handles, which only its build does).
+  useEffect(() => {
+    if (heldMs === null) return undefined;
+    return publishHandle('launch-held', () => readyAt.get() < NEVER && t.get() >= heldMs);
+  }, [heldMs, readyAt, t]);
 
   // The first screen is under the water until it starts to open: what must start on that water,
   // and not under it, waits for this (the first drop of the first launch, D61).

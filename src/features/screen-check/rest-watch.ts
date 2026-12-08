@@ -6,7 +6,8 @@
  *   garden is at rest (drawn for real, nothing gliding, growing or fading), seen so twice in a
  *   row.
  * - « moment <name> »: the launch asked to see a moment happen; the garden's clock stands still
- *   at the instant chosen (`held-clock.ts`), seen so twice in a row.
+ *   at the instant chosen (`held-clock.ts`), seen so twice in a row. Or the launch animation
+ *   itself, held at an instant (`moment launch-page`, D140), under which the home is there.
  *
  * Before the word, the garden is asked to put what it is on the screen (`settle`: it draws once
  * more and waits for its GL): the photograph taken at the word is then that state, whatever the
@@ -14,7 +15,7 @@
  * stands still draws nothing more by itself, and the word of a moment never came.
  */
 
-import type { CheckMoment } from './parse';
+import type { CheckLaunchMoment, CheckMoment } from './parse';
 
 /** What the home garden tells of itself (`GardenView3D` publishes it, for the living garden). */
 export interface GardenRest {
@@ -28,9 +29,12 @@ export interface RestWatchSources {
   /** The home screen's own calm, when the screen is there. */
   readonly home: () => (() => boolean) | undefined;
   readonly garden: () => GardenRest | undefined;
-  /** The moment the launch asked to see, or none: the state at rest. */
-  readonly moment: CheckMoment | null;
-  /** The garden's clock stands still at the moment's instant. */
+  /**
+   * The moment the launch asked to see, or none: the state at rest. A garden's moment, or the
+   * launch itself held at an instant (D140).
+   */
+  readonly moment: CheckMoment | CheckLaunchMoment | null;
+  /** The garden's clock (or the launch's) stands still at the moment's instant. */
   readonly isHeld: () => boolean;
   /** Told one line, once: `rest`, or `moment <name>`. */
   readonly write: (line: string) => void;

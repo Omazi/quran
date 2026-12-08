@@ -71,6 +71,25 @@ export const CHECK_MOMENT_SEEDS: Readonly<
 
 export type CheckMoment = 'first-water';
 
+/**
+ * The launch « La page enluminée » held at an instant for its photograph (D140), over the
+ * demonstration's garden: the seed names the instant (`launch-timeline.ts`, `CHECK_INSTANTS_MS`):
+ * the gold settling, the page drawn before the drop, the water opening. The app writes
+ * `moment launch-…` once that instant is on the screen.
+ */
+export const CHECK_LAUNCH_SEEDS = Object.freeze({
+  'launch-gold': 'gold',
+  'launch-page': 'page',
+  'launch-water': 'water',
+} as const);
+
+export type CheckLaunchMoment = keyof typeof CHECK_LAUNCH_SEEDS;
+export type CheckLaunchInstant = (typeof CHECK_LAUNCH_SEEDS)[CheckLaunchMoment];
+
+function isLaunchMoment(seed: string | null): seed is CheckLaunchMoment {
+  return seed !== null && Object.prototype.hasOwnProperty.call(CHECK_LAUNCH_SEEDS, seed);
+}
+
 /** What a launch of the check asks for. */
 export interface CheckLaunch {
   readonly screen: CheckScreen;
@@ -108,6 +127,13 @@ export interface CheckLaunch {
    * photograph; null for a state at rest. Its history is in `seedHistory`.
    */
   readonly moment?: CheckMoment | null;
+  /** The launch held at an instant for its photograph (`CHECK_LAUNCH_SEEDS`); absent otherwise. */
+  readonly launchMoment?: CheckLaunchMoment | null;
+  /**
+   * An exact instant of the launch, in milliseconds (`-screenCheckLaunchAt 800`), in place of the
+   * seed's: for the web export's pictures of the motion. Only with a launch seed.
+   */
+  readonly launchAtMs?: number | null;
   /**
    * True: the app swipes through the introduction by itself, then opens the demonstration friend's
    * page and works its garden (auto-run.tsx). Off unless the argument says 1.
@@ -137,7 +163,11 @@ export const CHECK_ARGUMENTS = {
   autoSwipe: 'screenCheckAutoSwipe',
   voiceProof: 'screenCheckVoiceProof',
   hour: 'screenCheckHour',
+  launchAt: 'screenCheckLaunchAt',
 } as const;
+
+/** The longest instant of the launch that can be held: past its end there is nothing to see. */
+const LAUNCH_AT_MAX_MS = 3000;
 
 function firstText(raw: unknown): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -181,6 +211,7 @@ export function parseCheckLaunch(
       : null,
     seedsDemo:
       seed === 'demo' ||
+      isLaunchMoment(seed) ||
       seed === CHECK_WEEK_SEED ||
       seed === 'gardens' ||
       seed === 'drought' ||
@@ -193,7 +224,27 @@ export function parseCheckLaunch(
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
     revived: seed === 'revived',
     ...(seed === CHECK_WEEK_SEED ? { endsWeek: true } : {}),
+    ...(isLaunchMoment(seed)
+      ? { launchMoment: seed, launchAtMs: parseLaunchAt(read(CHECK_ARGUMENTS.launchAt)) }
+      : {}),
   };
+}
+
+function parseLaunchAt(raw: unknown): number | null {
+  const text = firstText(raw);
+  if (text === null || !/^[0-9]{1,4}$/.test(text)) return null;
+  const ms = Number(text);
+  return ms <= LAUNCH_AT_MAX_MS ? ms : null;
+}
+
+/**
+ * The instant the launch is to be held at for the check (a named instant, or milliseconds), or
+ * null: the launch is not shown.
+ */
+export function launchInstantAsked(launch: CheckLaunch | null): CheckLaunchInstant | number | null {
+  const moment = launch?.launchMoment ?? null;
+  if (moment === null) return null;
+  return launch?.launchAtMs ?? CHECK_LAUNCH_SEEDS[moment];
 }
 
 /**

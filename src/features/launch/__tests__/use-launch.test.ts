@@ -6,6 +6,8 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 
+import { closeHandles, getHandle, openHandles } from '@/features/screen-check/handles';
+
 import {
   hasLaunchPlayed,
   isLaunchCovering,
@@ -13,8 +15,21 @@ import {
   onLaunchUncovered,
   resetLaunchSession,
 } from '../launch-session';
-import { NEVER, SKIP_MS, TIMELINES, launchMoments, launchPlan } from '../launch-timeline';
-import { END_SLACK_MS, GARDEN_WAIT_MS, useLaunch, type UseLaunchOptions } from '../use-launch';
+import {
+  CHECK_INSTANTS_MS,
+  NEVER,
+  SKIP_MS,
+  TIMELINES,
+  launchMoments,
+  launchPlan,
+} from '../launch-timeline';
+import {
+  END_SLACK_MS,
+  FORM_WAIT_MS,
+  GARDEN_WAIT_MS,
+  useLaunch,
+  type UseLaunchOptions,
+} from '../use-launch';
 
 interface Props {
   isReady: boolean;
@@ -22,13 +37,15 @@ interface Props {
 }
 
 async function setup(
-  initial: Props & { reducedMotion?: boolean },
+  initial: Props & { reducedMotion?: boolean; today?: 'full' | 'brief' },
   extra: Partial<UseLaunchOptions> = {},
 ) {
   const hideSplash = jest.fn();
   const readReducedMotion = jest.fn(() => Promise.resolve(initial.reducedMotion ?? false));
+  const readTodaysForm = jest.fn(() => Promise.resolve(initial.today ?? 'full'));
   const hook = await renderHook(
-    (props: Props) => useLaunch({ ...props, hideSplash, readReducedMotion, ...extra }),
+    (props: Props) =>
+      useLaunch({ ...props, hideSplash, readReducedMotion, readTodaysForm, ...extra }),
     {
       initialProps: {
         isReady: initial.isReady,
@@ -87,6 +104,7 @@ describe('the native launch screen and the overlay', () => {
         opensOnIntroduction: false,
         hideSplash: jest.fn(),
         readReducedMotion: () => new Promise<boolean>((resolve) => (answer = resolve)),
+        readTodaysForm: () => Promise.resolve('full'),
       }),
     );
     expect(result.current.plan).toBeNull();
@@ -96,12 +114,94 @@ describe('the native launch screen and the overlay', () => {
     expect(result.current.plan?.motion).toBe('reduced');
   });
 
-  it('plays the full version by default, and the brief one when asked', async () => {
-    const { result } = await setup({ isReady: false, opensOnIntroduction: null });
+  it('plays the full version the first time of the day, and the brief one after (D139, 4)', async () => {
+    const { result } = await setup({ isReady: false, opensOnIntroduction: null, today: 'full' });
     expect(result.current.plan?.motion).toBe('full');
     resetLaunchSession();
-    const brief = await setup({ isReady: false, opensOnIntroduction: null }, { form: 'brief' });
-    expect(brief.result.current.plan?.motion).toBe('brief');
+    const later = await setup({ isReady: false, opensOnIntroduction: null, today: 'brief' });
+    expect(later.result.current.plan?.motion).toBe('brief');
+  });
+
+  it('keeps the day’s length with Reduce Motion: 0.9 s after the first opening', async () => {
+    const { result } = await setup({
+      isReady: false,
+      opensOnIntroduction: null,
+      reducedMotion: true,
+      today: 'brief',
+    });
+    expect(result.current.plan?.motion).toBe('reduced');
+    expect(result.current.plan?.form).toBe('brief');
+  });
+
+  it('plays one form at every opening when a switch says so', async () => {
+    const { result } = await setup(
+      { isReady: false, opensOnIntroduction: null, today: 'full' },
+      { form: 'brief' },
+    );
+    expect(result.current.plan?.motion).toBe('brief');
+  });
+
+  it('plays the full version when the day cannot be read in time', async () => {
+    const { result } = await setup(
+      { isReady: false, opensOnIntroduction: null },
+      { readTodaysForm: () => new Promise<'full' | 'brief'>(() => undefined) },
+    );
+    expect(result.current.plan).toBeNull();
+    await advance(FORM_WAIT_MS);
+    expect(result.current.plan?.motion).toBe('full');
+  });
+});
+
+describe('the screen check’s pictures of the launch (CHECK BUILD ONLY)', () => {
+  beforeEach(openHandles);
+  afterEach(closeHandles);
+
+  it.each(Object.entries(CHECK_INSTANTS_MS))(
+    'holds the full launch at « %s » (%i ms) once the app and its garden are there, and says so',
+    async (name, at) => {
+      noteGardenDrawn();
+      const { result, unmount } = await setup(
+        { isReady: true, opensOnIntroduction: false, today: 'brief' },
+        { heldAt: name as keyof typeof CHECK_INSTANTS_MS },
+      );
+      await layOut(result);
+      expect(result.current.plan?.motion).toBe('full');
+      const isHeld = () => getHandle<() => boolean>('launch-held')?.() ?? false;
+      expect(isHeld()).toBe(false);
+      await advance(at + 1000);
+      expect(result.current.clock.t.get()).toBe(at);
+      expect(isHeld()).toBe(true);
+      await advance(20_000);
+      expect(result.current.isShown).toBe(true);
+      expect(result.current.clock.t.get()).toBe(at);
+      // A held launch never ends by itself: its frames stop when it goes (the frame loop of the
+      // UI runtime lets go of it on its next frame, under these fake timers).
+      await unmount();
+      await advance(100);
+    },
+  );
+
+  it('holds it at an exact instant in milliseconds too (the web export’s pictures of the motion)', async () => {
+    noteGardenDrawn();
+    const { result, unmount } = await setup(
+      { isReady: true, opensOnIntroduction: false },
+      { heldAt: 800 },
+    );
+    await layOut(result);
+    await advance(2000);
+    expect(result.current.clock.t.get()).toBe(800);
+    await unmount();
+    await advance(100);
+  });
+
+  it('counts nothing before the app and its garden are there: the picture is the launch, never a wait', async () => {
+    const { result } = await setup(
+      { isReady: false, opensOnIntroduction: false },
+      { heldAt: 'water' },
+    );
+    await layOut(result);
+    await advance(5000);
+    expect(result.current.clock.t.get()).toBe(0);
   });
 });
 
@@ -153,7 +253,7 @@ describe('the first screen is ready', () => {
 });
 
 describe('leaving', () => {
-  it('lets the first screen answer once the water opens, then is gone for the rest of the run', async () => {
+  it('lets the first screen answer once the page opens, then is gone for the rest of the run', async () => {
     noteGardenDrawn();
     const uncovered = jest.fn();
     onLaunchUncovered(uncovered);
@@ -210,7 +310,7 @@ describe('leaving', () => {
     expect(result.current.isLeaving).toBe(true);
   });
 
-  it('with Reduce Motion, fades out after its 2 seconds', async () => {
+  it('with Reduce Motion, shows the page, then the home comes in a fade of 0.4 s (1.7 s in all)', async () => {
     noteGardenDrawn();
     const { result } = await setup({
       isReady: true,
@@ -219,7 +319,9 @@ describe('leaving', () => {
     });
     await layOut(result);
     expect(result.current.plan?.motion).toBe('reduced');
-    await advance(1600);
+    await advance(1299);
+    expect(result.current.isLeaving).toBe(false);
+    await advance(1);
     expect(result.current.isLeaving).toBe(true);
     await advance(400 + END_SLACK_MS);
     expect(result.current.isShown).toBe(false);

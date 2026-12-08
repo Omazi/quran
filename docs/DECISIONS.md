@@ -7379,3 +7379,70 @@ part sans son oui, demandé quand le groupe sera prêt.
   qu'il choisit.
 - La suppression de la branche publique `data/asbab-tafsir-center` : elle m'a été refusée, c'est
   à lui de la faire.
+
+## D140 — L’écran de lancement « La page enluminée » (8 décembre 2026)
+
+**Ce qui est construit** (branche `work/lancement`, d'après la maquette `gen/accueil-v2/` et les
+réponses de D139), dans `src/features/launch` :
+
+- **La page** : le papier de l'appli (`#F4F0E6`, le noir chaud `#171512` en sombre), éclairé au
+  centre ; le filet d'or de la page et ses quatre fleurons ; au centre un seul médaillon riche (le
+  niveau moyen) : seize festons d'or mat au grain léger, la bande au bleu de l'eau et ses deux
+  rubans d'or entrelacés, l'étoile à huit branches, des rayons fins à pointe d'or. Le nom « جنتك »
+  est le tracé de l'icône (jamais un texte), à l'encre de l'appli, la feuille verte, les points
+  bleus. Tracés calculés une fois (`page-geometry.ts`), dessinés une fois ; seule leur opacité
+  change.
+- **Le mouvement** (les instants de la maquette) : 0 s l'aplat de l'écran d'iOS ; de 0,05 à 0,45 s
+  l'or se pose en tournant depuis le haut et le grain du papier paraît ; de 0,1 à 0,55 s le nom
+  s'écrit au calame de D76, lumière d'or à la pointe ; de 0,55 à 0,65 s la feuille et les points ; de
+  0,65 à 0,85 s le point du jim tombe, une vibration à l'impact ; puis la page boit la goutte : un
+  bord d'eau irrégulier s'étend sur le papier (D139, 3), le médaillon s'efface en 0,3 s, le filet
+  pâlit puis part ; tout est ouvert à 1,6 s. Tout tourne sur le fil de l'interface (Reanimated) ; le
+  seul tracé recalculé à chaque image est le bord de l'eau.
+- **Version courte** (0,9 s) aux ouvertures suivantes du jour : la page arrive déjà dessinée
+  (0,12 s depuis l'aplat), la goutte tombe tout de suite. Le jour de la dernière version entière est
+  gardé sur le téléphone (`launch-day.ts`) ; si la mémoire ne répond pas en 0,3 s, la version
+  entière.
+- **Un toucher** saute tout en 0,32 s, comme avant. **« Réduire les animations »** : rien ne tourne
+  ni ne tombe ; la page paraît, reste, puis l'accueil arrive en fondu de 0,4 s (1,7 s en tout, 0,9 s
+  aux ouvertures suivantes), sans vibration.
+- **L'écran d'iOS** (`app.json`) : l'aplat du papier, du noir chaud en sombre, sans image. La
+  première image de l'animation est cet aplat exact (mesuré sur l'export web : 244, 240, 230 et
+  23, 21, 18 partout).
+- **VoiceOver** : l'écran reste caché et muet, comme avant ; le nom n'est pas dit.
+- **Le seuil** (D113, après « Créer mon jardin ») rejoue la fin de ce lancement : le papier monte du
+  bouton, la page paraît, la goutte tombe, l'eau boit la page ; mêmes durées qu'avant.
+- **L'icône** ne change pas (D139, 2).
+
+**Photos dans le contrôle des écrans** : `-screenCheckSeed launch-gold`, `launch-page`,
+`launch-water` tiennent la version entière à 0,35 s, 0,64 s et 1,0 s sur le jardin de la
+démonstration ; l'appli écrit `moment launch-…` quand l'instant est à l'écran (mécanisme de D117).
+Quatre photos : `ecran-lancement-or-fr-clair`, `ecran-lancement-page-fr-clair`,
+`ecran-lancement-page-fr-sombre`, `ecran-lancement-eau-fr-clair` (109 photos en tout). Pour l'export
+web seulement, `screenCheckLaunchAt=<ms>` tient n'importe quel instant. Rien de cela n'existe dans
+l'appli publiée (`door.ts`, CHECK BUILD ONLY).
+
+**Écarts** (registre, 500 à 507) : pas de recul de la caméra (il dépend du lot « accueil sur
+l'eau ») ; l'or tourne à vitesse constante (trois quarts à 0,35 s au lieu de trois cinquièmes) ; le
+grain en tuile calculée ; le nom au calame de D76 ; le bord de l'eau en traits superposés ; le seuil
+sur le papier ; le fondu de 0,4 s avec « Réduire les animations ».
+
+**Contraste du nom** (test) : 13,1:1 sur le papier, 15,2:1 sur le noir chaud ; sur le champ du
+médaillon, 13,6:1 de jour et 14,3:1 de nuit (la maquette annonçait 15:1 sur la page, pas sur le
+champ).
+
+**Vérifié** : les tests du lancement, du contrôle des écrans et de `src/ui` (64 suites, 1 358 tests,
+dont les écrans qui montent le lancement) ; `tsc` ; eslint et prettier sur les fichiers touchés ; `tools/ci`
+(66 tests). L'export web de la version de contrôle, photographié (Chromium, 393 × 852 et
+375 × 667, deux pixels par point) en clair, en sombre, de nuit, petit écran et « Réduire les
+animations », aux instants 0 ; 0,35 ; 0,64 ; 0,80 ; 1,0 ; 1,15 ; 1,35 ; 1,5 s, et comparé à la
+maquette (`gen/accueil-v2/construit/`).
+
+**Pas vérifié** : rien sur un iPhone ni sur le simulateur (les quatre photos viendront au prochain
+contrôle) ; la fluidité à 60 images par seconde (le papier, son grain et le bord de l'eau sont
+redessinés à chaque image pendant 0,75 s) ; la vibration ; la version courte et le seuil ne sont pas
+photographiés (seulement testés) ; le motif du grain et le dégradé du papier sur iOS ; la barre
+d'état sur le papier (elle suit l'écran du dessous, D76).
+
+**Questions au propriétaire** : (1) le recul de la caméra, avec le lot de l'accueil ou avant ?
+(2) le seuil sur le papier, d'accord ? (3) l'or à vitesse constante, d'accord ?

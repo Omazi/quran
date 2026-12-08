@@ -262,8 +262,8 @@ export {
   type ThreadShape,
   type ThreadValue,
 } from './components/progress-thread';
-// « La goutte d'encre » (D76): the launch's own block of tokens.
-export { launchInk } from './tokens';
+// « La page enluminée » (D140): the launch's own block of tokens.
+export { launchPage } from './tokens';
 export {
   ContentState,
   type ContentStateAction,

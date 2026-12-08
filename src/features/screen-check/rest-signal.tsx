@@ -8,7 +8,9 @@
  * simulator). The app now writes one line in `screen-check-state.txt`, in its own folder, which
  * the check waits for (tools/ci/wait-screen.py): `rest` when the home screen and its garden are
  * at rest and that state is on the screen; `moment first-water` when the launch asked to see
- * that moment (`-screenCheckSeed first-water`) and the garden is held at its heart. In a browser
+ * that moment (`-screenCheckSeed first-water`) and the garden is held at its heart; `moment
+ * launch-page` when the launch animation is held at that instant (`-screenCheckSeed launch-page`,
+ * D140: the launch's hook says so through the `launch-held` handle). In a browser
  * (the web export of the check's build) the same lines are kept in `globalThis.screenCheckState`.
  */
 
@@ -111,9 +113,11 @@ function momentClock(moment: CheckMoment | null): HeldClock | null {
 }
 
 export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
-  const moment = launch.moment ?? null;
+  const gardenMoment = launch.moment ?? null;
+  const launchMoment = launch.launchMoment ?? null;
+  const moment = gardenMoment ?? launchMoment;
   // Before the home garden is made: it takes its clock when it mounts.
-  const [clock] = useState(() => momentClock(moment));
+  const [clock] = useState(() => momentClock(gardenMoment));
   useEffect(() => {
     const sink = stateSink();
     sink.reset();
@@ -122,11 +126,14 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
       home: () => allCalm(names.screen),
       garden: () => getHandle<GardenRest>(names.garden),
       moment,
-      isHeld: () => clock?.isHeld() ?? false,
+      isHeld: () =>
+        launchMoment !== null
+          ? (getHandle<() => boolean>('launch-held')?.() ?? false)
+          : (clock?.isHeld() ?? false),
       write: sink.write,
     });
     const timer = setInterval(() => watch.step(), POLL_MS);
     return () => clearInterval(timer);
-  }, [moment, clock, launch.screen]);
+  }, [moment, launchMoment, clock, launch.screen]);
   return null;
 }
