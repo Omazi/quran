@@ -7215,6 +7215,25 @@ unittest (12), licences.
 et par la lecture du code, pas par une exécution : la preuve sera la capture suivante. Je n'ai
 pas pu rejouer le calcul de Yoga sur cette machine.
 
+**Suite : les captures de `999a56a0`** (« iOS check » 48057198213, 105 sur 105, VERDICT OK),
+regardées une par une :
+
+- l'île est entière et centrée (premier jour : bords à 16 et 384 points sur 402, centre à 200 ;
+  il était à 241), sa pointe au-dessus du titre, en français comme en arabe ;
+- la phrase arabe a ses espaces (« ستّ إضافات: شجرة زيتون، والنافورة، … ») et la phrase française
+  est dans l'ordre ;
+- les huit captures du Profil ont attendu le mot de l'appli (13 à 33 secondes) : l'histoire de la
+  semaine, les lueurs d'or, le doigt sur mardi (« Mardi 1er décembre · 10 pages · la fontaine »)
+  et le premier jour sont à l'écran ;
+- le jardin d'un proche et l'échec de l'écoute sont de nouveau identiques au pixel à ceux de
+  `b498d07` : l'écart de l'exécution précédente venait bien de la machine figée ;
+- le défaut de l'apparence sombre est toujours là sur ces images : sa correction est D137.
+
+Le contrôle « CI » de `999a56a0` a échoué sur un seul test, sans lien avec ces changements : le
+test de vitesse de la reconnaissance chronométrait une seule fois ses 2 000 mots, et une pause de
+la machine partagée a donné 264 ms (45 ms pour 1 000 mots). Chaque longueur est maintenant
+chronométrée trois fois, le meilleur temps est gardé, la limite ne change pas.
+
 ## D137 — Profil : l'astre à sa place et les mots lisibles sur le ciel
 
 **Le défaut** (captures du simulateur, 8 décembre 2026). Dans l'en-tête du Profil : (1) à 10 h, le
