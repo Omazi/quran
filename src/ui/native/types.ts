@@ -515,6 +515,28 @@ export interface ContextMenuProps {
   children: ReactNode;
 }
 
+// --- MenuPicker -------------------------------------------------------------------------------
+
+/** One choice of a `MenuPicker`. */
+export interface MenuPickerOption<Value extends string> {
+  readonly value: Value;
+  readonly label: string;
+}
+
+/**
+ * A pop-up button (pop-up-buttons.md): the current choice written as a title with the system's
+ * up-and-down chevron; touched, the system menu of the mutually exclusive choices opens, the
+ * current one checked, and closes on a choice. For a choice that changes the view below it.
+ */
+export interface MenuPickerProps<Value extends string> {
+  /** What is chosen (« Période »): VoiceOver says it before the choice. */
+  label: string;
+  options: readonly MenuPickerOption<Value>[];
+  value: Value;
+  onChange: (value: Value) => void;
+  testID?: string;
+}
+
 export interface NativeControls {
   Button: (props: ButtonProps) => ReactElement;
   GroupedList: (props: GroupedListProps) => ReactElement;
@@ -539,4 +561,5 @@ export interface NativeControls {
   Icon: (props: IconProps) => ReactElement;
   Pager: (props: PagerProps) => ReactElement;
   ContextMenu: (props: ContextMenuProps) => ReactElement;
+  MenuPicker: <Value extends string>(props: MenuPickerProps<Value>) => ReactElement;
 }

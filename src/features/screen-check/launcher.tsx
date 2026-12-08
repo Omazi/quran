@@ -18,6 +18,7 @@ import {
   isPushedOverTabs,
   resumePageAsked,
   startsListening,
+  weekEndingClock,
   type CheckLaunch,
 } from './parse';
 
@@ -52,7 +53,10 @@ export function ScreenCheckLauncher({ launch }: { launch: CheckLaunch }) {
             : launch.seedsDrought
               ? seedDrought
               : seedDemo;
-          const today = deviceLocalDate(new Date());
+          // The profile's week ends on the last Sunday, so that it is filled from Monday (D134).
+          const today = deviceLocalDate(
+            launch.endsWeek === true ? weekEndingClock(null)() : new Date(),
+          );
           const ranges = quranStructure.hizbPageRanges();
           // What the phone remembers of the history too (the growth shown, the moments seen): a
           // history is photographed at rest, unless the launch asks to see a moment happen (D117).

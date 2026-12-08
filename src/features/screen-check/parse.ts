@@ -118,7 +118,15 @@ export interface CheckLaunch {
    * writes what it recognised (voice-proof.tsx). Off unless the argument says 1.
    */
   readonly voiceProof: boolean;
+  /**
+   * True (`-screenCheckSeed week`, D134): the demonstration's history, with today the last Sunday,
+   * so that the profile's week is filled from Monday whatever day the check runs. Absent otherwise.
+   */
+  readonly endsWeek?: boolean;
 }
+
+/** The seed of the profile's week (D134): the demonstration, its week ending on the last Sunday. */
+export const CHECK_WEEK_SEED = 'week';
 
 /** The names of the launch arguments, `-screenCheckGo garden` and so on. */
 export const CHECK_ARGUMENTS = {
@@ -171,7 +179,12 @@ export function parseCheckLaunch(
     script: (CHECK_SCRIPTS as readonly (string | null)[]).includes(script)
       ? (script as CheckScript)
       : null,
-    seedsDemo: seed === 'demo' || seed === 'gardens' || seed === 'drought' || story !== null,
+    seedsDemo:
+      seed === 'demo' ||
+      seed === CHECK_WEEK_SEED ||
+      seed === 'gardens' ||
+      seed === 'drought' ||
+      story !== null,
     seedsGardens: seed === 'gardens',
     seedsDrought: seed === 'drought',
     seedHistory: story,
@@ -179,7 +192,16 @@ export function parseCheckLaunch(
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
     revived: seed === 'revived',
+    ...(seed === CHECK_WEEK_SEED ? { endsWeek: true } : {}),
   };
+}
+
+/**
+ * The day of the profile's canal the check holds (`-screenCheckGo profile -screenCheckPage 2`:
+ * the second day, Tuesday), as the finger would: its index, or null.
+ */
+export function profileDayAsked({ screen, page }: CheckLaunch): number | null {
+  return screen === 'profile' && page !== null ? page - 1 : null;
 }
 
 /** `?revived=1`: the introduction's page 3 with the water back (D113); false with the check off. */
@@ -278,6 +300,23 @@ export function pinnedClock(minutesOfDay: number, now: () => Date = () => new Da
   return (): Date => {
     const moment = new Date(now());
     moment.setHours(Math.floor(minutesOfDay / 60), minutesOfDay % 60, 0, 0);
+    return moment;
+  };
+}
+
+const DAYS_IN_WEEK = 7;
+
+/**
+ * A clock that tells the last Sunday (today on a Sunday) at the hour asked, or at the hour it is:
+ * the end of a week filled from its Monday (`-screenCheckSeed week`, D134).
+ */
+export function weekEndingClock(minutesOfDay: number | null, now: () => Date = () => new Date()) {
+  return (): Date => {
+    const moment = new Date(now());
+    // getDay: 0 on a Sunday.
+    moment.setDate(moment.getDate() - (moment.getDay() % DAYS_IN_WEEK));
+    if (minutesOfDay !== null)
+      moment.setHours(Math.floor(minutesOfDay / 60), minutesOfDay % 60, 0, 0);
     return moment;
   };
 }

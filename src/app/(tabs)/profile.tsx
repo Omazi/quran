@@ -4,15 +4,20 @@ import { Linking } from 'react-native';
 import { deviceNotificationPermissions } from '@/data/notifications';
 import { useSelfDisplayName } from '@/features/friends';
 import { badgeParam, useProgression } from '@/features/gardens';
-import { ProfileScreen, useProfileGarden, useProfileStats } from '@/features/profile';
+import {
+  ProfileScreen,
+  profileHeldDayAsked,
+  useProfileGarden,
+  useProfileStats,
+} from '@/features/profile';
 import { useResumeState } from '@/features/reader';
 import { deviceWritingDirection, useSettings } from '@/features/settings';
 import { useAppStore } from '@/store';
 
 /**
- * The profile tab: the person's garden under the sky, level and badges (D46), the reading
- * statistics, and the round button that opens the settings page (D95). A blank profile opens the reader where the
- * person resumes, as the home screen does.
+ * The profile tab, « La semaine au jardin » (D134): the person's garden under the sky, their level,
+ * what their period grew, « Tes jardins », and the round button that opens the settings page. A
+ * blank profile opens the reader where the person resumes, as the home screen does.
  */
 export default function ProfileRoute() {
   const { model: stats, actions: statsActions } = useProfileStats();
@@ -44,6 +49,7 @@ export default function ProfileRoute() {
       resume={resume}
       displayName={displayName}
       isFocused={isFocused}
+      initialHeldDay={profileHeldDayAsked}
       actions={{
         openSettings: () => router.push('/settings'),
         read: () => router.push(`/reader/${resume.page}`),

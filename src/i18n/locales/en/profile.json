@@ -2,83 +2,189 @@
   "title": "Profile",
   "periods": {
     "label": "Period",
-    "today": "Day",
-    "week": "Week",
-    "month": "Month",
+    "today": "Today",
+    "week": "This Week",
+    "month": "This Month",
     "all-time": "All Time"
   },
   "hero": {
     "caption": {
       "hasanat": {
-        "today": "Hasanat today",
-        "week": "Hasanat this week",
-        "month": "Hasanat this month",
-        "all-time": "Hasanat since you started"
-      },
-      "verses": {
-        "today": "Verses today",
-        "week": "Verses this week",
-        "month": "Verses this month",
-        "all-time": "Verses since you started"
-      },
-      "words": {
-        "today": "Words today",
-        "week": "Words this week",
-        "month": "Words this month",
-        "all-time": "Words since you started"
-      },
-      "pages": {
-        "today": "Pages today",
-        "week": "Pages this week",
-        "month": "Pages this month",
-        "all-time": "Pages since you started"
-      },
-      "readingTime": {
-        "today": "Reading time today",
-        "week": "Reading time this week",
-        "month": "Reading time this month",
-        "all-time": "Reading time since you started"
+        "today": "hasanat today",
+        "week": "hasanat this week",
+        "month": "hasanat this month",
+        "all-time": "hasanat since the start"
       }
-    }
+    },
+    "dayCaption": "hasanat on {{day}}",
+    "monthCaption": "hasanat in {{month}}",
+    "dateCaption": "hasanat on {{date}}"
   },
   "hasanat": {
     "value": "≈ {{value}}",
     "valueSpoken": "About {{value}} hasanat, an estimate",
     "note": "An estimate: ten hasanat for each letter read, after the hadith reported by Ibn Mas‘ud (Sunan al-Tirmidhi no. 2910). Only Allah knows the reward."
   },
-  "figures": {
-    "label": "Figure Shown",
-    "choice": "{{name}}, {{value}}",
-    "hasanatSpoken": "about {{value}}",
-    "hint": "The large figure and the columns follow it",
-    "minutes": "Minutes",
+  "newThings": {
+    "lead": {
+      "1": "One new thing",
+      "2": "Two new things",
+      "3": "Three new things",
+      "4": "Four new things",
+      "5": "Five new things",
+      "6": "Six new things"
+    },
+    "sentence": "{{lead}}: {{list}}.",
+    "many_one": "{{count}} new things, including {{list}}",
+    "many_other": "{{count}} new things, including {{list}}",
+    "none_one": "Nothing new yet: {{waiting}}, {{count}} page to go.",
+    "none_other": "Nothing new yet: {{waiting}}, {{count}} pages to go.",
+    "join": {
+      "middle": ", {{name}}",
+      "last": ", and {{name}}",
+      "pair": " and {{name}}"
+    },
+    "names": {
+      "pomegranate": "a pomegranate tree",
+      "date-palm": "a date palm",
+      "olive": "an olive tree",
+      "fig": "a fig tree",
+      "cypress": "a cypress",
+      "orange": "an orange tree",
+      "channels": "the channels",
+      "paving": "the paving",
+      "bed": "a flower bed",
+      "stepping-stones": "a stepping-stone path",
+      "flowers": "flowers",
+      "fountain": "the fountain",
+      "springs": "springs",
+      "birds": "birds",
+      "wall": "a wall",
+      "trellis": "the trellis",
+      "gate": "a gate",
+      "lanterns": "lanterns",
+      "butterflies": "butterflies",
+      "pavilion": "the pavilion",
+      "carpets": "carpets",
+      "cushions": "cushions",
+      "lectern": "the lectern",
+      "roses": "roses",
+      "waterfall": "the waterfall",
+      "full-bloom": "full bloom"
+    },
+    "arrived": {
+      "pomegranate": "a pomegranate tree arrived",
+      "date-palm": "a date palm arrived",
+      "olive": "an olive tree arrived",
+      "fig": "a fig tree arrived",
+      "cypress": "a cypress arrived",
+      "orange": "an orange tree arrived",
+      "channels": "the channels arrived",
+      "paving": "the paving arrived",
+      "bed": "a flower bed arrived",
+      "stepping-stones": "a stepping-stone path arrived",
+      "flowers": "flowers arrived",
+      "fountain": "the fountain arrived",
+      "springs": "springs arrived",
+      "birds": "birds arrived",
+      "wall": "a wall arrived",
+      "trellis": "the trellis arrived",
+      "gate": "a gate arrived",
+      "lanterns": "lanterns arrived",
+      "butterflies": "butterflies arrived",
+      "pavilion": "the pavilion arrived",
+      "carpets": "carpets arrived",
+      "cushions": "cushions arrived",
+      "lectern": "the lectern arrived",
+      "roses": "roses arrived",
+      "waterfall": "the waterfall arrived",
+      "full-bloom": "full bloom arrived"
+    },
+    "wordLabel": {
+      "pomegranate": "A pomegranate tree, arrived {{day}}. Show it in the garden",
+      "date-palm": "A date palm, arrived {{day}}. Show it in the garden",
+      "olive": "An olive tree, arrived {{day}}. Show it in the garden",
+      "fig": "A fig tree, arrived {{day}}. Show it in the garden",
+      "cypress": "A cypress, arrived {{day}}. Show it in the garden",
+      "orange": "An orange tree, arrived {{day}}. Show it in the garden",
+      "channels": "The channels, arrived {{day}}. Show them in the garden",
+      "paving": "The paving, arrived {{day}}. Show it in the garden",
+      "bed": "A flower bed, arrived {{day}}. Show it in the garden",
+      "stepping-stones": "A stepping-stone path, arrived {{day}}. Show it in the garden",
+      "flowers": "Flowers, arrived {{day}}. Show them in the garden",
+      "fountain": "The fountain, arrived {{day}}. Show it in the garden",
+      "springs": "Springs, arrived {{day}}. Show them in the garden",
+      "birds": "Birds, arrived {{day}}. Show them in the garden",
+      "wall": "A wall, arrived {{day}}. Show it in the garden",
+      "trellis": "The trellis, arrived {{day}}. Show it in the garden",
+      "gate": "A gate, arrived {{day}}. Show it in the garden",
+      "lanterns": "Lanterns, arrived {{day}}. Show them in the garden",
+      "butterflies": "Butterflies, arrived {{day}}. Show them in the garden",
+      "pavilion": "The pavilion, arrived {{day}}. Show it in the garden",
+      "carpets": "Carpets, arrived {{day}}. Show them in the garden",
+      "cushions": "Cushions, arrived {{day}}. Show them in the garden",
+      "lectern": "The lectern, arrived {{day}}. Show it in the garden",
+      "roses": "Roses, arrived {{day}}. Show them in the garden",
+      "waterfall": "The waterfall, arrived {{day}}. Show it in the garden",
+      "full-bloom": "Full bloom, arrived {{day}}. Show it in the garden"
+    }
+  },
+  "canal": {
+    "label": "Pages of each day",
+    "labelMonths": "Pages of each month",
+    "hint": "Swipe up or down to go from one day to the next",
+    "value": "{{date}}, {{pages}}, about {{hasanat}} hasanat",
+    "noReading": "{{date}}, no reading",
+    "withArrivals": "{{value}}, {{arrived}}"
+  },
+  "scrub": {
+    "date": "{{weekday}}, {{month}} {{day}}",
+    "firstOfMonth": "{{day}}",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "noReading": "No reading",
+    "onWeekday": "{{weekday}}",
+    "onDay": "on {{date}}"
+  },
+  "facts": {
+    "verses_one": "verse",
+    "verses_other": "verses",
+    "words_one": "word",
+    "words_other": "words",
+    "pages_one": "page",
+    "pages_other": "pages",
+    "minutes_one": "minute",
+    "minutes_other": "minutes",
     "lessThanOneMinute": "< 1"
   },
-  "chart": {
-    "metrics": {
-      "hasanat": "Hasanat",
-      "verses": "Verses",
-      "words": "Words",
-      "pages": "Pages",
-      "readingTime": "Reading Time"
-    },
-    "bestDay": "Best day: {{date}}, {{value}}",
-    "bestMonth": "Best month: {{date}}, {{value}}",
-    "nothingYet": "No reading in this period yet",
-    "bar": "{{date}}, {{metric}}: {{value}}"
+  "best": {
+    "day": "Best Day",
+    "month": "Best Month",
+    "value": "{{date}}, {{value}}"
   },
-  "khatmas": {
+  "chart": {
+    "nothingYet": "No reading in this period yet",
+    "bestDay": "Best day: {{date}}, {{value}}",
+    "bestMonth": "Best month: {{date}}, {{value}}"
+  },
+  "band": {
     "title": "Your Gardens",
-    "inProgress": "Garden {{number}} · in progress",
-    "inProgressUntil": "Garden {{number}} · in progress · estimated end {{date}}",
-    "complete": "Garden {{number}} · completed on {{date}}",
-    "detail": "Khatma {{number}} · {{pages}} pages · {{verses}} verses · {{words}} words · ≈ {{hasanat}} hasanat",
-    "pace_one": "Estimated end at the pace of your goal: {{count}} page a day.",
-    "pace_other": "Estimated end at the pace of your goal: {{count}} pages a day."
+    "value": "{{garden}}, {{detail}}",
+    "estimate_one": "Estimated end on {{date}}, at {{count}} page a day.",
+    "estimate_other": "Estimated end on {{date}}, at {{count}} pages a day.",
+    "surprise": {
+      "1": "The next garden stays a surprise.",
+      "2": "The next two gardens stay a surprise.",
+      "3": "The next three gardens stay a surprise.",
+      "4": "The next four gardens stay a surprise.",
+      "5": "The next five gardens stay a surprise.",
+      "6": "The next six gardens stay a surprise."
+    },
+    "first": "Seven gardens, from dawn to night. Each khatma opens one."
   },
   "empty": {
     "title": "Your First Page Is Waiting",
-    "description": "Every page you read here counts: verses, words, hasanat and reading time, day after day."
+    "description": "It will start the water in your garden. Then you’ll see here what grows, day after day."
   },
   "loading": "Working out your statistics",
   "failed": {
@@ -100,10 +206,5 @@
     "minutes_other": "{{count}} minutes",
     "join": "{{hours}} {{minutes}}",
     "lessThanMinute": "less than a minute"
-  },
-  "best": {
-    "day": "Best Day",
-    "month": "Best Month",
-    "value": "{{date}}, {{value}}"
   }
 }

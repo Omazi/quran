@@ -53,3 +53,43 @@ describe('screenCheckClock', () => {
     expect(load(undefined, undefined, 'web', '?screenCheckHour=22')).toBeNull();
   });
 });
+
+/** The module of the check's clocks, loaded with these launch arguments of an iPhone. */
+function loadWith(flag: string | undefined, values: Record<string, string>) {
+  const before = process.env.EXPO_PUBLIC_SCREEN_CHECK;
+  if (flag === undefined) delete process.env.EXPO_PUBLIC_SCREEN_CHECK;
+  else process.env.EXPO_PUBLIC_SCREEN_CHECK = flag;
+  try {
+    let module: typeof import('../pinned-clock') | undefined;
+    jest.isolateModules(() => {
+      jest.doMock('react-native', () => ({
+        Platform: { OS: 'ios' },
+        Settings: { get: (key: string) => values[key] },
+      }));
+      module = jest.requireActual<typeof import('../pinned-clock')>('../pinned-clock');
+    });
+    return module!;
+  } finally {
+    if (before === undefined) delete process.env.EXPO_PUBLIC_SCREEN_CHECK;
+    else process.env.EXPO_PUBLIC_SCREEN_CHECK = before;
+  }
+}
+
+describe('screenCheckWeekClock and screenCheckHeldDay (D134)', () => {
+  const week = { screenCheckGo: 'profile', screenCheckSeed: 'week', screenCheckHour: '10' };
+
+  it('tell a Sunday at the hour asked, only in the check build asked for the week', () => {
+    const clock = loadWith('1', week).screenCheckWeekClock;
+    expect(clock).not.toBeNull();
+    expect(clock!().getDay()).toBe(0);
+    expect(clock!().getHours()).toBe(10);
+    expect(loadWith(undefined, week).screenCheckWeekClock).toBeNull();
+    expect(loadWith('1', { ...week, screenCheckSeed: 'demo' }).screenCheckWeekClock).toBeNull();
+  });
+
+  it('hold the day asked on the profile, nothing otherwise', () => {
+    expect(loadWith('1', { ...week, screenCheckPage: '2' }).screenCheckHeldDay).toBe(1);
+    expect(loadWith('1', week).screenCheckHeldDay).toBeNull();
+    expect(loadWith(undefined, { ...week, screenCheckPage: '2' }).screenCheckHeldDay).toBeNull();
+  });
+});

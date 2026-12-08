@@ -1498,6 +1498,13 @@ export const fontFamily = {
 } as const;
 
 /**
+ * The titles' fonts by their PostScript names, for SwiftUI (`Font.custom`), which does not know the
+ * names given to them in `appFonts`: the title of `MenuPicker` (D134). A SwiftUI text takes the
+ * line of its font, so the Arabic one needs no room of `AmiriBoldText` (that is React Native's).
+ */
+export const swiftUITitleFonts = { latin: 'Fraunces-SemiBold', arabic: 'Amiri-Bold' } as const;
+
+/**
  * Regular, medium (the caption), semibold and bold only: light weights are hard to read at small sizes
  * (typography.md › Ensuring legibility).
  */
@@ -3164,4 +3171,142 @@ export const notificationShapes = {
   askPanelRadius: radius.l,
   askPanelPadding: spacing.s5,
   askGap: spacing.s4,
+} as const;
+
+/**
+ * The profile's canal (D134, maquette « La semaine au jardin », `proto/riviere.js` › `canal`): a
+ * piece of the garden's stone channel seen from above, one slab per day, its water wider with the
+ * pages of the day. Its stones, its sand and its four waters, by day and at night (the values of the
+ * validated mockup); the water's light is `waterLight` and its glow `waterGlow`.
+ */
+export const canalColors = {
+  light: {
+    stone: '#EADFC9',
+    stoneHigh: '#F6EEDD',
+    stoneLow: '#CDBE9C',
+    joint: 'rgba(120, 96, 60, 0.28)',
+    sand: '#E2D3B3',
+    sandLow: '#D6C39C',
+    water1: '#8BE3EE',
+    water2: '#4CB6C4',
+    water3: '#2F93A2',
+    water4: '#22788A',
+    drop: '#FFFFFF',
+  },
+  dark: {
+    stone: '#4A443B',
+    stoneHigh: '#5C554A',
+    stoneLow: '#332F29',
+    joint: 'rgba(0, 0, 0, 0.35)',
+    sand: '#3A342C',
+    sandLow: '#2F2A23',
+    water1: '#A6EEF6',
+    water2: '#56C2CF',
+    water3: '#2E8E9C',
+    water4: '#1D6A78',
+    drop: '#FFFFFF',
+  },
+} as const;
+
+/** The canal's measures, in points, as the mockup draws it at 353 points wide. */
+export const canalShape = {
+  /** The channel from one bank to the other, and each bank's coping. */
+  height: 28,
+  coping: 4,
+  /** Room above the channel for the gold star of the best day. */
+  starRoom: 12,
+  starReach: 5.6,
+  /** The star's inner points, as a share of its outer radius (the eight-pointed star). */
+  starInner: 0.74,
+  starLift: 8,
+  /** The water of a slab stays flat this far from its joints, then flows into the next. */
+  slabInset: 6,
+  /** The narrowest water of a day with a page, and how the width follows the pages. */
+  minHalfWidth: 0.9,
+  widthExponent: 1.15,
+  /** The drop at the end of today's water, and the thread of the water under every day. */
+  dropReach: 2.6,
+  threadWidth: 1.3,
+  /** Both ends fade into the paper over this share of the width: a piece of canal, not a gauge. */
+  edgeFade: 0.05,
+  /** The other slabs, under the paper, while a day is held. */
+  dimOpacity: 0.62,
+  /** The letters and pages of the other days while a day is held. */
+  dimCaptionOpacity: 0.4,
+  /** Space between the canal and its row of days. */
+  captionGap: 7,
+  /** How long the finger rests before a day is held without a slide. */
+  holdMs: 180,
+  /** A slide along the canal takes the day at once; a move across it is the page's scroll. */
+  slideActivation: 6,
+  scrollFail: 10,
+} as const;
+
+/** The pop-up button of a choice written as a title (`MenuPicker`, the profile's period, D134). */
+export const menuPickerShape = {
+  /** Between the title and its chevrons, and the chevrons' size (the mockup: 4 and 17 points). */
+  chevronGap: 4,
+  chevronSize: 13,
+  /** The menu of the default implementation: under its title, its width, its column of checks. */
+  gap: 4,
+  minWidth: 220,
+  checkWidth: 20,
+} as const;
+
+/**
+ * The profile « La semaine au jardin » (D134, `proto/profil.css` of the validated mockup): its
+ * rhythm between blocks, the garden's portrait, the words that light an element, the band of the
+ * seven gardens.
+ */
+export const profileShapes = {
+  /**
+   * The name beside the settings button, as the mockup lays it (`.who`: 34 under the button's top,
+   * 76 from the trailing edge, so the button keeps its own column).
+   */
+  nameTop: 34,
+  nameEndRoom: 56,
+  /** The portrait's box: the whole width, this share of it high (367 of 393, the mockup's `.hero`). */
+  portraitHeightShare: 0.934,
+  /**
+   * The box rises under the name, as the mockup lays it (`.hero` 50 points under the bar's top,
+   * the name at 38): its top is empty sky, the island sits in its lower part.
+   */
+  portraitRise: 58,
+  /** How far the period's title rises into the foot of the portrait's box (its shadow, then sky). */
+  portraitOverlap: 44,
+  /** The mockup's rhythm: the canal under the sentence, the line under the canal, the figure… */
+  canalTop: spacing.s5,
+  dayLineTop: spacing.s3,
+  sumTop: 26,
+  sumBottom: 18,
+  factsTop: spacing.s4,
+  factsRowGap: 10,
+  factsColumnGap: spacing.s4,
+  sourceTop: 18,
+  /** The gold rule of the source: its width, its opacity, the words' distance from it. */
+  sourceRuleWidth: 2,
+  sourceRuleOpacity: 0.7,
+  sourceInset: 14,
+  /** « Tes jardins » after the source, the band under its title, the switch under the band. */
+  bandTop: 34,
+  bandHeight: 176,
+  bandHeightStacked: 236,
+  bandGap: 5,
+  stripWidth: 26,
+  stripNumberBottom: 10,
+  bandNoteTop: 10,
+  showLevelTop: 22,
+  /** The current garden's picture in its tile: wider than the tile, sunk at its foot. */
+  bandPictureShare: 1.12,
+  bandPictureSink: 0.14,
+  /** The space between two words of the sentence of new things, laid out word by word. */
+  wordSpace: 4,
+  /** The first day: the canal under the words, the button under the canal. */
+  firstCanalTop: 22,
+  firstButtonTop: 18,
+} as const;
+
+/** The wash behind a touched word of the sentence of new things (`.story .nw.on`). */
+export const profileColors = {
+  wordWash: { light: 'rgba(243, 210, 122, 0.42)', dark: 'rgba(217, 164, 65, 0.28)' },
 } as const;

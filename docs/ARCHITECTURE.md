@@ -41,6 +41,7 @@ src/domain     règles métier en TypeScript pur : aucun import React, Expo, sto
 | `domain/transliteration` | Phonétique : le texte uthmani en lettres latines, un mot latin par mot arabe (FR, EN)             | [transliteration.md](specs/transliteration.md) |
 | `domain/memorial`        | Khatma partagée pour un défunt : 60 hizb, parts, pages, fin, étape du jardin du souvenir (D59)    | [README](../src/domain/memorial/README.md)     |
 | `domain/audio`           | Écouter un récitant : récitants, file verset par verset, Répéter, mot en cours, téléchargements   | [recitations.md](specs/recitations.md)         |
+| `domain/period-growth`   | Ce que la période a fait pousser dans le jardin en cours, et le jardin d'un soir (Profil, D134)   | [README](../src/domain/period-growth/README.md) |
 
 Les modules communiquent par des valeurs simples passées en paramètre. Exemple : le jardin
 ne lit pas le journal de lecture, il reçoit « nombre de hizb terminés » et « jours arrosés ».

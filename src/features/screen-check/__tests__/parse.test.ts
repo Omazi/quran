@@ -9,6 +9,8 @@ import {
   parseCheckPage,
   parseCheckRevived,
   pinnedClock,
+  profileDayAsked,
+  weekEndingClock,
   type CheckLaunch,
 } from '../parse';
 
@@ -295,5 +297,44 @@ describe('pinnedClock', () => {
     const instant = new Date(2026, 10, 27, 20, 36);
     pinnedClock(600, () => instant)();
     expect(instant.getHours()).toBe(20);
+  });
+});
+
+describe('the week of the profile, always filled (D134)', () => {
+  it('fills the app with the demonstration and ends its week on a Sunday: `-screenCheckSeed week`', () => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'profile', screenCheckSeed: 'week' }),
+      true,
+    );
+    expect(launch).toMatchObject({ screen: 'profile', seedsDemo: true, endsWeek: true });
+    expect(
+      parseCheckLaunch(reading({ screenCheckGo: 'profile', screenCheckSeed: 'demo' }), true),
+    ).not.toHaveProperty('endsWeek');
+  });
+
+  it('tells the last Sunday, today included, at the hour asked or the hour it is', () => {
+    // Monday 7 December 2026 at 8:20: the Sunday before, 6 December.
+    const monday = () => new Date(2026, 11, 7, 8, 20);
+    const sunday = weekEndingClock(600, monday)();
+    expect([sunday.getFullYear(), sunday.getMonth(), sunday.getDate()]).toEqual([2026, 11, 6]);
+    expect([sunday.getHours(), sunday.getMinutes()]).toEqual([10, 0]);
+    // A Sunday is its own week's end; without an hour, the hour it is.
+    const onSunday = weekEndingClock(null, () => new Date(2026, 11, 13, 21, 5))();
+    expect([onSunday.getDate(), onSunday.getHours(), onSunday.getMinutes()]).toEqual([13, 21, 5]);
+    // Saturday 12 December: Sunday 6 December.
+    expect(weekEndingClock(600, () => new Date(2026, 11, 12, 23, 0))().getDate()).toBe(6);
+  });
+
+  it('holds a day of the canal on the profile: `-screenCheckPage 2` is Tuesday', () => {
+    const profile = parseCheckLaunch(
+      reading({ screenCheckGo: 'profile', screenCheckSeed: 'week', screenCheckPage: '2' }),
+      true,
+    );
+    expect(profile === null ? null : profileDayAsked(profile)).toBe(1);
+    const reader = parseCheckLaunch(
+      reading({ screenCheckGo: 'reader', screenCheckPage: '2' }),
+      true,
+    );
+    expect(reader === null ? null : profileDayAsked(reader)).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import type { GardenState } from '@/domain/garden';
 import { buildHomeModelOrUnavailable, useToday, type Clock } from '@/features/home';
 import { useAppStore } from '@/store';
 
+import { profileCheckClock } from './check-clock';
 import { usePreviewedStatsSource } from './state-preview';
 
 export interface ProfileGardenDependencies {
@@ -19,7 +20,9 @@ export interface ProfileGardenDependencies {
  * matches its numbers. Null when the garden cannot be computed: the profile then goes without
  * it, as the home screen says why.
  */
-export function useProfileGarden({ clock }: ProfileGardenDependencies = {}): GardenState | null {
+export function useProfileGarden({
+  clock = profileCheckClock ?? undefined,
+}: ProfileGardenDependencies = {}): GardenState | null {
   const today = useToday(clock);
   const storedJournal = useAppStore((state) => state.journal);
   const storedTime = useAppStore((state) => state.timeSpent);

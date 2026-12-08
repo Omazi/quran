@@ -24,6 +24,7 @@ export const {
   LabelRow,
   ListRow,
   ListSection,
+  MenuPicker,
   NumberFieldRow,
   Pager,
   ProgressIndicator,

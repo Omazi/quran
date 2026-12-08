@@ -8,6 +8,8 @@ export { BadgeShelf, type BadgeShelfProps } from './badge-shelf';
 export { FriendLevelSection, type FriendLevelSectionProps } from './friend-level-section';
 export { GARDEN_STYLE_ART, packLevelOf } from './garden-style-art';
 export { GardenThumb } from './garden-thumb';
+// The skies of the seven gardens, for the profile's band « Tes jardins » (D134).
+export { CARD_GRADIENT, cardSkyOf, GARDEN_HOURS, type CardSky } from './garden-cards';
 export { useGardenArt, type StyleArt } from './use-garden-art';
 export {
   badgeParam,

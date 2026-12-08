@@ -10,3 +10,4 @@ export { SegmentedChoice } from './segmented-choice';
 export { NumberFieldRow, SearchFieldRow } from './text-fields';
 export { TextFieldRow } from './text-field-row';
 export { ContextMenu } from './context-menu';
+export { MenuPicker } from './menu-picker';

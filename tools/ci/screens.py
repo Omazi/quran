@@ -43,7 +43,6 @@ FILLED_SCREENS = [
     ("ecoute", "Écoute et reconnaissance (prête, micro éteint)", "listening", None, None, 2),
     ("proches", "Onglet Proches", "friends", None, None, 2),
     ("proche-jardin", "Jardin d'un proche (démonstration)", "friend", None, None, 2),
-    ("profil", "Profil", "profile", None, None, 0),
     ("reglages", "Réglages", "settings", None, None, 0),
 ]
 
@@ -86,6 +85,17 @@ AMIRI_BOLD_SCREENS = [
         None,
         2,
     ),
+]
+
+# The profile « La semaine au jardin » (D134), each with its own history: the demonstration with
+# its week ending on the last Sunday (`-screenCheckSeed week`), so that its week is filled from
+# Monday whatever the day the check runs (a Monday showed one day); the finger held on Tuesday
+# (`-screenCheckPage 2`: the second day of the canal); the first day (the young garden's « day-one »,
+# nothing read). (slug, label, page, seed, seconds to wait once it is open.)
+PROFILE_SCREENS = [
+    ("profil", "Profil : la semaine au jardin (semaine finie dimanche dernier)", None, "week", 1),
+    ("profil-doigt-mardi", "Profil : le doigt sur mardi, la fontaine et le jardin de mardi soir", 2, "week", 1),
+    ("profil-premier-jour", "Profil : le premier jour, rien de lu, la terre nue", None, "day-one", 1),
 ]
 
 # Screens of the levels and badges (D46), opened after the app is filled with the gardens history
@@ -292,6 +302,26 @@ def build() -> list[Shot]:
                 )
             )
 
+    def profile(language, look, only=None):
+        group = f"Écrans de l'appli ({_how(language, look)})"
+        for slug, label, page, seed, wait in PROFILE_SCREENS:
+            if only is not None and slug not in only:
+                continue
+            shots.append(
+                Shot(
+                    f"ecran-{slug}-{_suffix(language, look)}.png",
+                    label,
+                    group,
+                    look,
+                    language,
+                    "profile",
+                    page=page,
+                    seed=seed,
+                    wait=wait,
+                    hour=DAY_HOUR,
+                )
+            )
+
     def in_amiri_bold(language, look):
         group = f"Les noms en Amiri Bold, lettres hautes ({_how(language, look)})"
         for slug, label, in_language, screen, page, script, wait in AMIRI_BOLD_SCREENS:
@@ -395,12 +425,15 @@ def build() -> list[Shot]:
     introduction("en", "light", [1])
     introduction("ar", "light", all_pages)
     filled("fr", "light")
+    profile("fr", "light")
     in_amiri_bold("fr", "light")
     replay("fr", "light")
     filled("fr", "dark")
+    profile("fr", "dark", only={"profil"})
     replay("fr", "dark")
     filled("en", "light", only={"jardin"})
     filled("ar", "light", only={"jardin", "profil-badges"})
+    profile("ar", "light", only={"profil"})
     in_amiri_bold("ar", "light")
     replay("ar", "light")
     at_night("fr", "light")

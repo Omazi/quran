@@ -7,7 +7,12 @@
 
 import { createContext, useContext, type ReactElement } from 'react';
 
-import type { ChoiceRowProps, NativeControls, SegmentedChoiceProps } from './types';
+import type {
+  ChoiceRowProps,
+  MenuPickerProps,
+  NativeControls,
+  SegmentedChoiceProps,
+} from './types';
 
 export type NativeImplementationName = 'default' | 'ios';
 
@@ -64,5 +69,9 @@ export function switchableControls(
     Icon: switchable((controls) => controls.Icon),
     Pager: switchable((controls) => controls.Pager),
     ContextMenu: switchable((controls) => controls.ContextMenu),
+    MenuPicker: function SwitchableMenuPicker<Value extends string>(props: MenuPickerProps<Value>) {
+      const { MenuPicker } = useControls();
+      return <MenuPicker {...props} />;
+    },
   };
 }

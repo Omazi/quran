@@ -117,6 +117,8 @@ export {
   type StorySky,
   type StorySkyName,
   pieceSizes,
+  profileColors,
+  profileShapes,
   MINIMUM_FONT_SIZE,
   radius,
   readerShapes,
@@ -173,6 +175,13 @@ export {
 } from './use-colors';
 export { StarPattern, type StarPatternProps } from './components/star-pattern';
 export { StarMark, type StarMarkProps } from './components/star-mark';
+export {
+  slotAt,
+  WaterCanal,
+  waterHalfWidths,
+  type CanalSlot,
+  type WaterCanalProps,
+} from './components/water-canal';
 export { ReciterSeal, starPolygonPath, type ReciterSealProps } from './components/reciter-seal';
 export { reciterSealArtworkSvg } from './reciter-seal-artwork';
 export { GoogleMark, type GoogleMarkProps } from './components/google-mark';

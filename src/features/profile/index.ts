@@ -1,21 +1,21 @@
 /**
- * The profile tab: the person's garden and reading statistics (docs/specs/stats.md, section 3),
- * a row that opens the settings page, and the recording of the time spent in the app and in the reader (D37).
+ * The profile tab, « La semaine au jardin » (D134): the person's garden and what their period grew,
+ * its canal of days, the hasanat and the facts (docs/specs/stats.md, section 3), « Tes jardins »,
+ * the button that opens the settings page, and the recording of the time spent in the app and in
+ * the reader (D37).
  */
 
 export { ProfileScreen, type ProfileActions, type ProfileScreenProps } from './profile-screen';
 export { useProfileGarden, type ProfileGardenDependencies } from './use-profile-garden';
-export { StatsSections, type StatsSectionsProps } from './stats-sections';
 export {
   buildProfileStats,
-  STATS_METRICS,
   STATS_PERIODS,
   type ChartBar,
   type KhatmaSummary,
   type ProfileStats,
   type StatsChart,
-  type StatsMetric,
 } from './stats-model';
+export { profileHeldDayAsked } from './check-clock';
 export {
   useProfileStats,
   type ProfileStatsActions,
