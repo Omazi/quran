@@ -7127,6 +7127,15 @@ gauche à droite ; seule la phrase suit son sens) et ne connaît pas le grand te
 ne sont vus que dans les tests. La suite complète de jest n'a pas été lancée (le coordinateur la
 lance après la fusion).
 
+**Après la fusion (coordinateur)** : la suite complète a trouvé deux échecs, corrigés à la cause.
+(1) La phrase des nouveautés lisait elle-même le sens d'écriture de la langue ; la règle du dépôt
+(`settings/__tests__/direction-sources.test.ts`) veut un seul endroit qui le sache : la phrase
+demande maintenant à `isLaidOutFor` (réglages) si la mise en page est déjà celle de la langue.
+Même comportement, test « l'arabe garde son sens » inchangé et vert. (2) Le test du parcours de
+lecture (`reading-progress-routes.test.tsx`) cherchait encore les chiffres de l'ancien Profil ; il
+lit maintenant ceux du nouveau (pages, hasanat, minutes de la semaine). En passant : le test du
+doigt sur le canal attend la mise à jour de l'écran (`act`), plus d'avertissement dans la sortie.
+
 ## D135 — Ibn Kathir sans les notes : la Release v2 est publiée, l'appli la télécharge ; le TestFlight des corrections est envoyé (8 décembre 2026)
 
 **Contexte** : le propriétaire, le 8 décembre, en réponse à la liste des décisions qui

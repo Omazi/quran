@@ -247,7 +247,7 @@ describe('pages read in the reader, seen on the tabs', () => {
     // The profile tab is visited once before reading: it stays mounted under the native tabs.
     await act(() => router.navigate('/profile'));
     await waitFor(() => expect(app.getPathname()).toBe('/profile'));
-    expect(await screen.findByTestId('profile-stats-empty')).toBeOnTheScreen();
+    expect(await screen.findByTestId('profile-first-day')).toBeOnTheScreen();
     // Nothing read yet: the same words on the blank profile and on the home (owner, 4 December 2026).
     expect(screen.getByTestId('profile-read')).toHaveTextContent('Commencer page 1');
     await act(() => router.navigate('/'));
@@ -277,22 +277,19 @@ describe('pages read in the reader, seen on the tabs', () => {
     // The profile, mounted before the reading, follows the store.
     await act(() => router.navigate('/profile'));
     await waitFor(() => expect(app.getPathname()).toBe('/profile'));
-    // The figures of the profile, restyled on main (work/mk-profile): pages, hasanat, time.
+    // The week of the profile (D134): the pages read today, their hasanat, the time.
     expect(
-      within(await screen.findByTestId('profile-figure-pages')).getByText(`${pageCount}`),
+      within(await screen.findByTestId('profile-fact-pages')).getByText(`${pageCount}`),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-hero-value')).toHaveTextContent(/[1-9]/);
+    expect(screen.getByTestId('profile-hasanat-value')).toHaveTextContent(/[1-9]/);
     // The time is handed over to the store by batches of a minute (D37): some minutes are there.
-    // The profile writes it as the row of four does (audit-az 57, D108): whole minutes alone in
-    // the value (« 3 »), « Minutes » under it, and VoiceOver hears the unit in full.
-    const time = screen.getByTestId('profile-figure-readingTime');
+    // Whole minutes alone in the value (« 3 »), the unit in full under it (audit-az 57, D108):
+    // one element for VoiceOver, which reads both.
+    const time = screen.getByTestId('profile-fact-minutes');
     expect(within(time).getByText(/^[1-9]\d*$/)).toBeOnTheScreen();
-    expect(within(time).getByText('Minutes')).toBeOnTheScreen();
+    expect(within(time).getByText(/^minutes?$/)).toBeOnTheScreen();
     expect(within(time).queryByText(/\bmin\b/)).toBeNull();
-    expect(time).toHaveProp(
-      'accessibilityLabel',
-      expect.stringMatching(/^Temps de lecture, [1-9]\d* minutes?$/),
-    );
+    expect(time).toHaveProp('accessible', true);
 
     // Saved on the device (the next test opens the app on what is saved here).
     expect(await storedPages(pageCount)).toEqual(

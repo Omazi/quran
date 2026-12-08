@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { GardenArrival } from '@/domain/period-growth';
 import type { StatsPeriod } from '@/domain/stats';
-import { isRightToLeftLanguage, isSupportedLanguage } from '@/i18n';
+import { deviceWritingDirection, isLaidOutFor } from '@/features/settings';
+import { isSupportedLanguage } from '@/i18n';
 import {
   AppText,
-  getWritingDirection,
   layout,
   MenuPicker,
   profileColors,
@@ -181,10 +181,12 @@ function NewThings({
   // The words follow the language's direction, whatever the layout's: an Arabic sentence in an
   // interface still laid out left to right (the language switched without a restart, the web)
   // keeps its words from right to left (right-to-left.md › Align a paragraph based on its language).
+  // Asked where the interface's direction is decided (settings/writing-direction), the one place
+  // that knows how each language is written.
   const language = i18n.language;
-  const isTextRightToLeft = isSupportedLanguage(language) && isRightToLeftLanguage(language);
-  const isLayoutRightToLeft = getWritingDirection() === 'rtl';
-  const along = isTextRightToLeft === isLayoutRightToLeft ? styles.along : styles.against;
+  const isLaidOut =
+    !isSupportedLanguage(language) || isLaidOutFor(language, deviceWritingDirection);
+  const along = isLaidOut ? styles.along : styles.against;
   if (!hasNames) {
     return (
       <AppText variant="subhead" color="ink2" testID="profile-new-things">

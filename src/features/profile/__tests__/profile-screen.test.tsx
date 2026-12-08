@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { Dimensions, StyleSheet } from 'react-native';
@@ -319,16 +319,20 @@ describe('ProfileScreen › the canal and the finger on a day', () => {
   it('holds each day the finger slides over, and comes back to today when it lifts', async () => {
     await renderProfile();
     const column = (Dimensions.get('window').width - 40) / 7;
-    fireGestureHandler(getByGestureTestId('profile-canal-slide'), [
-      { state: State.BEGAN, x: column * 0.5 },
-      { state: State.ACTIVE, x: column * 1.5 },
-    ]);
+    await act(() => {
+      fireGestureHandler(getByGestureTestId('profile-canal-slide'), [
+        { state: State.BEGAN, x: column * 0.5 },
+        { state: State.ACTIVE, x: column * 1.5 },
+      ]);
+    });
     expect(await screen.findByTestId('profile-day-line')).toBeOnTheScreen();
     expect(portrait()).toMatchObject({ focus: 'fountain' });
-    fireGestureHandler(getByGestureTestId('profile-canal-slide'), [
-      { state: State.ACTIVE, x: column * 1.5 },
-      { state: State.END, x: column * 1.5 },
-    ]);
+    await act(() => {
+      fireGestureHandler(getByGestureTestId('profile-canal-slide'), [
+        { state: State.ACTIVE, x: column * 1.5 },
+        { state: State.END, x: column * 1.5 },
+      ]);
+    });
     await waitFor(() => expect(screen.queryByTestId('profile-day-line')).toBeNull());
     expect(portrait()).toMatchObject({ hizbDone: 20, focus: null });
   });
