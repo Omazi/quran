@@ -7325,3 +7325,57 @@ l'introduction « l'eau revenue » et la page du lecteur sont de nouveau identiq
 celles de `999a56a0` : la page blanche et la bulle absente ne se sont pas reproduites. Hors du
 Profil, rien d'autre ne change que la démonstration animée de l'introduction et le bruit du
 dessin des jardins (0,3 % au plus).
+
+## D139 — Les réponses prises à la place du propriétaire, à sa demande (9 décembre 2026)
+
+Le propriétaire, le 9 décembre : « Continue et réponds aux questions toi-même ». Voici les
+réponses, avec leur raison. Chacune peut être reprise s'il en décide autrement.
+
+**L'écran de lancement « La page enluminée »** (`gen/accueil-v2/questions.md`) : on le construit.
+
+1. Richesse : **le niveau moyen** (un seul médaillon riche autour du nom, la page calme autour).
+2. Icône : **l'icône d'aujourd'hui est gardée**. C'est la seule des quatre réponses que les gens
+   voient hors de l'appli et qu'on ne reprend pas discrètement ; elle se juge sur un téléphone,
+   une fois le lancement vu en main.
+3. L'eau qui s'ouvre : **un bord d'eau sur le papier**, pas un cercle.
+4. Durée : **la version entière (1,7 s) à la première ouverture du jour, la courte (0,9 s)
+   ensuite**.
+
+**L'accueil « posé sur l'eau »** : oui, après le lancement (le jardin sur un lac qui rejoint le
+ciel, le ciel lisse, le bas en un seul bloc ; mêmes mots, même ordre, même bouton).
+
+**La lune** : oui, on reprend son dessin (le rond d'ombre ne doit plus se voir sur son halo, le
+croissant est crème comme sur la maquette), sur l'accueil aussi puisque c'est le même dessin.
+**Le soleil du Profil en apparence sombre de jour** : oui, l'astre se dessine au-dessus du voile,
+et le contraste des mots reste calculé avec sa lumière.
+
+**Le TestFlight** : un seul, groupé, comme il l'a demandé pour tout le travail en cours. Rien ne
+part sans son oui, demandé quand le groupe sera prêt.
+
+**Les questions laissées par les lots**
+
+- D127 (titres arabes : l'interligne de la police gardé aux tailles d'accessibilité) : gardé.
+- D128 (le compte au-dessus du bouton à 393 et 402 points ; la force du voile) : gardé, vu sur le
+  simulateur.
+- D129 : le cartouche calligraphié à côté de « سورة الكهف » reste (c'est l'emblème de la maquette
+  D56) ; dans la relecture, le rappel s'enregistre à « Terminé », comme l'objectif de la même page.
+- D133 : (1) quand un mot est touché, les autres lueurs s'éteignent, comme le rendu validé ;
+  (2) le portrait d'aujourd'hui devra montrer la soif du jardin quand il a soif (l'accueil la
+  montre ; les soirs passés restent tels qu'ils étaient) : **décidé, pas construit**, à faire avec
+  le lot de l'accueil ; (3) l'image figée de jour pendant le chargement de nuit est acceptée
+  (elle dure un instant sur un téléphone ; pas de second jeu d'images) ; (4) l'accueil n'est pas
+  repris pour un navigateur sans WebGL (l'appli ne sort pas sur le web).
+- D134 : la phrase ne parle que du jardin en cours ; « Pas de lecture » pour un jour sans
+  lecture ; pas de marque pour les jardins achevés dans la bande (le badge est dans « Mes
+  jardins ») ; l'anglais garde le mot déjà dans l'appli.
+
+**Ce que je ne peux pas décider à sa place**
+
+- La relecture des phrases arabes nouvelles (D134 et les suivantes) : il faut un arabophone.
+  La liste lui sera donnée avant le TestFlight.
+- Le nom de l'édition imprimée d'Ibn Kathir dans le crédit (D130) : c'est un fait à établir, pas
+  un goût.
+- Les histoires : rien ne se montre dans l'appli avant la relecture par une personne qualifiée
+  qu'il choisit.
+- La suppression de la branche publique `data/asbab-tafsir-center` : elle m'a été refusée, c'est
+  à lui de la faire.
