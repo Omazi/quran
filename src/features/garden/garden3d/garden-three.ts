@@ -167,7 +167,28 @@ export interface GardenThree {
   rippleAtCentre(time: number): void;
   /** Whether something of the living garden still plays (a ripple). */
   readonly isRippling: () => boolean;
+  /**
+   * What the scene made once and lends to another view of the same garden (the portrait's glow
+   * masks, D133): a model mesh's geometry (its GPU buffers are shared, not copied) and a texture.
+   */
+  readonly resources: GardenResources;
   dispose(): void;
+}
+
+/** See `GardenThree.resources`. */
+export interface GardenResources {
+  readonly geometryOf: (mesh: ModelMesh) => THREE.BufferGeometry;
+  /** The texture of the model's `index`th picture, or null. */
+  readonly textureAt: (index: number) => THREE.Texture | null;
+}
+
+/** How a scene is built: the defaults are the home garden's. */
+export interface GardenThreeOptions {
+  /**
+   * The shadow map's size in pixels a side (`GARDEN_3D.light.shadow.mapSize` by default): a
+   * smaller view can take a smaller map (the portrait, D133).
+   */
+  readonly shadowMapSize?: number;
 }
 
 /** Where the ring of light is laid (`setGrowthRingPlace`). */
@@ -595,7 +616,10 @@ function buildEarthPlan(
 
 const MS_PER_SECOND = 1000;
 
-export function buildGardenThree(model: GardenModel): GardenThree {
+export function buildGardenThree(
+  model: GardenModel,
+  options: GardenThreeOptions = {},
+): GardenThree {
   const scene = new THREE.Scene();
   const textures = model.textures.map(textureOf);
   const wilt = { value: 0 };
@@ -772,7 +796,8 @@ export function buildGardenThree(model: GardenModel): GardenThree {
   const sun = new THREE.DirectionalLight();
   sun.position.set(...sunLight.position);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(shadow.mapSize, shadow.mapSize);
+  const shadowMapSize = options.shadowMapSize ?? shadow.mapSize;
+  sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
   Object.assign(sun.shadow.camera, shadow.bounds);
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = shadow.bias;
@@ -1034,6 +1059,10 @@ export function buildGardenThree(model: GardenModel): GardenThree {
       if (focus !== undefined) life.ripple(focus, time);
     },
     isRippling: () => life.isRippling(),
+    resources: {
+      geometryOf: geometryFor,
+      textureAt: (index) => textures[index] ?? null,
+    },
     setOrbit(orbit, aspect, anchor = 'bottom') {
       // The home garden's view is the whole screen under its sky: nothing to dissolve there.
       fade.setWidth(fadesAtEdges(anchor) ? edgeFadeWidth(orbit.zoom) : 0, aspect);

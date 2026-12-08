@@ -6,6 +6,9 @@
  */
 
 export { previewGardenState, type GardenPreview } from './garden-preview';
+// The garden's portrait on the profile (D133): one still image per evening, its gold glows.
+export { GardenPortrait, type GardenPortraitProps, type GardenVariantId } from './garden-portrait';
+export { PORTRAIT_ASPECT_RATIO } from './portrait/portrait-state';
 export { baseAsset, riseAsset, waterAsset } from './garden-images';
 export { GARDEN_PICTURE_PIXELS } from './garden-images.generated';
 // The names of the pictures that show a garden, for what draws it outside the app (the widgets).

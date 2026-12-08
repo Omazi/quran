@@ -45,6 +45,16 @@ function sameStage(a: GardenPicture, b: GardenPicture): boolean {
 export function useGardenPictureSequence(
   target: GardenPicture | null,
   images: GardenImageNames,
+  {
+    fadeMs,
+  }: {
+    /**
+     * A still image per state (the profile's portrait, D133): the new picture fades in over this
+     * long, with no walk through the pictures between, Reduce Motion or not (a fade moves
+     * nothing). Absent: the walk of D26.
+     */
+    readonly fadeMs?: number;
+  } = {},
 ): ShownPicture {
   const reducedMotion = useReducedMotion();
   const [shown, setShown] = useState<ShownPicture>({ picture: target, transitionMs: 0 });
@@ -60,6 +70,10 @@ export function useGardenPictureSequence(
 
   useEffect(() => {
     const from = onScreen.current;
+    if (fadeMs !== undefined && target !== null && from !== null && !sameStage(from, target)) {
+      show({ picture: target, transitionMs: fadeMs });
+      return undefined;
+    }
     if (target === null || from === null || reducedMotion || sameStage(from, target)) {
       show({ picture: target, transitionMs: 0 });
       return undefined;
@@ -84,7 +98,7 @@ export function useGardenPictureSequence(
     return () => clearTimeout(timer);
     // The walk depends on the target's content and the setting, not on the identity of `images`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetKey, reducedMotion]);
+  }, [targetKey, reducedMotion, fadeMs]);
 
   return shown;
 }

@@ -69,6 +69,12 @@ export interface GardenSceneProps {
    * own words (« Jeune jardin… », D112, D115), the same as the 3D view's above it.
    */
   label?: string;
+  /**
+   * A still image per state (the profile's portrait, D133): each new state fades in over this
+   * long, with no walk through the states between and no growth in motion. Absent: the walk of
+   * D26 and the plant that grows.
+   */
+  fadeMs?: number;
 }
 
 /** One layer of the picture: a rendered image, as tall and wide as the scene, never cropped. */
@@ -128,10 +134,11 @@ export function GardenScene({
   images = art.images,
   tint = null,
   label: givenLabel,
+  fadeMs,
 }: GardenSceneProps) {
   const { t } = useTranslation('garden');
   const target = gardenPicture(state, { images });
-  const { picture, transitionMs } = useGardenPictureSequence(target, images);
+  const { picture, transitionMs } = useGardenPictureSequence(target, images, { fadeMs });
   const label = givenLabel ?? gardenSceneLabel(state, t);
   const position = anchor === 'center' ? 'center' : GARDEN_PICTURE_POSITION;
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -185,7 +192,7 @@ export function GardenScene({
         firstWater === undefined || picture.stage.count !== 0 ? null : (
           <FadingLayer
             asset={firstWater}
-            transitionMs={isMotionReduced ? 0 : FIRST_WATER_FADE_MS}
+            transitionMs={fadeMs ?? (isMotionReduced ? 0 : FIRST_WATER_FADE_MS)}
             position={position}
           />
         )
@@ -198,6 +205,7 @@ export function GardenScene({
             growth={growing.growth}
             box={box}
             anchor={anchor}
+            animates={fadeMs === undefined}
           />
         ) : null
       }

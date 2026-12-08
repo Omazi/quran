@@ -164,7 +164,8 @@ export interface GrowthView {
   dispose(): void;
 }
 
-function instanceMatrix(mesh: ModelMesh, instance: number): THREE.Matrix4 {
+/** Where an instance of an instanced mesh stands (its scale includes the quantised positions'). */
+export function instanceMatrix(mesh: ModelMesh, instance: number): THREE.Matrix4 {
   const instances = mesh.instances;
   if (instances === null) return new THREE.Matrix4();
   return new THREE.Matrix4().compose(
