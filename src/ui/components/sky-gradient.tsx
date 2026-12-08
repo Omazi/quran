@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { scrollEdgeShade, skyFadeLength } from '../tokens';
+import { scrollEdgeShade, scrollEdgeVeilSolid, skyFadeLength } from '../tokens';
 import { useColorValues } from '../use-colors';
 import { veilColor } from './glass-rim';
 
@@ -71,6 +71,7 @@ export interface ScrollEdgeVeilProps {
    */
   tone?: 'glass' | 'shade';
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 /**
@@ -84,6 +85,7 @@ export function ScrollEdgeVeil({
   edge = 'top',
   tone = 'glass',
   style,
+  testID,
 }: ScrollEdgeVeilProps) {
   const colors = useColorValues(appearance);
   if (opacity <= 0) return null;
@@ -96,9 +98,10 @@ export function ScrollEdgeVeil({
       accessible={false}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      testID={testID}
       style={[
         {
-          backgroundImage: `linear-gradient(${edge === 'top' ? 180 : 0}deg, ${solid} 0%, ${solid} 62%, ${clear} 100%)`,
+          backgroundImage: `linear-gradient(${edge === 'top' ? 180 : 0}deg, ${solid} 0%, ${solid} ${Math.round(scrollEdgeVeilSolid * 100)}%, ${clear} 100%)`,
         },
         style,
       ]}

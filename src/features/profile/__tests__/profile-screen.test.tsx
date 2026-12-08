@@ -192,9 +192,37 @@ describe('ProfileScreen › the head: the sky, the name, the level, the settings
     ).toBeOnTheScreen();
   });
 
-  it('lays the sun of the hour on its sky, as the home does', async () => {
+  // D137: the light stands where the home's rule puts it, once the words are measured; and a veil
+  // lies behind the words, as on the home, thick enough for them at the hour.
+  async function layOutHead(): Promise<void> {
+    const layout = (x: number, y: number, width: number, height: number) => ({
+      nativeEvent: { layout: { x, y, width, height } },
+    });
+    const hidden = { includeHiddenElements: true };
+    await fireEvent(screen.getByTestId('profile-sky', hidden), 'layout', layout(0, 0, 402, 424));
+    await fireEvent(screen.getByTestId('profile-who', hidden), 'layout', layout(0, 42, 402, 64));
+    await fireEvent(screen.getByTestId('profile-name', hidden), 'layout', layout(20, 0, 84, 40));
+    await fireEvent(screen.getByTestId('profile-level', hidden), 'layout', layout(20, 44, 197, 20));
+  }
+
+  it('lays the sun or the moon on its sky only once the words are measured, beside them', async () => {
     await renderProfile();
-    expect(screen.getByTestId('profile-sky-lights', { includeHiddenElements: true })).toBeTruthy();
+    const hidden = { includeHiddenElements: true };
+    expect(screen.queryByTestId('profile-sky-lights', hidden)).toBeNull();
+    await layOutHead();
+    expect(screen.getByTestId('profile-sky-lights', hidden)).toBeTruthy();
+  });
+
+  it('lays the mockups’ deep blue shade behind the words in Dark Mode, past the level line', async () => {
+    setDeviceConditions({ scheme: 'dark' });
+    await renderProfile();
+    const hidden = { includeHiddenElements: true };
+    expect(screen.queryByTestId('profile-sky-veil', hidden)).toBeNull();
+    await layOutHead();
+    const veil = StyleSheet.flatten(screen.getByTestId('profile-sky-veil', hidden).props.style);
+    expect(String(veil.backgroundImage)).toContain('rgba(20, 22, 60');
+    // Its full part (62 %) reaches past the level line's foot, 106 points down the head.
+    expect(veil.top + veil.height * 0.62).toBeGreaterThanOrEqual(106);
   });
 
   it('is titled « Profil » without an account name', async () => {

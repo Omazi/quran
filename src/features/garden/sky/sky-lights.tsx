@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, G, RadialGradient, Stop } from 'react-native-svg';
 
@@ -32,6 +32,9 @@ export const SkyLights = memo(function SkyLights({
 }: SkyLightsProps) {
   const view = useWindowDimensions();
   const { sun, moon } = skyBodiesOf(sky, view, { sunApex, centre });
+  // Each drawing names its own gradients: on the web they are elements of one page, found by id,
+  // and the home's would fill the profile's sun where the home's stands (D137).
+  const ids = gradientIds(useId());
   // One drawing over the whole screen: the sky's positions are physical (the sun rises on the
   // left of the mockup), they do not follow the writing direction.
   return (
@@ -44,16 +47,16 @@ export const SkyLights = memo(function SkyLights({
     >
       <Svg width={view.width} height={view.height}>
         <Defs>
-          {sun !== null ? <SunHalo body={sun} /> : null}
-          {sun !== null ? <SunLight body={sun} /> : null}
-          {moon !== null ? <MoonLight body={moon} /> : null}
+          {sun !== null ? <SunHalo body={sun} id={ids.halo} /> : null}
+          {sun !== null ? <SunLight body={sun} id={ids.sun} /> : null}
+          {moon !== null ? <MoonLight body={moon} id={ids.moon} /> : null}
         </Defs>
         {sun !== null ? (
           <Circle
             cx={sun.center.x}
             cy={sun.center.y}
             r={sun.halo}
-            fill="url(#sky-sun-halo)"
+            fill={`url(#${ids.halo})`}
             opacity={sun.opacity}
             testID={`${testID}-sun-halo`}
           />
@@ -63,22 +66,28 @@ export const SkyLights = memo(function SkyLights({
             cx={sun.center.x}
             cy={sun.center.y}
             r={sun.size / 2}
-            fill="url(#sky-sun)"
+            fill={`url(#${ids.sun})`}
             opacity={sun.opacity}
             testID={`${testID}-sun`}
           />
         ) : null}
-        {moon !== null ? <Moon body={moon} testID={`${testID}-moon`} /> : null}
+        {moon !== null ? <Moon body={moon} fill={ids.moon} testID={`${testID}-moon`} /> : null}
       </Svg>
     </View>
   );
 });
 
-function SunLight({ body }: { body: SunBody }) {
+/** The ids of one drawing's gradients, from React's id (letters and digits only, for `url(#…)`). */
+function gradientIds(reactId: string): { sun: string; halo: string; moon: string } {
+  const key = reactId.replace(/[^A-Za-z0-9]/g, '');
+  return { sun: `sky-sun-${key}`, halo: `sky-sun-halo-${key}`, moon: `sky-moon-${key}` };
+}
+
+function SunLight({ body, id }: { body: SunBody; id: string }) {
   const colors = { core: skyLights.sunCore, tint: body.tint } as const;
   return (
     <RadialGradient
-      id="sky-sun"
+      id={id}
       cx={body.center.x}
       cy={body.center.y}
       r={(body.size / 2) * Math.SQRT2}
@@ -100,10 +109,10 @@ function SunLight({ body }: { body: SunBody }) {
  * The wide halo of the award redesign (ui-award `.sky .sun i`, D88) under the sun's disc: the sun
  * lights the air around it, more as it sets.
  */
-function SunHalo({ body }: { body: SunBody }) {
+function SunHalo({ body, id }: { body: SunBody; id: string }) {
   return (
     <RadialGradient
-      id="sky-sun-halo"
+      id={id}
       cx={body.center.x}
       cy={body.center.y}
       r={body.halo}
@@ -116,11 +125,11 @@ function SunHalo({ body }: { body: SunBody }) {
   );
 }
 
-function MoonLight({ body }: { body: MoonBody }) {
+function MoonLight({ body, id }: { body: MoonBody; id: string }) {
   const colors = { face: skyLights.moonFace, halo: skyLights.moonHalo } as const;
   return (
     <RadialGradient
-      id="sky-moon"
+      id={id}
       cx={body.center.x}
       cy={body.center.y}
       r={(body.size / 2) * Math.SQRT2}
@@ -138,11 +147,11 @@ function MoonLight({ body }: { body: MoonBody }) {
   );
 }
 
-function Moon({ body, testID }: { body: MoonBody; testID: string }) {
+function Moon({ body, fill, testID }: { body: MoonBody; fill: string; testID: string }) {
   const shadow = skyLightShapes.moonShadow;
   return (
     <G opacity={body.opacity} testID={testID}>
-      <Circle cx={body.center.x} cy={body.center.y} r={body.size / 2} fill="url(#sky-moon)" />
+      <Circle cx={body.center.x} cy={body.center.y} r={body.size / 2} fill={`url(#${fill})`} />
       <Circle
         cx={body.center.x + shadow.dx}
         cy={body.center.y + shadow.dy}

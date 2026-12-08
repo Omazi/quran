@@ -1257,6 +1257,12 @@ export const skyFadeLength = 150;
  */
 export const scrollEdgeShade = '#14163C';
 
+/**
+ * The share of a scroll edge veil that keeps its full opacity, from its edge (`ScrollEdgeVeil`):
+ * past it, the veil fades to nothing. Words that need the veil lie within it (D137).
+ */
+export const scrollEdgeVeilSolid = 0.62;
+
 /** Width of the launch mark in points: the `imageWidth` the native launch screen used (app.json). */
 export const launchMarkWidth = 180;
 
