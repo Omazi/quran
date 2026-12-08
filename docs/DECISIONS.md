@@ -7317,3 +7317,11 @@ revoir sur l'exécution suivante.
 lâché) ; ceux du signal et du Profil ; la moitié « écrans » de la suite (5 143 tests), `tsc`,
 eslint, prettier. **Pas vérifié** : l'effet sur le simulateur (exécution suivante) ; rien sur un
 iPhone.
+
+**Suite : les captures de `53dde9b8`** (« iOS check » 48139105402, 105 sur 105, VERDICT OK ; CI
+48139105522 vert), regardées une par une : les huit captures du Profil ont attendu le mot de
+l'appli (12 à 29 secondes) et montrent toutes leur jardin, l'oasis comprise. La page 3 de
+l'introduction « l'eau revenue » et la page du lecteur sont de nouveau identiques au pixel à
+celles de `999a56a0` : la page blanche et la bulle absente ne se sont pas reproduites. Hors du
+Profil, rien d'autre ne change que la démonstration animée de l'introduction et le bruit du
+dessin des jardins (0,3 % au plus).
