@@ -28,13 +28,22 @@ export const STATE_FILE = 'screen-check-state.txt';
 
 /**
  * Who says the screen photographed is at rest: the screen's own calm and its garden's. The home
- * and its living garden; on the profile (D134), the profile (its figures are on the screen) and
- * the garden's portrait (its 3D image is whole on the screen).
+ * and its living garden; on the profile (D134), the profile (its figures are on the screen, its
+ * garden's own art is there) and the garden's portrait (its 3D image is whole on the screen).
  */
 const REST_HANDLES = {
-  home: { screen: 'home-rest', garden: 'home-garden-rest' },
-  profile: { screen: 'profile-rest', garden: 'garden-portrait-rest' },
+  home: { screen: ['home-rest'], garden: 'home-garden-rest' },
+  // The art too: a level garden's pack may come after its placeholder was drawn (« Oasis »,
+  // 8 December 2026).
+  profile: { screen: ['profile-rest', 'profile-art-rest'], garden: 'garden-portrait-rest' },
 } as const;
+
+/** One answer for several: calm once all are there and all say so. */
+function allCalm(names: readonly string[]): (() => boolean) | undefined {
+  const all = names.map((name) => getHandle<() => boolean>(name));
+  if (all.some((calm) => calm === undefined)) return undefined;
+  return () => all.every((calm) => calm?.() === true);
+}
 
 /** How often the app looks whether its screen is at rest. */
 const POLL_MS = 250;
@@ -110,7 +119,7 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
     sink.reset();
     const names = REST_HANDLES[launch.screen === 'profile' ? 'profile' : 'home'];
     const watch = createRestWatch({
-      home: () => getHandle<() => boolean>(names.screen),
+      home: () => allCalm(names.screen),
       garden: () => getHandle<GardenRest>(names.garden),
       moment,
       isHeld: () => clock?.isHeld() ?? false,

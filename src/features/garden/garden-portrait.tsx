@@ -216,9 +216,17 @@ export function GardenPortrait({
     return () => surface.setShownListener(undefined);
   }, [surface]);
   useEffect(() => surface.request(request), [request, surface]);
-  // In the commit that removes the GL view: no frame can reach a context that leaves with it.
+  const model = modelStatus.status === 'ready' ? modelStatus.model : null;
+  const shows3D = model !== null && !hasFailed && viewSize !== null && keepsGl;
+  // In the commit that removes the GL view, whatever removes it: its screen is no longer in
+  // front, it failed, or its garden changed under it (a level garden's placeholder gives way to
+  // its pack, `useGardenArt`: another model, another GL view). No frame can reach a context that
+  // leaves with its view, and the 3D image is no longer on the screen: the picture shows again
+  // until the next context has drawn. Kept across a change of garden, « revealed » hid the
+  // picture over a view that had drawn nothing, and told the check the portrait was at rest:
+  // it was photographed empty (simulator, 8 December 2026, « Oasis »).
   useLayoutEffect(() => {
-    if (!keepsGl) return undefined;
+    if (!shows3D) return undefined;
     return () => {
       surface.detach();
       setReady(false);
@@ -226,7 +234,7 @@ export function GardenPortrait({
       isRevealedRef.current = false;
       reveal.setValue(0);
     };
-  }, [keepsGl, surface, reveal]);
+  }, [shows3D, model, surface, reveal]);
   useLayoutEffect(() => () => surface.dispose(), [surface]);
 
   // The 3D image fades in over the picture (a fade, also with Reduce Motion); the picture goes
@@ -291,7 +299,6 @@ export function GardenPortrait({
     [surface],
   );
 
-  const model = modelStatus.status === 'ready' ? modelStatus.model : null;
   const onContextCreate = useCallback(
     (gl: ExpoWebGLRenderingContext) => {
       if (model !== null) surface.attach(gl, model);
@@ -303,7 +310,6 @@ export function GardenPortrait({
     () => (viewSize === null ? null : stagePictureRect(viewSize, portraitFrameFor(viewSize))),
     [viewSize],
   );
-  const shows3D = model !== null && !hasFailed && viewSize !== null && keepsGl;
   const showsPicture = !(shows3D && isRevealed);
   const picture = (
     <GardenScene state={state} size="fill" anchor="center" art={art} fadeMs={PORTRAIT.fadeMs} />

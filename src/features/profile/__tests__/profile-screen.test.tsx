@@ -517,6 +517,12 @@ describe('ProfileScreen › for the check: it says when it can be photographed',
     await screen.findByTestId('profile-story');
     expect(calm()?.()).toBe(true);
   });
+
+  // « Oasis », 8 December 2026: the pack of a level garden came late, the first garden stood in.
+  it('says its garden’s own art is there: at once for the first garden', async () => {
+    await renderProfile();
+    expect(getHandle<() => boolean>('profile-art-rest')?.()).toBe(true);
+  });
 });
 
 describe('ProfileScreen › the words of the sentence keep their spaces', () => {

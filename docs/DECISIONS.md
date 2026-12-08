@@ -7277,3 +7277,43 @@ photographié (français clair et sombre, arabe clair, 10 h et 22 h) : planches 
 **Pas vérifié.** Rien sur un iPhone (pas de compilateur ici). Le web ne met pas l'arabe en miroir
 (l'astre y reste à droite), ne montre ni la barre d'état ni le grand texte. L'île d'autres niveaux
 (arbres plus hauts) n'a pas été regardée près de l'astre.
+
+## D138 — Le portrait du jardin ne reste plus vide quand son jardin change sous lui (8 décembre 2026)
+
+**Vu** sur les captures de `cb431e4c` (« iOS check » 48082175211, deuxième tentative, 105 sur 105,
+VERDICT OK) : une capture du Profil sur huit (« Niveau 2, Oasis », français clair) montrait le
+ciel sans aucun jardin, alors que l'appli avait dit « rest ». Les sept autres sont bonnes, dont
+les deux autres de l'oasis.
+
+**Cause** (établie par la lecture du code et par un test qui la rejoue ; le journal de l'appli
+n'est pas gardé pendant les captures) : le premier dessin d'un jardin de niveau est celui du
+premier jardin, qui tient la place pendant que le paquet du niveau arrive (`useGardenArt`).
+Quand le paquet arrive après que l'image 3D est déjà à l'écran, le modèle change et la vue GL
+est remplacée. Le portrait gardait alors son état « image 3D montrée » : il cachait son image
+fixe au-dessus d'une vue GL qui n'avait encore rien dessiné, et sa surface, jamais prévenue,
+répondait encore « au repos » avec l'ancien contexte. Le portrait vide pouvait durer le temps
+que le nouveau contexte arrive ; le contrôle l'a photographié. Sur un iPhone, ce serait un
+éclair de ciel vide à l'ouverture du Profil pour un jardin de niveau 2 ou plus.
+
+**Correction** (`garden-portrait.tsx`) : le portrait lâche son GL et revient à son image fixe
+dès que la vue GL s'en va, quelle qu'en soit la raison (écran plus devant, échec, **changement
+de jardin**), et ne la cache de nouveau qu'une fois la nouvelle image 3D dessinée et fondue.
+Pour le contrôle : le Profil ne dit « rest » qu'une fois le dessin propre du jardin arrivé
+(`profile-art-rest`), pour ne pas photographier le jardin qui tient la place.
+
+**D137 sur le simulateur** (mêmes captures) : l'astre est du côté opposé au nom (à gauche en
+arabe), jamais sur les mots ; contrastes mesurés sur les captures : « Cour à fontaine » 5,2 pour
+1 en sombre (1,4 à 2,2 avant), 5,9 en clair ; « Oasis » 4,6 en sombre ; « Niveau 1 » 9,4 et 11.
+Les soleils et les lunes de l'accueil sont inchangés (écart au pixel de 0,06 % au plus). L'île
+reste entière et centrée.
+
+**Deux autres écarts de cette exécution, sans cause trouvée dans le code** : la page 3 de
+l'introduction « l'eau revenue » photographiée blanche (les trois autres captures de la page 3
+sont bonnes), et la page du lecteur photographiée sans sa bulle d'aide. Cette exécution a tourné
+pendant une pénurie de Mac chez GitHub (la première tentative n'a pas trouvé de machine). À
+revoir sur l'exécution suivante.
+
+**Vérifié** : le test du changement de jardin, écrit d'abord et vu échouer (le GL n'était pas
+lâché) ; ceux du signal et du Profil ; la moitié « écrans » de la suite (5 143 tests), `tsc`,
+eslint, prettier. **Pas vérifié** : l'effet sur le simulateur (exécution suivante) ; rien sur un
+iPhone.

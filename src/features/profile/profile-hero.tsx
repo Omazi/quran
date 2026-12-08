@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -5,6 +6,7 @@ import type { Progression } from '@/domain/levels';
 import { GardenPortrait, SkyLights } from '@/features/garden';
 import { useGardenArt } from '@/features/gardens';
 import type { SkyChrome } from '@/features/home';
+import { publishHandle } from '@/features/screen-check/handles';
 import {
   AppearanceScope,
   AppText,
@@ -66,7 +68,14 @@ export function ProfileHero({
   const { width } = useWindowDimensions();
   const { sky } = chrome;
   // The garden of the level: its own art once its pack is on the device (D46), level 1 until then.
-  const { art } = useGardenArt(progression?.styleId ?? null);
+  const { art, status: artStatus } = useGardenArt(progression?.styleId ?? null);
+  // For the check's photograph: the garden's own art is there (or will not come). Until then the
+  // first garden stands in for a level garden. In the app people have, publishing keeps nothing.
+  const hasOwnArt = useRef(false);
+  useEffect(() => {
+    hasOwnArt.current = artStatus !== 'loading';
+  }, [artStatus]);
+  useEffect(() => publishHandle('profile-art-rest', () => hasOwnArt.current), []);
   // A dark sky melts into the page over 150 points (D106); by day the gradient's last stop is the page.
   const isDark = chrome.appearance === 'dark';
   // The gradient starts above the head, by the status bar and the room of the scroll's bounce.

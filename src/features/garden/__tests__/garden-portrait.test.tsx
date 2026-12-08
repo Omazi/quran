@@ -5,6 +5,7 @@ import { closeHandles, getHandle, openHandles } from '@/features/screen-check/ha
 import type { GardenRest } from '@/features/screen-check/rest-watch';
 import { resetDeviceConditions, setDeviceConditions } from '@/ui/test-support/environment';
 
+import { LEVEL_1_ART } from '../garden-art';
 import { baseAsset, waterAsset } from '../garden-images';
 import { GardenPortrait } from '../garden-portrait';
 import { forgetGardenModel } from '../garden3d/use-garden-model';
@@ -286,6 +287,64 @@ describe('with GL', () => {
     await screen.rerender(<GardenPortrait {...WEEK} isActive />);
     expect(await screen.findByTestId('garden-portrait-gl', HIDDEN)).toBeOnTheScreen();
     detach.mockRestore();
+  });
+
+  // A level garden's first art is a placeholder (the first garden's, `useGardenArt`): its pack
+  // comes a moment later, with another model. On the simulator (8 December 2026, « Oasis ») the
+  // portrait was then photographed empty: it still believed its 3D image was on the screen, hid
+  // its picture, and told the check it was at rest, while the new GL view had drawn nothing yet.
+  describe('when its garden changes under it (a placeholder gives way to its pack)', () => {
+    const rest = () => getHandle<GardenRest>('garden-portrait-rest');
+    const pictureShows = () => screen.queryByTestId('garden-scene', HIDDEN) !== null;
+
+    beforeEach(() => openHandles());
+    afterEach(() => closeHandles());
+
+    it('lets the old GL go, shows the picture again and is not at rest until the new garden has drawn', async () => {
+      const request = jest.spyOn(PortraitSurface.prototype, 'request');
+      const detach = jest.spyOn(PortraitSurface.prototype, 'detach');
+      // The surface's own word, as a context that has drawn would give it.
+      const atRest = jest.spyOn(PortraitSurface.prototype, 'isAtRest', 'get').mockReturnValue(true);
+      loadGardenModelBytes.mockResolvedValue(shippedGardenBytes());
+      await render(<GardenPortrait {...WEEK} />);
+      await layOut();
+      await screen.findByTestId('garden-portrait-gl', HIDDEN);
+      // The first frame is on the screen: the 3D image fades in, the picture goes.
+      const surface = request.mock.instances[0] as unknown as {
+        options: { onReady: () => void };
+      };
+      await act(async () => surface.options.onReady());
+      await act(async () => new Promise((done) => setTimeout(done, PORTRAIT.fadeMs + 100)));
+      expect(pictureShows()).toBe(false);
+      expect(rest()?.isAtRest()).toBe(true);
+
+      // The pack arrives: another garden, whose model is still being read.
+      let give: (bytes: ArrayBuffer) => void = () => undefined;
+      const pack = {
+        ...LEVEL_1_ART,
+        key: 'level-2-test',
+        loadModel: () =>
+          new Promise<ArrayBuffer>((resolve) => {
+            give = resolve;
+          }),
+      };
+      detach.mockClear();
+      await screen.rerender(<GardenPortrait {...WEEK} art={pack} />);
+      expect(screen.queryByTestId('garden-portrait-gl', HIDDEN)).toBeNull();
+      expect(detach).toHaveBeenCalledTimes(1);
+      expect(pictureShows()).toBe(true);
+      expect(rest()?.isAtRest()).toBe(false);
+
+      // Its model is read: a new GL view, which has drawn nothing yet. The picture stays.
+      await act(async () => give(shippedGardenBytes()));
+      expect(await screen.findByTestId('garden-portrait-gl', HIDDEN)).toBeOnTheScreen();
+      expect(pictureShows()).toBe(true);
+      expect(rest()?.isAtRest()).toBe(false);
+
+      request.mockRestore();
+      detach.mockRestore();
+      atRest.mockRestore();
+    });
   });
 
   it('lays the picture exactly where the 3D garden draws the island (no jump between them)', async () => {
