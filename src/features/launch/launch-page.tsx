@@ -166,7 +166,7 @@ export function PageGrain({
   }));
   const { fibres } = grainTiles();
   return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+    <Svg testID="launch-grain" width={width} height={height} style={StyleSheet.absoluteFill}>
       <Defs>
         <Pattern
           id={id}
@@ -474,7 +474,11 @@ export function GoldCover({
   const shown = useAnimatedStyle(() => ({ opacity: frame.get().sweep < 1 ? 1 : 0 }));
   const dash = [length, length];
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, shown]} pointerEvents="none">
+    <Animated.View
+      testID="launch-gold-cover"
+      style={[StyleSheet.absoluteFill, shown]}
+      pointerEvents="none"
+    >
       <Svg width={width} height={height}>
         <Defs>
           <PaperGradient id={light} scheme={scheme} layout={layout} />
