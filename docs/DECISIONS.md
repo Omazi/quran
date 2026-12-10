@@ -7482,3 +7482,72 @@ barre d'onglets qui s'efface et revient (l'export web ne la dessine pas comme iO
 d'accord ? (3) la fontaine posée exactement là où la goutte est tombée (la maquette la met plus près
 du milieu de l'écran) : on garde ? (4) la barre d'onglets effacée pendant l'arrivée, d'accord ?
 (5) le bord est passé à vingt traits très faibles : plus de marches en sombre.
+
+## D141 — Le « rectangle sans grain » du quart haut-gauche, à 0,35 s (10 décembre 2026)
+
+**Ce qui a été signalé** : sur la capture iPhone `ecran-lancement-or-fr-clair.png` (l'instant « l'or
+se pose », 0,35 s), tout le quart haut-gauche de la page paraît un rectangle plat, un peu plus
+clair, sans grain, avec un bord droit net vers x ≈ 600 pixels et un bord bas net vers y ≈ 1160.
+
+**La cause établie** : ce n'est pas le grain. C'est **ce qui cache l'or pas encore posé**
+(`GoldCover`, le masque en part de tarte de D140). À 0,35 s l'or a fait trois quarts du tour ; le
+quart qui reste caché est celui du haut-gauche. Les deux bords nets sont les deux rayons de la part,
+au centre du médaillon : x = largeur / 2 = 201 points = 603 pixels, y = 0,445 × hauteur = 389 points
+= 1167 pixels — exactement les x ≈ 600 et y ≈ 1160 mesurés. Ce que ce quart cache, ce sont **le filet
+d'or de la page et le quart haut-gauche du médaillon**, pas le papier : le filet s'arrête au milieu
+du bord haut et ne reprend qu'à mi-hauteur du bord gauche, et l'œil lit ce vide comme un rectangle.
+
+**Les preuves** (mesures sur les captures du commit 5f451a76, canal clair) :
+
+1. _Le grain est là, et aussi fort qu'ailleurs._ Sur deux zones de papier nu en miroir autour de
+   x = 603 (donc sous la même lumière du papier), hors du médaillon et hors du filet — x 110–330 et
+   x 876–1096, y 220–560 — l'écart-type du grain, une fois la lumière du papier retirée, vaut
+   **1,145 dans le quart caché** contre **1,088 hors de lui**. En sombre : 0,496 et 0,489.
+2. _Rien du papier ne change entre 0,35 s et 0,64 s._ Les deux captures sont **identiques au pixel**
+   partout sauf là où le filet et le médaillon sont cachés. Les mêmes zones donnent exactement les
+   mêmes moyennes et écarts-types dans les deux images.
+3. _Il n'y a pas de marche de clarté._ De part et d'autre de x = 603, sur le papier nu
+   (y 200–560), les couleurs moyennes diffèrent de 0,15 niveau sur 255 : rien de visible.
+4. _Les écarts-types signalés (4,65 contre 8,0) ne mesurent pas le grain._ La zone x 120–560,
+   y 700–1100 est **dans le médaillon** : à 0,64 s elle est pleine de festons et de bande bleue
+   (d'où le grand écart-type), à 0,35 s elle est cachée par la part. Et la zone de référence
+   x 150–560, y 1700–2100 est plus loin du cœur de lumière du papier : sa pente de lumière suffit à
+   élever son écart-type. Zone à zone, à lumière égale, les deux donnent le même grain (preuve 1).
+5. _Piste (a) écartée_ : le grain n'est pas une image à décoder. C'est un motif SVG de 70 traits
+   calculés une fois d'une graine fixe (`launch-grain.ts`) ; les 70 traits sont dans l'arbre dès la
+   première image, et il n'y a aucune image dans la page.
+6. _Piste (b) écartée_ : ce qui cache l'or est peint **sous** le grain, pas dessus. L'ordre est
+   papier → filet → médaillon → le cache de l'or → grain → bord de l'eau → le nom.
+7. _Ce n'est pas propre à l'iPhone._ Le même tracé (un cercle au trait aussi large que son rayon,
+   coupé par un tiret) dessiné dans Chromium donne exactement le même quart couvert, les mêmes deux
+   bords, le même filet coupé.
+8. _La maquette montre la même chose._ Sur `gen/accueil-v2/planche-lancement-mouvement.jpg`, l'image
+   « 0,35 s — L'or se pose » a le même quart de médaillon manquant, le filet absent en haut-gauche et
+   le filet de gauche qui ne reprend qu'à mi-hauteur.
+
+**Le correctif** : aucun changement de rendu. Il n'y a pas de défaut de grain à réparer, et ce qui
+se voit est ce que la maquette validée demande. Ce qui est ajouté est un **garde** pour que le grain
+ne puisse plus être perdu par un de ces deux chemins : `src/features/launch/__tests__/launch-grain-whole.test.tsx`
+(22 cas). Il tient quatre propriétés à chaque instant où l'or se pose (60, 150, 250, 350, 440 ms) :
+le grain est étendu sur toute la page et jamais sur une part ; sa force est celle de la lumière du
+papier, jamais celle de l'avancement de l'or ; ce qui cache l'or reste sous lui ; rien ne peint du
+papier après lui. Deux `testID` ont été ajoutés pour cela (`launch-grain`, `launch-gold-cover`) ;
+rien d'autre n'a bougé.
+
+**Vu en échec d'abord** : le test a été écrit avant les `testID` et échouait (22 sur 22). Puis,
+le code remis en place, les deux pistes ont été injectées exprès : le cache de l'or peint après le
+grain → 10 cas en échec ; le grain multiplié par l'avancement de l'or → 5 cas en échec ; le grain
+étendu sur un quart de la page → 6 cas en échec. Le code du dépôt les passe tous.
+
+**Vérifié** : les 22 cas du nouveau fichier et les tests du lancement (`src/features/launch`) ;
+`tsc` ; eslint et prettier sur les deux fichiers touchés ; les mesures ci-dessus sur les captures
+iPhone du commit 5f451a76 et le tracé du cache rendu dans Chromium.
+
+**Pas vérifié** : rien n'a tourné sur un iPhone ni sur le simulateur depuis ce travail (le rendu ne
+change pas, donc les 109 captures de 5f451a76 restent valables) ; la suite complète de jest n'a pas
+été lancée (une seule machine, partagée).
+
+**Question au propriétaire** : le filet d'or de la page est emporté par la part de tarte comme le
+médaillon ; c'est ce qui donne le rectangle. Faut-il l'en sortir, pour qu'il paraisse d'un seul
+tenant pendant que l'or du médaillon tourne ? C'est une ligne d'ordre de dessin, mais c'est un
+changement du mouvement et un écart à la maquette : rien n'a été touché sans sa réponse.
