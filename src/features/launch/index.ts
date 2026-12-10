@@ -9,10 +9,13 @@ export { LaunchOverlay, type LaunchOverlayProps } from './launch-overlay';
 export {
   askThreshold,
   isLaunchCovering,
+  launchArrival,
   noteGardenDrawn,
+  onLaunchArrival,
   onLaunchUncovered,
   resetLaunchSession,
+  type LaunchArrival,
 } from './launch-session';
-export { LAUNCH_SETTINGS } from './launch-timeline';
+export { LAUNCH_SETTINGS, easeOut } from './launch-timeline';
 export { useLaunch, type LaunchState, type UseLaunchOptions } from './use-launch';
 export { BrandMark, type BrandMarkProps } from './brand-mark';

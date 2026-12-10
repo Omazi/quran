@@ -58,6 +58,7 @@ import {
 import { CONTEMPLATE_MOTION, DROP_HOME_MOTION, HOME_MOTION, HOME_SYMBOLS } from './config';
 import { ContemplateLayer, useContemplation } from './contemplate-layer';
 import { ContemplateTip, useContemplateTip } from './contemplate-tip';
+import { useLaunchWords } from './use-launch-words';
 import {
   FIRST_MOMENTS,
   feedbackOfMoment,
@@ -519,18 +520,23 @@ export function LivingHome({
     if (isFocused) controls.current?.comeBackFromFriend();
   }, [isFocused]);
   const { chrome: shownChrome, aside } = contemplation;
+  // The home's own words wait for the end of the launch (D140, second round): while the
+  // enluminated page is there, nothing of the top or of the foot shows through its water.
+  const launchWords = useLaunchWords();
   const topStyle = useAnimatedStyle(() => ({
-    opacity: (1 - away.get()) * shownChrome.get(),
+    opacity: (1 - away.get()) * shownChrome.get() * launchWords.get(),
     transform: [
       {
         translateY: -HOME_MOTION.topShift * away.get() - CONTEMPLATE_MOTION.topShift * aside.get(),
       },
     ],
   }));
-  const veilStyle = useAnimatedStyle(() => ({ opacity: shownChrome.get() }));
+  const veilStyle = useAnimatedStyle(() => ({ opacity: shownChrome.get() * launchWords.get() }));
   // While the camera is close on the garden, the island can pass under the day's words: a second
   // veil comes over the foot veil with the header's own timing, and leaves with it (D128).
-  const closeVeilStyle = useAnimatedStyle(() => ({ opacity: away.get() * shownChrome.get() }));
+  const closeVeilStyle = useAnimatedStyle(() => ({
+    opacity: away.get() * shownChrome.get() * launchWords.get(),
+  }));
   // Pulled down, the contemplated garden follows the finger and shrinks a little (rendu 4.17).
   const gardenStyle = useAnimatedStyle(() => {
     const { shrinkTo, shrinkOver } = CONTEMPLATE_MOTION.pull;
@@ -540,7 +546,7 @@ export function LivingHome({
     };
   });
   const dockStyle = useAnimatedStyle(() => ({
-    opacity: shownChrome.get(),
+    opacity: shownChrome.get() * launchWords.get(),
     transform: [{ translateY: CONTEMPLATE_MOTION.bottomShift * aside.get() }],
   }));
   // The line above the title (v3): the drought, the real sun near sunrise and sunset, or the date.

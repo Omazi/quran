@@ -70,6 +70,50 @@ export function onGardenDrawn(listener: () => void): () => void {
 }
 
 /**
+ * How the home garden arrives from the launch (D140, second round; mockup `lancement3.js`, k=3 to
+ * k=4): while the page is still there the camera is held close on the fountain, so that the water
+ * opens on it like a jewel; then it steps back to the home's own view in `ms`, and the home's own
+ * words come with the end of that move. Said by the launch's hook, heard by the garden and by the
+ * home screen. This file imports nothing, so either can listen without loading the launch.
+ */
+export type LaunchArrival =
+  | { readonly phase: 'none' }
+  /** `at`: where the drop fell, across and down the window (0 to 1): the fountain goes there. */
+  | { readonly phase: 'held'; readonly at: { readonly x: number; readonly y: number } }
+  | {
+      readonly phase: 'back';
+      readonly ms: number;
+      /**
+       * CHECK BUILD ONLY: the launch is held at an instant, so the camera goes to this much of
+       * its way (0 to 1) at once and waits there, to be photographed.
+       */
+      readonly stopAt?: number;
+    };
+
+const NO_ARRIVAL: LaunchArrival = { phase: 'none' };
+let arrival: LaunchArrival = NO_ARRIVAL;
+const arrivalListeners = new Set<() => void>();
+
+export function launchArrival(): LaunchArrival {
+  return arrival;
+}
+
+/** Said by the launch: the camera waits on the fountain, then comes home, then nothing is left. */
+export function setLaunchArrival(next: LaunchArrival): void {
+  if (next.phase === arrival.phase) return;
+  arrival = next.phase === 'none' ? NO_ARRIVAL : next;
+  for (const listener of [...arrivalListeners]) listener();
+}
+
+/** Calls `listener` whenever that changes; returns how to stop listening. */
+export function onLaunchArrival(listener: () => void): () => void {
+  arrivalListeners.add(listener);
+  return () => {
+    arrivalListeners.delete(listener);
+  };
+}
+
+/**
  * The threshold between the introduction and the garden (D113): the end of the launch, played
  * once more. The introduction asks for it with where its button is (the water rises from there)
  * and what to do once the water covers the screen (put the garden under it). The launch's hook
@@ -112,4 +156,6 @@ export function resetLaunchSession(): void {
   gardenListeners.clear();
   thresholdListener = null;
   lastThreshold = null;
+  arrival = NO_ARRIVAL;
+  arrivalListeners.clear();
 }

@@ -14,6 +14,7 @@ import { LAUNCH_MARK } from './mark-geometry';
 const M = launchPage.medallion;
 const F = launchPage.frame;
 const D = launchPage.design;
+const EDGE = launchPage.wetEdge;
 
 export interface PageRect {
   readonly x: number;
@@ -241,6 +242,23 @@ function reachFrom(at: { x: number; y: number }, width: number, height: number):
   return farthest / LEAST + SHAPE.margin;
 }
 
+/** How far the edge's ellipse has grown (its half width, in points) at an opening `front`. */
+export function wetEdgeRadius(front: number, reach: number): number {
+  'worklet';
+  if (front <= 0) return 0;
+  return SHAPE.from + (reach - SHAPE.from) * Math.pow(front, SHAPE.growth);
+}
+
+/**
+ * How wide the soft band of the edge is at that size, in points: the share of the opening the
+ * mockup's veil takes to go from clear water to whole paper, capped so that the page clears at the
+ * end without leaving a vignette around the screen.
+ */
+export function wetEdgeBand(radius: number): number {
+  'worklet';
+  return Math.min(EDGE.band.share * radius, EDGE.band.max);
+}
+
 /**
  * The edge of the water at an opening `front` (0 to 1): a closed curve around the impact, an
  * ellipse wider than tall made irregular by the paper's waves, which creep a little as it spreads.
@@ -255,7 +273,7 @@ export function wetEdgePath(
   'worklet';
   if (front <= 0) return '';
   const count = SHAPE.points;
-  const radius = SHAPE.from + (reach - SHAPE.from) * Math.pow(front, SHAPE.growth);
+  const radius = wetEdgeRadius(front, reach);
   const xs: number[] = [];
   const ys: number[] = [];
   for (let i = 0; i < count; i += 1) {

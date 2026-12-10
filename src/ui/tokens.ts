@@ -3165,18 +3165,34 @@ export const launchPage = {
     ],
   },
   /**
-   * The edge of the water that drinks the page (D139, 3: an edge of water on paper, not a circle):
-   * the paper's own colour softening into the garden, a tint of water soaking the paper, and the
-   * lit lip. Widths in points, opacities 0 to 1.
+   * The edge of the water that drinks the page (D139, 3: an edge of water on paper, not a circle;
+   * D140, second round: a light that wins the paper, never a drawn contour). The mockup's opening
+   * is a soft veil, clear to paper over the last 42 % of its ellipse: the page here is cut along
+   * the edge's line and that band is drawn back over it, inward, in a few strokes of the same
+   * line, from the widest and faintest to the narrowest and strongest.
    */
   wetEdge: {
-    feather: { width: 18, opacity: 0.55 },
+    /** The band, inward from the line: a share of the opening, never more than `max` points. */
+    band: { share: 0.42, max: 112 },
+    /**
+     * The paper fading into the water: `depth` is how far in the stroke reaches, as a share of the
+     * band; `opacity` its own. Together they draw the mockup's ramp (nothing at the band's inner
+     * end, most of the paper a fifth of the way in, all of it on the line).
+     */
+    fade: [
+      { depth: 1, opacity: 0.1 },
+      { depth: 0.88, opacity: 0.22 },
+      { depth: 0.76, opacity: 0.31 },
+      { depth: 0.64, opacity: 0.44 },
+      { depth: 0.52, opacity: 0.63 },
+      { depth: 0.34, opacity: 0.8 },
+    ],
+    /** The water soaking the wet paper: a wide, weak tint under the fade; never a line. */
     soak: {
       color: { light: '#3FA7B5', dark: '#4FA9B8' },
-      wide: { width: 14, opacity: 0.14 },
-      near: { width: 6, opacity: 0.22 },
+      wide: { depth: 0.9, opacity: 0.06 },
+      near: { depth: 0.5, opacity: 0.07 },
     },
-    lip: { color: { light: '#FFFFFF', dark: '#8BE3EE' }, width: 1.4, opacity: 0.7 },
   },
   /**
    * The shape of that edge: an ellipse wider than tall (the mockup's opening, 0.62 × 0.52 of the
@@ -3188,7 +3204,7 @@ export const launchPage = {
    */
   wetShape: {
     aspect: 1.19,
-    growth: 1.4,
+    growth: 1.6,
     harmonics: [
       [3, 0.07, 0.4],
       [5, 0.045, 1.9],

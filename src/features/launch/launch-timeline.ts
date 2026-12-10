@@ -69,7 +69,16 @@ export interface GestureTimeline {
   /** The edge of water that opens the page: `frontAfter` the impact, in `frontMs`. */
   readonly frontAfter: number;
   readonly frontMs: number;
-  /** The medallion and the name fade in `markFadeMs` after the impact. */
+  /**
+   * The garden's camera, held close on the fountain while the page is still there, steps back to
+   * the home `cameraAfter` the water started to open, in `cameraMs` (the mockup: 1.0 s to 1.6 s).
+   */
+  readonly cameraAfter: number;
+  readonly cameraMs: number;
+  /**
+   * The medallion and the name fade in `markFadeMs` after the impact: the water drinks what the
+   * page carried. The mockup's key picture at 1.00 s has nothing of them left.
+   */
   readonly markFadeMs: number;
   /** The last of the paper goes in the last `clearMs` of the opening. */
   readonly clearMs: number;
@@ -99,7 +108,9 @@ export const TIMELINES: { readonly full: GestureTimeline; readonly brief: Gestur
     // A spring without bounce: most of the screen open at 1.15 s, settled at 1.6 s, where the
     // mockup's camera stops stepping back.
     frontMs: 750,
-    markFadeMs: 300,
+    cameraAfter: 150,
+    cameraMs: 600,
+    markFadeMs: 180,
     clearMs: 150,
   },
   brief: {
@@ -122,7 +133,9 @@ export const TIMELINES: { readonly full: GestureTimeline; readonly brief: Gestur
     fallMs: 200,
     frontAfter: 0,
     frontMs: 560,
-    markFadeMs: 220,
+    cameraAfter: 110,
+    cameraMs: 450,
+    markFadeMs: 130,
     clearMs: 120,
   },
 };
@@ -249,7 +262,9 @@ const THRESHOLD_TIMELINE: GestureTimeline = {
   fallMs: 240,
   frontAfter: 40,
   frontMs: 1100,
-  markFadeMs: 420,
+  cameraAfter: 220,
+  cameraMs: 880,
+  markFadeMs: 250,
   clearMs: 380,
 };
 
@@ -338,7 +353,32 @@ export interface LaunchMoments {
    * 0 for the launch, which starts covered.
    */
   readonly coveredAt: number;
+  /**
+   * When the garden's camera starts to step back from the fountain to the home, and how long it
+   * takes (D140, second round). `NEVER` and 0 with Reduce Motion: nothing moves.
+   */
+  readonly cameraAt: number;
+  readonly cameraMs: number;
 }
+
+/**
+ * When the camera leaves the fountain, for an opening that starts at `frontAt` and a launch that
+ * is over at `endAt`: `cameraAfter` the water opened, and never so late that it would still be
+ * moving once nothing of the page is left. A touch shortens it to the skip's own time.
+ */
+function cameraOf(
+  timeline: GestureTimeline,
+  frontAt: number,
+  leavesAt: number,
+  endAt: number,
+): { cameraAt: number; cameraMs: number } {
+  'worklet';
+  const latest = Math.max(leavesAt, endAt - timeline.cameraMs);
+  const cameraAt = Math.min(frontAt + timeline.cameraAfter, latest);
+  return { cameraAt, cameraMs: Math.max(0, endAt - cameraAt) };
+}
+
+const NO_CAMERA = { cameraAt: NEVER, cameraMs: 0 } as const;
 
 /**
  * The threshold's moments (`THRESHOLD`): covered once the paper has risen, the drop landing, the
@@ -352,9 +392,21 @@ function thresholdMoments(plan: LaunchPlan, touchAt: number): LaunchMoments {
     const out = R.fadeIn + R.hold;
     if (touchAt < NEVER) {
       const leave = Math.max(Math.min(touchAt, out), R.fadeIn);
-      return { impactAt: NEVER, leavesAt: leave, endAt: leave + R.fadeOut, coveredAt: R.fadeIn };
+      return {
+        impactAt: NEVER,
+        leavesAt: leave,
+        endAt: leave + R.fadeOut,
+        coveredAt: R.fadeIn,
+        ...NO_CAMERA,
+      };
     }
-    return { impactAt: NEVER, leavesAt: out, endAt: out + R.fadeOut, coveredAt: R.fadeIn };
+    return {
+      impactAt: NEVER,
+      leavesAt: out,
+      endAt: out + R.fadeOut,
+      coveredAt: R.fadeIn,
+      ...NO_CAMERA,
+    };
   }
   const T = plan.timeline;
   const impactAt = THRESHOLD.dropAt + T.fallMs;
@@ -364,15 +416,24 @@ function thresholdMoments(plan: LaunchPlan, touchAt: number): LaunchMoments {
   if (touchAt < NEVER) {
     const skipAt = Math.max(touchAt, coveredAt);
     if (skipAt < naturalEnd) {
+      const leavesAt = Math.min(skipAt, frontAt);
+      const endAt = Math.min(naturalEnd, skipAt + SKIP_MS);
       return {
         impactAt: skipAt < impactAt ? NEVER : impactAt,
-        leavesAt: Math.min(skipAt, frontAt),
-        endAt: Math.min(naturalEnd, skipAt + SKIP_MS),
+        leavesAt,
+        endAt,
         coveredAt,
+        ...cameraOf(T, frontAt, leavesAt, endAt),
       };
     }
   }
-  return { impactAt, leavesAt: frontAt, endAt: naturalEnd, coveredAt };
+  return {
+    impactAt,
+    leavesAt: frontAt,
+    endAt: naturalEnd,
+    coveredAt,
+    ...cameraOf(T, frontAt, frontAt, naturalEnd),
+  };
 }
 
 /** Reduce Motion's lengths for a plan's form. */
@@ -399,9 +460,10 @@ export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number
         leavesAt: leave,
         endAt: leave + (leave < out ? SKIP_MS : R.fadeOut),
         coveredAt: 0,
+        ...NO_CAMERA,
       };
     }
-    return { impactAt: NEVER, leavesAt: out, endAt: out + R.fadeOut, coveredAt: 0 };
+    return { impactAt: NEVER, leavesAt: out, endAt: out + R.fadeOut, coveredAt: 0, ...NO_CAMERA };
   }
   const T = plan.timeline;
   const dropAt = Math.max(T.dropAt, readyAt);
@@ -411,14 +473,23 @@ export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number
   const skipAt = Math.max(touchAt, readyAt);
   if (touchAt < NEVER && skipAt < naturalEnd) {
     const skipped = skipAt < impactAt;
+    const leavesAt = Math.min(skipAt, frontAt);
+    const endAt = Math.min(naturalEnd, skipAt + SKIP_MS);
     return {
       impactAt: skipped ? NEVER : impactAt,
-      leavesAt: Math.min(skipAt, frontAt),
-      endAt: Math.min(naturalEnd, skipAt + SKIP_MS),
+      leavesAt,
+      endAt,
       coveredAt: 0,
+      ...cameraOf(T, frontAt, leavesAt, endAt),
     };
   }
-  return { impactAt, leavesAt: frontAt, endAt: naturalEnd, coveredAt: 0 };
+  return {
+    impactAt,
+    leavesAt: frontAt,
+    endAt: naturalEnd,
+    coveredAt: 0,
+    ...cameraOf(T, frontAt, frontAt, naturalEnd),
+  };
 }
 
 // --- one frame --------------------------------------------------------------------------------
@@ -684,6 +755,8 @@ export interface LaunchStep {
   readonly ended: boolean;
   /** The threshold's paper has just covered the screen (never for the launch). */
   readonly covered: boolean;
+  /** The camera has just left the fountain for the home (D140); never with Reduce Motion. */
+  readonly camera: boolean;
 }
 
 /** The frame from `before` to `now`: did the drop land, did the page start to open, is it over. */
@@ -701,5 +774,6 @@ export function launchStep(
     left: now >= m.leavesAt,
     ended: now >= m.endAt,
     covered: plan.kind === 'threshold' && before < m.coveredAt && now >= m.coveredAt,
+    camera: m.cameraAt < NEVER && before < m.cameraAt && now >= m.cameraAt,
   };
 }

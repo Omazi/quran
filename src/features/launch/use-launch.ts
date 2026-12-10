@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -9,6 +10,7 @@ import type { KeyValueStorage } from '@/store';
 import { noteWorkletError } from '@/ui';
 
 import { formOfToday } from './launch-day';
+import { pageLayout } from './page-geometry';
 
 import {
   hasGardenDrawn,
@@ -16,6 +18,7 @@ import {
   markLaunchPlayed,
   onGardenDrawn,
   onThresholdAsked,
+  setLaunchArrival,
   setLaunchCovering,
   type ThresholdAsk,
 } from './launch-session';
@@ -190,6 +193,9 @@ export function useLaunch({
   const [told, setTold] = useState(0);
   const hasHiddenSplash = useRef(false);
 
+  // Where the drop falls on this screen: the garden puts its fountain there (D140).
+  const screen = useWindowDimensions();
+
   const t = useSharedValue(0);
   const readyAt = useSharedValue(NEVER);
   const touchAt = useSharedValue(NEVER);
@@ -334,8 +340,33 @@ export function useLaunch({
   }, [t, touchAt, heldMs]);
 
   const leave = useCallback(() => setIsLeaving(true), []);
+  // The camera of the home garden steps back from the fountain (D140, second round). Said once:
+  // the frames and the timer behind them both call it. Held for the check's picture of the water
+  // (`launch-water`, 1.0 s), the camera stays on the fountain: that picture is of that moment.
+  const hasSteppedBack = useRef(false);
+  const stepBack = useCallback(() => {
+    if (plan === null || hasSteppedBack.current) return;
+    const moments = launchMoments(plan, readyAt.get(), touchAt.get());
+    if (moments.cameraAt >= NEVER) return;
+    if (heldMs !== null && heldMs <= moments.cameraAt) return;
+    hasSteppedBack.current = true;
+    if (heldMs !== null) {
+      // CHECK BUILD ONLY: the camera is held where the instant asked puts it, to be photographed.
+      const stopAt = Math.min(1, Math.max(0, (heldMs - moments.cameraAt) / moments.cameraMs));
+      setLaunchArrival({ phase: 'back', ms: moments.cameraMs, stopAt });
+      return;
+    }
+    const left = Math.max(0, moments.endAt - t.get());
+    setLaunchArrival({ phase: 'back', ms: Math.min(moments.cameraMs, left) });
+  }, [plan, readyAt, touchAt, t, heldMs]);
+  const stepBackRef = useRef(stepBack);
+  useEffect(() => {
+    stepBackRef.current = stepBack;
+  }, [stepBack]);
   const finish = useCallback(() => {
     markLaunchPlayed();
+    setLaunchArrival({ phase: 'none' });
+    hasSteppedBack.current = false;
     setIsLeaving(true);
     setIsShown(false);
     setThreshold(null);
@@ -359,6 +390,7 @@ export function useLaunch({
     // only if it did land: a launch resolved before the impact is silent.
     if (happened.landed && hasHaptic) scheduleOnRN(playImpact);
     if (happened.covered) scheduleOnRN(covered);
+    if (happened.camera) scheduleOnRN(stepBackRef.current);
     if (happened.left && said.get() < 1) {
       said.set(1);
       scheduleOnRN(leave);
@@ -389,15 +421,32 @@ export function useLaunch({
     const moments = launchMoments(plan, readyAt.get(), touchAt.get());
     const leaving = setTimeout(leave, Math.max(0, moments.leavesAt - now));
     const ending = setTimeout(finish, Math.max(0, moments.endAt - now) + END_SLACK_MS);
+    // The camera comes home even if the frames stop (D71).
+    const stepping =
+      moments.cameraAt >= NEVER ? null : setTimeout(stepBack, Math.max(0, moments.cameraAt - now));
     // The threshold's garden comes under the water even if the frames stop (D71).
     const covering =
       plan.kind === 'threshold' ? setTimeout(covered, Math.max(0, moments.coveredAt - now)) : null;
     return () => {
       clearTimeout(leaving);
       clearTimeout(ending);
+      if (stepping !== null) clearTimeout(stepping);
       if (covering !== null) clearTimeout(covering);
     };
-  }, [isPlaying, plan, canReveal, told, t, readyAt, touchAt, leave, finish, covered, heldMs]);
+  }, [
+    isPlaying,
+    plan,
+    canReveal,
+    told,
+    t,
+    readyAt,
+    touchAt,
+    leave,
+    finish,
+    covered,
+    stepBack,
+    heldMs,
+  ]);
 
   // CHECK BUILD ONLY: says when the held instant is on the screen (a no-op until the check opens
   // the handles, which only its build does).
@@ -405,6 +454,21 @@ export function useLaunch({
     if (heldMs === null) return undefined;
     return publishHandle('launch-held', () => readyAt.get() < NEVER && t.get() >= heldMs);
   }, [heldMs, readyAt, t]);
+
+  // The camera of the home garden waits close on the fountain while the enluminated page is still
+  // on the screen, so that the water opens on it and not on the finished home (D140, second
+  // round). Nothing with Reduce Motion (motion.md › Make motion optional). Said whatever the
+  // first screen is: where there is no home garden to hear it (the introduction), nothing
+  // listens, and the threshold (D113) asks again for its own.
+  useEffect(() => {
+    if (!isShown || plan === null || plan.motion === 'reduced') return;
+    if (screen.width <= 0 || screen.height <= 0) return;
+    const { impact } = pageLayout(screen.width, screen.height);
+    setLaunchArrival({
+      phase: 'held',
+      at: { x: impact.x / screen.width, y: impact.y / screen.height },
+    });
+  }, [isShown, plan, screen.width, screen.height]);
 
   // The first screen is under the water until it starts to open: what must start on that water,
   // and not under it, waits for this (the first drop of the first launch, D61).

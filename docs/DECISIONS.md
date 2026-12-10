@@ -7396,9 +7396,29 @@ réponses de D139), dans `src/features/launch` :
   l'or se pose en tournant depuis le haut et le grain du papier paraît ; de 0,1 à 0,55 s le nom
   s'écrit au calame de D76, lumière d'or à la pointe ; de 0,55 à 0,65 s la feuille et les points ; de
   0,65 à 0,85 s le point du jim tombe, une vibration à l'impact ; puis la page boit la goutte : un
-  bord d'eau irrégulier s'étend sur le papier (D139, 3), le médaillon s'efface en 0,3 s, le filet
-  pâlit puis part ; tout est ouvert à 1,6 s. Tout tourne sur le fil de l'interface (Reanimated) ; le
-  seul tracé recalculé à chaque image est le bord de l'eau.
+  bord d'eau irrégulier s'étend sur le papier (D139, 3), le médaillon et le nom s'effacent en 0,18 s
+  (la maquette n'en montre plus rien à 1,0 s), le filet pâlit puis part ; tout est ouvert à 1,6 s.
+  Tout tourne sur le fil de l'interface (Reanimated) ; le seul tracé recalculé à chaque image est le
+  bord de l'eau.
+- **L'eau s'ouvre sur la fontaine, pas sur l'accueil fini** (deuxième tour, 9 décembre 2026).
+  Pendant que la page est encore là, la caméra du jardin de l'accueil attend serrée sur la fontaine,
+  à l'endroit même où la goutte est tombée : l'eau s'ouvre sur un bijou au milieu du papier. De
+  1,0 à 1,6 s elle recule jusqu'à la vue normale de l'accueil, sur la forte sortie de l'appli
+  (écart 508). Le mécanisme est celui de la glisse de retour (`glide.ts`, `GardenSurface`) : le
+  lancement dit « tiens-toi là » puis « reviens en tant de temps » (`launch-session.ts`), le jardin
+  écoute. Un doigt sur le jardin le reprend, comme pour toute glisse ; l'accueil qui revient au
+  premier plan sous la page ne défait pas cette tenue.
+- **Les mots de l'accueil n'arrivent qu'à la fin.** Rien du haut ni du bas de l'accueil (le titre,
+  la ligne du jour, la barre, le bouton, les voiles) ne se voit tant que le papier est à l'écran :
+  ils arrivent en fondu de 0,32 s à partir de 1,35 s, et sont là quand le dernier du papier part
+  (`use-launch-words.ts`, `LAUNCH_WORDS`). La barre d'onglets du système s'efface avec eux
+  (écart 511).
+- **Le bord de l'eau n'a plus de liseré** (écart 505) : la page est coupée le long du bord
+  irrégulier, et la bande en dedans (42 % de l'ouverture, 112 points au plus) est redonnée au papier
+  par six traits du même tracé, du plus large et du plus faible au plus étroit et au plus fort, avec
+  dessous deux traits très faibles de l'eau. Le liseré clair du premier tour faisait bon marché en
+  sombre (décision du propriétaire du 9 décembre). L'ouverture suit l'opération à la puissance 1,6
+  au lieu de 1,4 : à 1,0 s le papier entoure encore l'eau, comme l'image clé.
 - **Version courte** (0,9 s) aux ouvertures suivantes du jour : la page arrive déjà dessinée
   (0,12 s depuis l'aplat), la goutte tombe tout de suite. Le jour de la dernière version entière est
   gardé sur le téléphone (`launch-day.ts`) ; si la mémoire ne répond pas en 0,3 s, la version
@@ -7416,33 +7436,44 @@ réponses de D139), dans `src/features/launch` :
 
 **Photos dans le contrôle des écrans** : `-screenCheckSeed launch-gold`, `launch-page`,
 `launch-water` tiennent la version entière à 0,35 s, 0,64 s et 1,0 s sur le jardin de la
-démonstration ; l'appli écrit `moment launch-…` quand l'instant est à l'écran (mécanisme de D117).
+démonstration — `launch-water` tombe exactement à l'instant où la caméra quitte la fontaine, donc
+la photo montre la fontaine de près ; tenu à un instant plus tard, le lancement tient aussi sa
+caméra et les mots de l'accueil au bon endroit de leur chemin (`stopAt`, version de contrôle
+seulement), ce qui permet de photographier le recul ; l'appli écrit `moment launch-…` quand l'instant est à l'écran (mécanisme de D117).
 Quatre photos : `ecran-lancement-or-fr-clair`, `ecran-lancement-page-fr-clair`,
 `ecran-lancement-page-fr-sombre`, `ecran-lancement-eau-fr-clair` (109 photos en tout). Pour l'export
 web seulement, `screenCheckLaunchAt=<ms>` tient n'importe quel instant. Rien de cela n'existe dans
 l'appli publiée (`door.ts`, CHECK BUILD ONLY).
 
-**Écarts** (registre, 500 à 507) : pas de recul de la caméra (il dépend du lot « accueil sur
-l'eau ») ; l'or tourne à vitesse constante (trois quarts à 0,35 s au lieu de trois cinquièmes) ; le
-grain en tuile calculée ; le nom au calame de D76 ; le bord de l'eau en traits superposés ; le seuil
-sur le papier ; le fondu de 0,4 s avec « Réduire les animations ».
+**Écarts** (registre, 500 et 502 à 511) : l'or tourne à vitesse constante (trois quarts à 0,35 s au
+lieu de trois cinquièmes) ; le grain en tuile calculée ; le nom au calame de D76 ; le bord de l'eau
+en traits superposés, sans liseré ; le seuil sur le papier ; le fondu de 0,4 s avec « Réduire les
+animations » ; le recul de la caméra sur la forte sortie ; la fontaine là où la goutte est tombée ;
+le fondu des mots de l'accueil (0,32 s) ; la barre d'onglets effacée pendant l'arrivée. L'écart 501
+(« pas de recul de la caméra ») est levé.
 
 **Contraste du nom** (test) : 13,1:1 sur le papier, 15,2:1 sur le noir chaud ; sur le champ du
 médaillon, 13,6:1 de jour et 14,3:1 de nuit (la maquette annonçait 15:1 sur la page, pas sur le
 champ).
 
-**Vérifié** : les tests du lancement, du contrôle des écrans et de `src/ui` (64 suites, 1 358 tests,
-dont les écrans qui montent le lancement) ; `tsc` ; eslint et prettier sur les fichiers touchés ; `tools/ci`
-(66 tests). L'export web de la version de contrôle, photographié (Chromium, 393 × 852 et
+**Vérifié** (deuxième tour, 9 décembre 2026) : les tests du lancement, du jardin 3D, de l'accueil,
+du contrôle des écrans, de `src/ui` et de `src/app` ; `tsc` ; eslint et prettier sur les fichiers
+touchés ; `tools/ci`. L'export web de la version de contrôle, photographié (Chromium, 393 × 852 et
 375 × 667, deux pixels par point) en clair, en sombre, de nuit, petit écran et « Réduire les
-animations », aux instants 0 ; 0,35 ; 0,64 ; 0,80 ; 1,0 ; 1,15 ; 1,35 ; 1,5 s, et comparé à la
-maquette (`gen/accueil-v2/construit/`).
+animations », aux instants 0 ; 0,35 ; 0,80 ; 1,0 ; 1,15 ; 1,35 ; 1,5 s, et comparé à la maquette
+(`gen/accueil-v2/construit/`). Le coût du bord redessiné à chaque image, mesuré seul dans le
+navigateur (393 × 852, deux pixels par point, tracé recalculé à chaque image) : 60 images par
+seconde avec trois traits comme avec huit (16,7 ms, pire image 16,8 ms).
 
 **Pas vérifié** : rien sur un iPhone ni sur le simulateur (les quatre photos viendront au prochain
-contrôle) ; la fluidité à 60 images par seconde (le papier, son grain et le bord de l'eau sont
-redessinés à chaque image pendant 0,75 s) ; la vibration ; la version courte et le seuil ne sont pas
-photographiés (seulement testés) ; le motif du grain et le dégradé du papier sur iOS ; la barre
-d'état sur le papier (elle suit l'écran du dessous, D76).
+contrôle) ; la fluidité réelle sur le téléphone (le papier, son grain et le bord de l'eau sont
+redessinés à chaque image pendant 0,75 s, pendant que la caméra du jardin glisse) ; la vibration ;
+la version courte et le seuil ne sont pas photographiés (seulement testés) ; le motif du grain et le
+dégradé du papier sur iOS ; la barre d'état sur le papier (elle suit l'écran du dessous, D76) ; la
+barre d'onglets qui s'efface et revient (l'export web ne la dessine pas comme iOS).
 
-**Questions au propriétaire** : (1) le recul de la caméra, avec le lot de l'accueil ou avant ?
-(2) le seuil sur le papier, d'accord ? (3) l'or à vitesse constante, d'accord ?
+**Questions au propriétaire** : (1) le seuil sur le papier, d'accord ? (2) l'or à vitesse constante,
+d'accord ? (3) la fontaine posée exactement là où la goutte est tombée (la maquette la met plus près
+du milieu de l'écran) : on garde ? (4) la barre d'onglets effacée pendant l'arrivée, d'accord ?
+(5) les six traits du bord laissent voir leurs marches en sombre, là où la maquette a un dégradé :
+on vit avec, ou on essaie un flou SVG (non sûr sur iPhone) ?

@@ -59,6 +59,9 @@ describe('the full launch (1.7 s at most), when the app is ready at once', () =>
       leavesAt: 850,
       endAt: 1600,
       coveredAt: 0,
+      // The camera of the garden leaves the fountain at 1.0 s and is home at 1.6 s (D140).
+      cameraAt: 1000,
+      cameraMs: 600,
     });
   });
 
@@ -191,6 +194,7 @@ describe('when the app is not ready', () => {
       left: false,
       ended: false,
       covered: false,
+      camera: false,
     });
   });
 
@@ -200,6 +204,8 @@ describe('when the app is not ready', () => {
       leavesAt: 2700,
       endAt: 3450,
       coveredAt: 0,
+      cameraAt: 2850,
+      cameraMs: 600,
     });
     const before = launchFrame(2499, full, NEVER, NEVER);
     const at = launchFrame(2500, full, 2500, NEVER);
@@ -214,6 +220,8 @@ describe('when the app is not ready', () => {
       leavesAt: 1200,
       endAt: 1200 + SKIP_MS,
       coveredAt: 0,
+      cameraAt: 1200,
+      cameraMs: SKIP_MS,
     });
   });
 });
@@ -255,6 +263,8 @@ describe('the brief version (0.9 s), at the next openings of the day', () => {
       leavesAt: 340,
       endAt: 900,
       coveredAt: 0,
+      cameraAt: 450,
+      cameraMs: 450,
     });
     const first = launchFrame(0, brief, 0, NEVER);
     expect(first.page).toBe(0);
@@ -276,6 +286,9 @@ describe('Reduce Motion: nothing turns or falls, the page appears, the home fade
       leavesAt: 1300,
       endAt: 1700,
       coveredAt: 0,
+      // Nothing moves with Reduce Motion: no camera at all (motion.md › Make motion optional).
+      cameraAt: NEVER,
+      cameraMs: 0,
     });
     const shown = launchFrame(1000, reduced, 0, NEVER);
     expect(shown.strokes.every((value) => value === 1)).toBe(true);
@@ -303,6 +316,8 @@ describe('Reduce Motion: nothing turns or falls, the page appears, the home fade
       leavesAt: 500,
       endAt: 500 + SKIP_MS,
       coveredAt: 0,
+      cameraAt: NEVER,
+      cameraMs: 0,
     });
   });
 

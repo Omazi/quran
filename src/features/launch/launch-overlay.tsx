@@ -12,7 +12,7 @@ import { LaunchDrop, LaunchMark } from './launch-mark';
 import { GoldCover, Medallion, PageGrain, PagePaper, PageRule, WetEdge } from './launch-page';
 import { thresholdFrom, type ThresholdAsk } from './launch-session';
 import { launchFrame, type LaunchFrame, type LaunchPlan } from './launch-timeline';
-import { pageLayout, wetEdgePath } from './page-geometry';
+import { pageLayout, wetEdgeBand, wetEdgePath, wetEdgeRadius } from './page-geometry';
 import type { LaunchClock, LaunchState } from './use-launch';
 
 export type LaunchOverlayProps = Pick<
@@ -88,6 +88,8 @@ function LaunchScene({
   const frame = useDerivedValue(() => launchFrame(t.get(), plan, readyAt.get(), touchAt.get()));
   // The edge of the water, computed once per frame for the paper, its grain and the edge itself.
   const hole = useDerivedValue(() => wetEdgePath(frame.get().front, impact, reach));
+  // How wide its soft band is at that size: the width of every stroke that draws it.
+  const band = useDerivedValue(() => wetEdgeBand(wetEdgeRadius(frame.get().front, reach)));
 
   // The flat paper under everything until the page opens or starts to fade: the first frame is the
   // native launch screen's colour even before anything is drawn.
@@ -147,7 +149,7 @@ function LaunchScene({
           <GoldCover frame={frame} layout={layout} scheme={scheme} />
         )}
         <PageGrain frame={frame} hole={hole} layout={layout} scheme={scheme} />
-        <WetEdge hole={hole} layout={layout} scheme={scheme} />
+        <WetEdge hole={hole} band={band} layout={layout} scheme={scheme} />
         <Animated.View style={[styles.box, nameBox, drawn]}>
           <LaunchMark
             frame={frame}

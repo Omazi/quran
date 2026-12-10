@@ -196,53 +196,76 @@ export function PageGrain({
   );
 }
 
-/** The edge of the water on the paper: the paper softening into the garden, the soak, the lit lip. */
+/**
+ * The edge of the water on the paper (D140, second round): no contour at all. The page is cut
+ * along the edge's line, and the band inside it is given back to the paper in a few strokes of
+ * that same line, each reaching less far and weighing more, so that the paper dissolves into the
+ * water over about a hundred points, as the mockup's veil does. Under them, the water's own tint
+ * soaks the wet paper, wide and weak. Nothing is drawn lit: the light is the garden's.
+ */
 export function WetEdge({
   hole,
+  band,
   layout,
   scheme,
 }: {
   hole: DerivedValue<string>;
+  band: DerivedValue<number>;
   layout: PageLayout;
   scheme: Scheme;
 }) {
-  const animatedProps = useAnimatedProps(() => ({ d: hole.get() }));
   const soak = EDGE.soak.color[scheme];
+  const paper = launchPage.paper[scheme];
+  // One stroke of the same line per step: only its `d` and its width change, once a frame.
+  const steps = useMemo(
+    () => [
+      ...[EDGE.soak.wide, EDGE.soak.near].map((step) => ({ ...step, color: soak })),
+      ...EDGE.fade.map((step) => ({ ...step, color: paper })),
+    ],
+    [soak, paper],
+  );
   return (
     <Svg width={layout.width} height={layout.height} style={StyleSheet.absoluteFill}>
-      <AnimatedPath
-        fill="none"
-        stroke={launchPage.paper[scheme]}
-        strokeWidth={EDGE.feather.width}
-        strokeOpacity={EDGE.feather.opacity}
-        strokeLinejoin="round"
-        animatedProps={animatedProps}
-      />
-      <AnimatedPath
-        fill="none"
-        stroke={soak}
-        strokeWidth={EDGE.soak.wide.width}
-        strokeOpacity={EDGE.soak.wide.opacity}
-        strokeLinejoin="round"
-        animatedProps={animatedProps}
-      />
-      <AnimatedPath
-        fill="none"
-        stroke={soak}
-        strokeWidth={EDGE.soak.near.width}
-        strokeOpacity={EDGE.soak.near.opacity}
-        strokeLinejoin="round"
-        animatedProps={animatedProps}
-      />
-      <AnimatedPath
-        fill="none"
-        stroke={EDGE.lip.color[scheme]}
-        strokeWidth={EDGE.lip.width}
-        strokeOpacity={EDGE.lip.opacity}
-        strokeLinejoin="round"
-        animatedProps={animatedProps}
-      />
+      {steps.map((step, index) => (
+        <WetEdgeStroke
+          key={index}
+          hole={hole}
+          band={band}
+          depth={step.depth}
+          color={step.color}
+          opacity={step.opacity}
+        />
+      ))}
     </Svg>
+  );
+}
+
+/** One stroke of the edge: the whole line, as wide as twice how far into the band it reaches. */
+function WetEdgeStroke({
+  hole,
+  band,
+  depth,
+  color,
+  opacity,
+}: {
+  hole: DerivedValue<string>;
+  band: DerivedValue<number>;
+  depth: number;
+  color: string;
+  opacity: number;
+}) {
+  const animatedProps = useAnimatedProps(() => ({
+    d: hole.get(),
+    strokeWidth: 2 * depth * band.get(),
+  }));
+  return (
+    <AnimatedPath
+      fill="none"
+      stroke={color}
+      strokeOpacity={opacity}
+      strokeLinejoin="round"
+      animatedProps={animatedProps}
+    />
   );
 }
 
