@@ -15,7 +15,14 @@ import type { ComponentType, ReactNode } from 'react';
 import type { PagerDrive } from '@/ui';
 
 import { canReadLaunch, readLaunchArgument } from './launch-arguments';
-import { parseCheckLaunch, parseCheckPage, parseCheckRevived, type CheckLaunch } from './parse';
+import {
+  launchInstantAsked,
+  parseCheckLaunch,
+  parseCheckPage,
+  parseCheckRevived,
+  type CheckLaunch,
+  type CheckLaunchInstant,
+} from './parse';
 
 type Launcher = typeof import('./launcher');
 
@@ -59,6 +66,14 @@ export const ScreenCheckLauncher: ComponentType<{ launch: CheckLaunch }> | null 
 
 /** What this launch of the app was asked to show; null unless it is the check's build. */
 export const screenCheckLaunch: CheckLaunch | null = readLaunch();
+
+/**
+ * The instant the launch animation is held at for its photograph (`-screenCheckSeed launch-page`,
+ * D140); null in every build but the check's, and in the check's own unless asked: then the launch
+ * is not shown at all, as before.
+ */
+export const screenCheckLaunchHold: CheckLaunchInstant | number | null =
+  launchInstantAsked(screenCheckLaunch);
 
 /**
  * What swipes the introduction by itself (`-screenCheckAutoSwipe 1`): given to the pager as its

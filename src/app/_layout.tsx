@@ -33,6 +33,7 @@ import {
   ScreenCheckRestSignal,
   ScreenCheckVoiceProof,
   screenCheckLaunch,
+  screenCheckLaunchHold,
 } from '@/features/screen-check';
 import { SyncProvider, useAppSync, type AppSyncDependencies } from '@/features/sync';
 import { useWidgetSync } from '@/features/widgets';
@@ -56,9 +57,9 @@ const diagnostics = startDiagnostics();
 // below are caught by the `DiagnosticBoundary` around the stack, which also knows the components.
 export { ErrorBoundary } from '@/features/diagnostics';
 
-// The native launch screen (a flat water colour) stays until the launch overlay has taken its
-// place; the overlay then writes the name, lets its drop fall and opens the water onto the first
-// screen (« La goutte d'encre », D76, deviation 244).
+// The native launch screen (the flat paper, the warm black at night) stays until the launch
+// overlay has taken its place; the overlay then lays the gold, writes the name, lets its drop fall
+// and opens the page onto the first screen (« La page enluminée », D140).
 void SplashScreen.preventAutoHideAsync();
 
 const hideSplash = () => SplashScreen.hide();
@@ -111,8 +112,10 @@ export default function RootLayout() {
       startedApp === null ? null : !startedApp.store.getState().settings.onboardingCompleted,
     hideSplash,
     readReducedMotion,
-    // The iOS check's pictures of each screen: no animation in front of them (null in any other build).
-    isSkipped: screenCheckLaunch !== null,
+    // The iOS check's pictures of each screen: no animation in front of them, unless the picture is
+    // of the launch itself, held at an instant (D140). Both null in any other build.
+    isSkipped: screenCheckLaunch !== null && screenCheckLaunchHold === null,
+    heldAt: screenCheckLaunchHold,
   });
 
   return (

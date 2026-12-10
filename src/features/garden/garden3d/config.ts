@@ -262,6 +262,16 @@ export const GARDEN_3D = {
     interruptedBackMs: 450,
     /** A tap on "Un grenadier pousse": the camera goes to the plant, a second tap comes back. */
     look: { zoom: 2.1, toMs: 900, backMs: 700 },
+    /**
+     * The arrival of the launch (D140, second round; mockup `lancement3.js`, k=3 to k=4): while
+     * the enluminated page is still on the screen, the camera waits on the fountain, as close as
+     * the mockup's key picture at 1.00 s shows it (the basin fills the opening, the four arms of
+     * the plan just around it); then it steps back to the home's own view. How long it takes is
+     * the launch's to say (`launchMoments.cameraMs`); the curve is the app's strong ease-out,
+     * the one of what enters (animate skill › Easing), because the camera arrives carried by the
+     * water, which is a settling spring: the mockup's own picture at 1.35 s has it all but home.
+     */
+    arrive: { zoom: 3.6 },
     easeInOut: { x1: 0.77, y1: 0, x2: 0.175, y2: 1 },
     easeOut: { x1: 0.23, y1: 1, x2: 0.32, y2: 1 },
   },

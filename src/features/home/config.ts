@@ -83,6 +83,17 @@ export const ELEMENT_SYMBOLS: Readonly<Record<GardenElementKind, IconSymbol>> = 
 export const HOME_MOTION = { topOutMs: 260, topInMs: 420, topShift: 10, wordsMs: 200 } as const;
 
 /**
+ * The home's own words arriving from the launch (D140, second round; mockup `lancement3.js`, k=4:
+ * at 1.35 s the camera is still stepping back and nothing of the home is written yet). They are
+ * not there at all while the page covers the screen, and they come in a fade over the last of the
+ * camera's step back: `after` of it (the mockup's 1.35 s, where nothing is written yet), then
+ * `ms`, on the app's entering curve (animate skill › Easing: entering is ease-out), so that they
+ * are there as the last of the paper goes. Nothing of this with Reduce Motion, where no camera
+ * moves and the page simply fades over the home as it is.
+ */
+export const LAUNCH_WORDS = { after: 0.58, ms: 320 } as const;
+
+/**
  * Contemplating the garden (award review v3, approved on 28 November 2026; maquette `js/v3.js`).
  * While the finger holds, the interface fades linearly from 100 % to 45 % over the 520 ms of the
  * hold, so that one sees time passing (gestures skill, "Hold gestures are asymmetric"); let go

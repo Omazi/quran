@@ -194,10 +194,34 @@ class ListTest(unittest.TestCase):
         self.assertEqual((day.screen, day.seed, day.hour, day.signal), ("garden", "first-water", "10", "moment"))
         self.assertEqual((night.screen, night.seed, night.hour, night.signal), ("garden", "first-water", "22", "moment"))
         moments = [shot for shot in screens.SHOTS if shot.signal == "moment"]
-        self.assertEqual({shot.seed for shot in moments}, {"first-water"})
+        self.assertEqual(
+            {shot.seed for shot in moments}, {"first-water", "launch-gold", "launch-page", "launch-water"}
+        )
         # Its state at rest is photographed too, from its own seed.
         self.assertEqual(by_name["ecran-jeune-1-page-fr-clair.png"].signal, "rest")
         self.assertEqual(screens.SHOTS[-1].seed, "drought")
+
+    def test_the_launch_is_photographed_held_at_its_instants_light_and_dark(self):
+        # « La page enluminée » (D140): until then the launch had no picture at all. The app holds
+        # it at the instant its seed names and says so (`moment launch-page`), over the
+        # demonstration's garden; the gold, the page before the drop (light and dark), the water.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        expected = {
+            "ecran-lancement-or-fr-clair.png": ("light", "launch-gold"),
+            "ecran-lancement-page-fr-clair.png": ("light", "launch-page"),
+            "ecran-lancement-page-fr-sombre.png": ("dark", "launch-page"),
+            "ecran-lancement-eau-fr-clair.png": ("light", "launch-water"),
+        }
+        launches = {shot.name for shot in screens.SHOTS if shot.seed and shot.seed.startswith("launch-")}
+        self.assertEqual(launches, set(expected))
+        for name, (look, seed) in expected.items():
+            shot = by_name[name]
+            self.assertEqual((shot.look, shot.seed, shot.screen, shot.signal), (look, seed, "garden", "moment"))
+            self.assertEqual(shot.timeout, screens.MOMENT_TIMEOUT)
+        # The app knows each seed (src/features/screen-check/parse.ts, CHECK_LAUNCH_SEEDS).
+        parse = (HERE.parent.parent / "src/features/screen-check/parse.ts").read_text(encoding="utf-8")
+        for _, seed in expected.values():
+            self.assertIn(f"'{seed}':", parse)
 
     def test_the_workflow_reads_the_twelve_fields_and_waits_with_the_script(self):
         workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
@@ -231,8 +255,9 @@ class ListTest(unittest.TestCase):
             self.assertIsNone(by_name[name].signal, name)
             self.assertLessEqual(by_name[name].timeout, screens.DEFAULT_WAIT + 4, name)
         # The 97 pictures of before, and no new switch of language (the app restarts on each). D134:
-        # the profile in Arabic, the finger on Tuesday and the first day (three more).
-        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3)
+        # the profile in Arabic, the finger on Tuesday and the first day (three more). D140: the
+        # launch held at its instants (four more, in French, with no new switch of language).
+        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])

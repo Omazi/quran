@@ -148,6 +148,21 @@ MOMENT_SCREENS = [
     ),
 ]
 
+# The launch « La page enluminée » (D140), held at an instant over the demonstration's garden
+# (-screenCheckSeed launch-…: src/features/screen-check/parse.ts CHECK_LAUNCH_SEEDS); the app says
+# `moment launch-…` once that instant is on the screen. Until D140 the launch had no picture: the
+# check's build skips it in front of every other screen. (slug, label, seed, looks.)
+LAUNCH_SCREENS = [
+    ("lancement-or", "Lancement : l'or se pose en tournant, le nom s'écrit (0,35 s, tenu)", "launch-gold", ("light",)),
+    (
+        "lancement-page",
+        "Lancement : la page dessinée, juste avant que la goutte tombe (0,64 s, tenu)",
+        "launch-page",
+        ("light", "dark"),
+    ),
+    ("lancement-eau", "Lancement : l'eau boit la page et s'ouvre sur le jardin (1,0 s, tenu)", "launch-water", ("light",)),
+]
+
 # The home screen says when it can be photographed (D117): the app writes a line in this file of
 # its own folder (src/features/screen-check/rest-signal.tsx), `rest` once the screen and its garden
 # are at rest, `moment ...` once a moment asked is held. The check waits for that word
@@ -421,6 +436,25 @@ def build() -> list[Shot]:
                     )
                 )
 
+    def launch(look):
+        group = f"L'écran de lancement, « La page enluminée » ({_how('fr', look)})"
+        for slug, label, seed, looks in LAUNCH_SCREENS:
+            if look not in looks:
+                continue
+            shots.append(
+                Shot(
+                    f"ecran-{slug}-{_suffix('fr', look)}.png",
+                    label,
+                    group,
+                    look,
+                    "fr",
+                    "garden",
+                    seed=seed,
+                    hour=DAY_HOUR,
+                    signal="moment",
+                )
+            )
+
     # The introduction first: once the app is filled, the flow is the replay of the settings.
     # Arabic comes before the filling too, so that it is photographed in its first-launch state.
     all_pages = range(1, FIRST_LAUNCH_PAGES + 1)
@@ -429,10 +463,12 @@ def build() -> list[Shot]:
     introduction("en", "light", [1])
     introduction("ar", "light", all_pages)
     filled("fr", "light")
+    launch("light")
     profile("fr", "light")
     in_amiri_bold("fr", "light")
     replay("fr", "light")
     filled("fr", "dark")
+    launch("dark")
     profile("fr", "dark", only={"profil"})
     replay("fr", "dark")
     filled("en", "light", only={"jardin"})

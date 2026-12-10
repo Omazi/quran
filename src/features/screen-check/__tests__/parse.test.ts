@@ -1,5 +1,9 @@
+import { CHECK_INSTANTS_MS } from '@/features/launch/launch-timeline';
+
 import {
   CHECK_FRIEND_ID,
+  CHECK_LAUNCH_SEEDS,
+  launchInstantAsked,
   checkAddress,
   isPushedOverTabs,
   resumePageAsked,
@@ -197,6 +201,66 @@ describe('the histories of the young garden (D111)', () => {
       parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckSeed: 'anything' }), true)
         ?.seedsDemo,
     ).toBe(false);
+  });
+});
+
+describe('the pictures of the launch (D140)', () => {
+  it.each([
+    ['launch-gold', 'gold'],
+    ['launch-page', 'page'],
+    ['launch-water', 'water'],
+  ] as const)(
+    'holds the launch at an instant with %s, over the demonstration’s garden',
+    (seed, instant) => {
+      const launch = parseCheckLaunch(
+        reading({ screenCheckGo: 'garden', screenCheckSeed: seed }),
+        true,
+      );
+      expect(launch).toMatchObject({ seedsDemo: true, seedHistory: null, launchMoment: seed });
+      expect(launchInstantAsked(launch)).toBe(instant);
+    },
+  );
+
+  it('holds it at an exact instant when asked in milliseconds, for the web export (`screenCheckLaunchAt`)', () => {
+    const at = (value: unknown) =>
+      launchInstantAsked(
+        parseCheckLaunch(
+          reading({
+            screenCheckGo: 'garden',
+            screenCheckSeed: 'launch-page',
+            screenCheckLaunchAt: value,
+          }),
+          true,
+        ),
+      );
+    expect(at('800')).toBe(800);
+    expect(at(1350)).toBe(1350);
+    expect(at('0')).toBe(0);
+    for (const refused of ['-1', '4000', '1.5', 'soon']) expect(at(refused)).toBe('page');
+    // Without a launch seed, an instant alone asks nothing.
+    expect(
+      launchInstantAsked(
+        parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckLaunchAt: '800' }), true),
+      ),
+    ).toBeNull();
+  });
+
+  it('names only instants the launch knows how to hold', () => {
+    expect(Object.values(CHECK_LAUNCH_SEEDS).sort()).toEqual(Object.keys(CHECK_INSTANTS_MS).sort());
+  });
+
+  it('holds nothing for any other seed, nor with the check off', () => {
+    for (const seed of ['demo', 'first-water', 'launch', 'launch-anything', undefined]) {
+      const launch = parseCheckLaunch(
+        reading({ screenCheckGo: 'garden', screenCheckSeed: seed }),
+        true,
+      );
+      expect(launchInstantAsked(launch)).toBeNull();
+    }
+    expect(launchInstantAsked(null)).toBeNull();
+    expect(
+      parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckSeed: 'launch-page' }), false),
+    ).toBeNull();
   });
 });
 

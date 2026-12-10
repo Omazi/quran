@@ -33,7 +33,7 @@ règle d'Apple ou cette charte, la maquette l'emporte et l'écart est inscrit da
 | Surfaces et boutons | Cartes blanches arrondies avec l'ombre douce des maquettes (de jour) ; boutons en capsule dessinés (`ActionButton`)                                                     |
 | Pièces du système   | Gardées là où elles ne changent pas l'apparence : onglets, barres de navigation, menus, feuilles d'action, interrupteurs, champs, sélecteurs                            |
 | Écoute              | L'écran de reconnaissance garde la rosace validée (D27, D29)                                                                                                            |
-| Lancement           | La marque calligraphique animée sur l'eau profonde `#0B3C44` (`#072C33` en sombre) : écart 115                                                                          |
+| Lancement           | « La page enluminée » (D140) : le papier `#F4F0E6` (`#171512` en sombre), un médaillon d'or autour du nom à l'encre, l'eau qui boit la page : écarts 253 et 500         |
 | Jardin              | Vraie 3D qu'on fait tourner (D4) ; les images de D35 pour les vignettes et en repli                                                                                     |
 
 **Un seul système de design.** Toutes les valeurs vivent dans `src/ui/tokens.ts` : la palette
@@ -324,7 +324,8 @@ de son centre de masse (le jim et les points pèsent en bas à droite). Le point
 coin reste loin du masque. À 29 pixels : la masse du mot, son grand trait et une tache verte au bout.
 Sur Android, tout le mot tient dans le cercle de sécurité de 66 dp (31,7 dp du centre).
 
-**Écran de lancement** : une couleur unie, sans logo (`launching.md › Launch screens`) ;
+**Écran de lancement** : une couleur unie, sans logo (`launching.md › Launch screens`) : le papier
+`#F4F0E6`, le noir chaud `#171512` en sombre, la première image de l'animation (D140) ;
 `splash-icon.png` existe mais n'est pas affiché.
 
 **Écarté, et pourquoi** (aperçus : voir D38) :

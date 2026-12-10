@@ -4,6 +4,7 @@ export {
   ScreenCheckRestSignal,
   ScreenCheckVoiceProof,
   screenCheckLaunch,
+  screenCheckLaunchHold,
   screenCheckPage,
   screenCheckRevived,
   screenCheckPagerDriver,

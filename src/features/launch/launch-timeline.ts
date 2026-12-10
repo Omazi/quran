@@ -1,47 +1,59 @@
 /**
- * « La goutte d'encre » (docs/DECISIONS.md, D76): the launch of every opening of the app.
+ * « La page enluminée » (docs/DECISIONS.md, D140; D139 for the owner's answers): the launch of
+ * every opening of the app, on the app's paper (the warm black at night).
  *
- * The name جنتك is written in ink on the deep water, right to left, as a hand writes it, with a
- * light at the nib; the dots are set, the leaf opens at the tip of the kaf. The dot of the jim is
- * a drop of water: it grows heavy, lets go, falls into the water, the phone answers once, softly,
- * and the ripple it sends opens the water onto the first screen under the sky of the hour.
+ * On the native launch screen's flat paper, the gold settles turning from the top (the medallion,
+ * a shamsa, and the page's rule), the paper's grain appears, the name جنتك is written in ink right
+ * to left as a hand writes it, with a gold light at the nib (D76's pen); the leaf and the dots are
+ * set; the dot of the jim is a drop of water: it falls, the phone answers once, softly, and the page
+ * drinks it: an edge of water spreads over the paper and opens it onto the home (D139, 3).
  *
  * Everything is a pure function of the launch's own clock (milliseconds since the overlay's first
- * frame), of when the app was ready and of when the person touched the screen, as the approved
- * mockup computes it (gen/lancement/index.html, `stateAt`) and as the first drop of the first
- * launch does (onboarding/first-drop.ts). Marked as worklets: the overlay computes them on the UI
- * thread at every frame; the tests call them as plain functions. No worklet here reads a captured
- * name in a default parameter (D71).
+ * frame), of when the app was ready and of when the person touched the screen. The instants are
+ * the mockup's (gen/accueil-v2/recommandation.md, « Le mouvement »). Marked as worklets: the overlay
+ * computes them on the UI thread at every frame; the tests call them as plain functions. No worklet
+ * here reads a captured name in a default parameter (D71).
  *
- * Frequency tier (animate skill › 1): once per cold start. Purpose (› 2): preventing a jarring
- * change (the native launch screen into the first screen), then delight.
+ * Frequency tier (animate skill › 1): once a day in full, then in brief. Purpose (› 2): preventing
+ * a jarring change (the native launch screen into the first screen), then delight.
  */
+import { motion } from '@/ui';
+
 import { DOT_AFTER, JEEM_DOT, PEN, PEN_INDEX, PEN_LENGTHS, type PenStroke } from './launch-ink';
 
 /**
- * The owner's switches, one constant each (owner, 30 November 2026: he compares on his iPhone).
- * - `form`: `full` at every opening (3.2 s), or `brief` (1.24 s, the same gesture faster).
- * - `ink`: the name in `gold` (the first drop's ink, D61) or in `white` (the icon's).
+ * The owner's switches, one constant each.
+ * - `form`: `daily` (D139, 4: the full version, 1.7 s, at the first opening of the day, the brief
+ *   one, 0.9 s, after), or `full` / `brief` at every opening.
  * - `haptic`: one soft impact on the frame the drop lands.
  */
 export const LAUNCH_SETTINGS = {
-  form: 'full',
-  ink: 'gold',
+  form: 'daily',
   haptic: true,
-} as const satisfies { form: LaunchForm; ink: 'gold' | 'white'; haptic: boolean };
+} as const satisfies { form: LaunchForm | 'daily'; haptic: boolean };
 
 export type LaunchForm = 'full' | 'brief';
 export type LaunchMotion = 'full' | 'brief' | 'reduced';
 
 /** The curve of what enters and leaves (animate skill › 5: `cubic-bezier(0.23, 1, 0.32, 1)`). */
-export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+export const EASE_OUT = motion.curves.out;
 
 export interface GestureTimeline {
-  /** One still frame of plain water first: the native launch screen's own colour. */
+  /**
+   * The brief version: the page arrives already drawn (D139, 4), fading in from the native screen's
+   * flat paper in `pageInMs`; nothing is written, turned or set.
+   */
+  readonly isDrawn: boolean;
+  readonly pageInMs: number;
+  /** The gold settles turning from the top, from `goldFrom` in `goldMs`; the paper's grain with it. */
+  readonly goldFrom: number;
+  readonly goldMs: number;
+  /** The pen starts at `inkStart`; its speed on the icon's canvas, milliseconds per unit. */
   readonly inkStart: number;
-  /** The pen's speed on the icon's canvas, milliseconds per unit. */
   readonly penMsPerUnit: number;
-  /** A dot is set this long after its stroke, in `dotMs`, from `dotScaleFrom` of its size. */
+  /** The leaf and the dots are set from `setAt`, never while the pen writes (mockup: 0.55 s). */
+  readonly setAt: number;
+  /** A dot is set `dotAfter` its stroke (and not before `setAt`), in `dotMs`, from `dotScaleFrom`. */
   readonly dotAfter: number;
   readonly dotMs: number;
   readonly dotScaleFrom: number;
@@ -54,64 +66,88 @@ export interface GestureTimeline {
   readonly dropAt: number;
   readonly fall: number;
   readonly fallMs: number;
-  /** The ripple that opens the water: `frontAfter` the impact, in `frontMs`. */
+  /** The edge of water that opens the page: `frontAfter` the impact, in `frontMs`. */
   readonly frontAfter: number;
   readonly frontMs: number;
-  /** The ring behind, over the first screen, starts `ringTrail` after the front. */
-  readonly ringTrail: number;
-  /** The mark fades in `markFadeMs`, the light where the drop landed lasts `bloomMs`. */
+  /**
+   * The garden's camera, held close on the fountain while the page is still there, steps back to
+   * the home `cameraAfter` the water started to open, in `cameraMs` (the mockup: 1.0 s to 1.6 s).
+   */
+  readonly cameraAfter: number;
+  readonly cameraMs: number;
+  /**
+   * The medallion and the name fade in `markFadeMs` after the impact: the water drinks what the
+   * page carried. The mockup's key picture at 1.00 s has nothing of them left.
+   */
   readonly markFadeMs: number;
-  readonly bloomMs: number;
-  /** The last of the water goes in the last `clearMs` of the ripple. */
+  /** The last of the paper goes in the last `clearMs` of the opening. */
   readonly clearMs: number;
 }
 
-/** The mockup's `TIMELINES` (owner's values of 30 November 2026). */
+/** The mockup's instants (« Le mouvement », D139). */
 export const TIMELINES: { readonly full: GestureTimeline; readonly brief: GestureTimeline } = {
   full: {
-    inkStart: 40,
-    penMsPerUnit: 0.75,
-    dotAfter: 60,
-    dotMs: 300,
+    isDrawn: false,
+    pageInMs: 0,
+    goldFrom: 50,
+    goldMs: 400,
+    inkStart: 100,
+    penMsPerUnit: 0.27,
+    setAt: 550,
+    dotAfter: 0,
+    dotMs: 100,
     dotScaleFrom: 0.55,
-    leafMs: 650,
+    leafMs: 100,
     leafFrom: 0.15,
     leafFoldedBy: 24,
-    hangMs: 420,
-    dropAt: 1850,
-    fall: 100,
-    fallMs: 240,
-    frontAfter: 40,
-    frontMs: 1100,
-    ringTrail: 160,
-    markFadeMs: 420,
-    bloomMs: 560,
-    clearMs: 380,
+    hangMs: 100,
+    dropAt: 650,
+    fall: 96,
+    fallMs: 200,
+    frontAfter: 0,
+    // A spring without bounce: most of the screen open at 1.15 s, settled at 1.6 s, where the
+    // mockup's camera stops stepping back.
+    frontMs: 750,
+    cameraAfter: 150,
+    cameraMs: 600,
+    markFadeMs: 180,
+    clearMs: 150,
   },
   brief: {
-    inkStart: 30,
-    penMsPerUnit: 0.2,
-    dotAfter: 20,
-    dotMs: 150,
+    isDrawn: true,
+    pageInMs: 120,
+    goldFrom: 0,
+    goldMs: 0,
+    inkStart: 0,
+    penMsPerUnit: 0,
+    setAt: 0,
+    dotAfter: 0,
+    dotMs: 0,
     dotScaleFrom: 0.55,
-    leafMs: 260,
+    leafMs: 0,
     leafFrom: 0.15,
     leafFoldedBy: 24,
-    hangMs: 120,
-    dropAt: 520,
-    fall: 100,
-    fallMs: 170,
-    frontAfter: 20,
-    frontMs: 520,
-    ringTrail: 90,
-    markFadeMs: 220,
-    bloomMs: 320,
-    clearMs: 200,
+    hangMs: 0,
+    dropAt: 140,
+    fall: 96,
+    fallMs: 200,
+    frontAfter: 0,
+    frontMs: 560,
+    cameraAfter: 110,
+    cameraMs: 450,
+    markFadeMs: 130,
+    clearMs: 120,
   },
 };
 
-/** Reduce Motion: nothing moves. The finished name fades in, stays, and everything fades out. */
-export const REDUCED_TIMELINE = { fadeIn: 300, hold: 1600, fadeOut: 400 } as const;
+/**
+ * Reduce Motion (D139, 4): nothing turns or falls; the page appears (`fadeIn`), stays, and the home
+ * comes in a fade of 0.4 s from `hold`; as long as the motion it replaces, in each form.
+ */
+export const REDUCED_TIMELINES = {
+  full: { fadeIn: 300, hold: 1300, fadeOut: 400 },
+  brief: { fadeIn: 120, hold: 500, fadeOut: 400 },
+} as const;
 
 /** A touch resolves the launch in this time, without a jump (the first drop's same 0.32 s, D61). */
 export const SKIP_MS = 320;
@@ -119,11 +155,24 @@ export const SKIP_MS = 320;
 /** Hanging, the drop grows 16 % longer and sags 2.5 points; waiting, it breathes every 0.9 s. */
 export const HANG = { stretch: 0.16, sag: 2.5, breathMs: 900 } as const;
 
-/** The ripple: a spring without bounce, within half a percent of its end at 1 (mockup `SETTLE`). */
+/** The opening: a spring without bounce, within half a percent of its end at 1 (D76's `SETTLE`). */
 const SETTLE = 7.4;
+
+/** The rule of the page dims to this as the page drinks the drop (the mockup's 0.55). */
+export const FRAME_DIMMED = 0.55;
+/** The rule is gone once the opening is this far: the water reaches it. */
+const FRAME_GONE_AT = 0.7;
 
 /** "Not yet": the app is not ready, nobody touched. A finite number, so the arithmetic stays finite. */
 export const NEVER = 1e9;
+
+/**
+ * The instants the screen check holds the full launch at, to photograph it (`-screenCheckSeed
+ * launch-gold`, `launch-page`, `launch-water`): the gold settling (the mockup's 0.35 s), the page
+ * drawn just before the drop lets go, the water opening (the mockup's 1.00 s).
+ */
+export const CHECK_INSTANTS_MS = { gold: 350, page: 640, water: 1000 } as const;
+export type LaunchCheckInstant = keyof typeof CHECK_INSTANTS_MS;
 
 /** When each stroke of the pen is written, for one form. Times in ms of the launch clock. */
 export interface InkSchedule {
@@ -137,22 +186,32 @@ export interface InkSchedule {
 /** What the launch plays: its form and every time it needs. Plain data: it goes to the UI thread. */
 export interface LaunchPlan {
   /**
-   * `launch`: « La goutte d'encre » of every opening (D76). `threshold`: its end, played once more
-   * between « Créer mon jardin » and the garden (D113): the water rises from the button, the
-   * name is there, its drop falls, the water opens.
+   * `launch`: « La page enluminée » of every opening (D140). `threshold`: its end, played once more
+   * between « Créer mon jardin » and the garden (D113): the paper rises from the button, the page is
+   * there, its drop falls, the water opens.
    */
   readonly kind: 'launch' | 'threshold';
   readonly motion: LaunchMotion;
+  /** Which of the day's forms (D139, 4); Reduce Motion keeps its length. */
+  readonly form: LaunchForm;
   readonly timeline: GestureTimeline;
   readonly ink: InkSchedule;
 }
 
 /**
- * The order of the hand (mockup `scheduleOf`): jim, nun, ta one after the other; then the kaf
- * leaves its knot both ways at once (the stroke that rises to the leaf, the bowl that sweeps to
- * the left); the kaf's small sign last.
+ * The order of the hand (D76): jim, nun, ta one after the other; then the kaf leaves its knot both
+ * ways at once (the stroke that rises to the leaf, the bowl that sweeps to the left); the kaf's
+ * small sign last. A drawn page has everything written before its first frame.
  */
 export function inkSchedule(timeline: GestureTimeline): InkSchedule {
+  if (timeline.isDrawn) {
+    return {
+      strokes: PEN.map(() => [-1, 0] as const),
+      dots: DOT_AFTER.map(() => -1),
+      leafAt: -1,
+      inkEnd: 0,
+    };
+  }
   const times = new Map<PenStroke['id'], readonly [number, number]>();
   const write = (id: PenStroke['id'], start: number) => {
     const span = [start, start + PEN_LENGTHS[PEN_INDEX[id]]! * timeline.penMsPerUnit] as const;
@@ -167,24 +226,27 @@ export function inkSchedule(timeline: GestureTimeline): InkSchedule {
   const strokes = PEN.map((stroke) => times.get(stroke.id) ?? ([0, 0] as const));
   return {
     strokes,
-    dots: DOT_AFTER.map((stroke) => (strokes[stroke]?.[1] ?? 0) + timeline.dotAfter),
-    leafAt: stem[1] - 20,
+    dots: DOT_AFTER.map((stroke) =>
+      Math.max(timeline.setAt, (strokes[stroke]?.[1] ?? 0) + timeline.dotAfter),
+    ),
+    leafAt: Math.max(timeline.setAt, stem[1] - 20),
     inkEnd: Math.max(stem[1], hamza[1]),
   };
 }
 
-export function launchPlan(motion: LaunchMotion): LaunchPlan {
-  const timeline = TIMELINES[motion === 'brief' ? 'brief' : 'full'];
-  return { kind: 'launch', motion, timeline, ink: inkSchedule(timeline) };
+/** The launch in one motion and one of the day's forms (the motion's own form when it says one). */
+export function launchPlan(motion: LaunchMotion, form?: LaunchForm): LaunchPlan {
+  const dayForm: LaunchForm = form ?? (motion === 'brief' ? 'brief' : 'full');
+  const timeline = TIMELINES[motion === 'reduced' ? dayForm : motion];
+  return { kind: 'launch', motion, form: dayForm, timeline, ink: inkSchedule(timeline) };
 }
 
 /**
- * The threshold (D113, mockup `planche-seuil-fr.jpg`, `thrStyle`: 2.1 s in all): the water rises
- * from the button in `riseMs` and covers the screen (the garden is put under it then); the name,
- * already written, appears from `nameFrom` in `nameMs`, its drop with it; the drop lets go at
- * `dropAt` and falls as the launch's (`fallMs`), and the ripple opens the water as the launch's
- * (`frontAfter`, `frontMs`). With Reduce Motion: the water and the name fade in, hold, and fade
- * out (`reduced`), nothing rises or falls.
+ * The threshold (D113, mockup `planche-seuil-fr.jpg`, `thrStyle`: 2.1 s in all): the paper rises
+ * from the button in `riseMs` and covers the screen (the garden is put under it then); the page,
+ * already drawn, appears from `nameFrom` in `nameMs`, its drop with it; the drop lets go at
+ * `dropAt`, falls, and the water opens the page. With Reduce Motion: the page fades in, holds, and
+ * fades out (`reduced`), nothing rises or falls.
  */
 export const THRESHOLD = {
   riseMs: 460,
@@ -194,13 +256,25 @@ export const THRESHOLD = {
   reduced: { fadeIn: 200, hold: 300, fadeOut: 400 },
 } as const;
 
+/** The threshold's own pace (D113's values: its fall, its opening), on a page already drawn. */
+const THRESHOLD_TIMELINE: GestureTimeline = {
+  ...TIMELINES.brief,
+  fallMs: 240,
+  frontAfter: 40,
+  frontMs: 1100,
+  cameraAfter: 220,
+  cameraMs: 880,
+  markFadeMs: 250,
+  clearMs: 380,
+};
+
 export function thresholdPlan(motion: LaunchMotion): LaunchPlan {
-  const timeline = TIMELINES.full;
   return {
     kind: 'threshold',
     motion: motion === 'reduced' ? 'reduced' : 'full',
-    timeline,
-    ink: inkSchedule(timeline),
+    form: 'full',
+    timeline: THRESHOLD_TIMELINE,
+    ink: inkSchedule(THRESHOLD_TIMELINE),
   };
 }
 
@@ -222,15 +296,15 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-/** `cubic-bezier(0.23, 1, 0.32, 1)` solved for x, as a browser does (the mockup's `bezier`). */
-export function easeOut(x: number): number {
+/** A cubic Bézier easing (x1, y1, x2, y2) solved for x, as a browser does (the mockup's `bezier`). */
+export function bezier(x: number, curve: readonly [number, number, number, number]): number {
   'worklet';
   if (x <= 0) return 0;
   if (x >= 1) return 1;
-  const x1 = 0.23;
-  const y1 = 1;
-  const x2 = 0.32;
-  const y2 = 1;
+  const x1 = curve[0];
+  const y1 = curve[1];
+  const x2 = curve[2];
+  const y2 = curve[3];
   const cx = 3 * x1;
   const bx = 3 * (x2 - x1) - cx;
   const ax = 1 - cx - bx;
@@ -247,8 +321,14 @@ export function easeOut(x: number): number {
   return ((ay * u + by) * u + cy) * u;
 }
 
+/** `cubic-bezier(0.23, 1, 0.32, 1)`: what enters and leaves. */
+export function easeOut(x: number): number {
+  'worklet';
+  return bezier(x, EASE_OUT);
+}
+
 /**
- * The ripple's spring without bounce (animate skill › 5): from rest, fastest a tenth of the way,
+ * The opening's spring without bounce (animate skill › 5): from rest, fastest a tenth of the way,
  * settled at 1. What `withSpring({ dampingRatio: 1 })` does, computed from a clock.
  */
 export function spring(p: number): number {
@@ -264,20 +344,45 @@ export function spring(p: number): number {
 export interface LaunchMoments {
   /** The frame the drop lands (the haptic), or `NEVER` when there is none (touched before, Reduce Motion). */
   readonly impactAt: number;
-  /** From here the first screen answers the finger, and what waits for the water to open starts. */
+  /** From here the first screen answers the finger, and what waits for the page to open starts. */
   readonly leavesAt: number;
   /** Nothing of the launch is left on the screen. */
   readonly endAt: number;
   /**
-   * The threshold's water covers the whole screen: what is under it can change (the garden comes).
+   * The threshold's paper covers the whole screen: what is under it can change (the garden comes).
    * 0 for the launch, which starts covered.
    */
   readonly coveredAt: number;
+  /**
+   * When the garden's camera starts to step back from the fountain to the home, and how long it
+   * takes (D140, second round). `NEVER` and 0 with Reduce Motion: nothing moves.
+   */
+  readonly cameraAt: number;
+  readonly cameraMs: number;
 }
 
 /**
- * The threshold's moments (`THRESHOLD`): covered once the water has risen, the drop landing, the
- * water opening. A touch resolves it in `SKIP_MS`, but never before the water covers the screen:
+ * When the camera leaves the fountain, for an opening that starts at `frontAt` and a launch that
+ * is over at `endAt`: `cameraAfter` the water opened, and never so late that it would still be
+ * moving once nothing of the page is left. A touch shortens it to the skip's own time.
+ */
+function cameraOf(
+  timeline: GestureTimeline,
+  frontAt: number,
+  leavesAt: number,
+  endAt: number,
+): { cameraAt: number; cameraMs: number } {
+  'worklet';
+  const latest = Math.max(leavesAt, endAt - timeline.cameraMs);
+  const cameraAt = Math.min(frontAt + timeline.cameraAfter, latest);
+  return { cameraAt, cameraMs: Math.max(0, endAt - cameraAt) };
+}
+
+const NO_CAMERA = { cameraAt: NEVER, cameraMs: 0 } as const;
+
+/**
+ * The threshold's moments (`THRESHOLD`): covered once the paper has risen, the drop landing, the
+ * water opening. A touch resolves it in `SKIP_MS`, but never before the paper covers the screen:
  * the garden is only put under it then.
  */
 function thresholdMoments(plan: LaunchPlan, touchAt: number): LaunchMoments {
@@ -287,9 +392,21 @@ function thresholdMoments(plan: LaunchPlan, touchAt: number): LaunchMoments {
     const out = R.fadeIn + R.hold;
     if (touchAt < NEVER) {
       const leave = Math.max(Math.min(touchAt, out), R.fadeIn);
-      return { impactAt: NEVER, leavesAt: leave, endAt: leave + R.fadeOut, coveredAt: R.fadeIn };
+      return {
+        impactAt: NEVER,
+        leavesAt: leave,
+        endAt: leave + R.fadeOut,
+        coveredAt: R.fadeIn,
+        ...NO_CAMERA,
+      };
     }
-    return { impactAt: NEVER, leavesAt: out, endAt: out + R.fadeOut, coveredAt: R.fadeIn };
+    return {
+      impactAt: NEVER,
+      leavesAt: out,
+      endAt: out + R.fadeOut,
+      coveredAt: R.fadeIn,
+      ...NO_CAMERA,
+    };
   }
   const T = plan.timeline;
   const impactAt = THRESHOLD.dropAt + T.fallMs;
@@ -299,15 +416,30 @@ function thresholdMoments(plan: LaunchPlan, touchAt: number): LaunchMoments {
   if (touchAt < NEVER) {
     const skipAt = Math.max(touchAt, coveredAt);
     if (skipAt < naturalEnd) {
+      const leavesAt = Math.min(skipAt, frontAt);
+      const endAt = Math.min(naturalEnd, skipAt + SKIP_MS);
       return {
         impactAt: skipAt < impactAt ? NEVER : impactAt,
-        leavesAt: Math.min(skipAt, frontAt),
-        endAt: Math.min(naturalEnd, skipAt + SKIP_MS),
+        leavesAt,
+        endAt,
         coveredAt,
+        ...cameraOf(T, frontAt, leavesAt, endAt),
       };
     }
   }
-  return { impactAt, leavesAt: frontAt, endAt: naturalEnd, coveredAt };
+  return {
+    impactAt,
+    leavesAt: frontAt,
+    endAt: naturalEnd,
+    coveredAt,
+    ...cameraOf(T, frontAt, frontAt, naturalEnd),
+  };
+}
+
+/** Reduce Motion's lengths for a plan's form. */
+function reducedOf(plan: LaunchPlan): { fadeIn: number; hold: number; fadeOut: number } {
+  'worklet';
+  return plan.form === 'brief' ? REDUCED_TIMELINES.brief : REDUCED_TIMELINES.full;
 }
 
 /**
@@ -319,17 +451,19 @@ export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number
   'worklet';
   if (plan.kind === 'threshold') return thresholdMoments(plan, touchAt);
   if (plan.motion === 'reduced') {
-    const out = Math.max(REDUCED_TIMELINE.hold, readyAt);
+    const R = reducedOf(plan);
+    const out = Math.max(R.hold, readyAt);
     if (touchAt < NEVER) {
       const leave = Math.max(Math.min(touchAt, out), readyAt);
       return {
         impactAt: NEVER,
         leavesAt: leave,
-        endAt: leave + (leave < out ? SKIP_MS : REDUCED_TIMELINE.fadeOut),
+        endAt: leave + (leave < out ? SKIP_MS : R.fadeOut),
         coveredAt: 0,
+        ...NO_CAMERA,
       };
     }
-    return { impactAt: NEVER, leavesAt: out, endAt: out + REDUCED_TIMELINE.fadeOut, coveredAt: 0 };
+    return { impactAt: NEVER, leavesAt: out, endAt: out + R.fadeOut, coveredAt: 0, ...NO_CAMERA };
   }
   const T = plan.timeline;
   const dropAt = Math.max(T.dropAt, readyAt);
@@ -339,14 +473,23 @@ export function launchMoments(plan: LaunchPlan, readyAt: number, touchAt: number
   const skipAt = Math.max(touchAt, readyAt);
   if (touchAt < NEVER && skipAt < naturalEnd) {
     const skipped = skipAt < impactAt;
+    const leavesAt = Math.min(skipAt, frontAt);
+    const endAt = Math.min(naturalEnd, skipAt + SKIP_MS);
     return {
       impactAt: skipped ? NEVER : impactAt,
-      leavesAt: Math.min(skipAt, frontAt),
-      endAt: Math.min(naturalEnd, skipAt + SKIP_MS),
+      leavesAt,
+      endAt,
       coveredAt: 0,
+      ...cameraOf(T, frontAt, leavesAt, endAt),
     };
   }
-  return { impactAt, leavesAt: frontAt, endAt: naturalEnd, coveredAt: 0 };
+  return {
+    impactAt,
+    leavesAt: frontAt,
+    endAt: naturalEnd,
+    coveredAt: 0,
+    ...cameraOf(T, frontAt, frontAt, naturalEnd),
+  };
 }
 
 // --- one frame --------------------------------------------------------------------------------
@@ -361,25 +504,30 @@ export interface LaunchFrame {
   /** The stroke the nib is on (-1: the pen is lifted) and how far along it. */
   readonly nibStroke: number;
   readonly nibAlong: number;
-  /** The drop: how far it has come down (points), how stretched, how visible. */
+  /** The drop: how far it has come down (points of the mockup), how stretched, how visible. */
   readonly dropY: number;
   readonly dropStretch: number;
   readonly dropOpacity: number;
-  /** The opening of the water, 0 (closed) to 1 (past the corners of the screen). */
+  /** How much of the gold has settled, turning clockwise from the top (the mockup's `ornamentP`). */
+  readonly sweep: number;
+  /** The drawn page (gold, name): 1, or its fade in from the flat paper (brief, Reduce Motion). */
+  readonly page: number;
+  /** The paper's light at its heart and its grain, which come with the gold. */
+  readonly paperLight: number;
+  /** The opening of the page, 0 (closed) to 1 (past the corners of the screen). */
   readonly front: number;
+  /** The medallion, which fades as the page drinks the drop. */
+  readonly medallionOpacity: number;
+  /** The gold rule of the page: whole, dimmed when the drop lands, gone as the water reaches it. */
+  readonly frameOpacity: number;
+  /** The name and its dots. */
   readonly markOpacity: number;
   readonly markScale: number;
-  /** The whole overlay: the last of the water goes. */
+  /** The whole overlay: the last of the paper goes. */
   readonly overlayOpacity: number;
-  /** The light in the water, which comes as the ink starts. */
-  readonly pool: number;
-  /** The ring ahead on the water, the ring behind over the first screen, the light at the impact. */
-  readonly ringA: number;
-  readonly ringC: number;
-  readonly bloom: number;
   /**
-   * How far the threshold's water has risen from the button, 0 to 1 (1: it covers the screen).
-   * Always 1 for the launch, which starts on the water.
+   * How far the threshold's paper has risen from the button, 0 to 1 (1: it covers the screen).
+   * Always 1 for the launch, which starts on the paper.
    */
   readonly rise: number;
 }
@@ -396,6 +544,13 @@ const NIB_ORDER = [
   PEN_INDEX.noon,
   PEN_INDEX.jeem,
 ];
+
+/** The rule of the page as the page drinks the drop: dimmed, then gone where the water reaches it. */
+function frameAfter(markOut: number, front: number): number {
+  'worklet';
+  const dimmed = 1 - (1 - FRAME_DIMMED) * markOut;
+  return dimmed * (1 - seg(front, FRAME_DIMMED * FRAME_GONE_AT, FRAME_GONE_AT));
+}
 
 /** The threshold at `t` (D113, the mockup's `thrStyle`); `touchAt`: `NEVER` for "not yet". */
 function thresholdFrame(t: number, plan: LaunchPlan, touchAt: number): LaunchFrame {
@@ -414,14 +569,15 @@ function thresholdFrame(t: number, plan: LaunchPlan, touchAt: number): LaunchFra
       dropY: 0,
       dropStretch: 0,
       dropOpacity: shown,
+      sweep: 1,
+      page: 1,
+      paperLight: 1,
       front: 0,
-      markOpacity: shown,
+      medallionOpacity: 1,
+      frameOpacity: 1,
+      markOpacity: 1,
       markScale: 1,
       overlayOpacity: shown,
-      pool: 1,
-      ringA: 0,
-      ringC: 0,
-      bloom: 0,
       rise: 1,
     };
   }
@@ -432,7 +588,7 @@ function thresholdFrame(t: number, plan: LaunchPlan, touchAt: number): LaunchFra
   const skipAt = touched ? Math.max(touchAt, moments.coveredAt) : NEVER;
   const skipped = moments.impactAt === NEVER;
   const sk = touched ? seg(t, skipAt, skipAt + SKIP_MS) : 0;
-  // Slow, fast, slow: the water fills the screen (the mockup's smoothstep).
+  // Slow, fast, slow: the paper fills the screen (the mockup's smoothstep).
   const r = seg(t, 0, THRESHOLD.riseMs);
   const rise = r * r * (3 - 2 * r);
   const named = easeOut(seg(t, THRESHOLD.nameFrom, THRESHOLD.nameFrom + THRESHOLD.nameMs));
@@ -440,20 +596,12 @@ function thresholdFrame(t: number, plan: LaunchPlan, touchAt: number): LaunchFra
   let front = spring(seg(t, frontAt, frontAt + T.frontMs));
   let markOut = easeOut(seg(t, impactAt, impactAt + T.markFadeMs));
   let clear = seg(t, frontAt + T.frontMs - T.clearMs, frontAt + T.frontMs);
-  let ringA = seg(t, impactAt, impactAt + T.frontMs * 0.8);
-  let ringC = seg(t, frontAt + T.ringTrail, frontAt + T.frontMs - 20);
-  let bloom = seg(t, impactAt, impactAt + T.bloomMs);
   let dropOpacity = t >= impactAt ? 0 : named;
   if (touched) {
     front = Math.max(front, easeOut(sk));
     markOut = Math.max(markOut, easeOut(seg(t, skipAt, skipAt + SKIP_MS * 0.5)));
     clear = Math.max(clear, seg(t, skipAt + SKIP_MS * 0.4, skipAt + SKIP_MS));
-    if (skipped) {
-      dropOpacity = named * (1 - seg(t, skipAt, skipAt + 90));
-      ringA = 0;
-      ringC = 0;
-      bloom = 0;
-    }
+    if (skipped) dropOpacity = named * (1 - seg(t, skipAt, skipAt + 90));
   }
   return {
     strokes: WRITTEN,
@@ -464,19 +612,20 @@ function thresholdFrame(t: number, plan: LaunchPlan, touchAt: number): LaunchFra
     dropY: T.fall * f * f,
     dropStretch: 0.42 * f,
     dropOpacity,
+    sweep: 1,
+    page: named,
+    paperLight: named,
     front,
+    medallionOpacity: 1 - markOut,
+    frameOpacity: frameAfter(markOut, front),
     markOpacity: named * (1 - markOut),
     markScale: 1 - 0.04 * markOut,
     overlayOpacity: 1 - clear,
-    pool: 1,
-    ringA,
-    ringC,
-    bloom,
     rise,
   };
 }
 
-/** The launch at `t` (mockup `stateAt`). `readyAt`, `touchAt`: `NEVER` for "not yet". */
+/** The launch at `t`. `readyAt`, `touchAt`: `NEVER` for "not yet". */
 export function launchFrame(
   t: number,
   plan: LaunchPlan,
@@ -487,7 +636,7 @@ export function launchFrame(
   if (plan.kind === 'threshold') return thresholdFrame(t, plan, touchAt);
   const moments = launchMoments(plan, readyAt, touchAt);
   if (plan.motion === 'reduced') {
-    const R = REDUCED_TIMELINE;
+    const R = reducedOf(plan);
     const fadeOut = moments.endAt - moments.leavesAt;
     const shown = easeOut(seg(t, 0, R.fadeIn));
     const left = 1 - easeOut(seg(t, moments.leavesAt, moments.leavesAt + fadeOut));
@@ -499,15 +648,16 @@ export function launchFrame(
       nibAlong: 0,
       dropY: 0,
       dropStretch: 0,
-      dropOpacity: shown * left,
+      dropOpacity: shown,
+      sweep: 1,
+      page: shown,
+      paperLight: shown,
       front: 0,
-      markOpacity: shown * left,
+      medallionOpacity: 1,
+      frameOpacity: 1,
+      markOpacity: 1,
       markScale: 1,
       overlayOpacity: left,
-      pool: shown,
-      ringA: 0,
-      ringC: 0,
-      bloom: 0,
       rise: 1,
     };
   }
@@ -522,29 +672,43 @@ export function launchFrame(
   const skipped = moments.impactAt === NEVER;
   const sk = touched ? seg(t, skipAt, skipAt + SKIP_MS) : 0;
 
-  const strokes: number[] = [];
-  for (const [start, end] of ink.strokes) {
-    strokes.push(seg(t, start, end));
-  }
-  const dots: number[] = [];
-  for (const dotAt of ink.dots) {
-    dots.push(easeOut(seg(t, dotAt, dotAt + T.dotMs)));
-  }
-  const leaf = easeOut(seg(t, ink.leafAt, ink.leafAt + T.leafMs));
+  let strokes: readonly number[] = WRITTEN;
+  let dots: readonly number[] = SET;
+  let leaf = 1;
   let nibStroke = -1;
   let nibAlong = 0;
-  for (const stroke of NIB_ORDER) {
-    const p = strokes[stroke] ?? 0;
-    if (p > 0 && p < 1) {
-      nibStroke = stroke;
-      nibAlong = p;
-      break;
+  let sweep = 1;
+  let page = 1;
+  let paperLight = 1;
+  if (T.isDrawn) {
+    // The brief version: the page already drawn, fading in from the native screen's flat paper.
+    page = easeOut(seg(t, 0, T.pageInMs));
+    paperLight = page;
+  } else {
+    const written: number[] = [];
+    for (const [start, end] of ink.strokes) written.push(seg(t, start, end));
+    strokes = written;
+    const set: number[] = [];
+    for (const dotAt of ink.dots) set.push(easeOut(seg(t, dotAt, dotAt + T.dotMs)));
+    dots = set;
+    leaf = easeOut(seg(t, ink.leafAt, ink.leafAt + T.leafMs));
+    for (const stroke of NIB_ORDER) {
+      const p = written[stroke] ?? 0;
+      if (p > 0 && p < 1) {
+        nibStroke = stroke;
+        nibAlong = p;
+        break;
+      }
     }
+    // The gold turns at a steady pace (animate skill › 5: constant motion is linear), as the
+    // mockup's key picture shows it: three quarters round at 0.35 s.
+    sweep = seg(t, T.goldFrom, T.goldFrom + T.goldMs);
+    paperLight = easeOut(seg(t, T.goldFrom, T.goldFrom + T.goldMs));
   }
 
   // The drop grows heavy at its own time, whatever the app does; if the app is not ready when it
   // should let go, it holds there, heavy, breathing, until it is (it is the indicator).
-  const hang = easeOut(seg(t, T.dropAt - T.hangMs, T.dropAt));
+  const hang = T.hangMs > 0 ? easeOut(seg(t, T.dropAt - T.hangMs, T.dropAt)) : 0;
   const waited = Math.max(0, Math.min(t, dropAt) - T.dropAt);
   const breath = waited > 0 ? 0.5 - 0.5 * Math.cos((waited / HANG.breathMs) * 2 * Math.PI) : 0;
   const f = seg(t, dropAt, impactAt);
@@ -555,20 +719,12 @@ export function launchFrame(
   let front = spring(seg(t, frontAt, frontAt + T.frontMs));
   let markOut = easeOut(seg(t, impactAt, impactAt + T.markFadeMs));
   let clear = seg(t, frontAt + T.frontMs - T.clearMs, frontAt + T.frontMs);
-  let ringA = seg(t, impactAt, impactAt + T.frontMs * 0.8);
-  let ringC = seg(t, frontAt + T.ringTrail, frontAt + T.frontMs - 20);
-  let bloom = seg(t, impactAt, impactAt + T.bloomMs);
   if (touched) {
     // Touched: every value goes to its place at the end, in 0.32 s, never backwards.
     front = Math.max(front, easeOut(sk));
     markOut = Math.max(markOut, easeOut(seg(t, skipAt, skipAt + SKIP_MS * 0.5)));
     clear = Math.max(clear, seg(t, skipAt + SKIP_MS * 0.4, skipAt + SKIP_MS));
-    if (skipped) {
-      dropOpacity = 1 - seg(t, skipAt, skipAt + 90);
-      ringA = 0;
-      ringC = 0;
-      bloom = 0;
-    }
+    if (skipped) dropOpacity = 1 - seg(t, skipAt, skipAt + 90);
   }
   return {
     strokes,
@@ -578,15 +734,16 @@ export function launchFrame(
     nibAlong,
     dropY,
     dropStretch,
-    dropOpacity: Math.min(1, (dots[JEEM_DOT] ?? 0) * 3) * dropOpacity,
+    dropOpacity: Math.min(1, (dots[JEEM_DOT] ?? 0) * 3) * dropOpacity * page,
+    sweep,
+    page,
+    paperLight,
     front,
+    medallionOpacity: 1 - markOut,
+    frameOpacity: frameAfter(markOut, front),
     markOpacity: 1 - markOut,
     markScale: 1 - 0.04 * markOut,
     overlayOpacity: 1 - clear,
-    pool: easeOut(seg(t, T.inkStart, T.inkStart + 420)),
-    ringA,
-    ringC,
-    bloom,
     rise: 1,
   };
 }
@@ -596,11 +753,13 @@ export interface LaunchStep {
   readonly landed: boolean;
   readonly left: boolean;
   readonly ended: boolean;
-  /** The threshold's water has just covered the screen (never for the launch). */
+  /** The threshold's paper has just covered the screen (never for the launch). */
   readonly covered: boolean;
+  /** The camera has just left the fountain for the home (D140); never with Reduce Motion. */
+  readonly camera: boolean;
 }
 
-/** The frame from `before` to `now`: did the drop land, did the water start to open, is it over. */
+/** The frame from `before` to `now`: did the drop land, did the page start to open, is it over. */
 export function launchStep(
   before: number,
   now: number,
@@ -615,5 +774,6 @@ export function launchStep(
     left: now >= m.leavesAt,
     ended: now >= m.endAt,
     covered: plan.kind === 'threshold' && before < m.coveredAt && now >= m.coveredAt,
+    camera: m.cameraAt < NEVER && before < m.cameraAt && now >= m.cameraAt,
   };
 }

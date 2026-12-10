@@ -3101,51 +3101,192 @@ export const gardenShareShape = {
   sideInset: 72,
 } as const;
 
-// --- « La goutte d'encre », the launch of every opening (D76) -----------------------------------
-// A block of its own, owned by src/features/launch: the values of the approved mockup
-// (gen/lancement/index.html, `COLORS`, `MARK`, `RING`), read nowhere else.
-export const launchInk = {
-  /** The name on the water: 210 points wide (maquette 13.1), its top at 226/852 of the screen. */
-  markWidth: 210,
-  markTopShare: 226 / 852,
+// --- « La page enluminée », the launch of every opening (D140, replacing D76's water) -----------
+// A block of its own, owned by src/features/launch: the values of the validated mockup
+// (gen/accueil-v2/proto/lancement3.js, level 2, `T`, `R`, `frame`), read nowhere else. Every length
+// is in points of the mockup's iPhone (393 × 852); `scaleFor` (src/features/launch) shrinks the
+// page on a narrower or shorter screen as the mockup's small screen does (375 × 667: 0.9).
+/**
+ * The strokes that give the wet band of the water's edge back to the paper
+ * (`launchPage.wetEdge.fade`): `count` strokes of that same line, the first reaching all of the
+ * band and the last only its outer end. Each one takes the same share of the veil away, so the
+ * ramp has no step of more than `1 / count` and shows no stairs; their depths are spaced along
+ * the mockup's own veil, which leaves `1 - s ** power` of paper at a share `s` of the band.
+ */
+function wetFadeSteps(count: number, power: number): { depth: number; opacity: number }[] {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return Array.from({ length: count }, (_, index) => {
+    const rank = count - index;
+    return {
+      depth: round((rank / count) ** (1 / power)),
+      opacity: round(rank === count ? 0.5 / count : 1 / (rank + 0.5)),
+    };
+  });
+}
+
+export const launchPage = {
   /**
-   * The ink of the name and of its dots, and the light at the nib, in the ripple's rings and where
-   * the drop lands: the first drop's gold (8.9:1 on the water, D61) or the icon's white. The owner
-   * chooses (`LAUNCH_SETTINGS.ink`).
+   * The page: the native launch screen's flat colour (`app.json`, expo-splash-screen) and the
+   * first frame of the overlay, then the same paper lit at its heart (`pageHi`) and darker at its
+   * edges (`pageLo`), as the mockup's radial gradient (130 % × 80 % at 50 % 40 %).
    */
-  // `goldLight`, the gold made for the deep water. `goldInk`, the gold made for paper, was written
-  // here from D76 to D131: a dull brown on the water (2:1).
-  ink: { gold: palette.goldLight.light, white: '#FFFFFF' },
-  light: { gold: palette.dawnLight.light, white: '#FFFFFF' },
-  /** The leaf of the kaf: the app's green (`actionTint` at night), whatever the ink. */
-  leaf: palette.actionTint.dark,
-  /** The light in the deep water (maquette 13.1, `.g-deep`): an ellipse around the name. */
-  pool: { light: '#11505A', dark: '#0C3C45' },
-  poolShape: { cx: 0.5, cy: 0.34, rxOfWidth: 0.552, ryOfHeight: 0.322, waterFrom: 0.46 },
-  /** The falling dot of the jim is a drop of water (`lWater`): white light to the garden's water. */
+  paper: { light: '#F4F0E6', dark: '#171512' },
+  paperHi: { light: '#FBF8F0', dark: '#221F1A' },
+  paperLo: { light: '#EAE3D2', dark: '#100E0C' },
+  paperLight: { cx: 0.5, cy: 0.4, rxOfWidth: 1.3, ryOfHeight: 0.8, hiAt: 0, paperAt: 0.55 },
+  /** The name: the app's ink (13:1 on the paper, 15:1 on the warm black), its leaf, its dots. */
+  ink: { light: '#1D2A23', dark: '#F1EADB' },
+  leaf: { light: '#2F7356', dark: '#86D2AC' },
+  dots: { light: '#2E8C9E', dark: '#6CCAD8' },
+  /** The second tone of the medallion, the water's blue: the band, and the rays (lit). */
+  blue: { light: '#1F6F80', dark: '#2B6E7C' },
+  blueLit: { light: '#3C93A3', dark: '#4FA9B8' },
+  /** The ground inside the medallion, a hair lighter than the page. */
+  field: { light: '#F8F4EA', dark: '#1E1B17' },
+  /** The matte gold, light to deep along the diagonal of each shape (the mockup's `gm`). */
+  gold: {
+    light: ['#9C6F22', '#E2C178', '#B98A3A', '#F3DFA6', '#A57A2C'],
+    dark: ['#8C6420', '#D9B062', '#B08236', '#F0D69A', '#9A6E25'],
+  },
+  goldStops: [0, 0.3, 0.52, 0.7, 1],
+  /**
+   * The grain: fibres of the paper over the whole page, specks in the matte gold of the rim. A
+   * tile computed once (`launch-grain.ts`) in place of the mockup's turbulence filters, which
+   * react-native-svg does not draw reliably.
+   */
+  grain: {
+    fibre: { light: '#5A472A', dark: '#5A472A' },
+    fibreOpacity: { light: 0.035, dark: 0.03 },
+    fibreTile: 120,
+    fibreCount: 70,
+    fibreLength: [5, 22],
+    fibreWidth: [0.5, 1.1],
+    speck: '#402B0D',
+    speckOpacity: 0.32,
+    speckTile: 28,
+    speckCount: 22,
+    speckSize: [0.35, 0.85],
+    seed: 4,
+  },
+  /** The light at the nib, gold, white at its heart (the mockup's 9-point blur and 2.4 core). */
+  nibLight: '#E9C77C',
+  nibCore: '#FFFFFF',
+  nibRadius: 11,
+  /** The falling dot of the jim, a drop of water, deeper than on the old water so it reads on paper. */
   waterDrop: {
-    centre: { cx: 0.4, cy: 0.34, r: 0.78 },
+    centre: { cx: 0.38, cy: 0.32, r: 0.8 },
     stops: [
       { at: 0, color: '#FFFFFF' },
-      { at: 0.22, color: '#D9F7FB' },
-      { at: 0.6, color: '#8FE0EA' },
-      { at: 1, color: '#3FA9BA' },
+      { at: 0.22, color: '#B5EEF5' },
+      { at: 0.6, color: '#3FA7B5' },
+      { at: 1, color: '#17606F' },
     ],
   },
-  /** The light at the nib: radius 11 points, white at its heart. */
-  nibRadius: 11,
-  nibCore: '#FFFFFF',
-  /** The ring that follows over the first screen. */
-  trailRing: '#FFFFFF',
   /**
-   * The rings' line, as a share of their radius: the bright rim of the opening, the swell of water
-   * around it, the ring ahead on the water, the ring behind over the first screen.
+   * The edge of the water that drinks the page (D139, 3: an edge of water on paper, not a circle;
+   * D140, second round: a light that wins the paper, never a drawn contour). The mockup's opening
+   * is a soft veil, clear to paper over the last 42 % of its ellipse: the page here is cut along
+   * the edge's line and that band is drawn back over it, inward, in many weak strokes of the same
+   * line (`wetFadeSteps`), from the widest and faintest to the narrowest and strongest.
    */
-  ring: { rim: 0.006, crest: 0.07, lead: 0.008, trail: 0.006 },
-  /** How much of the hour's sun colour the light of the rings takes (mockup: 0.6). */
-  hourLightShare: 0.6,
-  /** The light where the drop lands: from 14 to 58 points across its radius. */
-  bloom: { from: 14, to: 58 },
+  wetEdge: {
+    /** The band, inward from the line: a share of the opening, never more than `max` points. */
+    band: { share: 0.42, max: 112 },
+    /**
+     * The paper fading into the water: `depth` is how far in a stroke reaches, as a share of the
+     * band; `opacity` its own. Twenty of them, none worth more than a twentieth of the veil: six
+     * stronger ones showed their stairs around the fountain on the warm black (owner's reading of
+     * the plates, 10 December 2026), and twenty cost the same to draw as three.
+     */
+    fade: wetFadeSteps(20, 3),
+    /** The water soaking the wet paper: a wide, weak tint under the fade; never a line. */
+    soak: {
+      color: { light: '#3FA7B5', dark: '#4FA9B8' },
+      wide: { depth: 0.9, opacity: 0.06 },
+      near: { depth: 0.5, opacity: 0.07 },
+    },
+  },
+  /**
+   * The shape of that edge: an ellipse wider than tall (the mockup's opening, 0.62 × 0.52 of the
+   * width), irregular by five waves of the paper's fibres (`harmonics`: wave count, share of the
+   * radius, phase), which creep a little as the water spreads (`creep`, radians over the opening).
+   * `points`: how finely it is drawn. `from`: its size at the impact, in points. `growth`: the
+   * edge's size follows the opening to this power, so that the page is seen drinking the drop at
+   * 1.00 s, as the mockup's key picture shows it, before the water takes the screen.
+   */
+  wetShape: {
+    aspect: 1.19,
+    growth: 1.6,
+    harmonics: [
+      [3, 0.07, 0.4],
+      [5, 0.045, 1.9],
+      [8, 0.03, 4.1],
+      [13, 0.018, 2.6],
+      [21, 0.01, 5.3],
+    ],
+    creep: 0.9,
+    points: 72,
+    from: 8,
+    margin: 12,
+  },
+  /** The iPhone the mockup draws (393 × 852); a screen under `compactHeight` is the small one. */
+  design: { width: 393, height: 852, compactHeight: 740, smallestScale: 0.8 },
+  /** The heart of the medallion, as a share of the screen's height (tall, small screen). */
+  centreShare: { tall: 0.445, compact: 0.45 },
+  /**
+   * The medallion (the mockup's `R`, `lvl=2`): the tips of the rays, the scalloped rim (16 lobes
+   * between `rimIn + lobeIn` and `rim + lobeOut`), the band of water from `band` to `rimIn` with two
+   * gold ribbons crossing 16 times, the eight-pointed star of the mushaf and its inner circle.
+   */
+  medallion: {
+    rays: 192,
+    rim: 170,
+    rimIn: 152,
+    band: 136,
+    star: 132,
+    lobes: 16,
+    lobeIn: 6,
+    lobeOut: 9,
+    rayCount: 32,
+    rayFrom: 12,
+    rayShort: 9,
+    rayWidth: { long: 1.1, short: 0.8 },
+    rayOpacity: 0.85,
+    rayTip: { out: 3.5, size: 2.1 },
+    rimLine: 0.7,
+    rimLineOpacity: 0.7,
+    ribbonCrossings: 16,
+    ribbonAmplitude: 0.32,
+    ribbonWidth: 2.2,
+    ribbonSteps: 320,
+    beadSize: 1.6,
+    fieldLine: 1.4,
+    starInner: 0.765,
+    starOuterLine: { inset: 3, width: 1.6 },
+    starInnerLine: { inset: 9, width: 0.7, opacity: 0.8 },
+    heart: 0.69,
+    heartOpacity: 0.95,
+    heartLine: 0.6,
+    heartLineOpacity: 0.7,
+  },
+  /**
+   * The name in the medallion: 194 points wide, its middle (with its leaf, on the icon's canvas)
+   * at the heart, 6 points low. The jim's drop falls `fall` points.
+   */
+  name: { width: 194, middle: { x: 486, y: 488 }, lower: 6 },
+  /**
+   * The gold rule of the page that follows the screen's corners, its inner hairline, and a small
+   * eight-pointed star at the middle of each side (`fleuron`). The small screen has square corners.
+   */
+  frame: {
+    inset: { tall: 14, compact: 10 },
+    corner: { tall: 42, compact: 10 },
+    band: 5,
+    outer: 1.6,
+    inner: 0.8,
+    fleuron: 8,
+    fleuronLine: 0.8,
+  },
 } as const;
 
 /**

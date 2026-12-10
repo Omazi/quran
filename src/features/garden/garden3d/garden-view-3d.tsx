@@ -16,7 +16,7 @@ import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-ha
 import type { GardenState } from '@/domain/garden';
 import { noteNative } from '@/features/diagnostics';
 import { useGenderedTranslation } from '@/features/gender';
-import { noteGardenDrawn } from '@/features/launch/launch-session';
+import { launchArrival, noteGardenDrawn, onLaunchArrival } from '@/features/launch/launch-session';
 import { getHandle, publishHandle } from '@/features/screen-check/handles';
 import { Pill, spacing, useReducedMotion, type IconSymbol } from '@/ui';
 
@@ -501,6 +501,16 @@ export function GardenView3D({
   useEffect(() => {
     if (isLiving && isSettledForLaunch) noteGardenDrawn();
   }, [isLiving, isSettledForLaunch]);
+
+  // How the home garden arrives from that launch (D140, second round): the camera waits close on
+  // the fountain while the page is still there, then steps back to the home. Read on mounting as
+  // well as heard: the launch may have asked before this garden existed.
+  useEffect(() => {
+    if (!isLiving) return undefined;
+    const tell = () => surface.setLaunchArrival(launchArrival());
+    tell();
+    return onLaunchArrival(tell);
+  }, [isLiving, surface]);
 
   useEffect(() => {
     if (!isReady) return undefined;

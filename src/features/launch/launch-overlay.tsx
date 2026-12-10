@@ -1,39 +1,35 @@
 import { useMemo } from 'react';
 import { StyleSheet, View, useColorScheme, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  type DerivedValue,
+} from 'react-native-reanimated';
 
-import { mixHex } from '@/features/garden';
-import { launchColors, launchInk } from '@/ui';
+import { launchPage } from '@/ui';
 
-import { LaunchDrop, LaunchMark, DROP_CENTRE_IN_BOX } from './launch-mark';
-import { LaunchRipple, RisingWater, type RippleGeometry } from './launch-ripple';
+import { LaunchDrop, LaunchMark } from './launch-mark';
+import { GoldCover, Medallion, PageGrain, PagePaper, PageRule, WetEdge } from './launch-page';
 import { thresholdFrom, type ThresholdAsk } from './launch-session';
-import { LAUNCH_SETTINGS, launchFrame, type LaunchPlan } from './launch-timeline';
-import { useHourLight } from './use-hour-light';
+import { launchFrame, type LaunchFrame, type LaunchPlan } from './launch-timeline';
+import { pageLayout, wetEdgeBand, wetEdgePath, wetEdgeRadius } from './page-geometry';
 import type { LaunchClock, LaunchState } from './use-launch';
-
-/** How far past the farthest corner the opening goes before it is done (mockup: 12 points). */
-const REACH_MARGIN = 12;
-/** The swell of water around the opening: the water, lit a fifth by the hour (mockup). */
-const CREST_LIGHT = 0.2;
 
 export type LaunchOverlayProps = Pick<
   LaunchState,
   'plan' | 'isLeaving' | 'clock' | 'onLayout' | 'onTouch'
 > & {
-  /** The ink of the name (`LAUNCH_SETTINGS.ink` unless a test says). */
-  ink?: 'gold' | 'white';
-  /** Where the threshold's water rises from (D113); the last threshold asked's unless given. */
+  /** Where the threshold's paper rises from (D113); the last threshold asked's unless given. */
   from?: ThresholdAsk['from'];
 };
 
 /**
- * « La goutte d'encre » (D76), over the whole app until the first screen is revealed. It takes over
- * from the native launch screen, which is the same flat water colour in both appearances
- * (app.json), so nothing shows at the hand-over (launching.md › Launch screens). Hidden from
- * VoiceOver and saying nothing: the app under it is what VoiceOver reads. A touch anywhere resolves
- * it in 0.32 s once the app is ready (motion.md › Let people cancel motion); it lets touches
- * through as soon as the water opens.
+ * « La page enluminée » (D140), over the whole app until the first screen is revealed. It takes
+ * over from the native launch screen, which is the same flat paper (the warm black at night,
+ * app.json), so nothing shows at the hand-over (launching.md › Launch screens). Decorative: hidden
+ * from VoiceOver and saying nothing, as before (D76): the app under it is what VoiceOver reads, and
+ * the name is a drawing, not text. A touch anywhere resolves it in 0.32 s once the app is ready
+ * (motion.md › Let people cancel motion); it lets touches through as soon as the page opens.
  */
 export function LaunchOverlay({
   plan,
@@ -41,11 +37,9 @@ export function LaunchOverlay({
   clock,
   onLayout,
   onTouch,
-  ink = LAUNCH_SETTINGS.ink,
   from,
 }: LaunchOverlayProps) {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const water = launchColors.water[scheme];
   return (
     <View
       testID="launch-overlay"
@@ -58,13 +52,12 @@ export function LaunchOverlay({
       style={[StyleSheet.absoluteFill, styles.ltr]}
     >
       {plan === null ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: water }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: launchPage.paper[scheme] }]} />
       ) : (
         <LaunchScene
           plan={plan}
           clock={clock}
           scheme={scheme}
-          ink={ink}
           from={from === undefined ? thresholdFrom() : from}
         />
       )}
@@ -76,99 +69,166 @@ function LaunchScene({
   plan,
   clock,
   scheme,
-  ink,
   from,
 }: {
   plan: LaunchPlan;
   clock: LaunchClock;
   scheme: 'light' | 'dark';
-  ink: 'gold' | 'white';
   from: ThresholdAsk['from'];
 }) {
   const { width, height } = useWindowDimensions();
-  const water = launchColors.water[scheme];
-  const pool = launchInk.pool[scheme];
-  const inkColor = launchInk.ink[ink];
-  const inkLight = launchInk.light[ink];
-  const hourLight = useHourLight(inkLight);
-  const crest = useMemo(() => mixHex(water, hourLight, CREST_LIGHT), [water, hourLight]);
-  const isStill = plan.motion === 'reduced';
+  const layout = useMemo(() => pageLayout(width, height), [width, height]);
+  const paper = launchPage.paper[scheme];
   const timeline = plan.timeline;
-
-  const box = useMemo(() => {
-    const left = (width - launchInk.markWidth) / 2;
-    const top = height * launchInk.markTopShare;
-    return { left, top };
-  }, [width, height]);
-  const at: RippleGeometry = useMemo(() => {
-    const x = box.left + DROP_CENTRE_IN_BOX.x;
-    const y = box.top + DROP_CENTRE_IN_BOX.y + timeline.fall;
-    const corners: readonly (readonly [number, number])[] = [
-      [0, 0],
-      [width, 0],
-      [0, height],
-      [width, height],
-    ];
-    const reach = Math.max(...corners.map(([cx, cy]) => Math.hypot(cx - x, cy - y))) + REACH_MARGIN;
-    return { x, y, reach, width, height };
-  }, [box, timeline.fall, width, height]);
+  const isStill = plan.motion === 'reduced' || timeline.isDrawn;
+  const { impact, reach } = layout;
 
   const { t, readyAt, touchAt } = clock;
   // The whole launch, once per frame, on the UI thread: every piece below reads it.
   const frame = useDerivedValue(() => launchFrame(t.get(), plan, readyAt.get(), touchAt.get()));
+  // The edge of the water, computed once per frame for the paper, its grain and the edge itself.
+  const hole = useDerivedValue(() => wetEdgePath(frame.get().front, impact, reach));
+  // How wide its soft band is at that size: the width of every stroke that draws it.
+  const band = useDerivedValue(() => wetEdgeBand(wetEdgeRadius(frame.get().front, reach)));
 
-  // The flat water under everything until the water opens or starts to fade: the first frame is
-  // the native launch screen's colour even before anything is drawn.
+  // The flat paper under everything until the page opens or starts to fade: the first frame is the
+  // native launch screen's colour even before anything is drawn.
   const ground = useAnimatedStyle(() => {
     const f = frame.get();
     return {
-      backgroundColor: f.front > 0 || f.overlayOpacity < 1 || f.rise < 1 ? 'transparent' : water,
+      backgroundColor: f.front > 0 || f.overlayOpacity < 1 || f.rise < 1 ? 'transparent' : paper,
     };
   });
-  const placed = { transform: [{ translateX: box.left }, { translateY: box.top }] };
+  // The threshold's paper rises as a disc first (`RisingPaper`); the page takes over once it covers
+  // the screen (D113). The launch starts on it.
+  const veil = useAnimatedStyle(() => {
+    const f = frame.get();
+    return { opacity: f.rise >= 1 ? f.overlayOpacity : 0 };
+  });
+  const rule = useAnimatedStyle(() => {
+    const f = frame.get();
+    return { opacity: f.frameOpacity * f.page };
+  });
+  const medallion = useAnimatedStyle(() => {
+    const f = frame.get();
+    return { opacity: f.medallionOpacity * f.page };
+  });
+  const drawn = useAnimatedStyle(() => ({ opacity: frame.get().page }));
+  const nameBox = {
+    left: layout.name.left,
+    top: layout.name.top,
+    width: layout.name.side,
+    height: layout.name.side,
+  };
 
   return (
     <Animated.View
-      testID="launch-water"
+      testID="launch-page"
       style={[StyleSheet.absoluteFill, ground]}
       pointerEvents="none"
     >
       {plan.kind === 'threshold' && plan.motion !== 'reduced' ? (
-        <RisingWater
+        <RisingPaper
           frame={frame}
           // The bottom of the screen when the button's place is not known.
           from={from ?? { x: width / 2, y: height }}
           width={width}
           height={height}
-          water={water}
+          paper={paper}
         />
       ) : null}
-      <LaunchRipple
-        frame={frame}
-        at={at}
-        water={water}
-        pool={pool}
-        light={hourLight}
-        crest={crest}
-      />
-      <View style={[styles.box, placed]}>
-        <LaunchMark
-          frame={frame}
-          timeline={timeline}
-          ink={inkColor}
-          light={inkLight}
-          isStill={isStill}
-        />
-      </View>
-      <View style={[styles.box, placed]}>
-        <LaunchDrop frame={frame} timeline={timeline} />
-      </View>
+      <Animated.View style={[StyleSheet.absoluteFill, veil]}>
+        <PagePaper frame={frame} hole={hole} layout={layout} scheme={scheme} />
+        <Animated.View testID="launch-rule" style={[StyleSheet.absoluteFill, rule]}>
+          <PageRule layout={layout} scheme={scheme} />
+        </Animated.View>
+        <Animated.View testID="launch-medallion" style={[StyleSheet.absoluteFill, medallion]}>
+          <Medallion layout={layout} scheme={scheme} />
+        </Animated.View>
+        {timeline.isDrawn || plan.motion === 'reduced' ? null : (
+          <GoldCover frame={frame} layout={layout} scheme={scheme} />
+        )}
+        <PageGrain frame={frame} hole={hole} layout={layout} scheme={scheme} />
+        <WetEdge hole={hole} band={band} layout={layout} scheme={scheme} />
+        <Animated.View style={[styles.box, nameBox, drawn]}>
+          <LaunchMark
+            frame={frame}
+            timeline={timeline}
+            side={layout.name.side}
+            ink={launchPage.ink[scheme]}
+            leaf={launchPage.leaf[scheme]}
+            dots={launchPage.dots[scheme]}
+            light={launchPage.nibLight}
+            isStill={isStill}
+          />
+        </Animated.View>
+        <View style={[styles.box, nameBox]}>
+          <LaunchDrop
+            frame={frame}
+            timeline={timeline}
+            side={layout.name.side}
+            scale={layout.scale}
+          />
+        </View>
+      </Animated.View>
     </Animated.View>
   );
 }
 
+/**
+ * The threshold's paper rising from the button (D113, mockup: `clip-path: circle()` from the
+ * button): a disc of the page's paper, as big as the farthest corner, scaled from nothing to whole,
+ * transform only (animate skill › 4). Gone once it covers the screen, where the page takes over.
+ */
+function RisingPaper({
+  frame,
+  from,
+  width,
+  height,
+  paper,
+}: {
+  frame: DerivedValue<LaunchFrame>;
+  from: { readonly x: number; readonly y: number };
+  width: number;
+  height: number;
+  paper: string;
+}) {
+  const reach = Math.max(
+    Math.hypot(from.x, from.y),
+    Math.hypot(width - from.x, from.y),
+    Math.hypot(from.x, height - from.y),
+    Math.hypot(width - from.x, height - from.y),
+  );
+  const style = useAnimatedStyle(() => {
+    const f = frame.get();
+    return {
+      opacity: f.rise < 1 ? 1 : 0,
+      transform: [{ scale: Math.max(0.001, f.rise) }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[
+        styles.rising,
+        {
+          left: from.x - reach,
+          top: from.y - reach,
+          width: 2 * reach,
+          height: 2 * reach,
+          borderRadius: reach,
+          backgroundColor: paper,
+        },
+        style,
+      ]}
+      pointerEvents="none"
+      testID="launch-rising-paper"
+    />
+  );
+}
+
 const styles = StyleSheet.create({
-  // The water opens where the drop fell, whatever the direction of the interface's writing.
+  // The page opens where the drop fell, whatever the direction of the interface's writing.
   ltr: { direction: 'ltr' },
-  box: { position: 'absolute', top: 0, left: 0 },
+  box: { position: 'absolute' },
+  rising: { position: 'absolute' },
 });

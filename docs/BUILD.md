@@ -84,7 +84,19 @@ vrai. `moment first-water` : le lancement a demandé à voir « La première eau
 (`-screenCheckSeed first-water`) ; le jardin tourne alors sur une horloge que le contrôle arrête au
 cœur du moment, et l'image est prise là. Si le mot ne vient pas (90 s pour `rest`, 150 s pour un
 moment), la photo est prise quand même et le journal le dit. Les autres écrans gardent leur
-attente en secondes. Chaque graine écrit aussi ce que le téléphone retient de son histoire (la
+attente en secondes.
+
+**L'écran de lancement a ses photos (D140).** Avec `-screenCheckSeed launch-gold`, `launch-page`
+ou `launch-water`, l'animation de lancement n'est plus sautée : elle joue sa version entière sur le
+jardin de la démonstration, attend que l'appli et son jardin soient là, puis s'arrête à l'instant
+nommé (l'or qui se pose, 0,35 s ; la page juste avant la goutte, 0,64 s ; l'eau qui s'ouvre, 1,0 s :
+`CHECK_INSTANTS_MS` dans `launch-timeline.ts`) et écrit `moment launch-page` (etc.) quand cet
+instant est à l'écran. Photos : `ecran-lancement-or-fr-clair`, `ecran-lancement-page-fr-clair`,
+`ecran-lancement-page-fr-sombre`, `ecran-lancement-eau-fr-clair`. Pour l'export web seulement,
+`screenCheckLaunchAt=800` (avec une de ces graines) tient le lancement à n'importe quel instant, en
+millisecondes. Le petit écran (375 × 667) n'existe pas sur ce simulateur : il ne se voit que sur
+l'export web. iOS garde l'écran de lancement natif en cache : après un changement de sa couleur, le
+voir demande de réinstaller l'appli. Chaque graine écrit aussi ce que le téléphone retient de son histoire (la
 page où le bouton ouvre, la pousse déjà montrée, les moments déjà vus) : une histoire montre ce
 que verrait une vraie personne dans cet état, quel que soit le lancement d'avant.
 

@@ -3,7 +3,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { useTranslation } from 'react-i18next';
 
 import { DiagnosticBoundary } from '@/features/diagnostics';
-import { useIsContemplating } from '@/features/home';
+import { useIsContemplating, useLaunchHidesTabBar } from '@/features/home';
 // The door alone, not the whole listening module (which reaches the reader, then the home screen).
 import { useOpenRecognition } from '@/features/listening/use-open-recognition';
 import { useAppStore } from '@/store';
@@ -48,6 +48,10 @@ export default function TabsLayout() {
   // of the interface, the system's own way (expo-router 58 `NativeTabs` › `hidden`); at once with
   // Reduce Motion (› `disableHiddenAnimation`).
   const isContemplating = useIsContemplating();
+  // The launch's page opens on the garden alone (D140, second round): the bar is part of the foot
+  // of the home, and comes back with the last of the paper. Never with Reduce Motion, where the
+  // page simply fades over the home as it is.
+  const isArrivingFromLaunch = useLaunchHidesTabBar();
   const isMotionReduced = useReducedMotion();
   const openRecognition = useOpenRecognition();
 
@@ -57,7 +61,7 @@ export default function TabsLayout() {
     <DiagnosticBoundary>
       <NativeTabs
         tintColor={colors.actionTint}
-        hidden={isContemplating}
+        hidden={isContemplating || isArrivingFromLaunch}
         disableHiddenAnimation={isMotionReduced}
         // The native tab bar follows the direction of the system, not the one React Native was
         // started with: it has to be told (react-native-screens, `TabsHost` › `direction`). Its

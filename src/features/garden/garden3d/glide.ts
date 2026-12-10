@@ -54,6 +54,32 @@ export function viewPlaneOffset(
 }
 
 /**
+ * The orbit that shows `point` at `at` of the view (0 to 1 across and down, the middle by
+ * default), zoomed in, from the turn and the tilt of `from`. The launch's arrival (D140) asks for
+ * a place of its own: the water opens where the drop fell, and the fountain is there.
+ */
+export function focusOrbitAt(
+  from: Orbit,
+  point: readonly [number, number, number],
+  aspect: number,
+  anchor: FrameAnchor,
+  zoom: number,
+  at: { readonly x: number; readonly y: number },
+): Orbit {
+  const oriented: Orbit = { ...from, zoom, panX: 0, panY: 0 };
+  const base = baseFrame(aspect, anchor);
+  const frame = frustumOf(oriented, aspect, anchor);
+  const width = frame.right - frame.left;
+  const height = frame.top - frame.bottom;
+  const offset = viewPlaneOffset(oriented, point);
+  return {
+    ...oriented,
+    panX: offset.x - base.centerX - (at.x - 0.5) * width,
+    panY: offset.y + (at.y - 0.5) * height - base.centerY,
+  };
+}
+
+/**
  * The orbit that shows `point` at the middle of the view (`GARDEN_3D.glide.focusY` of its height),
  * zoomed in, from the turn and the tilt of `from`.
  */
@@ -64,16 +90,10 @@ export function focusOrbit(
   anchor: FrameAnchor,
   zoom: number = GARDEN_3D.glide.zoom,
 ): Orbit {
-  const oriented: Orbit = { ...from, zoom, panX: 0, panY: 0 };
-  const base = baseFrame(aspect, anchor);
-  const frame = frustumOf(oriented, aspect, anchor);
-  const height = frame.top - frame.bottom;
-  const offset = viewPlaneOffset(oriented, point);
-  return {
-    ...oriented,
-    panX: offset.x - base.centerX,
-    panY: offset.y + (GARDEN_3D.glide.focusY - 0.5) * height - base.centerY,
-  };
+  return focusOrbitAt(from, point, aspect, anchor, zoom, {
+    x: 0.5,
+    y: GARDEN_3D.glide.focusY,
+  });
 }
 
 export type Curve = {
