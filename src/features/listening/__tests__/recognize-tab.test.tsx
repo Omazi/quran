@@ -37,7 +37,12 @@ jest.mock('expo-router/native-tabs', () => {
   NativeTabs.Trigger = Trigger;
   return { NativeTabs };
 });
-jest.mock('@/features/home', () => ({ useIsContemplating: () => false }));
+jest.mock('@/features/home', () => ({
+  useIsContemplating: () => false,
+  // The launch hides the tab bar while the paper is on the screen (D140); here the app is
+  // already open.
+  useLaunchHidesTabBar: () => false,
+}));
 jest.mock('@/features/diagnostics', () => ({
   DiagnosticBoundary: ({ children }: { children: ReactNode }) => <>{children}</>,
   ErrorBoundary: () => null,
