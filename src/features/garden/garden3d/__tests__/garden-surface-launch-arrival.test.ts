@@ -7,6 +7,7 @@ import type * as THREE from 'three';
 import { skyStateAt } from '../../sky/sky-state';
 import { closeUpOf, DEFAULT_ORBIT, sameOrbit } from '../camera-rig';
 import { projectGardenPoint } from '../project-point';
+import { islandScreenBox, stageFrameFor } from '../stage-frame';
 import { GARDEN_3D } from '../config';
 import { readGardenModel } from '../garden-model';
 import { GardenSurface, type GardenSurfaceOptions } from '../garden-surface';
@@ -140,6 +141,56 @@ describe('the camera of the home garden arrives from the launch', () => {
     expect(where.x / VIEW.width).toBeCloseTo(0.66, 2);
     expect(where.y / VIEW.height).toBeCloseTo(0.65, 2);
     view.dispose();
+  });
+
+  /**
+   * D142: the home garden rests bigger (`homeRest.widthShare`, as large as its room allows), so
+   * the orbit the launch arrives on has changed. The arrival must still land exactly on the home
+   * at rest, and the fountain must still fill the opening while the page is there.
+   */
+  describe('on the home’s own frame, as the screen measures it (D142)', () => {
+    const ROOM = { top: 154, bottom: 636 };
+    const HOME_FRAME = stageFrameFor(VIEW, ROOM, { framing: 'close' });
+
+    it('arrives on the garden at rest, framed exactly as the screen leaves it', () => {
+      const { view, frames } = homeSurface();
+      view.setAnchor(HOME_FRAME);
+      view.setLaunchArrival({ phase: 'held', at: { x: 0.5, y: 0.5 } });
+      view.setLaunchArrival({ phase: 'back', ms: 600 });
+      frames.advance(700);
+      expect(sameOrbit(view.controller.orbit, DEFAULT_ORBIT)).toBe(true);
+      // The island lands where it rests: the same box the still picture is laid in.
+      const arrived = islandScreenBox(
+        view.controller.orbit,
+        view.shownAnchor as typeof HOME_FRAME,
+        VIEW,
+      );
+      const resting = islandScreenBox(DEFAULT_ORBIT, HOME_FRAME, VIEW);
+      expect(arrived.left).toBeCloseTo(resting.left, 6);
+      expect(arrived.right).toBeCloseTo(resting.right, 6);
+      expect(arrived.top).toBeCloseTo(resting.top, 6);
+      expect(arrived.bottom).toBeCloseTo(resting.bottom, 6);
+      expect(view.isAtRest).toBe(true);
+      view.dispose();
+    });
+
+    it('still opens on the fountain alone, the four arms just around it', () => {
+      const { view } = homeSurface();
+      view.setAnchor(HOME_FRAME);
+      view.setLaunchArrival({ phase: 'held', at: { x: 0.5, y: 0.5 } });
+      const held = view.controller.orbit;
+      expect(held.zoom).toBeCloseTo(GARDEN_3D.glide.arrive.zoom * closeUpOf(HOME_FRAME), 5);
+      // The mockup's picture at 1.00 s: the basin fills the opening and the island runs well past
+      // the screen on every side, but not so far that the arms are gone.
+      const box = islandScreenBox(held, HOME_FRAME, VIEW);
+      const widths = (box.right - box.left) / VIEW.width;
+      expect(widths).toBeGreaterThan(3);
+      expect(widths).toBeLessThan(9);
+      const where = projectGardenPoint(held, HOME_FRAME, VIEW, [0, 0, 0]);
+      expect(where.x / VIEW.width).toBeCloseTo(0.5, 2);
+      expect(where.y / VIEW.height).toBeCloseTo(0.5, 2);
+      view.dispose();
+    });
   });
 
   it('with Reduce Motion the launch asks for nothing, and the garden stays at rest', () => {

@@ -82,6 +82,7 @@ const MODELS: Readonly<Record<ReadingHistoryName, HomeReadyModel>> = {
   'first-tree-growing': modelOf('first-tree-growing'),
   'first-tree': modelOf('first-tree'),
   thriving: modelOf('thriving'),
+  'goal-reached': modelOf('goal-reached'),
   thirsty: modelOf('thirsty'),
   wilting: modelOf('wilting'),
   dying: modelOf('dying'),
@@ -313,9 +314,10 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(read).toHaveTextContent(
       `${model.reading.hasStarted ? 'Reprendre' : 'Commencer'} page ${model.reading.nextPage}`,
     );
-    expect(
-      screen.getByTestId('home-today-text', { includeHiddenElements: true }),
-    ).toHaveTextContent('Aujourd’hui3 pages sur 5');
+    // « Aujourd’hui » at the start of the line, the count at its end (D142).
+    expect(screen.getByTestId('home-today', { includeHiddenElements: true })).toHaveTextContent(
+      'Aujourd’hui3 pages sur 5',
+    );
     const bar = screen.getByRole('progressbar', { name: 'Aujourd’hui' });
     expect(bar).toHaveProp('accessibilityValue', {
       min: 0,
@@ -323,9 +325,10 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
       now: 3,
       text: '3 pages sur 5',
     });
-    // The words and the button share the row under the line.
-    expect(screen.getByTestId('home-today')).toHaveStyle({ flexDirection: 'row' });
-    expect(within(screen.getByTestId('home-today')).getByRole('button')).toBe(read);
+    // The words share one line; the button is its own, under the thread (D142).
+    const day = screen.getByTestId('home-today', { includeHiddenElements: true });
+    expect(day).toHaveStyle({ flexDirection: 'row' });
+    expect(within(day).queryByRole('button')).toBeNull();
   });
 
   it('once the goal is reached, the line is gold and the green button steps back (planche-02)', async () => {
@@ -333,9 +336,9 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     const done = { ...model, today: { ...model.today, pagesRead: 5, goalPages: 5 } };
     await render(<HomeScreen {...propsOf(done)} />);
     const colors = colorValuesFor('light');
-    expect(
-      screen.getByTestId('home-today-text', { includeHiddenElements: true }),
-    ).toHaveTextContent('Objectif atteint5 pages sur 5');
+    expect(screen.getByTestId('home-today', { includeHiddenElements: true })).toHaveTextContent(
+      'Objectif atteint5 pages sur 5',
+    );
     // The same name once the goal is reached: only its style steps back.
     const continueReading = screen.getByRole('button', { name: READ });
     expect(styleOf(continueReading).backgroundColor).not.toBe(colors.action);
@@ -358,31 +361,21 @@ describe('HomeScreen, the living garden (maquette-wow, validated 27 November 202
     expect(screen.queryByTestId('home-recognize')).toBeNull();
   });
 
-  // « Reprendre page 245 » is wider than « Lire et arroser » was: where « 3 pages sur 5 » would
-  // break over two lines beside it, the day goes above the button, whole (typography.md ›
-  // Consider adjusting your layout at large font sizes: a stacked layout rather than a crowded one).
-  it('stacks the day above its button when « 3 pages sur 5 » would break beside it', async () => {
-    setDeviceConditions({ fontScale: 1 });
-    await showLanguage('fr');
-    await render(<HomeScreen {...propsOf(model)} />);
-    expect(screen.getByTestId('home-today')).toHaveStyle({ flexDirection: 'row' });
-    const value = screen.getByTestId('home-today-value', { includeHiddenElements: true });
-    // Two lines of the title face: the value broke.
-    await fireEvent(value, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 56 } },
-    });
-    expect(screen.getByTestId('home-today')).not.toHaveStyle({ flexDirection: 'row' });
-    expect(screen.getByRole('button', { name: READ })).toHaveTextContent(READ);
-  });
-
-  it('stacks the day above its button, whole, at the largest text size', async () => {
-    setDeviceConditions({ fontScale: LARGEST_FONT_SCALE });
-    await showLanguage('fr');
-    await render(<HomeScreen {...propsOf(model)} />);
-    expect(screen.getByTestId('home-today')).not.toHaveStyle({ flexDirection: 'row' });
-    expect(screen.getByRole('button', { name: READ })).toHaveTextContent(READ);
-    expect(screen.queryByTestId('home-recognize')).toBeNull();
-  });
+  // Since « le quai en un seul bloc » (D142) the day's words never stand beside the button:
+  // the count can no longer break beside it, at any text size, so there is one layout only.
+  it.each([1, LARGEST_FONT_SCALE])(
+    'keeps the day on its own line, the button full width, at text size %s',
+    async (scale) => {
+      setDeviceConditions({ fontScale: scale });
+      await showLanguage('fr');
+      await render(<HomeScreen {...propsOf(model)} />);
+      const day = screen.getByTestId('home-today', { includeHiddenElements: true });
+      expect(day).toHaveStyle({ flexDirection: 'row' });
+      expect(within(day).queryByRole('button')).toBeNull();
+      expect(screen.getByRole('button', { name: READ })).toHaveTextContent(READ);
+      expect(screen.queryByTestId('home-recognize')).toBeNull();
+    },
+  );
 
   it('takes the night values over a night sky: the words and the glass follow the sky', async () => {
     await showLanguage('fr');

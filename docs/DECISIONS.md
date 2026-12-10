@@ -7562,3 +7562,139 @@ dans des zones qui n'étaient pas comparables (l'une tombait dans le médaillon)
 est celle de l'agent : deux zones de papier nu en miroir autour du rayon de la part, à la même
 distance du cœur de lumière. Vérifié ici aussi : écart-type 3,89 dans le quart caché contre 3,70
 hors de lui, moyennes 720,03 et 720,13.
+
+## D142 — L'accueil de Jannatuk posé sur l'eau
+
+D'après la maquette « accueil v2 » du 6 décembre 2026 (`planche-accueil-avant-apres.jpg`,
+`accueil-option/planche-accueil-etats.jpg`, `recommandation.md`, partie « accueil »), choisie par
+le propriétaire : le jardin n'est plus une dalle qui flotte dans un brouillard, il est posé sur un
+lac calme qui rejoint le ciel. Les mots validés, leur ordre et le bouton ne changent pas.
+
+### Ce qui est construit
+
+**1. Le lieu.** Un plan sous l'île (`src/features/garden/garden3d/lake-three.ts`, le seul objet
+ajouté à la scène) qui dit l'état du jardin avant qu'on lise :
+
+- **le lac** quand l'eau du jardin coule : l'eau proche profonde, l'eau lointaine pâle, de fines
+  rides couchées, une ligne de lumière là où l'eau rejoint le ciel, et le jardin qui s'y reflète ;
+- **la terre sèche** quand le jardin a soif ; **la terre nue** avant la première eau, pour un jeune
+  jardin qui attend l'eau, et pour un jardin mort (`homeGroundOf`, `src/features/home/home-garden.ts`).
+
+Ses couleurs suivent l'heure comme tout le reste du jardin (`lake-look.ts`) : l'eau proche va vers
+le haut du ciel, l'eau lointaine vers son milieu, là où est l'horizon. Sans cela le lac gardait les
+couleurs de dix heures et de vingt et une heures trente et virait au gris sale entre les deux.
+
+Le reflet est un **second dessin du jardin** dans une texture de 512 × 512 (`Reflector` de
+three.js, déjà dans le dépôt, licence MIT). Il n'est refait que lorsque quelque chose qu'il montre
+a bougé (la caméra, le ciel, le jardin, une pousse) : au repos, l'accueil le paie une fois.
+
+**2. Le ciel lisse.** Le grain de D88 devient un tramage d'un niveau sur 255 : il ne se voit plus.
+Le soleil prend la taille et le halo de la maquette (107 points au lieu de 170, cœur à 0,62 au lieu
+de 0,92) : un astre, plus une tache. Son reflet court sur l'eau sous lui, placé par l'écran et non
+par la scène, parce que le soleil de l'accueil est posé par la mise en page et non par la lumière
+du jardin.
+
+**3. Le quai en un seul bloc.** « Aujourd'hui » au début de la ligne, « 3 pages sur 5 » au bout de
+la même ligne, le fil d'eau juste dessous, le bouton sur toute la largeur. Une seule mise en page :
+la bascule « côte à côte / empilé » de D124 et D128, et les comptes mesurés en cachette,
+disparaissent avec le défaut qu'ils gardaient.
+
+**4. La série sans capsule.** « 26 jours de suite » est écrit au bout de la ligne de la date, avec
+son signe d'eau, sans verre dessous.
+
+**5. La lune redessinée** (`sky/moon-shape.ts`) : un croissant dessiné comme un croissant, crème,
+posé sur une lueur bleutée. Rien n'est peint là où est l'ombre, donc le rond sombre qui se voyait
+sur le halo n'existe plus. Même dessin pour l'accueil et pour le Profil.
+
+**6. Le soleil du Profil au-dessus du voile.** En apparence sombre de jour, le voile bleu profond
+éteignait le soleil. L'astre seul (le disque du soleil, le croissant de la lune) se dessine
+au-dessus du voile ; l'air qu'il répand reste dessous. L'astre est plus petit que la place que D137
+garde autour des mots, donc il n'en touche aucun : les contrastes de D137 (4,5 pour 1 sur la ligne
+du niveau, 3 pour 1 sur le nom) sont tenus par le même calcul qu'avant, et ses tests restent verts.
+
+**7. Le portrait du Profil a soif** quand le jardin a soif (décision D139, point D133-2) : le
+portrait d'aujourd'hui prend l'eau et les jours sans lecture du vrai jardin. Les soirs passés de la
+bande restent arrosés.
+
+### Les choix
+
+- **La caméra reste à 38°**, alors que la maquette la pose à 30°. Les 724 images fixes du jardin
+  sont rendues à 38°, et l'image fixe est posée exactement dans le cadre du jardin 3D : à 30°, le
+  passage image → 3D sauterait à chaque ouverture de l'accueil. Les refaire demande le rendu complet
+  du jeu, impossible ici. Le jardin grandit tout de même : il occupe maintenant autant de place que
+  sa chambre le permet, jusqu'à 1,85 largeur d'écran (`GARDEN_3D.homeRest.widthShare`) ; sur un
+  téléphone d'aujourd'hui c'est la hauteur qui décide, et il passe de 1,46 à 1,54 largeur. Le quai
+  en un bloc, plus court, lui rend de la place. **Question au propriétaire** (écart 512).
+- **La lumière du jardin n'est pas touchée** : à 12 h 30 elle est exactement celle avec laquelle les
+  images fixes ont été rendues. **Question au propriétaire** (écart 513).
+- **L'arrivée du lancement** (D140) vise le repos de l'accueil, quel que soit son cadre : elle
+  arrive donc juste avec le nouveau cadre. Deux tests le vérifient, sur le cadre que l'écran mesure
+  vraiment (`garden-surface-launch-arrival.test.ts`) : la caméra se pose exactement sur le cadre du
+  repos, et l'eau s'ouvre toujours sur la fontaine seule.
+- **Le contrôle des écrans** gagne deux photographies : l'objectif du jour atteint
+  (`ecran-jardin-objectif`, sa propre histoire) et le Profil d'un jardin qui a soif
+  (`ecran-profil-sec`). La nuit, la soif et la terre nue y étaient déjà.
+
+### Vérifié
+
+- Les tests des fichiers touchés : `src/features/home`, `src/features/garden`,
+  `src/features/profile`, `src/features/onboarding`, `src/ui/__tests__`, `src/features/screen-check`,
+  et `python3 -m pytest -q tools/ci` ; `npx tsc --noEmit -p .` ; eslint et prettier sur les fichiers
+  touchés.
+- **Regardé** : le jardin rendu par la scène de l'appli elle-même, aux huit états et à quatre heures
+  (outil de la maquette, pointé sur la copie de travail) ; et l'**export web** de la branche,
+  photographié à 393 × 852 points en français, anglais et arabe, en clair et en sombre, de jour, de
+  nuit, en sécheresse, au premier jour et à l'objectif atteint. Les planches sont dans
+  `gen/accueil-v2/construit-accueil/`.
+- À noter pour le dépôt : un export web **réussit** depuis une copie dont `node_modules` est un lien,
+  si l'on recopie `expo-router` pour de vrai dans un `node_modules` de liens (docs/BUILD.md dit
+  qu'il ne trouve aucune route ; c'est ce seul module qui manque).
+
+### Pas vérifié
+
+- **Rien n'a tourné sur un iPhone ni sur le simulateur.** Le coût du reflet du lac sur un iPhone 13
+  n'est pas mesuré : c'est un second dessin du jardin, et il n'y a pas de repli automatique sans
+  reflet (écart 521). À régler sur TestFlight.
+- La suite complète de jest n'a pas été lancée (une seule machine, partagée).
+- Le très grand texte et VoiceOver ne sont vérifiés que par les tests, pas à l'œil sur un appareil.
+
+### Les faiblesses qui restent
+
+1. Le ciel de l'appli reste plus délavé que celui de la maquette (`mid` à 46 % est #C3DCEC contre
+   #A9CBE7) : le soleil blanc y ressort moins. Changer les images clés du ciel touche toutes les
+   heures, la sécheresse, le lancement et tous les voiles : pas fait sans l'avis du propriétaire.
+2. Le jardin lui-même n'a pas changé (modèles du kit, herbe floue de près) : la recommandation le
+   disait déjà, c'est le prochain chantier.
+3. L'horizon est un fondu, pas une vraie perspective (la caméra est orthographique).
+
+### Questions au propriétaire
+
+1. **La caméra à 30° et le jardin à 1,85 largeur** : faut-il refaire les 724 images fixes du jardin
+   pour les y amener ? C'est un lot à part (rendu complet, quelques Mo dans l'historique).
+2. **La lumière plus franche** de la maquette (moins de diffuse, plus de soleil, ombres plus
+   marquées) : à faire, en acceptant que le jardin de midi ne soit plus exactement l'image fixe ?
+3. **Le ciel plus bleu** de la maquette (point 1 ci-dessus) : on y va ?
+4. **Le reflet du lac** : garder un repli sans reflet pour les vieux iPhone, ou mesurer d'abord sur
+   TestFlight et décider ensuite ?
+
+**Décisions du coordinateur sur les quatre questions de D142** (le propriétaire a demandé le
+9 décembre que je réponde moi-même) :
+
+1. **La caméra à 30° et le jardin plus grand** : plus tard, dans un lot à part, après le
+   TestFlight. Il faut refaire les 724 images fixes du jardin, et l'image fixe doit rester posée
+   exactement dans le cadre du jardin 3D : c'est un gros rendu, pas une retouche. L'île est donc
+   encore coupée sur les côtés, comme aujourd'hui.
+2. **La lumière plus franche de la maquette** : même lot que (1), pour la même raison (le jardin
+   de midi doit rester l'image fixe).
+3. **Le ciel plus bleu de la maquette** : oui, mais dans un tour court et à part, parce qu'il
+   touche toutes les heures, la sécheresse, le lancement et tous les voiles — donc avec les tests
+   de contraste refaits.
+4. **Le reflet du lac** : on mesure d'abord sur TestFlight, sur de vrais iPhone, avant d'écrire
+   un repli sans reflet. L'écart 521 reste ouvert jusqu'à cette mesure.
+
+**Regardé par le coordinateur** avant la fusion : les trois planches de l'agent à côté de la
+maquette. L'accueil est beaucoup plus près de la maquette que de l'accueil d'aujourd'hui, et il
+est beau. Le Profil montre bien l'astre net en apparence sombre et le portrait qui jaunit quand
+le jardin a soif. Sur la planche du Profil, la phrase française des nouveautés paraît écrite à
+l'envers : c'est le même artefact de l'export web que l'agent du lancement avait signalé ; les
+captures du simulateur (`captures-aca44ae8`) montrent la phrase dans le bon ordre.

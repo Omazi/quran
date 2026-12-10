@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Progression } from '@/domain/levels';
-import { GardenPortrait, SkyLights } from '@/features/garden';
+import { GardenPortrait, SkyLights, type PortraitThirst } from '@/features/garden';
 import { useGardenArt } from '@/features/gardens';
 import type { SkyChrome } from '@/features/home';
 import { publishHandle } from '@/features/screen-check/handles';
@@ -30,6 +30,11 @@ export interface PortraitView {
   readonly pagesInHizb: number;
   readonly glow: readonly string[];
   readonly focus: string | null;
+  /**
+   * The thirst of the garden now (D142, decision D139 point D133-2): today's portrait shows it,
+   * as the home does. A past evening of the band has none: it is shown as it was.
+   */
+  readonly thirst?: PortraitThirst | null;
 }
 
 export interface ProfileHeroProps {
@@ -93,11 +98,12 @@ export function ProfileHero({
         style={{ top: skyTop }}
         testID="profile-sky-gradient"
       />
-      {/* The sun's soft light by day, the crescent at night, where the home's rule puts them: at the
-          trailing end, beside the level line or under it, never on the words (D137). Until the
-          words are laid out, none: they never show where they would not stay. */}
+      {/* The air the sun and the moon spread: their wide halo and their light, where the home's
+          rule puts them — at the trailing end, beside the level line or under it, never on the
+          words (D137). Until the words are laid out, none: they never show where they would not
+          stay. The veil may darken this air without harm; the astre itself comes over it (D142). */}
       {headSky.centre === undefined ? null : (
-        <SkyLights sky={sky} centre={headSky.centre} testID="profile-sky-lights" />
+        <SkyLights sky={sky} centre={headSky.centre} layer="glow" testID="profile-sky-lights" />
       )}
       {/* The home's scroll edge veil behind the words, as thick as the sky of the hour and the
           light beside them need for the words to read (accessibility.md › Vision; D137). */}
@@ -109,6 +115,13 @@ export function ProfileHero({
           style={[styles.veil, { top: headSky.veil.top, height: headSky.veil.height }]}
           testID="profile-sky-veil"
         />
+      )}
+      {/* The astre itself, over the veil (D142): the sun's own disc, the moon's crescent. Under
+          the veil of a dark appearance the sun was a grey glow and not a sun. Only the body goes
+          over: it is smaller than the room the words are kept clear of (D137), so it touches no
+          word and the veil's contrast is the one it was worked out for. */}
+      {headSky.centre === undefined ? null : (
+        <SkyLights sky={sky} centre={headSky.centre} layer="body" testID="profile-sky-astre" />
       )}
       <View style={styles.bar}>
         <GlassRoundButton
@@ -161,6 +174,7 @@ export function ProfileHero({
           pagesInHizb={portrait.pagesInHizb}
           glow={portrait.glow}
           focus={portrait.focus}
+          thirst={portrait.thirst ?? null}
           art={art}
           isActive={isActive}
           style={[styles.portrait, { width, height: width * profileShapes.portraitHeightShare }]}

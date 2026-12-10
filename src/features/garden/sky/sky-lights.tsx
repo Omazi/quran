@@ -1,10 +1,17 @@
 import { memo, useId } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, G, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { skyLights, skyLightShapes } from '@/ui/sky-tokens';
 
-import { skyBodiesOf, type MoonBody, type SunBody } from './sky-bodies';
+import { moonCrescentPath } from './moon-shape';
+import {
+  moonFaceRadius,
+  skyBodiesOf,
+  sunDiscRadius,
+  type MoonBody,
+  type SunBody,
+} from './sky-bodies';
 import type { SkyState } from './sky-state';
 
 export interface SkyLightsProps {
@@ -14,6 +21,16 @@ export interface SkyLightsProps {
   sunApex?: number;
   /** Where the sun and the moon stand, whatever the hour (`SkyBodiesOptions.centre`). */
   centre?: { readonly x: number; readonly y: number };
+  /**
+   * Which part of the light to draw (D142). `all` (the home): everything. `glow`: the air around
+   * the astre — the sun's wide halo and its light, the moon's glow — which a veil may darken
+   * without harm. `body`: the astre itself, the sun's small bright disc and the moon's crescent,
+   * which the profile draws OVER its veil so that it is an astre and not a grey glow. The body
+   * is never wider than the room the words are kept clear of (`sunDiscRadius`, `moonFaceRadius`,
+   * `HOME_SKY_BODY.radius`): drawing it over the veil cannot touch a word, so the contrast the
+   * veil is worked out for (D137) is the same whichever way it is drawn.
+   */
+  layer?: 'all' | 'glow' | 'body';
   testID?: string;
 }
 
@@ -28,6 +45,7 @@ export const SkyLights = memo(function SkyLights({
   sky,
   sunApex,
   centre,
+  layer = 'all',
   testID = 'sky-lights',
 }: SkyLightsProps) {
   const view = useWindowDimensions();
@@ -35,6 +53,8 @@ export const SkyLights = memo(function SkyLights({
   // Each drawing names its own gradients: on the web they are elements of one page, found by id,
   // and the home's would fill the profile's sun where the home's stands (D137).
   const ids = gradientIds(useId());
+  const drawsGlow = layer !== 'body';
+  const drawsBody = layer !== 'glow';
   // One drawing over the whole screen: the sky's positions are physical (the sun rises on the
   // left of the mockup), they do not follow the writing direction.
   return (
@@ -47,11 +67,12 @@ export const SkyLights = memo(function SkyLights({
     >
       <Svg width={view.width} height={view.height}>
         <Defs>
-          {sun !== null ? <SunHalo body={sun} id={ids.halo} /> : null}
-          {sun !== null ? <SunLight body={sun} id={ids.sun} /> : null}
-          {moon !== null ? <MoonLight body={moon} id={ids.moon} /> : null}
+          {sun !== null && drawsGlow ? <SunHalo body={sun} id={ids.halo} /> : null}
+          {sun !== null && drawsGlow ? <SunLight body={sun} id={ids.sun} /> : null}
+          {sun !== null && drawsBody ? <SunDisc body={sun} id={ids.disc} /> : null}
+          {moon !== null && drawsGlow ? <MoonLight body={moon} id={ids.moon} /> : null}
         </Defs>
-        {sun !== null ? (
+        {sun !== null && drawsGlow ? (
           <Circle
             cx={sun.center.x}
             cy={sun.center.y}
@@ -61,7 +82,7 @@ export const SkyLights = memo(function SkyLights({
             testID={`${testID}-sun-halo`}
           />
         ) : null}
-        {sun !== null ? (
+        {sun !== null && drawsGlow ? (
           <Circle
             cx={sun.center.x}
             cy={sun.center.y}
@@ -71,16 +92,66 @@ export const SkyLights = memo(function SkyLights({
             testID={`${testID}-sun`}
           />
         ) : null}
-        {moon !== null ? <Moon body={moon} fill={ids.moon} testID={`${testID}-moon`} /> : null}
+        {sun !== null && drawsBody ? (
+          <Circle
+            cx={sun.center.x}
+            cy={sun.center.y}
+            r={sunDiscRadius(sun.size)}
+            fill={`url(#${ids.disc})`}
+            opacity={sun.opacity}
+            testID={`${testID}-sun-disc`}
+          />
+        ) : null}
+        {moon !== null ? (
+          <Moon
+            body={moon}
+            fill={ids.moon}
+            drawsGlow={drawsGlow}
+            drawsBody={drawsBody}
+            testID={`${testID}-moon`}
+          />
+        ) : null}
       </Svg>
     </View>
   );
 });
 
 /** The ids of one drawing's gradients, from React's id (letters and digits only, for `url(#…)`). */
-function gradientIds(reactId: string): { sun: string; halo: string; moon: string } {
+function gradientIds(reactId: string): {
+  sun: string;
+  halo: string;
+  disc: string;
+  moon: string;
+} {
   const key = reactId.replace(/[^A-Za-z0-9]/g, '');
-  return { sun: `sky-sun-${key}`, halo: `sky-sun-halo-${key}`, moon: `sky-moon-${key}` };
+  return {
+    sun: `sky-sun-${key}`,
+    halo: `sky-sun-halo-${key}`,
+    disc: `sky-sun-disc-${key}`,
+    moon: `sky-moon-${key}`,
+  };
+}
+
+/** The sun's own body (D142): a small disc of its white core with a soft edge. */
+function SunDisc({ body, id }: { body: SunBody; id: string }) {
+  return (
+    <RadialGradient
+      id={id}
+      cx={body.center.x}
+      cy={body.center.y}
+      r={sunDiscRadius(body.size)}
+      gradientUnits="userSpaceOnUse"
+    >
+      {skyLightShapes.sunDisc.map((stop) => (
+        <Stop
+          key={stop.at}
+          offset={stop.at}
+          stopColor={skyLights.sunCore}
+          stopOpacity={stop.alpha}
+        />
+      ))}
+    </RadialGradient>
+  );
 }
 
 function SunLight({ body, id }: { body: SunBody; id: string }) {
@@ -125,8 +196,8 @@ function SunHalo({ body, id }: { body: SunBody; id: string }) {
   );
 }
 
+/** The moon's glow: the pale blue around and under the crescent, falling to nothing (D142). */
 function MoonLight({ body, id }: { body: MoonBody; id: string }) {
-  const colors = { face: skyLights.moonFace, halo: skyLights.moonHalo } as const;
   return (
     <RadialGradient
       id={id}
@@ -135,11 +206,11 @@ function MoonLight({ body, id }: { body: MoonBody; id: string }) {
       r={(body.size / 2) * Math.SQRT2}
       gradientUnits="userSpaceOnUse"
     >
-      {skyLightShapes.moon.map((stop) => (
+      {skyLightShapes.moonGlow.map((stop) => (
         <Stop
           key={stop.at}
           offset={stop.at}
-          stopColor={colors[stop.color]}
+          stopColor={skyLights.moonHalo}
           stopOpacity={stop.alpha}
         />
       ))}
@@ -147,18 +218,35 @@ function MoonLight({ body, id }: { body: MoonBody; id: string }) {
   );
 }
 
-function Moon({ body, fill, testID }: { body: MoonBody; fill: string; testID: string }) {
-  const shadow = skyLightShapes.moonShadow;
+/**
+ * The moon (D142): a cream crescent, drawn as a crescent, on its glow. Nothing is painted where
+ * the shadow is — the sky shows through it — so no disc of the sky's colour lies on the glow.
+ */
+function Moon({
+  body,
+  fill,
+  drawsGlow,
+  drawsBody,
+  testID,
+}: {
+  body: MoonBody;
+  fill: string;
+  drawsGlow: boolean;
+  drawsBody: boolean;
+  testID: string;
+}) {
   return (
     <G opacity={body.opacity} testID={testID}>
-      <Circle cx={body.center.x} cy={body.center.y} r={body.size / 2} fill={`url(#${fill})`} />
-      <Circle
-        cx={body.center.x + shadow.dx}
-        cy={body.center.y + shadow.dy}
-        r={shadow.radius}
-        fill={body.shadow}
-        fillOpacity={shadow.opacity}
-      />
+      {drawsGlow ? (
+        <Circle cx={body.center.x} cy={body.center.y} r={body.size / 2} fill={`url(#${fill})`} />
+      ) : null}
+      {drawsBody ? (
+        <Path
+          d={moonCrescentPath(body.center, moonFaceRadius(body.size))}
+          fill={skyLights.moonFace}
+          testID={`${testID}-crescent`}
+        />
+      ) : null}
     </G>
   );
 }

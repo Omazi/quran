@@ -48,7 +48,6 @@
     "src/ui/tokens.ts glowRadius: 440",
     "src/ui/tokens.ts appIconRadiusShare: 0.225",
     "src/ui/tokens.ts nibRadius: 11",
-    "src/ui/sky-tokens.ts radius: 15",
     "src/ui/listening-tokens.ts followFrameRadius: 2",
     "src/ui/listening-tokens.ts wordPillRadius: 4",
     "src/ui/listening-tokens.ts radius: 8",

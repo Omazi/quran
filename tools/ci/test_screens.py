@@ -103,9 +103,15 @@ class ListTest(unittest.TestCase):
         by_name = {shot.name: shot for shot in screens.SHOTS}
         dry = by_name["ecran-jardin-sec-fr-clair.png"]
         self.assertEqual((dry.screen, dry.seed, dry.hour), ("garden", "drought", "10"))
+        # D142: the profile's portrait thirsts too, with the same history, right after it.
+        profile = by_name["ecran-profil-sec-fr-clair.png"]
+        self.assertEqual((profile.screen, profile.seed, profile.hour), ("profile", "drought", "10"))
         # The histories are set, not added: nothing after the drought counts on the demonstration's.
-        self.assertIs(screens.SHOTS[-1], dry)
-        self.assertEqual([shot.name for shot in screens.SHOTS if shot.seed == "drought"], [dry.name])
+        self.assertIs(screens.SHOTS[-1], profile)
+        self.assertEqual(
+            [shot.name for shot in screens.SHOTS if shot.seed == "drought"],
+            [dry.name, profile.name],
+        )
 
     def test_the_young_garden_is_photographed_in_its_eight_states_by_day_and_by_night(self):
         # « L'eau d'abord » (D111): day one, one page, six pages, the first hizb finished, the
@@ -131,6 +137,15 @@ class ListTest(unittest.TestCase):
             self.assertEqual((night.screen, night.seed, night.hour), ("garden", seed, "22"), slug)
         # Before the drought, which stays last.
         self.assertEqual(screens.SHOTS[-1].seed, "drought")
+
+    def test_the_day_goal_reached_is_photographed_with_its_own_history(self):
+        # D142: « Objectif atteint », the thread gold, the green stepped back behind a glass button.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        goal = by_name["ecran-jardin-objectif-fr-clair.png"]
+        self.assertEqual((goal.screen, goal.seed, goal.hour), ("garden", "goal", "10"))
+        parse = (HERE.parent.parent / "src/features/screen-check/parse.ts").read_text(encoding="utf-8")
+        self.assertIn("goal: 'goal-reached'", parse)
+        self.assertIn("CHECK_DAY_SEEDS", parse)
 
     def test_the_home_and_the_reader_are_photographed_by_day_and_by_night(self):
         by_name = {shot.name: shot for shot in screens.SHOTS}
@@ -257,7 +272,8 @@ class ListTest(unittest.TestCase):
         # The 97 pictures of before, and no new switch of language (the app restarts on each). D134:
         # the profile in Arabic, the finger on Tuesday and the first day (three more). D140: the
         # launch held at its instants (four more, in French, with no new switch of language).
-        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4)
+        # D142: the day's goal reached, and the profile of a thirsty garden (two more, in French).
+        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4 + 2)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])

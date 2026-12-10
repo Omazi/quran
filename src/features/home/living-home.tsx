@@ -71,6 +71,7 @@ import {
   beforeFirstDrop,
   homeFramingOf,
   homeGardenOf,
+  homeGroundOf,
   homePlanOf,
   homeRingOf,
   homeSceneLabelOf,
@@ -396,6 +397,8 @@ export function LivingHome({
   const framing = homeFramingOf(model);
   // The water of the day: calm, running, golden (D111). The count shown waits for the drop.
   const waterMood = waterMoodOf({ pagesShown: pages.shown.today, goalPages });
+  // The place the island rests in (D142): the lake, the dry earth of a thirst, the bare earth.
+  const ground = homeGroundOf(model);
   const contemplateAction = useMemo(
     () => ({ label: t('contemplate.action'), onActivate: contemplate }),
     [t, contemplate],
@@ -449,6 +452,10 @@ export function LivingHome({
       friends,
     });
   }, [headerBottom, headerTop, showsFriendLine, friendsPill, friendsRowTop, viewWidth]);
+  // The lake lays the sun's own path under the sun the screen draws (D142): the same place, as a
+  // share of the screen's width. None until the header is laid out, as the sun itself.
+  const sunPlace =
+    skyBodyCentre === undefined || !(viewWidth > 0) ? null : skyBodyCentre.x / viewWidth;
   const room = useMemo<StageRoom | null>(
     () =>
       headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
@@ -481,6 +488,8 @@ export function LivingHome({
       growthRing,
       growthRingPlace,
       waterMood,
+      ground,
+      sunPlace,
     }),
     [
       sky,
@@ -499,6 +508,8 @@ export function LivingHome({
       growthRing,
       growthRingPlace,
       waterMood,
+      ground,
+      sunPlace,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).

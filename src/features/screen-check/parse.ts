@@ -58,6 +58,21 @@ export const CHECK_YOUNG_SEEDS: Readonly<Record<string, ReadingHistoryName>> = O
 });
 
 /**
+ * The other made-up histories the check can ask for by a word, which are not the young garden's
+ * (D142): the day's goal reached, « Objectif atteint ». Same mechanism, their own list, so that
+ * the eight states of « L'eau d'abord » stay the eight states.
+ */
+export const CHECK_DAY_SEEDS: Readonly<Record<string, ReadingHistoryName>> = Object.freeze({
+  goal: 'goal-reached',
+});
+
+/** Every word that names a made-up history to fill the app with. */
+export const CHECK_HISTORY_SEEDS: Readonly<Record<string, ReadingHistoryName>> = Object.freeze({
+  ...CHECK_YOUNG_SEEDS,
+  ...CHECK_DAY_SEEDS,
+});
+
+/**
  * The moments the check can ask to see happen (D117): the made-up history is then left as if its
  * moment had not been seen yet, so that the app plays it; the check holds it at its heart for the
  * photograph (`rest-signal.ts`). Every other seed shows its state at rest.
@@ -201,7 +216,7 @@ export function parseCheckLaunch(
   const script = firstText(read(CHECK_ARGUMENTS.script));
   const seed = firstText(read(CHECK_ARGUMENTS.seed));
   const played = seed === null ? null : (CHECK_MOMENT_SEEDS[seed] ?? null);
-  const story = seed === null ? null : (CHECK_YOUNG_SEEDS[seed] ?? played?.history ?? null);
+  const story = seed === null ? null : (CHECK_HISTORY_SEEDS[seed] ?? played?.history ?? null);
   return {
     screen: screen as CheckScreen,
     // The upper bound is the reader's (604); the introduction narrows it again where it is used.

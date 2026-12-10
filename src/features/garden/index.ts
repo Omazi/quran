@@ -56,7 +56,8 @@ export {
 } from './garden3d/garden-view-3d';
 export { type GardenControls, type LivingGarden } from './garden3d/garden-view-3d';
 export type { GrowthRingLook } from './garden3d/life-three';
-export type { GrowthRingPlace, WaterMood } from './garden3d/garden-three';
+export type { GroundKind, GroundShown, GrowthRingPlace, WaterMood } from './garden3d/garden-three';
+export type { PortraitThirst } from './portrait/portrait-state';
 export { earthPlanShown } from './garden3d/earth-plan';
 export { FIRST_WATER } from './garden3d/first-water';
 export {

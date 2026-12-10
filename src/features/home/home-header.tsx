@@ -3,16 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { LocalDate } from '@/domain/shared/local-date';
-import {
-  AppText,
-  GlassSurface,
-  Icon,
-  Pill,
-  layout,
-  pieceSizes,
-  spacing,
-  type TextColorRole,
-} from '@/ui';
+import { AppText, Icon, Pill, layout, pieceSizes, spacing, type TextColorRole } from '@/ui';
 
 import { HOME_MOTION, HOME_SYMBOLS } from './config';
 import { formatHeaderDate } from './format-date';
@@ -118,8 +109,11 @@ export function HomeHeader({
 
 /**
  * The streak named in full, « 26 jours de suite », or « Premier jour » on day one, all day
- * (planche-02: never « 0 jour de suite », and, D112, never « 1 jour de suite »). On the sky, a glass capsule (liquid-glass.md › Where the material
- * belongs: it floats over the garden, it is not content); on a gradient, the app's pill.
+ * (planche-02: never « 0 jour de suite », and, D112, never « 1 jour de suite »). On the sky it is
+ * written beside the date, with its sign of water, and nothing under it (maquette « accueil v2 »,
+ * D142: the glass capsule of D88 looked like a button and was not one — liquid-glass.md › Where
+ * the material belongs: glass is for what acts or floats, not for what is said). On a gradient
+ * (a dead garden, a finished khatma), the app's pill.
  */
 function StreakPill({
   streak,
@@ -148,21 +142,14 @@ function StreakPill({
       />
     );
   }
-  // The pill keeps the 44-point row of a control (buttons.md › Best practices) though it does
-  // nothing: it says, it is not pressed.
+  // Said, not pressed: the words take the title's ink on the sky, the sign of water before them.
+  // One element for VoiceOver, which reads it once (voiceover.md › Labels).
   return (
     <View style={styles.streakRow} accessible accessibilityLabel={spoken} testID="home-streak">
-      <GlassSurface
-        appearance={glass.appearance}
-        shape="capsule"
-        veil={glass.veil}
-        style={styles.streakChip}
-      >
-        <Icon symbol={HOME_SYMBOLS.streak} textStyle="footnote" color={symbolColor} />
-        <AppText variant="footnote" emphasized color="heading" testID="home-streak-text">
-          {shown}
-        </AppText>
-      </GlassSurface>
+      <Icon symbol={HOME_SYMBOLS.streak} textStyle="footnote" color={symbolColor} />
+      <AppText variant="footnote" emphasized color="heading" testID="home-streak-text">
+        {shown}
+      </AppText>
     </View>
   );
 }
@@ -182,13 +169,11 @@ const styles = StyleSheet.create({
   },
   date: { flexGrow: 1, flexShrink: 1 },
   title: { marginTop: spacing.xs },
-  streakRow: { minHeight: layout.touchTarget, justifyContent: 'center' },
-  streakChip: {
+  // The row keeps the height of the date's own row, so the line of the day never shifts.
+  streakRow: {
     flexDirection: 'row',
     alignItems: 'center',
     columnGap: spacing.sm,
     minHeight: pieceSizes.streakPill,
-    paddingStart: spacing.sm + spacing.xs,
-    paddingEnd: spacing.md,
   },
 });

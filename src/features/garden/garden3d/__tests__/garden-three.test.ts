@@ -26,15 +26,17 @@ const stage = (count: number, water: 0 | 1 | 2, foliage: 0 | 1 | 2 | 3): GardenS
 /** The garden's own meshes: not those of its life (fireflies, leaves, birds: life-three.ts). */
 function meshes(scene: THREE.Scene): THREE.Mesh[] {
   const found: THREE.Mesh[] = [];
-  const life = scene.getObjectByName('garden-life');
-  // The gold plan of day one is the app's drawing, not a mesh of the model.
-  const plan = scene.getObjectByName('garden-plan');
+  // The gold plan of day one and the lake the island rests in (D142) are the app's own drawings,
+  // not meshes of the model.
+  const own = ['garden-life', 'garden-plan', 'garden-lake'].map((name) =>
+    scene.getObjectByName(name),
+  );
   scene.traverse((object) => {
-    let inLife = false;
+    let isOwn = own.includes(object);
     object.traverseAncestors((ancestor) => {
-      if (ancestor === life || ancestor === plan) inLife = true;
+      if (own.includes(ancestor)) isOwn = true;
     });
-    if (object instanceof THREE.Mesh && object !== life && !inLife) found.push(object);
+    if (object instanceof THREE.Mesh && !isOwn) found.push(object);
   });
   return found;
 }

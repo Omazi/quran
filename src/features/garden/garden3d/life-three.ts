@@ -110,6 +110,12 @@ export interface LifeView {
   setNight(night: number): void;
   /** The ring at the foot of the growing plant, or none. */
   setGrowthRing(at: THREE.Vector3 | null): void;
+  /**
+   * The soft shadow under the island: it keeps the island from floating in a void. The home
+   * garden rests on a real place since D142 (a lake, an earth), which says it better: the shadow
+   * then goes, so that no dark disc lies under the water.
+   */
+  setIslandShadow(isShown: boolean): void;
   /** How that ring shows (`GrowthRingLook`): the home screen hides it in a drought (D90). */
   setGrowthRingLook(look: GrowthRingLook): void;
   /** A ripple of light at `at` (the plant that grew), from `time` seconds. */
@@ -385,6 +391,9 @@ void main() { float r = length(vUv - 0.5) * 2.0;
       shadowUniforms.uOpacity.value = 0.5 - night * 0.25;
       leafShade.value.setRGB(1 - night * 0.55, 1 - night * 0.5, 1 - night * 0.3);
       fireflyUniforms.uOpacity.value = fireflyOpacity(night);
+    },
+    setIslandShadow(isShown) {
+      islandShadow.visible = isShown;
     },
     setGrowthRing(at) {
       ringAt = at;

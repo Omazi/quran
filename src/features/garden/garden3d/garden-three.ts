@@ -43,6 +43,7 @@ import {
   type GrowthView,
   type GrowUniforms,
 } from './growth-three';
+import { buildLakeView, type GroundShown } from './lake-three';
 import { buildLifeView, type GrowthRingLook } from './life-three';
 import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
 import { easeAlong } from './glide';
@@ -74,6 +75,8 @@ import {
   type ModelMesh,
   type ModelTexture,
 } from './garden-model';
+
+export type { GroundKind, GroundShown } from './lake-three';
 
 /** How far the phone's tilt moves the sun, in metres (maquette-wow `garden.js`: 9 and 7). */
 const TILT_SUN_SHIFT = { x: 9, z: 7 } as const;
@@ -112,6 +115,18 @@ export interface GardenThree {
   setSky(sky: SkyState): boolean;
   /** What lives in the garden (`gardenLifeOf`). */
   setLife(life: GardenLife): void;
+  /**
+   * The place the island rests in (D142, maquette « accueil v2 »): the lake when the garden has
+   * its water, the dry earth when it thirsts, the bare earth before its first water, or none —
+   * the garden then floats on its sky with the soft shadow of before, as every garden that is
+   * not the home's does (a portrait, a share picture).
+   */
+  setGround(shown: GroundShown): void;
+  /**
+   * Where the interface draws the sun across the screen, as a share of its width, or null: the
+   * lake carries the sun's own path under it (D142).
+   */
+  setSunPlace(place: number | null): void;
   /**
    * The gold plan on the earth (`earth-plan.ts`): all of it or none, or which of its loops
    * (`earthPlanShown`, D111: a trace stays on what has not grown yet). `fades`: a trace that
@@ -819,6 +834,9 @@ export function buildGardenThree(
   const life = buildLifeView();
   life.group.visible = false;
   scene.add(life.group);
+  // The place the island rests in (D142): a lake, or an earth. None until the screen asks.
+  const lake = buildLakeView();
+  scene.add(lake.group);
   const skyView = buildSkyView();
   const plan = buildEarthPlan(disposables, living.uNight);
   scene.add(plan.group);
@@ -893,6 +911,7 @@ export function buildGardenThree(
         material.color.copy(lerpedColor(source.color, source.colorAlt, towards));
       }
       wetEarth();
+      lake.invalidate();
       return true;
     },
     showGrowth(growing) {
@@ -911,6 +930,7 @@ export function buildGardenThree(
       growthValue = value;
       growth?.view?.update(value);
       wetEarth();
+      lake.invalidate();
       return true;
     },
     backdrop: { scene: skyView.scene, camera: skyView.camera, isVisible: () => isLiving },
@@ -923,6 +943,7 @@ export function buildGardenThree(
       living.uNight.value = state.night;
       living.uSkyTint.value.set(state.water);
       life.setNight(state.night);
+      lake.setSky(state);
       skyView.setSky(state);
       // A garden with its own light keeps it, and its moon does not move.
       if (ownLight !== null) return false;
@@ -956,6 +977,7 @@ export function buildGardenThree(
       return true;
     },
     setTilt(tilt) {
+      lake.invalidate();
       tiltShift.set(tilt.x * TILT_SUN_SHIFT.x, 0, -tilt.y * TILT_SUN_SHIFT.z);
       living.uTilt.value.set(tilt.x, tilt.y);
       placeSun();
@@ -967,9 +989,19 @@ export function buildGardenThree(
     setLife(next) {
       life.setLife(next);
     },
+    setSunPlace(place) {
+      lake.setSunPlace(place);
+    },
+    setGround(shown) {
+      lake.setKind(shown);
+      // The island rests on a real place now: the soft shadow that kept it from floating in a
+      // void (life-three.ts) would be a dark disc under the water.
+      life.setIslandShadow(shown === 'none');
+    },
     setPlan(shown, fades = false) {
       const loops = typeof shown === 'boolean' ? earthPlanLoops().map(() => shown) : shown;
       plan.setShown(loops, fades);
+      lake.invalidate();
     },
     wavePlan(time) {
       plan.wave(time);
@@ -1023,6 +1055,7 @@ export function buildGardenThree(
     tick(time, dt) {
       living.uTime.value = time;
       life.update(time, dt, camera);
+      lake.setTime(time);
       skyView.update(time, dt, Math.random);
       plan.tick(time, dt);
       if (mood.lively !== mood.livelyTo || mood.gold !== mood.goldTo) {
@@ -1064,6 +1097,8 @@ export function buildGardenThree(
       textureAt: (index) => textures[index] ?? null,
     },
     setOrbit(orbit, aspect, anchor = 'bottom') {
+      // The lake's horizon follows the garden as it turns, and its reflection is drawn again.
+      lake.setAzimuth(orbit.azimuth);
       // The home garden's view is the whole screen under its sky: nothing to dissolve there.
       fade.setWidth(fadesAtEdges(anchor) ? edgeFadeWidth(orbit.zoom) : 0, aspect);
       const frame = frustumOf(orbit, aspect, anchor);
@@ -1085,6 +1120,7 @@ export function buildGardenThree(
       growth?.view?.dispose();
       growth = null;
       life.dispose();
+      lake.dispose();
       skyView.dispose();
       for (const item of disposables) item.dispose();
       // The shadow map the renderer made for the sun (2048², color and depth: 32 MB of GPU memory):

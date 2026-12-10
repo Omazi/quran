@@ -149,7 +149,10 @@ describe('the sun’s halo never washes out the date and the title (owner’s br
         if (halo === null) continue;
         const chrome = chromeOf(hourSky, device);
         const colors = colorValuesFor(chrome.appearance);
-        const surface = composite(halo, colors.glassVeil, chrome.headerVeil);
+        // The veil is of what the chrome says it is made of: the mockups' deep blue shade under
+        // light words, the glass's warm tint under dark ones (D88).
+        const tint = chrome.headerVeilTone === 'shade' ? scrollEdgeShade : colors.glassVeil;
+        const surface = composite(halo, tint, chrome.headerVeil);
         expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(4.5);
       }
     });

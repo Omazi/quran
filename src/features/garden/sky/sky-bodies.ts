@@ -6,7 +6,7 @@
  * Pure: a sky in, two lights out.
  */
 
-import { skyEnrichment } from '@/ui/sky-tokens';
+import { skyEnrichment, skyLightShapes } from '@/ui/sky-tokens';
 
 import { SUN_ARC, type SkyState } from './sky-state';
 
@@ -19,6 +19,26 @@ export const SKY_BODIES = {
   /** The night dims the sun this much at most (`.sky-sun` opacity). */
   nightDim: 0.8,
 } as const;
+
+/**
+ * The radius of the sun's own body, in points, for a sun drawn in a square of `size`: the bright
+ * part of its light (`skyLightShapes.sun`, the stop at 0.085), which is also what the home and
+ * the profile keep their words clear of (`HOME_SKY_BODY.radius`).
+ */
+export function sunDiscRadius(size: number): number {
+  const stop = skyLightShapes.sun[2];
+  return (size / 2) * Math.SQRT2 * (stop?.at ?? 0);
+}
+
+/**
+ * The radius of the moon's face, in points, for a moon drawn in a square of `size`: where its
+ * light stops being the face and becomes the halo (`skyLightShapes.moon`, the stop at 0.15 — the
+ * same radius `HOME_SKY_BODY.radius` keeps the words clear of). The crescent is drawn inside it.
+ */
+export function moonFaceRadius(size: number): number {
+  const stop = skyLightShapes.moon[2];
+  return (size / 2) * Math.SQRT2 * (stop?.at ?? 0);
+}
 
 export interface SkyBody {
   /** Centre, in points from the top start corner of the screen. */

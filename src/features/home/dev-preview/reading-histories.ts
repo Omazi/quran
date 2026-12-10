@@ -48,6 +48,8 @@ export const READING_HISTORIES = [
   'first-tree',
   /** Hizb 24, read every day, three pages already read today. */
   'thriving',
+  /** The same day once the day's goal is reached: « Objectif atteint », the thread gold (D142). */
+  'goal-reached',
   /** The same garden after 3 days without reading. */
   'thirsty',
   /** After 6 days. */
@@ -279,6 +281,12 @@ function buildJournal(
         READING_HISTORY_CONFIG.pagesReadToday,
         today,
       );
+    }
+    case 'goal-reached': {
+      const untilYesterday = gardenJournal(0, today, hizbPageRanges);
+      const nextPage = lastPageOfHizb(READING_HISTORY_CONFIG.gardenHizb, hizbPageRanges) + 1;
+      const pages = READING_HISTORY_CONFIG.dailyGoalPages;
+      return readPages(untilYesterday, nextPage, nextPage + pages - 1, pages, today);
     }
     case 'thirsty':
     case 'wilting':

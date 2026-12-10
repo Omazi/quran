@@ -63,6 +63,7 @@ export function portraitScene(
   hizbDone: number,
   pagesInHizb: number,
   ranges: readonly HizbPageRange[] = quranStructure.hizbPageRanges(),
+  thirst: PortraitThirst | null = null,
 ): PortraitScene {
   if (!Number.isInteger(hizbDone) || hizbDone < 0 || hizbDone > HIZB_COUNT) {
     throw new RangeError(`A garden has a whole number of hizb from 0 to 60, not ${hizbDone}.`);
@@ -89,12 +90,29 @@ export function portraitScene(
     pauses: [],
     variant: REFERENCE_GARDEN_VARIANT,
   });
-  const growing = growingTarget(state);
+  const shown = thirstyState(state, thirst);
+  const growing = growingTarget(shown);
   return {
-    state,
-    stage: gardenStage(state),
+    state: shown,
+    stage: gardenStage(shown),
     growth: growing === null ? null : { hizb: growing.hizb, growth: growing.growth },
   };
+}
+
+/**
+ * The evening's garden with the thirst of now over it (D142): the same elements and the same
+ * growth, its water and its days without reading as they really are, so that `gardenStage` dries
+ * the foliage by the garden module's own rule. Throws a `RangeError` for days that are not a
+ * whole number of them.
+ */
+function thirstyState(state: GardenState, thirst: PortraitThirst | null): GardenState {
+  if (thirst === null) return state;
+  if (!Number.isInteger(thirst.droughtDays) || thirst.droughtDays < 0) {
+    throw new RangeError(
+      `A garden has a whole number of days without water, not ${thirst.droughtDays}.`,
+    );
+  }
+  return { ...state, water: thirst.water, droughtDays: thirst.droughtDays };
 }
 
 function hizbOfId(id: string): number {
@@ -136,12 +154,26 @@ export interface PortraitRequest {
   readonly focus: number | null;
 }
 
+/**
+ * The thirst of the garden as it is NOW (D142, decision D139 point D133-2): the water and the days
+ * without reading of the person's real garden, taken from it as the garden module gives them.
+ * The portrait lays them over the watered evening it computes, so that what grew stays what grew
+ * and only the look thirsts — the same rule the home follows. Only today's portrait asks for it;
+ * a past evening of the band is shown as it was, watered, and asks for none.
+ */
+export interface PortraitThirst {
+  readonly water: GardenState['water'];
+  readonly droughtDays: number;
+}
+
 export interface PortraitAsk {
   readonly hizbDone: number;
   readonly pagesInHizb: number;
   readonly hour: number;
   readonly glow: readonly string[];
   readonly focus: string | null;
+  /** The garden's thirst now, or nothing: the evening is then shown watered, as before. */
+  readonly thirst?: PortraitThirst | null;
 }
 
 /**
@@ -153,7 +185,12 @@ export function portraitRequest(ask: PortraitAsk): PortraitRequest {
   if (!Number.isFinite(ask.hour) || ask.hour < 0 || ask.hour >= 24) {
     throw new RangeError(`An hour of the day is from 0 to 24, not ${ask.hour}.`);
   }
-  const scene = portraitScene(ask.hizbDone, ask.pagesInHizb);
+  const scene = portraitScene(
+    ask.hizbDone,
+    ask.pagesInHizb,
+    quranStructure.hizbPageRanges(),
+    ask.thirst ?? null,
+  );
   const focus = focusHizbOf(ask.focus, ask.hizbDone);
   const glow = focus === null ? glowHizbsOf(ask.glow, ask.hizbDone) : [focus];
   const { stage, growth } = scene;

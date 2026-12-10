@@ -140,7 +140,8 @@ export function homeFramingFor(hizbCompleted: number): StageFraming {
  * in its own view). The zoom of this frame is the zoom at rest and the smallest
  * (`GARDEN_3D.zoom.min`, point 5).
  *
- * `framing: 'close'` (the home garden, D90): the picture's box spans `GARDEN_3D.closeUp.home`
+ * `framing: 'close'` (the home garden, D90, bigger since D142): the picture's box spans
+ * `GARDEN_3D.homeRest.widthShare`
  * widths of the view, so the island's tips go past the screen's edges as in the mockups, unless
  * the room is too short for the island's height (large text, a small phone): then the height
  * decides, as for the whole island. The island's centre stays at the room's middle.
@@ -160,7 +161,7 @@ export function stageFrameFor(
   // Points per metre of the view plane.
   const scale =
     options.framing === 'close'
-      ? Math.min((GARDEN_3D.closeUp.home * view.width) / frame.width, fitsHeight)
+      ? Math.min((GARDEN_3D.homeRest.widthShare * view.width) / frame.width, fitsHeight)
       : Math.min(zoneWidth / (extent.right - extent.left), fitsHeight);
   const widthShare = (scale * frame.width) / view.width;
   // The island's centre, in metres, lands at the zone's middle: the box of the pictures (centred

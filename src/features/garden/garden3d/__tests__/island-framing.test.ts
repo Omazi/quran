@@ -244,14 +244,23 @@ describe('the close home framing (D90)', () => {
       }
       // Never smaller than the whole island: the close frame only comes nearer.
       expect(frame.widthShare).toBeGreaterThanOrEqual(stageFrameFor(view, room).widthShare - 1e-9);
-      expect(frame.widthShare).toBeLessThanOrEqual(GARDEN_3D.closeUp.home + 1e-9);
+      expect(frame.widthShare).toBeLessThanOrEqual(GARDEN_3D.homeRest.widthShare + 1e-9);
     },
   );
 
-  it("on the mockup's phone, the picture spans 1.46 views and the tips go past both sides", () => {
+  // Since « le jardin sur l'eau » (D142) the home garden rests as large as its room allows, up
+  // to `homeRest.widthShare`; on a phone of today its height is what binds, so it fills the room
+  // from top to bottom and spans more views than the 1.46 of D90.
+  it("on the mockup's phone, the picture fills the room and the tips go past both sides", () => {
     const view = { width: 393, height: 852 };
-    const frame = stageFrameFor(view, { top: 154, bottom: 636 }, { framing: 'close' });
-    expect(frame.widthShare).toBeCloseTo(GARDEN_3D.closeUp.home, 9);
+    const room = { top: 154, bottom: 636 };
+    const frame = stageFrameFor(view, room, { framing: 'close' });
+    expect(frame.widthShare).toBeGreaterThan(GARDEN_3D.closeUp.home);
+    expect(frame.widthShare).toBeLessThanOrEqual(GARDEN_3D.homeRest.widthShare);
+    const zone = freeZoneOf(view, room);
+    const box = islandScreenBox(DEFAULT_ORBIT, frame, view);
+    expect(box.top).toBeCloseTo(zone.top, 3);
+    expect(box.bottom).toBeCloseTo(zone.bottom, 3);
     const rest = islandScreenBox(DEFAULT_ORBIT, frame, view);
     expect(rest.left).toBeLessThan(0);
     expect(rest.right).toBeGreaterThan(view.width);

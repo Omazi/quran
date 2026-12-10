@@ -237,6 +237,8 @@ export class GardenSurface {
   private plan: boolean | readonly boolean[] = false;
   private growthRingLook: GrowthRingLook = 'pulse';
   private growthRingPlace: Three.GrowthRingPlace = 'growth';
+  private ground: Three.GroundShown = 'none';
+  private sunPlace: number | null = null;
   private waterMood: Three.WaterMood = 'running';
   /**
    * Water came back to the dry bed of a young garden (D111): `held`, the bed stays dry until the
@@ -514,6 +516,29 @@ export class GardenSurface {
     return typeof this.plan === 'boolean' ? this.plan : this.plan[index] === true;
   }
 
+  /**
+   * The place the island rests in (D142): the lake, the dry earth of a thirst, the bare earth of
+   * the first day, or none for a garden that is not the home's. Drawn at the next frame.
+   */
+  setGround(ground: Three.GroundShown): void {
+    if (this.ground === ground) return;
+    this.ground = ground;
+    const engine = this.engine;
+    if (engine === null) return;
+    engine.three.setGround(ground);
+    this.draw();
+  }
+
+  /** Where the interface draws the sun across the screen, for the lake's own path (D142). */
+  setSunPlace(place: number | null): void {
+    if (this.sunPlace === place) return;
+    this.sunPlace = place;
+    const engine = this.engine;
+    if (engine === null) return;
+    engine.three.setSunPlace(place);
+    this.draw();
+  }
+
   /** Where the ring of light is: on what grows, or on the basin (D111). */
   setGrowthRingPlace(place: Three.GrowthRingPlace): void {
     if (this.growthRingPlace === place) return;
@@ -654,6 +679,8 @@ export class GardenSurface {
       if (isLiving && this.sky !== null) three.setSky(this.sky);
       if (isLiving && this.life !== null) three.setLife(this.life);
       three.setPlan(this.plan);
+      three.setGround(this.ground);
+      three.setSunPlace(this.sunPlace);
       three.setGrowthRingLook(this.growthRingLook);
       three.setGrowthRingPlace(this.growthRingPlace);
       three.setWaterMood(this.waterMood);
