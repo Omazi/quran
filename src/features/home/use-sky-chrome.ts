@@ -95,6 +95,15 @@ export function chromeOf(
   const halo = sunHaloBehindTitle(sky);
   const header = halo === null ? behind.header : [...behind.header, halo];
   const text = (color: string) => ({ color, minimum: TEXT_CONTRAST });
+  // The ink of the drought's line (« 4 jours sans eau », a brown) is written only when the garden
+  // thirsts — which is exactly when the sky greys (`skyIsGrey`). The veil carries only the inks
+  // that are on the screen (D142): asking for that brown at every hour washed the whole top of a
+  // blue sky at 47 % of warm glass, and the day lost its blue (maquette « accueil v2 »).
+  const headerInks = [
+    text(colors.heading),
+    ...(options.isDrought === true ? [text(colors.thirst)] : []),
+    { color: colors.heading, minimum: LARGE_TEXT_CONTRAST },
+  ];
   // Light words over the sky: the mockups' blue shade behind them (D88).
   const isShade = appearance === 'dark';
   const footVeil = veilOpacityFor(
@@ -110,12 +119,7 @@ export function chromeOf(
     headerVeil: veilOpacityFor(
       header,
       isShade ? scrollEdgeShade : colors.glassVeil,
-      // The drought's line takes the thirst's ink (rendu 4.7): it must read too.
-      [
-        text(colors.heading),
-        text(colors.thirst),
-        { color: colors.heading, minimum: LARGE_TEXT_CONTRAST },
-      ],
+      headerInks,
       isShade ? glassVeilMinimum.titleShade[appearance] : glassVeilMinimum.header[appearance],
     ),
     headerVeilTone: isShade ? 'shade' : 'glass',

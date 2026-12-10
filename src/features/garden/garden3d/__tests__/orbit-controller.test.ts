@@ -426,16 +426,23 @@ describe('OrbitController: close-ups as close as before « l’île entière » 
 
   // D90: the home garden rests close, its picture 1.46 views wide; pinch, pan after the closest
   // zoom, turn and spring back behave as on the island's frame, and the close-ups are v3's.
+  // Since D142 it rests bigger (`homeRest.widthShare`, as large as its room allows), so the
+  // closest pinch is as much closer in metres: the close-up factor is still v3's.
   it('on the close home frame (D90): same closest pinch, pan and turn after it, spring back to rest', () => {
     const CLOSE = stageFrameFor(PHONE, { top: 154, bottom: 636 }, { framing: 'close' });
     expect(closeUpOf(CLOSE)).toBeCloseTo(1, 9);
-    const before = metresPerPoint(2, { kind: 'stage', widthShare: 1.46, centerYShare: 0.444 });
+    const v3 = { kind: 'stage', widthShare: 1.46, centerYShare: 0.444 } as const;
+    const before = metresPerPoint(2, v3);
+    // How much bigger the home garden rests now than the 1.46 views of D90.
+    const widened = CLOSE.widthShare / v3.widthShare;
     const { orbit, frames } = controller({ anchor: CLOSE });
     orbit.pinchStart(CENTRE_HOME);
     orbit.pinchMove(8, CENTRE_HOME);
     orbit.pinchEnd();
     frames.advance(2000);
-    expect(Math.abs(metresPerPoint(orbit.orbit.zoom, CLOSE) / before - 1)).toBeLessThan(0.05);
+    expect(Math.abs((metresPerPoint(orbit.orbit.zoom, CLOSE) * widened) / before - 1)).toBeLessThan(
+      0.05,
+    );
     const closest = orbit.orbit.zoom;
     orbit.pinchStart(CENTRE_HOME);
     orbit.pinchMove(1, { x: CENTRE_HOME.x - 120, y: CENTRE_HOME.y });

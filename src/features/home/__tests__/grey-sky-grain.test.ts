@@ -1,12 +1,23 @@
 /**
- * The grey sky of a garden that withers carries less grain (owner's iPhone capture of 5 December
- * 2026: the grain, tuned for a blue sky, looked like dust on the grey; D112).
+ * The sky is smooth (maquette « accueil v2 », D142) : its grain is now a dither of one level out
+ * of 255, enough against the bands of a gradient and invisible as a texture — on the owner's
+ * iPhone the grain of D88 read as a rough-cast wall. The grey sky of a garden that withers still
+ * carries less of it (D112).
  */
 import * as THREE from 'three';
 
 import { skyForAppearance, skyInDrought, skyStateAt } from '@/features/garden';
 import { buildSkyView } from '@/features/garden/garden3d/sky-three';
 import { droughtSkies, skyEnrichment } from '@/ui/sky-tokens';
+
+describe('the smooth sky (D142)', () => {
+  it('dithers by one level out of 255 at most: no grain is seen', () => {
+    // The shader lightens and darkens by at most `strength / 2` of the full range.
+    expect((skyEnrichment.grain.strength / 2) * 255).toBeLessThanOrEqual(1);
+    // Something is left, so a gradient still never bands.
+    expect(skyEnrichment.grain.strength).toBeGreaterThan(0);
+  });
+});
 
 describe('the grain of the grey sky', () => {
   it('is a fraction of the blue sky’s, by day and in the night appearance', () => {

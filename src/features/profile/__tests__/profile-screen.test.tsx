@@ -225,6 +225,34 @@ describe('ProfileScreen › the head: the sky, the name, the level, the settings
     expect(veil.top + veil.height * 0.62).toBeGreaterThanOrEqual(106);
   });
 
+  // D142: in the dark appearance of a daylight hour the veil put the sun out — a grey glow in
+  // place of an astre. The astre is drawn OVER the veil now; its air (the wide halo, the light it
+  // spreads) stays under it, which is what the veil is worked out for.
+  it('draws the astre over the veil, its air under it, in the dark appearance by day', async () => {
+    setDeviceConditions({ scheme: 'dark' });
+    await renderProfile();
+    await layOutHead();
+    const hidden = { includeHiddenElements: true };
+    const head = screen.getByTestId('profile-sky', hidden);
+    const order = (testID: string) =>
+      (head.children as { props?: Record<string, unknown> }[]).findIndex(
+        (child) => child.props?.testID === testID,
+      );
+    expect(order('profile-sky-lights')).toBeGreaterThanOrEqual(0);
+    expect(order('profile-sky-veil')).toBeGreaterThan(order('profile-sky-lights'));
+    expect(order('profile-sky-astre')).toBeGreaterThan(order('profile-sky-veil'));
+    // The astre is the body alone — the sun's own disc or the moon's crescent, whichever the
+    // hour shows: nothing of the air it spreads is drawn over the veil.
+    const body =
+      screen.queryByTestId('profile-sky-astre-sun-disc', hidden) ??
+      screen.queryByTestId('profile-sky-astre-moon-crescent', hidden);
+    expect(body).not.toBeNull();
+    expect(screen.queryByTestId('profile-sky-astre-sun-halo', hidden)).toBeNull();
+    expect(screen.queryByTestId('profile-sky-astre-sun', hidden)).toBeNull();
+    expect(screen.queryByTestId('profile-sky-lights-sun-disc', hidden)).toBeNull();
+    expect(screen.queryByTestId('profile-sky-lights-moon-crescent', hidden)).toBeNull();
+  });
+
   it('is titled « Profil » without an account name', async () => {
     await renderProfile();
     expect(screen.getByRole('header', { name: 'Profil' })).toBeOnTheScreen();

@@ -40,7 +40,7 @@ import {
   type GlideDropListener,
   type GrowthMoment,
 } from './garden-surface';
-import type { GrowthRingPlace, WaterMood } from './garden-three';
+import type { GroundShown, GrowthRingPlace, WaterMood } from './garden-three';
 import { projectGardenPoint } from './project-point';
 import type { GrowthRingLook } from './life-three';
 import type { FrameScheduler } from './orbit-controller';
@@ -131,6 +131,17 @@ export interface LivingGarden {
    * after it (default), golden once the day's goal is reached.
    */
   readonly waterMood?: WaterMood;
+  /**
+   * The place the island rests in (D142, maquette « accueil v2 »): the lake when the garden has
+   * its water, the dry earth when it thirsts, the bare earth before its first water. None by
+   * default: a garden that is not the home's keeps the sky under it.
+   */
+  readonly ground?: GroundShown;
+  /**
+   * Where the screen draws the sun across its width, as a share of it (D142): the lake lays the
+   * sun's own path under it. Null or absent: no path.
+   */
+  readonly sunPlace?: number | null;
 }
 
 export interface GardenView3DProps {
@@ -377,6 +388,10 @@ export function GardenView3D({
   useEffect(() => surface.setGrowthRingPlace(growthRingPlace), [growthRingPlace, surface]);
   const waterMood = living?.waterMood ?? 'running';
   useEffect(() => surface.setWaterMood(waterMood), [waterMood, surface]);
+  const ground = living?.ground ?? 'none';
+  useEffect(() => surface.setGround(ground), [ground, surface]);
+  const sunPlace = living?.sunPlace ?? null;
+  useEffect(() => surface.setSunPlace(sunPlace), [sunPlace, surface]);
   // The frame of the garden for this view (« l'île entière »): the whole island in the room the
   // layout leaves it, or in its own view for a garden on its own (a friend's, a badge's, a band).
   // The still picture is laid in the same box, so that the 3D garden replaces it without a jump.

@@ -171,12 +171,15 @@ export function ProfileScreen({
     pagesInHizb: 0,
     glow: ready?.stats.growth.arrivals.map((arrival) => arrival.element.id) ?? [],
     focus,
+    // Today's portrait thirsts when the garden thirsts (D142, decision D139 point D133-2).
+    thirst: garden === null ? null : { water: garden.water, droughtDays: garden.droughtDays },
   };
   let portrait = now;
   if (held !== null && ready !== null) {
     const evening = ready.gardenOn(held.bar.end < ready.today ? held.bar.end : ready.today);
     const lit = held.arrivals.map((arrival) => arrival.element.id);
-    portrait = { ...evening, glow: lit, focus: lit[0] ?? null };
+    // A past evening of the band is shown as it was: watered, whatever the garden does today.
+    portrait = { ...evening, glow: lit, focus: lit[0] ?? null, thirst: null };
   }
 
   return (

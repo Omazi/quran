@@ -1,0 +1,300 @@
+/**
+ * The place the garden rests in (maquette « accueil v2 » of 6 December 2026, D142): a calm lake
+ * that meets the sky at the horizon, or a bare earth before the garden's first water and when it
+ * thirsts. One plane, drawn under the island, whose colour follows the hour like everything else
+ * in the garden (`lake-look.ts`); the only object added to the scene.
+ *
+ * The lake is a mirror: the garden is drawn a second time, upside down, into a small texture
+ * (`GARDEN_3D.lake.reflection.texture`), and the water shows it through its ripples. That second
+ * drawing is the only expensive thing here, so it is made again ONLY when something it shows has
+ * moved (`invalidate`): at rest, the home garden pays for it once.
+ *
+ * Nothing here is touched by React: `garden-three.ts` moves it with the rest of the scene.
+ */
+
+import * as THREE from 'three';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+
+import { GARDEN_3D } from './config';
+import { lakeColors } from '@/ui/sky-tokens';
+
+import { groundLookOf, lakeLookOf, type GroundKind } from './lake-look';
+import type { SkyState } from '../sky/sky-state';
+
+export type { GroundKind };
+
+/** What the home screen asks for: a place around the island, or none (every other garden). */
+export type GroundShown = GroundKind | 'none';
+
+export interface LakeView {
+  /** Drawn with the garden, under the island. */
+  readonly group: THREE.Group;
+  /** The lake, the dry earth, the bare earth, or nothing at all. */
+  setKind(kind: GroundShown): void;
+  /** The sky of the hour: the water takes its colours from it. */
+  setSky(sky: SkyState): void;
+  /** Which way the garden is turned: the plane melts into the sky away from the viewer. */
+  setAzimuth(azimuth: number): void;
+  /** Moves the ripples to `time` seconds. */
+  setTime(time: number): void;
+  /**
+   * Where the interface draws the sun across the screen, as a share of its width (0 at the
+   * leading edge, 1 at the trailing one), or null for no sun: the water carries its path under
+   * it. The sun of the home does not stand where the garden's light comes from (it is placed by
+   * the layout, `homeSkyBodyCentre`), so the path is placed by the screen and not by the scene.
+   */
+  setSunPlace(place: number | null): void;
+  /** Something the water shows has moved: its reflection is drawn again at the next frame. */
+  invalidate(): void;
+  dispose(): void;
+}
+
+/** The plane lies flat, its own `position` being its y: the mockup's `rotateX(-PI/2)`. */
+function flatGeometry(): THREE.PlaneGeometry {
+  return new THREE.PlaneGeometry(GARDEN_3D.lake.size, GARDEN_3D.lake.size);
+}
+
+const WATER_VERTEX = `uniform mat4 textureMatrix;
+varying vec4 vUv;
+varying vec3 vWorld;
+varying vec2 vScreen;
+#include <common>
+void main() {
+  vUv = textureMatrix * vec4(position, 1.0);
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vScreen = gl_Position.xy / gl_Position.w;
+}`;
+
+/**
+ * The water, as the validated mockup draws it (`gen/accueil-v2/tools/scene.js`, `waterOf`):
+ * a near colour that deepens into a far one, the garden's reflection trembling in it, fine
+ * lying ripples that tighten towards the horizon, and a line of light where the water meets the
+ * sky. Past the horizon the water melts into the sky (its alpha goes to nothing), so the sky's
+ * own gradient, drawn under the garden, finishes the picture.
+ */
+const WATER_FRAGMENT = `uniform sampler2D tDiffuse;
+uniform vec3 uNear;
+uniform vec3 uFar;
+uniform vec2 uDir;
+uniform vec2 uFade;
+uniform vec2 uSpan;
+uniform float uMix;
+uniform vec3 uTint;
+uniform float uTime;
+uniform vec3 uGlint;
+uniform vec3 uHorizonGlow;
+uniform vec3 uSunPath;
+uniform vec3 uGlitter;
+uniform vec3 uGlitterColor;
+varying vec4 vUv;
+varying vec3 vWorld;
+varying vec2 vScreen;
+#include <common>
+void main() {
+  float along = -dot(vWorld.xz, uDir);
+  float t = smoothstep(uSpan.x, uSpan.y, along);
+  vec3 base = mix(uNear, uFar, t);
+  // Small ripples: the reflection trembles, barely.
+  vec2 w = vec2(
+    sin(vWorld.x * 1.7 + vWorld.z * 0.6 + uTime),
+    cos(vWorld.z * 1.9 - vWorld.x * 0.4 + uTime * 0.8));
+  vec4 uv = vUv;
+  uv.xy += w * 0.0025 * uv.w;
+  vec4 r = texture2DProj(tDiffuse, uv);
+  vec3 refl = r.rgb * uTint;
+  vec3 col = mix(base, refl, r.a * uMix);
+  // Lying ripples: fine bright lines, tighter far away (water, not a flat colour).
+  float n = sin(vWorld.x * 0.37 - vWorld.z * 0.53) * 0.6
+    + sin(vWorld.x * 1.3 + vWorld.z * 0.9 + uTime) * 0.4;
+  float ripple = smoothstep(0.82, 0.98, sin(along * (2.2 + t * 3.0) + n * 1.7));
+  col += uGlint * ripple * (0.35 + 0.65 * t) * (1.0 - r.a * 0.7);
+  // The sun's own path, under the sun the interface draws (uSunPath: where it stands across the
+  // screen, how much of it shows). Widest near the viewer, brightest at the horizon, and broken
+  // by the ripples: a path of light on the water, not a stripe.
+  float width = uGlitter.y * (1.0 + uGlitter.z * (1.0 - t));
+  float across = (vScreen.x - uSunPath.x) / max(width, 0.0001);
+  float path = exp(-across * across);
+  col += uGlitter.x * uSunPath.y * path * (0.3 + 0.7 * t) * (0.35 + 0.65 * ripple) * uGlitterColor;
+  // The horizon: a line of light where the water meets the sky.
+  col += uHorizonGlow * smoothstep(uFade.x - 3.0, uFade.x, along)
+    * (1.0 - smoothstep(uFade.x, uFade.y, along));
+  float alpha = 1.0 - smoothstep(uFade.x, uFade.y, along);
+  gl_FragColor = vec4(col, alpha);
+  #include <colorspace_fragment>
+}`;
+
+export function buildLakeView(): LakeView {
+  const { lake } = GARDEN_3D;
+  const group = new THREE.Group();
+  group.name = 'garden-lake';
+  const disposables: { dispose(): void }[] = [];
+
+  // --- The water: a mirror, drawn again only when something it shows has moved ------------------
+  const waterGeometry = flatGeometry();
+  disposables.push(waterGeometry);
+  const shader = {
+    name: 'LakeWater',
+    uniforms: {
+      tDiffuse: { value: null },
+      textureMatrix: { value: null },
+      color: { value: new THREE.Color(1, 1, 1) },
+      uNear: { value: new THREE.Color() },
+      uFar: { value: new THREE.Color() },
+      uDir: { value: new THREE.Vector2(1, 1).normalize() },
+      uFade: { value: new THREE.Vector2(lake.fade.water.from, lake.fade.water.to) },
+      uSpan: { value: new THREE.Vector2(lake.span.from, lake.span.to) },
+      uMix: { value: 0 },
+      uTint: { value: new THREE.Color() },
+      uTime: { value: 0 },
+      uGlint: { value: new THREE.Color() },
+      uHorizonGlow: { value: new THREE.Color() },
+      // x: where the sun stands across the screen (clip space, −1 to 1); y: how much shows.
+      uSunPath: { value: new THREE.Vector3(0, 0, 0) },
+      // x: unused, kept for the path's shape; y: its width at the horizon; z: how it widens.
+      uGlitter: {
+        value: new THREE.Vector3(
+          1,
+          lakeColors.water.glitter.width,
+          lakeColors.water.glitter.spread,
+        ),
+      },
+      uGlitterColor: { value: new THREE.Color() },
+    },
+    vertexShader: WATER_VERTEX,
+    fragmentShader: WATER_FRAGMENT,
+  };
+  const water = new Reflector(waterGeometry, {
+    shader,
+    textureWidth: lake.reflection.texture,
+    textureHeight: lake.reflection.texture,
+    clipBias: 0.003,
+    // No multisampled float target: a phone's GL context is not asked for one (D52's lesson).
+    multisample: 0,
+  });
+  const waterMaterial = water.material as THREE.ShaderMaterial;
+  waterMaterial.transparent = true;
+  water.rotateX(-Math.PI / 2);
+  water.position.y = lake.waterY;
+  water.renderOrder = -1;
+  water.frustumCulled = false;
+  const waterUniforms = waterMaterial.uniforms;
+  // The reflection is a second drawing of the garden: it is made again only when asked.
+  const drawReflection = water.onBeforeRender;
+  let reflectionIsStale = true;
+  water.onBeforeRender = function onBeforeRender(this: THREE.Mesh, ...given) {
+    if (!reflectionIsStale) return;
+    reflectionIsStale = false;
+    drawReflection.apply(this, given);
+  };
+  group.add(water);
+
+  // --- The earth: the same plane, in earth, which receives the garden's shadows -----------------
+  const earthGeometry = flatGeometry();
+  earthGeometry.rotateX(-Math.PI / 2);
+  const earthMaterial = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: true });
+  const earthUniforms = {
+    uDir: { value: new THREE.Vector2(1, 1).normalize() },
+    uFade: { value: new THREE.Vector2(lake.fade.earth.from, lake.fade.earth.to) },
+    uNear: { value: new THREE.Color() },
+    uNearReach: { value: lake.earthNearReach },
+  };
+  earthMaterial.onBeforeCompile = (compiled) => {
+    Object.assign(compiled.uniforms, earthUniforms);
+    compiled.vertexShader = compiled.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;')
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+    compiled.fragmentShader = compiled.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vGround;
+uniform vec2 uDir;
+uniform vec2 uFade;
+uniform vec3 uNear;
+uniform float uNearReach;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float towardsViewer = dot(vGround.xz, uDir);
+diffuseColor.rgb = mix(diffuseColor.rgb, uNear, smoothstep(9.0, 9.0 + uNearReach, towardsViewer));
+float away = -towardsViewer;
+diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);`,
+      );
+  };
+  earthMaterial.customProgramCacheKey = () => 'lake-earth';
+  disposables.push(earthGeometry, earthMaterial);
+  const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+  earth.position.y = lake.earthY;
+  earth.receiveShadow = true;
+  earth.renderOrder = -1;
+  earth.frustumCulled = false;
+  group.add(earth);
+
+  let kind: GroundShown = 'none';
+  const show = () => {
+    water.visible = kind === 'lake';
+    earth.visible = kind === 'dry' || kind === 'bare';
+    group.visible = kind !== 'none';
+  };
+  show();
+
+  return {
+    group,
+    setKind(next) {
+      if (next === kind) return;
+      kind = next;
+      show();
+      if (kind === 'dry' || kind === 'bare') {
+        const look = groundLookOf(kind);
+        earthMaterial.color.set(look.far);
+        earthUniforms.uNear.value.set(look.near);
+      }
+      reflectionIsStale = true;
+    },
+    setSky(next) {
+      const look = lakeLookOf(next);
+      waterUniforms.uNear?.value.set(look.near);
+      waterUniforms.uFar?.value.set(look.far);
+      waterUniforms.uTint?.value.set(look.tint);
+      waterUniforms.uGlint?.value.set(look.glint);
+      waterUniforms.uHorizonGlow?.value.set(look.horizon);
+      waterUniforms.uGlitterColor?.value.set(look.glitter);
+      if (waterUniforms.uMix !== undefined) waterUniforms.uMix.value = look.reflect;
+      reflectionIsStale = true;
+    },
+    setSunPlace(place) {
+      const value = waterUniforms.uSunPath?.value as THREE.Vector3 | undefined;
+      // The interface draws the sun at a share of the screen's width; the water wants clip space.
+      if (value !== undefined)
+        value.set(place === null ? 0 : place * 2 - 1, place === null ? 0 : 1, 0);
+    },
+    setAzimuth(azimuth) {
+      // The island's own corner faces the camera at the rest azimuth: the plane melts into the
+      // sky along that diagonal, so the horizon follows the garden as it turns (the mockup's own).
+      const towards = azimuth + Math.PI / 4;
+      const x = Math.sin(towards);
+      const z = Math.cos(towards);
+      earthUniforms.uDir.value.set(x, z);
+      waterUniforms.uDir?.value.set(x, z);
+      reflectionIsStale = true;
+    },
+    setTime(time) {
+      if (waterUniforms.uTime !== undefined) {
+        waterUniforms.uTime.value = time * GARDEN_3D.lake.ripple.speed;
+      }
+    },
+    invalidate() {
+      reflectionIsStale = true;
+    },
+    dispose() {
+      water.dispose();
+      waterMaterial.dispose();
+      for (const item of disposables) item.dispose();
+    },
+  };
+}

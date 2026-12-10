@@ -80,6 +80,15 @@ export const GARDEN_3D = {
    */
   closeUp: { home: 1.46, ownView: 1 },
   /**
+   * How big the home garden rests since « le jardin sur l'eau » (maquette « accueil v2 »
+   * validated on 6 December 2026, D142): its picture's box spans this many widths of the view
+   * (1.46 before, the award redesign's D90), so the island fills the screen and the lake shows
+   * around it as the mockup draws it. Kept apart from `closeUp.home`, which is what a close-up
+   * is measured against (v3's own closeness): the home garden still rests at `closeUpOf` 1, and
+   * the close-ups of a garden framed as the whole island are the ones they were.
+   */
+  homeRest: { widthShare: 1.85 },
+  /**
    * How much of the room a zoomed view has to move in, once zoomed: the garden's centre never
    * gets close to the edge of the view, which would leave the view on the cut.
    */
@@ -206,6 +215,35 @@ export const GARDEN_3D = {
     grain: { fine: 25, fineAmount: 0.09, coarse: 8.5, coarseAmount: 0.2 },
     wet: { margin: 1.1, tone: [0.72, 0.67, 0.62] as const, low: 0.5 },
     furrows: { softFrom: 5, flatAt: 2.5 },
+  },
+  /**
+   * The place the island rests in (maquette « accueil v2 », D142): a plane around it, water or
+   * earth, that meets the sky at the horizon. The mockup's own numbers
+   * (`gen/accueil-v2/tools/jobs.py`); its colours are in `src/ui/sky-tokens.ts` (`lakeColors`).
+   *
+   * - `size`: the plane's side in metres — wide enough that its own edge is never seen;
+   * - `waterY`, `earthY`: where the plane lies, in metres, under the island's rim (`island.bottom`
+   *   is −0.71): the water a little below it, so the island stands out of the lake; the earth just
+   *   under it, so the island rests on the ground;
+   * - `fade`: in metres from the garden's centre, away from the viewer, where the plane starts to
+   *   melt into the sky and where it is gone: the horizon, just behind the island;
+   * - `span`: over these metres, from the viewer to the far side, the water goes from its near
+   *   colour to its far one;
+   * - `earthNearReach`: how far the earth's near colour reaches, in metres, past the island's rim;
+   * - `reflection.texture`: the side of the square the garden's reflection is drawn into, in
+   *   pixels. It is a second drawing of the garden: it is made again only when the camera, the
+   *   sky or the garden itself has moved (`LakeView.invalidate`), not at every frame;
+   * - `ripple.speed`: how fast the lying ripples travel, in radians a second.
+   */
+  lake: {
+    size: 260,
+    waterY: -0.35,
+    earthY: -0.04,
+    fade: { water: { from: 16.6, to: 18.4 }, earth: { from: 16, to: 18.2 } },
+    span: { from: -18, to: 15 },
+    earthNearReach: 9,
+    reflection: { texture: 512 },
+    ripple: { speed: 0.35 },
   },
   island: {
     half: 9.04,

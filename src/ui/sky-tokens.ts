@@ -178,12 +178,22 @@ export const skyKeyframes: readonly SkyKeyframe[] = [
  * its face, `shadow` (points: offset from the centre, radius) at `opacity`.
  */
 export const skyLightShapes = {
+  /**
+   * The sun, as the validated mockup of « le jardin sur l'eau » draws it (D142,
+   * `gen/accueil-v2/proto/accueil.css`, `.sun`): a white disc of 34 points across, warm at its
+   * edge and gone by 25 points, with the tight glow of its shadow around it. Before D142 its
+   * light spread to 158 points and the sun read as a blur and not as an astre (critique of
+   * 6 December 2026, point 2). The stop at index 2 is the sun's own body, which the profile may
+   * draw over its veil (`sunDiscRadius`); the room kept clear of the words is the larger of it
+   * and the moon's face (`HOME_SKY_BODY.radius`).
+   */
   sun: [
     { at: 0, color: 'core', alpha: 1 },
-    { at: 0.055, color: 'core', alpha: 1 },
-    { at: 0.085, color: 'tint', alpha: 0.7 },
-    { at: 0.26, color: 'tint', alpha: 0.26 },
-    { at: 0.62, color: 'tint', alpha: 0 },
+    { at: 0.034, color: 'core', alpha: 1 },
+    { at: 0.043, color: 'tint', alpha: 0.95 },
+    { at: 0.05, color: 'tint', alpha: 0.45 },
+    { at: 0.12, color: 'tint', alpha: 0.14 },
+    { at: 0.22, color: 'tint', alpha: 0 },
   ],
   moon: [
     { at: 0, color: 'face', alpha: 1 },
@@ -192,17 +202,48 @@ export const skyLightShapes = {
     { at: 0.32, color: 'halo', alpha: 0.1 },
     { at: 0.6, color: 'halo', alpha: 0 },
   ],
-  moonShadow: { dx: 6, dy: -4, radius: 15, opacity: 0.92 },
   /**
-   * The sun's wide halo around its disc (ui-award `.sky .sun i`, D88): a disc of the halo's tint
-   * whose opacity falls from 0.92 at the centre to nothing at its edge (`at` is a share of its
-   * radius).
+   * The sun's own body, the astre (D142): a disc of `skyLights.sunCore` as wide as the bright part
+   * of its light (`sun`, the stop at 0.085, which is also the radius the home and the profile keep
+   * their words clear of), full to `at` 0.55 of that radius and gone at its edge. It is what makes
+   * the sun an astre and not a blur, and it is the only piece of the sky's light that may be drawn
+   * OVER the veil of a dark appearance (`SkyLights` › `layer`): it never reaches the words.
+   */
+  sunDisc: [
+    { at: 0, alpha: 1 },
+    { at: 0.55, alpha: 1 },
+    { at: 1, alpha: 0 },
+  ],
+  /**
+   * How the moon's crescent is drawn (D142): the shadow that opens it is a circle of `bite` times
+   * the face's radius, its centre `shiftX`, `shiftY` times that radius from the face's own (y
+   * down: the shadow comes from the top trailing side, so the crescent opens towards the bottom
+   * leading one, as the mockup draws it). Nothing of that circle is ever painted:
+   * `moonCrescentPath` returns the lune between the two edges, and the sky is simply not covered.
+   */
+  moonCrescent: { bite: 0.95, shiftX: 0.35, shiftY: -0.23 },
+  /**
+   * The moon's glow, as it is drawn around the crescent (`at` is a share of the half-diagonal of
+   * the moon's square, as in `moon`): the pale blue of `skyLights.moonHalo`, even under the
+   * crescent, falling to nothing at the edge. It replaces the bright face of `moon` in the
+   * drawing: the face is the crescent now, and only the crescent.
+   */
+  moonGlow: [
+    { at: 0, alpha: 0.35 },
+    { at: 0.15, alpha: 0.35 },
+    { at: 0.32, alpha: 0.1 },
+    { at: 0.6, alpha: 0 },
+  ],
+  /**
+   * The sun's wide halo around its disc (the mockup's `.sun::before`, D142; ui-award `.sky .sun i`,
+   * D88): a disc of the halo's tint whose opacity falls from 0.62 at the centre to nothing at two
+   * thirds of its radius (`at` is a share of it). D88's halo (0.92 over 170 points) washed the
+   * whole top of the screen and swallowed the sun.
    */
   halo: [
-    { at: 0, alpha: 0.92 },
-    { at: 0.14, alpha: 0.52 },
-    { at: 0.36, alpha: 0.22 },
-    { at: 0.64, alpha: 0.07 },
+    { at: 0, alpha: 0.62 },
+    { at: 0.38, alpha: 0.18 },
+    { at: 0.66, alpha: 0 },
     { at: 1, alpha: 0 },
   ],
 } as const;
@@ -210,18 +251,21 @@ export const skyLightShapes = {
 /**
  * The enriched sky of the award redesign (ui-award `K.sky`, `.sun`, `.haze`, `.grain`; D88).
  *
- * - `halo`: how far the halo reaches from the sun's centre, in points (the mockup's 340-point disc), scaled by the hour: 1.1 with
+ * - `halo`: how far the halo reaches from the sun's centre, in points (the mockup's `.sun::before`,
+ *   107 points, D142), scaled by the hour: 1.1 with
  *   the sun high, up to 1.7 as it sets and 1.05 as it rises (the mockup's `day`, `sunset`, `dawn`).
  * - `haze`: a band of light over the horizon, from half the screen down 36 % of it, brightest at
  *   55 % of the band: the horizon's colour lifted towards a warm white (`hazeLight`) by day, barely
  *   at night; 0.6 opaque by day, 0.35 at night (the mockup's `day` and `night`).
- * - `grain`: a very fine noise over the sky so that its gradient never bands (the mockup's
- *   `feTurbulence` tile of 220 points, under `soft-light` at 0.55): a tile of 200 × 200 grey levels
- *   made by the app itself (no picture shipped), one texel per point, lightening and darkening by at
- *   most `strength / 2`.
+ * - `grain`: a very fine noise over the sky so that its gradient never bands: a tile of 200 × 200
+ *   grey levels made by the app itself (no picture shipped), one texel per point, lightening and
+ *   darkening by at most `strength / 2`. Since « le jardin sur l'eau » (D142) it is a dither of
+ *   ONE level out of 255 and nothing more: the sky is smooth. The 0.14 of D88 (the mockup's
+ *   `feTurbulence` under `soft-light` at 0.55) was made to hide the bands of a gradient, and on
+ *   the owner's iPhone it read as a rough-cast wall (critique of 6 December 2026, point 2).
  */
 export const skyEnrichment = {
-  halo: { reach: 170, high: 1.1, setting: 1.7, rising: 1.05 },
+  halo: { reach: 107, high: 1.1, setting: 1.7, rising: 1.05 },
   haze: {
     top: 0.5,
     height: 0.36,
@@ -231,7 +275,7 @@ export const skyEnrichment = {
     liftDay: 0.55,
     liftNight: 0.1,
   },
-  grain: { size: 200, strength: 0.14, seed: 4 },
+  grain: { size: 200, strength: 2 / 255, seed: 4 },
 } as const;
 
 /**
@@ -260,6 +304,59 @@ export const droughtSkies = {
     hazeAlpha: 0.3,
     cloud: 0.12,
     grain: 0.35,
+  },
+} as const;
+
+/**
+ * The lake the garden rests on, and the bare earth before its first water (maquette « accueil
+ * v2 » of 6 December 2026, `planche-accueil-avant-apres.jpg` and
+ * `accueil-option/planche-accueil-etats.jpg`, D142). The mockup's own values, rendered by the
+ * app's scene (`gen/accueil-v2/tools/jobs.py`, `MD`, `MN`, `GROUND_BARE`, `GROUND_DRY`).
+ *
+ * - `water.day` and `water.night`: the water near the viewer (`near`, deep), the water at the
+ *   horizon (`far`, pale), the tint the garden's reflection takes (`tint`), the light of the
+ *   lying ripples (`glint`, added) and the line of light where the water meets the sky
+ *   (`horizon`, added). `reflect`: how much of the reflection shows over the water's own colour.
+ * - `water.takesSky`: how far the water goes towards the sky it reflects — the near water towards
+ *   the top of the sky, the far water towards its middle, where the horizon is. Without this the
+ *   lake kept the colours of ten o'clock and of half past nine at night and nothing else: at dawn
+ *   and at sunset, between the two, it turned a muddy grey under a sky of fire.
+ * - `earth`: the same plane in earth, before the first water (`bare`, D111) and when the garden
+ *   is thirsty (`dry`, greyer). `near` is the earth close to the viewer, `far` the earth going
+ *   to the horizon.
+ */
+export const lakeColors = {
+  water: {
+    day: {
+      near: '#6C9FB8',
+      far: '#BDD5E0',
+      tint: '#9CBCCB',
+      glint: '#262A2C',
+      horizon: '#1C1C1A',
+      reflect: 0.78,
+    },
+    night: {
+      near: '#0E1830',
+      far: '#2A2D52',
+      tint: '#C7D2F2',
+      glint: '#15192A',
+      horizon: '#1A1B2C',
+      reflect: 0.85,
+    },
+    takesSky: { near: 0.35, far: 0.55 },
+    /**
+     * The sun's own reflection on the water, under it (maquette « accueil v2 » : « un soleil net
+     * avec son halo, son reflet sur l'eau sous lui »): the colour added along the path, how wide
+     * the path is at the horizon as a share of the screen's width, and how much wider it grows
+     * as it comes towards the viewer. The path is broken by the lying ripples, as water is.
+     */
+    glitter: { color: '#5A5038', width: 0.085, spread: 2.6 },
+    /** Nothing added: the ripples and the sun's path are added to the water, so no light is black. */
+    nothing: '#000000',
+  },
+  earth: {
+    bare: { near: '#CDB48A', far: '#DDCBA8' },
+    dry: { near: '#C8B48F', far: '#D9CBAE' },
   },
 } as const;
 

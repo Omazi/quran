@@ -111,6 +111,9 @@ GARDEN_SCREENS = [
 # pines. Same fields.
 DROUGHT_SCREENS = [
     ("jardin-sec", "Jardin (accueil) en sécheresse, dix jours sans lecture", "garden", None, None, 5),
+    # D142 : le portrait d'aujourd'hui montre la soif quand le jardin a soif (décision D139,
+    # point D133-2). Ici, avec l'histoire de la sécheresse, qui est la dernière de la liste.
+    ("profil-sec", "Profil : le jardin a soif, le portrait d'aujourd'hui jaunit", "profile", None, None, 1),
 ]
 
 # The young garden of « L'eau d'abord » (D111, D115) and its first tree (D116): the home in its
@@ -134,6 +137,14 @@ YOUNG_GARDEN_SCREENS = [
     # D116: the first tree right after the water, on the real soil, the whole island.
     ("jeune-arbre-pousse", "Jardin : le premier arbre pousse, hizb 2, dix pages sur onze", "tree-growing", 5),
     ("jeune-arbre", "Jardin : le premier arbre, hizb 2 terminé", "first-tree", 5),
+]
+
+# L'objectif du jour atteint (D142, maquette « accueil v2 », huitième état) : « Objectif atteint »
+# au début de la ligne du jour, le fil d'eau en or, et le vert qui s'efface derrière un bouton de
+# verre. Sa propre histoire (-screenCheckSeed goal : parse.ts CHECK_YOUNG_SEEDS).
+# (slug, label, seed, secondes d'attente une fois ouvert).
+GOAL_SCREENS = [
+    ("jardin-objectif", "Jardin (accueil) : objectif du jour atteint, le fil d'or", "goal", 5),
 ]
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
@@ -400,6 +411,23 @@ def build() -> list[Shot]:
                 )
             )
 
+    def goal_reached(language, look):
+        group = f"L'objectif du jour atteint ({_how(language, look)})"
+        for slug, label, seed, wait in GOAL_SCREENS:
+            shots.append(
+                Shot(
+                    f"ecran-{slug}-{_suffix(language, look)}.png",
+                    label,
+                    group,
+                    look,
+                    language,
+                    "garden",
+                    seed=seed,
+                    wait=wait,
+                    hour=DAY_HOUR,
+                )
+            )
+
     def young_garden(language, look):
         group = f"Le jeune jardin, « L'eau d'abord » ({_how(language, look)})"
         for slug, label, seed, wait in YOUNG_GARDEN_SCREENS:
@@ -480,6 +508,7 @@ def build() -> list[Shot]:
     # Each of these sets its own history.
     young_garden("fr", "light")
     moments("fr", "light")
+    goal_reached("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
     in_a_drought("fr", "light")
     return shots

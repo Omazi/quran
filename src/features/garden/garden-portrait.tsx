@@ -41,6 +41,7 @@ import {
   portraitFrameFor,
   portraitRequest,
   portraitScene,
+  type PortraitThirst,
 } from './portrait/portrait-state';
 import { PortraitSurface } from './portrait/portrait-surface';
 import { skyHourAt } from './sky/sky-state';
@@ -64,6 +65,12 @@ export interface GardenPortraitProps {
   readonly glow?: readonly string[];
   /** One element lit, the rest of the garden dimmed (a word touched, or the day under the finger). */
   readonly focus?: string | null;
+  /**
+   * The garden's thirst now (D142): its water and its days without reading, as the garden module
+   * gives them. The portrait then shows the thirst the home shows. Absent: the evening is shown
+   * watered, as a past evening of the band is.
+   */
+  readonly thirst?: PortraitThirst | null;
   /** Called when the image asked for is on the screen. */
   readonly onShown?: () => void;
   /**
@@ -153,6 +160,7 @@ export function GardenPortrait({
   hour,
   glow = NO_GLOW,
   focus = null,
+  thirst = null,
   onShown,
   style,
   testID = 'garden-portrait',
@@ -177,10 +185,16 @@ export function GardenPortrait({
         hour: shownHour,
         glow: glowKey === '' ? [] : glowKey.split(','),
         focus,
+        thirst,
       }),
-    [hizbDone, pagesInHizb, shownHour, glowKey, focus],
+    [hizbDone, pagesInHizb, shownHour, glowKey, focus, thirst],
   );
-  const { state } = useMemo(() => portraitScene(hizbDone, pagesInHizb), [hizbDone, pagesInHizb]);
+  // The still picture that stands in until the 3D image is there takes the same thirst, so that
+  // nothing greens for an instant before drying (D142).
+  const { state } = useMemo(
+    () => portraitScene(hizbDone, pagesInHizb, undefined, thirst),
+    [hizbDone, pagesInHizb, thirst],
+  );
 
   const isAwake = useAppIsAwake();
   const keepsGl = isActive && isAwake;

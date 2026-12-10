@@ -9,11 +9,13 @@ import type { TFunction } from 'i18next';
 
 import {
   earthPlanShown,
+  gardenStage,
   groundShownOf,
   homeFramingFor,
   LEVEL_1_ART,
   type GardenArt,
   type GardenSceneTint,
+  type GroundKind,
   type GrowthRingPlace,
   type StageFraming,
   type WaterMood,
@@ -30,6 +32,24 @@ import { isYoungDrought, isYoungGarden, youngGardenLabel } from './young-garden'
  */
 export function homeGardenOf(model: HomeReadyModel): GardenState {
   return isYoungDrought(model) ? groundShownOf(model.garden) : model.garden;
+}
+
+/** The water level of a garden whose channels run (`gardenStage`: 0 dry, 1 low, 2 flowing). */
+const WATER_FLOWING = 2;
+
+/**
+ * The place the home garden rests in (D142, maquette « accueil v2 », planche des huit états):
+ * the water around the island says the garden's state before a word is read. A calm lake while
+ * the water runs; the earth its plants dry on when the garden thirsts; the bare earth before the
+ * first water, for a young garden that waits for it, and for a garden that has died.
+ * Presentation only.
+ */
+export function homeGroundOf(model: HomeReadyModel): GroundKind {
+  if (gardenStage(homeGardenOf(model)).water === WATER_FLOWING) return 'lake';
+  // A young garden has no plant, so nothing withers: it waits on the bare earth of day one
+  // (D115), as the mockup's « jeune jardin à sec » does. A garden that had its water and lost it
+  // keeps the earth its plants dry on.
+  return model.layout === 'thirsty' && !isYoungGarden(model) ? 'dry' : 'bare';
 }
 
 /**
