@@ -115,18 +115,41 @@ describe('the edge of the water is a light, not a line (D140, second round)', ()
     expect(wetEdgeBand(10000)).toBe(launchPage.wetEdge.band.max);
   });
 
-  it('no stroke is thin enough to read as a drawn contour, and none is lit', () => {
+  it('nothing is drawn on the water: no lit lip, and the tint of the water stays a tint', () => {
     const edge = launchPage.wetEdge as unknown as Record<string, unknown>;
     expect(edge.lip).toBeUndefined();
     const band = wetEdgeBand(240);
-    for (const step of launchPage.wetEdge.fade) {
-      expect(step.depth * band).toBeGreaterThan(20);
-    }
     for (const step of [launchPage.wetEdge.soak.wide, launchPage.wetEdge.soak.near]) {
       expect(step.depth * band).toBeGreaterThan(20);
-      // The water only tints the paper; it never draws itself on it.
       expect(step.opacity).toBeLessThanOrEqual(0.12);
     }
+  });
+
+  it('the paper comes back over the band without a stair: no step worth more than a twentieth', () => {
+    const { fade } = launchPage.wetEdge;
+    expect(fade.length).toBeGreaterThanOrEqual(16);
+    // The strokes are drawn in order, the widest and faintest first: each one reaches less far.
+    for (let i = 1; i < fade.length; i += 1) {
+      expect(fade[i]!.depth).toBeLessThan(fade[i - 1]!.depth);
+      expect(fade[i]!.opacity).toBeGreaterThan(fade[i - 1]!.opacity);
+    }
+    expect(fade[0]!.depth).toBe(1);
+    // How much paper is left at a depth `s` of the band: every stroke that reaches at least there.
+    const paperAt = (s: number) =>
+      1 -
+      fade.filter((step) => step.depth >= s).reduce((left, step) => left * (1 - step.opacity), 1);
+    // All of the paper on the line, nothing of it at the band's inner end.
+    expect(paperAt(0.001)).toBeGreaterThan(0.95);
+    expect(paperAt(1)).toBeLessThan(0.1);
+    let before = paperAt(0.001);
+    let worst = 0;
+    for (const step of fade.slice().reverse()) {
+      const now = paperAt(step.depth);
+      expect(now).toBeLessThanOrEqual(before + 1e-9);
+      worst = Math.max(worst, before - now);
+      before = now;
+    }
+    expect(worst).toBeLessThanOrEqual(0.06);
   });
 });
 

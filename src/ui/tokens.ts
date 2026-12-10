@@ -3106,6 +3106,24 @@ export const gardenShareShape = {
 // (gen/accueil-v2/proto/lancement3.js, level 2, `T`, `R`, `frame`), read nowhere else. Every length
 // is in points of the mockup's iPhone (393 × 852); `scaleFor` (src/features/launch) shrinks the
 // page on a narrower or shorter screen as the mockup's small screen does (375 × 667: 0.9).
+/**
+ * The strokes that give the wet band of the water's edge back to the paper
+ * (`launchPage.wetEdge.fade`): `count` strokes of that same line, the first reaching all of the
+ * band and the last only its outer end. Each one takes the same share of the veil away, so the
+ * ramp has no step of more than `1 / count` and shows no stairs; their depths are spaced along
+ * the mockup's own veil, which leaves `1 - s ** power` of paper at a share `s` of the band.
+ */
+function wetFadeSteps(count: number, power: number): { depth: number; opacity: number }[] {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return Array.from({ length: count }, (_, index) => {
+    const rank = count - index;
+    return {
+      depth: round((rank / count) ** (1 / power)),
+      opacity: round(rank === count ? 0.5 / count : 1 / (rank + 0.5)),
+    };
+  });
+}
+
 export const launchPage = {
   /**
    * The page: the native launch screen's flat colour (`app.json`, expo-splash-screen) and the
@@ -3168,25 +3186,19 @@ export const launchPage = {
    * The edge of the water that drinks the page (D139, 3: an edge of water on paper, not a circle;
    * D140, second round: a light that wins the paper, never a drawn contour). The mockup's opening
    * is a soft veil, clear to paper over the last 42 % of its ellipse: the page here is cut along
-   * the edge's line and that band is drawn back over it, inward, in a few strokes of the same
-   * line, from the widest and faintest to the narrowest and strongest.
+   * the edge's line and that band is drawn back over it, inward, in many weak strokes of the same
+   * line (`wetFadeSteps`), from the widest and faintest to the narrowest and strongest.
    */
   wetEdge: {
     /** The band, inward from the line: a share of the opening, never more than `max` points. */
     band: { share: 0.42, max: 112 },
     /**
-     * The paper fading into the water: `depth` is how far in the stroke reaches, as a share of the
-     * band; `opacity` its own. Together they draw the mockup's ramp (nothing at the band's inner
-     * end, most of the paper a fifth of the way in, all of it on the line).
+     * The paper fading into the water: `depth` is how far in a stroke reaches, as a share of the
+     * band; `opacity` its own. Twenty of them, none worth more than a twentieth of the veil: six
+     * stronger ones showed their stairs around the fountain on the warm black (owner's reading of
+     * the plates, 10 December 2026), and twenty cost the same to draw as three.
      */
-    fade: [
-      { depth: 1, opacity: 0.1 },
-      { depth: 0.88, opacity: 0.22 },
-      { depth: 0.76, opacity: 0.31 },
-      { depth: 0.64, opacity: 0.44 },
-      { depth: 0.52, opacity: 0.63 },
-      { depth: 0.34, opacity: 0.8 },
-    ],
+    fade: wetFadeSteps(20, 3),
     /** The water soaking the wet paper: a wide, weak tint under the fade; never a line. */
     soak: {
       color: { light: '#3FA7B5', dark: '#4FA9B8' },

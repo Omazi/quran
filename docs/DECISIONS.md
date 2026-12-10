@@ -7415,10 +7415,14 @@ réponses de D139), dans `src/features/launch` :
   (écart 511).
 - **Le bord de l'eau n'a plus de liseré** (écart 505) : la page est coupée le long du bord
   irrégulier, et la bande en dedans (42 % de l'ouverture, 112 points au plus) est redonnée au papier
-  par six traits du même tracé, du plus large et du plus faible au plus étroit et au plus fort, avec
-  dessous deux traits très faibles de l'eau. Le liseré clair du premier tour faisait bon marché en
-  sombre (décision du propriétaire du 9 décembre). L'ouverture suit l'opération à la puissance 1,6
-  au lieu de 1,4 : à 1,0 s le papier entoure encore l'eau, comme l'image clé.
+  par **vingt traits très faibles** du même tracé (`wetFadeSteps`), du plus large et du plus faible
+  au plus étroit et au plus fort, avec dessous deux traits très faibles de l'eau. Aucun ne vaut plus
+  d'un vingtième du voile, et leurs profondeurs sont posées le long de la rampe de la maquette
+  (`1 - s³`) : rien ne se voit plus en marches. Le liseré clair du premier tour faisait bon marché en
+  sombre (décision du propriétaire du 9 décembre) ; les six traits du premier essai laissaient voir
+  leurs marches autour de la fontaine en apparence sombre (lecture des planches, 10 décembre).
+  L'ouverture suit l'opération à la puissance 1,6 au lieu de 1,4 : à 1,0 s le papier entoure encore
+  l'eau, comme l'image clé.
 - **Version courte** (0,9 s) aux ouvertures suivantes du jour : la page arrive déjà dessinée
   (0,12 s depuis l'aplat), la goutte tombe tout de suite. Le jour de la dernière version entière est
   gardé sur le téléphone (`launch-day.ts`) ; si la mémoire ne répond pas en 0,3 s, la version
@@ -7463,7 +7467,9 @@ touchés ; `tools/ci`. L'export web de la version de contrôle, photographié (C
 animations », aux instants 0 ; 0,35 ; 0,80 ; 1,0 ; 1,15 ; 1,35 ; 1,5 s, et comparé à la maquette
 (`gen/accueil-v2/construit/`). Le coût du bord redessiné à chaque image, mesuré seul dans le
 navigateur (393 × 852, deux pixels par point, tracé recalculé à chaque image) : 60 images par
-seconde avec trois traits comme avec huit (16,7 ms, pire image 16,8 ms).
+seconde avec trois traits comme avec vingt (16,7 ms en médiane et au neuvième dixième) ; avec vingt,
+une à deux images perdues sur 180 dans trois mesures sur quatre (pire image 33,3 ms), ce que trois
+et six ne faisaient pas.
 
 **Pas vérifié** : rien sur un iPhone ni sur le simulateur (les quatre photos viendront au prochain
 contrôle) ; la fluidité réelle sur le téléphone (le papier, son grain et le bord de l'eau sont
@@ -7475,5 +7481,4 @@ barre d'onglets qui s'efface et revient (l'export web ne la dessine pas comme iO
 **Questions au propriétaire** : (1) le seuil sur le papier, d'accord ? (2) l'or à vitesse constante,
 d'accord ? (3) la fontaine posée exactement là où la goutte est tombée (la maquette la met plus près
 du milieu de l'écran) : on garde ? (4) la barre d'onglets effacée pendant l'arrivée, d'accord ?
-(5) les six traits du bord laissent voir leurs marches en sombre, là où la maquette a un dégradé :
-on vit avec, ou on essaie un flou SVG (non sûr sur iPhone) ?
+(5) le bord est passé à vingt traits très faibles : plus de marches en sombre.
