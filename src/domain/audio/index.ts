@@ -69,6 +69,8 @@ export {
 export type { Passes, RepeatPlan, RepeatSettings, RepeatStep, RepeatSummary } from './repeat-plan';
 export { shownWordsOf } from './word-alignment';
 export type { ShownWords, WordAlignment, WordDifference } from './word-alignment';
+export { shownWordLooks } from './word-looks';
+export type { FollowedWordLook } from './word-looks';
 export { followAt, parseSurahTimings, verseLengthMs } from './word-timings';
 export type {
   FollowInput,

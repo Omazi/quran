@@ -8056,3 +8056,115 @@ ni cette bulle ne se placent dans l'export web ; elle a été regardée à une p
 version jetable non livrée. Le sillage n'a pas pu être photographié non plus : il ne paraît que
 pendant « Écouter », qui demande un vrai son. Les phrases arabes écrites ici sont à relire par un
 arabophone (`arabe-a-relire.md`).
+
+## D147 — Au micro aussi, la lumière va mot par mot
+
+**Ce que le propriétaire a demandé** (11 décembre 2026, après D145) : que le suivi au micro
+(« Réciter », D64) aille mot par mot sur les 61 versets où l'écriture simple écrit un mot uthmani
+en deux. D145 l'avait fait pour la lumière du récitant et avait laissé le micro sur son ancienne
+règle (« le verset entier ») ; c'est ce qui change ici.
+
+### La même correspondance que D145, prise de l'autre côté
+
+Au micro, la voix est comparée aux **mots uthmani de l'appli** (`followRecitation`), pas au texte
+Tanzil des minutages. Mais la table engendrée de D145 dit tout ce qu'il faut, pour les deux
+familles de versets :
+
+- les **58** versets où l'écriture simple écrit en deux un mot du texte Tanzil
+  (`SIMPLE_SPLIT_WORDS`) : là notre uthmani compte ses mots comme Tanzil, donc le mot coupé est le
+  même ;
+- les **3** versets où notre uthmani soude deux mots de Tanzil (`UTHMANI_JOINED_WORDS` : 15:7,
+  27:20, 36:22) : là l'écriture simple les coupe comme Tanzil, donc vu depuis notre uthmani c'est
+  encore un mot écrit en deux, à la même place.
+
+Dans les deux cas, du point de vue du texte suivi, l'écriture simple **coupe un mot en deux**.
+C'est tout ce que `shownWordCut(ref, script)` (`src/data/audio/timed-words.ts`) renvoie, et c'est
+`shownWordsOf` — la fonction de D145, inchangée — qui place ensuite chaque mot suivi sur le texte
+affiché. Vérifié sur les 6 236 versets : les deux écritures comptent leurs mots autrement dans
+**61 versets exactement**, toujours un mot de plus en écriture simple, et ce sont exactement les
+61 de la table. Rien à trancher à la main.
+
+### La règle des états soudés
+
+Au micro, un mot n'a pas seulement « allumé ou pas » : il est `read`, `current`, `reread` ou
+`upcoming`. Quand plusieurs mots suivis tombent sur un seul mot affiché (ou l'inverse), les états
+se combinent ainsi (`mergedLook`, `src/domain/audio/word-looks.ts`), du plus fort au plus faible :
+
+1. **`reread` gagne sur tout.** C'est le seul état qui demande quelque chose à la personne
+   (« Relis ce mot »). Le cacher serait mentir : elle relirait sans savoir quoi.
+2. **puis `current`** : si l'un des mots soudés est le mot du moment, le mot affiché est le mot du
+   moment.
+3. **puis `read` + `upcoming` ensemble → `current`** : la voix est au milieu de ce mot affiché, une
+   moitié dite, l'autre pas. Ni « lu » ni « à venir » ne serait vrai ; « le mot du moment » l'est.
+4. **puis `read`**, **puis `upcoming`**.
+
+C'est la règle qui ne ment pas : elle ne peut qu'attirer l'œil sur un mot où il y a quelque chose
+à faire, jamais l'en détourner. Elle redonne exactement l'état d'origine quand un seul mot suivi
+tombe sur un seul mot affiché, donc elle ne change rien aux 6 175 autres versets.
+
+Aujourd'hui, dans les 61 versets, un mot suivi donne deux mots affichés et jamais l'inverse : la
+règle ne sert donc qu'à dédoubler l'état. Elle est écrite entière parce que `shownWordsOf` sait
+déjà faire les deux sens (les 3 versets soudés en uthmani) et qu'un futur texte affiché pourrait
+en avoir besoin.
+
+### Le garde-fou de D144 et D145 tient
+
+`shownWordLooks` rend **null** dès que la correspondance ne tient pas : un nombre de mots affichés
+que la table n'explique pas, une coupe hors du verset, un mot affiché que personne n'atteint.
+`verseLook` retombe alors sur l'ancien repli — le verset entier, d'un seul état — exactement comme
+avant D147. La lumière ne peut donc pas se décaler d'un mot : au pire elle ne va pas mot par mot.
+Le test de la suite existante qui le prouve est resté tel quel et passe toujours
+(`follow-model.test.ts` › « lights the whole verse when the two scripts count its words
+differently »).
+
+### Ce qui change dans le code
+
+- `src/domain/audio/word-looks.ts` (nouveau) : `shownWordLooks`, les états des mots affichés à
+  partir des états des mots suivis, et la règle de combinaison. Pur, sans donnée.
+- `src/data/audio/timed-words.ts` : `shownWordCut(ref, script)`, où le texte affiché coupe un mot
+  autrement que l'uthmani de l'appli. Lit la même table engendrée que D145.
+- `src/features/reader/follow-model.ts` : seule la fonction `verseLook` change (et ses imports).
+- `docs/specs/reader.md` : la puce « Écriture simple » du suivi au micro.
+- `package.json` : le script `timed-words:build` qui manquait à côté de `widgets:build`.
+
+Aucun caractère d'`assets/data/verses/` n'a été touché, et la table engendrée n'a pas bougé
+(`npm run timed-words:build` la refait à l'identique).
+
+### Vérifié
+
+- **Un test d'abord, vu en échec** :
+  `src/features/reader/__tests__/mic-light-whole-quran.test.ts` parcourt les 6 236 versets, dans
+  les **deux écritures**, à chaque mot du verset (environ 162 000 regards), et exige à chaque fois
+  `kind: 'words'`, autant d'états que de mots affichés, une seule flaque d'un seul tenant, rien que
+  `read`/`reread` avant et `upcoming` après, et une lumière qui ne revient jamais en arrière. Avant
+  le travail : l'écriture simple échouait sur les **61** versets (30 nommés, 31 comptés en plus) ;
+  l'uthmani passait déjà. Après : les deux écritures passent. Le même fichier recompte les 61 et
+  les éclaire un par un, et vérifie 2:77 avec un mot à relire.
+- `src/domain/audio/__tests__/word-looks.test.ts` : chaque marche de la règle de combinaison, les
+  deux sens de coupe, et quatre formes où rien n'est allumé.
+- `npx jest -w 1` sur `src/domain/audio` et `src/data/audio` (185 tests) et sur les quatre tests du
+  suivi dans `src/features/reader/__tests__` (44 tests) : tout vert. `npx tsc --noEmit -p .`,
+  eslint et prettier sur les fichiers touchés. `npm run timed-words:build` lancé : il passe et ne
+  change pas le fichier engendré.
+
+### Pas vérifié
+
+- **Rien n'a tourné sur un iPhone** (pas de compilateur ici) et **personne n'a récité devant le
+  micro** : la lumière n'est vérifiée qu'en test, sur des états de suivi fabriqués. L'effet à
+  l'écran (une flaque sur deux mots au lieu d'un) n'a pas été regardé.
+- La **piste de reconnaissance** elle-même n'a pas changé : la voix est toujours comparée aux mots
+  uthmani. Dans ces 61 versets, la personne qui lit l'écriture simple voit deux mots là où le
+  moteur attend un mot ; elle dit le mot une fois et les deux s'allument ensemble, ce qui est
+  juste, mais le décompte des mots récités (`recitationRecap.wordsSaid`) reste celui de l'uthmani.
+- Le **défilement** (`followScrollOffset`) est calculé sur le paragraphe affiché, donc il suit ;
+  mais le mot visé vient du rang uthmani, à un mot près dans ces 61 versets. Comme pour le repère
+  de lecture de D145, cela ne se voit pas à l'œil.
+- La suite complète de jest n'a pas été lancée (machine partagée) : les dossiers ci-dessus
+  seulement.
+
+### Questions au propriétaire
+
+1. **La flaque sur deux mots** vaut maintenant aussi pour le micro (écart 531) : à regarder sur
+   TestFlight, comme la question 1 de D145.
+2. **Le décompte de fin de récitation** compte les mots uthmani : dans ces 61 versets, la personne
+   voit un mot de plus que ce qui est compté. Faut-il compter les mots affichés ?
