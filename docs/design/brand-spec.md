@@ -129,12 +129,15 @@ boutons Google et Apple) sont dans `decorColors`, à ranger écran par écran. C
 | `avatar5`           | People          | `#4B5A8A`                   | `#4B5A8A`                   | Dusk.                                                                              |
 | `followSaid`        | Reading aids    | `#1F5C45`                   | `#86D2AC`                   | A word said right turns green.                                                     |
 | `followNow`         | Reading aids    | `#F1DFB4`                   | `#4A3D20`                   | The word being listened for: a pool of light.                                      |
-| `followNowInk`      | Reading aids    | `#18261F`                   | `#FFF3D6`                   | Its ink on that pool.                                                              |
+| `followNowLight`    | Reading aids    | `rgba(230, 174, 56, 1)`     | `rgba(247, 214, 140, 0.78)` | The light the word recited lies in (D146).                                         |
+| `followNowInk`      | Reading aids    | `#11201A`                   | `#FFF7E8`                   | Its ink in that light: the ink, a shade denser.                                    |
 | `followMiss`        | Reading aids    | `#A8322A`                   | `#FF9C8F`                   | The word to say again, always underlined.                                          |
 | `followMissFill`    | Reading aids    | `#F8DEDC`                   | `#4A2522`                   |                                                                                    |
 | `followNext`        | Reading aids    | `#B4B1AA`                   | `#5F5B53`                   | Words still to come.                                                               |
 | `followMissBar`     | Reading aids    | `#8E3229`                   | `#7E2B24`                   | The listening bar while a word waits to be said again (D91).                       |
 | `followMissBarDeep` | Reading aids    | `#6B211B`                   | `#5C1C17`                   | Its bottom.                                                                        |
+| `threadOnPage`      | Reading aids    | `rgba(63, 167, 181, 0.46)`  | `rgba(79, 184, 198, 0.42)`  | The water thread on the mushaf's page, quiet (D146).                               |
+| `threadTrackOnPage` | Reading aids    | `rgba(29, 42, 35, 0.06)`    | `rgba(241, 234, 219, 0.07)` | Its track there.                                                                   |
 | `phon`              | Reading aids    | `#45504A`                   | `#C9C2B2`                   | The phonetic line, and its sounds to take care of.                                 |
 | `phonHard`          | Reading aids    | `#7C5109`                   | `#DCAE55`                   |                                                                                    |
 

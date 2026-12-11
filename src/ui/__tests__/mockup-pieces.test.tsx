@@ -79,6 +79,11 @@ describe('the palette of the validated mockups', () => {
     // The reader's page carries the Quran in `ink` and its marks in `ornament` (charter colours,
     // not the palette's): their contrast is checked on both ends of the page below.
     readerPage: [],
+    // The light the reader's page holds and the shade at its edges (D146): laid over the page,
+    // they carry no word of their own; what they do to the Quran's contrast is measured on the
+    // rendered page (`docs/DECISIONS.md`, D146), not here.
+    readerPageGlow: [],
+    readerPageEdge: [],
     // « Lire pour un défunt »: the presentation's words, from where the dawn is solid (40 %).
     memorialFade: ['heading', 'muted', 'memorialSoftInk'],
     memorialCard: ['heading', 'memorialSoftInk'],
@@ -98,6 +103,8 @@ describe('the palette of the validated mockups', () => {
     listening: 0.42,
     duskTail: 0,
     readerPage: 0,
+    readerPageGlow: 0,
+    readerPageEdge: 0,
     memorialFade: 0.4,
     memorialCard: 0,
     khatmaGold: 0.5,

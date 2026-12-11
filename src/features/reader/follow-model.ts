@@ -28,13 +28,42 @@ export interface TrackWord extends VerseRef {
 /**
  * `plain`: a word drawn as on any page, in its own ink. While a reciter is heard (D103) only the
  * word recited is lit; the rest of the text keeps its ink (owner's decision: the Quran is never
- * greyed).
+ * greyed). `trail1` and `trail2` are the wake of that light on the two words said just before
+ * (D146): the same light, weaker, the ink untouched.
  */
-export type WordLook = 'read' | 'current' | 'reread' | 'upcoming' | 'plain';
+export type WordLook = 'read' | 'current' | 'reread' | 'upcoming' | 'plain' | 'trail1' | 'trail2';
+
+/** The wake's looks, strongest first: as many as `READER_CONFIG.recitedLight.trailShares` asks. */
+const TRAIL_LOOKS: readonly WordLook[] = ['trail1', 'trail2'];
 
 export type VerseLook =
   | { readonly kind: 'words'; readonly looks: readonly WordLook[] }
   | { readonly kind: 'verse'; readonly look: Exclude<WordLook, 'upcoming' | 'plain'> };
+
+/**
+ * The wake of the recitation (D146, mockup `lecteur-v2`, recommendation A of question 2, still to
+ * be settled by the owner): the words said just before the word recited keep a share of its
+ * light, so the eye knows which way the voice is going when it comes back to the page. One named
+ * list rules it, `READER_CONFIG.recitedLight.trailShares`: shorten it for one word, empty it for
+ * none; nothing else changes.
+ *
+ * Only a word drawn in its own ink takes a wake. While the person recites, the words said are
+ * already green (`read`), which says « you said it right »: two signs on one word would unsay
+ * each other. The wake stops at the first word that is not plain, and stays inside its verse —
+ * a verse draws itself, and the words before its first one belong to another one.
+ */
+export function looksWithTrail(looks: readonly WordLook[]): readonly WordLook[] {
+  const steps = Math.min(READER_CONFIG.recitedLight.trailShares.length, TRAIL_LOOKS.length);
+  const current = looks.indexOf('current');
+  if (steps === 0 || current <= 0) return looks;
+  const withTrail = [...looks];
+  for (let step = 0; step < steps; step += 1) {
+    const index = current - 1 - step;
+    if (index < 0 || withTrail[index] !== 'plain') break;
+    withTrail[index] = TRAIL_LOOKS[step]!;
+  }
+  return withTrail;
+}
 
 /** The words of `pageCount` pages from the verse `start`, never past the end of the Quran. */
 export function buildFollowTrack(

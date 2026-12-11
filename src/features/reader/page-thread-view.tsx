@@ -36,8 +36,8 @@ const FLOW_PASSES = 2;
 export function PageThreadView({ page }: { page: number }) {
   const state = useThreadState(page);
   const colors = useColors();
-  // A shadow and a gradient take plain colours.
-  const { waterGlow, waterFill, waterLight } = useColorValues();
+  // A gradient takes plain colours.
+  const { threadOnPage, threadTrackOnPage } = useColorValues();
   const isMotionReduced = useReducedMotion();
   const [height, setHeight] = useState(0);
   const target = state === null ? 0 : drawnThreadShare(state, isMotionReduced);
@@ -88,18 +88,15 @@ export function PageThreadView({ page }: { page: number }) {
       importantForAccessibility="no-hide-descendants"
       onLayout={(event: LayoutChangeEvent) => setHeight(event.nativeEvent.layout.height)}
       testID={`page-thread-${page}`}
-      style={[styles.thread, !isDone && { backgroundColor: colors.waterTrack }]}
+      style={[styles.thread, !isDone && { backgroundColor: threadTrackOnPage }]}
     >
       <Animated.View
         testID={`page-thread-${page}-fill`}
         style={[
           styles.fill,
-          // The water lit toward its end, glowing (ui-award `.vfil i`, D91): seen in the margin.
-          {
-            backgroundColor: waterFill,
-            backgroundImage: `linear-gradient(180deg, ${waterFill}, ${waterLight})`,
-            boxShadow: `0px 0px ${threadBead}px ${waterGlow}`,
-          },
+          // The same water at 46 %, without its glow (D146): on the mushaf's page, and there
+          // alone, the thread informs without calling out beside the Quran.
+          { backgroundColor: threadOnPage },
           isDone && styles.done,
           // With Reduce Motion the share is drawn as it is, without a measured height to follow.
           isMotionReduced ? { height: `${target * 100}%` } : fillStyle,
@@ -116,10 +113,7 @@ export function PageThreadView({ page }: { page: number }) {
           testID={`page-thread-${page}-bead`}
           style={[
             styles.bead,
-            {
-              backgroundColor: colors.waterFill,
-              boxShadow: `0px 0px ${threadBead}px ${waterGlow}`,
-            },
+            { backgroundColor: threadOnPage },
             isMotionReduced ? { top: `${target * 100}%`, marginTop: -threadBead / 2 } : beadStyle,
           ]}
         />

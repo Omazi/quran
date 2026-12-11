@@ -7848,3 +7848,75 @@ premier mot porte la flaque de lumière et le verset entier n'a aucun fond.
 **Pas vérifié** : rien ne tourne sur un iPhone ici (pas de compilateur ; l'appli se compile sur
 GitHub). L'effet n'a pas été regardé en vidéo sur un vrai enregistrement : le début d'un verset
 n'a été vérifié qu'en test.
+
+## D146 — La lumière du lecteur : la flaque, la page, le verset qu'on peut toucher
+
+Le 11 décembre 2026, le propriétaire a tranché les trois questions de la maquette validée
+`/home/claude/gen/lecteur-v2` (planches 1 à 3, `recommandation.md`) : **1 A** (la flaque de
+lumière), **5 A plus l'état pressé** (le numéro s'allume une fois, et sous le doigt), **3 A et 4 A**
+(la page tient sa lumière, le fil d'eau se tait sur la page du lecteur). Le sillage (question 2)
+n'est pas tranché : il est construit comme la recommandation A, derrière une seule constante.
+
+**La flaque de lumière.** Le mot récité ne porte plus un fond beige plein : il est posé dans une
+lumière chaude, ronde, sans bord. L'encre du mot ne change pas de couleur, elle se densifie à peine
+(`followNowInk` passe de `#18261F` à `#11201A` le jour, de `#FFF3D6` à `#FFF7E8` la nuit, les
+valeurs de la maquette). Les mots à venir gardent leur encre : le Coran n'est jamais grisé (D103).
+
+**Cette lumière est l'ombre du mot lui-même**, pas un dessin posé derrière lui (écart 530). React
+Native ne sait pas poser un dégradé sur un morceau de texte — `backgroundImage` n'est pas un
+attribut de texte sur iOS (`TextAttributes.h` ne connaît que `backgroundColor` et `textShadow…`) —
+et la place d'un mot dans une ligne arabe justifiée ne se mesure pas. L'ombre donne la même image,
+ne coûte ni vue, ni mesure, ni nouvelle mise en page, et suit le mot partout où la justification le
+met. Un seul rôle la porte, `followNowLight`.
+
+**Le sillage.** Les deux mots dits juste avant gardent la même lumière à 40 % puis 15 % de sa force
+(`fadedColor`). Tout tient dans **une seule liste nommée**, `READER_CONFIG.recitedLight.trailShares` :
+`[0.4, 0.15]` donne deux mots, `[0.4]` un seul, `[]` aucun — rien d'autre ne bouge. Un mot déjà
+vert (« tu l'as bien dit », quand c'est la personne qui récite) ne prend pas de sillage : deux
+signes sur un mot se contrediraient. Le sillage ne sort pas de son verset (écart 531).
+
+**La page tient sa lumière.** Un large halo chaud sur la ligne de lecture et un assombrissement
+d'un cheveu aux bords, aux valeurs de la maquette (`readerPageGlow`, `readerPageEdge`,
+`readerShapes.pageGlow` et `pageEdgeShade`). Le papier cesse d'être plat, et le mot récité peut s'y
+poser au lieu d'être peint par-dessus.
+
+**Le fil d'eau se tait, sur la page du mushaf seulement.** La même eau à 46 %, sans sa lueur, sur
+une piste teintée de l'encre de la page (`threadOnPage`, `threadTrackOnPage`). Partout ailleurs
+dans l'appli, l'eau garde sa pleine couleur.
+
+**On apprend qu'un verset se touche.** Une fois, après la première page lue : le numéro doré du
+premier verset de la page lue s'allume de la lumière de la récitation et une bulle de verre dit
+« Touche le numéro d'un verset pour le comprendre. » ; elle part seule au bout de six secondes, une
+fois et jamais deux (`verse-number-bubble`, la machinerie de D114). **Et à chaque fois, le numéro
+s'allume sous le doigt pendant qu'on le presse.** Rien n'est ajouté à la page le reste du temps.
+La bulle n'est dépensée que lorsqu'elle est **vraiment dessinée** : elle a besoin de la ligne de son
+numéro, que la page donne une fois mise en page ; une astuce jamais montrée n'est jamais dépensée.
+
+**Ce que ça coûte.** Mesuré dans le navigateur (Chromium sans carte graphique, 393 × 852, deux
+pixels par point, une page entière de 127 mots) : un pas de la lumière coûte **0,44 ms** en moyenne
+sur le fil principal (médiane 0,25 ms, 1,7 ms au pire centile), contre 0,02 à 0,12 ms pour le fond
+plat d'aujourd'hui et 0,34 ms pour le dégradé par mot de la maquette. Avec la lumière qui avance
+**soixante fois par seconde**, les 60 images par seconde sont tenues et aucune image ne dépasse
+20 ms. L'ombre ne touche pas les mesures du texte : aucune ligne n'est recalculée. Rien n'a été
+mesuré sur un iPhone.
+
+**Contrastes mesurés sur le rendu** (export web, texte rendu transparent pour lire la lumière
+seule, méthode de `proto/mesures.py`) : l'encre du mot récité `#11201A` sur le cœur de sa lumière
+`#F7E3B9` = **13,4 pour 1** le jour ; `#FFF7E8` sur `#5A4C34` = **7,8 pour 1** la nuit. La page :
+l'encre `#1D2A23` de 12,9 à 14,3 pour 1 sur le papier du jour (`#F4EEE0` à `#FFFAEB`), le numéro
+doré `#86590F` de 5,3 à 5,8 pour 1 ; la nuit, l'encre `#F1EADB` de 10,2 à 14,8 pour 1 (`#1B1814` à
+`#3E3426`), le numéro `#D9A441` de 5,4 à 7,9 pour 1. Minimum demandé : 4,5 pour 1 ; le pire cas de
+la nuit (10,2) est à l'endroit le plus clair du halo.
+
+**Vérifié** : `npx jest` sur `src/features/reader`, `src/features/recitations`, `src/ui` et
+`src/store` (99 suites, 2 004 tests) ; `npx tsc --noEmit -p .` ; eslint et prettier sur les
+fichiers touchés. L'export web photographié (page 3, clair et sombre, et la page de nuit) montre la
+page avec sa lumière, le fil d'eau calme, le numéro doré allumé, et la flaque sur un mot touché
+(`text-shadow: rgb(230, 174, 56) 0px 0px 13px`, aucun fond).
+
+**Pas vérifié** : rien ne tourne sur un iPhone ici. La bulle n'a pas pu être photographiée à sa
+vraie place : `react-native-web` n'émet pas `onTextLayout`, donc ni les repères de marge (D95, D104)
+ni cette bulle ne se placent dans l'export web ; elle a été regardée à une place fixe, dans une
+version jetable non livrée. Le sillage n'a pas pu être photographié non plus : il ne paraît que
+pendant « Écouter », qui demande un vrai son. Les phrases arabes écrites ici sont à relire par un
+arabophone (`arabe-a-relire.md`).

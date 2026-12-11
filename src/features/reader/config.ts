@@ -119,6 +119,11 @@ export const READER_CONFIG = Object.freeze({
     chosenCloseMs: 900,
     bubbleDelayMs: 1500,
     bubbleVisibleMs: 10000,
+    /**
+     * « Touche le numéro d'un verset pour le comprendre. » stays six seconds (D146, the owner's
+     * answer of 11 December 2026): one short line, read twice over, and gone.
+     */
+    verseBubbleVisibleMs: 6000,
     // The bubble fades in and out: opacity only, a little longer with Reduce Motion (a message
     // that appears needs no travel).
     bubbleFadeMs: 160,
@@ -149,6 +154,25 @@ export const READER_CONFIG = Object.freeze({
    * scrolling still counts when its time is up, and the pill says so. Cheap: one pure function.
    */
   trackingTickSeconds: 1,
+
+  /**
+   * The light of the word being recited (D146, mockup `lecteur-v2`, planche 2 A). The pool is laid
+   * by the text engine as the word's own shadow, so it follows the word wherever the justified
+   * line puts it and costs no view and no measure (`verse-words.tsx`).
+   *
+   * - `glowReachEm`: how far the light reaches around the word, as a share of the text size, so
+   *   it grows with Dynamic Type and the reader's own size. Half the text size is the mockup's
+   *   pool at its text size (26 points, 13 points of light), and it dies out well before the line
+   *   above and below (the line is 2.15 times the text size, `listeningShape.followLineHeightEm`).
+   * - `trailShares`: **the wake** (question 2 of the mockup's `questions.md`, not settled by the
+   *   owner yet). How much of that light each word said just before keeps, strongest first.
+   *   This single list rules the whole wake: `[0.4, 0.15]` is the two words of recommendation A,
+   *   `[0.4]` leaves one, `[]` leaves none — nothing else in the app has to change.
+   */
+  recitedLight: {
+    glowReachEm: 0.5,
+    trailShares: [0.4, 0.15],
+  },
 
   /**
    * The reading line, as a share of the visible text from its top: the bar names the surah and

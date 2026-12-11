@@ -56,6 +56,7 @@ import {
   type LaidOutLine,
 } from './margin-markers';
 import { SajdaMarker } from './sajda-marker';
+import { VerseNumberBubble } from './verse-number-bubble';
 import { VerseWords } from './verse-words';
 
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
@@ -67,6 +68,8 @@ const STAR_SYMBOL: IconSymbol = { ios: 'sparkle', android: 'star' };
  */
 const BEFORE_MARK = ' ';
 const BETWEEN_VERSES = ' ';
+/** The light on a gold number is round around it, like the light of the recitation (D146). */
+const MARK_LIGHT_OFFSET = { width: 0, height: 0 } as const;
 
 export interface PageSectionViewProps {
   page: number;
@@ -95,6 +98,17 @@ export interface PageSectionViewProps {
    * its words. Null (the default) while the sheet is not offered: the page is as before.
    */
   onOpenVerse?: ((ref: VerseRef) => void) | null;
+  /**
+   * The verse whose gold number teaches, once, that a verse can be touched (D146, validated
+   * mockup `lecteur-v2`, planche 3 A); null the rest of the time, and the page is as before.
+   */
+  taughtVerse?: VerseRef | null;
+  /** A touch on the teaching bubble: it goes. */
+  onTaughtDismiss?: () => void;
+  /** The teaching bubble was drawn: only then is it spent. */
+  onTaughtShown?: () => void;
+  /** With Reduce Motion the bubble appears without travel. */
+  isMotionReduced?: boolean;
 }
 
 /** What a verse of a paragraph needs to draw itself. */
@@ -122,6 +136,10 @@ export const PageSectionView = memo(function PageSectionView({
   lookOfVerse,
   phonetics,
   onOpenVerse = null,
+  taughtVerse = null,
+  onTaughtDismiss,
+  onTaughtShown,
+  isMotionReduced = false,
 }: PageSectionViewProps) {
   const { t } = useTranslation('reader');
   const blocks = useMemo((): readonly SectionBlock[] | null => {
@@ -144,6 +162,18 @@ export const PageSectionView = memo(function PageSectionView({
   const [markerSpots, setMarkerSpots] = useState<
     Readonly<Record<string, { segment: number; y: number }>>
   >({});
+  /** Where the taught verse's gold number lies: its segment and the middle of its line. */
+  const [taughtSpot, setTaughtSpot] = useState<{ segment: number; y: number } | null>(null);
+  // An unchanged spot keeps the same state: no new draw, no loop with the paragraph's effect.
+  const placeTaught = useCallback(
+    (segment: number, y: number) =>
+      setTaughtSpot((current) =>
+        current !== null && current.segment === segment && current.y === y
+          ? current
+          : { segment, y },
+      ),
+    [],
+  );
   const placeMarkers = useCallback(
     (segment: number, spots: readonly { key: string; y: number }[]) =>
       setMarkerSpots((current) => {
@@ -206,6 +236,18 @@ export const PageSectionView = memo(function PageSectionView({
           if (spot === undefined || top === undefined) return null;
           return <SajdaMarker key={key} verse={ref} y={top + spot.y} />;
         })}
+        {taughtVerse === null ||
+        taughtSpot === null ||
+        onTaughtDismiss === undefined ||
+        onTaughtShown === undefined ||
+        segmentTops[taughtSpot.segment] === undefined ? null : (
+          <VerseNumberBubble
+            y={segmentTops[taughtSpot.segment]! + taughtSpot.y}
+            isMotionReduced={isMotionReduced}
+            onDismiss={onTaughtDismiss}
+            onShown={onTaughtShown}
+          />
+        )}
         {groups.map((group, index) => (
           <View
             key={group.surah}
@@ -230,6 +272,8 @@ export const PageSectionView = memo(function PageSectionView({
                 phonetics={phonetics}
                 onOpenVerse={onOpenVerse}
                 onTap={onTap}
+                taughtVerse={taughtVerse}
+                onTaughtSpot={(y) => placeTaught(index, y)}
                 starts={starts}
                 sajdas={sajdas}
                 onMarkers={(spots) => placeMarkers(index, spots)}
@@ -261,6 +305,10 @@ interface BlockProps {
   onOpenVerse: ((ref: VerseRef) => void) | null;
   /** A tap on the text: shows or hides the bars. */
   onTap: () => void;
+  /** The verse whose gold number teaches (D146), or null. */
+  taughtVerse: VerseRef | null;
+  /** Where that number's line falls, from the top of its surah segment. */
+  onTaughtSpot: (y: number) => void;
   /** The quarters of hizb that start on the page, for their markers in the margin (D95). */
   starts: readonly DivisionStart[];
   /** The verses of prostration on the page, for their markers in the margin (D104). */
@@ -290,6 +338,8 @@ function Block({
   phonetics,
   onOpenVerse,
   onTap,
+  taughtVerse,
+  onTaughtSpot,
   starts,
   sajdas,
   onMarkers,
@@ -359,6 +409,8 @@ function Block({
       phonetics={phonetics}
       onOpenVerse={onOpenVerse}
       onTap={onTap}
+      taughtVerse={taughtVerse}
+      onTaughtSpot={onTaughtSpot}
       starts={starts}
       sajdas={sajdas}
       onMarkers={onMarkers}
@@ -382,6 +434,8 @@ function ArabicVerses({
   phonetics,
   onOpenVerse,
   onTap,
+  taughtVerse,
+  onTaughtSpot,
   starts,
   sajdas,
   onMarkers,
@@ -416,9 +470,29 @@ function ArabicVerses({
     ],
     [paragraph, sajdas, starts],
   );
+  /**
+   * Where the gold number of the taught verse is written in the paragraph (D146): at the end of
+   * that verse's own text, before the space that separates it from the next verse.
+   */
+  const taughtOffset = useMemo(() => {
+    if (taughtVerse === null) return null;
+    let offset = 0;
+    for (const entry of paragraph) {
+      if (entry.surah === taughtVerse.surah && entry.verse === taughtVerse.verse) {
+        return offset + entry.written.length - BETWEEN_VERSES.length;
+      }
+      offset += entry.written.length;
+    }
+    return null;
+  }, [paragraph, taughtVerse]);
   // The two measures come in either order: the box in its segment, the lines in the box.
   const [boxTop, setBoxTop] = useState<number | null>(null);
   const [lines, setLines] = useState<readonly LaidOutLine[] | null>(null);
+  useEffect(() => {
+    if (taughtOffset === null || boxTop === null || lines === null) return;
+    const middle = lineMiddleAt(lines, Math.max(0, taughtOffset - 1));
+    if (middle !== null) onTaughtSpot(boxTop + middle);
+  }, [boxTop, lines, onTaughtSpot, taughtOffset]);
   useEffect(() => {
     if (markers.length === 0 || boxTop === null || lines === null) return;
     const spots: { key: string; y: number }[] = [];
@@ -440,7 +514,7 @@ function ArabicVerses({
         onLayout?.(event);
       }}
       onTextLayout={
-        markers.length === 0
+        markers.length === 0 && taughtOffset === null
           ? undefined
           : (event: TextLayoutEvent) => setLines(event.nativeEvent.lines)
       }
@@ -452,6 +526,12 @@ function ArabicVerses({
           shown={shown}
           isLast={index === block.verses.length - 1}
           look={lookOfVerse?.(verse, splitVerseWords(verse.text).length) ?? null}
+          textSize={textSize}
+          isTaught={
+            taughtVerse !== null &&
+            taughtVerse.surah === verse.surah &&
+            taughtVerse.verse === verse.verse
+          }
           phonetics={phonetics}
           onOpenVerse={onOpenVerse}
           onTap={onTap}
@@ -478,12 +558,20 @@ function canTapWords(phonetics: PagePhonetics | null, verse: SectionVerse): bool
 /**
  * A verse inside the paragraph: its text, untouched (`VerseWords`: lit while a voice is followed,
  * tappable when a tap opens the phonetics), then its mark in the ornament colour.
+ *
+ * The gold number takes the same light as the recitation in two moments (D146, mockup
+ * `lecteur-v2`, planche 3 A): once, the first time, while the bubble names what it does; and
+ * under the finger all the while it is pressed, so a touch that lands by chance is answered
+ * (feedback.md › Give people feedback for their actions). Nothing is added to the page the rest
+ * of the time: no ring, no mark of any kind around the text (owner, 11 December 2026).
  */
 function VerseRun({
   verse,
   shown,
   isLast,
   look,
+  textSize,
+  isTaught,
   phonetics,
   onOpenVerse,
   onTap,
@@ -492,12 +580,16 @@ function VerseRun({
   shown: (text: string) => string;
   isLast: boolean;
   look: VerseLook | null;
+  textSize: number;
+  isTaught: boolean;
   phonetics: PagePhonetics | null;
   onOpenVerse: ((ref: VerseRef) => void) | null;
   onTap: () => void;
 }) {
   const { t } = useTranslation('verse');
   const colors = useColors();
+  const { followNowLight } = useColorValues();
+  const [isPressed, setPressed] = useState(false);
   const open =
     onOpenVerse === null
       ? undefined
@@ -512,6 +604,7 @@ function VerseRun({
         text={verse.text}
         shown={shown}
         look={look}
+        textSize={textSize}
         selectedWord={isThisVerse && isTappable ? selected.word : null}
         onWordPress={
           isTappable && phonetics !== null
@@ -526,8 +619,19 @@ function VerseRun({
       />
       <Text
         // The Uthmani's mark in both scripts, drawn by the Quran font (audit A à Z, défaut 26).
-        style={{ color: colors.ornament, fontFamily: VERSE_MARK_FONT_FAMILY }}
+        style={[
+          { color: colors.ornament, fontFamily: VERSE_MARK_FONT_FAMILY },
+          isTaught || isPressed
+            ? {
+                textShadowColor: followNowLight,
+                textShadowOffset: MARK_LIGHT_OFFSET,
+                textShadowRadius: textSize * READER_CONFIG.recitedLight.glowReachEm,
+              }
+            : null,
+        ]}
         onPress={open}
+        onPressIn={open === undefined ? undefined : () => setPressed(true)}
+        onPressOut={open === undefined ? undefined : () => setPressed(false)}
         suppressHighlighting
         // The gold number opens the sheet of its verse (D99): VoiceOver finds it among the links.
         accessibilityRole={open === undefined ? undefined : 'link'}

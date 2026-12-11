@@ -23,13 +23,22 @@ export interface ReaderDiscoveriesInput {
   readonly isScreenReaderOn: boolean;
 }
 
-export type ReaderLayer = 'sheet' | 'bubble';
+export type ReaderLayer = 'sheet' | 'bubble' | 'verseNumber';
 
 export interface ReaderDiscoveries {
   /** What the reader says now, if anything: never two at once. */
   readonly layer: ReaderLayer | null;
   readonly closeSheet: () => void;
   readonly retireBubble: () => void;
+  /** The teaching on the gold numbers goes (a touch on it, or its six seconds past). */
+  readonly retireVerseNumber: () => void;
+  /**
+   * The teaching on the gold numbers was really drawn: only then is it spent. Its bubble needs
+   * the line of its number, which the page gives once it is laid out; where that never comes the
+   * teaching stays due, as a hint never shown is never spent (D114, « the bubble was not shown,
+   * so it is not spent »).
+   */
+  readonly markVerseNumberShown: () => void;
 }
 
 /**
@@ -42,6 +51,9 @@ export interface ReaderDiscoveries {
  *   › Consider providing a collection of context-specific tips; offering-help.md › Creating tips).
  * - The bubble on « Réciter »: after the first page counted. A hint-style tip that points to a
  *   control (offering-help.md › Creating tips: annotation-style when it points to one).
+ * - « Touche le numéro d'un verset pour le comprendre. » (D146): after the first page read too,
+ *   so it comes on a later visit than the bubble, one layer a visit being the rule. The gold
+ *   number of the verse lights with the light of the recitation while it stands.
  *
  * One layer a visit at most: once the sheet has shown, the bubble waits for the next visit (it is
  * then not spent). Nothing shows while the device has not said what was shown (it never flashes
@@ -57,26 +69,31 @@ export function useReaderDiscoveries({
 }: ReaderDiscoveriesInput): ReaderDiscoveries {
   const sheet = useDiscovery('reads-arabic-sheet');
   const bubble = useDiscovery('voice-bubble');
+  const verseNumber = useDiscovery('verse-number-bubble');
   const [layer, setLayer] = useState<ReaderLayer | null>(null);
   const [hasOffered, setOffered] = useState(false);
-  const { sheetDelayMs, bubbleDelayMs, bubbleVisibleMs } = READER_CONFIG.discoveries;
+  const { sheetDelayMs, bubbleDelayMs, bubbleVisibleMs, verseBubbleVisibleMs } =
+    READER_CONFIG.discoveries;
   const { markSeen: markSheetSeen } = sheet;
   const { markSeen: markBubbleSeen } = bubble;
+  const { markSeen: markVerseNumberSeen } = verseNumber;
 
-  const isKnown = sheet.status !== 'unknown' && bubble.status !== 'unknown';
+  const isKnown =
+    sheet.status !== 'unknown' && bubble.status !== 'unknown' && verseNumber.status !== 'unknown';
   const isSheetDue = sheet.status === 'new' && !isArabicPhone && !hasChosenPhonetics;
   const isBubbleDue = bubble.status === 'new' && hasReadAPage;
+  const isVerseNumberDue = verseNumber.status === 'new' && hasReadAPage;
   const canOffer = isKnown && isReady && isFree && !hasOffered;
 
   useEffect(() => {
-    if (!canOffer || (!isSheetDue && !isBubbleDue)) return undefined;
-    const next: ReaderLayer = isSheetDue ? 'sheet' : 'bubble';
+    if (!canOffer || (!isSheetDue && !isBubbleDue && !isVerseNumberDue)) return undefined;
+    const next: ReaderLayer = isSheetDue ? 'sheet' : isBubbleDue ? 'bubble' : 'verseNumber';
     const timer = setTimeout(
       () => {
         setLayer(next);
         setOffered(true);
         if (next === 'sheet') markSheetSeen();
-        else markBubbleSeen();
+        else if (next === 'bubble') markBubbleSeen();
       },
       next === 'sheet' ? sheetDelayMs : bubbleDelayMs,
     );
@@ -85,24 +102,31 @@ export function useReaderDiscoveries({
     canOffer,
     isSheetDue,
     isBubbleDue,
+    isVerseNumberDue,
     markSheetSeen,
     markBubbleSeen,
     sheetDelayMs,
     bubbleDelayMs,
   ]);
 
-  // Something else takes the reader: the bubble goes quietly (the sheet is its own layer). State
-  // adjusted while drawing, so the bubble is never drawn for a frame over what took the reader.
-  if (layer === 'bubble' && !isFree) setLayer(null);
+  // Something else takes the reader: a bubble goes quietly (the sheet is its own layer). State
+  // adjusted while drawing, so a bubble is never drawn for a frame over what took the reader.
+  if (layer !== null && layer !== 'sheet' && !isFree) setLayer(null);
 
-  // The bubble leaves by itself; for a screen reader it stays until it is dismissed.
+  // A bubble leaves by itself; for a screen reader it stays until it is dismissed.
   useEffect(() => {
-    if (layer !== 'bubble' || isScreenReaderOn) return undefined;
-    const timer = setTimeout(() => setLayer(null), bubbleVisibleMs);
+    if (layer === null || layer === 'sheet' || isScreenReaderOn) return undefined;
+    const stay = layer === 'bubble' ? bubbleVisibleMs : verseBubbleVisibleMs;
+    const timer = setTimeout(() => setLayer(null), stay);
     return () => clearTimeout(timer);
-  }, [layer, isScreenReaderOn, bubbleVisibleMs]);
+  }, [layer, isScreenReaderOn, bubbleVisibleMs, verseBubbleVisibleMs]);
 
   const closeSheet = useCallback(() => setLayer((was) => (was === 'sheet' ? null : was)), []);
   const retireBubble = useCallback(() => setLayer((was) => (was === 'bubble' ? null : was)), []);
-  return { layer, closeSheet, retireBubble };
+  const retireVerseNumber = useCallback(
+    () => setLayer((was) => (was === 'verseNumber' ? null : was)),
+    [],
+  );
+  const markVerseNumberShown = markVerseNumberSeen;
+  return { layer, closeSheet, retireBubble, retireVerseNumber, markVerseNumberShown };
 }

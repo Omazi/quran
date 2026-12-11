@@ -151,7 +151,7 @@ describe('the microphone follows the recitation (voix.png)', () => {
     await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
     await play(150);
     expect(styleOf(screen.getByTestId('verse-18:10-word-0'))).toMatchObject({
-      backgroundColor: palette.followCurrentBack.light,
+      textShadowColor: palette.followNowLight.light,
     });
     await play(100);
     const skipped = screen.getByTestId('verse-18:10-word-1');
@@ -161,7 +161,7 @@ describe('the microphone follows the recitation (voix.png)', () => {
     });
     // The place does not move on a misread word (D68: a word only left out is not red).
     expect(styleOf(screen.getByTestId('verse-18:10-word-0'))).toMatchObject({
-      backgroundColor: palette.followCurrentBack.light,
+      textShadowColor: palette.followNowLight.light,
     });
     const verse = (await quranRepository.getVerse('18:10')).text;
     expect(screen.getByTestId('follow-reread-word')).toHaveTextContent(splitVerseWords(verse)[1]!);
@@ -362,7 +362,7 @@ describe('the microphone follows the recitation (voix.png)', () => {
     await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
     await act(async () => tell({ voice: true, transcribing: false, partial: ['إذ', 'أوى'] }));
     expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).toMatchObject({
-      backgroundColor: palette.followCurrentBack.light,
+      textShadowColor: palette.followNowLight.light,
     });
     await act(async () => tell({ voice: true, transcribing: false, partial: ['إذ', 'قال'] }));
     expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).not.toMatchObject({
@@ -403,7 +403,7 @@ describe('the microphone follows the recitation (voix.png)', () => {
     });
     expect(styleOf(screen.getByTestId('verse-18:10-word-1'))).toMatchObject({
       color: palette.followNowInk.light,
-      backgroundColor: palette.followNow.light,
+      textShadowColor: palette.followNowLight.light,
     });
   });
 
@@ -573,19 +573,17 @@ describe('a page followed whole by the voice counts as read', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Réciter, suivi par l’appli' }));
     await waitFor(() => expect(screen.getByTestId('follow-bar')).toBeOnTheScreen());
     expect(tellers).toHaveLength(2);
-    /** The background of the page's second word; undefined while its verse is not split. */
-    const secondWordBack = () => {
+    /** The light on the page's second word; undefined while its verse is not split. */
+    const secondWordLight = () => {
       const word = screen.queryByTestId(`verse-${first.surah}:${first.verse}-word-1`);
-      return word === null
-        ? undefined
-        : (styleOf(word) as { backgroundColor?: string }).backgroundColor;
+      return word === null ? undefined : styleOf(word).textShadowColor;
     };
     // The first listening's last reading comes late: the new follow does not light its words.
     await act(async () => tellers[0]!(words.slice(0, 2)));
-    expect(secondWordBack()).not.toBe(palette.followCurrentBack.light);
+    expect(secondWordLight()).not.toBe(palette.followNowLight.light);
     // The same words heard by the new listening are lit.
     await act(async () => tellers[1]!(words.slice(0, 2)));
-    expect(secondWordBack()).toBe(palette.followCurrentBack.light);
+    expect(secondWordLight()).toBe(palette.followNowLight.light);
   });
 
   it('does not count a page the recitation started in the middle of', async () => {

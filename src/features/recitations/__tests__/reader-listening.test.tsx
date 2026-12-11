@@ -195,10 +195,11 @@ describe('« Écouter » in the reader', () => {
     );
     const id = `verse-${verse.surah}:${verse.verse}`;
     expect(styleOf(screen.getByTestId(`${id}-word-${run.firstWord - 1}`))).toMatchObject({
-      backgroundColor: palette.followNow.light,
+      textShadowColor: palette.followNowLight.light,
     });
-    const other = run.firstWord === 1 ? run.lastWord : 0;
-    expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).backgroundColor).toBeUndefined();
+    // A word beyond the wake of the recitation keeps its own ink, with no light at all (D146).
+    const other = run.lastWord + READER_CONFIG.recitedLight.trailShares.length + 1;
+    expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).textShadowColor).toBeUndefined();
     expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).color).toBeUndefined();
   });
 
@@ -211,11 +212,12 @@ describe('« Écouter » in the reader', () => {
     await act(async () => fake.controller.listenFrom(verse));
     await act(async () => fake.player.status({ positionMs: 0, durationMs: 9000, finished: false }));
     const id = `verse-${verse.surah}:${verse.verse}`;
-    expect(styleOf(screen.getByTestId(id)).backgroundColor).toBeUndefined();
+    expect(styleOf(screen.getByTestId(id)).textShadowColor).toBeUndefined();
     expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({
-      backgroundColor: palette.followNow.light,
+      textShadowColor: palette.followNowLight.light,
     });
-    expect(styleOf(screen.getByTestId(`${id}-word-1`)).backgroundColor).toBeUndefined();
+    // The words to come keep their ink and take no light: the Quran is never greyed (D103).
+    expect(styleOf(screen.getByTestId(`${id}-word-1`)).textShadowColor).toBeUndefined();
   });
 
   it('counts no page while a reciter is heard (D82), and counts again after', async () => {

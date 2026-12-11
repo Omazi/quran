@@ -285,6 +285,6 @@ describe('following a recitation lights the word in both lines', () => {
     const latinUpcoming = StyleSheet.flatten(screen.getByTestId('latin-1:1-word-3').props.style);
     expect(latinUpcoming).toMatchObject({ color: palette.followUpcomingInk.light });
     const arabicCurrent = StyleSheet.flatten(screen.getByTestId('verse-1:1-word-1').props.style);
-    expect(arabicCurrent).toMatchObject({ backgroundColor: palette.followCurrentBack.light });
+    expect(arabicCurrent).toMatchObject({ textShadowColor: palette.followNowLight.light });
   });
 });

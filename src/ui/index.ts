@@ -95,6 +95,7 @@ export {
   avatarColorCount,
   chart,
   emphasisWeight,
+  fadedColor,
   fontFamily,
   launchColors,
   launchMarkWidth,
