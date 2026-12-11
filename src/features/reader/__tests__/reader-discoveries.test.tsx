@@ -13,7 +13,8 @@ import { createDiscoveryLog } from '@/store';
 import { READER_CONFIG } from '../config';
 import { useReaderDiscoveries, type ReaderDiscoveriesInput } from '../use-reader-discoveries';
 
-const { sheetDelayMs, bubbleDelayMs, bubbleVisibleMs } = READER_CONFIG.discoveries;
+const { sheetDelayMs, bubbleDelayMs, bubbleVisibleMs, verseBubbleVisibleMs } =
+  READER_CONFIG.discoveries;
 
 const READY: ReaderDiscoveriesInput = {
   isReady: true,
@@ -194,6 +195,68 @@ describe('one at a time', () => {
       },
     );
     await act(async () => jest.advanceTimersByTime(bubbleDelayMs * 10));
+    expect(result.current.layer).toBeNull();
+  });
+});
+
+describe('« Touche le numéro d’un verset » (D146)', () => {
+  it('comes after a page has been read, on a visit of its own, and is remembered at once', async () => {
+    const storage = createMemoryStorage();
+    const log = createDiscoveryLog(storage);
+    await log.mark('reads-arabic-sheet');
+    await log.mark('voice-bubble');
+    const { result, advance } = await open({ hasReadAPage: true }, storage);
+    await advance(bubbleDelayMs);
+    expect(result.current.layer).toBe('verseNumber');
+    await settle();
+    // Not spent while its bubble has not been drawn: the bubble needs the line of its number.
+    expect(await createDiscoveryLog(storage).has('verse-number-bubble')).toBe(false);
+    await act(async () => result.current.markVerseNumberShown());
+    await settle();
+    expect(await createDiscoveryLog(storage).has('verse-number-bubble')).toBe(true);
+  });
+
+  it('leaves by itself after six seconds, and never comes twice', async () => {
+    const storage = createMemoryStorage();
+    const log = createDiscoveryLog(storage);
+    await log.mark('reads-arabic-sheet');
+    await log.mark('voice-bubble');
+    const first = await open({ hasReadAPage: true }, storage);
+    await first.advance(bubbleDelayMs);
+    expect(first.result.current.layer).toBe('verseNumber');
+    await act(async () => first.result.current.markVerseNumberShown());
+    await first.advance(verseBubbleVisibleMs - 1);
+    expect(first.result.current.layer).toBe('verseNumber');
+    await first.advance(1);
+    expect(first.result.current.layer).toBeNull();
+    await settle();
+    const again = await open({ hasReadAPage: true }, storage);
+    await again.advance(bubbleDelayMs * 5);
+    expect(again.result.current.layer).toBeNull();
+  });
+
+  it('waits to be dismissed while a screen reader is on', async () => {
+    const storage = createMemoryStorage();
+    const log = createDiscoveryLog(storage);
+    await log.mark('reads-arabic-sheet');
+    await log.mark('voice-bubble');
+    const { result, advance } = await open({ hasReadAPage: true, isScreenReaderOn: true }, storage);
+    await advance(bubbleDelayMs);
+    await advance(verseBubbleVisibleMs * 3);
+    expect(result.current.layer).toBe('verseNumber');
+    await act(async () => result.current.retireVerseNumber());
+    expect(result.current.layer).toBeNull();
+  });
+
+  it('goes quietly when something else takes the reader', async () => {
+    const storage = createMemoryStorage();
+    const log = createDiscoveryLog(storage);
+    await log.mark('reads-arabic-sheet');
+    await log.mark('voice-bubble');
+    const { result, advance, rerender } = await open({ hasReadAPage: true }, storage);
+    await advance(bubbleDelayMs);
+    expect(result.current.layer).toBe('verseNumber');
+    await act(async () => rerender({ ...READY, hasReadAPage: true, isFree: false }));
     expect(result.current.layer).toBeNull();
   });
 });

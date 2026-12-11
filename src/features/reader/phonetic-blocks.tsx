@@ -159,6 +159,7 @@ export function PhoneticVerses({
                     text={verse.text}
                     shown={shown}
                     look={look}
+                    textSize={textSize}
                     selectedWord={isThisVerse && isAligned ? selected.word : null}
                     onWordPress={isAligned ? press : undefined}
                     fadesUpcoming

@@ -8,11 +8,18 @@ export const DISCOVERY_STORAGE_KEY = 'discoveries-seen';
  * offering-help.md › Creating tips: someone who has seen a tip is not told again):
  * - `voice-bubble`: the bubble on « Réciter » in the reader, after the first page counted;
  * - `reads-arabic-sheet`: the sheet « Tu lis l'arabe ? » at the first opening of the reader;
- * - `recognition-intro`: the question of « Reconnaître » at its first opening.
+ * - `recognition-intro`: the question of « Reconnaître » at its first opening;
+ * - `verse-number-bubble`: « Touche le numéro d'un verset pour le comprendre. » (D146), once a
+ *   page has been read, with that number lit by the light of the recitation.
  * The other discoveries (Proches, Mémoriser, « Lire pour un défunt ») are not remembered: they
  * stand for as long as the person has no friend, no surah started, no khatma.
  */
-export const DISCOVERIES = ['voice-bubble', 'reads-arabic-sheet', 'recognition-intro'] as const;
+export const DISCOVERIES = [
+  'voice-bubble',
+  'reads-arabic-sheet',
+  'recognition-intro',
+  'verse-number-bubble',
+] as const;
 
 export type Discovery = (typeof DISCOVERIES)[number];
 

@@ -152,8 +152,18 @@ export const colorRoles = {
   followSaid: { light: '#1F5C45', dark: '#86D2AC' },
   /** The word being listened for: a pool of light behind it (ui-award `--now-fill`). */
   followNow: { light: '#F1DFB4', dark: '#4A3D20' },
-  /** The word being listened for, its ink on that pool (ui-award `--now-ink`). */
-  followNowInk: { light: '#18261F', dark: '#FFF3D6' },
+  /**
+   * The light the word being recited lies in (D146, mockup `lecteur-v2`, planche 2 A): a warm,
+   * round, borderless pool. It is laid by the text engine itself, as the word's own shadow, so it
+   * has no edge and nothing cuts the signs of the Uthmani (`verse-words.tsx`). The alpha is part
+   * of the role: the wake of the words said just before takes a share of it.
+   */
+  followNowLight: { light: 'rgba(230, 174, 56, 1)', dark: 'rgba(247, 214, 140, 0.78)' },
+  /**
+   * The word being listened for, its ink in that light (ui-award `--now-ink`; D146 mockup): the
+   * ink does not change colour, it is only a shade denser than the page's.
+   */
+  followNowInk: { light: '#11201A', dark: '#FFF7E8' },
   /**
    * The word to say again, and behind it (ui-award `--miss`): red and always underlined, never
    * the colour alone.
@@ -168,6 +178,14 @@ export const colorRoles = {
    */
   followMissBar: { light: '#8E3229', dark: '#7E2B24' },
   followMissBarDeep: { light: '#6B211B', dark: '#5C1C17' },
+  /**
+   * The water thread in the margin of the mushaf page, and its track (D146, mockup `lecteur-v2`,
+   * planche 1): the same water at 46 %, without its glow, on a track tinted with the page's ink.
+   * It still tells the page's time; it no longer calls out beside the Quran. Only the reader's
+   * page is quiet this way: everywhere else the thread keeps its full colour (`waterFill`).
+   */
+  threadOnPage: { light: 'rgba(63, 167, 181, 0.46)', dark: 'rgba(79, 184, 198, 0.42)' },
+  threadTrackOnPage: { light: 'rgba(29, 42, 35, 0.06)', dark: 'rgba(241, 234, 219, 0.07)' },
   /** The phonetic line, and its sounds to take care of. */
   phon: { light: '#45504A', dark: '#C9C2B2' },
   phonHard: { light: '#7C5109', dark: '#DCAE55' },
@@ -591,6 +609,31 @@ export function roleOf(name: string): string {
   return (deprecatedColorAliases as Readonly<Record<string, string>>)[name] ?? name;
 }
 
+/** A colour written as `rgb(…)` or `rgba(…)`, with or without its alpha. */
+const RGB_COLOR = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/i;
+/** A colour written as `#RRGGBB` or `#RRGGBBAA`. */
+const HEX_COLOR = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
+
+/**
+ * The same colour with its alpha taken down to `share` of itself. The wake of a recitation keeps
+ * a share of the light of the word being said (D146), and the one light is one role: the share is
+ * applied here instead of a second and a third colour being written down. A colour this cannot
+ * read comes back untouched, so a role can never turn into a broken value.
+ */
+export function fadedColor(color: string, share: number): string {
+  const clamped = Math.min(1, Math.max(0, share));
+  const rgb = RGB_COLOR.exec(color);
+  if (rgb !== null) {
+    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${Number((alpha * clamped).toFixed(4))})`;
+  }
+  const hex = HEX_COLOR.exec(color);
+  if (hex === null) return color;
+  const alpha = hex[2] === undefined ? 1 : parseInt(hex[2], 16) / 255;
+  const faded = Math.round(alpha * clamped * 255);
+  return `#${hex[1]}${faded.toString(16).padStart(2, '0')}`;
+}
+
 /** The high-contrast value of any palette or app colour name, through its role. */
 export function highContrastOf(name: string): ColorPair | undefined {
   return (highContrastRoles as Readonly<Record<string, ColorPair>>)[roleOf(name)];
@@ -714,6 +757,35 @@ export const backdropGradients = {
     dark: [
       [0, '#221E19'],
       [1, '#1D1A16'],
+    ],
+  },
+  /**
+   * The light the reader's page holds (D146, mockup `lecteur-v2`, planche 1): a wide warm halo
+   * over the reading line, so the paper stops being flat and the word recited can lie *in* a
+   * light instead of being painted over. Drawn as a radial gradient whose shape is
+   * `readerShapes.pageGlow`; the stops below are its centre, its middle and its edge.
+   */
+  readerPageGlow: {
+    light: [
+      [0, 'rgba(255, 250, 235, 1)'],
+      [0.46, 'rgba(255, 248, 230, 0.55)'],
+      [0.8, 'rgba(250, 243, 227, 0)'],
+    ],
+    dark: [
+      [0, 'rgba(104, 86, 56, 0.4)'],
+      [0.46, 'rgba(84, 69, 45, 0.19)'],
+      [0.82, 'rgba(0, 0, 0, 0)'],
+    ],
+  },
+  /** The same page, a hair darker towards its edges (`readerShapes.pageEdgeShade`). */
+  readerPageEdge: {
+    light: [
+      [0.52, 'rgba(120, 96, 52, 0)'],
+      [1, 'rgba(120, 96, 52, 0.055)'],
+    ],
+    dark: [
+      [0.5, 'rgba(0, 0, 0, 0)'],
+      [1, 'rgba(0, 0, 0, 0.3)'],
     ],
   },
   /** soif.png: the warmth drained to grey. */
@@ -1415,9 +1487,12 @@ export type IconColorRole = Exclude<
   | 'glassStrong'
   | 'glassWell'
   | 'followNow'
+  | 'followNowLight'
   | 'followMissFill'
   | 'followMissBar'
   | 'followMissBarDeep'
+  | 'threadOnPage'
+  | 'threadTrackOnPage'
   | 'avatar1'
   | 'avatar2'
   | 'avatar3'
@@ -2390,6 +2465,15 @@ export const readerShapes = {
   /** The watered pill: its height at the default text size, and its fully rounded ends. */
   pillHeight: 30,
   pillRadius: radius.full,
+  /**
+   * The light of the reader's page and the shade at its edges (D146, mockup `lecteur-v2`,
+   * `proto/reader.py`): two ellipses over the whole screen, given as shares of it — the radii
+   * across and down, then the centre, as `deepWaterScene` writes them. The halo is wide and high
+   * up, over the reading line; the shade is a wider ellipse that only begins past half the
+   * screen.
+   */
+  pageGlow: { radii: { x: 1.18, y: 0.44 }, centre: { x: 0.5, y: 0.27 } },
+  pageEdgeShade: { radii: { x: 1.5, y: 0.92 }, centre: { x: 0.5, y: 0.42 } },
   /** The page frame: its distance to the screen edges, then its parts, from the outside in. */
   frameInset: 14,
   frameOuterRule: 2,

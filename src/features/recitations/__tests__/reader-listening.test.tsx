@@ -20,7 +20,7 @@ import type { RecitationFollow } from '@/features/reader/use-recitation-follow';
 import { useScriptTexts } from '@/features/reader/use-script-texts';
 import { AppStoreProvider, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
-import { palette } from '@/ui/tokens';
+import { fadedColor, palette } from '@/ui/tokens';
 import { resetDeviceConditions, setDeviceConditions, styleOf } from '@/ui/test-support/environment';
 
 import { isSessionActive } from '../recitation-controller';
@@ -195,10 +195,11 @@ describe('« Écouter » in the reader', () => {
     );
     const id = `verse-${verse.surah}:${verse.verse}`;
     expect(styleOf(screen.getByTestId(`${id}-word-${run.firstWord - 1}`))).toMatchObject({
-      backgroundColor: palette.followNow.light,
+      textShadowColor: palette.followNowLight.light,
     });
-    const other = run.firstWord === 1 ? run.lastWord : 0;
-    expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).backgroundColor).toBeUndefined();
+    // A word beyond the wake of the recitation keeps its own ink, with no light at all (D146).
+    const other = run.lastWord + READER_CONFIG.recitedLight.trailShares.length + 1;
+    expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).textShadowColor).toBeUndefined();
     expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).color).toBeUndefined();
   });
 
@@ -211,11 +212,12 @@ describe('« Écouter » in the reader', () => {
     await act(async () => fake.controller.listenFrom(verse));
     await act(async () => fake.player.status({ positionMs: 0, durationMs: 9000, finished: false }));
     const id = `verse-${verse.surah}:${verse.verse}`;
-    expect(styleOf(screen.getByTestId(id)).backgroundColor).toBeUndefined();
+    expect(styleOf(screen.getByTestId(id)).textShadowColor).toBeUndefined();
     expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({
-      backgroundColor: palette.followNow.light,
+      textShadowColor: palette.followNowLight.light,
     });
-    expect(styleOf(screen.getByTestId(`${id}-word-1`)).backgroundColor).toBeUndefined();
+    // The words to come keep their ink and take no light: the Quran is never greyed (D103).
+    expect(styleOf(screen.getByTestId(`${id}-word-1`)).textShadowColor).toBeUndefined();
   });
 
   // D145, the 61 verses of the simple spelling: 2:77 shows « أَو لَا » where the timings count one
@@ -229,19 +231,26 @@ describe('« Écouter » in the reader', () => {
     );
     await act(async () => fake.controller.listenFrom(ref));
     const runs = loadSurahTimings('mishary-alafasy', ref.surah, 286)?.verses[ref.verse - 1] ?? [];
-    const lit = palette.followNow.light;
+    const lit = palette.followNowLight.light;
+    const [trail1, trail2] = READER_CONFIG.recitedLight.trailShares;
     await act(async () =>
       fake.player.status({ positionMs: runs[0]!.startMs + 1, durationMs: 9000, finished: false }),
     );
     const id = `verse-${ref.surah}:${ref.verse}`;
-    expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({ backgroundColor: lit });
-    expect(styleOf(screen.getByTestId(`${id}-word-1`))).toMatchObject({ backgroundColor: lit });
-    expect(styleOf(screen.getByTestId(`${id}-word-2`)).backgroundColor).toBeUndefined();
+    expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({ textShadowColor: lit });
+    expect(styleOf(screen.getByTestId(`${id}-word-1`))).toMatchObject({ textShadowColor: lit });
+    expect(styleOf(screen.getByTestId(`${id}-word-2`)).textShadowColor).toBeUndefined();
     await act(async () =>
       fake.player.status({ positionMs: runs[1]!.startMs + 1, durationMs: 9000, finished: false }),
     );
-    expect(styleOf(screen.getByTestId(`${id}-word-0`)).backgroundColor).toBeUndefined();
-    expect(styleOf(screen.getByTestId(`${id}-word-2`))).toMatchObject({ backgroundColor: lit });
+    expect(styleOf(screen.getByTestId(`${id}-word-2`))).toMatchObject({ textShadowColor: lit });
+    // The two words of the one said before keep its wake, weaker each step (D146).
+    expect(styleOf(screen.getByTestId(`${id}-word-1`)).textShadowColor).toBe(
+      fadedColor(lit, trail1!),
+    );
+    expect(styleOf(screen.getByTestId(`${id}-word-0`)).textShadowColor).toBe(
+      fadedColor(lit, trail2!),
+    );
   });
 
   // D145, the three verses of the Uthmani shown: 36:22 shows « وَمَالِيَ » where the timings count
@@ -252,20 +261,24 @@ describe('« Écouter » in the reader', () => {
     await openReader(createTestAppStore(), quranStructure.pageOfVerse(ref));
     await act(async () => fake.controller.listenFrom(ref));
     const runs = loadSurahTimings('mishary-alafasy', ref.surah, 83)?.verses[ref.verse - 1] ?? [];
-    const lit = palette.followNow.light;
+    const lit = palette.followNowLight.light;
     const id = `verse-${ref.surah}:${ref.verse}`;
     for (const run of [runs[0]!, runs[1]!]) {
       await act(async () =>
         fake.player.status({ positionMs: run.startMs + 1, durationMs: 9000, finished: false }),
       );
-      expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({ backgroundColor: lit });
-      expect(styleOf(screen.getByTestId(`${id}-word-1`)).backgroundColor).toBeUndefined();
+      expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({ textShadowColor: lit });
+      expect(styleOf(screen.getByTestId(`${id}-word-1`)).textShadowColor).toBeUndefined();
     }
     await act(async () =>
       fake.player.status({ positionMs: runs[2]!.startMs + 1, durationMs: 9000, finished: false }),
     );
-    expect(styleOf(screen.getByTestId(`${id}-word-0`)).backgroundColor).toBeUndefined();
-    expect(styleOf(screen.getByTestId(`${id}-word-1`))).toMatchObject({ backgroundColor: lit });
+    expect(styleOf(screen.getByTestId(`${id}-word-1`))).toMatchObject({ textShadowColor: lit });
+    // The word said before keeps the wake of the light, not the light itself (D146).
+    const [trail1] = READER_CONFIG.recitedLight.trailShares;
+    expect(styleOf(screen.getByTestId(`${id}-word-0`)).textShadowColor).toBe(
+      fadedColor(lit, trail1!),
+    );
   });
 
   it('counts no page while a reciter is heard (D82), and counts again after', async () => {

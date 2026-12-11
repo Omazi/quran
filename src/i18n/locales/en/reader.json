@@ -299,6 +299,10 @@
       "text": "Each word lights up as you recite it; a word read wrong turns red.",
       "hint": "Dismisses the tip"
     },
+    "verseNumber": {
+      "text": "Tap a verse number to understand it.",
+      "hint": "Dismisses the tip"
+    },
     "readsArabic": {
       "close": "Close the question"
     }

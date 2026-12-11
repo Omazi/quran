@@ -103,6 +103,12 @@ export interface ReaderScrollProps {
   phonetics?: PagePhonetics | null;
   /** Opens the sheet of a verse (D99, see `PageSectionView`); null while it is not offered. */
   onOpenVerse?: ((ref: VerseRef) => void) | null;
+  /** The verse whose gold number teaches that it can be touched (D146); null the rest of time. */
+  taughtVerse?: VerseRef | null;
+  /** A touch on the teaching bubble: it goes. */
+  onTaughtDismiss?: () => void;
+  /** The teaching bubble was drawn: only then is it spent. */
+  onTaughtShown?: () => void;
   /** With Reduce Motion, the scroll jumps a line at a time instead of gliding. */
   isMotionReduced?: boolean;
   /**
@@ -149,6 +155,9 @@ export function ReaderScroll({
   followTarget = null,
   phonetics = null,
   onOpenVerse = null,
+  taughtVerse = null,
+  onTaughtDismiss,
+  onTaughtShown,
   isMotionReduced = false,
   landingVerse = null,
   onLanded,
@@ -370,11 +379,19 @@ export function ReaderScroll({
         lookOfVerse={lookOfVerse}
         phonetics={phonetics}
         onOpenVerse={onOpenVerse}
+        taughtVerse={taughtVerse}
+        onTaughtDismiss={onTaughtDismiss}
+        onTaughtShown={onTaughtShown}
+        isMotionReduced={isMotionReduced}
       />
     ),
     [
       lookOfVerse,
       onOpenVerse,
+      onTaughtDismiss,
+      onTaughtShown,
+      taughtVerse,
+      isMotionReduced,
       onParagraphLayout,
       onSegmentLayout,
       onTap,
@@ -387,8 +404,8 @@ export function ReaderScroll({
 
   // The list draws its cells again when one of these changes, and only then.
   const extraData = useMemo(
-    () => ({ lookOfVerse, onOpenVerse, phonetics, script, textScale }),
-    [lookOfVerse, onOpenVerse, phonetics, script, textScale],
+    () => ({ lookOfVerse, onOpenVerse, phonetics, script, taughtVerse, textScale }),
+    [lookOfVerse, onOpenVerse, phonetics, script, taughtVerse, textScale],
   );
 
   return (

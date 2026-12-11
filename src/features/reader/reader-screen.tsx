@@ -351,6 +351,13 @@ function ReaderPage({
     },
     [setDisplay, setWordTap],
   );
+  // The verse whose gold number teaches, once, that a verse can be touched (D146): the first
+  // verse of the page being read, so the number lit is on the page under the eyes. Only while the
+  // sheet of a verse is offered — there would be nothing to open otherwise.
+  const taughtVerse =
+    discoveries.layer === 'verseNumber' && onOpenVerse !== null && lookOfVerse === null
+      ? followStartVerse(page, surah)
+      : null;
   const { retireBubble } = discoveries;
   // « Réciter » is the control the bubble names: using it, the person has found it.
   const listen = useCallback(() => {
@@ -417,6 +424,9 @@ function ReaderPage({
               followTarget={follow.target ?? (isListening ? (recitation?.target ?? null) : null)}
               landingVerse={landing}
               onLanded={forgetLanding}
+              taughtVerse={taughtVerse}
+              onTaughtDismiss={discoveries.retireVerseNumber}
+              onTaughtShown={discoveries.markVerseNumberShown}
               isMotionReduced={isMotionReduced}
               contentInset={{ top: geometry.contentTop, bottom: geometry.contentBottom }}
               scrollOffset={scrollOffset}
@@ -655,21 +665,60 @@ function WordSheet({
   );
 }
 
-/** The page under the text: the cream paper by day, the warm night page at night. */
+/**
+ * The page under the text: the cream paper by day, the warm night page at night, and the light
+ * the page holds (D146, validated mockup `lecteur-v2`, planche 1): a wide warm halo over the
+ * reading line and a hair of shade towards the edges. The paper stops being flat, so the word
+ * recited can lie *in* a light instead of being painted over it. Two ellipses laid over the
+ * paper, in one layer; the shapes are `readerShapes.pageGlow` and `pageEdgeShade`, the colours
+ * the `readerPageGlow` and `readerPageEdge` roles.
+ */
 function PageBackground() {
   const stops = useBackdropGradient('readerPage');
+  const glow = useBackdropGradient('readerPageGlow');
+  const edge = useBackdropGradient('readerPageEdge');
   const top = stops[0]?.[1];
   const bottom = stops[stops.length - 1]?.[1];
   return (
-    <View
-      pointerEvents="none"
-      testID="reader-page"
-      style={[
-        StyleSheet.absoluteFill,
-        { backgroundColor: bottom, backgroundImage: `linear-gradient(180deg, ${top}, ${bottom})` },
-      ]}
-    />
+    <>
+      <View
+        pointerEvents="none"
+        testID="reader-page"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: bottom,
+            backgroundImage: `linear-gradient(180deg, ${top}, ${bottom})`,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        testID="reader-page-light"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundImage: `${radialGradient(readerShapes.pageGlow, glow)}, ${radialGradient(
+              readerShapes.pageEdgeShade,
+              edge,
+            )}`,
+          },
+        ]}
+      />
+    </>
   );
+}
+
+/** One ellipse over the whole screen, from its shape in shares of it and its stops. */
+function radialGradient(
+  shape: { radii: { x: number; y: number }; centre: { x: number; y: number } },
+  stops: readonly (readonly [number, string])[],
+): string {
+  const share = (value: number) => `${value * 100}%`;
+  const written = stops.map(([at, color]) => `${color} ${share(at)}`).join(', ');
+  return `radial-gradient(${share(shape.radii.x)} ${share(shape.radii.y)} at ${share(
+    shape.centre.x,
+  )} ${share(shape.centre.y)}, ${written})`;
 }
 
 /**
