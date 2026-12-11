@@ -37,4 +37,6 @@ export type {
   RecitationFilesPort,
 } from './recitation-downloads';
 export { isRecitationsEnabled, readRecitationsFlag } from './recitations-flag';
+export { verseWordCuts } from './timed-words';
+export type { VerseWordCuts } from './timed-words';
 export { loadSurahTimings } from './word-timings-source';

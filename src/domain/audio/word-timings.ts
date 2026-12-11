@@ -96,18 +96,27 @@ export function verseLengthMs(runs: readonly TimedWords[]): number | null {
 }
 
 /**
+ * The words the timings name at one instant, counted in **their own text** (the Tanzil Uthmani
+ * the aligners were run on, D145): `shownWordsOf` turns them into words of the text shown.
+ */
+export interface TimedWordsAt {
+  /** The words said, from 1, both included. */
+  readonly first: number;
+  readonly last: number;
+  /** Words the timings name in this verse: the last word of its last run. */
+  readonly wordCount: number;
+  /** Words right after the first that no run names (detached letters cut in two, D145). */
+  readonly untimedAfterFirst: number;
+}
+
+/**
  * What the reader lights while a recording plays (rule 8). `verse` names the verse heard without
- * naming a word: the timings cannot serve it (D144), so the reader lights no word there.
+ * naming a word: this verse has no timings at all (D144), so the reader lights nothing there.
  */
 export type FollowLight =
   | { readonly kind: 'none' }
   | { readonly kind: 'verse'; readonly verse: VerseRef }
-  | {
-      readonly kind: 'words';
-      readonly verse: VerseRef;
-      readonly firstWord: number;
-      readonly lastWord: number;
-    };
+  | { readonly kind: 'words'; readonly verse: VerseRef; readonly words: TimedWordsAt };
 
 export interface FollowInput {
   readonly item: ListeningItem;
@@ -115,28 +124,27 @@ export interface FollowInput {
   readonly timings: SurahTimings | null;
   /** Where the recording is, from its start. */
   readonly positionMs: number;
-  /** Words of the verse as the reader shows it (`splitVerseWords`). */
-  readonly displayedWordCount: number;
+}
+
+/** Words right after the first word that no run names: the detached letters cut in two (D145). */
+function untimedAfterFirst(runs: readonly TimedWords[]): number {
+  const [first, second] = runs;
+  if (first === undefined || second === undefined) return 0;
+  return second.firstWord - first.lastWord - 1;
 }
 
 /**
  * The word being recited: the last run that has started, held through the short gap before
  * the next and after the end. Before the first run of a verse, its first word: at the start of a
  * verse the light goes word by word too, never on the whole verse (owner's word of 11 December
- * 2026, D144). Only the verse, and no word, when there are no timings or when the timings name
- * more words than the verse shown (the texts are cut differently there).
+ * 2026, D144). Only the verse, and no word, when this verse has no timings at all.
+ *
+ * The words are those of the timings' own text. What they mean on the text the reader shows is
+ * `shownWordsOf` (./word-alignment.ts): the two do not always cut their words at the same place.
  */
-export function followAt({
-  item,
-  timings,
-  positionMs,
-  displayedWordCount,
-}: FollowInput): FollowLight {
+export function followAt({ item, timings, positionMs }: FollowInput): FollowLight {
   if (!Number.isFinite(positionMs) || positionMs < 0) {
     throw new RangeError(`Invalid position: ${positionMs} ms`);
-  }
-  if (!Number.isSafeInteger(displayedWordCount) || displayedWordCount < 1) {
-    throw new RangeError(`Invalid number of words shown: ${displayedWordCount}`);
   }
   if (item.kind === 'basmala') return { kind: 'none' };
 
@@ -145,7 +153,7 @@ export function followAt({
   if (timings === null || timings.surah !== verse.surah) return noWord;
   const runs = timings.verses[verse.verse - 1] ?? [];
   const lastRun = runs[runs.length - 1];
-  if (lastRun === undefined || lastRun.lastWord > displayedWordCount) return noWord;
+  if (lastRun === undefined) return noWord;
 
   let current: TimedWords | null = null;
   for (const run of runs) {
@@ -155,5 +163,14 @@ export function followAt({
   // Before the first run: the light waits on the first word of the verse (D144).
   current ??= runs[0] ?? null;
   if (current === null) return noWord;
-  return { kind: 'words', verse, firstWord: current.firstWord, lastWord: current.lastWord };
+  return {
+    kind: 'words',
+    verse,
+    words: {
+      first: current.firstWord,
+      last: current.lastWord,
+      wordCount: lastRun.lastWord,
+      untimedAfterFirst: untimedAfterFirst(runs),
+    },
+  };
 }

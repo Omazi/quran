@@ -79,25 +79,24 @@ describe('rule 8 — the word being recited', () => {
     surah: 1,
     verseCount: 2,
   });
-  const at = (positionMs: number, wordCount = 4, item: ListeningItem = verseOne) =>
-    followAt({ item, timings, positionMs, displayedWordCount: wordCount });
+  const at = (positionMs: number, item: ListeningItem = verseOne) =>
+    followAt({ item, timings, positionMs });
 
   it('lights the word whose segment has started', () => {
     expect(at(60)).toEqual({
       kind: 'words',
       verse: { surah: 1, verse: 1 },
-      firstWord: 1,
-      lastWord: 1,
+      words: { first: 1, last: 1, wordCount: 4, untimedAfterFirst: 0 },
     });
-    expect(at(1320)).toMatchObject({ kind: 'words', firstWord: 3, lastWord: 3 });
+    expect(at(1320)).toMatchObject({ kind: 'words', words: { first: 3, last: 3 } });
   });
 
   it('holds the word in the short gap until the next one starts', () => {
-    expect(at(615)).toMatchObject({ kind: 'words', firstWord: 1 });
+    expect(at(615)).toMatchObject({ kind: 'words', words: { first: 1 } });
   });
 
   it('holds the last word after the end of the recording', () => {
-    expect(at(9000)).toMatchObject({ kind: 'words', firstWord: 4 });
+    expect(at(9000)).toMatchObject({ kind: 'words', words: { first: 4 } });
   });
 
   // D144: the owner does not want the whole verse lit at the start of a verse; the light waits
@@ -106,10 +105,9 @@ describe('rule 8 — the word being recited', () => {
     expect(at(0)).toEqual({
       kind: 'words',
       verse: { surah: 1, verse: 1 },
-      firstWord: 1,
-      lastWord: 1,
+      words: { first: 1, last: 1, wordCount: 4, untimedAfterFirst: 0 },
     });
-    expect(at(59)).toMatchObject({ kind: 'words', firstWord: 1, lastWord: 1 });
+    expect(at(59)).toMatchObject({ kind: 'words', words: { first: 1, last: 1 } });
   });
 
   it('lights a segment of several words as one', () => {
@@ -117,24 +115,35 @@ describe('rule 8 — the word being recited', () => {
       { ...FATIHA_FILE, verses: [[1, 2, 60, 1000, 3, 4, 10, 2000], []] },
       { reciterId: 'mishary-alafasy', surah: 1, verseCount: 2 },
     );
-    expect(
-      followAt({ item: verseOne, timings: merged, positionMs: 1500, displayedWordCount: 4 }),
-    ).toMatchObject({ kind: 'words', firstWord: 3, lastWord: 4 });
+    expect(followAt({ item: verseOne, timings: merged, positionMs: 1500 })).toMatchObject({
+      kind: 'words',
+      words: { first: 3, last: 4 },
+    });
   });
 
-  it('lights no word when the timings name more words than the verse shown', () => {
-    expect(at(1320, 3)).toEqual({ kind: 'verse', verse: { surah: 1, verse: 1 } });
+  // D145: the timings may name more words than the verse shown (they count the words of the
+  // Tanzil text). Reading them on the text shown is `shownWordsOf`, not this function.
+  it('counts the words the timings name, and those left without a run after the first', () => {
+    const lettersCut = parseSurahTimings(
+      { ...FATIHA_FILE, verses: [[1, 1, 60, 1000, 3, 3, 10, 500, 4, 4, 10, 500], []] },
+      { reciterId: 'mishary-alafasy', surah: 1, verseCount: 2 },
+    );
+    expect(followAt({ item: verseOne, timings: lettersCut, positionMs: 1200 })).toMatchObject({
+      kind: 'words',
+      words: { first: 3, last: 3, wordCount: 4, untimedAfterFirst: 1 },
+    });
   });
 
   it('lights no word without timings', () => {
-    expect(
-      followAt({ item: verseOne, timings: null, positionMs: 1000, displayedWordCount: 4 }),
-    ).toEqual({ kind: 'verse', verse: { surah: 1, verse: 1 } });
+    expect(followAt({ item: verseOne, timings: null, positionMs: 1000 })).toEqual({
+      kind: 'verse',
+      verse: { surah: 1, verse: 1 },
+    });
   });
 
   it('lights nothing during the basmala', () => {
     const basmala: ListeningItem = { kind: 'basmala', surah: 2, recording: { surah: 1, verse: 1 } };
-    expect(at(1000, 4, basmala)).toEqual({ kind: 'none' });
+    expect(at(1000, basmala)).toEqual({ kind: 'none' });
   });
 
   it('lights no word when the timings are of another surah', () => {
@@ -143,12 +152,12 @@ describe('rule 8 — the word being recited', () => {
       verse: { surah: 2, verse: 1 },
       recording: { surah: 2, verse: 1 },
     };
-    expect(at(1000, 4, otherSurah)).toEqual({ kind: 'verse', verse: { surah: 2, verse: 1 } });
+    expect(at(1000, otherSurah)).toEqual({ kind: 'verse', verse: { surah: 2, verse: 1 } });
   });
 
-  it('refuses a negative or non-finite position and a word count below 1', () => {
+  it('refuses a negative or non-finite position', () => {
     expect(() => at(-1)).toThrow(RangeError);
     expect(() => at(Number.POSITIVE_INFINITY)).toThrow(RangeError);
-    expect(() => at(100, 0)).toThrow(RangeError);
+    expect(() => at(Number.NaN)).toThrow(RangeError);
   });
 });

@@ -30,7 +30,7 @@ describe('the light of the voice in the reader (D103)', () => {
   it('lights the word the reciter says', () => {
     expect(listeningLight(playing(800), timings)).toEqual({
       verse,
-      words: { first: 2, last: 3 },
+      words: { first: 2, last: 3, wordCount: 3, untimedAfterFirst: 0 },
       sayBack: false,
     });
   });
@@ -39,7 +39,7 @@ describe('the light of the voice in the reader (D103)', () => {
   it('lights the first word at the start of a verse', () => {
     expect(listeningLight(playing(50), timings)).toEqual({
       verse,
-      words: { first: 1, last: 1 },
+      words: { first: 1, last: 1, wordCount: 3, untimedAfterFirst: 0 },
       sayBack: false,
     });
   });
@@ -51,7 +51,7 @@ describe('the light of the voice in the reader (D103)', () => {
   it('keeps the light while paused, and on the whole verse in the silence to say it back', () => {
     expect(listeningLight(playing(800, 'paused'), timings)).toEqual({
       verse,
-      words: { first: 2, last: 3 },
+      words: { first: 2, last: 3, wordCount: 3, untimedAfterFirst: 0 },
       sayBack: false,
     });
     const step = {
@@ -83,7 +83,11 @@ describe('the light of the voice in the reader (D103)', () => {
 });
 
 describe('how a verse looks while a reciter is heard', () => {
-  const light = { verse, words: { first: 2, last: 3 }, sayBack: false };
+  const light = {
+    verse,
+    words: { first: 2, last: 3, wordCount: 5, untimedAfterFirst: 0 },
+    sayBack: false,
+  };
 
   it('lights the words said in the pool of light and leaves the others in their ink', () => {
     expect(listeningLook(light, verse, 5, 5, 'uthmani')).toEqual({
@@ -96,16 +100,12 @@ describe('how a verse looks while a reciter is heard', () => {
     expect(listeningLook(light, { surah: 12, verse: 81 }, 5, 5, 'uthmani')).toBeNull();
   });
 
-  // D144: when the timings cannot serve, the text keeps its ink; only the reading mark follows.
-  it('lights nothing when the timings name more words than the verse shown', () => {
+  // D144: when the timings cannot be read on the text, the text keeps its ink; only the reading
+  // mark follows. D145: that is now a shape the table does not explain, not a verse of the 61.
+  it('lights nothing when the timings name more words than the table explains', () => {
+    const named = { first: 6, last: 6, wordCount: 6, untimedAfterFirst: 0 };
     expect(
-      listeningLook(
-        { verse, words: { first: 6, last: 6 }, sayBack: false },
-        verse,
-        5,
-        5,
-        'uthmani',
-      ),
+      listeningLook({ verse, words: named, sayBack: false }, verse, 5, 5, 'uthmani'),
     ).toBeNull();
   });
 
@@ -115,9 +115,66 @@ describe('how a verse looks while a reciter is heard', () => {
     ).toBeNull();
   });
 
-  it('in the simple script, lights nothing when its words are counted differently', () => {
+  it('in the simple script, lights nothing when the table does not explain the count', () => {
+    // 12:80 is not one of the 61 verses: a count of its own there is a shape we do not know.
     expect(listeningLook(light, verse, 4, 5, 'imlaei')).toBeNull();
+    expect(listeningLook(light, verse, 6, 5, 'imlaei')).toBeNull();
     expect(listeningLook(light, verse, 5, 5, 'imlaei')).toMatchObject({ kind: 'words' });
+  });
+
+  // D145, the 61 verses of the simple spelling: 2:77 writes « أَولَا », the first word of the
+  // timings, as « أَو لَا » — ten words shown for nine. The pool of light covers both.
+  it('in the simple script, covers both words of a word the timings count as one', () => {
+    const ref = { surah: 2, verse: 77 };
+    const words = { first: 1, last: 1, wordCount: 9, untimedAfterFirst: 0 };
+    expect(listeningLook({ verse: ref, words, sayBack: false }, ref, 10, 9, 'imlaei')).toEqual({
+      kind: 'words',
+      looks: ['current', 'current', ...Array<string>(8).fill('plain')],
+    });
+    // The word after it keeps its place: the timings' word 2 is the third word shown.
+    expect(
+      listeningLook(
+        { verse: ref, words: { ...words, first: 2, last: 2 }, sayBack: false },
+        ref,
+        10,
+        9,
+        'imlaei',
+      ),
+    ).toMatchObject({ looks: ['plain', 'plain', 'current', ...Array<string>(7).fill('plain')] });
+  });
+
+  // D145, the three verses of the Uthmani shown: 15:7 writes « لَو ما », two words of the timings,
+  // as « لَّوۡمَا » — seven words shown for eight. Both light that one word.
+  it('in the Uthmani shown, lights one word for two words of the timings', () => {
+    const ref = { surah: 15, verse: 7 };
+    const words = { first: 1, last: 1, wordCount: 8, untimedAfterFirst: 0 };
+    const plain6 = Array<string>(6).fill('plain');
+    expect(listeningLook({ verse: ref, words, sayBack: false }, ref, 7, 7, 'uthmani')).toEqual({
+      kind: 'words',
+      looks: ['current', ...plain6],
+    });
+    expect(
+      listeningLook(
+        { verse: ref, words: { ...words, first: 2, last: 2 }, sayBack: false },
+        ref,
+        7,
+        7,
+        'uthmani',
+      ),
+    ).toMatchObject({ looks: ['current', ...plain6] });
+    expect(
+      listeningLook(
+        { verse: ref, words: { ...words, first: 3, last: 3 }, sayBack: false },
+        ref,
+        7,
+        7,
+        'uthmani',
+      ),
+    ).toMatchObject({ looks: ['plain', 'current', 'plain', 'plain', 'plain', 'plain', 'plain'] });
+    // In the simple spelling the same verse is cut as the timings cut it: word for word.
+    expect(listeningLook({ verse: ref, words, sayBack: false }, ref, 8, 7, 'imlaei')).toMatchObject(
+      { looks: ['current', ...plain6, 'plain'] },
+    );
   });
 
   // « À toi » (sayBack) is another matter: there the text waits for the person's voice and the
@@ -137,7 +194,10 @@ describe('how a verse looks while a reciter is heard', () => {
 describe('the reader keeps the verse heard on screen', () => {
   it('aims at the first word lit, on the page of the verse', () => {
     expect(
-      listeningTarget({ verse, words: { first: 2, last: 3 }, sayBack: false }, () => 245),
+      listeningTarget(
+        { verse, words: { first: 2, last: 3, wordCount: 5, untimedAfterFirst: 0 }, sayBack: false },
+        () => 245,
+      ),
     ).toEqual({
       surah: 12,
       verse: 80,
