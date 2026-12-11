@@ -1,9 +1,10 @@
 import structureData from '../../../../assets/data/structure.json';
-import { followAt, readyReciters, type ReciterId } from '@/domain/audio';
+import { readyReciters, shownWordsOf, type ReciterId } from '@/domain/audio';
 import { splitVerseWords } from '@/domain/quran';
 import { loadQuranVerseText } from '@/features/listening';
 
 import { TIMING_FILES } from '../timing-files.generated';
+import { verseWordCuts } from '../timed-words';
 import { loadSurahTimings } from '../word-timings-source';
 
 const verseCountOf = (surah: number): number => {
@@ -41,48 +42,59 @@ describe('rule 7 — the timing files of the app', () => {
   });
 });
 
-describe('rule 8 — QuranLab names one word more than the text at 15:7, 27:20 and 36:22', () => {
-  const QURANLAB: readonly ReciterId[] = ['maher-al-muaiqly', 'saad-al-ghamdi', 'yasser-ad-dosari'];
+describe('rule 8 — the nine voices name one word more at 15:7, 27:20 and 36:22 (D145)', () => {
   const VERSES = [
     { surah: 15, verse: 7 },
     { surah: 27, verse: 20 },
     { surah: 36, verse: 22 },
   ];
 
-  it.each(QURANLAB)(
-    '%s: no word lights there, the timings cannot serve (D144)',
-    async (reciterId) => {
-      for (const verse of VERSES) {
-        const timings = loadSurahTimings(reciterId, verse.surah, verseCountOf(verse.surah));
-        const runs = timings?.verses[verse.verse - 1] ?? [];
-        const shown = splitVerseWords(await loadQuranVerseText(verse)).length;
-        expect(runs[runs.length - 1]?.lastWord).toBe(shown + 1);
-        for (const run of runs) {
-          expect(
-            followAt({
-              item: { kind: 'verse', verse, recording: verse },
-              timings,
-              positionMs: run.startMs,
-              displayedWordCount: shown,
-            }),
-          ).toEqual({ kind: 'verse', verse });
-        }
-      }
-    },
-  );
+  /**
+   * The timings count the words of the Tanzil Uthmani text, which writes « لَو ما », « ما لِىَ » and
+   * « وَما لِىَ » as two words where the Uthmani of the app writes them as one. The extra segment is
+   * that second half of a word — not a marker, not the basmala — and every voice has it, those of
+   * quran-align as well as those of QuranLab. The light covers the one word shown (`shownWordsOf`).
+   */
+  const timedReciters = (): readonly ReciterId[] =>
+    readyReciters()
+      .filter(({ wordTimings }) => wordTimings !== null)
+      .map(({ id }) => id);
 
-  it('elsewhere the same reciters light word by word', async () => {
-    const verse = { surah: 1, verse: 2 };
-    const timings = loadSurahTimings('maher-al-muaiqly', 1, 7);
-    const [first] = timings?.verses[1] ?? [];
-    const shown = splitVerseWords(await loadQuranVerseText(verse)).length;
-    expect(
-      followAt({
-        item: { kind: 'verse', verse, recording: verse },
-        timings,
-        positionMs: first?.startMs ?? 0,
-        displayedWordCount: shown,
-      }),
-    ).toMatchObject({ kind: 'words', firstWord: 1 });
+  it.each(timedReciters())('%s names one word more than the Uthmani shown there', async (id) => {
+    for (const verse of VERSES) {
+      const timings = loadSurahTimings(id, verse.surah, verseCountOf(verse.surah));
+      const runs = timings?.verses[verse.verse - 1] ?? [];
+      const shown = splitVerseWords(await loadQuranVerseText(verse)).length;
+      expect(runs[runs.length - 1]?.lastWord).toBe(shown + 1);
+    }
+  });
+
+  it.each(timedReciters())('%s lights the one word shown for both of them', async (id) => {
+    for (const verse of VERSES) {
+      const timings = loadSurahTimings(id, verse.surah, verseCountOf(verse.surah));
+      const runs = timings?.verses[verse.verse - 1] ?? [];
+      const shown = splitVerseWords(await loadQuranVerseText(verse)).length;
+      const cuts = verseWordCuts(verse, 'uthmani');
+      const lit = runs.map((run) =>
+        shownWordsOf(
+          {
+            shownWordCount: shown,
+            timedTextWordCount: shown + cuts.timedBeyondUthmani,
+            timedWordCount: runs[runs.length - 1]?.lastWord ?? 0,
+            untimedAfterFirst: 0,
+            difference: cuts.difference,
+          },
+          run.firstWord,
+          run.lastWord,
+        ),
+      );
+      // One word of the text shown per segment, and the two segments of the joined word give it.
+      expect(lit).not.toContain(null);
+      const joined = cuts.difference;
+      if (joined === null || joined.kind !== 'joined') throw new Error('no joined word here');
+      expect(lit[joined.word - 1]).toEqual({ first: joined.word, last: joined.word });
+      expect(lit[joined.word]).toEqual({ first: joined.word, last: joined.word });
+      expect(lit[lit.length - 1]).toEqual({ first: shown, last: shown });
+    }
   });
 });

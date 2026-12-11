@@ -7848,3 +7848,139 @@ premier mot porte la flaque de lumière et le verset entier n'a aucun fond.
 **Pas vérifié** : rien ne tourne sur un iPhone ici (pas de compilateur ; l'appli se compile sur
 GitHub). L'effet n'a pas été regardé en vidéo sur un vrai enregistrement : le début d'un verset
 n'a été vérifié qu'en test.
+
+## D145 — La lumière du récitant atteint les versets qui en étaient privés
+
+**Ce que le propriétaire a demandé** (11 décembre 2026, après D144) : « répare les 64 ». Depuis
+D144, quand les minutages ne pouvaient pas être rapportés au texte affiché, `listeningLook`
+renvoyait `null` : aucune lumière. Il connaissait le risque d'une lumière décalée d'un mot ; c'est
+ce que ce travail devait rendre impossible.
+
+### La cause, une seule pour tout
+
+Les minutages ne comptent pas les mots du texte que le lecteur affiche. **Ils comptent les mots du
+texte Tanzil uthmani** : les deux notices le disent (`assets/recitation-timings/NOTICE.txt` pour
+quran-align, `NOTICE-quranlab.txt` pour QuranLab, « verbatim Tanzil Uthmani text »). Le lecteur
+affiche les données Hafs du complexe du roi Fahd (v18), en uthmani ou en écriture simple. Les trois
+textes ne coupent pas toujours leurs mots au même endroit.
+
+**Les trois versets au « segment de trop » (15:7, 27:20, 36:22).** Ce n'est ni un marqueur, ni la
+basmala : Tanzil écrit « لَو ما », « ما لِىَ » et « وَما لِىَ » en **deux** mots, là où notre uthmani
+écrit « لَّوۡمَا », « مَالِيَ » et « وَمَالِيَ » en **un**. Le segment de trop est la seconde moitié d'un
+mot que notre texte soude. La preuve est dans le dépôt : l'appli embarque déjà le texte Tanzil
+(`assets/data/verses/uthmani-minimal.json`, qui sert à l'index de recherche) et, sur les 6 236
+versets, il ne diffère de notre uthmani qu'à ces trois endroits — exactement les trois où les
+minutages nomment un mot de plus. Il n'y a donc aucun segment à ignorer : il y a une
+correspondance à faire, et les deux mots des minutages allument le mot affiché.
+
+**Correction à D144** : D144 disait « les trois voix QuranLab ». C'est faux. **Les neuf voix**
+comptent 8, 12 et 8 mots à ces trois versets ; le test de D144 ne regardait que les trois voix
+QuranLab. En uthmani, le verset s'allumait jusqu'au septième mot puis s'éteignait au dernier.
+
+**Une troisième cause, trouvée en chemin : six versets à lettres détachées.** 10:1, 11:1, 12:1,
+13:1, 14:1 et 15:1, pour quatre voix de quran-align (Abdul Basit, Al-Husary, Alafasy,
+Al-Minshawi) : là, les minutages découpent eux-mêmes les lettres du premier mot (الٓرۚ, الٓمٓرۚ) en
+deux ou trois mots, et ne donnent de segment qu'au premier. Neuf (voix, verset) en tout. Vérifié
+sur les neuf voix et les 6 236 versets : ce sont les **neuf seuls** endroits du Coran où un
+minutage nomme un mot que son propre texte n'a pas, et dans les neuf, les mots en trop sont
+exactement ceux restés sans segment juste après le premier mot (le premier segment tient les
+lettres, dites d'un seul souffle, six secondes ou plus). Ces mots allument le premier mot du
+verset.
+
+Au total, 70 versets étaient privés de lumière, et non 64 : 61 en écriture simple, 3 en uthmani (en
+partie) et 6 selon la voix.
+
+### La voie choisie pour les 61 : une table engendrée
+
+Une **table engendrée**, pas un alignement calculé à l'affichage :
+
+- le dépôt le fait déjà ainsi (« le texte du Coran est une donnée générée, jamais écrite à la
+  main », `docs/ARCHITECTURE.md` ; `licence-notices.generated.ts`, les fichiers des widgets) ;
+- elle est minuscule : 61 lignes, 1,9 Ko de source (moins de 1 Ko de données dans le paquet) ;
+- un humain peut la relire verset par verset, ce qu'un alignement calculé ne permet pas ;
+- l'alignement à l'affichage aurait demandé de faire descendre le texte simple jusqu'à la lumière
+  et de normaliser l'arabe à chaque changement de mot.
+
+La table est écrite **par un test**, comme `npm run widgets:build` :
+`TIMED_WORDS_WRITE=1 npx jest src/data/audio/__tests__/timed-words.test.ts`. Le même test la
+refait à chaque passage de la suite et la compare au fichier : elle ne peut pas dériver du texte.
+
+**La correspondance est trouvée, pas supposée.** Pour chaque verset, on cherche la position où, en
+collant deux mots de l'autre texte, on retrouve le mot entier (comparaison par `normalizeArabic`,
+le normaliseur du module de reconnaissance, écrit exprès pour comparer les deux écritures). Sur les
+6 236 versets, 61 comptent leurs mots autrement, et **chacun n'a qu'une seule position possible** :
+rien à trancher à la main.
+
+### Ce qui change dans le code
+
+- `src/domain/audio/word-alignment.ts` (nouveau) : `shownWordsOf` dit où tombe un mot des minutages
+  dans le texte affiché — pur, sans donnée, tout lui est passé.
+- `src/data/audio/timed-words.generated.ts` (engendré) : les 58 versets où l'écriture simple écrit
+  un de leurs mots en deux, et les 3 où notre uthmani écrit deux de leurs mots en un.
+- `src/data/audio/timed-words.ts` : `verseWordCuts` lit la table pour un verset et une écriture.
+- `src/domain/audio/word-timings.ts` : `followAt` ne reçoit plus le nombre de mots affichés et ne
+  juge plus de la lumière ; il rend les mots **des minutages**, avec deux faits du verset (combien
+  de mots ils nomment, combien restent sans segment juste après le premier).
+- `src/features/recitations/listening-light.ts` : `listeningLook` lit ces mots sur le texte affiché.
+
+**Le garde-fou reste, plus fin.** `shownWordsOf` n'allume que les formes qu'il connaît : si les
+comptes ne se répondent pas (une écriture qui compte ses mots autrement sans que la table le dise),
+si les mots en trop ne sont pas les lettres restées sans segment, si un mot nommé sort du verset,
+il renvoie `null` et **rien n'est allumé**, comme en D144. La lumière ne peut donc pas se décaler
+d'un mot : au pire elle ne s'allume pas.
+
+**Ce qui ne change pas** : le silence « À toi » (`sayBack`) allume toujours le verset entier ; le
+suivi au micro (`verseLook`, D64) garde sa règle du verset entier pour les 61 versets de l'écriture
+simple — ce n'est pas l'écoute d'un récitant et le propriétaire n'en a pas parlé. Aucun caractère
+d'`assets/data/verses/` n'a été touché.
+
+### Vérifié
+
+- **Un test d'abord, vu en échec** : `src/features/recitations/__tests__/reciter-light-whole-quran.test.ts`
+  parcourt les 6 236 versets, pour les **neuf voix** et les **deux écritures**, à la position 0 et
+  au début de chaque segment (1 505 222 regards en tout). Avant le travail : 64 versets sans
+  lumière pour six voix, 68 pour trois d'entre elles, 70 pour Al-Minshawi. Après : **aucun**, sauf
+  le seul verset sans aucun segment (12:76 chez Saud Al-Shuraim, que le même test épingle). Le test
+  vérifie aussi qu'une seule flaque est allumée, d'un seul tenant, et que la lumière n'y revient
+  jamais en arrière.
+- `src/domain/audio/__tests__/word-alignment.test.ts` : chaque cas de la règle et ses bords (compte
+  inconnu, mot hors du verset, entrée invalide).
+- `src/data/audio/__tests__/timed-words.test.ts` : la table refaite depuis les trois textes, les 58
+  et les 3, aucun verset dans les deux tables, et les neuf places à lettres détachées.
+- `src/data/audio/__tests__/timing-files.test.ts` : les neuf voix nomment un mot de plus à 15:7,
+  27:20 et 36:22, et la lumière tombe sur le mot affiché.
+- `src/features/recitations/__tests__/reader-listening.test.tsx` : sur le **vrai écran du lecteur**,
+  2:77 en écriture simple (la flaque couvre les deux mots, le mot suivant garde sa place) et 36:22
+  en uthmani (deux segments de suite allument le même mot, le mot suivant n'est pas sauté).
+- `npx jest` sur `src/domain/audio`, `src/data/audio`, `src/features/recitations` (280 tests) et
+  `src/features/reader` (442 tests) : tout vert. `npx tsc --noEmit -p .`, eslint et prettier sur les
+  fichiers touchés.
+
+### Pas vérifié
+
+- **Rien n'a tourné sur un iPhone** (pas de compilateur ici ; l'appli se compile sur GitHub) et
+  **l'effet n'a pas été regardé sur un vrai enregistrement** : la lumière n'est vérifiée qu'en test,
+  aux temps que les fichiers donnent. Les enregistrements eux-mêmes ne peuvent pas être écoutés
+  depuis cette machine (everyayah.com est bloqué).
+- **Les six versets à lettres détachées** : la place des mots en trop est établie par la forme des
+  fichiers (les mots sans segment juste après le premier, le premier segment long de six secondes
+  ou plus), pas par l'écoute. C'est le seul endroit où la correspondance s'appuie sur la forme des
+  minutages et non sur les textes. Si elle était fausse, la lumière y serait décalée d'un ou deux
+  mots sur ces neuf (voix, verset) ; aujourd'hui elle n'y était pas du tout.
+- **Le repère de lecture** (`listeningTarget`) vise toujours le mot des minutages, sans passer par
+  la correspondance : dans ces 70 versets il peut viser un mot à côté. Il ne sert qu'à garder le
+  verset à la ligne de lecture, donc cela ne se voit pas ; à reprendre si le propriétaire voit la
+  page se placer d'un mot de travers.
+- La suite complète de jest n'a pas été lancée (machine partagée) : les dossiers ci-dessus
+  seulement.
+
+### Questions au propriétaire
+
+1. **La flaque sur deux mots** (58 versets en écriture simple) : la maquette ne tient qu'un mot. Les
+   deux mots affichés sont un seul mot récité ; n'en allumer qu'un laisserait la moitié du mot dans
+   le noir. À regarder sur TestFlight (écart 528).
+2. **12:76 chez Saud Al-Shuraim** reste sans lumière : quran-align ne lui a donné aucun segment.
+   Faut-il, pour ce seul verset et cette seule voix, allumer le verset entier, ou laisser le texte
+   dans son encre (ce qui est fait) ?
+3. **Le silence « À toi »** allume encore le verset entier (laissé tel quel par D144). Le
+   propriétaire voulait-il aussi que ce verset-là ne soit plus peint ?

@@ -1,6 +1,6 @@
-import { followAt, type SurahTimings } from '@/domain/audio';
+import { followAt, shownWordsOf, type SurahTimings, type TimedWordsAt } from '@/domain/audio';
 import type { VerseRef } from '@/domain/quran';
-import type { SessionState } from '@/data/audio';
+import { verseWordCuts, type SessionState } from '@/data/audio';
 import type { TrackWord, VerseLook, WordLook } from '@/features/reader/follow-model';
 import type { ReaderScript } from '@/store';
 
@@ -8,19 +8,13 @@ import type { ReaderScript } from '@/store';
 export interface ListeningLight {
   readonly verse: VerseRef;
   /**
-   * The words the timings name at this instant, or null when the timings cannot serve this verse
-   * (none for the surah, or they count its words otherwise than the text shown).
+   * The words the timings name at this instant, counted in the timings' own text (D145), or null
+   * when this verse has no timings at all.
    */
-  readonly words: { readonly first: number; readonly last: number } | null;
+  readonly words: TimedWordsAt | null;
   /** The silence to say the verse back (« À toi »): there the whole verse is lit. */
   readonly sayBack: boolean;
 }
-
-/**
- * The timings are compared with the verse as the reader shows it in `listeningLook`: here, any
- * count of words is accepted.
- */
-const ANY_WORD_COUNT = Number.MAX_SAFE_INTEGER;
 
 /**
  * What the reader lights while a reciter is heard (rule 8): the word said, word by word from the
@@ -37,31 +31,22 @@ export function listeningLight(
   const { item } = session;
   if (item.kind === 'basmala') return null;
   if (session.phase === 'sayBack') return { verse: item.verse, words: null, sayBack: true };
-  const light = followAt({
-    item,
-    timings,
-    positionMs: session.positionMs,
-    displayedWordCount: ANY_WORD_COUNT,
-  });
-  if (light.kind === 'words') {
-    return {
-      verse: item.verse,
-      words: { first: light.firstWord, last: light.lastWord },
-      sayBack: false,
-    };
-  }
-  return { verse: item.verse, words: null, sayBack: false };
+  const light = followAt({ item, timings, positionMs: session.positionMs });
+  const words = light.kind === 'words' ? light.words : null;
+  return { verse: item.verse, words, sayBack: false };
 }
 
 /**
  * How a verse looks: the words said lie in the pool of light (the same as for the person's own
  * voice, owner's decision of 3 December 2026), every other word keeps its ink.
  *
- * No light at all (null) when the timings cannot serve this verse — none for the surah, they name
- * more words than the verse shown, or the simple script counts its words otherwise than the
- * Uthmani text the timings follow: the verse is never painted as a whole while a reciter is heard
- * (owner's word of 11 December 2026, D144); the reading mark (`listeningTarget`) still follows the
- * voice. The whole verse is lit in the silence to say it back only.
+ * The words of the timings are read on the text shown by `shownWordsOf` (D145): where the simple
+ * spelling writes one of them as two words, the pool covers both; where the Uthmani shown writes
+ * two of them as one, both light that word. No light at all (null) when the timings cannot be read
+ * on this verse — none for the surah, or a shape the alignment does not know: the verse is never
+ * painted as a whole while a reciter is heard (owner's word of 11 December 2026, D144); the reading
+ * mark (`listeningTarget`) still follows the voice. The whole verse is lit in the silence to say it
+ * back only.
  */
 export function listeningLook(
   light: ListeningLight | null,
@@ -73,12 +58,24 @@ export function listeningLook(
   if (light === null || light.verse.surah !== ref.surah || light.verse.verse !== ref.verse) {
     return null;
   }
-  const { words } = light;
   if (light.sayBack) return { kind: 'verse', look: 'current' };
-  const isAligned = script === 'uthmani' || wordCount === uthmaniWordCount;
-  if (words === null || !isAligned || words.last > wordCount) return null;
+  const { words } = light;
+  if (words === null) return null;
+  const cuts = verseWordCuts(ref, script);
+  const shown = shownWordsOf(
+    {
+      shownWordCount: wordCount,
+      timedTextWordCount: uthmaniWordCount + cuts.timedBeyondUthmani,
+      timedWordCount: words.wordCount,
+      untimedAfterFirst: words.untimedAfterFirst,
+      difference: cuts.difference,
+    },
+    words.first,
+    words.last,
+  );
+  if (shown === null) return null;
   const looks: WordLook[] = Array.from({ length: wordCount }, (_, index) =>
-    index + 1 >= words.first && index + 1 <= words.last ? 'current' : 'plain',
+    index + 1 >= shown.first && index + 1 <= shown.last ? 'current' : 'plain',
   );
   return { kind: 'words', looks };
 }

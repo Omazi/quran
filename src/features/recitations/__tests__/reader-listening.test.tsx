@@ -218,6 +218,56 @@ describe('« Écouter » in the reader', () => {
     expect(styleOf(screen.getByTestId(`${id}-word-1`)).backgroundColor).toBeUndefined();
   });
 
+  // D145, the 61 verses of the simple spelling: 2:77 shows « أَو لَا » where the timings count one
+  // word. The pool of light covers both words, and the word after them keeps its place.
+  it('in the simple script, lights both words of a word the timings count as one', async () => {
+    const ref = { surah: 2, verse: 77 };
+    fake.controller.chooseReciter('mishary-alafasy');
+    await openReader(
+      createTestAppStore({ settings: { readerScript: 'imlaei' } }),
+      quranStructure.pageOfVerse(ref),
+    );
+    await act(async () => fake.controller.listenFrom(ref));
+    const runs = loadSurahTimings('mishary-alafasy', ref.surah, 286)?.verses[ref.verse - 1] ?? [];
+    const lit = palette.followNow.light;
+    await act(async () =>
+      fake.player.status({ positionMs: runs[0]!.startMs + 1, durationMs: 9000, finished: false }),
+    );
+    const id = `verse-${ref.surah}:${ref.verse}`;
+    expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({ backgroundColor: lit });
+    expect(styleOf(screen.getByTestId(`${id}-word-1`))).toMatchObject({ backgroundColor: lit });
+    expect(styleOf(screen.getByTestId(`${id}-word-2`)).backgroundColor).toBeUndefined();
+    await act(async () =>
+      fake.player.status({ positionMs: runs[1]!.startMs + 1, durationMs: 9000, finished: false }),
+    );
+    expect(styleOf(screen.getByTestId(`${id}-word-0`)).backgroundColor).toBeUndefined();
+    expect(styleOf(screen.getByTestId(`${id}-word-2`))).toMatchObject({ backgroundColor: lit });
+  });
+
+  // D145, the three verses of the Uthmani shown: 36:22 shows « وَمَالِيَ » where the timings count
+  // « وَما » then « لِىَ ». Both light that one word, and the next word is not skipped.
+  it('in the Uthmani shown, lights one word for two words of the timings', async () => {
+    const ref = { surah: 36, verse: 22 };
+    fake.controller.chooseReciter('mishary-alafasy');
+    await openReader(createTestAppStore(), quranStructure.pageOfVerse(ref));
+    await act(async () => fake.controller.listenFrom(ref));
+    const runs = loadSurahTimings('mishary-alafasy', ref.surah, 83)?.verses[ref.verse - 1] ?? [];
+    const lit = palette.followNow.light;
+    const id = `verse-${ref.surah}:${ref.verse}`;
+    for (const run of [runs[0]!, runs[1]!]) {
+      await act(async () =>
+        fake.player.status({ positionMs: run.startMs + 1, durationMs: 9000, finished: false }),
+      );
+      expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({ backgroundColor: lit });
+      expect(styleOf(screen.getByTestId(`${id}-word-1`)).backgroundColor).toBeUndefined();
+    }
+    await act(async () =>
+      fake.player.status({ positionMs: runs[2]!.startMs + 1, durationMs: 9000, finished: false }),
+    );
+    expect(styleOf(screen.getByTestId(`${id}-word-0`)).backgroundColor).toBeUndefined();
+    expect(styleOf(screen.getByTestId(`${id}-word-1`))).toMatchObject({ backgroundColor: lit });
+  });
+
   it('counts no page while a reciter is heard (D82), and counts again after', async () => {
     const store = createTestAppStore();
     fake.controller.chooseReciter('mishary-alafasy');

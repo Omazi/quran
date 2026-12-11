@@ -39,11 +39,23 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
    du verset.
 8. **Le mot en cours** est celui du dernier segment commencé ; il reste allumé jusqu'au segment
    suivant, et après la fin. Avant le premier mot d'un verset, c'est son **premier mot** : la
-   lumière va mot par mot dès le début du verset, jamais sur le verset entier (D144). Sans
-   minutage, ou si les minutages désignent plus de mots que le verset affiché, **rien n'est
-   allumé** : le texte garde son encre et seul le repère de lecture suit la voix. Pendant la
-   basmala, aucun verset n'est allumé. Pendant le silence « À toi » (redire le verset), le verset
-   entier est allumé : le texte y attend la voix de la personne.
+   lumière va mot par mot dès le début du verset, jamais sur le verset entier (D144).
+   Les minutages comptent les mots du texte **Tanzil uthmani** (c'est sur lui que quran-align et
+   QuranLab ont été calés) ; le lecteur affiche un autre texte, et les mots ne se coupent pas
+   toujours au même endroit. La correspondance est engendrée des trois textes de l'appli
+   (`src/data/audio/timed-words.generated.ts`, D145) :
+   - là où l'**écriture simple** écrit un mot des minutages en deux mots (58 versets, « أَو لَم »
+     pour « أَولَم »), la flaque de lumière couvre les deux ;
+   - là où l'**uthmani affiché** écrit deux de leurs mots en un seul (15:7, 27:20 et 36:22,
+     « لَّوۡمَا » pour « لَو ما »), les deux allument ce mot ;
+   - là où les minutages **découpent eux-mêmes les lettres détachées** du premier mot (10:1 à 15:1,
+     selon la voix), ces mots allument le premier mot du verset.
+
+   Quand le verset n'a aucun minutage, ou devant une forme que la correspondance ne connaît pas,
+   **rien n'est allumé** : le texte garde son encre et seul le repère de lecture suit la voix.
+   Pendant la basmala, aucun verset n'est allumé. Pendant le silence « À toi » (redire le verset),
+   le verset entier est allumé : le texte y attend la voix de la personne.
+
 9. **Téléchargements** : seulement dans le stockage privé de l'appli, sous
    `recitations/<récitant>/` ; tout autre chemin est refusé. L'état d'une sourate se déduit des
    fichiers présents et de la tâche en cours. Tout est **effaçable** : une sourate, un récitant,
@@ -91,9 +103,10 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
   ligne d'eau des écoutes, et « À toi : redis le verset » pendant le silence. Un toucher sur le nom
   ouvre le lecteur audio.
 - **Le mot suivi** : le mot dit dans la flaque de lumière (`followNow`), le reste du texte dans son
-  encre, dès le premier mot du verset (D144) ; aucune lumière quand les minutages ne peuvent pas
-  servir ; le verset entier pendant le silence « À toi ». Le lecteur garde le verset entendu à sa
-  ligne de lecture.
+  encre, dès le premier mot du verset (D144) ; dans les deux écritures et pour les neuf voix, tous
+  les versets sont suivis mot par mot, sauf le seul verset sans aucun segment (12:76 chez Saud
+  Al-Shuraim, D145) ; le verset entier pendant le silence « À toi ». Le lecteur garde le verset
+  entendu à sa ligne de lecture.
 - **Lecteur audio** (feuille) : sceau sur l'eau profonde, noms, verset, ligne d'eau et temps,
   précédent, lecture, suivant ; Répéter, Vitesse, Arrêter, Récitant, Téléchargements ; « Écouter
   ne compte pas dans tes pages du jour. », « EveryAyah · [récitant] » et l'attribution de quran-align.

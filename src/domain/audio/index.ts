@@ -67,11 +67,14 @@ export {
   summarizeRepeatPlan,
 } from './repeat-plan';
 export type { Passes, RepeatPlan, RepeatSettings, RepeatStep, RepeatSummary } from './repeat-plan';
+export { shownWordsOf } from './word-alignment';
+export type { ShownWords, WordAlignment, WordDifference } from './word-alignment';
 export { followAt, parseSurahTimings, verseLengthMs } from './word-timings';
 export type {
   FollowInput,
   FollowLight,
   SurahTimings,
   TimedWords,
+  TimedWordsAt,
   TimingFileExpectation,
 } from './word-timings';
