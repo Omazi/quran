@@ -202,6 +202,22 @@ describe('« Écouter » in the reader', () => {
     expect(styleOf(screen.getByTestId(`${id}-word-${other}`)).color).toBeUndefined();
   });
 
+  // D144: at the start of a verse the owner saw the whole verse light up; now the light waits on
+  // the first word.
+  it('at the start of a verse, lights its first word and not the whole verse', async () => {
+    fake.controller.chooseReciter('mishary-alafasy');
+    await openReader(createTestAppStore(), 245);
+    const verse = quranStructure.firstVerseOfPage(245);
+    await act(async () => fake.controller.listenFrom(verse));
+    await act(async () => fake.player.status({ positionMs: 0, durationMs: 9000, finished: false }));
+    const id = `verse-${verse.surah}:${verse.verse}`;
+    expect(styleOf(screen.getByTestId(id)).backgroundColor).toBeUndefined();
+    expect(styleOf(screen.getByTestId(`${id}-word-0`))).toMatchObject({
+      backgroundColor: palette.followNow.light,
+    });
+    expect(styleOf(screen.getByTestId(`${id}-word-1`)).backgroundColor).toBeUndefined();
+  });
+
   it('counts no page while a reciter is heard (D82), and counts again after', async () => {
     const store = createTestAppStore();
     fake.controller.chooseReciter('mishary-alafasy');

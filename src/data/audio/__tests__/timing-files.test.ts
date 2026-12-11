@@ -49,24 +49,27 @@ describe('rule 8 — QuranLab names one word more than the text at 15:7, 27:20 a
     { surah: 36, verse: 22 },
   ];
 
-  it.each(QURANLAB)('%s: the whole verse lights there, never a word', async (reciterId) => {
-    for (const verse of VERSES) {
-      const timings = loadSurahTimings(reciterId, verse.surah, verseCountOf(verse.surah));
-      const runs = timings?.verses[verse.verse - 1] ?? [];
-      const shown = splitVerseWords(await loadQuranVerseText(verse)).length;
-      expect(runs[runs.length - 1]?.lastWord).toBe(shown + 1);
-      for (const run of runs) {
-        expect(
-          followAt({
-            item: { kind: 'verse', verse, recording: verse },
-            timings,
-            positionMs: run.startMs,
-            displayedWordCount: shown,
-          }),
-        ).toEqual({ kind: 'verse', verse });
+  it.each(QURANLAB)(
+    '%s: no word lights there, the timings cannot serve (D144)',
+    async (reciterId) => {
+      for (const verse of VERSES) {
+        const timings = loadSurahTimings(reciterId, verse.surah, verseCountOf(verse.surah));
+        const runs = timings?.verses[verse.verse - 1] ?? [];
+        const shown = splitVerseWords(await loadQuranVerseText(verse)).length;
+        expect(runs[runs.length - 1]?.lastWord).toBe(shown + 1);
+        for (const run of runs) {
+          expect(
+            followAt({
+              item: { kind: 'verse', verse, recording: verse },
+              timings,
+              positionMs: run.startMs,
+              displayedWordCount: shown,
+            }),
+          ).toEqual({ kind: 'verse', verse });
+        }
       }
-    }
-  });
+    },
+  );
 
   it('elsewhere the same reciters light word by word', async () => {
     const verse = { surah: 1, verse: 2 };

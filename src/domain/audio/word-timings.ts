@@ -95,7 +95,10 @@ export function verseLengthMs(runs: readonly TimedWords[]): number | null {
   return last === undefined ? null : last.endMs;
 }
 
-/** What the reader lights while a recording plays (rule 8). */
+/**
+ * What the reader lights while a recording plays (rule 8). `verse` names the verse heard without
+ * naming a word: the timings cannot serve it (D144), so the reader lights no word there.
+ */
 export type FollowLight =
   | { readonly kind: 'none' }
   | { readonly kind: 'verse'; readonly verse: VerseRef }
@@ -118,8 +121,10 @@ export interface FollowInput {
 
 /**
  * The word being recited: the last run that has started, held through the short gap before
- * the next and after the end. The whole verse before the first word, without timings, or when
- * the timings name more words than the verse shown (the texts are cut differently there).
+ * the next and after the end. Before the first run of a verse, its first word: at the start of a
+ * verse the light goes word by word too, never on the whole verse (owner's word of 11 December
+ * 2026, D144). Only the verse, and no word, when there are no timings or when the timings name
+ * more words than the verse shown (the texts are cut differently there).
  */
 export function followAt({
   item,
@@ -136,17 +141,19 @@ export function followAt({
   if (item.kind === 'basmala') return { kind: 'none' };
 
   const { verse } = item;
-  const wholeVerse: FollowLight = { kind: 'verse', verse };
-  if (timings === null || timings.surah !== verse.surah) return wholeVerse;
+  const noWord: FollowLight = { kind: 'verse', verse };
+  if (timings === null || timings.surah !== verse.surah) return noWord;
   const runs = timings.verses[verse.verse - 1] ?? [];
   const lastRun = runs[runs.length - 1];
-  if (lastRun === undefined || lastRun.lastWord > displayedWordCount) return wholeVerse;
+  if (lastRun === undefined || lastRun.lastWord > displayedWordCount) return noWord;
 
   let current: TimedWords | null = null;
   for (const run of runs) {
     if (run.startMs > positionMs) break;
     current = run;
   }
-  if (current === null) return wholeVerse;
+  // Before the first run: the light waits on the first word of the verse (D144).
+  current ??= runs[0] ?? null;
+  if (current === null) return noWord;
   return { kind: 'words', verse, firstWord: current.firstWord, lastWord: current.lastWord };
 }
