@@ -53,7 +53,7 @@ enum Skies {
     /// tokens › storySkies.ash
     static let ash = SkyStops(light: [0xAEB5BE, 0xD6CEC5, 0xE4DDCF, 0xE9E0D2], dark: [0x1C1C1E, 0x232220, 0x282624, 0x262422])
     /// tokens › skyKeyframes 12:30 and 0:00
-    static let fallback = SkyStops(light: [0x6CAADB, 0xB7D8EE, 0xF3EEE4, 0xF3EEE4], dark: [0x0A0F24, 0x151B3B, 0x2A2B4C, 0x2A2B4C])
+    static let fallback = SkyStops(light: [0x61A1D7, 0x9CC6E9, 0xF3EEE4, 0xF3EEE4], dark: [0x0A0F24, 0x151B3B, 0x2A2B4C, 0x2A2B4C])
 }
 
 enum NativeStrings {

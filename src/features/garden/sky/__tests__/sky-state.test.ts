@@ -28,7 +28,7 @@ describe('the sky follows the hour (maquette-wow, js/sky.js)', () => {
 
   it('interpolates between keyframes along a smooth step: halfway in time is halfway in colour', () => {
     // 8:00 and 12:30 are keyframes; 10:15 is halfway, where the smooth step is exactly 1/2.
-    expect(skyStateAt(10.25).top).toBe(mixHex('#7DB0D8', '#6CAADB', 0.5));
+    expect(skyStateAt(10.25).top).toBe(mixHex('#72A7D4', '#61A1D7', 0.5));
   });
 
   it('never jumps: a minute later the sky has barely changed, all day long', () => {

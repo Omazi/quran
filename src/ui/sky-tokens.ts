@@ -7,6 +7,13 @@
  *
  * The values are the mockup's own. At 12:30 the light is exactly the light the garden pictures
  * were rendered with (`GARDEN_3D.light`), so that the garden at noon is the picture.
+ *
+ * The blues of the day (8:00, 12:30, 16:00) are those of the maquette « accueil v2 » of
+ * 6 December 2026 (D143): it says its own day sky is « celui de 10 h de l'appli », and paints it
+ * from #6BA4D5 at the top of the screen to #A9CBE7 lower down. The three day keyframes are moved
+ * by the one step that brings 10:00 exactly onto those two colours, so the hours keep their order
+ * and their distances: the morning stays the palest, noon the deepest. Before D143 the sky at
+ * 10:00 was #76ADD9 over #C3DCEC and the white sun hardly showed on it.
  */
 
 export interface SkyKeyframe {
@@ -85,8 +92,8 @@ export const skyKeyframes: readonly SkyKeyframe[] = [
   },
   {
     hour: 8,
-    top: '#7DB0D8',
-    mid: '#CDE0EA',
+    top: '#72A7D4',
+    mid: '#B2CEE5',
     low: '#FBE6CF',
     stars: 0,
     night: 0,
@@ -99,8 +106,8 @@ export const skyKeyframes: readonly SkyKeyframe[] = [
   },
   {
     hour: 12.5,
-    top: '#6CAADB',
-    mid: '#B7D8EE',
+    top: '#61A1D7',
+    mid: '#9CC6E9',
     low: '#F3EEE4',
     stars: 0,
     night: 0,
@@ -113,8 +120,8 @@ export const skyKeyframes: readonly SkyKeyframe[] = [
   },
   {
     hour: 16,
-    top: '#76ACD8',
-    mid: '#C9DDEA',
+    top: '#6BA3D4',
+    mid: '#AECBE5',
     low: '#FBE3C6',
     stars: 0,
     night: 0,
