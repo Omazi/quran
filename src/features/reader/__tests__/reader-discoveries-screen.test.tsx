@@ -349,7 +349,7 @@ describe('the bubble on « Réciter »', () => {
     await advance(bubbleDelayMs);
     expect(screen.getByText('اقرئي بصوت مسموع، والتطبيق يتابعك.')).toBeOnTheScreen();
     expect(
-      screen.getByText('كل كلمة تُضيء حين تتلينها، والكلمة الخاطئة تصير حمراء.'),
+      screen.getByText('كل كلمة تُضيء حين تتلينها، والكلمة الخاطئة تصبح حمراء.'),
     ).toBeOnTheScreen();
     expect(directionDependentStyles(screen.getByTestId('reader-voice-bubble-room'))).toEqual([]);
   });

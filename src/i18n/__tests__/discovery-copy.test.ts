@@ -42,7 +42,7 @@ describe('the bubble on « Réciter », in Arabic, to a woman', () => {
       'اقرئي بصوت مسموع، والتطبيق\u00A0يتابعك.',
     );
     expect(t('discover.voice.text', { context: genderContext('female') })).toBe(
-      'كل كلمة تُضيء حين تتلينها، والكلمة الخاطئة تصير حمراء.',
+      'كل كلمة تُضيء حين تتلينها، والكلمة الخاطئة تصبح حمراء.',
     );
   });
   it('keeps the masculine for a man and when nothing was said', () => {
