@@ -7698,3 +7698,83 @@ est beau. Le Profil montre bien l'astre net en apparence sombre et le portrait q
 le jardin a soif. Sur la planche du Profil, la phrase française des nouveautés paraît écrite à
 l'envers : c'est le même artefact de l'export web que l'agent du lancement avait signalé ; les
 captures du simulateur (`captures-aca44ae8`) montrent la phrase dans le bon ordre.
+
+## D143 — Le ciel de jour reprend le bleu de la maquette
+
+Dernière faiblesse écrite par D142 (point 1) et tranchée par le propriétaire : « le ciel de l'appli
+reste plus délavé que celui de la maquette ». La maquette « accueil v2 » du 6 décembre 2026 dit
+elle-même que son ciel de jour est « celui de 10 h de l'appli » (`gen/accueil-v2/proto/accueil.js`,
+`SKIES.day`) : c'est donc à 10 h que les deux doivent coïncider.
+
+### Ce qui change
+
+Trois images clés du plein jour, dans `src/ui/sky-tokens.ts` :
+
+| heure   | haut du ciel      | milieu (46 %)     |
+| ------- | ----------------- | ----------------- |
+| 8 h     | #7DB0D8 → #72A7D4 | #CDE0EA → #B2CEE5 |
+| 12 h 30 | #6CAADB → #61A1D7 | #B7D8EE → #9CC6E9 |
+| 16 h    | #76ACD8 → #6BA3D4 | #C9DDEA → #AECBE5 |
+
+Un seul pas, le même pour les trois, celui qui amène 10 h exactement sur les deux couleurs de la
+maquette : **le haut passe de #76ADD9 à #6BA4D5, le milieu de #C3DCEC à #A9CBE7**. Les heures
+gardent donc leur ordre et leurs distances : le matin reste le plus clair, midi le plus profond.
+L'aube (5 h 42, 6 h 30) et le crépuscule (17 h 36) ne sont pas touchés : ce sont des images clés
+chaudes, validées à part (D88), et le propriétaire n'a demandé que le bleu du jour.
+
+Rien d'autre ne bouge : ni la caméra (38°, écart 512), ni la taille du jardin, ni la lumière de la
+scène 3D (écart 513), ni les images fixes.
+
+### Ce qui a suivi tout seul
+
+- **Le lac** bleuit avec le ciel sans une ligne de code : son eau lointaine va vers le milieu du
+  ciel (`lakeColors.water.takesSky.far`, D142) et son eau proche vers le haut.
+- **Les voiles** sont recalculés par le même mécanisme (`veilOpacityFor`) : en apparence claire,
+  l'accueil n'a toujours besoin d'aucun voile (0 avant, 0 après) — un bleu plus profond sous des
+  mots sombres, c'est plus de contraste, pas moins. En apparence sombre, le voile de l'en-tête
+  reste à 0,26 à 8 h, 10 h et 12 h 30, et **descend** de 0,28 à 0,26 à 16 h.
+- **Les contrastes de D137** (4,5 pour 1 sur la ligne du niveau, 3 pour 1 sur le nom), vérifiés au
+  quart d'heure sur les vingt-quatre heures, en clair et en sombre, sur six têtes de Profil :
+  verts, sans toucher au calcul.
+- **La sécheresse** (`droughtSkies`), **la nuit**, **la terre nue** et **le lancement** gardent
+  leurs couleurs : leurs ciels ne sortent pas des images clés du jour.
+- **Le fichier Swift des widgets** (`targets/widgets/Generated.swift`) est réécrit par
+  `npm run widgets:build` : son ciel de repli est celui de 12 h 30.
+
+### Vérifié
+
+- Un test d'abord, vu en échec (`src/features/garden/sky/__tests__/sky-maquette-blue.test.ts`) :
+  à 10 h le haut et le milieu sont ceux de la maquette ; à toutes les heures pleines du jour le haut
+  reste un vrai bleu, plus profond que le milieu ; midi reste le plus profond, le matin le plus
+  clair.
+- `npx jest` sur `src/features/garden`, `src/features/home`, `src/ui/__tests__`,
+  `src/features/profile`, `src/features/onboarding`, `src/features/gardens`, `src/features/widgets`,
+  `src/features/memorial`, `src/features/reminders`, `src/features/friends`,
+  `src/features/screen-check` : tout vert (2 562 + 1 455 tests).
+- `npx tsc --noEmit -p .`, eslint et prettier sur les fichiers touchés.
+- **Regardé** : l'export web de la branche, photographié à 393 × 852 points, avant et après, sur
+  l'accueil, le Profil, l'accueil de nuit, la sécheresse, la terre nue et le lancement, en clair et
+  en sombre, plus l'accueil à neuf heures de la journée. La planche est dans
+  `gen/accueil-v2/construit-ciel/`. Le ciel de jour est bien celui de la maquette ; les heures se
+  suivent sans saut ; rien d'autre n'a changé.
+
+### Pas vérifié
+
+- **Rien n'a tourné sur un iPhone ni sur le simulateur** : pas de compilateur ici. Le ciel est un
+  dégradé plat, identique dans le navigateur et sur le téléphone (les captures du simulateur de
+  6ce1645e donnent exactement les valeurs calculées), mais l'œil du propriétaire sur son écran
+  reste le juge.
+- La suite complète de jest n'a pas été lancée (machine partagée) : les dossiers ci-dessus
+  seulement.
+
+### Questions au propriétaire
+
+1. **Le bas du ciel** (`low`, 82 %) garde la crème chaude de la maquette-wow, alors que la maquette
+   « accueil v2 » met là une brume #EEF1EA puis une eau #C6DAE3. Sur l'accueil il est caché par le
+   lac, mais il nourrit la brume, la teinte du soleil et la couleur de l'eau. On y va aussi
+   (écart 523) ?
+2. **Les ciels de l'histoire de l'introduction** (`storySkies`, D61) copiaient les heures de
+   l'accueil : son matin garde l'ancien bleu. On le rebleuit, ou l'introduction reste sa propre
+   maquette (écart 525) ?
+3. **Le ciel de la sécheresse** reste le gris de D90, qui est déjà celui de la maquette. Rien à
+   faire, sauf avis contraire.
