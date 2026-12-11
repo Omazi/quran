@@ -329,23 +329,26 @@ describeWithCorpus('Robustness of the recognition module', () => {
 
     it('search time grows in proportion to the number of words heard, not to its square (500, 1,000 and 2,000 words of one passage)', () => {
       const start = corpus.verseStart.get('2:1') ?? 0;
+      // The best of several runs, after one run of its own that is not timed. The machine of the
+      // CI is shared: a pause of its own during the only timed run reads as the search being
+      // slow. Timed once, the 2,000 words gave 264 ms there on 8 December 2026 (x5.9 against the
+      // 1,000) and failed a run whose code had not changed; the best of three still gave x3.13 on
+      // 11 December. The first run on a slice also pays for what the machine has not yet read
+      // into its cache: here, untimed, 500 words read 33 ms and 1,000 words 26 ms.
       const searchTime = (wordCount: number, runs: number): number => {
         const words = corpus.words.slice(start, start + wordCount);
         const times: number[] = [];
-        for (let run = 0; run < runs; run += 1) {
+        for (let run = 0; run < runs + 1; run += 1) {
           const { value, milliseconds } = timed(() => index.search(words));
           expect(value.status).toBe('found');
-          times.push(milliseconds);
+          if (run > 0) times.push(milliseconds);
         }
         return Math.min(...times);
       };
       searchTime(100, 2);
-      // The best of three runs for each length. The 2,000 words were timed once until 8 December
-      // 2026: on the shared CI machine one pause gave 264 ms for them (45 ms for 1,000 words,
-      // x5.9) and failed a run whose code had not changed; the same search takes 56 ms alone.
-      const fiveHundred = searchTime(500, 3);
-      const thousand = searchTime(1_000, 3);
-      const twoThousand = searchTime(2_000, 3);
+      const fiveHundred = searchTime(500, 5);
+      const thousand = searchTime(1_000, 5);
+      const twoThousand = searchTime(2_000, 5);
       const random = seededRandom(64);
       const unrelated = (wordCount: number): number => {
         const words = Array.from(
