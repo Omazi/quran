@@ -38,9 +38,12 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
    formé est refusé (erreur), jamais corrigé en silence. Les temps sont ceux de l'enregistrement
    du verset.
 8. **Le mot en cours** est celui du dernier segment commencé ; il reste allumé jusqu'au segment
-   suivant, et après la fin. Avant le premier mot, sans minutage, ou si les minutages désignent
-   plus de mots que le verset affiché, c'est le **verset entier** (« verset suivi »). Pendant la
-   basmala, aucun verset n'est allumé.
+   suivant, et après la fin. Avant le premier mot d'un verset, c'est son **premier mot** : la
+   lumière va mot par mot dès le début du verset, jamais sur le verset entier (D144). Sans
+   minutage, ou si les minutages désignent plus de mots que le verset affiché, **rien n'est
+   allumé** : le texte garde son encre et seul le repère de lecture suit la voix. Pendant la
+   basmala, aucun verset n'est allumé. Pendant le silence « À toi » (redire le verset), le verset
+   entier est allumé : le texte y attend la voix de la personne.
 9. **Téléchargements** : seulement dans le stockage privé de l'appli, sous
    `recitations/<récitant>/` ; tout autre chemin est refusé. L'état d'une sourate se déduit des
    fichiers présents et de la tâche en cours. Tout est **effaçable** : une sourate, un récitant,
@@ -88,8 +91,9 @@ Collin Fair, CC BY 4.0, calés sur les fichiers d'EveryAyah.
   ligne d'eau des écoutes, et « À toi : redis le verset » pendant le silence. Un toucher sur le nom
   ouvre le lecteur audio.
 - **Le mot suivi** : le mot dit dans la flaque de lumière (`followNow`), le reste du texte dans son
-  encre ; le verset entier sans minutage, avant le premier mot et pendant le silence. Le lecteur
-  garde le verset entendu à sa ligne de lecture.
+  encre, dès le premier mot du verset (D144) ; aucune lumière quand les minutages ne peuvent pas
+  servir ; le verset entier pendant le silence « À toi ». Le lecteur garde le verset entendu à sa
+  ligne de lecture.
 - **Lecteur audio** (feuille) : sceau sur l'eau profonde, noms, verset, ligne d'eau et temps,
   précédent, lecture, suivant ; Répéter, Vitesse, Arrêter, Récitant, Téléchargements ; « Écouter
   ne compte pas dans tes pages du jour. », « EveryAyah · [récitant] » et l'attribution de quran-align.

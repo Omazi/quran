@@ -100,9 +100,16 @@ describe('rule 8 — the word being recited', () => {
     expect(at(9000)).toMatchObject({ kind: 'words', firstWord: 4 });
   });
 
-  it('lights the whole verse before the first word', () => {
-    expect(at(0)).toEqual({ kind: 'verse', verse: { surah: 1, verse: 1 } });
-    expect(at(59)).toEqual({ kind: 'verse', verse: { surah: 1, verse: 1 } });
+  // D144: the owner does not want the whole verse lit at the start of a verse; the light waits
+  // on the first word until the voice reaches it.
+  it('lights the first word before the voice reaches it (D144)', () => {
+    expect(at(0)).toEqual({
+      kind: 'words',
+      verse: { surah: 1, verse: 1 },
+      firstWord: 1,
+      lastWord: 1,
+    });
+    expect(at(59)).toMatchObject({ kind: 'words', firstWord: 1, lastWord: 1 });
   });
 
   it('lights a segment of several words as one', () => {
@@ -115,11 +122,11 @@ describe('rule 8 — the word being recited', () => {
     ).toMatchObject({ kind: 'words', firstWord: 3, lastWord: 4 });
   });
 
-  it('lights the whole verse when the timings name more words than the verse shown', () => {
+  it('lights no word when the timings name more words than the verse shown', () => {
     expect(at(1320, 3)).toEqual({ kind: 'verse', verse: { surah: 1, verse: 1 } });
   });
 
-  it('lights the whole verse without timings', () => {
+  it('lights no word without timings', () => {
     expect(
       followAt({ item: verseOne, timings: null, positionMs: 1000, displayedWordCount: 4 }),
     ).toEqual({ kind: 'verse', verse: { surah: 1, verse: 1 } });
@@ -130,7 +137,7 @@ describe('rule 8 — the word being recited', () => {
     expect(at(1000, 4, basmala)).toEqual({ kind: 'none' });
   });
 
-  it('lights the whole verse when the timings are of another surah', () => {
+  it('lights no word when the timings are of another surah', () => {
     const otherSurah: ListeningItem = {
       kind: 'verse',
       verse: { surah: 2, verse: 1 },

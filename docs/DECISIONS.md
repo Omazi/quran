@@ -7798,3 +7798,53 @@ sort à l'heure de la machine. L'agent y a perdu neuf captures.
 celui de la maquette, les neuf heures se suivent sans saut, et ce qui dépend du ciel (Profil clair
 et sombre, accueil sombre, nuit, sécheresse, terre nue, eau du lancement) ne change que du bleu
 attendu.
+
+## D144 — La lumière du récitant va mot par mot, jamais sur le verset entier
+
+**Ce que voyait le propriétaire** (11 décembre 2026) : « Quand le récitateur vient réciter le
+Coran, on dirait que c'est toute la ayah qui est highlight en premier, après mot par mot. Moi je
+veux pas que toute la ayah soit highlight. Tu commences à highlighter mot par mot. »
+
+**La cause.** Au tout début de chaque verset, l'enregistrement joue un instant avant le premier
+mot minuté (le souffle, la fin du verset précédent). Pendant cet instant, `followAt`
+(`src/domain/audio/word-timings.ts`) ne trouvait aucun segment commencé et renvoyait « le verset
+entier » ; le lecteur peignait donc toute la ayah, puis passait mot par mot dès le premier
+segment. C'est le clignotement que le propriétaire décrit.
+
+**Ce qui change.**
+
+1. **Avant le premier mot d'un verset, la lumière attend sur son premier mot.** `followAt` renvoie
+   le premier segment du verset au lieu du verset entier. Dès que les minutages existent pour ce
+   verset, la lumière est donc toujours mot par mot, du début à la fin.
+2. **Quand les minutages ne peuvent pas servir, rien n'est allumé.** Trois cas : aucun minutage
+   pour la sourate ; les minutages désignent plus de mots que le verset affiché (c'est le cas des
+   récitants dont les fichiers comptent le numéro de verset comme un mot) ; en écriture simple, un
+   verset dont les deux orthographes ne comptent pas le même nombre de mots (61 versets). Dans ces
+   cas, `listeningLook` renvoie `null` : le texte garde son encre, et seul le repère de lecture
+   (`listeningTarget`) suit la voix, donc la page continue de descendre avec le récitant. Le
+   lecteur sait déjà dessiner un verset sans lumière (c'est ainsi que sont dessinés les versets que
+   la voix n'a pas encore atteints), donc il n'y a pas d'erreur à l'écran.
+3. Le spec (`docs/specs/recitations.md`, règle 8 et « Le mot suivi ») est réécrit, et l'écart au
+   registre de design porte le numéro 526.
+
+**Ce qui ne change pas.**
+
+- **Le silence « À toi »** (`sayBack`, pendant « Répéter pour mémoriser ») : là, le texte attend la
+  voix de la personne, et une décision des jours précédents allume **le verset entier**. C'est un
+  autre sujet, laissé tel quel. `ListeningLight` porte maintenant un drapeau `sayBack` pour
+  distinguer ce cas de « aucun mot nommé » ; c'est le seul endroit où un verset entier s'allume
+  pendant l'écoute. Le propriétaire tranchera s'il veut aussi que ce verset-là ne soit plus peint.
+- **Le suivi au micro** (la personne récite, `verseLook` dans `src/features/reader/follow-model.ts`)
+  garde sa règle du verset entier pour les 61 versets de l'écriture simple : ce n'est pas l'écoute
+  d'un récitant, et le propriétaire n'en a pas parlé.
+
+**Vérifié** : `npx jest` sur `src/domain/audio/__tests__/word-timings.test.ts`,
+`src/features/recitations/__tests__/listening-light.test.ts`,
+`src/features/recitations/__tests__/reader-listening.test.tsx` et
+`src/data/audio/__tests__/timing-files.test.ts` ; `npx tsc --noEmit -p .` ; eslint et prettier sur
+les fichiers touchés. Le test du lecteur monte le vrai écran : à la position 0 d'un verset, le
+premier mot porte la flaque de lumière et le verset entier n'a aucun fond.
+
+**Pas vérifié** : rien ne tourne sur un iPhone ici (pas de compilateur ; l'appli se compile sur
+GitHub). L'effet n'a pas été regardé en vidéo sur un vrai enregistrement : le début d'un verset
+n'a été vérifié qu'en test.

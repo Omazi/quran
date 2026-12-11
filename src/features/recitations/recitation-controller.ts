@@ -178,7 +178,8 @@ export function createRecitationController(deps: RecitationControllerDeps) {
       try {
         timings = deps.loadTimings(reciterId, surah, verseCountOf(surah));
       } catch (error) {
-        // A defect of the build: the verse is still heard, and lit as a whole.
+        // A defect of the build: the verse is still heard, but no word can be lit (D144): the
+        // text keeps its ink and only the reading mark follows the voice.
         console.error(`No word timings for ${reciterId}, surah ${surah}.`, error);
       }
       timingsCache.set(key, timings);

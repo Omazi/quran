@@ -28,18 +28,31 @@ const playing = (positionMs: number, phase: 'playing' | 'paused' = 'playing'): S
 
 describe('the light of the voice in the reader (D103)', () => {
   it('lights the word the reciter says', () => {
-    expect(listeningLight(playing(800), timings)).toEqual({ verse, words: { first: 2, last: 3 } });
+    expect(listeningLight(playing(800), timings)).toEqual({
+      verse,
+      words: { first: 2, last: 3 },
+      sayBack: false,
+    });
   });
 
-  it('lights the whole verse without word timings, or before the first word', () => {
-    expect(listeningLight(playing(800), null)).toEqual({ verse, words: null });
-    expect(listeningLight(playing(50), timings)).toEqual({ verse, words: null });
+  // D144: at the start of a verse the light sits on its first word, never on the whole verse.
+  it('lights the first word at the start of a verse', () => {
+    expect(listeningLight(playing(50), timings)).toEqual({
+      verse,
+      words: { first: 1, last: 1 },
+      sayBack: false,
+    });
+  });
+
+  it('names no word when there are no timings', () => {
+    expect(listeningLight(playing(800), null)).toEqual({ verse, words: null, sayBack: false });
   });
 
   it('keeps the light while paused, and on the whole verse in the silence to say it back', () => {
     expect(listeningLight(playing(800, 'paused'), timings)).toEqual({
       verse,
       words: { first: 2, last: 3 },
+      sayBack: false,
     });
     const step = {
       kind: 'sayBack',
@@ -51,7 +64,7 @@ describe('the light of the voice in the reader (D103)', () => {
     } as const;
     expect(
       listeningLight({ phase: 'sayBack', item, index: null, step, silenceMs: 4000 }, timings),
-    ).toEqual({ verse, words: null });
+    ).toEqual({ verse, words: null, sayBack: true });
   });
 
   it('lights nothing during the basmala, when nothing plays, or when it cannot play', () => {
@@ -70,7 +83,7 @@ describe('the light of the voice in the reader (D103)', () => {
 });
 
 describe('how a verse looks while a reciter is heard', () => {
-  const light = { verse, words: { first: 2, last: 3 } };
+  const light = { verse, words: { first: 2, last: 3 }, sayBack: false };
 
   it('lights the words said in the pool of light and leaves the others in their ink', () => {
     expect(listeningLook(light, verse, 5, 5, 'uthmani')).toEqual({
@@ -83,29 +96,58 @@ describe('how a verse looks while a reciter is heard', () => {
     expect(listeningLook(light, { surah: 12, verse: 81 }, 5, 5, 'uthmani')).toBeNull();
   });
 
-  it('lights the whole verse when the timings name more words than the verse shown', () => {
-    expect(listeningLook({ verse, words: { first: 6, last: 6 } }, verse, 5, 5, 'uthmani')).toEqual({
+  // D144: when the timings cannot serve, the text keeps its ink; only the reading mark follows.
+  it('lights nothing when the timings name more words than the verse shown', () => {
+    expect(
+      listeningLook(
+        { verse, words: { first: 6, last: 6 }, sayBack: false },
+        verse,
+        5,
+        5,
+        'uthmani',
+      ),
+    ).toBeNull();
+  });
+
+  it('lights nothing when no word is named and the verse is not waiting to be said back', () => {
+    expect(
+      listeningLook({ verse, words: null, sayBack: false }, verse, 5, 5, 'uthmani'),
+    ).toBeNull();
+  });
+
+  it('in the simple script, lights nothing when its words are counted differently', () => {
+    expect(listeningLook(light, verse, 4, 5, 'imlaei')).toBeNull();
+    expect(listeningLook(light, verse, 5, 5, 'imlaei')).toMatchObject({ kind: 'words' });
+  });
+
+  // « À toi » (sayBack) is another matter: there the text waits for the person's voice and the
+  // whole verse is lit (decision of an earlier day, left as it is by D144).
+  it('lights the whole verse in the silence to say it back', () => {
+    expect(listeningLook({ verse, words: null, sayBack: true }, verse, 5, 5, 'uthmani')).toEqual({
       kind: 'verse',
       look: 'current',
     });
-  });
-
-  it('in the simple script, lights the whole verse when its words are counted differently', () => {
-    expect(listeningLook(light, verse, 4, 5, 'imlaei')).toEqual({ kind: 'verse', look: 'current' });
-    expect(listeningLook(light, verse, 5, 5, 'imlaei')).toMatchObject({ kind: 'words' });
+    expect(listeningLook({ verse, words: null, sayBack: true }, verse, 4, 5, 'imlaei')).toEqual({
+      kind: 'verse',
+      look: 'current',
+    });
   });
 });
 
 describe('the reader keeps the verse heard on screen', () => {
   it('aims at the first word lit, on the page of the verse', () => {
-    expect(listeningTarget({ verse, words: { first: 2, last: 3 } }, () => 245)).toEqual({
+    expect(
+      listeningTarget({ verse, words: { first: 2, last: 3 }, sayBack: false }, () => 245),
+    ).toEqual({
       surah: 12,
       verse: 80,
       word: 1,
       page: 245,
       text: '',
     });
-    expect(listeningTarget({ verse, words: null }, () => 245)).toMatchObject({ word: 0 });
+    expect(listeningTarget({ verse, words: null, sayBack: true }, () => 245)).toMatchObject({
+      word: 0,
+    });
     expect(listeningTarget(null, () => 245)).toBeNull();
   });
 });
