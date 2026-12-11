@@ -34,3 +34,20 @@ export function verseWordCuts(ref: VerseRef, script: ReaderScript): VerseWordCut
   }
   return { timedBeyondUthmani: 0, difference: null };
 }
+
+/**
+ * Where the text the reader shows cuts a word otherwise than the **Uthmani text of the app** — the
+ * text the microphone is followed on (D64, rule 8, D147) — or null when both cut it alike.
+ *
+ * The Uthmani shown is that very text, so nothing ever differs there. In the simple spelling, 61
+ * verses write one of its words as two: the 58 the timings' text also cuts in two
+ * (`SIMPLE_SPLIT_WORDS`), and the 3 where our Uthmani is the one that joins two words of that text
+ * (`UTHMANI_JOINED_WORDS`, 15:7, 27:20 and 36:22) — there the simple spelling cuts them as the
+ * timings do, so from the Uthmani shown it is a word written as two all the same.
+ */
+export function shownWordCut(ref: VerseRef, script: ReaderScript): WordDifference | null {
+  if (script === 'uthmani') return null;
+  const key = formatVerseKey(ref);
+  const word = UTHMANI_JOINED_WORDS[key] ?? SIMPLE_SPLIT_WORDS[key];
+  return word === undefined ? null : { kind: 'split', word };
+}

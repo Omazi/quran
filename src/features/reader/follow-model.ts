@@ -9,7 +9,9 @@
  * (61 verses) is lit as a whole, because a word of one is not always a word of the other.
  */
 
+import { shownWordCut } from '@/data/audio';
 import { quranStructure } from '@/data/quran';
+import { shownWordLooks } from '@/domain/audio';
 import type { FollowState } from '@/domain/listening';
 import { splitVerseWords, type VerseRef } from '@/domain/quran';
 import type { ReaderScript } from '@/store';
@@ -73,6 +75,12 @@ function lookAt(index: number, state: FollowState): WordLook {
 /**
  * How a verse looks: null when the voice has not reached it (it is drawn as usual). In the simple
  * script, `simpleWordCount` is the number of words of the verse in that script.
+ *
+ * The voice is followed on the Uthmani words. Where the simple spelling writes one of them as two
+ * (61 verses), the two words shown take the look of the word they spell, by the correspondence the
+ * reciter's light uses (`shownWordCut`, `shownWordLooks`, rule 8, D147). Where that
+ * correspondence does not hold, the whole verse keeps one look, as before D147: rather no word by
+ * word than the light on the wrong word.
  */
 export function verseLook(
   track: readonly TrackWord[],
@@ -89,6 +97,8 @@ export function verseLook(
   for (let index = first; index <= last; index += 1) looks.push(lookAt(index, state));
   if (looks.every((look) => look === 'upcoming')) return null;
   if (script === 'uthmani' || simpleWordCount === looks.length) return { kind: 'words', looks };
+  const shown = shownWordLooks(looks, simpleWordCount, shownWordCut(ref, script));
+  if (shown !== null) return { kind: 'words', looks: shown };
   const look = looks.includes('reread')
     ? 'reread'
     : looks.includes('current') || looks.includes('upcoming')

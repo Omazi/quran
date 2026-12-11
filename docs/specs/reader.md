@@ -189,8 +189,12 @@ s'ouvre depuis l'onglet Coran, bouton à côté du titre).
   rouge sur rose et la barre flottante dit « Relis ce mot : … ». Le texte reste exactement celui
   des données : les mots sont ceux du verset, coupés à ses espaces et rejoints par elles.
 - **Écriture simple** : un verset qui a autant de mots dans les deux écritures s'allume mot par
-  mot (même rang) ; un verset dont les deux écritures comptent les mots différemment (61
-  versets) s'allume **en entier**, parce qu'un mot de l'une n'est pas toujours un mot de l'autre.
+  mot (même rang). Les 61 versets dont l'écriture simple écrit un mot uthmani en deux s'allument
+  **mot par mot aussi** (D147) : les deux mots affichés prennent l'état du mot qu'ils écrivent,
+  par la correspondance engendrée des textes de l'appli (`shownWordCut`, `shownWordLooks`, la même
+  qu'à la règle 8 des récitations). Si la correspondance ne tient pas (une forme que la table
+  n'explique pas), le verset garde un seul état, comme avant D147 : plutôt pas de mot par mot
+  qu'une lumière sur le mauvais mot.
 - **Défilement** : la ligne du mot courant reste à la ligne de lecture. Sa ligne est estimée par
   la part des caractères du paragraphe avant le mot (les lignes justifiées en portent à peu près
   autant). Défilement doux ; avec « réduire les animations », saut d'une ligne à l'autre.
