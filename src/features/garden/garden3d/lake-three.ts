@@ -214,6 +214,8 @@ export function buildLakeView(): LakeView {
     uNearReach: { value: lake.earthNearReach },
     // The earth under a lake that arrives: x is where the water reaches (0: all earth), y its rim.
     uUnder: { value: new THREE.Vector2(0, lake.spread.edge) },
+    // Its own glow, far and near (D150): lit, it has the colour the still picture draws.
+    uGlow: { value: new THREE.Vector2(lake.earthGlow.far, lake.earthGlow.near) },
   };
   earthMaterial.onBeforeCompile = (compiled) => {
     Object.assign(compiled.uniforms, earthUniforms);
@@ -232,16 +234,23 @@ uniform vec2 uDir;
 uniform vec2 uFade;
 uniform vec3 uNear;
 uniform float uNearReach;
-uniform vec2 uUnder;`,
+uniform vec2 uUnder;
+uniform vec2 uGlow;`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
 float towardsViewer = dot(vGround.xz, uDir);
-diffuseColor.rgb = mix(diffuseColor.rgb, uNear, smoothstep(9.0, 9.0 + uNearReach, towardsViewer));
+float earthNear = smoothstep(9.0, 9.0 + uNearReach, towardsViewer);
+diffuseColor.rgb = mix(diffuseColor.rgb, uNear, earthNear);
 float away = -towardsViewer;
 diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);
 diffuseColor.a *= smoothstep(uUnder.x - uUnder.y, uUnder.x, length(vGround.xz));`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
       );
   };
   earthMaterial.customProgramCacheKey = () => 'lake-earth';

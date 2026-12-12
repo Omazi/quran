@@ -8466,7 +8466,7 @@ rappel et de l'alerte sont testées sur la feuille de l'objectif (`goal-sheet.te
   VoiceOver sur « Une terre nue. ». L'histoire dit au jardin de publier seulement tant que ce moment
   est à l'écran (`HomeStory.landsLaunch`) : pas de second écran qui publierait la même chose.
 - **La nuit** : la descente se pose aussi sur l'aube de l'histoire (le premier moment est toujours
-  l'aube) ; ses nuages sont donc ceux du jour.
+  l'aube, éclairée par le matin) ; ses nuages sont donc ceux du jour.
 - L'anneau d'or, le plan et « Touche la terre. » attendent que l'entrée soit partie
   (`isEntranceShown`). Tant que le jardin 3D n'est pas dessiné (il ne démarre qu'après l'entrée),
   l'eau et le lac du deuxième moment suivent leurs horloges sur l'image fixe au lieu de piloter la
@@ -8476,11 +8476,27 @@ rappel et de l'alerte sont testées sur la feuille de l'objectif (`goal-sheet.te
 - Corrigé en chemin, pour tout accueil : l'image fixe et son sol (dessiné depuis D149) restent sous
   le jardin 3D jusqu'à la fin de son fondu (0,2 s). Avant, ils partaient à sa première image et le
   ciel restait seul pendant le fondu (vu dans l'enregistrement de l'arrivée du premier jour).
-- Export web (`gen/entree-v3/intro-construite/arrivee-premier-jour/`) : l'atterrissage est publié
-  0,63 s après que l'appli est prête (avant la limite de 0,8 s), mais l'enregistrement ne montre ni
-  le nom ni les nuages : la brume, puis l'accueil, l'île arrivant environ 0,3 s après le ciel. Ni
-  le rendu logiciel du navigateur ni l'entrée elle-même ne sont mis hors de cause : à voir sur le
-  simulateur.
+- **L'entrée ne jouait pas au premier lancement** (vu dans l'export web, cause trouvée) : le premier
+  lancement redémarre l'appli une fois pour son sens d'écriture (sur le web à chaque premier
+  lancement, sur un téléphone en arabe), et l'entrée avait déjà inscrit le jour comme « vu » en le
+  lisant (`launch-day.ts`). Après le redémarrage, plus d'entrée : la brume, puis l'accueil. Le jour
+  n'est plus inscrit qu'une fois l'entrée vue jusqu'au bout (`rememberFullDay`, testé). Vu ensuite
+  en temps réel dans l'export web : la brume, le nom en or, les nuages qui s'ouvrent, la descente
+  sur la terre nue, la goutte, « Une terre nue. ». L'appli ensemencée joue toujours la sienne.
+- **La terre de l'aube** : l'aube de l'histoire garde ses couleurs et son soleil bas mais éclaire le
+  jardin avec la lumière du matin (`dawnInMorningLight`, sans part de nuit : ni voile de nuit sur
+  l'image fixe, ni nuages de velours). La terre 3D reçoit une lueur de sa propre couleur
+  (`GARDEN_3D.lake.earthGlow`, 0,12 au loin, 0,18 près de nous) : éclairée, elle a la couleur que
+  l'image fixe dessine. Mesuré dans l'export web, juste avant et juste après le fondu de la 3D :
+  dessus de l'île 139/100/64 → 138/98/64 ; sol hors de l'ombre portée 211/191/153 → 211/190/159 ;
+  sol entier, ombre portée de l'île comprise, 209/186/148 → 202/175/139 (l'image fixe n'a pas
+  d'ombre portée : question).
+- **La largeur de l'île** : mesurée à la règle, 368 points sur 402 sur la capture du simulateur
+  (91,5 %), 358 sur 393 dans l'export (91,1 %), soit 359,8 contre 358 à largeur égale. L'île de la
+  maquette est plus grande que l'écran (environ 125 % de sa largeur, pointes coupées) : c'est un
+  autre cadrage que celui de l'accueil au jour 1 (l'île entière, décision du 5 décembre).
+- Le contrôle peut tenir l'entrée au-dessus du premier jour sans remplir l'appli
+  (`-screenCheckGo first-day -screenCheckSeed launch-arrival -screenCheckLaunchAt …`).
 
 ### Vérifié
 

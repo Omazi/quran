@@ -226,7 +226,8 @@ export function parseCheckLaunch(
       : null,
     seedsDemo:
       seed === 'demo' ||
-      isLaunchMoment(seed) ||
+      // The entrance held over the first day (D150) comes down onto a first launch: nothing filled.
+      (isLaunchMoment(seed) && screen !== 'first-day') ||
       seed === CHECK_WEEK_SEED ||
       seed === 'gardens' ||
       seed === 'drought' ||

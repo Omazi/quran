@@ -24,7 +24,17 @@ export async function formOfToday(
   } catch {
     return 'full';
   }
-  if (last === today) return 'direct';
-  storage.setItem(LAUNCH_DAY_KEY, today).catch(() => undefined);
-  return 'full';
+  // Read only: the day is written once the full entrance has been seen to its end
+  // (`rememberFullDay`). Written as it was read, an app restarted during the entrance (the first
+  // launch restarts once for its writing direction) lost the day's descent (D150).
+  return last === today ? 'direct' : 'full';
+}
+
+/** The full entrance was seen today: every other opening of the day goes straight to the home. */
+export async function rememberFullDay(
+  storage: KeyValueStorage | null,
+  today: LocalDate,
+): Promise<void> {
+  // Never waited for: a storage that is slow or fails changes nothing on the screen.
+  storage?.setItem(LAUNCH_DAY_KEY, today).catch(() => undefined);
 }

@@ -123,6 +123,24 @@ describe('parseCheckLaunch', () => {
     });
   });
 
+  it('holds the entrance over the first day without filling the app (D149 × D150)', () => {
+    const launch = parseCheckLaunch(
+      reading({
+        screenCheckGo: 'first-day',
+        screenCheckSeed: 'launch-arrival',
+        screenCheckLaunchAt: '900',
+      }),
+      true,
+    );
+    expect(launch).toMatchObject({
+      screen: 'first-day',
+      seedsDemo: false,
+      launchMoment: 'launch-arrival',
+      launchAtMs: 900,
+    });
+    expect(launch === null ? null : checkAddress(launch)).toBe('/(tabs)?introAt=earth');
+  });
+
   it('opens the first day told by the home at one of its resting moments (D150)', () => {
     const launch = parseCheckLaunch(
       reading({ screenCheckGo: 'first-day', screenCheckPage: '4' }),

@@ -52,6 +52,29 @@ function blendSky(a: SkyState, b: SkyState, t: number): SkyState {
 }
 
 /**
+ * The dawn of the story (D150): its colours and its low sun as the home draws them at that hour,
+ * but the garden lit by the morning. The dawn's own light grazes the plain and its night share
+ * casts the still picture: the bare earth came out a dull brown, where the validated mockup and the
+ * still picture are a warm light sand. No night share, so no night cast, no velvet clouds.
+ */
+export function dawnInMorningLight(): SkyState {
+  const dawn = skyStateAt(FIRST_DAY_HOURS.dawn);
+  const morning = skyStateAt(FIRST_DAY_HOURS.day);
+  return {
+    ...dawn,
+    night: 0,
+    stars: 0,
+    sunColor: morning.sunColor,
+    sunIntensity: morning.sunIntensity,
+    hemiSky: morning.hemiSky,
+    hemiGround: morning.hemiGround,
+    hemiIntensity: morning.hemiIntensity,
+    shadow: morning.shadow,
+    sunDirection: morning.sunDirection,
+  };
+}
+
+/**
  * Two skies blended, `t` from 0 (`a`) to 1 (`b`). The veils under the words are the thicker of
  * the two: each was worked out for its own sky to keep the words at 4.5:1, and a blend in between
  * must not read worse than either end (judgment; measured on the render, D150).
@@ -86,7 +109,7 @@ export function storyChromeOf(sky: StorySky, device: Appearance, now: SkyChrome)
 function toldChromeOf(sky: Exclude<StorySky, { kind: 'now' }>, device: Appearance): SkyChrome {
   switch (sky.kind) {
     case 'dawn':
-      return chromeOf(skyStateAt(FIRST_DAY_HOURS.dawn), device);
+      return chromeOf(dawnInMorningLight(), device);
     case 'sunrise':
     case 'day':
       return chromeOf(skyStateAt(FIRST_DAY_HOURS.day), device);

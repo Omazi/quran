@@ -8,14 +8,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import HomeRoute from '@/app/(tabs)/index';
 import { chromeOf } from '@/features/home';
-import { skyStateAt } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { launchLanding, resetLaunchSession } from '@/features/launch/launch-session';
 import { AppStoreProvider } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
-import { FIRST_DAY_HOURS } from '../config';
+import { dawnInMorningLight } from '../story-sky';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -72,9 +71,10 @@ describe('the first day: the entrance lands on the bare earth (D150 × D149)', (
     expect(landing.ground.isWater).toBe(false);
     expect(landing.canals).toEqual([]);
     // The story's dawn, whatever the hour of the phone: the descent comes down onto it.
-    const dawn = chromeOf(skyStateAt(FIRST_DAY_HOURS.dawn), 'light').sky;
+    const dawn = chromeOf(dawnInMorningLight(), 'light').sky;
     expect(landing.sky.top).toBe(dawn.top);
-    expect(landing.night).toBeCloseTo(dawn.night);
+    // Lit by the morning: no night share, so the day's clouds and no night cast on the picture.
+    expect(landing.night).toBe(0);
     // Its still picture is the garden of day one, and the title takes the focus afterwards.
     expect(landing.pictureRect.width).toBeGreaterThan(0);
     expect(landing.picture()).not.toBeNull();

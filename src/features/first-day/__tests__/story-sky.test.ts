@@ -12,7 +12,7 @@ const grey = chromeOf(skyStateAt(FIRST_DAY_HOURS.day), 'light', { isDrought: tru
 
 describe('the sky the first day is told under (D150)', () => {
   it('is the dawn for the bare earth and the morning for the water and time', () => {
-    expect(storyChromeOf({ kind: 'dawn' }, 'light', day).sky).toEqual(dawn.sky);
+    expect(storyChromeOf({ kind: 'dawn' }, 'light', day).sky.top).toBe(dawn.sky.top);
     expect(storyChromeOf({ kind: 'day' }, 'light', dawn).sky).toEqual(day.sky);
     expect(storyChromeOf({ kind: 'sunrise' }, 'light', dawn).sky).toEqual(day.sky);
   });
@@ -28,6 +28,18 @@ describe('the sky the first day is told under (D150)', () => {
         expect(told.footVeil).toBeGreaterThanOrEqual(firstDayShapes.footVeil[told.appearance]);
       }
     }
+  });
+
+  it('keeps the dawn’s colours but lights the bare earth with the morning (the mockup’s sand)', () => {
+    const told = storyChromeOf({ kind: 'dawn' }, 'light', day).sky;
+    const dawnSky = skyStateAt(FIRST_DAY_HOURS.dawn);
+    const morning = skyStateAt(FIRST_DAY_HOURS.day);
+    expect([told.top, told.mid, told.low]).toEqual([dawnSky.top, dawnSky.mid, dawnSky.low]);
+    expect(told.sun).toEqual(dawnSky.sun);
+    expect(told.sunIntensity).toBe(morning.sunIntensity);
+    expect(told.hemiIntensity).toBe(morning.hemiIntensity);
+    expect(told.sunDirection).toEqual(morning.sunDirection);
+    expect(told.night).toBe(0);
   });
 
   it('is the real hour once the story is back at day one', () => {
