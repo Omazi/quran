@@ -17,6 +17,9 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 import { buildReadingHistory } from '../dev-preview/reading-histories';
 import { deviceLocalDate } from '../use-today';
 
+/** The home after the first day (D150): before it, the home tells the first day instead. */
+const AFTER_FIRST_DAY = { onboardingCompleted: true } as const;
+
 const mockLoadDevPreview = jest.fn();
 
 jest.mock('expo-router', () => ({
@@ -49,7 +52,7 @@ describe('the home screen in a production bundle', () => {
   it('never loads the developer preview and shows no trace of it', async () => {
     await showLanguage('fr');
     await render(
-      <AppStoreProvider store={createTestAppStore()}>
+      <AppStoreProvider store={createTestAppStore({ settings: AFTER_FIRST_DAY })}>
         <HomeRoute />
       </AppStoreProvider>,
     );
@@ -69,7 +72,7 @@ describe('the home screen in a production bundle', () => {
       today,
       quranStructure.hizbPageRanges(),
     );
-    const store = createTestAppStore({ journal, settings });
+    const store = createTestAppStore({ journal, settings: { ...settings, ...AFTER_FIRST_DAY } });
     await showLanguage('fr');
     await render(
       <AppStoreProvider store={store}>

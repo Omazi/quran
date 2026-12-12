@@ -22,7 +22,8 @@ import { Pill, spacing, useReducedMotion, type IconSymbol } from '@/ui';
 
 import { GARDEN_PICTURE_ASPECT_RATIO } from '../config';
 import { LEVEL_1_ART, type GardenArt } from '../garden-art';
-import { gardenStage } from '../garden-picture';
+import { gardenStage, type GardenStage } from '../garden-picture';
+import type { GrowthSegment } from '../growth-motion';
 import { GardenScene, type GardenSceneTint } from '../garden-scene';
 import { gardenSceneLabel } from '../garden-words';
 import { deviceGravity } from '@/data/motion';
@@ -142,6 +143,12 @@ export interface LivingGarden {
    * sun's own path under it. Null or absent: no path.
    */
   readonly sunPlace?: number | null;
+  /**
+   * The first day told by the home (D150): the garden neither turns, zooms nor is held (the
+   * story's own gestures are around it), a new stage shows at once instead of walking there step
+   * by step (D26), and a new room is reached by a glide (the goal's sheet rising under it).
+   */
+  readonly tellsStory?: boolean;
 }
 
 export interface GardenView3DProps {
@@ -191,6 +198,18 @@ export interface GardenControls {
   readonly contemplate: (isOn: boolean) => void;
   /** A wave of light crosses the gold plan from the basin (the first goal reached, D111). */
   readonly wavePlan: () => void;
+  /** D150: a stage shown in place of the state's (the thread of time), or null for its own. */
+  readonly previewStage: (stage: GardenStage | null) => void;
+  /** D150: plays a growth in place, without the camera's glide (the first water of day one). */
+  readonly playInPlace: (
+    segments: readonly GrowthSegment[],
+    maxMs: number,
+    onPlayed: () => void,
+  ) => void;
+  /** D150: back at day one: the story's stage and the water it played in place go. */
+  readonly endStory: () => void;
+  /** D150: the lake spreads over the bare earth from the island (a fade with Reduce Motion). */
+  readonly spreadGround: (ms: number, ease: (t: number) => number, onDone: () => void) => void;
 }
 
 /**
@@ -324,7 +343,12 @@ export function GardenView3D({
   // A new object only when the stage changes, so that a walk is not restarted by a render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const targetPicture = useMemo(() => ({ stage: target }), [targetKey]);
-  const { picture } = useGardenPictureSequence(targetPicture, art.images);
+  const tellsStory = living?.tellsStory === true;
+  const { picture } = useGardenPictureSequence(
+    targetPicture,
+    art.images,
+    tellsStory ? { fadeMs: 0 } : undefined,
+  );
   const stage = picture?.stage ?? target;
 
   useEffect(() => surface.setStage(stage), [stage, surface]);
@@ -413,8 +437,8 @@ export function GardenView3D({
     if (stageFrame === null) return;
     const changed = framed.current !== framing;
     framed.current = framing;
-    surface.setAnchor(stageFrame.frame, changed);
-  }, [stageFrame, framing, surface]);
+    surface.setAnchor(stageFrame.frame, changed || tellsStory);
+  }, [stageFrame, framing, surface, tellsStory]);
   const contemplateTop = living?.contemplateRoom?.top ?? null;
   const contemplateBottom = living?.contemplateRoom?.bottom ?? null;
   useEffect(() => {
@@ -452,6 +476,10 @@ export function GardenView3D({
       comeBackFromFriend: () => surface.comeBackFromFriend(),
       contemplate: (isOn) => surface.contemplate(isOn),
       wavePlan: () => surface.wavePlan(),
+      previewStage: (stage) => surface.previewStage(stage),
+      playInPlace: (segments, maxMs, onPlayed) => surface.playInPlace(segments, maxMs, onPlayed),
+      spreadGround: (ms, ease, onDone) => surface.spreadGround(ms, ease, onDone),
+      endStory: () => surface.endStory(),
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -494,7 +522,7 @@ export function GardenView3D({
 
   const gesture = useGardenGestures(
     surface.controller,
-    isReady && !hasFailed,
+    isReady && !hasFailed && !tellsStory,
     testID,
     isLiving,
     living?.hold,

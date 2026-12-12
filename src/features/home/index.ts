@@ -48,7 +48,9 @@ export {
 } from './account-invitation';
 
 // The sky of the hour, for what floats over the garden from elsewhere (the account flow).
-export { useSkyChrome, type SkyChrome } from './use-sky-chrome';
+export { chromeOf, useSkyChrome, type SkyChrome } from './use-sky-chrome';
+// The first day told by the home itself (D150): what a story gives the home to show.
+export type { HomeStory } from './home-story';
 // While the home garden is contemplated, the tabs layout hides the system's tab bar (v3).
 export { useIsContemplating } from './contemplation';
 export { useLaunchHidesTabBar } from './use-launch-words';

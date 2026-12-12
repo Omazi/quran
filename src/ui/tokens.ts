@@ -3074,6 +3074,31 @@ export const voiceStoryLayout = {
  * gardens to come of page 3, the two gardens and the group's week of page 8, the shared khatma of
  * page 9. Positions are the mockup's, in its points; the screen scales them to the phone.
  */
+/**
+ * The first day told by the home (D150, `gen/entree-v3/jardin/proto/scene.js` › `introChrome`):
+ * the thread of time at the foot (a line of water 4 points high, its knob 26 points, a ring of
+ * water light 5 points around it, two notches at a third and two thirds), the gold dot before
+ * « Touche la terre. », and the room between the thread and its marks.
+ */
+export const firstDayShapes = {
+  threadHeight: 4,
+  knob: 26,
+  knobRing: 5,
+  notchWidth: 2,
+  notchHeight: 10,
+  notches: [1 / 3, 2 / 3],
+  hintDot: 7,
+  marksGap: 6,
+  /** VoiceOver's step on the thread, in hizb (60 steps one by one would be too many). */
+  adjustStep: 5,
+  /**
+   * The least foot veil under the story's instruction and its thread (D150), measured on the web
+   * render: the dawn's bare earth (#73685E) needs 0.24 of the light glass for the title's ink at
+   * 4.5:1, the lake and the dry earth of Dark Mode (#A79379) 0.52 of the dark one; with room.
+   */
+  footVeil: { light: 0.3, dark: 0.6 },
+} as const;
+
 export const introV2Shapes = {
   /** The mockup's width, and the width of a story garden in it (`gdn` 368). */
   mockWidth: 393,

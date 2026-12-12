@@ -1,8 +1,9 @@
-import { Redirect } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useTranslation } from 'react-i18next';
 
 import { DiagnosticBoundary } from '@/features/diagnostics';
+import { useFirstDayHidesTabBar } from '@/features/first-day';
 import { useIsContemplating, useLaunchHidesTabBar } from '@/features/home';
 // The door alone, not the whole listening module (which reaches the reader, then the home screen).
 import { useOpenRecognition } from '@/features/listening/use-open-recognition';
@@ -54,14 +55,18 @@ export default function TabsLayout() {
   const isArrivingFromLaunch = useLaunchHidesTabBar();
   const isMotionReduced = useReducedMotion();
   const openRecognition = useOpenRecognition();
+  // The first day is told by the home itself (D150): the bar waits for its end, under the goal's
+  // sheet that goes down.
+  const isTellingFirstDay = useFirstDayHidesTabBar();
+  const pathname = usePathname();
 
-  // A link that opens the app on a tab must not skip the introduction.
-  if (!hasFinishedIntroduction) return <Redirect href="/onboarding" />;
+  // A link that opens the app on another tab must not skip the first day: the home tells it.
+  if (!hasFinishedIntroduction && pathname !== '/') return <Redirect href="/(tabs)" />;
   return (
     <DiagnosticBoundary>
       <NativeTabs
         tintColor={colors.actionTint}
-        hidden={isContemplating || isArrivingFromLaunch}
+        hidden={isContemplating || isArrivingFromLaunch || isTellingFirstDay}
         disableHiddenAnimation={isMotionReduced}
         // The native tab bar follows the direction of the system, not the one React Native was
         // started with: it has to be told (react-native-screens, `TabsHost` › `direction`). Its

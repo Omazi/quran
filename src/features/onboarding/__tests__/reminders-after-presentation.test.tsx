@@ -23,7 +23,11 @@ import {
 import { DEFAULT_REMINDERS, type AppStore } from '@/store';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
+// The first day's goal sheet (D150) holds « Me le rappeler » since the four pages are gone.
+import { GoalSheet } from '@/features/first-day/goal-sheet';
+
 import { OnboardingScreen } from '../onboarding-screen';
+import { FIRST_DAY_GOAL } from '../pages';
 import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -57,6 +61,26 @@ function Flow(props: Omit<OnboardingDependencies, 'today'>) {
   return <OnboardingScreen model={model} actions={actions} fatiha={fatiha} />;
 }
 
+/** The goal's sheet of the first day told by the home (D150), with the onboarding's own rules. */
+function FirstDayGoal(props: Omit<OnboardingDependencies, 'today' | 'introduction'>) {
+  const { model, actions } = useOnboarding({
+    ...props,
+    introduction: FIRST_DAY_GOAL,
+    today: TODAY,
+  });
+  return (
+    <GoalSheet
+      model={model}
+      actions={actions}
+      appearance="light"
+      isShown
+      isMotionReduced
+      onTop={() => {}}
+      onLeft={() => {}}
+    />
+  );
+}
+
 function Notifications({ notifications }: { notifications: NotificationPermissions }) {
   const { model, actions } = useNotificationSettings({
     notifications,
@@ -80,19 +104,16 @@ function Settings({ notifications }: { notifications: NotificationPermissions })
   return <SettingsScreen model={model} actions={actions} onOpenNotifications={() => {}} />;
 }
 
-/** Page 4 of the first launch, « Créer mon jardin » pressed with « Me le rappeler » as given. */
+/** The first day's goal (D150), « Créer mon jardin » pressed with « Me le rappeler » as given. */
 async function finishPresentation(remind: boolean): Promise<AppStore> {
   const notifications = createInertNotificationPermissions({ status: 'granted' });
   const store = await renderWithStore(
-    <Flow notifications={notifications} onFinished={jest.fn()} initialPageIndex={3} />,
+    <FirstDayGoal notifications={notifications} onFinished={jest.fn()} />,
     { settings: { onboardingCompleted: false } },
   );
-  await fireEvent(screen.getByTestId('onboarding'), 'layout', { nativeEvent: { layout: WINDOW } });
-  await fireEvent(screen.getByTestId('onboarding-pager-pages'), 'layout', {
-    nativeEvent: { layout: WINDOW },
-  });
   if (!remind) {
-    await fireEvent(screen.getByRole('switch', { name: 'Me le rappeler' }), 'valueChange', false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Me le rappeler' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Sans rappel' }));
   }
   await act(async () => {
     fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
@@ -106,7 +127,7 @@ async function openNotifications(store: AppStore) {
   await renderWithStore(<Notifications notifications={notifications} />, { store });
 }
 
-describe('« Me le rappeler » switched off on page 4', () => {
+describe('« Me le rappeler » switched off on the goal’s sheet', () => {
   it('switches every kind of notification off: the day, the Friday one and the thirsty garden', async () => {
     // The kinds are on until the person says otherwise (the first launch's defaults).
     expect(DEFAULT_REMINDERS).toMatchObject({

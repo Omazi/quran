@@ -6,6 +6,8 @@
  */
 
 export { previewGardenState, type GardenPreview } from './garden-preview';
+// The first day told by the home plays the first water in place (D150).
+export { plantKey, type GrowthSegment } from './growth-motion';
 // The garden's portrait on the profile (D133): one still image per evening, its gold glows.
 export { GardenPortrait, type GardenPortraitProps, type GardenVariantId } from './garden-portrait';
 export { PORTRAIT_ASPECT_RATIO } from './portrait/portrait-state';

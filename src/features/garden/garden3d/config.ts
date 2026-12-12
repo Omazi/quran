@@ -244,6 +244,11 @@ export const GARDEN_3D = {
     earthNearReach: 9,
     reflection: { texture: 512 },
     ripple: { speed: 0.35 },
+    /**
+     * The plain that becomes the lake on the first day (D150): the water spreads from the island's
+     * edge (`from`, metres from the centre) past the horizon (`to`), its rim this soft (`edge`).
+     */
+    spread: { from: 9, to: 30, edge: 2.5 },
   },
   island: {
     half: 9.04,

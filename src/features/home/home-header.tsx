@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -36,6 +37,11 @@ export interface HomeHeaderProps {
    * in a published build, where the date is plain text.
    */
   datePreview?: { readonly onOpen: () => void; readonly hint: string };
+  /**
+   * A story told by the home (D150): its own line in place of the date, and its own piece at the
+   * end of that line in place of the streak (« Passer »). The title then changes in a fade.
+   */
+  story?: { readonly line: ReactNode; readonly trailing: ReactNode };
 }
 
 /**
@@ -58,6 +64,7 @@ export function HomeHeader({
   glass,
   isMotionReduced = false,
   datePreview,
+  story,
 }: HomeHeaderProps) {
   const { t, i18n } = useTranslation('home');
   const lineColor: TextColorRole = isDroughtLine
@@ -74,7 +81,9 @@ export function HomeHeader({
     <View style={styles.header}>
       <View style={styles.dateRow}>
         <View style={styles.date}>
-          {datePreview === undefined ? (
+          {story !== undefined ? (
+            story.line
+          ) : datePreview === undefined ? (
             dateText
           ) : (
             <Pressable
@@ -88,11 +97,31 @@ export function HomeHeader({
             </Pressable>
           )}
         </View>
-        {streak === null ? null : <StreakPill streak={streak} glass={glass} />}
+        {story !== undefined ? story.trailing : null}
+        {streak === null || story !== undefined ? null : (
+          <StreakPill streak={streak} glass={glass} />
+        )}
       </View>
-      <AppText variant="largeTitle" color="heading" style={styles.title} testID="home-title">
-        {title ?? t('title')}
-      </AppText>
+      {story !== undefined && title === undefined ? null : (
+        <Animated.View
+          key={story === undefined ? 'title' : title}
+          entering={
+            story === undefined || isMotionReduced
+              ? undefined
+              : FadeIn.duration(HOME_MOTION.wordsMs)
+          }
+        >
+          <AppText
+            variant="largeTitle"
+            color="heading"
+            style={styles.title}
+            accessibilityRole={story === undefined ? undefined : 'header'}
+            testID="home-title"
+          >
+            {title ?? t('title')}
+          </AppText>
+        </Animated.View>
+      )}
       {subtitle === null ? null : (
         <Animated.View
           key={subtitle}

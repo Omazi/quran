@@ -44,6 +44,12 @@ export interface LakeView {
    * the layout, `homeSkyBodyCentre`), so the path is placed by the screen and not by the scene.
    */
   setSunPlace(place: number | null): void;
+  /**
+   * The lake arriving on the earth (D150): the water shows within `reach` metres of the centre,
+   * the earth beyond, and all of the water is `shown` (0 to 1, the fade of Reduce Motion). Whole
+   * by default: `{ reach: Infinity, shown: 1 }`.
+   */
+  setSpread(spread: { readonly reach: number; readonly shown: number }): void;
   /** Something the water shows has moved: its reflection is drawn again at the next frame. */
   invalidate(): void;
   dispose(): void;
@@ -87,6 +93,7 @@ uniform vec3 uHorizonGlow;
 uniform vec3 uSunPath;
 uniform vec3 uGlitter;
 uniform vec3 uGlitterColor;
+uniform vec3 uSpread;
 varying vec4 vUv;
 varying vec3 vWorld;
 varying vec2 vScreen;
@@ -120,9 +127,14 @@ void main() {
   col += uHorizonGlow * smoothstep(uFade.x - 3.0, uFade.x, along)
     * (1.0 - smoothstep(uFade.x, uFade.y, along));
   float alpha = 1.0 - smoothstep(uFade.x, uFade.y, along);
+  // The lake arriving on the first day (uSpread: reach, rim, shown): only within its reach.
+  alpha *= (1.0 - smoothstep(uSpread.x - uSpread.y, uSpread.x, length(vWorld.xz))) * uSpread.z;
   gl_FragColor = vec4(col, alpha);
   #include <colorspace_fragment>
 }`;
+
+/** Past any horizon: the lake is whole. */
+const WHOLE_REACH = 1e6;
 
 export function buildLakeView(): LakeView {
   const { lake } = GARDEN_3D;
@@ -160,6 +172,8 @@ export function buildLakeView(): LakeView {
         ),
       },
       uGlitterColor: { value: new THREE.Color() },
+      // x: how far the water reaches from the centre; y: its rim; z: how much of it shows.
+      uSpread: { value: new THREE.Vector3(WHOLE_REACH, lake.spread.edge, 1) },
     },
     vertexShader: WATER_VERTEX,
     fragmentShader: WATER_FRAGMENT,
@@ -198,6 +212,8 @@ export function buildLakeView(): LakeView {
     uFade: { value: new THREE.Vector2(lake.fade.earth.from, lake.fade.earth.to) },
     uNear: { value: new THREE.Color() },
     uNearReach: { value: lake.earthNearReach },
+    // The earth under a lake that arrives: x is where the water reaches (0: all earth), y its rim.
+    uUnder: { value: new THREE.Vector2(0, lake.spread.edge) },
   };
   earthMaterial.onBeforeCompile = (compiled) => {
     Object.assign(compiled.uniforms, earthUniforms);
@@ -215,7 +231,8 @@ varying vec3 vGround;
 uniform vec2 uDir;
 uniform vec2 uFade;
 uniform vec3 uNear;
-uniform float uNearReach;`,
+uniform float uNearReach;
+uniform vec2 uUnder;`,
       )
       .replace(
         '#include <color_fragment>',
@@ -223,7 +240,8 @@ uniform float uNearReach;`,
 float towardsViewer = dot(vGround.xz, uDir);
 diffuseColor.rgb = mix(diffuseColor.rgb, uNear, smoothstep(9.0, 9.0 + uNearReach, towardsViewer));
 float away = -towardsViewer;
-diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);`,
+diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);
+diffuseColor.a *= smoothstep(uUnder.x - uUnder.y, uUnder.x, length(vGround.xz));`,
       );
   };
   earthMaterial.customProgramCacheKey = () => 'lake-earth';
@@ -236,10 +254,18 @@ diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);`,
   group.add(earth);
 
   let kind: GroundShown = 'none';
+  let spread = { reach: WHOLE_REACH, shown: 1 };
+  const isArriving = () => spread.reach < WHOLE_REACH || spread.shown < 1;
   const show = () => {
     water.visible = kind === 'lake';
-    earth.visible = kind === 'dry' || kind === 'bare';
+    // Under a lake that arrives, the bare earth it floods.
+    earth.visible = kind === 'dry' || kind === 'bare' || (kind === 'lake' && isArriving());
     group.visible = kind !== 'none';
+    const under = earthUniforms.uUnder.value;
+    // The earth is whole unless a lake is arriving on it; a fading lake leaves it whole under it.
+    under.x = kind === 'lake' && spread.shown >= 1 ? spread.reach : 0;
+    const values = waterUniforms.uSpread?.value as THREE.Vector3 | undefined;
+    values?.set(spread.reach, lake.spread.edge, spread.shown);
   };
   show();
 
@@ -249,11 +275,17 @@ diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);`,
       if (next === kind) return;
       kind = next;
       show();
-      if (kind === 'dry' || kind === 'bare') {
-        const look = groundLookOf(kind);
+      if (kind === 'dry' || kind === 'bare' || kind === 'lake') {
+        // A lake arrives on the bare earth of day one: that is the earth under it.
+        const look = groundLookOf(kind === 'lake' ? 'bare' : kind);
         earthMaterial.color.set(look.far);
         earthUniforms.uNear.value.set(look.near);
       }
+      reflectionIsStale = true;
+    },
+    setSpread(next) {
+      spread = { reach: next.reach, shown: Math.min(1, Math.max(0, next.shown)) };
+      show();
       reflectionIsStale = true;
     },
     setSky(next) {

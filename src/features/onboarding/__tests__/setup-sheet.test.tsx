@@ -18,7 +18,8 @@ import { textStyles, voiceStoryLayout as L } from '@/ui';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { OnboardingScreen } from '../onboarding-screen';
-import { FIRST_LAUNCH, FIRST_LAUNCH_PAGES } from '../pages';
+// The four pages are gone (D150): the same sheet ends Réglages › Revoir la présentation.
+import { ONBOARDING_PAGES, REPLAY } from '../pages';
 import { stageLayout } from '../stage-layout';
 import { useOnboarding, type OnboardingDependencies } from '../use-onboarding';
 
@@ -31,7 +32,7 @@ jest.mock('expo-haptics', () => ({
 }));
 
 const TODAY = parseLocalDate('2026-12-06');
-const LAST = FIRST_LAUNCH_PAGES.length - 1;
+const LAST = ONBOARDING_PAGES.length - 1;
 
 let fatiha: MushafPage;
 beforeAll(async () => {
@@ -40,7 +41,7 @@ beforeAll(async () => {
 afterEach(resetDeviceConditions);
 
 function Flow(props: Omit<OnboardingDependencies, 'today'>) {
-  const { model, actions } = useOnboarding({ introduction: FIRST_LAUNCH, ...props, today: TODAY });
+  const { model, actions } = useOnboarding({ introduction: REPLAY, ...props, today: TODAY });
   return <OnboardingScreen model={model} actions={actions} fatiha={fatiha} />;
 }
 

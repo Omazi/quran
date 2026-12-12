@@ -1,6 +1,8 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
+import { deviceNotificationPermissions } from '@/data/notifications';
+import { useFirstDayStory } from '@/features/first-day';
 import { useGardenArt, useProgression } from '@/features/gardens';
 import {
   AccountInvitation,
@@ -11,6 +13,7 @@ import {
 } from '@/features/home';
 import { useOpenRecognition } from '@/features/listening';
 import { useResumePage } from '@/features/reader';
+import { screenCheckFirstDay } from '@/features/screen-check';
 
 /**
  * The "Jardin" tab. It only composes: the hook gathers what the screen shows, the screen shows
@@ -35,7 +38,15 @@ export default function HomeRoute() {
   const progression = useProgression();
   // The garden of the person's level (D46): its own once downloaded, a placeholder until then.
   const gardenArt = useGardenArt(progression?.styleId ?? null);
-  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
+  // `?introAt=lake` opens the first day at one of its moments, in the iOS check's build only.
+  const { welcome, introAt } = useLocalSearchParams<{ welcome?: string; introAt?: string }>();
+  // At the first launch the home tells the first day itself (D150): the bare earth, the water,
+  // time, then the goal; the story ends on this very screen.
+  const story = useFirstDayStory({
+    model: model.status === 'ready' ? model : null,
+    notifications: deviceNotificationPermissions,
+    startAt: screenCheckFirstDay(introAt),
+  });
   const recognize = useOpenRecognition();
   const recognizeAfterPassage = useOpenRecognition(openListeningAfterPassage);
   // No voice model loaded ahead of time here (D52): the living 3D garden is the heaviest screen of
@@ -72,12 +83,13 @@ export default function HomeRoute() {
         arrival={arrival}
         isFocused={isFocused}
         gardenArt={gardenArt}
+        story={story}
       />
       <AccountInvitation
         requested={welcome === '1'}
         gardenShown={model.status === 'ready' && isFocused}
         // A finished hizb that waits to rise holds the garden (D118): a layer never rises over another.
-        isHomeFree={arrival === null}
+        isHomeFree={arrival === null && story === undefined}
       />
     </>
   );

@@ -1,17 +1,15 @@
 import { Redirect } from 'expo-router';
 
 import { ScreenCheckLauncher, screenCheckLaunch } from '@/features/screen-check';
-import { useAppStore } from '@/store';
 
 /**
- * Where the app opens: the introduction at the first launch, the tabs afterwards. The tabs open
- * on their first one, the garden. The iOS check's build (and no other) can ask for another screen
+ * Where the app opens: the tabs, on their first one, the garden. At the first launch the home
+ * tells the first day itself (D150): there is no introduction screen before it. The iOS check's build (and no other) can ask for another screen
  * through a launch argument (`src/features/screen-check`).
  */
 export default function StartRoute() {
-  const hasFinishedIntroduction = useAppStore((state) => state.settings.onboardingCompleted);
   if (ScreenCheckLauncher !== null && screenCheckLaunch !== null) {
     return <ScreenCheckLauncher launch={screenCheckLaunch} />;
   }
-  return <Redirect href={hasFinishedIntroduction ? '/(tabs)' : '/onboarding'} />;
+  return <Redirect href="/(tabs)" />;
 }

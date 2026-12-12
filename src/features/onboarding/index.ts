@@ -7,7 +7,7 @@ export { picturesMounted } from './intro-pictures';
 export { DawnEarth, type DawnEarthProps } from './stage/dawn-earth';
 export { OnboardingScreen, type OnboardingScreenProps } from './onboarding-screen';
 export {
-  FIRST_LAUNCH_PAGES,
+  FIRST_DAY_GOAL,
   ONBOARDING_PAGES,
   ONBOARDING_PAGES_FULL,
   type Introduction,

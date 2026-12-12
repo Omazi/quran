@@ -3,7 +3,9 @@
  * after the variable is set, as the bundler reads it.
  */
 
-import { FIRST_LAUNCH_PAGES, ONBOARDING_PAGES } from '@/features/onboarding';
+import { ONBOARDING_PAGES } from '@/features/onboarding';
+
+import { FIRST_DAY_CHECK_RESTS } from '../parse';
 
 const { readFileSync } = jest.requireActual<{
   readFileSync: (path: string, encoding: 'utf8') => string;
@@ -146,11 +148,11 @@ describe('with EXPO_PUBLIC_SCREEN_CHECK=1', () => {
 });
 
 describe('the list of pictures of the iOS check', () => {
-  it('counts as many introduction pages as the app has: four at the first launch, eleven again (D113)', () => {
+  it('counts the moments of the first day (D150) and the eleven pages of the replay (D113) as the app does', () => {
     const list = readFileSync(resolve(ROOT, 'tools/ci/screens.py'), 'utf8');
-    const firstLaunch = /^FIRST_LAUNCH_PAGES = (\d+)$/m.exec(list)?.[1];
+    const moments = [...list.matchAll(/^ {4}\((\d), "[a-z]+",/gm)].map((match) => Number(match[1]));
     const replay = /^REPLAY_PAGES = (\d+)$/m.exec(list)?.[1];
-    expect(Number(firstLaunch)).toBe(FIRST_LAUNCH_PAGES.length);
+    expect(moments).toEqual(FIRST_DAY_CHECK_RESTS.map((_, index) => index + 1));
     expect(Number(replay)).toBe(ONBOARDING_PAGES.length);
   });
 });

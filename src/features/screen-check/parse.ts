@@ -10,6 +10,8 @@ import type { ReadingHistoryName } from '@/features/home/dev-preview/reading-his
 /** The screens the check can open, named by a word: no address travels through a launch argument. */
 export const CHECK_SCREENS = [
   'onboarding',
+  // D150: the first day told by the home, held at one of its resting moments (`-screenCheckPage`).
+  'first-day',
   'garden',
   'quran',
   'reader',
@@ -113,12 +115,6 @@ export interface CheckLaunch {
   readonly screen: CheckScreen;
   /** The introduction's page (1 to the number of pages) or the reader's page; null if unasked. */
   readonly page: number | null;
-  /**
-   * True (`-screenCheckSeed revived`): the introduction's page 3 opens with the water back, as
-   * after the touch on its garden (D113). A state the check sets, as its histories are, so that
-   * the plan's lines keep their fields (tools/ci/screens.py, ios-check.yml).
-   */
-  readonly revived?: boolean;
   readonly script: CheckScript | null;
   /** True: fill the app with the made-up reading history and the demonstration friends first. */
   readonly seedsDemo: boolean;
@@ -240,7 +236,6 @@ export function parseCheckLaunch(
     moment: played?.moment ?? null,
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
-    revived: seed === 'revived',
     ...(seed === CHECK_WEEK_SEED ? { endsWeek: true } : {}),
     ...(isLaunchMoment(seed)
       ? { launchMoment: seed, launchAtMs: parseLaunchAt(read(CHECK_ARGUMENTS.launchAt)) }
@@ -273,17 +268,28 @@ export function profileDayAsked({ screen, page }: CheckLaunch): number | null {
   return screen === 'profile' && page !== null ? page - 1 : null;
 }
 
-/** `?revived=1`: the introduction's page 3 with the water back (D113); false with the check off. */
-export function parseCheckRevived(raw: unknown, enabled: boolean): boolean {
-  return enabled && firstText(raw) === '1';
+/**
+ * The resting moments of the first day told by the home (D150), in order: `-screenCheckPage 1` is
+ * the bare earth, 2 the lake and its thread, 3 the garden grown to hizb 40, 4 the drought's
+ * fourteen days, 5 the goal's sheet. The names are `StoryRest` (src/features/first-day/story.ts).
+ */
+export const FIRST_DAY_CHECK_RESTS = ['earth', 'lake', 'growing', 'dried', 'goal'] as const;
+export type FirstDayCheckRest = (typeof FIRST_DAY_CHECK_RESTS)[number];
+
+/** `?introAt=growing`: the moment the home's first day opens at; null with the check off. */
+export function parseCheckFirstDay(raw: unknown, enabled: boolean): FirstDayCheckRest | null {
+  const text = enabled ? firstText(raw) : null;
+  return (FIRST_DAY_CHECK_RESTS as readonly (string | null)[]).includes(text)
+    ? (text as FirstDayCheckRest)
+    : null;
 }
 
-/** The address that shows a screen of the check. */
-export function checkAddress({ screen, page, revived }: CheckLaunch): string {
+export function checkAddress({ screen, page }: CheckLaunch): string {
   switch (screen) {
     case 'onboarding':
-      if (page === null) return '/onboarding';
-      return revived === true ? `/onboarding?page=${page}&revived=1` : `/onboarding?page=${page}`;
+      return page === null ? '/onboarding' : `/onboarding?page=${page}`;
+    case 'first-day':
+      return `/(tabs)?introAt=${FIRST_DAY_CHECK_RESTS[(page ?? 1) - 1] ?? FIRST_DAY_CHECK_RESTS[0]}`;
     case 'garden':
       return '/(tabs)';
     case 'quran':

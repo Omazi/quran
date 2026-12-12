@@ -6,6 +6,6 @@ export {
   screenCheckLaunch,
   screenCheckLaunchHold,
   screenCheckPage,
-  screenCheckRevived,
+  screenCheckFirstDay,
   screenCheckPagerDriver,
 } from './door';

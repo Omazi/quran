@@ -8312,3 +8312,80 @@ la mémoire sur un iPhone. La suite complète de jest n'a pas été lancée (con
 passent toujours. Les jetons du halo de D146 (`readerPageGlow`, `readerPageEdge`,
 `readerShapes.pageGlow`, `pageEdgeShade`) et ceux du fil sur la page (`threadOnPage`,
 `threadTrackOnPage`) ne servent plus qu'à eux. Ils ne sont pas supprimés sans accord.
+
+## D150 — L'introduction du premier jour : c'est l'accueil lui-même qui raconte
+
+Le 11 décembre 2026, le propriétaire : « J'aime pas le onboarding page. » Devant la planche
+`gen/entree-v3/jardin/intro-premier-jour.jpg` : « Oui, construis-la. »
+
+### Ce qui est construit
+
+- Plus de pages qu'on tourne au premier lancement. L'appli s'ouvre sur l'accueil (`/(tabs)`), et
+  l'accueil raconte le premier jour (`src/features/first-day`), au cadrage de l'accueil, la ligne
+  du haut (« Jour 1 », « Hizb 40 », « 9 jours sans lecture ») et « Passer » à sa place, le titre
+  sur le ciel, le geste du moment à la place du panneau du jour. La barre d'onglets attend la fin.
+- Quatre moments (`story.ts`, un automate pur testé) :
+  1. **La terre** : terre nue à l'aube, l'anneau d'or sur le bassin. « Touche la terre. » (un
+     toucher sur le jardin, ou la consigne elle-même, qui est un bouton).
+  2. **L'eau** : la goutte tombe du ciel dans le bassin (celle du lecteur, `DropOverlay`), l'eau
+     du premier hizb remplit les canaux sur place (sans le glissé de caméra), puis la plaine
+     devient le lac en partant de l'île pendant que le jour se lève.
+  3. **Le temps** : le fil d'eau devient le fil des hizb (1, 30, 60). Doigt posé et glissé : le
+     jardin pousse hizb après hizb. Doigt levé : un jour passe toutes les 0,18 s, le jardin se
+     dessèche, le ciel grisonne. Doigt reposé : l'eau revient.
+  4. **L'objectif** : le jardin revient au jour 1 de l'accueil, la feuille de verre monte
+     (rythme, pages par jour et fin, rappel, « Créer mon jardin »). L'alerte du système suit,
+     comme avant (D113). La feuille descend : on est sur l'accueil, rien à rejouer.
+- Le lac qui arrive : un rayon dans `lake-three.ts` (l'eau ne se montre qu'en deçà, la terre nue
+  au-delà) ; avec « Réduire les animations », un fondu.
+- Le fil du temps tient en 3D : le bouton suit le doigt sur le fil d'affichage (Reanimated), le
+  jardin reçoit une étape par hizb franchi, sans rendu React (`previewStage`). Aucune image n'est
+  chargée pendant le glissé (mesuré : 0 requête). Pas les 244 images fixes.
+- « Passer » mène toujours à l'objectif, jamais hors de l'introduction (règle de D113 : pas de
+  jardin sans rythme). VoiceOver : le fil est réglable (5 hizb par pas) avec l'action
+  « Continuer » ; chaque moment est annoncé.
+- Réglages › Revoir la présentation garde les onze pages (inchangées).
+
+### Retiré de l'introduction, gardé dans l'appli
+
+La voix, la reconnaissance, les proches, le jardin pour un défunt, les sept jardins ne sont plus
+présentés le premier jour. Aucune fonction n'est supprimée. Ont déjà leur découverte sur place :
+la voix (bulle sur « Réciter »), « Tu lis l'arabe ? », « Reconnaître », le numéro d'un verset ;
+Proches, Mémoriser et « Lire pour un défunt » ont leur état vide. **Les sept jardins n'ont pas de
+découverte** : aucune n'est inventée ici.
+
+### Écarts (registre 560 à 568)
+
+Le jardin de l'objectif est le vrai jour 1 (sans eau) ; le cadrage est celui de l'accueil (île
+entière), pas celui, plus grand, de la maquette ; la sécheresse s'arrête à 9 jours (les règles du
+jardin : à 14 jours la terre est morte et vide, alors que la maquette dessine tous les arbres) ; le
+rappel est un bouton à menu, avec sa phrase dessous ; un voile en bas d'écran, mesuré.
+
+### Fichiers retirés
+
+`src/features/onboarding/stage/waiting-drop.tsx` (la goutte de la page 3), les quatre pages et
+leur piste courte (`FIRST_LAUNCH_PAGES`, `SHORT_STORY_PAGES`, `FIRST_LAUNCH`, `revived`,
+`skyPlace`, `pagesAsShown`), l'état « l'eau revient » de `useOnboarding`, la phrase
+`tapGarden`, l'argument du contrôle `-screenCheckSeed revived`, et les tests de ces quatre pages
+(`short-presentation`, `short-track`, `short-screen-words`, `first-launch-pages`). Les règles du
+rappel et de l'alerte sont testées sur la feuille de l'objectif (`goal-sheet.test.tsx`,
+`reminders-after-presentation.test.tsx`, `app-routes.test.tsx`).
+
+### Vérifié
+
+- jest sur `src/features/first-day`, `onboarding`, `garden`, `home`, `screen-check`, `settings`,
+  `src/i18n`, `src/store`, `tools` ; `python3 -m unittest` dans `tools/ci` ; `tsc`, eslint,
+  prettier.
+- L'export web : les cinq moments au repos (fr, en, ar en clair, fr en sombre) et le parcours
+  entier joué dans Chromium (toucher, goutte, eau, lac, glissé, lâcher, objectif, « Créer mon
+  jardin », accueil) ; comparaison à la maquette :
+  `gen/entree-v3/intro-construite-vs-maquette.jpg`. Contrastes mesurés sur ce rendu : tout est à
+  4,5:1 au moins (le plus juste : « 9 jours sans lecture », 4,56:1, encre de la soif).
+
+### Pas vérifié
+
+Rien ne tourne sur un iPhone ici : le coût d'un hizb franchi sur un vrai GPU (sur le rendu
+logiciel du navigateur, une image passe de 83 à environ 220 ms pendant le glissé), le miroir
+arabe du fil et des lignes (le web ne retourne pas les rangées), Dynamic Type, la barre d'onglets
+du système qui se cache et revient, VoiceOver, la vibration et le son à la goutte. Les instants en
+mouvement (la goutte, l'eau, le lac) ne sont pas photographiés par le contrôle.

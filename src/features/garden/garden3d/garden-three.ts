@@ -122,6 +122,8 @@ export interface GardenThree {
    * not the home's does (a portrait, a share picture).
    */
   setGround(shown: GroundShown): void;
+  /** The lake arriving on the earth (D150, `LakeView.setSpread`). */
+  setGroundSpread(spread: { readonly reach: number; readonly shown: number }): void;
   /**
    * Where the interface draws the sun across the screen, as a share of its width, or null: the
    * lake carries the sun's own path under it (D142).
@@ -997,6 +999,9 @@ export function buildGardenThree(
       // The island rests on a real place now: the soft shadow that kept it from floating in a
       // void (life-three.ts) would be a dark disc under the water.
       life.setIslandShadow(shown === 'none');
+    },
+    setGroundSpread(spread) {
+      lake.setSpread(spread);
     },
     setPlan(shown, fades = false) {
       const loops = typeof shown === 'boolean' ? earthPlanLoops().map(() => shown) : shown;

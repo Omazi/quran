@@ -44,15 +44,19 @@ class ListTest(unittest.TestCase):
         for name in names:
             self.assertRegex(name, r"^(intro|ecran)-[a-z0-9-]+-(fr|en|ar)-(clair|sombre)\.png$")
 
-    def test_every_introduction_page_is_photographed_in_french_and_arabic(self):
+    def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
+        # D150: the home tells the first day; each resting moment is a picture of its own.
         for language in ("fr", "ar"):
-            for page in range(1, screens.FIRST_LAUNCH_PAGES + 1):
-                self.assertIn(f"intro-{page:02d}-{language}-clair.png", screens.EXPECTED)
-            # Page 3 after the touch, the water back (D113).
-            self.assertIn(f"intro-03-eau-revenue-{language}-clair.png", screens.EXPECTED)
-        for page in range(1, screens.FIRST_LAUNCH_PAGES + 1):
-            self.assertIn(f"intro-{page:02d}-fr-sombre.png", screens.EXPECTED)
-        self.assertIn("intro-03-eau-revenue-fr-sombre.png", screens.EXPECTED)
+            for page, slug, _ in screens.FIRST_DAY_SCREENS:
+                self.assertIn(f"intro-{page:02d}-{slug}-{language}-clair.png", screens.EXPECTED)
+        for page, slug, _ in screens.FIRST_DAY_SCREENS:
+            self.assertIn(f"intro-{page:02d}-{slug}-fr-sombre.png", screens.EXPECTED)
+        self.assertEqual(
+            [slug for _, slug, _ in screens.FIRST_DAY_SCREENS],
+            ["terre", "eau", "pousse", "soif", "objectif"],
+        )
+        first_day = [shot for shot in screens.SHOTS if shot.screen == "first-day"]
+        self.assertTrue(all(shot.signal == "rest" and shot.hour == screens.DAY_HOUR for shot in first_day))
 
     def test_the_eleven_pages_are_still_walked_once_the_app_is_filled(self):
         # Réglages › Revoir la présentation keeps the eleven pages (D113).
@@ -66,11 +70,9 @@ class ListTest(unittest.TestCase):
         histories = ("demo", "gardens", "drought")
         seeded = [i for i, shot in enumerate(screens.SHOTS) if shot.seed in histories]
         first_launch = [
-            i for i, shot in enumerate(screens.SHOTS) if shot.screen == "onboarding" and shot.seed not in histories
+            i for i, shot in enumerate(screens.SHOTS) if shot.screen == "first-day" and shot.seed not in histories
         ]
         self.assertLess(max(first_launch), min(seeded))
-        revived = [shot for shot in screens.SHOTS if shot.seed == "revived"]
-        self.assertEqual({shot.page for shot in revived}, {screens.REVIVED_PAGE})
 
     def test_the_levels_and_badges_are_photographed_with_the_gardens_history(self):
         for slug in ("profil-badges", "mes-jardins", "khatma-terminee"):
@@ -186,7 +188,7 @@ class ListTest(unittest.TestCase):
             self.assertEqual(shot.timeout, screens.REST_TIMEOUT, shot.name)
         # Every other screen keeps its wait.
         for shot in screens.SHOTS:
-            if shot.screen not in ("garden", "profile"):
+            if shot.screen not in ("garden", "profile", "first-day"):
                 self.assertIsNone(shot.signal, shot.name)
         for line in screens.plan().splitlines():
             fields = line.split("\t")
@@ -275,7 +277,9 @@ class ListTest(unittest.TestCase):
         # D142: the day's goal reached, and the profile of a thirsty garden (two more, in French).
         # D148: the meeting of two sheets and the binding during « Écouter », in French by day and
         # at night, and the mirrored sheet in Arabic (five more, no new switch of language).
-        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4 + 2 + 5)
+        # D150: the first day's five moments in place of the four pages and the water back, and
+        # all five in English too (four more, no new switch of language).
+        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4 + 2 + 5 + 4)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
@@ -326,11 +330,11 @@ class PublishTest(unittest.TestCase):
             return result, kept, readme
 
     def test_keeps_only_listed_whole_pngs_and_captions_them(self):
-        good = "intro-01-fr-clair.png"
+        good = "intro-01-terre-fr-clair.png"
         result, kept, readme = self.run_publish(
             {
                 good: png(),
-                "intro-02-fr-clair.png": png()[:-5],  # cut short
+                "intro-02-eau-fr-clair.png": png()[:-5],  # cut short
                 "not-listed.png": png(),
                 "sim-build.log": b"secret?",
             }
@@ -342,7 +346,7 @@ class PublishTest(unittest.TestCase):
         self.assertNotIn("not-listed", readme)
 
     def test_fails_when_nothing_is_valid(self):
-        result, kept, _ = self.run_publish({"intro-01-fr-clair.png": b"GIF89a"})
+        result, kept, _ = self.run_publish({"intro-01-terre-fr-clair.png": b"GIF89a"})
         self.assertEqual(result.returncode, 1)
 
     def test_png_size_refuses_trailing_bytes(self):

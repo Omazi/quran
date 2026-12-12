@@ -26,7 +26,7 @@ import {
   type StageFrame,
 } from './camera-rig';
 import { GARDEN_3D, HOME_PASSAGE } from './config';
-import { FIRST_WATER } from './first-water';
+import { FIRST_WATER, WATER_REACH_ALL } from './first-water';
 import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
@@ -249,6 +249,12 @@ export class GardenSurface {
   private arrival: { readonly to: ShownGrowthFrame | null; frame: number | null } | null = null;
   /** The water fading in (Reduce Motion), while it does. */
   private waterFade: { frame: number | null } | null = null;
+  /**
+   * The first day told by the home (D150): a stage shown in place of the state's while the finger
+   * runs along the thread of time, without a React render per hizb; and the lake arriving.
+   */
+  private storyStage: GardenStage | null = null;
+  private groundSpread: { frame: number | null } | null = null;
   /** The garden was away (its screen behind another, the app in the background). */
   private wasAway = false;
   /**
@@ -449,6 +455,7 @@ export class GardenSurface {
       this.launchArrival === null &&
       this.arrival === null &&
       this.waterFade === null &&
+      this.groundSpread === null &&
       this.anchorTween === null &&
       this.waterReturn === 'none' &&
       !this.player.isPlaying &&
@@ -696,6 +703,113 @@ export class GardenSurface {
   }
 
   /** A new stage: new ranges, new colours, and the shadows drawn again. */
+  /**
+   * D150: a stage shown in place of the state's (the thread of time), or null for the state's
+   * own. Drawn at the next frame; nothing moves but what the stage shows.
+   */
+  previewStage(stage: GardenStage | null): void {
+    const before = this.storyStage;
+    if (
+      before === stage ||
+      (before !== null &&
+        stage !== null &&
+        before.count === stage.count &&
+        before.water === stage.water &&
+        before.foliage === stage.foliage)
+    ) {
+      return;
+    }
+    this.storyStage = stage;
+    this.refresh();
+  }
+
+  /**
+   * D150: the story is back at day one: no stage of its own, no growth played in place (the
+   * first water it showed goes, as the person's own garden has none yet).
+   */
+  endStory(): void {
+    this.storyStage = null;
+    this.player.stop();
+    if (this.groundSpread !== null && this.groundSpread.frame !== null)
+      this.frames.cancel(this.groundSpread.frame);
+    this.groundSpread = null;
+    this.engine?.three.setGroundSpread({ reach: WATER_REACH_ALL, shown: 1 });
+    this.showGrowthFrame(null);
+  }
+
+  /**
+   * D150: plays a growth where the garden stands, without the camera's glide (the first water of
+   * the first day fills the channels in the home's own frame), then calls `onPlayed`. With Reduce
+   * Motion, the end of the growth arrives in a fade.
+   */
+  playInPlace(segments: readonly GrowthSegment[], maxMs: number, onPlayed: () => void): void {
+    this.finishGlideAtOnce();
+    this.cancelArrival();
+    const last = segments[segments.length - 1];
+    if (last === undefined) {
+      onPlayed();
+      return;
+    }
+    if (this.motionReduced || this.engine === null) {
+      this.player.stop();
+      this.showGrowthFrame({ hizb: last.hizb, growth: last.to });
+      if (this.engine !== null) this.fadeWaterIn();
+      onPlayed();
+      return;
+    }
+    this.player.play(segments, { maxMs, onPlayed });
+  }
+
+  /**
+   * D150: the lake arrives on the bare earth, spreading from the island in `ms` (on the strong
+   * ease-out of the app's motion tokens), or in a fade with Reduce Motion; `onDone` when whole.
+   * The ground must already be the lake (`setGround('lake')`).
+   */
+  spreadGround(ms: number, ease: (t: number) => number, onDone: () => void): void {
+    if (this.groundSpread !== null && this.groundSpread.frame !== null)
+      this.frames.cancel(this.groundSpread.frame);
+    const engine = this.engine;
+    if (engine === null) {
+      this.groundSpread = null;
+      onDone();
+      return;
+    }
+    const { from, to } = GARDEN_3D.lake.spread;
+    const reduced = this.motionReduced;
+    const duration = reduced ? FIRST_WATER.reducedFadeMs : ms;
+    const run = { frame: null as number | null };
+    this.groundSpread = run;
+    const start = this.frames.now();
+    const step = (time: number) => {
+      if (this.groundSpread !== run) return;
+      const k = Math.min(1, (time - start) / duration);
+      const done = k >= 1;
+      try {
+        this.engine?.three.setGroundSpread(
+          done
+            ? { reach: WATER_REACH_ALL, shown: 1 }
+            : reduced
+              ? { reach: WATER_REACH_ALL, shown: k }
+              : { reach: from + (to - from) * ease(k), shown: 1 },
+        );
+      } catch (error) {
+        this.fail(error);
+        return;
+      }
+      this.draw();
+      if (done) {
+        this.groundSpread = null;
+        onDone();
+        return;
+      }
+      run.frame = this.frames.request(step);
+    };
+    engine.three.setGroundSpread(
+      reduced ? { reach: WATER_REACH_ALL, shown: 0 } : { reach: from, shown: 1 },
+    );
+    run.frame = this.frames.request(step);
+  }
+
   setStage(stage: GardenStage): void {
     const before = this.stage;
     this.stage = stage;
@@ -1343,7 +1457,7 @@ export class GardenSurface {
    * where the two are the same.
    */
   private shownStage(): GardenStage | null {
-    const stage = this.stage;
+    const stage = this.storyStage ?? this.stage;
     const growth = this.growth;
     const isGrowing = this.player.isPlaying || this.isStartingGrowth || this.glide !== null;
     if (stage === null || growth === null || !isGrowing) return stage;

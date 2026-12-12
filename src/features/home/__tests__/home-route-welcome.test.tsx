@@ -22,6 +22,9 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 
 import { ACCOUNT_INVITATION_DELAY_MS, ACCOUNT_INVITATION_SEEN_KEY } from '../account-invitation';
 
+/** The home after the first day (D150): before it, the home tells the first day instead. */
+const AFTER_FIRST_DAY = { onboardingCompleted: true } as const;
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
@@ -71,7 +74,7 @@ function journalWithOnePage(): ReadingJournal {
 
 async function renderHome(journal: ReadingJournal = EMPTY_JOURNAL) {
   const { store: social, demo } = demoForTest();
-  const appStore = createTestAppStore({ journal });
+  const appStore = createTestAppStore({ journal, settings: AFTER_FIRST_DAY });
   await showLanguage('fr');
   await render(
     withStore(

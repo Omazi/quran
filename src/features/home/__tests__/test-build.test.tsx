@@ -12,6 +12,9 @@ import { AppStoreProvider } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { resetDeviceConditions } from '@/ui/test-support/environment';
 
+/** The home after the first day (D150): before it, the home tells the first day instead. */
+const AFTER_FIRST_DAY = { onboardingCompleted: true } as const;
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useIsFocused: () => true,
@@ -38,7 +41,7 @@ afterEach(resetDeviceConditions);
 describe('the home screen in a test build made with EXPO_PUBLIC_STATE_PREVIEW=1', () => {
   it('offers the preview of the states although it is not a development build', async () => {
     expect(__DEV__).toBe(false);
-    const store = createTestAppStore();
+    const store = createTestAppStore({ settings: AFTER_FIRST_DAY });
     const before = store.getState();
     const changed = jest.fn();
     store.subscribe(changed);

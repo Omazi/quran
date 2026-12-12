@@ -19,9 +19,10 @@ import {
   launchInstantAsked,
   parseCheckLaunch,
   parseCheckPage,
-  parseCheckRevived,
+  parseCheckFirstDay,
   type CheckLaunch,
   type CheckLaunchInstant,
+  type FirstDayCheckRest,
 } from './parse';
 
 type Launcher = typeof import('./launcher');
@@ -115,7 +116,7 @@ export function screenCheckPage(raw: unknown, pageCount: number): number | null 
   return parseCheckPage(raw, launcher !== null, pageCount);
 }
 
-/** `?revived=1`: page 3 of the introduction with the water back (D113); false when the flag is off. */
-export function screenCheckRevived(raw: unknown): boolean {
-  return parseCheckRevived(raw, launcher !== null);
+/** `?introAt=lake`: the moment the first day opens at (D150); null when the flag is off. */
+export function screenCheckFirstDay(raw: unknown): FirstDayCheckRest | null {
+  return parseCheckFirstDay(raw, launcher !== null);
 }

@@ -114,7 +114,6 @@
     }
   },
   "hint": "Glisse pour tourner la page",
-  "tapGarden": "Touche ton jardin : une page suffit.",
   "captions": {
     "hizb": "Hizb {{hizb}}",
     "drought_one": "{{count}} jour sans lecture",
@@ -232,5 +231,19 @@
     "taken": "Pris par un proche",
     "free": "Libre",
     "example": "Exemple"
+  },
+  "firstDay": {
+    "day": "Jour 1",
+    "skip": "Passer",
+    "skipHint": "Va à ton objectif du jour.",
+    "touchEarth": "Touche la terre.",
+    "holdThread": "Garde le doigt sur le fil.",
+    "waterText": "Chaque nouvelle page que tu lis arrose ton jardin.",
+    "thread": "Le fil du temps",
+    "threadHint": "Balaie vers le haut ou le bas pour faire passer les hizb.",
+    "remindOff": "Sans rappel",
+    "perDay_one": "{{count}} page par jour",
+    "perDay_other": "{{count}} pages par jour",
+    "endsOn": "fin le {{date}}"
   }
 }
