@@ -8398,3 +8398,26 @@ claire la nuit en apparence claire.
 s'en passe ? (2) la 3D qui ne démarre qu'après l'entrée : son fondu arrive donc après 1,5 s, sur une
 image fixe identique — d'accord ? (3) le premier jour, tant que l'introduction (D150) ne publie pas
 sa terre nue, la descente se pose sur le ciel seul.
+
+## D151 — La sonde des modules Expo a une minute, pas cinq secondes
+
+**Ce qui s'est passé.** Le 12 décembre 2026, le contrôle iOS du lecteur relié (`e36c7d0e`) a
+échoué au travail « First screen », à la compilation pour le simulateur, alors que la compilation
+« iPhone build » du même commit était verte et que toute la suite de tests passait. Le journal
+dit : « `ExpoModulesMacros scan-modules` timed out after 5000 ms », puis, une heure plus tard,
+« Scanning for @ExpoModule classes didn't complete […] Build again to retry the scan ». Aucune
+capture n'a été prise (116 images manquantes au travail « iOS screens »).
+
+**La cause.** Ce n'est pas le code de l'appli : c'est un délai de 5 secondes, écrit en dur dans
+`expo-modules-autolinking` 58.1.0, que la sonde dépasse sur un Mac lent. Chaque échec coûte une
+heure de Mac et une heure d'attente au propriétaire.
+
+**Ce qui change.** Un correctif `patch-package` (`patches/expo-modules-autolinking+58.1.0.patch`)
+porte ce délai à 60 secondes. Rien d'autre ne change. Licence d'`expo-modules-autolinking` :
+MIT ; aucune dépendance ajoutée.
+
+**Vérifié.** Le correctif s'applique à partir des fichiers d'origine, avec celui de whisper.rn.
+L'outil honore le délai (`expo-modules-macros` le passe à `execFile`).
+
+**Pas vérifié.** Qu'il suffise sur un Mac lent : le prochain contrôle iOS le dira. Détail dans
+`docs/BUILD.md`, « La sonde des modules Expo ».

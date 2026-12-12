@@ -248,6 +248,23 @@ correctif), l'appli ne fait que la recherche par les mots, comme avant.
 Monter la version de whisper.rn demande de refaire le correctif (`npx patch-package whisper.rn`
 après l'avoir réappliqué à la main).
 
+### La sonde des modules Expo : un délai plus long (D151)
+
+`patches/expo-modules-autolinking+58.1.0.patch`, appliqué lui aussi par `patch-package` à chaque
+`npm ci`, change une seule valeur : le délai laissé à `ExpoModulesMacros scan-modules`, l'outil
+qui cherche les classes `@ExpoModule` au début de la compilation iOS, passe de 5 à 60 secondes
+(`moduleScanner`, dans `build/` et dans `src/`). Sur un Mac de GitHub lent, la sonde dépassait
+ses 5 secondes ; la compilation continuait pendant une heure puis échouait avec « Scanning for
+@ExpoModule classes didn't complete […] Build again to retry the scan » (contrôle iOS du
+12 décembre 2026, commit `e36c7d0e`, travail « First screen »). Le délai est bien honoré par
+l'outil : `expo-modules-macros` le passe tel quel à `execFile`. Si la sonde se bloque vraiment,
+la compilation échoue de la même façon, 55 secondes plus tard.
+
+Vérifié sous Linux : les deux correctifs s'appliquent à partir des fichiers d'origine
+(`npx patch-package` : `expo-modules-autolinking@58.1.0 ✔`, `whisper.rn@0.7.4 ✔`).
+**Pas vérifié** tant qu'un contrôle iOS n'a pas tourné avec lui. Monter la version d'Expo demande
+de refaire ce correctif, ou de le retirer si Expo a allongé le délai.
+
 ### Le modèle de la voix
 
 Le fichier n'est pas dans le dépôt. Pendant `npx expo prebuild`, le plugin
