@@ -87,15 +87,16 @@ cœur du moment, et l'image est prise là. Si le mot ne vient pas (90 s pour `re
 moment), la photo est prise quand même et le journal le dit. Les autres écrans gardent leur
 attente en secondes.
 
-**L'écran de lancement a ses photos (D140).** Avec `-screenCheckSeed launch-gold`, `launch-page`
-ou `launch-water`, l'animation de lancement n'est plus sautée : elle joue sa version entière sur le
-jardin de la démonstration, attend que l'appli et son jardin soient là, puis s'arrête à l'instant
-nommé (l'or qui se pose, 0,35 s ; la page juste avant la goutte, 0,64 s ; l'eau qui s'ouvre, 1,0 s :
-`CHECK_INSTANTS_MS` dans `launch-timeline.ts`) et écrit `moment launch-page` (etc.) quand cet
-instant est à l'écran. Photos : `ecran-lancement-or-fr-clair`, `ecran-lancement-page-fr-clair`,
-`ecran-lancement-page-fr-sombre`, `ecran-lancement-eau-fr-clair`. Pour l'export web seulement,
-`screenCheckLaunchAt=800` (avec une de ces graines) tient le lancement à n'importe quel instant, en
-millisecondes. Le petit écran (375 × 667) n'existe pas sur ce simulateur : il ne se voit que sur
+**L'entrée a ses photos (D149).** Avec `-screenCheckSeed launch-name`, `launch-clouds` ou
+`launch-arrival`, l'entrée « On descend dans le jardin » n'est plus sautée : elle joue sur le jardin
+de la démonstration, attend que l'appli et son jardin au repos soient là (pas le jardin 3D : pendant
+l'entrée, l'accueil montre l'image fixe, comme chez la personne), puis s'arrête à l'instant nommé
+(la brume et le nom, 0,36 s ; les nuages qui s'ouvrent, 0,72 s ; l'arrivée, 1,3 s :
+`CHECK_INSTANTS_MS` dans `entrance-timeline.ts`) et écrit `moment launch-clouds` (etc.) quand cet
+instant est à l'écran. Photos : `ecran-lancement-nom-fr-clair`, `ecran-lancement-nuages-fr-clair`,
+`ecran-lancement-arrivee-fr-clair` (de jour) et les mêmes en `-nuit-fr-sombre` (22 h). Pour l'export
+web seulement, `screenCheckLaunchAt=800` (avec une de ces graines) tient l'entrée à n'importe quel
+instant, en millisecondes. Le petit écran (375 × 667) n'existe pas sur ce simulateur : il ne se voit que sur
 l'export web. iOS garde l'écran de lancement natif en cache : après un changement de sa couleur, le
 voir demande de réinstaller l'appli. Chaque graine écrit aussi ce que le téléphone retient de son histoire (la
 page où le bouton ouvre, la pousse déjà montrée, les moments déjà vus) : une histoire montre ce

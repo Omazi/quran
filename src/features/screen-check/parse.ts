@@ -90,15 +90,16 @@ export const CHECK_MOMENT_SEEDS: Readonly<
 export type CheckMoment = 'first-water';
 
 /**
- * The launch « La page enluminée » held at an instant for its photograph (D140), over the
- * demonstration's garden: the seed names the instant (`launch-timeline.ts`, `CHECK_INSTANTS_MS`):
- * the gold settling, the page drawn before the drop, the water opening. The app writes
- * `moment launch-…` once that instant is on the screen.
+ * The entrance « On descend dans le jardin » held at an instant for its photograph (D149), over
+ * the demonstration's garden: the seed names the instant (`entrance-timeline.ts`,
+ * `CHECK_INSTANTS_MS`): the name written in the mist, the clouds opening on the island, the drop
+ * touching the fountain as the home's words arrive. The app writes `moment launch-…` once that
+ * instant is on the screen.
  */
 export const CHECK_LAUNCH_SEEDS = Object.freeze({
-  'launch-gold': 'gold',
-  'launch-page': 'page',
-  'launch-water': 'water',
+  'launch-name': 'name',
+  'launch-clouds': 'clouds',
+  'launch-arrival': 'arrival',
 } as const);
 
 export type CheckLaunchMoment = keyof typeof CHECK_LAUNCH_SEEDS;

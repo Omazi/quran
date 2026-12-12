@@ -68,7 +68,7 @@ export const ScreenCheckLauncher: ComponentType<{ launch: CheckLaunch }> | null 
 export const screenCheckLaunch: CheckLaunch | null = readLaunch();
 
 /**
- * The instant the launch animation is held at for its photograph (`-screenCheckSeed launch-page`,
+ * The instant the entrance is held at for its photograph (`-screenCheckSeed launch-clouds`,
  * D140); null in every build but the check's, and in the check's own unless asked: then the launch
  * is not shown at all, as before.
  */

@@ -1,21 +1,22 @@
 import type { LocalDate } from '@/domain/shared/local-date';
 import type { KeyValueStorage } from '@/store';
 
-import type { LaunchForm } from './launch-timeline';
-
-/** The last day the full launch played, kept on the phone (never sent anywhere). */
+/** The last day the entrance played, kept on the phone (never sent anywhere). */
 export const LAUNCH_DAY_KEY = 'launch-full-day';
 
 /**
- * The form of today's launch (D139, 4): the full one (1.7 s) at the first opening of the day, the
- * brief one (0.9 s) at the next. The day is written down as soon as the full one is chosen, without
- * waiting: the launch never waits for the storage to finish. With no storage, or one that fails,
- * the full one: better the whole page once too often than never.
+ * The entrance of today (D149, the owner's answer of 11 December 2026): the descent at the first
+ * opening of the day (`full`), then « directement l'accueil » (`direct`) at every other opening
+ * of that day. The day is written down as soon as the descent is chosen, without waiting: the
+ * entrance never waits for the storage to finish. With no storage, or one that fails, the descent:
+ * better once too often than never.
  */
+export type EntranceForm = 'full' | 'direct';
+
 export async function formOfToday(
   storage: KeyValueStorage | null,
   today: LocalDate,
-): Promise<LaunchForm> {
+): Promise<EntranceForm> {
   if (storage === null) return 'full';
   let last: string | null = null;
   try {
@@ -23,7 +24,7 @@ export async function formOfToday(
   } catch {
     return 'full';
   }
-  if (last === today) return 'brief';
+  if (last === today) return 'direct';
   storage.setItem(LAUNCH_DAY_KEY, today).catch(() => undefined);
   return 'full';
 }

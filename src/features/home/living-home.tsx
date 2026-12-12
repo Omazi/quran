@@ -6,6 +6,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type HostInstance,
   type LayoutChangeEvent,
   type LayoutRectangle,
 } from 'react-native';
@@ -470,6 +471,13 @@ export function LivingHome({
     const bottom = signatureTop ?? panelTop;
     return bottom === null ? null : { top: insets.top, bottom };
   }, [signatureTop, panelTop, insets.top]);
+  // VoiceOver's focus goes to the title once the entrance is gone (D149): the mist and the name
+  // were hidden and silent, the title is where the screen starts.
+  const titleRef = useRef<HostInstance>(null);
+  const focusTitle = useCallback(() => {
+    if (titleRef.current !== null)
+      AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
+  }, []);
   const living = useMemo<LivingGarden>(
     () => ({
       sky,
@@ -490,6 +498,8 @@ export function LivingHome({
       waterMood,
       ground,
       sunPlace,
+      skyBody: skyBodyCentre ?? null,
+      focusTitle,
     }),
     [
       sky,
@@ -510,6 +520,8 @@ export function LivingHome({
       waterMood,
       ground,
       sunPlace,
+      skyBodyCentre,
+      focusTitle,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -725,6 +737,7 @@ export function LivingHome({
             testID="home-top"
           >
             <HomeHeader
+              titleRef={titleRef}
               today={today}
               line={line}
               isDroughtLine={homeLine.kind === 'drought'}

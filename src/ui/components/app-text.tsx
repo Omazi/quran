@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Text,
   useWindowDimensions,
+  type HostInstance,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -54,6 +55,8 @@ export interface AppTextProps extends Omit<
   align?: TextAlignment;
   /** Layout only (flex, margins). Font, size, colour and alignment always come from the props. */
   style?: StyleProp<TextStyle>;
+  /** The text on the screen: to put VoiceOver's focus on it (the home's title, D149). */
+  ref?: Ref<HostInstance>;
 }
 
 /** San Francisco, the platform font, unless the text style names the system serif. */

@@ -36,10 +36,15 @@ export function forgetGardenModel(): void {
   shared.clear();
 }
 
-export function useGardenModel(art: GardenArt = LEVEL_1_ART): GardenModelStatus {
+export function useGardenModel(
+  art: GardenArt = LEVEL_1_ART,
+  /** False: not read yet (the home garden waits for the entrance to be gone, D149). */
+  isEnabled = true,
+): GardenModelStatus {
   // The status of one garden: another garden (a new level) is loading until its own arrives.
   const [loaded, setLoaded] = useState<{ key: string; status: GardenModelStatus } | null>(null);
   useEffect(() => {
+    if (!isEnabled) return undefined;
     let isCurrent = true;
     loadGardenModel(art).then(
       (model) => {
@@ -53,6 +58,6 @@ export function useGardenModel(art: GardenArt = LEVEL_1_ART): GardenModelStatus 
     return () => {
       isCurrent = false;
     };
-  }, [art]);
+  }, [art, isEnabled]);
   return loaded?.key === art.key ? loaded.status : { status: 'loading' };
 }
