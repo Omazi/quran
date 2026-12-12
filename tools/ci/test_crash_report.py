@@ -408,7 +408,7 @@ class PublishTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             incoming = pathlib.Path(tmp, "in")
             incoming.mkdir()
-            (incoming / "intro-01-fr-clair.png").write_bytes(png())
+            (incoming / "intro-01-terre-fr-clair.png").write_bytes(png())
             for name, data in files.items():
                 (incoming / name).write_bytes(data)
             out = pathlib.Path(tmp, "out")
@@ -442,7 +442,7 @@ class PublishTest(unittest.TestCase):
         result, kept, _, _ = self.run_publish(
             {"simulator-log.txt": b"secret?", "Jannatuk-1.ips": b"{}", "auto-run-progress.txt": b"x"}
         )
-        self.assertEqual(kept, ["README.md", "intro-01-fr-clair.png"])
+        self.assertEqual(kept, ["README.md", "intro-01-terre-fr-clair.png"])
 
 
 if __name__ == "__main__":

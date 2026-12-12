@@ -112,21 +112,6 @@ export function onLaunchArrival(listener: () => void): () => void {
   };
 }
 
-/**
- * The threshold between the introduction and the garden (D113). Since the entrance « On descend
- * dans le jardin » (D149) there is nothing to play again: the introduction already ends on the
- * home, so the garden is put in place at once. Kept as the introduction's way of saying it.
- */
-export interface ThresholdAsk {
-  /** The centre of « Créer mon jardin », in points of the window; null: the bottom of the screen. */
-  readonly from: { readonly x: number; readonly y: number } | null;
-  readonly onCovered: () => void;
-}
-
-export function askThreshold(ask: ThresholdAsk): void {
-  ask.onCovered();
-}
-
 /** A point of the window, in points from its top left. */
 export interface WindowPoint {
   readonly x: number;

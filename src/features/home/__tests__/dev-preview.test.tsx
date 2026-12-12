@@ -8,6 +8,9 @@ import { renderOnIOS, resetDeviceConditions } from '@/ui/test-support/environmen
 
 import { getDevPreviewChoice, setDevPreviewChoice } from '../dev-preview/dev-preview';
 
+/** The home after the first day (D150): before it, the home tells the first day instead. */
+const AFTER_FIRST_DAY = { onboardingCompleted: true } as const;
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useIsFocused: () => true,
@@ -36,7 +39,7 @@ async function openPreview() {
 describe('the developer preview of the home screen (development only)', () => {
   it('is hidden until a long-press on the date, and never sits over the garden', async () => {
     expect(__DEV__).toBe(true);
-    await renderHome(createTestAppStore());
+    await renderHome(createTestAppStore({ settings: AFTER_FIRST_DAY }));
     expect(screen.queryByTestId('home-dev-preview-section')).toBeNull();
     expect(screen.queryByText('Aperçu des états')).toBeNull();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
@@ -47,7 +50,7 @@ describe('the developer preview of the home screen (development only)', () => {
   });
 
   it('opens as a sheet and starts on the real data', async () => {
-    await renderHome(createTestAppStore());
+    await renderHome(createTestAppStore({ settings: AFTER_FIRST_DAY }));
     await openPreview();
     expect(screen.getByRole('header', { name: 'Aperçu des états' })).toBeOnTheScreen();
     expect(screen.getByRole('radio', { name: 'Mes vraies données' })).toBeChecked();
@@ -79,7 +82,7 @@ describe('the developer preview of the home screen (development only)', () => {
   ];
 
   it.each(previews)('shows "%s" without touching the stored data', async (choice, sceneLabel) => {
-    const store = createTestAppStore();
+    const store = createTestAppStore({ settings: AFTER_FIRST_DAY });
     const before = store.getState();
     const changed = jest.fn();
     store.subscribe(changed);
@@ -98,7 +101,7 @@ describe('the developer preview of the home screen (development only)', () => {
   });
 
   it('comes back to the real data when asked', async () => {
-    await renderHome(createTestAppStore());
+    await renderHome(createTestAppStore({ settings: AFTER_FIRST_DAY }));
     await openPreview();
     await fireEvent.press(screen.getByRole('radio', { name: 'Assoiffé (3 jours)' }));
     expect(getDevPreviewChoice()).toBe('thirsty');
@@ -110,7 +113,7 @@ describe('the developer preview of the home screen (development only)', () => {
   it('renders on an iPhone', async () => {
     await showLanguage('fr');
     await renderOnIOS(
-      <AppStoreProvider store={createTestAppStore()}>
+      <AppStoreProvider store={createTestAppStore({ settings: AFTER_FIRST_DAY })}>
         <HomeRoute />
       </AppStoreProvider>,
     );

@@ -67,7 +67,6 @@ jest.mock('expo-splash-screen', () => ({
 
 const WINDOW = { x: 0, y: 0, width: 390, height: 700 };
 /** The last of the four pages of the first launch (D113), and of the eleven of the replay. */
-const LAST_PAGE = 3;
 const REPLAY_LAST_PAGE = 10;
 /** « + » beside the title of the Proches tab, which opens « Ajouter un proche » (D94). */
 const INVITE = 'Ajouter un proche';
@@ -221,130 +220,87 @@ beforeEach(async () => {
 
 afterEach(resetDeviceConditions);
 
-describe('first launch', () => {
-  it('opens on the introduction, in the language of the device, once everything is ready', async () => {
+describe('first launch: the home tells the first day (D150)', () => {
+  it('opens on the home telling the first day, in the language of the device, once everything is ready', async () => {
     setDeviceLanguage('en');
     const app = await openApp();
-    await layOutIntroduction();
-
-    expect(app.getPathname()).toBe('/onboarding');
-    expect(screen.getByRole('header', { name: 'Bare earth.' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Bare earth.' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
+    expect(screen.getByText('Day 1')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Touch the earth.' })).toBeOnTheScreen();
     expect(SplashScreen.hide).toHaveBeenCalled();
     // The seed is drawn and kept from the very first launch.
     expect(typeof (await storedSettings()).userSeed).toBe('number');
     expect((await storedSettings()).onboardingCompleted).toBe(false);
   });
 
-  it('opens on the introduction after a fresh install (nothing stored), its pages turned sideways', async () => {
+  it('opens on it after a fresh install (nothing stored): no pages to turn, « Passer » at the top', async () => {
     // A phone where the app was deleted and installed again: nothing at all is stored.
     expect(await AsyncStorage.getAllKeys()).toEqual([]);
     const app = await openApp();
-    await layOutIntroduction();
-    expect(app.getPathname()).toBe('/onboarding');
-    expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
-    // Sideways: the next page waits one width to the right, the hint says to swipe it in.
-    const next = screen.getByTestId('onboarding-copy-gardens', { includeHiddenElements: true });
-    expect(next.parent).toHaveStyle({ transform: [{ translateX: WINDOW.width }] });
-    expect(screen.getByText('Glisse pour tourner la page')).toBeOnTheScreen();
-    expect(screen.queryByText('Glisse vers le haut')).toBeNull();
-    // No way to skip it (owner: no "Passer" button).
-    expect(screen.queryByRole('button', { name: /passer/i })).toBeNull();
+    expect(await screen.findByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
+    expect(screen.getByText('Soixante hizb pour en faire un jardin.')).toBeOnTheScreen();
+    expect(screen.queryByText('Glisse pour tourner la page')).toBeNull();
+    expect(screen.queryByTestId('onboarding')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Passer' })).toBeOnTheScreen();
   });
 
-  it('opens on the introduction again after a reinstall, even if it was finished before', async () => {
+  it('opens on it again after a reinstall, even if it was finished before', async () => {
     await store({ onboardingCompleted: true });
     // Deleting the app deletes what it stored: the next install starts empty.
     await AsyncStorage.clear();
     const app = await openApp();
-    await layOutIntroduction();
-    expect(app.getPathname()).toBe('/onboarding');
+    expect(await screen.findByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
   });
 
-  it('describes the garden of each of the four pages as the person turns them (D113)', async () => {
-    await openApp();
-    await layOutIntroduction();
-    expect(screen.getByTestId('onboarding-pager-indicator')).toHaveAccessibilityValue({
-      text: 'Page 1 sur 4',
-    });
-    // Only the page shown is described to screen readers: its scene, then its words. Page 3's dry
-    // garden is a button until it is touched.
-    const labels: string[] = [];
-    for (let page = 0; page <= 3; page += 1) {
-      const scenes = [...screen.queryAllByRole('image'), ...screen.queryAllByRole('button')].filter(
-        (element) =>
-          String(element.props.accessibilityLabel).startsWith('Jardin') ||
-          String(element.props.accessibilityLabel).startsWith('Ton jardin'),
-      );
-      expect(scenes).toHaveLength(1);
-      labels.push(String(scenes[0]?.props.accessibilityLabel));
-      await swipeToPage(1);
-    }
-    expect(labels).toEqual([
-      'Jardin : terre nue',
-      'Ton jardin complet. Derrière lui, six autres jardins à venir. Jardin 1 sur 7.',
-      'Jardin après 14 jours sans lecture',
-      expect.stringMatching(/^Ton jardin dans un mois/),
-    ]);
-  });
-
-  it('gives no way out of the introduction but its last page: no header, no back swipe', async () => {
-    await openApp();
-    await layOutIntroduction();
-    const header = screen.container.queryAll(({ type }) => type === 'RNSScreenStackHeaderConfig');
-    expect(header.every(({ props }) => props.hidden === true)).toBe(true);
-    const introduction = screen.container
-      .queryAll(({ type }) => type === 'RNSScreen')
-      .find(({ props }) => String(props.screenId).startsWith('onboarding'));
-    expect(introduction).toHaveProp('gestureEnabled', false);
-  });
-
-  it('ends on the tabs after the last page, having asked for the permission to notify', async () => {
+  it('skips to the goal, never out of it: no garden without a pace (D113)', async () => {
     const app = await openApp();
-    await layOutIntroduction();
-    await swipeToPage(LAST_PAGE);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Passer' }));
     expect(await screen.findByRole('header', { name: 'Ton objectif du jour.' })).toBeOnTheScreen();
-    // What the reminder will do is said on the page, and the person chose it (D113).
-    expect(screen.getByRole('switch', { name: 'Me le rappeler' })).toHaveProp('value', true);
+    expect(screen.queryByRole('button', { name: 'Passer' })).toBeNull();
+    expect(app.getPathname()).toBe('/');
+    expect((await storedSettings()).onboardingCompleted).toBe(false);
+  });
+
+  it('ends on the home itself after « Créer mon jardin », having asked for the permission to notify', async () => {
+    const app = await openApp();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Passer' }));
+    const remind = await screen.findByRole('button', { name: 'Me le rappeler' });
+    expect(remind.props.accessibilityValue).toEqual({ text: 'Le soir' });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
-    // The system's alert right away, with no screen before it (D113); then the threshold puts the
-    // garden under its water, and opens it.
-    await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
-    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('notification-ask-preview')).toBeNull();
-    // The garden opens with `?welcome=1`: the home may then offer an account.
-    expect(app.getSearchParams()).toMatchObject({ welcome: '1' });
+    // The system's alert right away, with no screen before it (D113); nothing to replay: the home
+    // is already there under the sheet that goes down (D150).
+    await waitFor(() => expect(requestPermissionsAsync).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: /Commencer page 1/ })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
     expect(tabs()).toHaveLength(5);
-    expect((await storedSettings()).onboardingCompleted).toBe(true);
-    // The reminders chosen in the introduction are scheduled once it is finished and allowed.
+    expect(await storedSettingOnceWritten('onboardingCompleted', true)).toBe(true);
+    // The reminders chosen are scheduled once the goal is created and allowed.
     await waitFor(() => expect(scheduleNotificationAsync).toHaveBeenCalled());
   });
 
-  it('ends on the tabs as well when the person refuses the notifications', async () => {
+  it('ends on the home as well when the person refuses the notifications', async () => {
     setPermission(PermissionStatus.UNDETERMINED, PermissionStatus.DENIED);
-    const app = await openApp();
-    await layOutIntroduction();
-    await swipeToPage(LAST_PAGE);
+    await openApp();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Passer' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Créer mon jardin' }));
-    await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
-    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
-    expect((await storedSettings()).onboardingCompleted).toBe(true);
+    await waitFor(() => expect(requestPermissionsAsync).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('button', { name: /Commencer page 1/ })).toBeOnTheScreen();
+    expect(await storedSettingOnceWritten('onboardingCompleted', true)).toBe(true);
     expect(scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
-  it('with « Me le rappeler » off, opens the garden without the system alert, kept for later (D113)', async () => {
-    const app = await openApp();
-    await layOutIntroduction();
-    await swipeToPage(LAST_PAGE);
-    await fireEvent(
-      await screen.findByRole('switch', { name: 'Me le rappeler' }),
-      'valueChange',
-      false,
-    );
+  it('with « Sans rappel », opens the garden without the system alert, kept for later (D113)', async () => {
+    await openApp();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Passer' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me le rappeler' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Sans rappel' }));
     expect(screen.getByText('Sans rappel. Tu pourras l’activer dans Réglages.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Créer mon jardin' }));
-    await waitFor(() => expect(app.getSegments()).toEqual(['(tabs)']));
-    expect(app.getSearchParams()).toMatchObject({ welcome: '1' });
+    expect(await screen.findByRole('button', { name: /Commencer page 1/ })).toBeOnTheScreen();
     expect(requestPermissionsAsync).not.toHaveBeenCalled();
     expect(await storedSettingOnceWritten('onboardingCompleted', true)).toBe(true);
     expect(((await storedSettings()).reminders as { dailyEnabled: boolean }).dailyEnabled).toBe(
@@ -352,18 +308,18 @@ describe('first launch', () => {
     );
   });
 
-  it('does not let a link into the tabs skip the introduction', async () => {
+  it('does not let a link into another tab skip the first day', async () => {
     const app = await openApp('/profile');
-    await waitFor(() => expect(app.getPathname()).toBe('/onboarding'));
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+    expect(await screen.findByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
   });
 
   it('starts as a first launch, without crashing, when what is stored is corrupt', async () => {
     await AsyncStorage.setItem(STORED_DATA_KEY, '{"version":1,"settings":{"dailyGoalPages":9000}');
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const app = await openApp();
-    await layOutIntroduction();
-    expect(app.getPathname()).toBe('/onboarding');
-    expect(screen.getByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
     expect((await storedSettings()).dailyGoalPages).toBe(5);
     warn.mockRestore();
   });
@@ -673,10 +629,11 @@ describe('links', () => {
     expect(screen.getByRole('button', { name: 'العودة إلى الحديقة' })).toBeOnTheScreen();
   });
 
-  it('leads a person who has not seen the introduction to it, not past it', async () => {
+  it('leads a person who has not seen the first day to it, not past it', async () => {
     const app = await openApp('/nowhere');
     await fireEvent.press(await screen.findByRole('button', { name: 'Revenir au jardin' }));
-    await waitFor(() => expect(app.getPathname()).toBe('/onboarding'));
+    await waitFor(() => expect(app.getPathname()).toBe('/'));
+    expect(await screen.findByRole('header', { name: 'Une terre nue.' })).toBeOnTheScreen();
   });
 });
 
@@ -697,10 +654,9 @@ describe('writing direction at start-up', () => {
     setDeviceLanguage('ar');
     await AsyncStorage.setItem(DIRECTION_RESTART_KEY, 'rtl');
     await openApp();
-    await layOutIntroduction();
 
     // The app shows itself in Arabic, in the direction it has, and says nothing false about it.
-    expect(screen.getByRole('header', { name: 'أرض جرداء.' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'أرض جرداء.' })).toBeOnTheScreen();
     expect(reloadAppAsync).not.toHaveBeenCalled();
     expect(SplashScreen.hide).toHaveBeenCalled();
   });

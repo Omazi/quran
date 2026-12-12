@@ -63,13 +63,8 @@ export const DAY_SKY_PAGES = PAGE_SKY_PLACES.length;
  */
 export const SHORT_FLOW_SKIES: readonly StorySkyName[] = [...PAGE_SKIES, RETURN_SKY];
 
-/**
- * The places among the skies of the pages that stand under a sky of the day: the four pages' own
- * (`skyPlace`, D113), or the eleven pages' `PAGE_SKY_PLACES`.
- */
-export function daySkyPlaces(pages: readonly OnboardingPage[]): readonly number[] {
-  const own = pages.map((page) => page.skyPlace);
-  if (own.length > 0 && own.every((place) => place !== undefined)) return own as number[];
+/** The places among the skies of the pages that stand under a sky of the day (the eleven pages). */
+export function daySkyPlaces(_pages: readonly OnboardingPage[]): readonly number[] {
   return PAGE_SKY_PLACES;
 }
 

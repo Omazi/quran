@@ -25,6 +25,7 @@ import { playFeedback } from './feedback-events';
 import { GardenStage } from './garden-stage';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeLayout, HomeModel, HomeReadyModel } from './home-model';
+import type { HomeStory } from './home-story';
 import { KhatmaComplete } from './khatma-complete';
 import { LivingHome, type HomeGardenArt } from './living-home';
 import type { NeighbourGardens } from './neighbours';
@@ -63,6 +64,8 @@ export interface HomeScreenProps {
   chrome?: SkyChrome;
   /** The art of the person's level garden (D46), from `useGardenArt`; none: the first garden. */
   gardenArt?: HomeGardenArt;
+  /** The first day told by the home itself (D150): see `HomeStory`. */
+  story?: HomeStory;
 }
 
 /**
@@ -141,6 +144,7 @@ function HomeScreenBody(props: BodyProps) {
           gardenArt={props.gardenArt}
           datePreview={props.datePreview}
           onGardenMoment={held.onGardenMoment}
+          story={props.story}
         />
         {model.layout === 'growing' && held.arrival !== null ? (
           <ArrivalSheet

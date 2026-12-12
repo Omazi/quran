@@ -11,7 +11,8 @@ import {
   parseCheckHour,
   parseCheckLaunch,
   parseCheckPage,
-  parseCheckRevived,
+  parseCheckFirstDay,
+  FIRST_DAY_CHECK_RESTS,
   pinnedClock,
   profileDayAsked,
   weekEndingClock,
@@ -67,7 +68,6 @@ describe('parseCheckLaunch', () => {
       moment: null,
       autoSwipe: true,
       voiceProof: true,
-      revived: false,
     });
   });
 
@@ -120,20 +120,39 @@ describe('parseCheckLaunch', () => {
       moment: null,
       autoSwipe: false,
       voiceProof: false,
-      revived: false,
     });
   });
 
-  it('opens page 3 of the introduction with the water back when asked with revived (D113)', () => {
+  it('holds the entrance over the first day without filling the app (D149 × D150)', () => {
     const launch = parseCheckLaunch(
-      reading({ screenCheckGo: 'onboarding', screenCheckPage: '3', screenCheckSeed: 'revived' }),
+      reading({
+        screenCheckGo: 'first-day',
+        screenCheckSeed: 'launch-arrival',
+        screenCheckLaunchAt: '900',
+      }),
       true,
     );
-    expect(launch).toMatchObject({ revived: true, seedsDemo: false, page: 3 });
-    expect(launch === null ? null : checkAddress(launch)).toBe('/onboarding?page=3&revived=1');
-    expect(parseCheckRevived('1', true)).toBe(true);
-    expect(parseCheckRevived('1', false)).toBe(false);
-    expect(parseCheckRevived('yes', true)).toBe(false);
+    expect(launch).toMatchObject({
+      screen: 'first-day',
+      seedsDemo: false,
+      launchMoment: 'launch-arrival',
+      launchAtMs: 900,
+    });
+    expect(launch === null ? null : checkAddress(launch)).toBe('/(tabs)?introAt=earth');
+  });
+
+  it('opens the first day told by the home at one of its resting moments (D150)', () => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'first-day', screenCheckPage: '4' }),
+      true,
+    );
+    expect(launch).toMatchObject({ screen: 'first-day', seedsDemo: false, page: 4 });
+    expect(launch === null ? null : checkAddress(launch)).toBe('/(tabs)?introAt=dried');
+    expect(FIRST_DAY_CHECK_RESTS).toEqual(['earth', 'lake', 'growing', 'dried', 'goal']);
+    expect(parseCheckFirstDay('growing', true)).toBe('growing');
+    expect(parseCheckFirstDay('growing', false)).toBeNull();
+    expect(parseCheckFirstDay('drop', true)).toBeNull();
+    if (launch !== null) expect(isPushedOverTabs(launch)).toBe(false);
   });
 
   it('fills the app with the gardens history when asked with gardens (D46)', () => {

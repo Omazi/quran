@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,14 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import {
-  AppText,
-  Icon,
-  getWritingDirection,
-  useColorValues,
-  voiceStoryLayout as L,
-  type IconSymbol,
-} from '@/ui';
+import { AppText, Icon, getWritingDirection, voiceStoryLayout as L } from '@/ui';
 
 import { STORY_MOTION } from '../config';
 import { wordsArrival } from '../first-drop';
@@ -26,8 +19,6 @@ import { indicatorTop } from '../stage-layout';
 import { copyTrail } from '../story-clock';
 import { clamp, introArrival, smooth } from '../story-math';
 import type { PageProps } from './page-props';
-
-const DROP_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
 
 /**
  * The words of a story or feature page (`.copy`): the title and its sentence, low on the screen,
@@ -61,8 +52,6 @@ export function PageCopy({
   // The words change on the page when the water comes back (D113): the ones shown leave over the
   // first half of the crossfade, the new ones come over the second, never read one over the other.
   const words = useSwappedWords(page.title, page.text, reducedMotion);
-  // Page 3 of the four pages: its dry garden is a button until the water is back (D113).
-  const waitsForTouch = page.revived !== undefined && index === model.revivingPage;
   const isDusk = page.sky.dusk > 0.5;
   // On a sky of the day the sentence takes a deeper ink than `muted`, which the rose of the dawn
   // and the blue of the morning wash out (story-skies.ts: 4.5:1 at least on every sky).
@@ -161,16 +150,7 @@ export function PageCopy({
   );
   return (
     <>
-      {waitsForTouch ? (
-        <TouchableGarden
-          layout={layout}
-          label={sceneLabel}
-          hint={t('tapGarden')}
-          onPress={actions.touchGarden}
-        />
-      ) : (
-        <SceneDescription layout={layout} label={sceneLabel} />
-      )}
+      <SceneDescription layout={layout} label={sceneLabel} />
       <View
         style={[styles.copy, { top }, scrolls ? { maxHeight: Math.max(0, room) } : null]}
         testID={`onboarding-copy-${page.id}`}
@@ -192,15 +172,6 @@ export function PageCopy({
           </View>
         )}
       </View>
-      {waitsForTouch ? (
-        <TouchHint
-          position={position}
-          index={index}
-          layout={layout}
-          dropShown={dropShown}
-          reducedMotion={reducedMotion}
-        />
-      ) : null}
       {index === 0 ? (
         <SwipeHint
           position={position}
@@ -243,69 +214,6 @@ function useSwappedWords(title: string, text: string, reducedMotion: boolean) {
   }));
   const leaving = useAnimatedStyle(() => ({ opacity: clamp(1 - swap.get() * 2) }));
   return { current: words.current, previous: words.previous, incoming, leaving };
-}
-
-/**
- * The dry garden of page 3 as a button (D113: « Touche ton jardin : une page suffit. »): the
- * whole garden is the target, far beyond 44 points (accessibility.md › Buttons and controls), and
- * VoiceOver says the scene, then what a touch does in the hint (gestures.md › Best practices:
- * offer more than one way — turning the page brings the water back as well).
- */
-function TouchableGarden({
-  layout,
-  label,
-  hint,
-  onPress,
-}: {
-  layout: PageProps['layout'];
-  label: string;
-  hint: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      style={[styles.scene, { top: layout.garden.top, height: layout.garden.height }]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      testID="onboarding-touch-garden"
-    />
-  );
-}
-
-/**
- * « Touche ton jardin : une page suffit. » under the words of page 3, with the drop of water
- * (D113, mockup `.hint`): it comes with the drop, once the garden has dried, and slides with its
- * page. The garden's button says it to VoiceOver: hidden from it here.
- */
-function TouchHint({
-  position,
-  index,
-  layout,
-  dropShown,
-  reducedMotion,
-}: Pick<PageProps, 'position' | 'index' | 'layout' | 'dropShown' | 'reducedMotion'>) {
-  const { t } = useTranslation('onboarding');
-  const colors = useColorValues();
-  const style = useAnimatedStyle(() => ({
-    opacity: dropShown.get() * pageFade(position.get(), index, reducedMotion),
-  }));
-  const top = indicatorTop(layout) - L.hintAboveIndicator - L.hintHeight;
-  return (
-    <Animated.View
-      style={[styles.hint, styles.touchHint, { top, minHeight: L.hintHeight }, style]}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      testID="onboarding-touch-hint"
-    >
-      <Icon symbol={DROP_SYMBOL} tint={colors.water} textStyle="subhead" />
-      <AppText variant="subheadEmphasized" color="heading" align="center" style={styles.hintText}>
-        {t('tapGarden')}
-      </AppText>
-    </Animated.View>
-  );
 }
 
 /** An element over the scene for screen readers: the scene in words. */

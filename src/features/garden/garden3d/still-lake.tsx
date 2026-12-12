@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { entranceLook } from '@/ui';
 
@@ -103,6 +103,82 @@ export const StillLake = memo(function StillLake({
         ]}
       />
     </View>
+  );
+});
+
+/** The box of the still picture on screen, in points. */
+export interface PictureBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where the island's shadow lies for a still picture laid in `picture`: in front of it, on its axis. */
+export function islandShadowOf(picture: PictureBox): {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+} {
+  const { centreY, halfWidth, halfHeight } = entranceLook.islandShadow;
+  return {
+    cx: picture.left + picture.width / 2,
+    cy: picture.top + picture.height * centreY,
+    rx: picture.width * halfWidth,
+    ry: picture.height * halfHeight,
+  };
+}
+
+export interface IslandShadowProps {
+  readonly picture: PictureBox;
+  /** The view the shadow is drawn in, in points. */
+  readonly width: number;
+  readonly height: number;
+  readonly isWater: boolean;
+}
+
+/**
+ * The soft shadow the 3D earth has in front of the island in the morning light, drawn under the
+ * still picture (D150) so that the 3D garden fading over it does not darken the earth. None on
+ * the lake: the water's reflection is the picture's, and the home on its lake is drawn as before.
+ * Decorative.
+ */
+export const IslandShadow = memo(function IslandShadow({
+  picture,
+  width,
+  height,
+  isWater,
+}: IslandShadowProps) {
+  if (isWater || !(width > 0) || !(height > 0)) return null;
+  const { color, opacity } = entranceLook.islandShadow;
+  const shadow = islandShadowOf(picture);
+  return (
+    <Svg
+      width={width}
+      height={height}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="still-island-shadow"
+    >
+      <Defs>
+        <RadialGradient id="islandShadow" cx="50%" cy="50%" rx="50%" ry="50%">
+          <Stop offset="0" stopColor={color} stopOpacity={opacity} />
+          <Stop offset="0.55" stopColor={color} stopOpacity={opacity * 0.6} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse
+        cx={shadow.cx}
+        cy={shadow.cy}
+        rx={shadow.rx}
+        ry={shadow.ry}
+        fill="url(#islandShadow)"
+      />
+    </Svg>
   );
 });
 

@@ -89,6 +89,12 @@ export const GARDEN_3D = {
    */
   homeRest: { widthShare: 1.85 },
   /**
+   * The first day told by the home (D150), framed as the validated mockup frames it: the box of
+   * the pictures 585 points wide on a screen of 402 (`proto/scene.js`, `ISLAND.w`), the island's
+   * tips past the screen's edges. The home itself keeps its own framing (`homeFramingFor`).
+   */
+  storyRest: { widthShare: 585 / 402 },
+  /**
    * How much of the room a zoomed view has to move in, once zoomed: the garden's centre never
    * gets close to the edge of the view, which would leave the view on the cut.
    */
@@ -244,6 +250,19 @@ export const GARDEN_3D = {
     earthNearReach: 9,
     reflection: { texture: 512 },
     ripple: { speed: 0.35 },
+    /**
+     * The plain that becomes the lake on the first day (D150): the water spreads from the island's
+     * edge (`from`, metres from the centre) past the horizon (`to`), its rim this soft (`edge`).
+     */
+    spread: { from: 9, to: 30, edge: 2.5 },
+    /**
+     * The earth's own glow, a share of its colour, far and near the viewer (D150): lit by the sun
+     * and the sky it came out about 10 % darker than its look, more so near us (#D7C29F against
+     * #C2AC8C, measured on the web render), which the still picture's drawn ground shows as it is
+     * (D149). With it, the earth of the 3D garden and of the still picture differ by less than 8
+     * levels.
+     */
+    earthGlow: { far: 0.12, near: 0.18 },
   },
   /**
    * Where the entrance of the day's first opening lands on this garden (D149,

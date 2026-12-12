@@ -3074,6 +3074,33 @@ export const voiceStoryLayout = {
  * gardens to come of page 3, the two gardens and the group's week of page 8, the shared khatma of
  * page 9. Positions are the mockup's, in its points; the screen scales them to the phone.
  */
+/**
+ * The first day told by the home (D150, `gen/entree-v3/jardin/proto/scene.js` › `introChrome`):
+ * the thread of time at the foot (a line of water 4 points high, its knob 26 points, a ring of
+ * water light 5 points around it, two notches at a third and two thirds), the gold dot before
+ * « Touche la terre. », and the room between the thread and its marks.
+ */
+export const firstDayShapes = {
+  threadHeight: 4,
+  knob: 26,
+  knobRing: 5,
+  notchWidth: 2,
+  notchHeight: 10,
+  notches: [1 / 3, 2 / 3],
+  hintDot: 7,
+  marksGap: 6,
+  /** VoiceOver's step on the thread, in hizb (60 steps one by one would be too many). */
+  adjustStep: 5,
+  /**
+   * The least foot veil under the story's instruction and its thread (D150), measured on the web
+   * render with the veil taken away, in the story's own framing and morning light: in the light
+   * appearance the ink already reads on the bare earth (7.0:1) and on the lake (5.3:1), so the
+   * veil is only a margin; in Dark Mode the light ink needs 0.47 of the dark glass on the earth
+   * (#C9AE88 at its least) and 0.22 on the lake. Just enough, with a little room.
+   */
+  footVeil: { light: 0.1, dark: 0.5 },
+} as const;
+
 export const introV2Shapes = {
   /** The mockup's width, and the width of a story garden in it (`gdn` 368). */
   mockWidth: 393,
@@ -3387,6 +3414,21 @@ export const entranceLook = {
   },
   /** The line of light where the water meets the sky. */
   horizonLine: { color: '#FFFFFF', day: 0.35, night: 0.1, height: 9 },
+  /**
+   * The soft shadow of the island on the earth, under the still picture (D150): in the morning
+   * light the 3D island casts a soft shadow just in front of it, the drawn ground had none, and
+   * the 3D fading over it showed it. A flat ellipse centred on the foot of the still picture's box,
+   * as shares of that box (its centre's height, its half-width and half-height), darkest at its
+   * middle: on the web render the 3D's shadow lies there, about 7 to 9 levels deep, as wide as the
+   * screen in the story's framing (the island is wider than the screen).
+   */
+  islandShadow: {
+    color: '#5A4020',
+    opacity: 0.07,
+    centreY: 1,
+    halfWidth: 1,
+    halfHeight: 0.16,
+  },
 } as const;
 
 export const notificationShapes = {

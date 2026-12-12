@@ -18,7 +18,7 @@ import {
   type EntranceCheckInstant,
   type EntranceMotion,
 } from './entrance-timeline';
-import { formOfToday, type EntranceForm } from './launch-day';
+import { formOfToday, rememberFullDay, type EntranceForm } from './launch-day';
 import {
   hasLaunchPlayed,
   launchLanding,
@@ -43,10 +43,19 @@ function deviceStorageOrNull(): KeyValueStorage | null {
   }
 }
 
+/** Today, in the phone's own time zone. */
+function deviceToday() {
+  return localDateInTimeZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
 /** Today's form, remembered on the phone, in its own time zone. */
 function readDeviceForm(): Promise<EntranceForm> {
-  const today = localDateInTimeZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
-  return formOfToday(deviceStorageOrNull(), today);
+  return formOfToday(deviceStorageOrNull(), deviceToday());
+}
+
+/** The full entrance was seen to its end today (D150: only then, never as it starts). */
+function rememberDeviceFullDay(): void {
+  void rememberFullDay(deviceStorageOrNull(), deviceToday());
 }
 
 /** `promise`, or `fallback` if it has not answered (or failed) within `ms`. */
@@ -79,6 +88,8 @@ export interface UseEntranceOptions {
   isSkipped?: boolean;
   /** Whether today's opening is the first (`full`) or not (`direct`); the phone's memory by default. */
   readTodaysForm?: () => Promise<EntranceForm>;
+  /** Remembers that the full entrance was seen today; the app writes it on the phone. */
+  rememberTodaysForm?: () => void;
   /**
    * CHECK BUILD ONLY: the descent is held at this instant (`CHECK_INSTANTS_MS`, or milliseconds) to
    * be photographed, once the app and its garden at rest are there; it never ends,
@@ -143,6 +154,7 @@ export function useEntrance({
   readScreenReader = () => Promise.resolve(false),
   isSkipped = false,
   readTodaysForm = readDeviceForm,
+  rememberTodaysForm = rememberDeviceFullDay,
   hasHaptic = true,
   heldAt = null,
 }: UseEntranceOptions): EntranceState {
@@ -267,6 +279,9 @@ export function useEntrance({
     if (hasFinished.current) return;
     hasFinished.current = true;
     markLaunchPlayed();
+    // The day's descent is used up once it has been seen to its end, not as it starts (D150): the
+    // first launch restarts the app once for its writing direction. Not for the check's holds.
+    if (heldMs === null) rememberTodaysForm();
     setLaunchArrival({ phase: 'none' });
     setIsLeaving(true);
     setIsShown(false);
@@ -277,7 +292,7 @@ export function useEntrance({
       },
       () => undefined,
     );
-  }, [readScreenReader]);
+  }, [readScreenReader, heldMs, rememberTodaysForm]);
 
   const isPlaying = isShown && isLaidOut && motion !== null;
   const step = (timeSincePreviousFrame: number | null) => {

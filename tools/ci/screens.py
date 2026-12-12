@@ -17,14 +17,24 @@ import sys
 CRASH_REPORT = "crash-report.txt"
 CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 
-# The pages of the introduction (src/features/onboarding/pages.ts): four at the first launch, and
-# the eleven of Réglages › Revoir la présentation once it is done (D113). A test of the app
-# (src/features/screen-check/__tests__/door.test.ts) fails when these numbers are not the app's.
-FIRST_LAUNCH_PAGES = 4
+# Réglages › Revoir la présentation: the eleven pages (src/features/onboarding/pages.ts, D113). A
+# test of the app (src/features/screen-check/__tests__/door.test.ts) fails when this is not the app's.
 REPLAY_PAGES = 11
-# The page of the four whose dry garden is touched (D113): photographed again with the water back
-# (`-screenCheckSeed revived`, a state the check sets the app in).
-REVIVED_PAGE = 3
+
+# ---- D150 : l'introduction du premier jour, racontée par l'accueil -------------------------------
+# Plus de pages : l'accueil lui-même, au premier lancement (src/features/first-day). Chaque moment
+# où l'histoire attend la personne est photographié, tenu (`-screenCheckGo first-day
+# -screenCheckPage N`, src/features/screen-check/parse.ts FIRST_DAY_CHECK_RESTS, même ordre), et
+# l'appli dit `rest` quand il est à l'écran. Les instants en mouvement (la goutte, l'eau qui remplit
+# les canaux, le lac qui s'étend) ne sont pas photographiés. (page, slug, label.)
+FIRST_DAY_SCREENS = [
+    (1, "terre", "La terre : terre nue à l’aube, l’anneau d’or, « Touche la terre. »"),
+    (2, "eau", "L’eau : le lac est là, le jour levé, « Garde le doigt sur le fil. »"),
+    (3, "pousse", "Le temps : le doigt sur le fil au hizb 40, le jardin a poussé"),
+    (4, "soif", "Le temps : doigt levé, 9 jours sans lecture, le jardin desséché"),
+    (5, "objectif", "L’objectif : le jardin revenu au jour 1, la feuille de l’objectif"),
+]
+# ---- fin du bloc D150 ------------------------------------------------------------------------------
 
 LANGUAGES = {
     "fr": ("fr_FR", "français"),
@@ -204,7 +214,7 @@ STATE_FILE = "screen-check-state.txt"
 # The screens that say it: the home (D117) and the profile, which draws the garden's portrait and
 # prepares its figures (D134; its pictures of 8 December 2026, taken after ten seconds, showed the
 # wheel of the figures and the still picture standing in for the garden).
-SAYS_ITS_REST = ("garden", "profile")
+SAYS_ITS_REST = ("garden", "profile", "first-day")
 REST_TIMEOUT = 90  # seconds: the first frame of the garden, several times over
 MOMENT_TIMEOUT = 150  # the first frame, the camera's glide, the drop, then the frame held
 
@@ -222,11 +232,6 @@ NIGHT_SCREENS = [
 ]
 
 DEFAULT_WAIT = 9  # seconds between the launch and the picture; "wait" adds to it
-# The first page of the introduction plays the first drop before it rests (about 7.5 s from its
-# first frame: src/features/onboarding/first-drop.ts, `endAt`): its picture waits for the dawn.
-FIRST_DROP_WAIT = 9
-# Page 2 of the four (D113): 2.2 s of growth, then the step back and the six gardens to come.
-GROWTH_WAIT = 5
 
 
 class Shot:
@@ -277,35 +282,20 @@ def _how(language, look):
 def build() -> list[Shot]:
     shots: list[Shot] = []
 
-    def introduction(language, look, pages):
-        group = f"Introduction du premier lancement ({_how(language, look)})"
-        for page in pages:
+    def first_day(language, look):
+        # D150: the first launch, the home telling the first day, at the hour of the home's pictures
+        # (the story tells its own dawn and morning; the goal shows the home's sky of that hour).
+        group = f"L'introduction du premier jour, racontée par l'accueil ({_how(language, look)})"
+        for page, slug, label in FIRST_DAY_SCREENS:
             shots.append(
                 Shot(
-                    f"intro-{page:02d}-{_suffix(language, look)}.png",
-                    f"Page {page} sur {FIRST_LAUNCH_PAGES}",
+                    f"intro-{page:02d}-{slug}-{_suffix(language, look)}.png",
+                    label,
                     group,
                     look,
                     language,
-                    "onboarding",
+                    "first-day",
                     page=page,
-                    # The first page opens on the first drop (D61): the picture is its dawn state.
-                    # Page 2 lets the garden grow alone, step back and the six gardens appear
-                    # (about 4 s, D113): the picture is its rest, the heaviest of the four.
-                    wait=FIRST_DROP_WAIT if page == 1 else GROWTH_WAIT if page == 2 else 0,
-                )
-            )
-        if REVIVED_PAGE in pages:
-            shots.append(
-                Shot(
-                    f"intro-{REVIVED_PAGE:02d}-eau-revenue-{_suffix(language, look)}.png",
-                    f"Page {REVIVED_PAGE} sur {FIRST_LAUNCH_PAGES}, après le toucher : l'eau revient",
-                    group,
-                    look,
-                    language,
-                    "onboarding",
-                    page=REVIVED_PAGE,
-                    seed="revived",
                     hour=DAY_HOUR,
                 )
             )
@@ -503,13 +493,12 @@ def build() -> list[Shot]:
                 )
             )
 
-    # The introduction first: once the app is filled, the flow is the replay of the settings.
+    # The first day first (D150): once the app is filled, there is no first day any more.
     # Arabic comes before the filling too, so that it is photographed in its first-launch state.
-    all_pages = range(1, FIRST_LAUNCH_PAGES + 1)
-    introduction("fr", "light", all_pages)
-    introduction("fr", "dark", all_pages)
-    introduction("en", "light", [1])
-    introduction("ar", "light", all_pages)
+    first_day("fr", "light")
+    first_day("fr", "dark")
+    first_day("en", "light")
+    first_day("ar", "light")
     filled("fr", "light")
     launch("light")
     profile("fr", "light")

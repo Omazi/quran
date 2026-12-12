@@ -13,6 +13,9 @@ import { buildReadingHistory, type ReadingHistoryName } from '../dev-preview/rea
 import { deviceLocalDate } from '../use-today';
 import { HALO_STROKES } from '@/features/garden/garden3d/earth-plan-picture';
 
+/** The home after the first day (D150): before it, the home tells the first day instead. */
+const AFTER_FIRST_DAY = { onboardingCompleted: true } as const;
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useIsFocused: () => true,
@@ -29,7 +32,7 @@ function readerStore(): AppStore {
     today,
     quranStructure.hizbPageRanges(),
   );
-  return createTestAppStore({ journal, settings });
+  return createTestAppStore({ journal, settings: { ...settings, ...AFTER_FIRST_DAY } });
 }
 
 async function renderRoute(store: AppStore) {
@@ -43,7 +46,7 @@ async function renderRoute(store: AppStore) {
 
 describe('the "Jardin" tab', () => {
   it('shows a new person a bare earth, not made-up data', async () => {
-    await renderRoute(createTestAppStore());
+    await renderRoute(createTestAppStore({ settings: AFTER_FIRST_DAY }));
     expect(screen.getByRole('header', { name: 'Une terre nue' })).toBeOnTheScreen();
     expect(screen.getByRole('image', { name: /^Terre nue, aucun hizb terminé/ })).toBeOnTheScreen();
     // The day's reading is its own named bar above the main button (brief of 29 November 2026).
@@ -132,7 +135,9 @@ describe('the "Jardin" tab', () => {
   ])('keeps the gold plan of the first garden through the route: %s', async (name, loops) => {
     const today = deviceLocalDate(new Date());
     const { journal, settings } = buildReadingHistory(name, today, quranStructure.hizbPageRanges());
-    await renderRoute(createTestAppStore({ journal, settings }));
+    await renderRoute(
+      createTestAppStore({ journal, settings: { ...settings, ...AFTER_FIRST_DAY } }),
+    );
     // The garden has its size: the plan is drawn over the picture, as the 3D garden draws it.
     await fireEvent(screen.getByTestId('home-garden-3d'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },

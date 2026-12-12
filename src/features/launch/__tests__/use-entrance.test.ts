@@ -98,6 +98,21 @@ describe('the first opening of the day', () => {
     expect(launchArrival().phase).toBe('none');
   });
 
+  it('uses up the day’s descent only once it has been seen to its end (D150)', async () => {
+    // The first launch restarts the app once for its writing direction: a descent cut by that
+    // restart must play again, so the day is remembered at the end, never as the descent starts.
+    const rememberTodaysForm = jest.fn();
+    const { result, rerender } = await setup({ isReady: false }, { rememberTodaysForm });
+    await act(async () => result.current.onLayout());
+    await act(async () => rerender({ isReady: true }));
+    await land();
+    await advance(ENTRANCE.endAt - ENTRANCE.holdAt - 100);
+    expect(rememberTodaysForm).not.toHaveBeenCalled();
+    await advance(100 + END_SLACK_MS + 50);
+    expect(result.current.isShown).toBe(false);
+    expect(rememberTodaysForm).toHaveBeenCalledTimes(1);
+  });
+
   it('never waits for the 3D garden: without a landing it comes down onto the sky alone', async () => {
     const { result } = await setup({ isReady: true });
     await act(async () => result.current.onLayout());

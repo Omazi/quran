@@ -93,9 +93,9 @@ const openKhatmaCelebration = (khatm: number) =>
 /**
  * Root of the app. It starts everything the first screen needs (the Quran fonts, the saved
  * settings, the language and the writing direction), counts the time spent in the app, keeps the
- * reminders scheduled, then hands over to the routes: `index`
- * sends a first launch to the introduction and everyone else to the tabs. At the day's first
- * opening the entrance covers it from the first frame and comes down onto the garden at rest.
+ * reminders scheduled, then hands over to the routes: `index` sends everyone to the tabs, where
+ * the home tells the first day at the first launch (D150). At the day's first opening the
+ * entrance covers it from the first frame and comes down onto the garden at rest.
  */
 export default function RootLayout() {
   // The interface uses the system fonts: a Quran font that fails to load must not block the app.

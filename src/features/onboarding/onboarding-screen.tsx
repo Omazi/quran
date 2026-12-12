@@ -21,7 +21,6 @@ import {
   useReducedMotion,
   useSafeInsets,
   useStatusBarStyle,
-  voiceStoryLayout as L,
   type PagerDrive,
 } from '@/ui';
 
@@ -44,7 +43,6 @@ import {
 } from './stage/first-drop-layers';
 import { FriendsDemo } from './stage/friends-demo';
 import { GardenStage, othersMayLinger, StageCaptions } from './stage/garden-stage';
-import { WaitingDrop } from './stage/waiting-drop';
 import { MushafDemo } from './stage/mushaf-demo';
 import { RecitedVerse } from './stage/recited-line';
 import { RecognitionDemo } from './stage/recognition-demo';
@@ -87,11 +85,6 @@ export interface OnboardingScreenProps {
 const COPY_ESTIMATE = 150;
 /** Until the card of the passage is measured: its head and two lines of the verse. */
 const CARD_ESTIMATE = 160;
-/**
- * The room « Touche ton jardin : une page suffit. » takes under page 3's words (page-copy.tsx,
- * `TouchHint`: its line over the indicator), with the hint's gap above it.
- */
-const TOUCH_HINT_ROOM = L.hintHeight + L.hintAboveIndicator - L.copyAboveIndicator + L.hintGap;
 /** Al-Fatiha's lines on page 1 of the mushaf, until the page is loaded. */
 const FATIHA_LINES = 7;
 
@@ -139,8 +132,7 @@ export function OnboardingScreen({
   // pages one turns walk through it (v3).
   const marks = useMemo(() => storyMarks(story), [story]);
   const stops = useMemo(() => storyStops(pages), [pages]);
-  // Under the finger the touched page stands at its revived place (use-story-clock.ts).
-  const linkStops = useMemo(() => storyStops(pages.map((page) => page.revived ?? page)), [pages]);
+  const linkStops = stops;
   const verseStops = useMemo(() => pages.map((page) => page.verseAt ?? page.storyAt), [pages]);
   const skyPlaces = useMemo(() => daySkyPlaces(pages), [pages]);
   const skies = useMemo(() => skiesOf(skyPlaces), [skyPlaces]);
@@ -215,8 +207,7 @@ export function OnboardingScreen({
       const page = pages[index];
       const kind = page?.kind;
       if (kind === 'story') {
-        // Page 3's words keep the room of « Touche ton jardin » under them (D113).
-        const words = Math.ceil(height + (page?.revived === undefined ? 0 : TOUCH_HINT_ROOM));
+        const words = Math.ceil(height);
         setStoryWords((now) => (now[index] === words ? now : { ...now, [index]: words }));
         return;
       }
@@ -521,7 +512,6 @@ function StoryStage({
     reducedMotion: stage.reducedMotion,
   });
   const { marks, pageIndex } = stage;
-  const { revivingPage } = model;
   // The night, the drop, the ring and the mirage live for the moment only; the basmala and the
   // plan on the earth stay with the first page.
   const hasMoment = holdsFirstDropPieces(firstDrop);
@@ -559,19 +549,6 @@ function StoryStage({
         }
       />
       <StageCaptions {...stage} previewHizb={model.plan.hizbAfter30Days} />
-      {revivingPage >= 0 && Math.abs(model.pageIndex - revivingPage) <= 1 ? (
-        <WaitingDrop
-          position={stage.position}
-          pager={stage.pager}
-          flowPage={revivingPage}
-          dead={marks.dead}
-          layout={stage.layout}
-          isRevived={model.isRevived}
-          isFalling={model.isDropFalling}
-          shown={dropShown}
-          reducedMotion={stage.reducedMotion}
-        />
-      ) : null}
       {isNear(pageIndex, marks.voice) ? (
         <PageSlide {...stage} page={marks.voice}>
           {(held) => (

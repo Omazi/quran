@@ -48,6 +48,27 @@ describe('buildLakeView', () => {
     lake.dispose();
   });
 
+  it('donne à la terre une lueur de sa propre couleur, plus forte près de nous : éclairée, elle a la couleur dessinée sous l’image fixe (D150)', () => {
+    const lake = buildLakeView();
+    lake.setKind('bare');
+    const material = earthOf(lake).material as THREE.MeshLambertMaterial;
+    const compiled = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '#include <common>\n#include <worldpos_vertex>',
+      fragmentShader:
+        '#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>',
+    };
+    material.onBeforeCompile(compiled as never, undefined as never);
+    const { far, near } = GARDEN_3D.lake.earthGlow;
+    expect(near).toBeGreaterThan(far);
+    expect(far).toBeGreaterThan(0);
+    expect(compiled.uniforms.uGlow?.value).toEqual(new THREE.Vector2(far, near));
+    expect(compiled.fragmentShader).toContain(
+      'totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear)',
+    );
+    lake.dispose();
+  });
+
   it('pose l’eau sous la bordure de l’île et la terre juste dessous', () => {
     const lake = buildLakeView();
     // L'île descend à -0.71 : l'eau est au-dessus de son pied, la terre aussi, mais plus haut.

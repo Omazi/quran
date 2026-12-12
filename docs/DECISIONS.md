@@ -8399,6 +8399,168 @@ s'en passe ? (2) la 3D qui ne démarre qu'après l'entrée : son fondu arrive do
 image fixe identique — d'accord ? (3) le premier jour, tant que l'introduction (D150) ne publie pas
 sa terre nue, la descente se pose sur le ciel seul.
 
+## D150 — L'introduction du premier jour : c'est l'accueil lui-même qui raconte
+
+Le 11 décembre 2026, le propriétaire : « J'aime pas le onboarding page. » Devant la planche
+`gen/entree-v3/jardin/intro-premier-jour.jpg` : « Oui, construis-la. »
+
+### Ce qui est construit
+
+- Plus de pages qu'on tourne au premier lancement. L'appli s'ouvre sur l'accueil (`/(tabs)`), et
+  l'accueil raconte le premier jour (`src/features/first-day`), au cadrage de l'accueil, la ligne
+  du haut (« Jour 1 », « Hizb 40 », « 9 jours sans lecture ») et « Passer » à sa place, le titre
+  sur le ciel, le geste du moment à la place du panneau du jour. La barre d'onglets attend la fin.
+- Quatre moments (`story.ts`, un automate pur testé) :
+  1. **La terre** : terre nue à l'aube, l'anneau d'or sur le bassin. « Touche la terre. » (un
+     toucher sur le jardin, ou la consigne elle-même, qui est un bouton).
+  2. **L'eau** : la goutte tombe du ciel dans le bassin (celle du lecteur, `DropOverlay`), l'eau
+     du premier hizb remplit les canaux sur place (sans le glissé de caméra), puis la plaine
+     devient le lac en partant de l'île pendant que le jour se lève.
+  3. **Le temps** : le fil d'eau devient le fil des hizb (1, 30, 60). Doigt posé et glissé : le
+     jardin pousse hizb après hizb. Doigt levé : un jour passe toutes les 0,18 s, le jardin se
+     dessèche, le ciel grisonne. Doigt reposé : l'eau revient.
+  4. **L'objectif** : le jardin revient au jour 1 de l'accueil, la feuille de verre monte
+     (rythme, pages par jour et fin, rappel, « Créer mon jardin »). L'alerte du système suit,
+     comme avant (D113). La feuille descend : on est sur l'accueil, rien à rejouer.
+- Le lac qui arrive : un rayon dans `lake-three.ts` (l'eau ne se montre qu'en deçà, la terre nue
+  au-delà) ; avec « Réduire les animations », un fondu.
+- Le fil du temps tient en 3D : le bouton suit le doigt sur le fil d'affichage (Reanimated), le
+  jardin reçoit une étape par hizb franchi, sans rendu React (`previewStage`). Aucune image n'est
+  chargée pendant le glissé (mesuré : 0 requête). Pas les 244 images fixes.
+- « Passer » mène toujours à l'objectif, jamais hors de l'introduction (règle de D113 : pas de
+  jardin sans rythme). VoiceOver : le fil est réglable (5 hizb par pas) avec l'action
+  « Continuer » ; chaque moment est annoncé.
+- Réglages › Revoir la présentation garde les onze pages (inchangées).
+
+### Retiré de l'introduction, gardé dans l'appli
+
+La voix, la reconnaissance, les proches, le jardin pour un défunt, les sept jardins ne sont plus
+présentés le premier jour. Aucune fonction n'est supprimée. Ont déjà leur découverte sur place :
+la voix (bulle sur « Réciter »), « Tu lis l'arabe ? », « Reconnaître », le numéro d'un verset ;
+Proches, Mémoriser et « Lire pour un défunt » ont leur état vide. **Les sept jardins n'ont pas de
+découverte** : aucune n'est inventée ici.
+
+### Écarts (registre 561 à 569)
+
+Le jardin de l'objectif est le vrai jour 1 (sans eau) ; le cadrage est celui de l'accueil (île
+entière), pas celui, plus grand, de la maquette ; la sécheresse s'arrête à 9 jours (les règles du
+jardin : à 14 jours la terre est morte et vide, alors que la maquette dessine tous les arbres) ; le
+rappel est un bouton à menu, avec sa phrase dessous ; un voile en bas d'écran, mesuré.
+
+### Fichiers retirés
+
+`src/features/onboarding/stage/waiting-drop.tsx` (la goutte de la page 3), les quatre pages et
+leur piste courte (`FIRST_LAUNCH_PAGES`, `SHORT_STORY_PAGES`, `FIRST_LAUNCH`, `revived`,
+`skyPlace`, `pagesAsShown`), l'état « l'eau revient » de `useOnboarding`, la phrase
+`tapGarden`, l'argument du contrôle `-screenCheckSeed revived`, et les tests de ces quatre pages
+(`short-presentation`, `short-track`, `short-screen-words`, `first-launch-pages`). Les règles du
+rappel et de l'alerte sont testées sur la feuille de l'objectif (`goal-sheet.test.tsx`,
+`reminders-after-presentation.test.tsx`, `app-routes.test.tsx`).
+
+### Jonction avec l'entrée (D149)
+
+- La descente de la première ouverture du jour se pose sur le premier moment, **la terre nue à
+  l'aube**. Ce premier moment est le jardin même de l'accueil : c'est lui qui publie
+  l'atterrissage (`publishLaunchLanding`, par `use-launch-landing.tsx`), avec l'image fixe du jour 1
+  (`h00-f0`), le ciel d'aube de l'histoire, la terre nue (pas d'eau, pas de canal), et le focus de
+  VoiceOver sur « Une terre nue. ». L'histoire dit au jardin de publier seulement tant que ce moment
+  est à l'écran (`HomeStory.landsLaunch`) : pas de second écran qui publierait la même chose.
+- **La nuit** : la descente se pose aussi sur l'aube de l'histoire (le premier moment est toujours
+  l'aube, éclairée par le matin) ; ses nuages sont donc ceux du jour.
+- L'anneau d'or, le plan et « Touche la terre. » attendent que l'entrée soit partie
+  (`isEntranceShown`). Tant que le jardin 3D n'est pas dessiné (il ne démarre qu'après l'entrée),
+  l'eau et le lac du deuxième moment suivent leurs horloges sur l'image fixe au lieu de piloter la
+  3D.
+- `askThreshold` n'était plus appelé par personne : retiré avec son test.
+- Testé avec la vraie publication (`first-day-landing.test.tsx`).
+- Corrigé en chemin, pour tout accueil : l'image fixe et son sol (dessiné depuis D149) restent sous
+  le jardin 3D jusqu'à la fin de son fondu (0,2 s). Avant, ils partaient à sa première image et le
+  ciel restait seul pendant le fondu (vu dans l'enregistrement de l'arrivée du premier jour).
+- **L'entrée ne jouait pas au premier lancement** (vu dans l'export web, cause trouvée) : le premier
+  lancement redémarre l'appli une fois pour son sens d'écriture (sur le web à chaque premier
+  lancement, sur un téléphone en arabe), et l'entrée avait déjà inscrit le jour comme « vu » en le
+  lisant (`launch-day.ts`). Après le redémarrage, plus d'entrée : la brume, puis l'accueil. Le jour
+  n'est plus inscrit qu'une fois l'entrée vue jusqu'au bout (`rememberFullDay`, testé). Vu ensuite
+  en temps réel dans l'export web : la brume, le nom en or, les nuages qui s'ouvrent, la descente
+  sur la terre nue, la goutte, « Une terre nue. ». L'appli ensemencée joue toujours la sienne.
+- **La terre de l'aube** : l'aube de l'histoire garde ses couleurs et son soleil bas mais éclaire le
+  jardin avec la lumière du matin (`dawnInMorningLight`, sans part de nuit : ni voile de nuit sur
+  l'image fixe, ni nuages de velours). La terre 3D reçoit une lueur de sa propre couleur
+  (`GARDEN_3D.lake.earthGlow`, 0,12 au loin, 0,18 près de nous) : éclairée, elle a la couleur que
+  l'image fixe dessine. Mesuré dans l'export web, juste avant et juste après le fondu de la 3D :
+  dessus de l'île 139/100/64 → 138/98/64 ; sol hors de l'ombre portée 211/191/153 → 211/190/159 ;
+  sol entier, ombre portée de l'île comprise, 209/186/148 → 202/175/139 (l'image fixe n'a pas
+  d'ombre portée : réglé plus bas, « L'ombre de l'île sur l'image fixe »).
+- **La largeur de l'île** : mesurée à la règle, 368 points sur 402 sur la capture du simulateur
+  (91,5 %), 358 sur 393 dans l'export (91,1 %), soit 359,8 contre 358 à largeur égale. L'île de la
+  maquette est plus grande que l'écran (environ 125 % de sa largeur, pointes coupées) : c'est un
+  autre cadrage que celui de l'accueil au jour 1 (l'île entière, décision du 5 décembre).
+- Le contrôle peut tenir l'entrée au-dessus du premier jour sans remplir l'appli
+  (`-screenCheckGo first-day -screenCheckSeed launch-arrival -screenCheckLaunchAt …`).
+
+### L'histoire a son propre cadrage : celui de la maquette
+
+- **Pourquoi** : la maquette validée raconte les trois premiers moments de près, l'île plus large
+  que l'écran (ses pointes coupées), parce que l'histoire montre des détails (le bassin et son
+  anneau d'or, l'eau qui suit les canaux, les arbres qui poussent) à une personne qui découvre
+  l'appli ; l'accueil du jour 1, lui, montre l'île entière (décision du 5 décembre), et il ne change
+  pas. Les deux se croisent sans se gêner : l'histoire a son cadrage (`StageFraming` `'story'`,
+  `GARDEN_3D.storyRest.widthShare` = 585/402, la boîte des images de la maquette), et revient en
+  glissant au cadrage de l'accueil à l'objectif (`StoryScene.framing`, `'island'` pour l'objectif et
+  la suite ; le glissé est celui de tout changement de cadrage, `GARDEN_3D.framing.changeMs`, sans
+  mouvement avec Réduire les animations).
+- L'atterrissage publié pour l'entrée du premier jour porte ce cadrage rapproché : la descente se
+  pose sur l'île telle que le premier moment la montre (testé, `first-day-landing.test.tsx`).
+- Mesuré côte à côte (`gen/entree-v3/intro-construite/mesure-largeur-ile.jpg`), à la même échelle :
+  le dessus de l'île de la terre nue fait 336 points de haut sur la maquette, 337 dans l'export
+  (+0,3 %, même inclinaison, donc même largeur, environ 145 % de l'écran) ; son milieu est à 448
+  points du haut sur la maquette, 462 dans l'export (14 points plus bas).
+- **La goutte de lumière** : la première goutte est celle de l'entrée (D149), pleine et lumineuse,
+  avec sa traînée, qui tombe du ciel au bassin en accélérant, puis le même éclat et les mêmes deux
+  anneaux (`light-drop.tsx` ; le dessin est partagé avec l'entrée : `DropPicture`, `TrailPicture`,
+  `SplashRings`). Elle remplace le symbole d'eau du lecteur.
+- **L'ombre de l'île sur l'image fixe** : au matin, l'île 3D pose une ombre douce juste devant elle ;
+  l'image fixe n'en avait pas, et le fondu de la 3D assombrissait le sol. On garde l'ombre de la 3D
+  et l'image fixe en reçoit une semblable : une ellipse plate et douce au pied de la boîte de
+  l'image (`IslandShadow`, `entranceLook.islandShadow`), sur la terre seulement, jamais sur le lac
+  (l'accueil sur son lac est inchangé : sa capture d'arrivée est identique au pixel près). Mesuré
+  dans l'export web, juste avant et juste après le fondu de la 3D, sol entier, ombre comprise
+  (sous l'horizon, hors de l'île et du pied) : 211,5/190,3/154,1 → 207,8/186,3/154,8, soit au plus
+  4 niveaux. Dans la seule bande devant l'île (65 à 80 % de la hauteur), le bleu reste à 9,7
+  niveaux : le dégradé du sol dessiné est un peu plus chaud que la terre 3D à mi-profondeur, ce que
+  l'ombre ne corrige pas.
+- **Le voile du bas** : remesuré dans le cadrage de l'histoire et la lumière du matin, voile retiré.
+  En clair, l'encre se lit déjà sur la terre nue (7,0:1) et sur le lac (5,3:1) ; en sombre, l'encre
+  claire demande 0,47 du verre sombre sur la terre, 0,22 sur le lac. Minimums ramenés de 0,3 à 0,1
+  (clair) et de 0,6 à 0,5 (sombre) : juste assez, avec un peu de marge. Plus faible contraste mesuré
+  au pied : 4,82:1 (repères du fil sur la terre sèche, en sombre).
+- Vérifié pour ce cadrage (export web, Chromium) : les planches `arrivee-premier-jour/planche-tenue.jpg`
+  et `planche-temps-reel.jpg`, la planche côte à côte `intro-construite-vs-maquette.jpg`, les vingt
+  captures au repos, le glissé vers le cadrage de l'accueil à l'objectif
+  (`parcours/retour-cadrage-objectif.jpg`) ; jest sur `first-day`, `launch`, `garden`, `home`,
+  `screen-check`, `onboarding`, `src/ui`, `tools` ; pytest dans `tools/ci` ; `tsc`, eslint,
+  prettier. Pas vérifié : un iPhone (le glissé et la goutte à 60 images par seconde, l'ombre sous
+  la lumière d'un vrai GPU).
+
+### Vérifié
+
+- jest sur `src/features/first-day`, `onboarding`, `garden`, `home`, `screen-check`, `settings`,
+  `src/i18n`, `src/store`, `tools` ; `python3 -m unittest` dans `tools/ci` ; `tsc`, eslint,
+  prettier.
+- L'export web : les cinq moments au repos (fr, en, ar en clair, fr en sombre) et le parcours
+  entier joué dans Chromium (toucher, goutte, eau, lac, glissé, lâcher, objectif, « Créer mon
+  jardin », accueil) ; comparaison à la maquette :
+  `gen/entree-v3/intro-construite-vs-maquette.jpg`. Contrastes mesurés sur ce rendu : tout est à
+  4,5:1 au moins (le plus juste : « 9 jours sans lecture », 4,56:1, encre de la soif).
+
+### Pas vérifié
+
+Rien ne tourne sur un iPhone ici : le coût d'un hizb franchi sur un vrai GPU (sur le rendu
+logiciel du navigateur, une image passe de 83 à environ 220 ms pendant le glissé), le miroir
+arabe du fil et des lignes (le web ne retourne pas les rangées), Dynamic Type, la barre d'onglets
+du système qui se cache et revient, VoiceOver, la vibration et le son à la goutte. Les instants en
+mouvement (la goutte, l'eau, le lac) ne sont pas photographiés par le contrôle.
+
 ## D151 — La sonde des modules Expo a une minute, pas cinq secondes
 
 **Ce qui s'est passé.** Le 12 décembre 2026, le contrôle iOS du lecteur relié (`e36c7d0e`) a

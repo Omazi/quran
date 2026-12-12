@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -89,6 +90,7 @@ import { useGardenShare } from './garden-share';
 import { HoldRing } from './hold-ring';
 import { HomeHeader, type HomeHeaderProps } from './home-header';
 import type { HomeActions, HomeReadyModel } from './home-model';
+import type { HomeStory } from './home-story';
 import { homeTitleOf, isFirstDay } from './home-title';
 import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
@@ -138,6 +140,11 @@ export interface LivingHomeProps {
   firstMomentsStorage?: KeyValueStorage | null;
   /** Tests give where the tip « Appuie longuement… » is remembered; the app, the device's. */
   contemplateTipStorage?: KeyValueStorage;
+  /**
+   * A story told by the home itself (D150, the first day): its sky, garden, words and foot in
+   * place of the model's, for as long as it lasts. Absent: the home as it is.
+   */
+  story?: HomeStory;
 }
 
 /** A word on glass under the title: the drop's, the first water's, the first goal's (D111). */
@@ -173,6 +180,7 @@ export function LivingHome({
   onGardenMoment,
   firstMomentsStorage,
   contemplateTipStorage,
+  story,
 }: LivingHomeProps) {
   const { t, i18n } = useGenderedTranslation('home');
   const { t: tGarden } = useGenderedTranslation('garden');
@@ -180,7 +188,7 @@ export function LivingHome({
   // A garden that withers: the sky greys with it (planche-02, « Dix jours sans eau », D90). A young
   // garden with no plant yet has nothing to wither: it keeps the sky of the hour (D112).
   const skyChrome = useSkyChrome(undefined, skyIsGrey(model));
-  const chrome = givenChrome ?? skyChrome;
+  const chrome = story?.chrome ?? givenChrome ?? skyChrome;
   const realSunNotice = useSunNotice();
   const sunNotice = givenSunNotice === undefined ? realSunNotice : givenSunNotice;
   const { sky, appearance } = chrome;
@@ -190,7 +198,8 @@ export function LivingHome({
   // tab bar follows them. Only while the garden is in front: another tab has its own.
   useStatusBarStyle('tabs', isFocused ? (appearance === 'dark' ? 'light' : 'dark') : null);
   // A young garden waiting for water keeps its ground whole, and never shows the dead earth (D115).
-  const garden = useMemo(() => homeGardenOf(model), [model]);
+  const modelGarden = useMemo(() => homeGardenOf(model), [model]);
+  const garden = story?.garden ?? modelGarden;
   const visibleElements = garden.visibleElements;
   const life = useMemo(
     () => gardenLifeOf(visibleElements, { isLowPower: false, isMotionReduced }),
@@ -198,9 +207,14 @@ export function LivingHome({
   );
 
   const controls = useRef<GardenControls | null>(null);
-  const onControlsReady = useCallback((next: GardenControls | null) => {
-    controls.current = next;
-  }, []);
+  const tellControls = story?.onControls;
+  const onControlsReady = useCallback(
+    (next: GardenControls | null) => {
+      controls.current = next;
+      tellControls?.(next);
+    },
+    [tellControls],
+  );
   const away = useSharedValue(0);
   // The line of the day and the words keep their old count until the drop lands (D90).
   const pages = useShownPages(model, isFocused);
@@ -377,10 +391,11 @@ export function LivingHome({
   const { enter: contemplate, hold, pull, pulled, ring } = contemplation;
   // The plan in gold on the earth (rendu 4.5), on what has not grown yet (D111): only the first
   // garden's, whose beds are where the plan draws them.
-  const plan = useMemo(
+  const modelPlan = useMemo(
     () => homePlanOf(model, pages.shown.growing, isFirstGardenArt(gardenArt)),
     [model, pages.shown.growing, gardenArt],
   );
+  const plan = story === undefined ? modelPlan : story.plan;
   // What grows says itself in the title (D90); its plant has the ring of light, and the basin has
   // it while the first drop is awaited (D111).
   // The words wait for the first drop as the count does: the bare earth's until it lands.
@@ -390,16 +405,18 @@ export function LivingHome({
     { growingRead: pages.shown.growing },
   );
   // VoiceOver hears the garden in the screen's words: the water during the first hizb (D115).
-  const sceneLabel = homeSceneLabelOf(model, pages.shown.growing, { home: t, garden: tGarden });
-  const lightRing = homeRingOf(model);
+  const sceneLabel =
+    story?.sceneLabel ?? homeSceneLabelOf(model, pages.shown.growing, { home: t, garden: tGarden });
+  const lightRing = story?.ring ?? homeRingOf(model);
   const growthRing = lightRing.shows ? (isMotionReduced ? 'still' : 'pulse') : 'hidden';
   const growthRingPlace = lightRing.place;
   // The whole island while nothing has grown, the close garden after (owner, 5 December 2026).
-  const framing = homeFramingOf(model);
+  // The first day's story is framed as its mockup (D150): close for the earth, the water and time.
+  const framing = story === undefined ? homeFramingOf(model) : story.framing;
   // The water of the day: calm, running, golden (D111). The count shown waits for the drop.
-  const waterMood = waterMoodOf({ pagesShown: pages.shown.today, goalPages });
+  const waterMood = story?.waterMood ?? waterMoodOf({ pagesShown: pages.shown.today, goalPages });
   // The place the island rests in (D142): the lake, the dry earth of a thirst, the bare earth.
-  const ground = homeGroundOf(model);
+  const ground = story?.ground ?? homeGroundOf(model);
   const contemplateAction = useMemo(
     () => ({ label: t('contemplate.action'), onActivate: contemplate }),
     [t, contemplate],
@@ -457,10 +474,14 @@ export function LivingHome({
   // share of the screen's width. None until the header is laid out, as the sun itself.
   const sunPlace =
     skyBodyCentre === undefined || !(viewWidth > 0) ? null : skyBodyCentre.x / viewWidth;
+  // A sheet rising over the story's foot (the goal) ends the room higher (D150).
+  const roomBottom = story?.roomBottom ?? panelTop;
   const room = useMemo<StageRoom | null>(
     () =>
-      headerBottom === null || panelTop === null ? null : { top: headerBottom, bottom: panelTop },
-    [headerBottom, panelTop],
+      headerBottom === null || roomBottom === null
+        ? null
+        : { top: headerBottom, bottom: roomBottom },
+    [headerBottom, roomBottom],
   );
   const beforeGrow = dropHome.beforeGrow;
   // Contemplated, the island takes the screen under its safe area, over the signature (« l'île
@@ -471,6 +492,9 @@ export function LivingHome({
     const bottom = signatureTop ?? panelTop;
     return bottom === null ? null : { top: insets.top, bottom };
   }, [signatureTop, panelTop, insets.top]);
+  const tellsStory = story !== undefined;
+  const storyAnchors = story?.onAnchors;
+  const storyLands = story?.landsLaunch;
   // VoiceOver's focus goes to the title once the entrance is gone (D149): the mist and the name
   // were hidden and silent, the title is where the screen starts.
   const titleRef = useRef<HostInstance>(null);
@@ -488,20 +512,29 @@ export function LivingHome({
       room,
       framing,
       beforeGrow,
-      hold,
-      contemplateAction,
+      // The story's own gestures are around the garden: it is not held nor contemplated (D150).
+      hold: tellsStory ? undefined : hold,
+      contemplateAction: tellsStory ? undefined : contemplateAction,
       contemplateRoom,
-      pull,
+      pull: tellsStory ? undefined : pull,
       plan,
       growthRing,
       growthRingPlace,
       waterMood,
       ground,
       sunPlace,
+      tellsStory,
+      onAnchors: storyAnchors,
       skyBody: skyBodyCentre ?? null,
       focusTitle,
+      // The first day lands the entrance on its first moment, which is this very garden on the
+      // story's dawn (D150): only while that moment is shown.
+      landsLaunch: storyLands ?? true,
     }),
     [
+      tellsStory,
+      storyLands,
+      storyAnchors,
       sky,
       life,
       onGrow,
@@ -627,7 +660,7 @@ export function LivingHome({
   // (D117): laid out, what was seen once known, no moment, no drop, no word on glass, no tip due
   // or shown, the count caught up. Nothing is kept in any other build (`publishHandle`).
   const isAtRest =
-    isCalm &&
+    (story === undefined ? isCalm : story.isAtRest) &&
     firsts.seen !== null &&
     headerBottom !== null &&
     panelTop !== null &&
@@ -736,26 +769,41 @@ export function LivingHome({
             onLayout={onHeaderLayout}
             testID="home-top"
           >
-            <HomeHeader
-              titleRef={titleRef}
-              today={today}
-              line={line}
-              isDroughtLine={homeLine.kind === 'drought'}
-              streak={title.streak}
-              title={title.title}
-              subtitle={title.subtitle}
-              glass={{ appearance, veil: chrome.chipVeil }}
-              isMotionReduced={isMotionReduced}
-              datePreview={datePreview}
-            />
-            <View style={styles.friends} pointerEvents="box-none" onLayout={onFriendsRowLayout}>
-              <FriendsChip
-                neighbours={neighbours}
-                onOpenFriend={openFriend}
+            {story === undefined ? (
+              <HomeHeader
+                titleRef={titleRef}
+                today={today}
+                line={line}
+                isDroughtLine={homeLine.kind === 'drought'}
+                streak={title.streak}
+                title={title.title}
+                subtitle={title.subtitle}
                 glass={{ appearance, veil: chrome.chipVeil }}
-                onLayout={setFriendsPill}
+                isMotionReduced={isMotionReduced}
+                datePreview={datePreview}
               />
-            </View>
+            ) : (
+              <HomeHeader
+                titleRef={titleRef}
+                today={today}
+                streak={null}
+                title={story.header.title ?? undefined}
+                subtitle={story.header.subtitle}
+                glass={{ appearance, veil: chrome.chipVeil }}
+                isMotionReduced={isMotionReduced}
+                story={{ line: story.header.line, trailing: story.header.trailing }}
+              />
+            )}
+            {story === undefined ? (
+              <View style={styles.friends} pointerEvents="box-none" onLayout={onFriendsRowLayout}>
+                <FriendsChip
+                  neighbours={neighbours}
+                  onOpenFriend={openFriend}
+                  glass={{ appearance, veil: chrome.chipVeil }}
+                  onLayout={setFriendsPill}
+                />
+              </View>
+            ) : null}
           </Animated.View>
           {dropWord !== null && headerBottom !== null ? (
             <Animated.View
@@ -791,27 +839,44 @@ export function LivingHome({
               onDismiss={retireTip}
             />
           ) : null}
-          {/* The garden shows through here: only the callout is pinned over it. */}
-          <View style={styles.room} pointerEvents="none" />
-          <AnimatedScrollView
-            style={[styles.panelScroll, dockStyle]}
-            onLayout={onPanelLayout}
-            testID="home-dock"
-            contentContainerStyle={styles.panelContent}
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-          >
-            <GardenPanel
-              model={model}
-              appearance={appearance}
-              veil={chrome.panelVeil}
-              pagesShown={pages.shown.today}
-              onRead={(button) =>
-                passage.start('read', button, { afterPassage: openReader, plain: readAndWater })
-              }
-              // « Reconnaître » is the rosette of the tab bar now (D89): no button here.
+          {/* The garden shows through here: only the callout is pinned over it. The first day's
+              story may ask for a touch on it (D150); VoiceOver has the same act in the foot. */}
+          {(story?.onGardenTouch ?? null) === null ? (
+            <View style={styles.room} pointerEvents="none" />
+          ) : (
+            <Pressable
+              style={styles.room}
+              onPress={story?.onGardenTouch ?? undefined}
+              accessible={false}
+              importantForAccessibility="no"
+              testID="home-story-garden"
             />
-          </AnimatedScrollView>
+          )}
+          {story !== undefined ? (
+            <Animated.View style={dockStyle} onLayout={onPanelLayout} testID="home-story-foot">
+              {story.foot}
+            </Animated.View>
+          ) : (
+            <AnimatedScrollView
+              style={[styles.panelScroll, dockStyle]}
+              onLayout={onPanelLayout}
+              testID="home-dock"
+              contentContainerStyle={styles.panelContent}
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+            >
+              <GardenPanel
+                model={model}
+                appearance={appearance}
+                veil={chrome.panelVeil}
+                pagesShown={pages.shown.today}
+                onRead={(button) =>
+                  passage.start('read', button, { afterPassage: openReader, plain: readAndWater })
+                }
+                // « Reconnaître » is the rosette of the tab bar now (D89): no button here.
+              />
+            </AnimatedScrollView>
+          )}
         </SafeAreaView>
         {dropHome.drop !== null ? (
           <DropOverlay
@@ -836,6 +901,7 @@ export function LivingHome({
           onSignatureTop={setSignatureTop}
         />
         {gardenShare.host}
+        {story?.overlay ?? null}
         {passage.passage !== null ? (
           <PassageOverlay
             passage={passage.passage}

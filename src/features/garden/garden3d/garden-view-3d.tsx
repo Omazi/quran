@@ -31,7 +31,8 @@ import { Pill, entranceLook, spacing, useReducedMotion, type IconSymbol } from '
 
 import { GARDEN_PICTURE_ASPECT_RATIO } from '../config';
 import { LEVEL_1_ART, type GardenArt } from '../garden-art';
-import { gardenStage } from '../garden-picture';
+import { gardenStage, type GardenStage } from '../garden-picture';
+import type { GrowthSegment } from '../growth-motion';
 import { GardenScene, type GardenSceneTint } from '../garden-scene';
 import { gardenSceneLabel } from '../garden-words';
 import { deviceGravity } from '@/data/motion';
@@ -61,7 +62,7 @@ import { useGrowthPlayback } from './use-growth-playback';
 import { useLaunchLanding } from './use-launch-landing';
 import { groundLookOf, lakeLookOf } from './lake-look';
 import { landingPoints } from './launch-landing';
-import { StillLake } from './still-lake';
+import { IslandShadow, StillLake } from './still-lake';
 
 /**
  * Where the first-time hint goes: over the bottom of the garden, in a row under it, or nowhere
@@ -168,6 +169,12 @@ export interface LivingGarden {
    * on another picture (the first moment of the first day, D150) says false and publishes its own.
    */
   readonly landsLaunch?: boolean;
+  /**
+   * The first day told by the home (D150): the garden neither turns, zooms nor is held (the
+   * story's own gestures are around it), a new stage shows at once instead of walking there step
+   * by step (D26), and a new room is reached by a glide (the goal's sheet rising under it).
+   */
+  readonly tellsStory?: boolean;
 }
 
 export interface GardenView3DProps {
@@ -217,6 +224,20 @@ export interface GardenControls {
   readonly contemplate: (isOn: boolean) => void;
   /** A wave of light crosses the gold plan from the basin (the first goal reached, D111). */
   readonly wavePlan: () => void;
+  /** D150: a stage shown in place of the state's (the thread of time), or null for its own. */
+  readonly previewStage: (stage: GardenStage | null) => void;
+  /** D150: plays a growth in place, without the camera's glide (the first water of day one). */
+  readonly playInPlace: (
+    segments: readonly GrowthSegment[],
+    maxMs: number,
+    onPlayed: () => void,
+  ) => void;
+  /** D150: whether the 3D garden is drawn (not before the entrance is gone, D149). */
+  readonly isDrawn: () => boolean;
+  /** D150: back at day one: the story's stage and the water it played in place go. */
+  readonly endStory: () => void;
+  /** D150: the lake spreads over the bare earth from the island (a fade with Reduce Motion). */
+  readonly spreadGround: (ms: number, ease: (t: number) => number, onDone: () => void) => void;
 }
 
 /**
@@ -329,6 +350,10 @@ export function GardenView3D({
   const [reveal] = useState(() => new Animated.Value(0));
   // The 3D garden has taken the picture's place, whole (the end of the fade): the check waits.
   const isRevealed = useRef(false);
+  // The still picture and its ground stay under the 3D garden until its fade has ended: removed
+  // at its first frame, they left the sky alone for the fade's 0.2 s (seen on the first day's
+  // arrival, D150: the ground under the still picture is drawn since D149).
+  const [isRevealDone, setRevealDone] = useState(false);
   // The check's clock for the home garden, when it photographs a moment (none in any other build).
   const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
   const [surface] = useState(
@@ -355,7 +380,12 @@ export function GardenView3D({
   // A new object only when the stage changes, so that a walk is not restarted by a render.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const targetPicture = useMemo(() => ({ stage: target }), [targetKey]);
-  const { picture } = useGardenPictureSequence(targetPicture, art.images);
+  const tellsStory = living?.tellsStory === true;
+  const { picture } = useGardenPictureSequence(
+    targetPicture,
+    art.images,
+    tellsStory ? { fadeMs: 0 } : undefined,
+  );
   const stage = picture?.stage ?? target;
 
   useEffect(() => surface.setStage(stage), [stage, surface]);
@@ -382,6 +412,7 @@ export function GardenView3D({
       setReady(false);
       reveal.setValue(0);
       isRevealed.current = false;
+      setRevealDone(false);
     };
   }, [keepsGl, surface, reveal]);
   // The light follows the phone (owner, 27 November 2026): the sensor runs only while the living
@@ -444,8 +475,8 @@ export function GardenView3D({
     if (stageFrame === null) return;
     const changed = framed.current !== framing;
     framed.current = framing;
-    surface.setAnchor(stageFrame.frame, changed);
-  }, [stageFrame, framing, surface]);
+    surface.setAnchor(stageFrame.frame, changed || tellsStory);
+  }, [stageFrame, framing, surface, tellsStory]);
   const contemplateTop = living?.contemplateRoom?.top ?? null;
   const contemplateBottom = living?.contemplateRoom?.bottom ?? null;
   useEffect(() => {
@@ -483,6 +514,11 @@ export function GardenView3D({
       comeBackFromFriend: () => surface.comeBackFromFriend(),
       contemplate: (isOn) => surface.contemplate(isOn),
       wavePlan: () => surface.wavePlan(),
+      previewStage: (stage) => surface.previewStage(stage),
+      playInPlace: (segments, maxMs, onPlayed) => surface.playInPlace(segments, maxMs, onPlayed),
+      spreadGround: (ms, ease, onDone) => surface.spreadGround(ms, ease, onDone),
+      endStory: () => surface.endStory(),
+      isDrawn: () => surface.isDrawn,
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -525,7 +561,7 @@ export function GardenView3D({
 
   const gesture = useGardenGestures(
     surface.controller,
-    isReady && !hasFailed,
+    isReady && !hasFailed && !tellsStory,
     testID,
     isLiving,
     living?.hold,
@@ -549,7 +585,10 @@ export function GardenView3D({
       useNativeDriver: Platform.OS !== 'web',
     });
     fade.start(({ finished }) => {
-      if (finished) isRevealed.current = true;
+      if (finished) {
+        isRevealed.current = true;
+        setRevealDone(true);
+      }
     });
     return () => fade.stop();
   }, [isReady, reveal]);
@@ -712,7 +751,7 @@ export function GardenView3D({
         onAccessibilityAction={onAccessibilityAction}
         testID={testID}
       >
-        {isInteractive ? null : (
+        {isInteractive && isRevealDone ? null : (
           <View
             style={StyleSheet.absoluteFill}
             // The scene is described once, by this view.
@@ -732,6 +771,14 @@ export function GardenView3D({
                   isWater={stillGround.isWater}
                 />
               </View>
+            )}
+            {stillGround === null || stageFrame === null || viewSize === null ? null : (
+              <IslandShadow
+                picture={stageFrame.picture}
+                width={viewSize.width}
+                height={viewSize.height}
+                isWater={stillGround.isWater}
+              />
             )}
             {stageFrame !== null ? (
               <View
