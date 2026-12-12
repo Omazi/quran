@@ -1,7 +1,7 @@
 /**
- * The home's own words arrive only at the end of the launch (D140, second round): while the
- * enluminated page is on the screen, nothing of the top or of the foot of the home is to be seen
- * through the opening water; they come in a fade as the camera settles.
+ * The home's own words arrive only at the end of the entrance (D149): while the mist and the
+ * descent are on the screen, nothing of the top or of the foot of the home is to be seen; they
+ * come in a fade as the drop touches the fountain.
  */
 import { act, render, screen } from '@testing-library/react-native';
 import { getAnimatedStyle } from 'react-native-reanimated';
@@ -87,38 +87,34 @@ afterEach(async () => {
   await resetDeviceConditions();
 });
 
-describe('the home’s words and the launch', () => {
-  it('are there as usual when no launch is on the screen', async () => {
+describe('the home’s words and the entrance (D149)', () => {
+  it('are there as usual when no entrance is on the screen', async () => {
     await home();
     expect(opacityOf('home-top')).toBe(1);
     expect(opacityOf('home-dock')).toBe(1);
   });
 
-  it('show nothing while the page still covers the screen', async () => {
-    setLaunchArrival({ phase: 'held', at: { x: 0.66, y: 0.65 } });
+  it('show nothing while the mist and the descent cover the screen', async () => {
+    setLaunchArrival({ phase: 'held' });
     await home();
     expect(opacityOf('home-top')).toBe(0);
     expect(opacityOf('home-dock')).toBe(0);
   });
 
-  it('come in a fade with the end of the camera’s step back, and stay', async () => {
-    setLaunchArrival({ phase: 'held', at: { x: 0.66, y: 0.65 } });
+  it('come in the fade the entrance gives, and stay', async () => {
+    setLaunchArrival({ phase: 'held' });
     await home();
     await act(async () => {
-      setLaunchArrival({ phase: 'back', ms: 600 });
+      setLaunchArrival({ phase: 'back', ms: 280 });
     });
     await act(async () => {
-      jest.advanceTimersByTime(260);
+      jest.advanceTimersByTime(100);
     });
-    expect(opacityOf('home-top')).toBe(0);
+    const coming = opacityOf('home-top') ?? 0;
+    expect(coming).toBeGreaterThan(0);
+    expect(coming).toBeLessThan(1);
     await act(async () => {
-      jest.advanceTimersByTime(250);
-    });
-    const halfway = opacityOf('home-top') ?? 0;
-    expect(halfway).toBeGreaterThan(0);
-    expect(halfway).toBeLessThan(1);
-    await act(async () => {
-      jest.advanceTimersByTime(400);
+      jest.advanceTimersByTime(300);
       setLaunchArrival({ phase: 'none' });
     });
     expect(opacityOf('home-top')).toBe(1);
@@ -128,25 +124,14 @@ describe('the home’s words and the launch', () => {
 
 describe('the check’s pictures of the arrival', () => {
   it('holds the words where the instant asked puts them', async () => {
-    setLaunchArrival({ phase: 'held', at: { x: 0.66, y: 0.65 } });
+    setLaunchArrival({ phase: 'held' });
     await home();
-    // 1.15 s of the launch: a quarter of the camera's way back, the words not yet there.
     await act(async () => {
-      setLaunchArrival({ phase: 'back', ms: 600, stopAt: 0.25 });
+      setLaunchArrival({ phase: 'back', ms: 280, stopAt: 0.4 });
     });
-    expect(opacityOf('home-top')).toBe(0);
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
-    expect(opacityOf('home-top')).toBe(0);
-    // 1.5 s: most of the way, the words coming.
-    await act(async () => {
-      setLaunchArrival({ phase: 'none' });
-      setLaunchArrival({ phase: 'held', at: { x: 0.66, y: 0.65 } });
-      setLaunchArrival({ phase: 'back', ms: 600, stopAt: 0.833 });
-    });
-    const coming = opacityOf('home-top') ?? 0;
-    expect(coming).toBeGreaterThan(0.3);
-    expect(coming).toBeLessThan(1);
+    expect(opacityOf('home-top')).toBeCloseTo(0.4, 5);
   });
 });

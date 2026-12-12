@@ -1,5 +1,5 @@
 /**
- * D139, 4: the full launch (1.7 s) at the first opening of the day, the brief one (0.9 s) after.
+ * D149: the descent at the first opening of the day, then straight to the home all that day.
  */
 import { createMemoryStorage } from '@/data/storage/memory-storage';
 import type { LocalDate } from '@/domain/shared/local-date';
@@ -15,15 +15,15 @@ describe('the form of the launch for today', () => {
     const storage = createMemoryStorage();
     expect(await formOfToday(storage, monday)).toBe('full');
     expect(await storage.getItem(LAUNCH_DAY_KEY)).toBe(monday);
-    expect(await formOfToday(storage, monday)).toBe('brief');
-    expect(await formOfToday(storage, monday)).toBe('brief');
+    expect(await formOfToday(storage, monday)).toBe('direct');
+    expect(await formOfToday(storage, monday)).toBe('direct');
   });
 
   it('is the full one again the next day', async () => {
     const storage = createMemoryStorage();
     await formOfToday(storage, monday);
     expect(await formOfToday(storage, tuesday)).toBe('full');
-    expect(await formOfToday(storage, tuesday)).toBe('brief');
+    expect(await formOfToday(storage, tuesday)).toBe('direct');
   });
 
   it('is the full one when there is nothing to remember it with, or the storage fails', async () => {

@@ -9,7 +9,7 @@
  * the check waits for (tools/ci/wait-screen.py): `rest` when the home screen and its garden are
  * at rest and that state is on the screen; `moment first-water` when the launch asked to see
  * that moment (`-screenCheckSeed first-water`) and the garden is held at its heart; `moment
- * launch-page` when the launch animation is held at that instant (`-screenCheckSeed launch-page`,
+ * launch-clouds` when the entrance is held at that instant (`-screenCheckSeed launch-clouds`,
  * D140: the launch's hook says so through the `launch-held` handle). In a browser
  * (the web export of the check's build) the same lines are kept in `globalThis.screenCheckState`.
  */

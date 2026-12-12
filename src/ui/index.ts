@@ -264,7 +264,7 @@ export {
   type ThreadValue,
 } from './components/progress-thread';
 // « La page enluminée » (D140): the launch's own block of tokens.
-export { launchPage } from './tokens';
+export { entranceLook } from './tokens';
 export {
   ContentState,
   type ContentStateAction,
