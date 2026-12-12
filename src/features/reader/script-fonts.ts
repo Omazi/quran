@@ -19,15 +19,17 @@ export const SIMPLE_SCRIPT_FONT_FAMILY = fontFamily.quranSimple;
 export const VERSE_MARK_FONT_FAMILY = fontFamily.quran;
 
 /** The text style of each script in the scroll, at the default text size. */
-export type ScriptTextStyle = (typeof quranTextStyles)['verse' | 'verseSimple'];
+export type ScriptTextStyle = (typeof quranTextStyles)['mushafPage' | 'mushafPageSimple'];
 
 /**
- * The Uthmani text takes the token of a verse read on its own (`quranTextStyles.verse`: Amiri
- * Quran, 26 points on a 56-point line, the Title 1 ramp of Dynamic Type, D53); the simple script
- * its own (`quranTextStyles.verseSimple`: Amiri Regular a size below, same ramp).
+ * The text of a sheet of the mushaf (D148, « la page reliée »): the Uthmani text in Amiri Quran at
+ * 19.5 points on a 49-point line (`quranTextStyles.mushafPage`), the proportion of a printed
+ * mushaf between the rules of its frame; the simple script in its own token, in the same
+ * proportion to it as before (`mushafPageSimple`). Both follow the Title 1 ramp of Dynamic Type
+ * (D53) and the reader's « Aa ».
  */
 export function scriptTextStyle(script: ReaderScript): ScriptTextStyle {
-  return script === 'uthmani' ? quranTextStyles.verse : quranTextStyles.verseSimple;
+  return script === 'uthmani' ? quranTextStyles.mushafPage : quranTextStyles.mushafPageSimple;
 }
 
 function useSimpleScriptFont(isWanted: boolean): QuranFontStatus {

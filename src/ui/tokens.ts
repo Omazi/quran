@@ -271,6 +271,17 @@ export const decorColors = {
    */
   calloutLeader: { light: '#FFFFFF', dark: 'rgba(255, 255, 255, 0.86)' },
 
+  // --- « La page reliée » (D148, mockup `lecteur-v3/mushaf`, `proto/pageA.py`) ---------------
+  /**
+   * The surround the sheets of the reader lie on, from its top to its foot: a warm stone by day,
+   * almost black at night, so that the ivory sheet reads as an object laid on a table.
+   */
+  readerSurround: { light: '#D8CDB6', dark: '#0B0907' },
+  readerSurroundDeep: { light: '#C6B99E', dark: '#070605' },
+  /** The leather binding at the foot of the reader, from its top to its foot: dark in both. */
+  readerLeather: { light: '#2B2118', dark: '#120E0A' },
+  readerLeatherDeep: { light: '#1E1710', dark: '#0A0806' },
+
   // --- The launch (the app icon's layers; app.json's expo-splash-screen colours) --------------
   /** The deep water behind the mark, a step deeper at night: `app.json` has the same two values. */
   launchWater: { light: '#0B3C44', dark: '#072C33' },
@@ -746,17 +757,18 @@ export const backdropGradients = {
     ],
   },
   /**
-   * The reader's page (maquette-wow, `.reader`): the cream paper by day, the warm dark page of the
-   * dusk at night. Its ends are `paper`'s two values' neighbours, so the text keeps its contrast.
+   * The reader's page: since D148 (« la page reliée », `proto/pageA.py`, `.feuille`) the sheet of
+   * ivory by day and of warm brown vellum at night, from its head to its foot. Its ends are
+   * `paper`'s two values' neighbours, so the text keeps its contrast.
    */
   readerPage: {
     light: [
-      [0, '#FBF7EC'],
-      [1, '#F6F0E1'],
+      [0, '#FCF8EE'],
+      [1, '#F6F0E0'],
     ],
     dark: [
-      [0, '#221E19'],
-      [1, '#1D1A16'],
+      [0, '#211C16'],
+      [1, '#1A1611'],
     ],
   },
   /**
@@ -1861,6 +1873,23 @@ export const quranTextStyles = {
     ramp: 'title1',
   },
   /**
+   * The text of a sheet of the mushaf in the reader (D148, « la page reliée », `proto/pageA.py`:
+   * Amiri Quran at 19.5 points on a line of 2.52 em): smaller than a verse read alone, so that a
+   * justified line holds the 17 to 18 em of a printed mushaf between the rules of its jadwal. « Aa »
+   * and Dynamic Type still scale it; the frame and the margins hold at every size.
+   */
+  mushafPage: { fontFamily: fontFamily.quran, fontSize: 19.5, lineHeight: 49, ramp: 'title1' },
+  /**
+   * The simple script on the same sheet: the proportion of `verseSimple` to `verse` (23.5 to 26),
+   * on its own lighter line (2.33 em: Amiri Regular carries fewer stacked signs).
+   */
+  mushafPageSimple: {
+    fontFamily: fontFamily.quranSimple,
+    fontSize: 17.5,
+    lineHeight: 41,
+    ramp: 'title1',
+  },
+  /**
    * The passage found, written word by word above the sheet of "Comprendre ce passage" (maquette du
    * 28 novembre 2026, `.vq`: 25 / 48), so that a verse of three lines, its name and its page fit
    * between the seal and the sheet (D56).
@@ -2103,6 +2132,9 @@ export const pieceSizes = {
   /** The small ring of growth on the line under the garden (maquettes 2026-11-26, 1A: 40, 3.6). */
   ringSmall: 40,
   ringSmallStroke: 3.5,
+  /** The ring of water in the reader's leather binding (D148, mockup `.anneau`: 26, 3). */
+  ringMini: 26,
+  ringMiniStroke: 3,
   /** One dot of the 60-step progress, and the least space between two. */
   dot: 4,
   /** The step under way: a small circle, its line (maquettes 2026-11-26, 1A: 7 and 1.6). */
@@ -2570,6 +2602,76 @@ export const readerShapes = {
   surahFrameHeight: 54,
   surahFrameInset: 5,
   surahFrameInkGap: 3,
+  /**
+   * « La page reliée » (D148, validated mockup `lecteur-v3/mushaf`, `proto/pageA.py`): each page of
+   * the mushaf is a sheet of ivory laid on a darker surround, framed by a jadwal of gold, crowned by
+   * an illuminated band, with its folio under the frame and its gilt edge beside it; the controls
+   * live in the head margin and in the leather binding at the bottom. Values of the mockup, in
+   * points of a 393-point iPhone.
+   */
+  mushaf: {
+    /** The sheet: its distance to the screen's sides, its margin round the frame, its foot. */
+    sheetSide: 9,
+    sheetMargin: 22,
+    sheetFoot: 40,
+    /** Between two sheets of the stack, the surround shows this much. */
+    sheetGap: 14,
+    /** The light on the surround: an ellipse from the top of the screen, in shares of it. */
+    surroundLight: { x: 1.3, y: 0.8 },
+    /** The shadow the sheet casts on the surround below it: a soft fall and a contact line. */
+    sheetShadowFall: 14,
+    sheetShadowContact: 3,
+    sheetShadowOpacity: 0.3,
+    sheetShadowContactOpacity: 0.22,
+    /** The jadwal: its gold rule, the fainter inner rule inside it, its thickened corners. */
+    jadwalRule: 1.3,
+    jadwalInnerInset: 3.4,
+    jadwalInnerRule: 0.7,
+    jadwalInnerOpacity: 0.42,
+    jadwalCorner: 13,
+    /** From the rule to the text across, and the air above the first line and below the last. */
+    jadwalTextInset: 10,
+    jadwalTextTop: 16,
+    jadwalTextBottom: 12,
+    /** The illuminated band: its height, its lozenges, its fading rules, the wash of gold. */
+    bandHeight: 36,
+    bandRule: 0.9,
+    bandLozenge: 7,
+    bandLozengeOpacity: 0.85,
+    bandFillet: 52,
+    bandFilletWeight: 1,
+    bandFilletOpacity: 0.55,
+    bandWash: 0.12,
+    /** The surah's name in the band, at the default text size: a share of the Quran text. */
+    bandNameScale: 1.13,
+    /** The folio under the frame: its distance to the frame, its tracking in em, its lozenge. */
+    folioGap: 15,
+    folioTracking: 0.17,
+    folioLozenge: 5,
+    folioLozengeOpacity: 0.45,
+    /** The gilt edge of the book, beside the sheet: its width, its gap, its stripes of pages. */
+    edgeWidth: 6,
+    edgeGap: 1,
+    edgeStripe: 0.8,
+    edgeStripeStep: 3.2,
+    edgeGoldOpacity: 0.62,
+    edgePaperOpacity: 0.55,
+    /** The head margin's row of bare glyphs, and the fade of the text that passes under it. */
+    headRow: 44,
+    headFade: 12,
+    /** The leather binding: its row above the home indicator, its rules of gold. */
+    bindingRow: 52,
+    bindingRule: 1.1,
+    bindingRuleOpacity: 0.52,
+    bindingInnerRuleInset: 16,
+    bindingInnerRuleTop: 5,
+    bindingInnerRuleOpacity: 0.22,
+    bindingShadow: 14,
+    /** « Réciter » on the leather: a rule of gold round a faint wash (deviation 541). */
+    reciteRule: 1,
+    reciteRuleOpacity: 0.62,
+    reciteWash: 0.07,
+  },
   /** The soft shadow of the mockups: its opacity, blur radius and drop. */
   shadowOpacity: 0.1,
   shadowRadius: 10,

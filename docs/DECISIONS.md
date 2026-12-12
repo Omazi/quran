@@ -8168,3 +8168,147 @@ Aucun caractère d'`assets/data/verses/` n'a été touché, et la table engendr�
    TestFlight, comme la question 1 de D145.
 2. **Le décompte de fin de récitation** compte les mots uthmani : dans ces 61 versets, la personne
    voit un mot de plus que ce qui est compté. Faut-il compter les mots affichés ?
+
+## D148 — Le lecteur devient « la page reliée »
+
+**Ce que le propriétaire a dit** (11 décembre 2026). Après la refonte de D146 : « Le UI est trop
+moche. Tout, c'est à reprendre. » Deux directions ont été dessinées (`/home/claude/gen/lecteur-v3/
+mushaf/`). Il a choisi « le mushaf noble », variante A, « la page reliée », et a écrit : « Vas-y
+avec ce modèle ». Pour tourner les pages : « comme aujourd'hui » — on fait défiler vers le bas, pas
+de pagination. Là où A contredit D146, A gagne.
+
+### Ce qui change
+
+- **Chaque page du mushaf est une feuille.** Une feuille d'ivoire (de vélin brun la nuit, `readerPage`)
+  posée sur un pourtour plus sombre (`readerSurround`), à 9 points des bords de l'écran. Autour du
+  texte, le **jadwal** : un filet d'or de 1,3 point, un filet plus fin à 3,4 points dedans, les coins
+  doublés sur 13 points. En tête du cadre, le **bandeau** de la sourate (un lavis d'or qui s'efface,
+  un filet d'or dessous, le nom en or entre deux losanges et deux filets qui s'effacent). Sous le
+  cadre, le **folio** : « AL-BAQARAH ◆ PAGE 3 ». À côté de la feuille, la **tranche dorée**
+  (`mushaf-sheet.tsx`).
+- **Le bandeau remplace la capsule du titre et le cartouche.** En tête d'une feuille, il porte le nom
+  de la sourate de la page (« البقرة »). Quand une sourate commence en haut de la page, le bandeau
+  _est_ son ouverture (« سورة البقرة », un titre pour VoiceOver avec le lieu de révélation et le
+  nombre de versets), et elle n'est pas dessinée une seconde fois. Une sourate qui commence plus bas
+  s'ouvre dans un bandeau de la même famille, filet d'or dessus et dessous (page 604 : trois).
+- **La tranche dorée remplace le fil d'eau sur la page.** Elle se dore à mesure que la page accumule
+  son temps de lecture, dorée en entier quand le temps est atteint ou que la page a compté ; trois
+  paliers fixes avec « réduire les animations ». La goutte se forme sur la tranche et tombe dans la
+  pastille, comme avant (D65). Le compte du jour garde son anneau d'eau, dans la reliure (écart 540).
+- **Les commandes quittent le texte.** En haut, dans la marge de tête (le papier de la feuille, qui
+  s'efface sur ses 12 derniers points), trois glyphes nus : retour, marque-page, « Aa », 44 points
+  chacun ; VoiceOver y entend toujours le titre (sourate, juz, hizb, page). En bas, **la reliure** :
+  une bande de cuir pleine largeur, un filet d'or en haut et un plus fin dedans, son ombre sur les
+  feuilles qui glissent dessous. Elle porte l'anneau d'eau avec le compte du jour dedans, « sur 5
+  pages », « Écouter » (casque et mot) et « Réciter » (mot d'or dans un filet d'or, écart 541).
+  Pendant « Écouter », elle porte la barre du récitant : le transport d'abord, lecture/pause dans un
+  filet d'or, le nom en fin de rangée (écart 546). Pendant « Réciter », la barre verte du micro, telle
+  quelle (écart 548). Le cuir est sombre dans les deux apparences : ce qu'il porte prend les encres
+  de nuit. Un toucher sur le texte écarte les glyphes et les outils ; la reliure reste et le numéro de
+  page s'y inscrit (écart 547).
+- **Le texte descend de 26 à 19,5 points** (`quranTextStyles.mushafPage`, 49 points de ligne ;
+  l'écriture simple à 17,5 sur 41, dans la même proportion qu'avant). Une ligne tient ainsi 15 à
+  16 em entre les filets, la proportion d'un mushaf imprimé.
+
+### Ce qui reste de D146, et ce qui est remplacé
+
+Restent, sans aucune ligne changée : la lumière du mot récité (l'ombre du mot, `followNowLight`), le
+sillage sur deux mots, le mot par mot (D144, D145, D147), la bulle « touche le numéro d'un verset »
+et le numéro qui s'allume sous le doigt. `src/domain/audio/` et `listening-light.ts` ne sont pas
+touchés. Sont remplacés : le halo et l'ombre de la page (la feuille a son propre papier, le pourtour
+sa propre lumière), le fil d'eau calmé (la tranche), la capsule du titre, les barres de verre et
+les fondus haut et bas (la marge de tête et la reliure).
+
+### La jonction de deux feuilles
+
+Le défilement reste continu : les feuilles se suivent l'une sous l'autre, comme une pile de
+feuillets. Sous le jadwal d'une page, son folio, puis le pied de la feuille ; puis 14 points de
+pourtour, où tombe l'ombre de la feuille ; puis la feuille suivante, sa marge, son bandeau. La
+première feuille, au repos, a sa marge du haut cachée sous la marge de tête (le même papier) : son
+jadwal commence juste sous les glyphes, comme sur la maquette. Les feuilles passent sous la marge
+de tête et s'effacent dans son papier ; elles passent sous la reliure, qui est opaque. Capture :
+`/home/claude/gen/lecteur-v3/construit-d148/jonction-et-ouvertures.jpg`.
+
+### La taille du texte et la justification
+
+Le cadre et les marges ne dépendent pas de la taille : le jadwal grandit en hauteur avec le texte,
+le bandeau avec le nom. La justification reste celle d'iOS (`textAlign: 'justify'`, CoreText) :
+**aucun tatweel ajouté, aucune lettre étirée, aucun mot modifié** ; le texte est celui de la donnée.
+Ce qui change : elle ne dépend plus du seul réglage « Aa » mais de ce qu'une ligne tient vraiment —
+les versets sont justifiés tant qu'une ligne tient au moins 10,5 em à la taille où le texte est
+dessiné, « Aa » et taille du téléphone comprises (`sheet-measure.ts`, `READER_CONFIG.
+justifyMinEmPerLine`). C'est la limite d'avant D148 exprimée en em (26 × 1,2 points sur une ligne de
+333 : 10,7 em). Sur un iPhone de 393 points : justifié de « Aa » le plus petit (16,6 points, 18,6 em)
+à l'avant-dernier (27,3 points, 11,3 em) ; aligné à droite au plus grand (32,2 points, 9,6 em) ou
+dès que la taille du téléphone double le texte. Vu sur l'export web au plus petit et au plus grand :
+`tailles-arabe-micro.jpg`.
+
+### Le mode arabe
+
+La feuille suit la direction de l'interface (le `direction: 'ltr'` forcé sur la page est retiré) :
+en arabe, la tranche dorée et les repères de marge (quarts de hizb, sajda) passent à droite, le
+retour à droite, le marque-page et « Aa » à gauche, la rangée de la reliure en miroir (anneau à
+droite, « اتلُ » à gauche). Le texte du Coran se lit de droite à gauche dans toutes les langues ; le
+folio arabe n'est ni espacé ni en capitales. La goutte part de la tranche, à droite en arabe.
+L'export web ne met pas l'arabe en miroir : ce miroir n'est **pas vu**. Une capture est ajoutée au
+contrôle du simulateur (`ecran-lecteur-uthmani-ar-clair`).
+
+### Ce que ça coûte
+
+Une feuille ajoute environ 23 vues et un petit dessin vectoriel (les rayures de la tranche), compté
+sur l'export web (53 nœuds par feuille, dont 25 pour le texte) ; la liste en garde environ six. Rien
+n'est flouté ni masqué : l'ombre de la feuille est deux dégradés dans l'interstice, pas une
+`boxShadow`. Sur iOS, une `boxShadow` de React Native 0.88 est un calque d'ombre sous un calque de
+masque (`RCTBoxShadow.mm`, lu dans `node_modules`) ; un masque fait dessiner Core Animation hors
+écran à chaque image du défilement, deux fois par feuille. Les deux dégradés donnent la même image
+sans ce coût. Mesuré dans Chromium (sans carte graphique, 393 × 852, deux pixels par point), 4
+secondes de défilement continu, trois passes : **241 images, aucune au-delà de 20 ms** ; le travail de
+dessin par image (peinture, trame, mise en page, composition) est de **0,25 ms** avec l'habit comme
+sans lui, la peinture et la trame seules **0,07 ms** contre 0,05 ms sans habit ; avec une vraie ombre
+floue à la place des dégradés, le navigateur ne montre pas de différence (il ne masque pas comme
+iOS). Rien n'a été mesuré sur un iPhone.
+
+### Contrastes, mesurés sur le rendu
+
+Export web, texte rendu transparent, pire pixel du fond : encre du Coran 13,4:1 le jour et 14,1:1 la
+nuit ; or des numéros 5,5:1 et 7,5:1 ; nom de sourate dans le bandeau 5,2:1 et 6,2:1 ; folio 4,8:1 et
+5,9:1 ; glyphes de tête 7,2:1 et 7,7:1 ; « sur 5 pages » sur le cuir 7,3:1 et 8,8:1 ; compte dans
+l'anneau 13,4:1 ; « Réciter » or sur le cuir 6,4:1 et 7,9:1. Minimum : 4,5:1. La lumière du mot récité
+n'a pas pu être photographiée (elle demande une voix) : elle est celle de D146 (13,4:1 et 7,8:1 sur
+un papier à un point près du nouveau).
+
+### Les nouvelles captures du contrôle
+
+`ecran-lecteur-jonction-fr-clair` et `-sombre` (un écran neuf du contrôle, `reader-junction` : la
+page s'ouvre avec son dernier verset à la ligne de lecture), `ecran-lecteur-reliure-ecoute-fr-clair`
+et `-sombre`, `ecran-lecteur-uthmani-ar-clair`.
+
+### Vérifié
+
+- Tests d'abord, vus en échec : `mushaf-sheet.test.tsx` (la feuille, le jadwal, le bandeau, le
+  folio, la tranche, l'ombre, les ouvertures des pages 2 et 604), `page-reliee-chrome.test.tsx` (la
+  marge de tête, la reliure), `sheet-measure.test.ts` (la mesure, la justification), la barre
+  d'écoute sur le cuir (`reader-listening.test.tsx`), la géométrie (`reading-moment.test.ts`), les
+  écrans du contrôle (`parse.test.ts`, `test_screens.py`). Les tests du fil d'eau sont réécrits pour
+  la tranche, ceux de la barre du bas pour la reliure.
+- `npx jest` sur `src/features/reader`, `src/features/recitations`, `src/features/screen-check`,
+  `src/ui`, `src/i18n` et `tools` ; `python3 -m pytest tools/ci` ; `npx tsc --noEmit -p .` ;
+  eslint et prettier sur les fichiers touchés.
+- L'export web photographié, jour et nuit, lecture et écoute, la jonction, les pages 1, 2 et 604,
+  « Aa » au plus petit et au plus grand, l'arabe, le micro, à côté de la maquette :
+  `/home/claude/gen/lecteur-v3/construit-d148/`.
+
+### Pas vérifié
+
+Rien ne tourne sur un iPhone ici. Pas vus : la marge de tête et la reliure avec les vraies zones sûres
+(le web n'en a pas), le miroir arabe, la justification de CoreText sur ces nouvelles mesures, la
+lumière du mot récité et le sillage sur la feuille, la bulle sur le numéro (elle dépend de
+`onTextLayout`), le texte agrandi par le téléphone (le web n'a pas Dynamic Type), la performance et
+la mémoire sur un iPhone. La suite complète de jest n'a pas été lancée (consigne du chantier).
+
+### Laissé en place, à retirer si le propriétaire le veut
+
+`page-thread-view.tsx` et `surah-cartouche.tsx` ne sont plus dessinés par le lecteur ; leurs tests
+passent toujours. Les jetons du halo de D146 (`readerPageGlow`, `readerPageEdge`,
+`readerShapes.pageGlow`, `pageEdgeShade`) et ceux du fil sur la page (`threadOnPage`,
+`threadTrackOnPage`) ne servent plus qu'à eux. Ils ne sont pas supprimés sans accord.

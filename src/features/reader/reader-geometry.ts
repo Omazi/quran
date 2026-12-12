@@ -1,12 +1,13 @@
 /**
- * Where the reader's floating pieces lie on the screen (validated mockup of 27 November 2026,
- * `.rd-top`, `.rd-bar`, `.rd-toast`, `.rd-scroll`'s mask): the text runs the full height of the
- * screen and fades under the glass controls; the pill of the drop sits above the bottom bar (owner's
- * decision of 27 November 2026). Pure: the window and the safe area are parameters; every length
- * is a token of the design system.
+ * Where the reader's pieces lie on the screen (D148, « la page reliée », validated mockup
+ * `lecteur-v3/mushaf`, `proto/pageA.py`): under the status bar the head margin of the sheet, a row
+ * of bare glyphs; the sheets of the mushaf scroll beneath it, one under the other; at the foot the
+ * leather binding, its row above the home indicator (layout.md › Guides and safe areas). The pill
+ * of the drop sits above the binding (owner's decision of 27 November 2026). Pure: the window and
+ * the safe area are parameters; every length is a token of the design system.
  */
 
-import { readerShapes, spacing } from '@/ui';
+import { readerShapes } from '@/ui';
 
 import { READER_CONFIG } from './config';
 
@@ -16,20 +17,20 @@ export interface ReaderGeometryInput {
 }
 
 export interface ReaderGeometry {
-  /** Where the top controls start, and where they end. */
+  /** The head margin's row of glyphs: where it starts, under the status bar, and where it ends. */
   readonly topBarTop: number;
   readonly topBarBottom: number;
-  /** Where the bottom bar ends, from the bottom of the screen, and where it starts from the top. */
+  /** The leather binding: its whole height, the home indicator's room included. */
+  readonly bindingHeight: number;
+  /** What floats above the binding stands this far from the bottom of the screen. */
   readonly bottomBarOffset: number;
+  /** Where the binding starts, from the top of the screen. */
   readonly bottomBarTop: number;
-  /** The room the text keeps above its first line and below its last, under the controls. */
+  /** The room the scroll keeps above its first sheet and below its last. */
   readonly contentTop: number;
   readonly contentBottom: number;
-  /** The text is hidden down to the first, then fades in down to the second (and up at the bottom). */
-  readonly fadeTopStart: number;
+  /** The text has faded out under the head margin above this line (the fade is in its paper). */
   readonly fadeTopEnd: number;
-  readonly fadeBottomStart: number;
-  readonly fadeBottomEnd: number;
   /** The pill: its distance to the bottom of the screen, and the height of its middle. */
   readonly pillOffset: number;
   readonly pillCenterY: number;
@@ -39,40 +40,27 @@ export interface ReaderGeometry {
 }
 
 export function readerGeometry({ windowHeight, insets }: ReaderGeometryInput): ReaderGeometry {
-  const {
-    glassControl,
-    glassBarHeight,
-    glassTopGap,
-    glassBottomGap,
-    fadeTop,
-    fadeBottom,
-    dropPillHeight,
-    dropPillGap,
-  } = readerShapes;
-  const topBarTop = insets.top + glassTopGap;
-  const topBarBottom = topBarTop + glassControl;
-  const bottomBarOffset = insets.bottom + glassBottomGap;
-  const bottomBarTop = windowHeight - bottomBarOffset - glassBarHeight;
-  // The mockup's mask: hidden down to the middle of the controls, clear one fade further.
-  const fadeTopStart = topBarTop + glassControl / 2;
-  const fadeTopEnd = fadeTopStart + fadeTop;
-  const fadeBottomEnd = bottomBarTop + glassBarHeight / 2 - glassBottomGap;
-  const fadeBottomStart = fadeBottomEnd - fadeBottom;
-  const pillOffset = bottomBarOffset + glassBarHeight + dropPillGap;
+  const { dropPillHeight, dropPillGap, mushaf } = readerShapes;
+  const topBarTop = insets.top;
+  const topBarBottom = topBarTop + mushaf.headRow;
+  const bindingHeight = mushaf.bindingRow + insets.bottom;
+  const bottomBarTop = windowHeight - bindingHeight;
+  const fadeTopEnd = topBarBottom;
+  const pillOffset = bindingHeight + dropPillGap;
   const pillCenterY = windowHeight - pillOffset - dropPillHeight / 2;
   const dropMinY = fadeTopEnd;
   const dropMaxY = Math.max(dropMinY, pillCenterY - READER_CONFIG.drop.minimumFallPoints);
   return {
     topBarTop,
     topBarBottom,
-    bottomBarOffset,
+    bindingHeight,
+    bottomBarOffset: bindingHeight,
     bottomBarTop,
-    contentTop: fadeTopEnd + spacing.sm,
-    contentBottom: windowHeight - fadeBottomStart + spacing.xl,
-    fadeTopStart,
+    // The first sheet's own top margin lies under the head margin, which is the same paper: at
+    // rest the jadwal starts right under the glyphs, as in the mockup.
+    contentTop: topBarBottom - mushaf.sheetMargin,
+    contentBottom: bindingHeight + mushaf.sheetGap,
     fadeTopEnd,
-    fadeBottomStart,
-    fadeBottomEnd,
     pillOffset,
     pillCenterY,
     dropMinY,

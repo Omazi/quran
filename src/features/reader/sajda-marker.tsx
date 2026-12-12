@@ -6,7 +6,7 @@ import { MarginNotch } from './margin-marker';
 
 /**
  * The marker of a verse of prostration in the margin (D104): the same notch as a quarter of hizb
- * (a gold diamond on the thread at the line where the verse ends, where the sign ۩ is printed),
+ * (a gold diamond in the outer margin at the line where the verse ends, where the sign ۩ is printed),
  * with the word « سجدة » under it in every interface language, as the owner asked. VoiceOver hears
  * « Verset de prosternation » (fr), « Verse of prostration » (en), « آية سجدة » (ar).
  */

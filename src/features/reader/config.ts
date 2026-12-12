@@ -201,12 +201,14 @@ export const READER_CONFIG = Object.freeze({
   textSizeScales: [0.85, 1, 1.2, 1.4, 1.65],
 
   /**
-   * Verses are justified, like a printed page, up to this text size factor; larger, they are
-   * aligned to the right edge (the start of Arabic): with four or five words a line, justified
-   * Arabic without kashida opens wide holes between words (seen on the web screenshots at the
-   * largest step). Judgment, after typography.md › Ensuring legibility.
+   * Verses are justified, like a printed page, while a line of the sheet holds at least this many
+   * em at the size the text is drawn (D148, `sheet-measure.ts`); fewer, they are aligned to the
+   * right edge (the start of Arabic): with four or five words a line, justified Arabic without
+   * kashida opens wide holes between words (seen on the web screenshots at the largest step).
+   * The limit the reader had before D148, in em: 26 × 1.2 points on a 333-point line, 10.7 em.
+   * Judgment, after typography.md › Ensuring legibility.
    */
-  justifyUpToScale: 1.2,
+  justifyMinEmPerLine: 10.5,
 
   /**
    * The surah header in the scroll, the framed gold title of the validated mockup of 27 November

@@ -24,6 +24,12 @@ export interface ListeningBarProps {
   readonly onTogglePlay: () => void;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
+  /**
+   * Where the bar lies: in its own capsule of glass over the page (the default), or bare in the
+   * reader's leather binding (D148, « la page reliée »), the transport first and its play button
+   * tooled in gold, the reciter's name closing the row as the mockup draws it.
+   */
+  readonly surface?: 'glass' | 'binding';
 }
 
 /**
@@ -44,6 +50,7 @@ export function ListeningBar({
   onTogglePlay,
   onPrevious,
   onNext,
+  surface = 'glass',
 }: ListeningBarProps) {
   const { t } = useGenderedTranslation('recitations');
   const { session, reciter, repeat } = snapshot;
@@ -68,65 +75,77 @@ export function ListeningBar({
           count: step.listensOfVerse,
         });
   const name = isArabic ? reciter.name.arabic : reciter.name.latin;
-  return (
-    <ReaderGlass style={styles.bar} testID="listening-bar">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={isSayBack ? `${t('bar.sayBack')}. ${subtitle}` : `${name}. ${subtitle}`}
-        accessibilityHint={t('bar.openPlayer')}
-        accessibilityLiveRegion={isSayBack ? 'polite' : 'none'}
-        onPress={onOpenPlayer}
-        testID="listening-bar-open"
-        style={({ pressed }) => [styles.who, pressed && styles.pressed]}
-      >
+  const isBinding = surface === 'binding';
+  const who = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={isSayBack ? `${t('bar.sayBack')}. ${subtitle}` : `${name}. ${subtitle}`}
+      accessibilityHint={t('bar.openPlayer')}
+      accessibilityLiveRegion={isSayBack ? 'polite' : 'none'}
+      onPress={onOpenPlayer}
+      testID="listening-bar-open"
+      style={({ pressed }) => [styles.who, pressed && styles.pressed]}
+    >
+      {isBinding ? null : (
         <SealOf reciter={reciter} size={recitationShapes.seal.bar} testID="listening-bar-seal" />
-        <View style={styles.words}>
-          {isSayBack ? (
-            <AppText variant="subhead" emphasized color="actionInk" numberOfLines={2}>
-              {t('bar.sayBack')}
-            </AppText>
-          ) : isArabic ? (
-            <ArabicName
-              name={reciter.name.arabic}
-              variant="reciterNameBar"
-              color="glassInk"
-              align="start"
-              numberOfLines={1}
-            />
-          ) : (
-            <AppText variant="subhead" emphasized color="glassInk" numberOfLines={1}>
-              {reciter.name.latin}
-            </AppText>
-          )}
-          <AppText
-            variant="footnote"
-            color="glassInk2"
-            numberOfLines={2}
-            testID="listening-bar-where"
-          >
-            {subtitle}
+      )}
+      <View style={styles.words}>
+        {isSayBack ? (
+          <AppText variant="subhead" emphasized color="actionInk" numberOfLines={2}>
+            {t('bar.sayBack')}
           </AppText>
-          {step === null ? null : (
-            <ProgressThread
-              value={{
-                kind: 'counted',
-                reached: isSayBack ? step.listen : step.listen - 1,
-                total: step.listensOfVerse,
-              }}
-              weight="thin"
-              hasNotches
-              isGoldWhenComplete={false}
-              accessibilityLabel={t('bar.repeat')}
-              accessibilityValue={t('bar.listensSpoken', {
-                listen: step.listen,
-                count: step.listensOfVerse,
-              })}
-              style={styles.thread}
-              testID="listening-bar-thread"
-            />
-          )}
-        </View>
-      </Pressable>
+        ) : isArabic ? (
+          <ArabicName
+            name={reciter.name.arabic}
+            variant="reciterNameBar"
+            color="glassInk"
+            align="start"
+            numberOfLines={1}
+          />
+        ) : (
+          <AppText
+            variant="subhead"
+            emphasized
+            color="glassInk"
+            align={isBinding ? 'end' : 'start'}
+            numberOfLines={1}
+          >
+            {reciter.name.latin}
+          </AppText>
+        )}
+        <AppText
+          variant="footnote"
+          color="glassInk2"
+          align={isBinding ? 'end' : 'start'}
+          numberOfLines={2}
+          testID="listening-bar-where"
+        >
+          {subtitle}
+        </AppText>
+        {step === null ? null : (
+          <ProgressThread
+            value={{
+              kind: 'counted',
+              reached: isSayBack ? step.listen : step.listen - 1,
+              total: step.listensOfVerse,
+            }}
+            weight="thin"
+            hasNotches
+            isGoldWhenComplete={false}
+            accessibilityLabel={t('bar.repeat')}
+            accessibilityValue={t('bar.listensSpoken', {
+              listen: step.listen,
+              count: step.listensOfVerse,
+            })}
+            style={styles.thread}
+            testID="listening-bar-thread"
+          />
+        )}
+      </View>
+    </Pressable>
+  );
+  const transport = (
+    <View style={styles.transport} testID="listening-bar-transport">
       {repeat !== null ? (
         <WellButton
           symbol={SYMBOLS.repeat}
@@ -142,6 +161,7 @@ export function ListeningBar({
           label={t('controls.previous')}
           onPress={onPrevious}
           followsReadingOrder
+          isBare={isBinding}
           testID="listening-bar-previous"
         />
       )}
@@ -150,6 +170,7 @@ export function ListeningBar({
         size={recitationShapes.barButton}
         label={isPlaying ? t('controls.pause') : t('controls.play')}
         onPress={onTogglePlay}
+        tone={isBinding ? 'tooled' : 'action'}
         testID="listening-bar-play"
       />
       {repeat !== null ? null : (
@@ -158,9 +179,24 @@ export function ListeningBar({
           label={t('controls.next')}
           onPress={onNext}
           followsReadingOrder
+          isBare={isBinding}
           testID="listening-bar-next"
         />
       )}
+    </View>
+  );
+  if (isBinding) {
+    return (
+      <View style={[styles.bar, styles.barBinding]} testID="listening-bar">
+        {transport}
+        {who}
+      </View>
+    );
+  }
+  return (
+    <ReaderGlass style={styles.bar} testID="listening-bar">
+      {who}
+      {transport}
     </ReaderGlass>
   );
 }
@@ -184,6 +220,14 @@ const styles = StyleSheet.create({
     gap: spacing.s2 + spacing.s1 / 2,
   },
   words: { flex: 1, minWidth: 0 },
+  transport: { flexDirection: 'row', alignItems: 'center', gap: spacing.s2 },
+  // Bare in the binding: the binding's row gives the sides, its leather the ground.
+  barBinding: {
+    minHeight: readerShapes.mushaf.bindingRow,
+    paddingStart: 0,
+    paddingEnd: 0,
+    gap: spacing.s3,
+  },
   thread: { marginTop: spacing.s1 },
   pressed: { opacity: stateOpacity.pressed },
 });

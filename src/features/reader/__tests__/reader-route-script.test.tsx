@@ -89,8 +89,11 @@ it('writes the simple script a size below, justified, with the same verse mark a
   const simple = (await quranRepository.getVerse('18:1', 'imlaei')).text;
   await waitFor(() => expect(screen.getByTestId('verse-18:1').props.children).toBe(simple));
   const paragraph = styleOf(screen.getByTestId('verses-18-1'));
-  expect(paragraph.fontSize).toBe(quranTextStyles.verseSimple.fontSize);
-  expect(quranTextStyles.verseSimple.fontSize).toBeLessThan(quranTextStyles.verse.fontSize);
+  // On the sheet of the mushaf (D148), in the same proportion to the Uthmani as before.
+  expect(paragraph.fontSize).toBe(quranTextStyles.mushafPageSimple.fontSize);
+  expect(quranTextStyles.mushafPageSimple.fontSize).toBeLessThan(
+    quranTextStyles.mushafPage.fontSize,
+  );
   expect(paragraph.textAlign).toBe('justify');
   // The mark is the Uthmani's: the end of ayah drawn by the Quran font around its number.
   const mark = screen.getByTestId('verse-mark-18:1');

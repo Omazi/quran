@@ -5,13 +5,16 @@ import {
   AmiriBoldText,
   AppText,
   Icon,
+  fadedColor,
   ltrFigure,
   ReciterSeal,
   getWritingDirection,
   quranTextStyles,
+  readerShapes,
   recitationShapes,
   stateOpacity,
   useColors,
+  useColorValues,
   type IconColorRole,
   type IconSymbol,
 } from '@/ui';
@@ -98,6 +101,7 @@ export function PlayButton({
   label,
   onPress,
   disabled = false,
+  tone = 'action',
   testID,
 }: {
   isPlaying: boolean;
@@ -105,9 +109,21 @@ export function PlayButton({
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /**
+   * `action`: the one green control of the glass bar. `tooled`: on the reader's leather binding
+   * (D148), a rule of gold round a faint wash and the symbol in gold, as « Réciter » beside it.
+   */
+  tone?: 'action' | 'tooled';
   testID: string;
 }) {
   const colors = useColors();
+  const { ornament } = useColorValues();
+  const isTooled = tone === 'tooled';
+  const tooled = {
+    borderWidth: readerShapes.mushaf.reciteRule,
+    borderColor: fadedColor(ornament, readerShapes.mushaf.reciteRuleOpacity),
+    backgroundColor: fadedColor(ornament, readerShapes.mushaf.reciteWash),
+  };
   return (
     <Pressable
       accessibilityRole="button"
@@ -119,14 +135,15 @@ export function PlayButton({
       style={({ pressed }) => [
         styles.round,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.action },
-        pressed && { backgroundColor: colors.actionPress },
+        isTooled && tooled,
+        pressed && (isTooled ? styles.pressed : { backgroundColor: colors.actionPress }),
         disabled && styles.disabled,
       ]}
     >
       <Icon
         symbol={isPlaying ? SYMBOLS.pause : SYMBOLS.play}
         textStyle={size > recitationShapes.barButton ? 'title1' : 'headline'}
-        color="onAction"
+        color={isTooled ? 'ornament' : 'onAction'}
       />
     </Pressable>
   );
@@ -146,6 +163,7 @@ export function WellButton({
   followsReadingOrder = false,
   color = 'ink',
   badge,
+  isBare = false,
   testID,
 }: {
   symbol: IconSymbol;
@@ -156,6 +174,8 @@ export function WellButton({
   followsReadingOrder?: boolean;
   color?: IconColorRole;
   badge?: string;
+  /** Without its well: on the reader's leather binding (D148), the symbol alone. */
+  isBare?: boolean;
   testID: string;
 }) {
   const colors = useColors();
@@ -170,7 +190,12 @@ export function WellButton({
       testID={testID}
       style={({ pressed }) => [
         styles.round,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.glassWell },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: isBare ? undefined : colors.glassWell,
+        },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}

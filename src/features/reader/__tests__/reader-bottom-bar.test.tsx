@@ -6,7 +6,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
-import { readerShapes } from '@/ui';
+import { layout, readerShapes } from '@/ui';
 import { resetDeviceConditions, setDeviceConditions, styleOf } from '@/ui/test-support/environment';
 
 import { ReaderBottomBar } from '../reader-chrome';
@@ -22,7 +22,6 @@ function renderBar(todayPages = 3, goalPages = 5) {
   return render(
     <ReaderBottomBar
       isVisible
-      bottom={0}
       todayPages={todayPages}
       goalPages={goalPages}
       onListen={jest.fn()}
@@ -38,9 +37,9 @@ function layOut(testID: string, width: number) {
   });
 }
 
-/** The row inside the glass for a window of this width. */
+/** The row inside the binding for a window of this width (D148: the screen's margins). */
 function rowOf(windowWidth: number): number {
-  return windowWidth - 2 * readerShapes.glassSideInset - 2 * readerShapes.glassBarPadding;
+  return windowWidth - 2 * layout.screenMargin;
 }
 
 // Widths read on the simulator's capture of the release (402 points wide): the counter and the two
@@ -84,7 +83,7 @@ describe('the bottom bar on a narrow iPhone', () => {
     await layOutAt(320, COUNTER + 16);
     const today = screen.getByTestId('reader-today');
     expect(styleOf(today).flexShrink ?? 0).toBe(0);
-    const goal = within(today).getByText('sur 20', { includeHiddenElements: true });
+    const goal = within(today).getByText('sur 20 pages', { includeHiddenElements: true });
     expect(goal.props.numberOfLines).toBeUndefined();
   });
 

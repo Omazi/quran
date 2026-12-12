@@ -8,25 +8,19 @@ import {
   type LayoutChangeEvent,
   type LayoutRectangle,
   type TextLayoutEvent,
+  useWindowDimensions,
 } from 'react-native';
 
 import { quranStructure } from '@/data/quran';
-import {
-  PAGE_COUNT,
-  sajdasOnPage,
-  splitVerseWords,
-  type DivisionStart,
-  type VerseRef,
-} from '@/domain/quran';
+import { sajdasOnPage, splitVerseWords, type DivisionStart, type VerseRef } from '@/domain/quran';
 import type { ReaderScript } from '@/store';
 import {
-  AppText,
   ContentUnavailable,
-  Icon,
   layout,
   quranDisplayText,
   readerShapes,
   spacing,
+  textStyles,
   useColors,
   useColorValues,
   type IconSymbol,
@@ -43,9 +37,10 @@ import {
 import { pageSection } from './reading-sections';
 import { scriptTextStyle, VERSE_MARK_FONT_FAMILY } from './script-fonts';
 import { ScriptText } from './script-text';
-import { PageThreadView } from './page-thread-view';
+import { Folio, Jadwal, SheetEdge, SheetShadow, SurahBand, useSheetPaper } from './mushaf-sheet';
+import { pageSurah } from './page-surah';
 import { buildSectionBlocks, type SectionBlock, type SectionVerse } from './section-content';
-import { SurahCartouche } from './surah-cartouche';
+import { isJustifiedAt } from './sheet-measure';
 import { MarginMarker } from './margin-marker';
 import {
   lineMiddleAt,
@@ -60,8 +55,7 @@ import { VerseNumberBubble } from './verse-number-bubble';
 import { VerseWords } from './verse-words';
 
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
-/** The small star on each side of the page number (maquette-wow, `.pg-mark`). */
-const STAR_SYMBOL: IconSymbol = { ios: 'sparkle', android: 'star' };
+const { mushaf } = readerShapes;
 /**
  * Between the verse and its mark, the no-break space the publisher prints there (docs/DATA_SOURCES
  * .md, section 1): a mark never starts a line on its own.
@@ -115,15 +109,19 @@ export interface PageSectionViewProps {
 type LookOfVerse = PageSectionViewProps['lookOfVerse'];
 
 /**
- * One page of the mushaf in the scroll (D41): its verses flowing as one paragraph per surah,
- * right to left and justified like a printed page, each followed by its mark; a surah that begins
- * here opens with its framed gold title and the basmala; along the page, in the outer margin, its
- * water thread; the page ends with "page n" between two small gold stars and two fading rules
- * (validated mockup of 27 November 2026, shots 14 to 16, 20 to 22). Memoised: the list draws a
- * page once while the person reads around it; its thread redraws alone.
+ * One page of the mushaf in the scroll (D41), as a sheet of the bound book (D148, « la page
+ * reliée », validated mockup `lecteur-v3/mushaf`): a sheet of ivory on the surround, its gilt edge
+ * beside it, a jadwal of gold round its text, the band of its surah at the head of the frame and its
+ * folio under it, the shadow it casts on the surround below. Inside, its verses flow as one
+ * paragraph per surah, right to left and justified like a printed page, each followed by its mark;
+ * a surah that begins at the head of the page opens in the band itself, one that begins lower opens
+ * in a band of the same family, then the basmala. The sheets lie one under the other: between two
+ * of them the surround shows, with the shadow of the one above. Memoised: the list draws a page
+ * once while the person reads around it; its gilt edge redraws alone.
  *
- * The page lays out left to right in every interface language, so that the outer margin and its
- * thread stay on the left, where the Arabic lines end; the text inside reads right to left.
+ * The sheet follows the interface's direction: in Arabic its gilt edge and the markers of its outer
+ * margin go to the right, the leading side (right-to-left.md › Controls: flip controls that show
+ * progress); the text inside reads right to left in every language.
  */
 export const PageSectionView = memo(function PageSectionView({
   page,
@@ -150,6 +148,7 @@ export const PageSectionView = memo(function PageSectionView({
       return null;
     }
   }, [page, script, textOf]);
+  const paper = useSheetPaper();
   const base = scriptTextStyle(script);
   const textSize = base.fontSize * textScale;
   const lineHeight = base.lineHeight * textScale;
@@ -202,10 +201,17 @@ export const PageSectionView = memo(function PageSectionView({
     );
   }
 
+  // A surah that opens at the head of the page opens in the band of the sheet: its header is not
+  // drawn a second time in the text.
+  const opener = blocks[0];
+  const opensAtHead = opener?.kind === 'surah-header';
+  const headSurah =
+    opener?.kind === 'surah-header' ? opener.surah : pageSurah(quranStructure, page);
+  const display = phonetics?.display ?? 'arabic';
   // One group per surah segment: its header and basmala, then its verses, which end the group.
   const groups: { surah: number; blocks: SectionBlock[] }[] = [];
   let pending: SectionBlock[] = [];
-  for (const block of blocks) {
+  for (const block of opensAtHead ? blocks.slice(1) : blocks) {
     pending.push(block);
     if (block.kind === 'verses') {
       groups.push({ surah: block.surah, blocks: pending });
@@ -221,74 +227,98 @@ export const PageSectionView = memo(function PageSectionView({
       testID={`page-section-${page}`}
       style={styles.section}
     >
-      <View style={styles.body}>
-        <PageThreadView page={page} />
-        {starts.map((start) => {
-          const spot = markerSpots[quarterMarkerKey(start.quarter)];
-          const top = spot === undefined ? undefined : segmentTops[spot.segment];
-          if (spot === undefined || top === undefined) return null;
-          return <MarginMarker key={start.quarter} start={start} y={top + spot.y} />;
-        })}
-        {sajdas.map((ref) => {
-          const key = sajdaMarkerKey(ref);
-          const spot = markerSpots[key];
-          const top = spot === undefined ? undefined : segmentTops[spot.segment];
-          if (spot === undefined || top === undefined) return null;
-          return <SajdaMarker key={key} verse={ref} y={top + spot.y} />;
-        })}
-        {taughtVerse === null ||
-        taughtSpot === null ||
-        onTaughtDismiss === undefined ||
-        onTaughtShown === undefined ||
-        segmentTops[taughtSpot.segment] === undefined ? null : (
-          <VerseNumberBubble
-            y={segmentTops[taughtSpot.segment]! + taughtSpot.y}
-            isMotionReduced={isMotionReduced}
-            onDismiss={onTaughtDismiss}
-            onShown={onTaughtShown}
-          />
-        )}
-        {groups.map((group, index) => (
-          <View
-            key={group.surah}
-            testID={`page-${page}-segment-${index}`}
-            onLayout={(event: LayoutChangeEvent) => {
-              const frame = event.nativeEvent.layout;
-              setSegmentTops((current) =>
-                current[index] === frame.y ? current : { ...current, [index]: frame.y },
-              );
-              onSegmentLayout(page, index, group.surah, frame);
-            }}
-          >
-            {group.blocks.map((block, blockIndex) => (
-              <Block
-                key={blockIndex}
-                block={block}
-                script={script}
-                textSize={textSize}
-                lineHeight={lineHeight}
-                textScale={textScale}
-                lookOfVerse={lookOfVerse}
-                phonetics={phonetics}
-                onOpenVerse={onOpenVerse}
-                onTap={onTap}
-                taughtVerse={taughtVerse}
-                onTaughtSpot={(y) => placeTaught(index, y)}
-                starts={starts}
-                sajdas={sajdas}
-                onMarkers={(spots) => placeMarkers(index, spots)}
-                onLayout={
-                  block.kind === 'verses'
-                    ? (event: LayoutChangeEvent) =>
-                        onParagraphLayout(page, index, event.nativeEvent.layout)
-                    : undefined
-                }
-              />
-            ))}
-          </View>
-        ))}
+      <View style={styles.sheetRow} testID={`sheet-row-${page}`}>
+        <SheetEdge page={page} />
+        <View
+          testID={`sheet-${page}`}
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: paper.foot,
+              backgroundImage: `linear-gradient(180deg, ${paper.head}, ${paper.foot})`,
+            },
+          ]}
+        >
+          <Jadwal page={page}>
+            <SurahBand
+              page={page}
+              surah={headSurah}
+              opens={opensAtHead}
+              textSize={textSize}
+              lineHeight={lineHeight}
+            />
+            {opensAtHead && display === 'phonetic' ? <PhoneticNote /> : null}
+            <View style={styles.body}>
+              {starts.map((start) => {
+                const spot = markerSpots[quarterMarkerKey(start.quarter)];
+                const top = spot === undefined ? undefined : segmentTops[spot.segment];
+                if (spot === undefined || top === undefined) return null;
+                return <MarginMarker key={start.quarter} start={start} y={top + spot.y} />;
+              })}
+              {sajdas.map((ref) => {
+                const key = sajdaMarkerKey(ref);
+                const spot = markerSpots[key];
+                const top = spot === undefined ? undefined : segmentTops[spot.segment];
+                if (spot === undefined || top === undefined) return null;
+                return <SajdaMarker key={key} verse={ref} y={top + spot.y} />;
+              })}
+              {taughtVerse === null ||
+              taughtSpot === null ||
+              onTaughtDismiss === undefined ||
+              onTaughtShown === undefined ||
+              segmentTops[taughtSpot.segment] === undefined ? null : (
+                <VerseNumberBubble
+                  y={segmentTops[taughtSpot.segment]! + taughtSpot.y}
+                  isMotionReduced={isMotionReduced}
+                  onDismiss={onTaughtDismiss}
+                  onShown={onTaughtShown}
+                />
+              )}
+              {groups.map((group, index) => (
+                <View
+                  key={group.surah}
+                  testID={`page-${page}-segment-${index}`}
+                  onLayout={(event: LayoutChangeEvent) => {
+                    const frame = event.nativeEvent.layout;
+                    setSegmentTops((current) =>
+                      current[index] === frame.y ? current : { ...current, [index]: frame.y },
+                    );
+                    onSegmentLayout(page, index, group.surah, frame);
+                  }}
+                >
+                  {group.blocks.map((block, blockIndex) => (
+                    <Block
+                      key={blockIndex}
+                      block={block}
+                      script={script}
+                      textSize={textSize}
+                      lineHeight={lineHeight}
+                      textScale={textScale}
+                      lookOfVerse={lookOfVerse}
+                      phonetics={phonetics}
+                      onOpenVerse={onOpenVerse}
+                      onTap={onTap}
+                      taughtVerse={taughtVerse}
+                      onTaughtSpot={(y) => placeTaught(index, y)}
+                      starts={starts}
+                      sajdas={sajdas}
+                      onMarkers={(spots) => placeMarkers(index, spots)}
+                      onLayout={
+                        block.kind === 'verses'
+                          ? (event: LayoutChangeEvent) =>
+                              onParagraphLayout(page, index, event.nativeEvent.layout)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
+          </Jadwal>
+          <Folio page={page} surah={pageSurah(quranStructure, page)} />
+        </View>
+        <SheetShadow page={page} />
       </View>
-      <PageFooter page={page} />
     </Pressable>
   );
 });
@@ -318,8 +348,6 @@ interface BlockProps {
   onLayout?: (event: LayoutChangeEvent) => void;
 }
 
-const base = scriptTextStyle;
-
 /**
  * The text given to the font of `script`: the Uthmani text through `quranDisplayText` (the
  * publisher's signs as Amiri Quran draws them, D53); the simple script as it is.
@@ -345,13 +373,14 @@ function Block({
   onMarkers,
   onLayout,
 }: BlockProps) {
+  const { width, fontScale } = useWindowDimensions();
   const display = phonetics?.display ?? 'arabic';
   if (block.kind === 'surah-header') {
     return (
-      <View style={styles.header}>
-        <SurahCartouche surah={block.surah} textSize={textSize} lineHeight={lineHeight} />
+      <>
+        <SurahBand surah={block.surah} opens textSize={textSize} lineHeight={lineHeight} />
         {display === 'phonetic' ? <PhoneticNote /> : null}
-      </View>
+      </>
     );
   }
   if (block.kind === 'basmala') {
@@ -379,8 +408,7 @@ function Block({
       </View>
     );
   }
-  const align =
-    textSize <= base(script).fontSize * READER_CONFIG.justifyUpToScale ? 'justify' : 'auto';
+  const align = isJustifiedAt({ windowWidth: width, textSize, fontScale }) ? 'justify' : 'auto';
   if (phonetics !== null && display !== 'arabic') {
     return (
       <PhoneticVerses
@@ -643,64 +671,25 @@ function VerseRun({
   );
 }
 
-/**
- * Where one page of the mushaf ends and the next begins: the number of the page that comes,
- * "page 294", between two small gold stars, and two rules that fade towards the margins
- * (maquette-wow, `.pg-mark`: the mark stands before the page it names), in the light gold of the
- * surah's frame. After the last page, the rules and one star only. VoiceOver hears "Fin de la
- * page 293". The rules take plain colours: they are gradients.
- */
-function PageFooter({ page }: { page: number }) {
-  const { t } = useTranslation('reader');
-  const { ornamentLine } = useColorValues();
-  const clear = `${ornamentLine}00`;
-  return (
-    <View
-      style={styles.footer}
-      accessible
-      accessibilityLabel={t('page.footerSpoken', { page })}
-      testID={`page-footer-${page}`}
-    >
-      <View
-        style={[
-          styles.rule,
-          { backgroundImage: `linear-gradient(90deg, ${clear}, ${ornamentLine})` },
-        ]}
-      />
-      <Icon symbol={STAR_SYMBOL} textStyle="footnote" color="ornament" />
-      {page < PAGE_COUNT ? (
-        <>
-          <AppText variant="footnote" color="inkSecondary" align="center">
-            {t('page.footer', { page: page + 1 })}
-          </AppText>
-          <Icon symbol={STAR_SYMBOL} textStyle="footnote" color="ornament" />
-        </>
-      ) : null}
-      <View
-        style={[
-          styles.rule,
-          { backgroundImage: `linear-gradient(90deg, ${ornamentLine}, ${clear})` },
-        ]}
-      />
-    </View>
-  );
-}
+/** Under the folio, the foot of the sheet keeps the rest of the mockup's 40 points. */
+const SHEET_FOOT_BELOW_FOLIO = Math.max(
+  spacing.sm,
+  mushaf.sheetFoot - mushaf.folioGap - textStyles.caption.lineHeight,
+);
 
 const styles = StyleSheet.create({
-  section: {
-    direction: 'ltr',
-    paddingLeft: readerShapes.pageMarginThread,
-    paddingRight: readerShapes.pageMarginOther,
+  section: { paddingBottom: mushaf.sheetGap },
+  sheetRow: { marginHorizontal: mushaf.sheetSide },
+  sheet: {
+    paddingHorizontal: mushaf.sheetMargin,
+    paddingTop: mushaf.sheetMargin,
+    paddingBottom: SHEET_FOOT_BELOW_FOLIO,
   },
-  body: { paddingVertical: spacing.xs },
-  header: { paddingTop: spacing.lg, paddingBottom: spacing.sm },
+  body: {
+    paddingHorizontal: mushaf.jadwalTextInset,
+    paddingTop: mushaf.jadwalTextTop,
+    paddingBottom: mushaf.jadwalTextBottom,
+  },
   basmala: { paddingBottom: spacing.md },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + spacing.xs,
-    paddingVertical: spacing.md,
-  },
-  rule: { flex: 1, height: layout.outlineWidth },
   error: { paddingVertical: spacing.xl, paddingHorizontal: layout.screenMargin },
 });

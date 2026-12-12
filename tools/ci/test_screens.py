@@ -273,7 +273,9 @@ class ListTest(unittest.TestCase):
         # the profile in Arabic, the finger on Tuesday and the first day (three more). D140: the
         # launch held at its instants (four more, in French, with no new switch of language).
         # D142: the day's goal reached, and the profile of a thirsty garden (two more, in French).
-        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4 + 2)
+        # D148: the meeting of two sheets and the binding during « Écouter », in French by day and
+        # at night, and the mirrored sheet in Arabic (five more, no new switch of language).
+        self.assertEqual(len(screens.SHOTS), 97 + 4 + 1 + 3 + 4 + 2 + 5)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
@@ -287,6 +289,18 @@ class ListTest(unittest.TestCase):
         shot = {shot.name: shot for shot in screens.SHOTS}["ecran-ecoute-echec-ar-clair.png"]
         self.assertEqual((shot.screen, shot.seed, shot.language, shot.signal), ("listening-failed", "demo", "ar", None))
         self.assertLessEqual(shot.timeout, screens.DEFAULT_WAIT + 4)
+
+    def test_the_bound_page_is_photographed_where_its_sheets_meet_and_while_a_reciter_reads(self):
+        # D148, « la page reliée »: the web cannot show the gilt edge on the right in Arabic nor the
+        # safe areas round the binding; the simulator can.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        for look in ("clair", "sombre"):
+            junction = by_name[f"ecran-lecteur-jonction-fr-{look}.png"]
+            self.assertEqual((junction.screen, junction.page, junction.seed), ("reader-junction", 3, "demo"))
+            binding = by_name[f"ecran-lecteur-reliure-ecoute-fr-{look}.png"]
+            self.assertEqual((binding.screen, binding.page, binding.seed), ("reader-listening", 3, "demo"))
+        mirrored = by_name["ecran-lecteur-uthmani-ar-clair.png"]
+        self.assertEqual((mirrored.screen, mirrored.page, mirrored.language), ("reader", 3, "ar"))
 
     def test_the_labels_say_what_each_history_is(self):
         # D117: « six pages lues » with « 1 page sur 5 » on the screen read as a mistake; the

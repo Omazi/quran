@@ -7,11 +7,15 @@ import { AppText, readerShapes, useColors } from '@/ui';
 
 import { divisionLabel, divisionMarginGlyph } from './division-label';
 
-const { threadBead, threadFromText, threadWidth, marginGlyphWidth, marginGlyphGap } = readerShapes;
-/** The middle of the water thread, from the start of the text (see `PageThreadView`). */
-const THREAD_MIDDLE = -(threadFromText + threadWidth / 2) + threadWidth / 2;
+const { threadBead, threadWidth, marginGlyphWidth, marginGlyphGap, mushaf } = readerShapes;
+/**
+ * The middle of the sheet's outer margin, from the start of the text (D148): past the air inside
+ * the jadwal and its rule, half the margin between the rule and the edge of the sheet. The printed
+ * mushafs put their hizb marks there, outside the frame.
+ */
+const MARGIN_MIDDLE = -(mushaf.jadwalTextInset + mushaf.jadwalRule + mushaf.sheetMargin / 2);
 
-/** What a notch of the margin shows: a gold diamond on the thread, a word under it when given. */
+/** What a notch of the margin shows: a gold diamond, a word under it when given. */
 interface MarginNotchProps {
   /** The identifier of the element (tests, and the same notch drawn twice). */
   testId: string;
@@ -19,15 +23,16 @@ interface MarginNotchProps {
   label: string;
   /** The word or sign under the diamond; null for the diamond alone. */
   glyph: string | null;
-  /** A hizb or juz start: the larger notch of the thread. */
+  /** A hizb or juz start: the larger notch. */
   isBoundary: boolean;
   /** Vertical centre of the notch, from the top of the page section. */
   y: number;
 }
 
 /**
- * The shared shape of the margin's notches (D95, D104): one gold diamond on the water thread, the
- * word under it, a label for VoiceOver. It never takes a touch.
+ * The shared shape of the margin's notches (D95, D104): one gold diamond in the sheet's outer
+ * margin (D148: the water thread is gone from the page), the word under it, a label for
+ * VoiceOver. It never takes a touch.
  */
 export function MarginNotch({ testId, label, glyph, isBoundary, y }: MarginNotchProps) {
   const colors = useColors();
@@ -47,7 +52,6 @@ export function MarginNotch({ testId, label, glyph, isBoundary, y }: MarginNotch
           {
             width: size,
             height: size,
-            marginLeft: -size / 2,
             backgroundColor: colors.ornament,
           },
         ]}
@@ -69,15 +73,15 @@ export function MarginNotch({ testId, label, glyph, isBoundary, y }: MarginNotch
 
 /**
  * A marker of the mushaf's margin where it falls on the page (D95; divisions mockup `reader.jpg`):
- * a small gold diamond on the water thread at the height of the line where the quarter begins,
+ * a small gold diamond in the sheet's outer margin at the height of the line where the quarter begins,
  * and in French and English the fraction of the hizb passed under it (« ¼ »). In Arabic the
  * margin keeps the diamond alone: the words of the margin set askew there could not be read
  * (divisions recommendation, second pass). Discreet on purpose: the reading comes first
  * (layout.md › Visual hierarchy). VoiceOver hears the marker in words, « Un quart du hizb 25 »,
  * where it falls in the reading; it never takes a touch.
  *
- * It sits in the page's left margin in every interface language, like the thread (the page lays
- * out left to right, `PageSectionView`).
+ * It sits in the sheet's outer margin, beside the gilt edge: on the leading side, the right in
+ * Arabic (D148, `PageSectionView`).
  */
 export function MarginMarker({ start, y }: { start: DivisionStart; y: number }) {
   const { t } = useTranslation('reader');
@@ -96,11 +100,11 @@ export function MarginMarker({ start, y }: { start: DivisionStart; y: number }) 
 const styles = StyleSheet.create({
   marker: {
     position: 'absolute',
-    left: THREAD_MIDDLE - marginGlyphWidth / 2,
+    start: MARGIN_MIDDLE - marginGlyphWidth / 2,
     width: marginGlyphWidth,
+    alignItems: 'center',
   },
   diamond: {
-    left: marginGlyphWidth / 2,
     transform: [{ rotate: '45deg' }],
     borderRadius: threadWidth / 2,
   },
