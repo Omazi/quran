@@ -44,4 +44,3 @@ export const FIRST_DAY_MOTION = {
  * water and time in the morning light (the hour the check photographs the home at, 10 h).
  */
 export const FIRST_DAY_HOURS = { dawn: 6.4, day: 10 } as const;
-
