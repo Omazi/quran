@@ -17,26 +17,36 @@ la maquette animée. Elle remplace, pour le lecteur, les barres de `mushaf.png`,
 pastille sous le titre décrites plus bas ; tout le reste (texte exact, sections, règle du temps,
 suivi de la voix, réglages mémorisés) ne change pas. Rendu web : `docs/design/maquette-wow/rendu-web-2026-11-27/`.
 
-- **Pas de jardin dans le lecteur** (il distrait pendant le défilement). Le texte occupe toute la
-  hauteur de l'écran et s'efface sous les commandes.
+- **Pas de jardin dans le lecteur** (il distrait pendant le défilement).
+- **La page reliée (D148, remplace la présentation de D91 à D146)** : chaque page du mushaf est
+  une feuille d'ivoire (de vélin brun la nuit) posée sur un pourtour plus sombre, avec l'ombre
+  qu'elle porte ; les feuilles se suivent l'une sous l'autre dans le même défilement continu, le
+  pourtour visible entre deux. Sur chaque feuille : le **jadwal** (un filet d'or, un filet plus
+  fin à l'intérieur, les coins épaissis) autour du texte ; en tête du cadre le **bandeau** de la
+  sourate (le nom courant, « البقرة », ou l'ouverture « سورة البقرة » quand la sourate commence en
+  haut de la page) ; sous le cadre le **folio** (« AL-BAQARAH ◆ PAGE 3 » ; VoiceOver entend « Fin de
+  la page 3 ») ; à côté de la feuille, côté début de ligne de l'interface (à droite en arabe), la
+  **tranche dorée**. Les versets sont justifiés tant qu'une ligne tient au moins 10,5 em
+  (`sheet-measure.ts`), quelle que soit la taille choisie ou celle du téléphone.
 - **Papier le jour, page de nuit le soir** : la page suit le vrai soleil (papier du lever au
   coucher, page de nuit du coucher au lever, au lieu estimé depuis le fuseau horaire du téléphone, sans demander
   la position : `docs/specs/sun.md`, D51), et l'apparence sombre du téléphone donne toujours la page
   de nuit (`reader-paper.ts` ; écart 158). Revu chaque minute et au retour dans l'appli.
-- **Commandes en verre** (Liquid Glass sur iOS 26, verre dessiné ailleurs, opaque avec « réduire la
-  transparence ») : en haut le retour, la pastille du titre (« Al-Kahf », « page 293 » ; VoiceOver
-  entend aussi le juz et le hizb), et un groupe marque-page + « Aa » ; « Aa » ouvre la taille du texte
-  (piste à 5 crans entre « plus petit » et « plus grand »). En bas : l'arrosage du jour « 5 /8 » avec
-  la goutte, « Uthmani | Simple », le micro vert. Un toucher sur le texte masque ou montre les
-  commandes (ou ferme d'abord le panneau de taille).
-- **Le fil d'eau** remplace la ligne d'eau : un fil dans la marge de gauche de chaque page se remplit
-  à mesure que la page accumule son temps, une perle d'eau au bout ; plein quand le temps est atteint
-  (il reste à voir la dernière ligne) ; plein, pâle et immobile quand la page a compté ou que la
-  khatma la contient déjà. Avec « réduire les animations », trois paliers fixes, sans lumière qui
-  coule. VoiceOver ne l'entend pas.
+- **Les commandes (D148)** : en haut, dans la marge de tête de la feuille, trois glyphes nus (retour,
+  marque-page, « Aa »), 44 points chacun ; VoiceOver y entend le titre (sourate, juz, hizb, page) ;
+  « Aa » ouvre l'affichage (écriture, taille du texte à 5 crans, phonétique). En bas, la **reliure** de
+  cuir sur toute la largeur : l'anneau d'eau avec le compte du jour dedans et « sur 5 pages », puis
+  « Écouter » (casque et mot) et « Réciter » (mot d'or dans un filet d'or). Pendant « Écouter », la
+  reliure porte la barre du récitant ; pendant « Réciter », la barre du micro. Un toucher sur le
+  texte écarte ou ramène les glyphes et les outils de la reliure (ou ferme d'abord le panneau) ; la
+  reliure reste, avec le numéro de la page.
+- **La tranche dorée (D148)** remplace le fil d'eau sur la page : la tranche de chaque feuille se dore
+  à mesure que la page accumule son temps ; dorée en entier quand le temps est atteint (il reste à
+  voir la dernière ligne), quand la page a compté ou que la khatma la contient déjà. Avec « réduire
+  les animations », trois paliers fixes. VoiceOver ne l'entend pas.
 - **Le moment où une page compte** : la pastille de verre apparaît en bas, au-dessus des commandes
   (décision du propriétaire, définitive), avec l'ancien compte (« Une goutte pour le grenadier ·
-  3 pages sur 10 du hizb 25 ») ; une seule goutte se forme au bout du fil et tombe dans son anneau ;
+  3 pages sur 10 du hizb 25 ») ; une seule goutte se forme sur la tranche et tombe dans son anneau ;
   la pastille rebondit et dit « Le grenadier a grandi · 4 pages sur 10 du hizb 25 », l'anneau avance,
   le compteur du jour passe de 5 à 6 ; elle part après 4 s. Une page qui ne fait rien pousser (autre
   hizb) dit « Une goutte pour ton jardin » puis « Ton jardin est arrosé ». Un hizb terminé : « Hizb 25
@@ -44,10 +54,10 @@ suivi de la voix, réglages mémorisés) ne change pas. Rendu web : `docs/design
   `drop` quand la goutte tombe, `drop-received` quand elle arrive. Avec « réduire les animations » :
   pas de goutte, la pastille dit tout de suite ce qui a été reçu, seul `drop-received` joue.
   VoiceOver entend la pastille une fois, à l'arrivée de la goutte.
-- **En-tête de sourate** : le titre doré dans un cadre de deux capsules fines ; VoiceOver entend
-  toujours le nombre de versets et le lieu de révélation. **Entre deux pages** : « page 294 » (la page
-  qui commence) entre deux petites étoiles dorées et deux filets qui s'effacent ; VoiceOver entend
-  « Fin de la page 293 ».
+- **En-tête de sourate (D148)** : un bandeau de la famille du bandeau de tête, filet d'or dessus et
+  dessous, « سورة … » en or entre deux losanges ; VoiceOver entend toujours le nombre de versets et le
+  lieu de révélation. **Entre deux pages** : le folio de la page qui finit, puis le pourtour, puis
+  la feuille suivante et son bandeau.
 
 ## Périmètre
 

@@ -298,6 +298,9 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(checkAddress(launch('reader-listening'))).toBe('/reader/3?listen=play');
     // D125: the listening screen when the speech model does not load (simulated engine).
     expect(checkAddress(launch('listening-failed'))).toBe('/listening?scenario=model-failed');
+    // D148: where two sheets of the mushaf meet, the last verse of the page at the reading line.
+    expect(checkAddress(launch('reader-junction'))).toBe('/reader/3?verse=2:16');
+    expect(checkAddress(launch('reader-junction', 293))).toBe('/reader/293?verse=18:4');
   });
 
   it('opens the Quran tab on the page asked as the one to resume, and only that tab (D123)', () => {
@@ -322,6 +325,7 @@ describe('checkAddress and isPushedOverTabs', () => {
     expect(isPushedOverTabs(launch('player'))).toBe(true);
     expect(isPushedOverTabs(launch('reader-listening'))).toBe(true);
     expect(isPushedOverTabs(launch('listening-failed'))).toBe(true);
+    expect(isPushedOverTabs(launch('reader-junction'))).toBe(true);
     expect(isPushedOverTabs(launch('garden'))).toBe(false);
     expect(isPushedOverTabs(launch('onboarding'))).toBe(false);
   });

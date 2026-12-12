@@ -40,6 +40,24 @@ FILLED_SCREENS = [
     ("coran", "Onglet Coran", "quran", None, None, 0),
     ("lecteur-uthmani", "Lecteur, écriture uthmani, page 3", "reader", 3, "uthmani", 4),
     ("lecteur-simple", "Lecteur, écriture simple, page 3", "reader", 3, "imlaei", 4),
+    # D148, « la page reliée »: where two sheets meet (the folio of page 3, the gap of the surround,
+    # the band of page 4), and the leather binding carrying the bar of « Écouter ».
+    (
+        "lecteur-jonction",
+        "Lecteur : la fin de la feuille de la page 3, son folio, la feuille de la page 4",
+        "reader-junction",
+        3,
+        "uthmani",
+        4,
+    ),
+    (
+        "lecteur-reliure-ecoute",
+        "Lecteur page 3 : la reliure de cuir porte la barre d'« Écouter »",
+        "reader-listening",
+        3,
+        "uthmani",
+        4,
+    ),
     ("ecoute", "Écoute et reconnaissance (prête, micro éteint)", "listening", None, None, 2),
     ("proches", "Onglet Proches", "friends", None, None, 2),
     ("proche-jardin", "Jardin d'un proche (démonstration)", "friend", None, None, 2),
@@ -500,7 +518,8 @@ def build() -> list[Shot]:
     profile("fr", "dark", only={"profil"})
     replay("fr", "dark")
     filled("en", "light", only={"jardin"})
-    filled("ar", "light", only={"jardin", "profil-badges"})
+    # D148: the sheet mirrored in Arabic, its gilt edge on the right.
+    filled("ar", "light", only={"jardin", "profil-badges", "lecteur-uthmani"})
     profile("ar", "light", only={"profil"})
     in_amiri_bold("ar", "light")
     replay("ar", "light")

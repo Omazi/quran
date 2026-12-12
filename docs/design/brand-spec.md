@@ -249,6 +249,25 @@ deux contrôles (`accessibility.md › Mobility`).
 
 ### Matière
 
+**Le décor du lecteur, « la page reliée » (D148).** Quatre valeurs de décor, dans `decorColors` et
+non dans les rôles : elles n'appartiennent qu'à cette scène. Le texte n'y est jamais posé, sauf sur
+le cuir, où il prend les encres de nuit (le cuir est sombre dans les deux apparences).
+
+| Décor                | Jour      | Nuit      | Sert à                                              |
+| -------------------- | --------- | --------- | --------------------------------------------------- |
+| `readerSurround`     | `#D8CDB6` | `#0B0907` | Le pourtour sous les feuilles, en haut (sa lumière) |
+| `readerSurroundDeep` | `#C6B99E` | `#070605` | Le même pourtour, au bord de sa lumière             |
+| `readerLeather`      | `#2B2118` | `#120E0A` | La reliure de cuir, en haut                         |
+| `readerLeatherDeep`  | `#1E1710` | `#0A0806` | La reliure, au pied de l'écran                      |
+
+La feuille elle-même est le papier du lecteur (`readerPage` : `#FCF8EE` → `#F6F0E0` le jour,
+`#211C16` → `#1A1611` la nuit) ; le jadwal, le bandeau et la tranche prennent l'or des filets
+(`goldLine`), le nom de sourate et les numéros l'or des mots (`goldInk`). Contrastes mesurés sur le
+rendu (texte rendu transparent, pire pixel du fond) : encre du Coran 13,4:1 le jour, 14,1:1 la nuit ;
+or des numéros 5,5:1 et 7,5:1 ; nom dans le bandeau 5,2:1 et 6,2:1 ; folio 4,8:1 et 5,9:1 ; glyphes de
+tête 7,2:1 et 7,7:1 ; « sur 5 pages » sur le cuir 7,3:1 et 8,8:1 ; « Réciter » or sur le cuir 6,4:1 et
+7,9:1.
+
 Liquid Glass sur la couche qui flotte seulement (onglets, barres, bouton posé sur le
 contenu), jamais sur le contenu (`liquid-glass.md › Where the material belongs`). Un bouton
 coloré par écran, deux au plus (`liquid-glass.md › Review checklist`). Les composants système prennent la matière

@@ -466,23 +466,36 @@ describe('what the glass pill says (shots 21, 22)', () => {
 
 describe('where the floating pieces lie (shots 14, 21, 22)', () => {
   const insets = { top: 47, bottom: 34 };
-  const { glassBarHeight, dropPillHeight, dropPillGap } = readerShapes;
+  const { dropPillHeight, dropPillGap, mushaf } = readerShapes;
 
-  it('puts the pill just above the bottom bar (owner’s decision), the drop starting well above it', () => {
+  it('puts the pill just above the leather binding (owner’s decision), the drop starting well above it', () => {
     const geometry = readerGeometry({ windowHeight: 852, insets });
     const pillBottom = geometry.pillCenterY + dropPillHeight / 2;
     expect(geometry.bottomBarTop - pillBottom).toBe(dropPillGap);
     expect(geometry.pillCenterY - geometry.dropMaxY).toBe(READER_CONFIG.drop.minimumFallPoints);
-    expect(geometry.bottomBarTop + glassBarHeight + geometry.bottomBarOffset).toBe(852);
   });
 
-  it('lets the text fade in under the top controls and out above the bottom bar', () => {
+  it('gives the binding its row above the home indicator, down to the foot of the screen (D148)', () => {
     const geometry = readerGeometry({ windowHeight: 852, insets });
-    expect(geometry.fadeTopStart).toBeGreaterThan(geometry.topBarTop);
-    expect(geometry.fadeTopEnd).toBeGreaterThan(geometry.topBarBottom);
-    expect(geometry.fadeBottomStart).toBeLessThan(geometry.bottomBarTop);
-    expect(geometry.contentTop).toBeGreaterThan(geometry.fadeTopEnd);
-    expect(852 - geometry.contentBottom).toBeLessThan(geometry.fadeBottomStart);
+    expect(geometry.bindingHeight).toBe(mushaf.bindingRow + insets.bottom);
+    expect(geometry.bottomBarTop).toBe(852 - geometry.bindingHeight);
+    expect(geometry.bottomBarOffset).toBe(geometry.bindingHeight);
+  });
+
+  it('lays the head margin under the status bar, its glyphs 44 points tall (D148)', () => {
+    const geometry = readerGeometry({ windowHeight: 852, insets });
+    expect(geometry.topBarTop).toBe(insets.top);
+    expect(geometry.topBarBottom).toBe(insets.top + mushaf.headRow);
+    expect(mushaf.headRow).toBeGreaterThanOrEqual(44);
+  });
+
+  it('opens a sheet with its frame right under the head margin, its own margin hidden under it', () => {
+    const geometry = readerGeometry({ windowHeight: 852, insets });
+    expect(geometry.contentTop + mushaf.sheetMargin).toBe(geometry.topBarBottom);
+    // The last sheet rests clear of the binding, its gap of surround under it.
+    expect(geometry.contentBottom).toBe(geometry.bindingHeight + mushaf.sheetGap);
+    // The text fades into the head margin's own paper, never under the binding (opaque leather).
+    expect(geometry.fadeTopEnd).toBe(geometry.topBarBottom);
   });
 
   it('starts a drop at the end of its page, kept in the clear text', () => {

@@ -4,6 +4,7 @@
  * (`door.ts`), and with it off every function answers "nothing asked".
  */
 
+import { quranStructure } from '@/data/quran';
 import type { ReadingHistoryName } from '@/features/home/dev-preview/reading-histories';
 
 /** The screens the check can open, named by a word: no address travels through a launch argument. */
@@ -23,6 +24,8 @@ export const CHECK_SCREENS = [
   'reciters',
   'player',
   'reader-listening',
+  // D148: where two sheets of the bound mushaf meet (the last verse of the page at the reading line).
+  'reader-junction',
   // D125: the listening screen when the speech model does not load (simulated engine).
   'listening-failed',
 ] as const;
@@ -309,6 +312,11 @@ export function checkAddress({ screen, page, revived }: CheckLaunch): string {
       return `/reader/${page ?? CHECK_READER_PAGE}?listen=play`;
     case 'listening-failed':
       return '/listening?scenario=model-failed';
+    case 'reader-junction': {
+      const shown = page ?? CHECK_READER_PAGE;
+      const last = quranStructure.lastVerseOfPage(shown);
+      return `/reader/${shown}?verse=${last.surah}:${last.verse}`;
+    }
   }
 }
 
@@ -343,6 +351,7 @@ export function isPushedOverTabs({ screen }: CheckLaunch): boolean {
     screen === 'reciters' ||
     screen === 'player' ||
     screen === 'reader-listening' ||
+    screen === 'reader-junction' ||
     screen === 'listening-failed'
   );
 }

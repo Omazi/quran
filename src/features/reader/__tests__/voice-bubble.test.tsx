@@ -9,7 +9,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
-import { readerShapes } from '@/ui';
+import { layout, readerShapes } from '@/ui';
 import { resetDeviceConditions, setDeviceConditions, styleOf } from '@/ui/test-support/environment';
 
 import { READER_CONFIG } from '../config';
@@ -65,7 +65,6 @@ describe('the bubble on « Réciter »', () => {
     await render(
       <ReaderBottomBar
         isVisible
-        bottom={0}
         todayPages={1}
         goalPages={5}
         onListen={jest.fn()}
@@ -77,6 +76,6 @@ describe('the bubble on « Réciter »', () => {
     await fireEvent(screen.getByTestId('reader-listen'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 48 } },
     });
-    expect(onReciteCenterFromEnd).toHaveBeenLastCalledWith(readerShapes.glassBarPadding + 60);
+    expect(onReciteCenterFromEnd).toHaveBeenLastCalledWith(layout.screenMargin + 60);
   });
 });

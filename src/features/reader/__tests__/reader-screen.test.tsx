@@ -27,7 +27,14 @@ import {
 import { createTestAppStore } from '@/store/test-support/test-store';
 import { quranDisplayText } from '@/ui/quran-display';
 import { currentStatusBarStyle } from '@/ui/status-bar-style';
-import { appColors, backdropGradients, palette, readerShapes } from '@/ui/tokens';
+import {
+  appColors,
+  backdropGradients,
+  decorColors,
+  fadedColor,
+  palette,
+  readerShapes,
+} from '@/ui/tokens';
 import {
   changeReducedMotion,
   renderOnIOS,
@@ -279,16 +286,16 @@ describe('a continuous vertical scroll, not a book (owner, 25 November 2026)', (
     );
   });
 
-  it('draws a surah header and the basmala where a surah begins, and the page number where a page ends', async () => {
+  it('draws a surah header and the basmala where a surah begins, and the folio where a page ends', async () => {
     await openReader(createTestAppStore(), 293);
     const section = screen.getByTestId('page-section-293');
     expect(within(section).getByTestId('surah-header-18')).toBeOnTheScreen();
     expect(within(section).getByRole('header', { name: /سورة الكهف/ })).toBeOnTheScreen();
     const basmala = within(section).getByTestId('basmala');
     expect(basmala).toHaveTextContent((await quranRepository.getVerse('1:1')).text);
-    // The mark between two pages names the page that comes (maquette-wow, `.pg-mark`).
-    expect(within(section).getByTestId('page-footer-293')).toHaveTextContent('page 294');
-    expect(within(section).getByTestId('page-footer-293')).toHaveProp(
+    // The folio under the frame names the page itself (D148, `.folio`).
+    expect(within(section).getByTestId('folio-293')).toHaveTextContent(/page 293/);
+    expect(within(section).getByTestId('folio-293')).toHaveProp(
       'accessibilityLabel',
       'Fin de la page 293',
     );
@@ -506,18 +513,16 @@ describe('a page counts once its section was seen long enough (spec 3, D8, D41)'
   });
 });
 
-describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', () => {
-  it('names the surah under the reading line and its page; VoiceOver hears the juz and hizb', async () => {
+describe('the head margin follows the reading (D148: the band and the folio say it on the page)', () => {
+  it('tells VoiceOver the surah under the reading line, its juz, hizb and page', async () => {
     await openReader(createTestAppStore(), 293);
     // Page 293: the end of Al-Isra (400 points), then Al-Kahf (800 points).
     await layOutPage(293, 0, 1200, [400, 800]);
     await scrollTo(0);
     const title = () => within(screen.getByTestId('reader-header')).getByRole('header');
-    expect(within(title()).getByText('Al-Isra')).toBeOnTheScreen();
-    expect(within(title()).getByText('page 293')).toBeOnTheScreen();
     expect(title()).toHaveProp('accessibilityLabel', 'Al-Isra, juz 15, hizb 30, page 293');
     await scrollTo(400);
-    expect(within(title()).getByText('Al-Kahf')).toBeOnTheScreen();
+    expect(title().props.accessibilityLabel).toMatch(/^Al-Kahf, juz 15, hizb \d+, page 293$/);
   });
 
   it('remembers the page being read as the page to resume', async () => {
@@ -562,10 +567,13 @@ describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', (
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
   });
 
-  it('floats its controls in glass over the paper, each 44 points to touch', async () => {
+  it('lays the sheets on the surround, its glyphs in the head margin, each 44 points to touch', async () => {
     setDeviceConditions({ os: 'android' });
     await openReader(createTestAppStore(), 293);
-    expect(styleOf(screen.getByTestId('reader-page'))).toMatchObject({
+    expect(styleOf(screen.getByTestId('reader-surround')).backgroundColor).toBe(
+      decorColors.readerSurroundDeep.light,
+    );
+    expect(styleOf(screen.getByTestId('sheet-293'))).toMatchObject({
       backgroundColor: backdropGradients.readerPage.light[1]?.[1],
     });
     for (const name of ['Retour', 'Marque-page', 'Taille du texte']) {
@@ -573,9 +581,11 @@ describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', (
       expect(Number(styleOf(button).width)).toBeGreaterThanOrEqual(44);
       expect(Number(styleOf(button).height)).toBeGreaterThanOrEqual(44);
     }
-    // The text runs the full height of the screen, under the controls, and fades under them.
-    expect(screen.getByTestId('reader-fade-top')).toBeTruthy();
-    expect(screen.getByTestId('reader-fade-bottom')).toBeTruthy();
+    // The sheets scroll under the head margin and fade into its paper; the binding is opaque.
+    expect(String(styleOf(screen.getByTestId('reader-head')).backgroundImage)).toContain(
+      'linear-gradient',
+    );
+    expect(screen.getByTestId('reader-binding')).toBeTruthy();
   });
 
   it('a tap on the text hides the bars and keeps their room; another shows them again', async () => {
@@ -585,8 +595,11 @@ describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', (
     expect(within(header).queryByRole('button', { name: 'Retour' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Réciter, suivi par l’appli' })).toBeNull();
     expect(styleOf(header)).toMatchObject({ opacity: 0 });
-    expect(styleOf(header).minHeight).toBeGreaterThan(0);
-    // The bottom bar hides with it; the text does not move: the controls float over it.
+    // The paper of the head margin keeps its room: the text does not move.
+    expect(styleOf(screen.getByTestId('reader-head', { includeHiddenElements: true })).height).toBe(
+      readerShapes.mushaf.headRow,
+    );
+    // The tools of the binding hide with it; the leather stays, the text does not move.
     expect(
       styleOf(screen.getByTestId('reader-bottom-bar', { includeHiddenElements: true })),
     ).toMatchObject({ opacity: 0 });
@@ -595,79 +608,47 @@ describe('the glass title follows the reading (maquette-wow, shots 14 to 16)', (
   });
 });
 
-describe('the bottom bar: today’s water and the two named actions (refonte 6.2 to 6.4)', () => {
-  it('counts the new pages of the day toward the goal, in a ring of water, « 5 sur 8 · pages »', async () => {
+describe('the binding: today’s water and the two named actions (D148, refonte 6.2 to 6.4)', () => {
+  it('counts the new pages of the day toward the goal, in a ring of water, « 5 · sur 8 pages »', async () => {
     const store = createTestAppStore({
       journal: readPages([1, 2, 3, 4, 5]),
       settings: { dailyGoalPages: 8 },
     });
     await openReader(store, 293);
     const today = screen.getByTestId('reader-today');
-    expect(within(today).getByText('5', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(today).getByText('sur 8', { includeHiddenElements: true })).toBeTruthy();
-    // Two lines, never three (audit A à Z, défaut 24): « pages » on one line under the figures;
-    // VoiceOver hears the whole sentence.
-    const caption = within(today).getByText('pages', { includeHiddenElements: true });
-    expect(caption).toHaveProp('numberOfLines', 1);
+    const ring = within(today).getByTestId('reader-today-ring', { includeHiddenElements: true });
+    expect(within(ring).getByText('5', { includeHiddenElements: true })).toBeTruthy();
+    // Beside the ring (mockup `.sur`), never cut (D120); VoiceOver hears the whole sentence.
+    const words = within(today).getByText('sur 8 pages', { includeHiddenElements: true });
+    expect(words.props.numberOfLines).toBeUndefined();
     expect(today).toHaveProp('accessibilityLabel', 'Arrosage du jour : 5 pages sur 8');
-    const ring = screen.getByTestId('reader-today-ring', { includeHiddenElements: true });
     expect(ring.props.accessibilityRole).toBe('progressbar');
   });
 
-  it('reads « 3 من 5 » from the right in Arabic, the count a left-to-right figure', async () => {
+  it('reads « من 5 صفحات » in Arabic, the count a left-to-right figure in its ring', async () => {
     await showLanguage('ar');
     await openReader(createTestAppStore({ journal: readPages([1, 2, 3]) }), 293);
-    const figures = screen.getByTestId('reader-today-figures', { includeHiddenElements: true });
-    // No forced left-to-right row: the count stands on the reading side, the goal after it.
-    expect(styleOf(figures).direction).toBeUndefined();
-    expect(
-      styleOf(within(figures).getByText('3', { includeHiddenElements: true })).writingDirection,
-    ).toBe('ltr');
-    expect(within(figures).getByText('من 5', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText('صفحات', { includeHiddenElements: true })).toBeTruthy();
-    // VoiceOver hears the whole sentence, with its unit and the right plural (défaut 24).
-    expect(screen.getByTestId('reader-today')).toHaveProp(
-      'accessibilityLabel',
-      'سقي اليوم: 3 صفحات من 5',
-    );
-  });
-
-  it('keeps the count and the goal on one baseline, the drop inside the ring (iOS photo of 27 November 2026)', async () => {
-    // On the iPhone photo the drop sat 14 points lower than "3 /5": a picture has no baseline, so
-    // a row aligned on baselines hung it by its bottom edge. The drop now lives in the ring.
-    await openReader(createTestAppStore({ journal: readPages([1, 2, 3]) }), 293);
     const today = screen.getByTestId('reader-today');
-    expect(styleOf(today).alignItems).toBe('center');
-    const figures = within(today).getByTestId('reader-today-figures', {
-      includeHiddenElements: true,
-    });
-    expect(styleOf(figures).flexDirection).toBe('row');
-    expect(styleOf(figures).alignItems).toBe('baseline');
-    expect(within(figures).getByText('3', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(figures).getByText('sur 5', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      styleOf(within(today).getByText('3', { includeHiddenElements: true })).writingDirection,
+    ).toBe('ltr');
+    expect(within(today).getByText('من 5 صفحات', { includeHiddenElements: true })).toBeTruthy();
+    // VoiceOver hears the whole sentence, with its unit and the right plural (défaut 24).
+    expect(today).toHaveProp('accessibilityLabel', 'سقي اليوم: 3 صفحات من 5');
   });
 
-  it('starts following the recitation from « Réciter », the green capsule (owner, answer 5)', async () => {
+  it('starts following the recitation from « Réciter », tooled in gold on the leather (deviation 541)', async () => {
     setDeviceConditions({ os: 'android' });
     await openReader(createTestAppStore(), 293);
     const recite = screen.getByRole('button', { name: 'Réciter, suivi par l’appli' });
     expect(recite).toHaveTextContent('Réciter');
-    expect(styleOf(recite)).toMatchObject({ backgroundColor: palette.action.light });
+    expect(styleOf(recite)).toMatchObject({
+      borderColor: fadedColor(palette.goldInk.dark, readerShapes.mushaf.reciteRuleOpacity),
+    });
     expect(touchTargetHeight(recite)).toBeGreaterThanOrEqual(44);
     // The Uthmani words are not given here: nothing starts (the following has its own tests).
     await fireEvent.press(recite);
     expect(screen.queryByTestId('follow-bar')).toBeNull();
-  });
-
-  // D106 (audit-az, audit 27): the text dies out on the paper before it passes under the bar.
-  it('lays a veil of the page, 150 points high, under the bar, down to the bottom of the screen', async () => {
-    await openReader(createTestAppStore(), 293);
-    const bar = screen.getByTestId('reader-bottom-bar');
-    const veil = within(bar).getByTestId('reader-bar-veil', { includeHiddenElements: true });
-    expect(veil).toHaveProp('pointerEvents', 'none');
-    expect(styleOf(veil).height).toBe(150);
-    expect(Number(styleOf(veil).bottom)).toBe(-Number(styleOf(bar).bottom));
-    expect(styleOf(veil).backgroundImage).toContain('rgba(246, 240, 225, 1) 58%');
   });
 
   it('shows « Écouter » and, when pressed, says « Bientôt » and goes nowhere', async () => {
@@ -882,7 +863,9 @@ describe('the drop follows the finger before its page counts, then falls on its 
   const RAMP = HEIGHT * READER_CONFIG.drop.scroll.rampScreens;
   /** The offset where page 10 is `progress` of the way to its threshold (its end at the bottom). */
   const offsetAt = (progress: number) => PAGE_HEIGHT - HEIGHT - RAMP * (1 - progress);
-  const THREAD_X = readerShapes.pageMarginThread - readerShapes.threadFromText;
+  // The middle of the gilt edge beside the sheets (D148), where the water thread ended before.
+  const { mushaf } = readerShapes;
+  const THREAD_X = mushaf.sheetSide - mushaf.edgeGap - mushaf.edgeWidth / 2;
 
   /** Page 10, taller than the screen, read for its time: its top seen, its end still below. */
   async function readPage10ToNearItsEnd() {
@@ -1129,79 +1112,65 @@ describe('the drop and the glass pill: the moment a page counts (maquette-wow, s
   });
 });
 
-describe('the water thread in the margin: this page is being counted (maquette-wow, shots 20 to 22)', () => {
-  const thread = (page: number) =>
-    screen.getByTestId(`page-thread-${page}`, { includeHiddenElements: true });
-  const fill = (page: number) =>
-    styleOf(screen.getByTestId(`page-thread-${page}-fill`, { includeHiddenElements: true }));
-  const bead = (page: number) =>
-    screen.queryByTestId(`page-thread-${page}-bead`, { includeHiddenElements: true });
+describe('the gilt edge beside the sheet: this page is being counted (D148, in place of the water thread)', () => {
+  const edge = (page: number) =>
+    screen.getByTestId(`sheet-edge-${page}`, { includeHiddenElements: true });
+  const gilt = (page: number) =>
+    styleOf(screen.getByTestId(`sheet-edge-${page}-gilt`, { includeHiddenElements: true }));
 
-  /** With Reduce Motion the thread is drawn as it is: its share can be read from its style. */
+  /** With Reduce Motion the edge is drawn as it is: its share can be read from its style. */
   async function openStill(store: AppStore, page: number) {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await openReader(store, page);
     await changeReducedMotion(true);
   }
 
-  it('runs along each page, empty with its bead at the top before the page is read', async () => {
+  it('runs along each sheet, ungilded before the page is read', async () => {
     await openStill(createTestAppStore(), 10);
     await layOutPage(10, 0, 3000);
     await scrollTo(0);
-    expect(thread(10)).toBeTruthy();
-    expect(fill(10).height).toBe('0%');
-    expect(bead(10)).toBeTruthy();
+    expect(edge(10)).toBeTruthy();
+    expect(gilt(10).height).toBe('0%');
   });
 
-  it('fills by three still steps with Reduce Motion as the page gathers its time', async () => {
+  it('gilds by three still steps with Reduce Motion as the page gathers its time', async () => {
     await openStill(createTestAppStore(), 10);
     await layOutPage(10, 0, 3000);
     await scrollTo(0);
     await wait(secondsAsked(10) * 0.5);
     await scrollTo(1);
-    await waitFor(() => expect(fill(10).height).toBe(`${(1 / 3) * 100}%`));
+    await waitFor(() => expect(gilt(10).height).toBe(`${(1 / 3) * 100}%`));
   });
 
-  it('is full, its bead at the end, once the time is reached and before the page counts', async () => {
+  it('is gilded whole once the time is reached, before the page counts', async () => {
     const store = createTestAppStore();
     await openStill(store, 10);
     await layOutPage(10, 0, 3000);
     await scrollTo(0);
     await wait(secondsAsked(10) + 1);
     await scrollTo(2);
-    // Its end not seen yet: nothing is recorded; the thread waits, full.
+    // Its end not seen yet: nothing is recorded; the edge waits, gilded.
     expect(pagesOf(store)).toEqual([]);
-    await waitFor(() => expect(fill(10).height).toBe('100%'));
-    expect(bead(10)).toBeTruthy();
+    await waitFor(() => expect(gilt(10).height).toBe('100%'));
   });
 
-  it('stays full, pale and still once the page counted, or for a page the khatma holds', async () => {
+  it('stays gilded once the page counted, or for a page the khatma holds', async () => {
     await openStill(createTestAppStore({ journal: readPages([10]) }), 10);
     await showWholePage(10);
-    expect(fill(10)).toMatchObject({ height: '100%', opacity: READER_CONFIG.thread.doneOpacity });
-    expect(bead(10)).toBeNull();
-  });
-
-  it('follows the page that counts: done as soon as it is recorded', async () => {
-    await openStill(createTestAppStore(), 10);
-    await showWholePage(10);
-    await wait(secondsAsked(10));
-    await scrollTo(1);
-    await waitFor(() => expect(bead(10)).toBeNull());
-    expect(fill(10).opacity).toBe(READER_CONFIG.thread.doneOpacity);
+    expect(gilt(10).height).toBe('100%');
   });
 
   it('says nothing to VoiceOver and takes no touch', async () => {
     await openReader(createTestAppStore(), 10);
-    expect(thread(10).props.accessibilityElementsHidden).toBe(true);
-    expect(thread(10).props.pointerEvents).toBe('none');
+    expect(edge(10).props.accessibilityElementsHidden).toBe(true);
+    expect(edge(10).props.pointerEvents).toBe('none');
   });
 
-  it('lies on the left, the outer margin of the Arabic lines, in every interface language', async () => {
+  it('lies on the leading side, outside the sheet: the right in Arabic (right-to-left.md)', async () => {
     await showLanguage('ar');
     await openReader(createTestAppStore(), 10);
-    expect(styleOf(screen.getByTestId('page-section-10'))).toMatchObject({ direction: 'ltr' });
-    expect(Number(styleOf(thread(10)).left)).toBeLessThan(0);
+    expect(styleOf(screen.getByTestId('page-section-10')).direction).toBeUndefined();
+    expect(Number(styleOf(edge(10)).start)).toBeLessThan(0);
   });
 });
 
@@ -1237,7 +1206,7 @@ describe('the paper by day, the night page at night (owner, 27 November 2026)', 
     await waitFor(() => expect(screen.getByTestId('page-section-10')).toBeOnTheScreen());
   }
 
-  const pageColor = () => styleOf(screen.getByTestId('reader-page')).backgroundColor;
+  const pageColor = () => styleOf(screen.getByTestId('sheet-10')).backgroundColor;
   const firstVerse = quranStructure.firstVerseOfPage(10);
   const ink = () =>
     styleOf(screen.getByTestId(`verses-${firstVerse.surah}-${firstVerse.verse}`)).color;

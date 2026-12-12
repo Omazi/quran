@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -14,17 +14,20 @@ import Animated, { FadeIn, ReduceMotion, cubicBezier } from 'react-native-reanim
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
-  EdgeVeil,
+  AppearanceScope,
   Icon,
   ProgressRing,
+  fadedColor,
   getWritingDirection,
   layout,
   motion,
+  radius,
   readerShapes,
   spacing,
   stateOpacity,
   useBackdropGradient,
   useColors,
+  useColorValues,
   useElevation,
   useReducedMotion,
   type IconSymbol,
@@ -33,7 +36,6 @@ import {
 
 import { BOTTOM_BAR_GAP, useBottomBarFit } from './bottom-bar-fit';
 import { READER_CONFIG } from './config';
-import { ReaderGlass } from './reader-glass';
 import { surahDisplayName } from './surah-name';
 
 const BACK_SYMBOL: IconSymbol = { ios: 'chevron.backward', android: 'arrow_back_ios_new' };
@@ -47,19 +49,8 @@ const TEXT_SMALLER_SYMBOL: IconSymbol = {
   android: 'text_decrease',
 };
 const TEXT_LARGER_SYMBOL: IconSymbol = { ios: 'textformat.size.larger', android: 'text_increase' };
-const WATER_SYMBOL: IconSymbol = { ios: 'drop.fill', android: 'water_drop' };
 
-const {
-  glassControl,
-  glassBarHeight,
-  glassBarPadding,
-  glassBarButton,
-  glassSideInset,
-  sizeTrackWidth,
-  sizeThumb,
-  barsAway,
-} = readerShapes;
-const CAPSULE = glassBarButton / 2;
+const { glassControl, glassBarButton, sizeTrackWidth, sizeThumb, barsAway, mushaf } = readerShapes;
 /** Built on first use: a module-level call would run wherever this file is merely imported. */
 let stepAsideEasing: ReturnType<typeof cubicBezier> | undefined;
 function getStepAsideEasing() {
@@ -92,54 +83,50 @@ function visibility(isVisible: boolean) {
   };
 }
 
-interface GlassButtonProps {
+interface HeadGlyphProps {
   symbol: IconSymbol;
   label: string;
   onPress: () => void;
   isSelected?: boolean;
   /** Mirrors the symbol in Arabic outside iOS: only for symbols of reading order. */
   followsReadingOrder?: boolean;
-  /** Drawn inside a group of glass: no glass of its own. */
-  isGrouped?: boolean;
   symbolTestID?: string;
   testID: string;
 }
 
 /**
- * A round glass button of the reader's top controls (maquette-wow, `.rd-top`): 44 points, the
- * touch target itself (buttons.md › Best practices), an SF Symbol in ink without border
- * (toolbars.md › Prefer system-provided symbols without borders) and a label for VoiceOver. The
- * symbols of reading order take their right-to-left form in Arabic (right-to-left.md › Interface
- * icons): SF Symbols does it on iOS, Material Symbols are mirrored here.
+ * A bare glyph of the head margin (D148, mockup `lecteur-v3/mushaf`, `.tete`): an SF Symbol in the
+ * second ink on the paper of the sheet, no glass and no capsule (toolbars.md › Prefer
+ * system-provided symbols without borders), the touch target 44 points all the same
+ * (buttons.md › Best practices), dimmed while pressed (buttons.md › Always include a press state).
+ * The symbols of reading order take their right-to-left form in Arabic (right-to-left.md ›
+ * Interface icons): SF Symbols does it on iOS, Material Symbols are mirrored here.
  */
-function GlassButton({
+function HeadGlyph({
   symbol,
   label,
   onPress,
   isSelected,
   followsReadingOrder = false,
-  isGrouped = false,
   symbolTestID,
   testID,
-}: GlassButtonProps) {
+}: HeadGlyphProps) {
   const isMirrored =
     followsReadingOrder && Platform.OS !== 'ios' && getWritingDirection() === 'rtl';
-  const content = (
+  return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.glassButton, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.glyph, pressed && styles.pressed]}
     >
       <View style={isMirrored ? styles.mirrored : undefined}>
-        <Icon symbol={symbol} textStyle="body" color="ink" testID={symbolTestID} />
+        <Icon symbol={symbol} textStyle="body" color="ink2" testID={symbolTestID} />
       </View>
     </Pressable>
   );
-  if (isGrouped) return content;
-  return <ReaderGlass>{content}</ReaderGlass>;
 }
 
 export interface ReaderTopBarProps {
@@ -151,25 +138,32 @@ export interface ReaderTopBarProps {
   isTextSizeOpen: boolean;
   /** False while a tap on the page hides the controls. */
   isVisible: boolean;
+  /** The foot of the status bar: the head margin starts there. */
   top: number;
   onBack: () => void;
   onToggleBookmark: () => void;
   onToggleTextSize: () => void;
-  /** « Pour Abdallah »: a dedicated reading (D59) names its person under the surah. */
+  /** « Pour Abdallah »: a dedicated reading (D59) names its person in the head margin. */
   dedication?: string;
 }
+
+/** Where the paper of the head margin starts to fade, in percent of its height. */
+const HEAD_SOLID = ((mushaf.headRow - mushaf.headFade) / mushaf.headRow) * 100;
 
 /** The emblem of a dedicated reading (« Lire pour un défunt »: the mockup's drop). */
 const DEDICATION_SYMBOL: IconSymbol = { ios: 'drop', android: 'water_drop' };
 
 /**
- * The reader's top controls (maquette-wow, shots 14 to 16): on the leading edge the back button;
- * in the middle, the glass title pill, the surah and the page being read ("Al-Kahf", "page 293");
- * on the trailing edge, one group of glass for the page's actions, the bookmark (filled when the
- * page has one) and the text size (toolbars.md › Item groupings: leading navigation, a title,
- * trailing actions; at most three groups). They float over the text in Liquid Glass
- * (liquid-glass.md › Where the material belongs), hide and come back with a tap on the page
- * (toolbars.md › Consider temporarily hiding toolbars) and keep their place.
+ * The head margin of the sheet (D148, mockup `lecteur-v3/mushaf`, `.tete`): the paper of the sheet
+ * under the status bar, set in from the sides like the sheets, and in it three bare glyphs, back
+ * on the leading side, bookmark and text size on the trailing side (toolbars.md › Item groupings:
+ * leading navigation, trailing actions). The floating title pill is gone: the band at the head of
+ * each sheet names the surah and its folio the page. VoiceOver keeps the heading it had, in the
+ * middle of the row (surah, juz, hizb, page: voiceover.md › Navigation). The sheets scroll under
+ * this margin and their text fades into its paper as it passes (layout.md › Differentiate
+ * controls from content: a scroll edge effect, not a bar). The glyphs step aside with a tap on
+ * the page and come back (going-full-screen.md › Prioritize content by temporarily hiding
+ * toolbars); the paper stays, it is the top of the page.
  */
 export function ReaderTopBar({
   surah,
@@ -188,71 +182,76 @@ export function ReaderTopBar({
   const { t } = useTranslation('reader');
   const isMotionReduced = useReducedMotion();
   const name = surahDisplayName(surah);
+  const stops = useBackdropGradient('readerPage');
+  const paper = stops[0]?.[1];
+  const spoken = t('bar.titleSpoken', { surah: name, juz, hizb, page });
   return (
-    <Animated.View
-      testID="reader-header"
-      {...visibility(isVisible)}
-      style={[styles.topBar, { top }, stepAside(isVisible, -barsAway, isMotionReduced)]}
+    <View
+      pointerEvents="box-none"
+      testID="reader-head"
+      style={[
+        styles.head,
+        {
+          top,
+          backgroundColor: paper === undefined ? undefined : fadedColor(paper, 0),
+          // The paper of the head, solid behind the glyphs, fading over its last points: the
+          // text that slides under it fades into it, and a sheet at rest shows its frame whole.
+          backgroundImage:
+            paper === undefined
+              ? undefined
+              : `linear-gradient(180deg, ${paper} ${HEAD_SOLID}%, ${fadedColor(paper, 0)})`,
+        },
+      ]}
     >
-      <GlassButton
-        symbol={BACK_SYMBOL}
-        label={t('bar.back')}
-        onPress={onBack}
-        followsReadingOrder
-        testID="reader-back"
-      />
-      <View style={styles.titleRoom} pointerEvents="none">
-        <ReaderGlass style={styles.titlePill}>
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={
-              dedication === undefined
-                ? t('bar.titleSpoken', { surah: name, juz, hizb, page })
-                : `${t('bar.titleSpoken', { surah: name, juz, hizb, page })}. ${dedication}`
-            }
-            style={styles.titleText}
-          >
-            <AppText variant="pillTitle" color="ink" align="center" numberOfLines={1}>
-              {name}
-            </AppText>
-            {dedication === undefined ? (
-              <AppText variant="footnote" color="inkSecondary" align="center" numberOfLines={1}>
-                {t('bar.page', { page })}
+      <Animated.View
+        testID="reader-header"
+        {...visibility(isVisible)}
+        style={[styles.headRow, stepAside(isVisible, -barsAway, isMotionReduced)]}
+      >
+        <HeadGlyph
+          symbol={BACK_SYMBOL}
+          label={t('bar.back')}
+          onPress={onBack}
+          followsReadingOrder
+          testID="reader-back"
+        />
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={dedication === undefined ? spoken : `${spoken}. ${dedication}`}
+          style={styles.headTitle}
+          testID="reader-title"
+        >
+          {dedication === undefined ? null : (
+            <View style={styles.dedication} testID="reader-dedication">
+              <Icon symbol={DEDICATION_SYMBOL} textStyle="footnote" color="ornament" />
+              <AppText variant="footnote" color="ornament" numberOfLines={1}>
+                {dedication}
               </AppText>
-            ) : (
-              <View style={styles.dedication} testID="reader-dedication">
-                <Icon symbol={DEDICATION_SYMBOL} textStyle="footnote" color="ornament" />
-                <AppText variant="footnote" color="ornament" numberOfLines={1}>
-                  {dedication}
-                </AppText>
-              </View>
-            )}
-          </View>
-        </ReaderGlass>
-      </View>
-      <ReaderGlass style={styles.group}>
-        <GlassButton
-          symbol={isBookmarked ? BOOKMARK_FILLED_SYMBOL : BOOKMARK_SYMBOL}
-          label={t('bar.bookmark')}
-          onPress={onToggleBookmark}
-          isSelected={isBookmarked}
-          isGrouped
-          symbolTestID={
-            isBookmarked ? 'reader-bookmark-symbol-filled' : 'reader-bookmark-symbol-empty'
-          }
-          testID="reader-bookmark"
-        />
-        <GlassButton
-          symbol={TEXT_SIZE_SYMBOL}
-          label={t('textSize.label')}
-          onPress={onToggleTextSize}
-          isSelected={isTextSizeOpen}
-          isGrouped
-          testID="reader-text-size"
-        />
-      </ReaderGlass>
-    </Animated.View>
+            </View>
+          )}
+        </View>
+        <View style={styles.headActions}>
+          <HeadGlyph
+            symbol={isBookmarked ? BOOKMARK_FILLED_SYMBOL : BOOKMARK_SYMBOL}
+            label={t('bar.bookmark')}
+            onPress={onToggleBookmark}
+            isSelected={isBookmarked}
+            symbolTestID={
+              isBookmarked ? 'reader-bookmark-symbol-filled' : 'reader-bookmark-symbol-empty'
+            }
+            testID="reader-bookmark"
+          />
+          <HeadGlyph
+            symbol={TEXT_SIZE_SYMBOL}
+            label={t('textSize.label')}
+            onPress={onToggleTextSize}
+            isSelected={isTextSizeOpen}
+            testID="reader-text-size"
+          />
+        </View>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -396,9 +395,110 @@ function SizeButton({
   );
 }
 
+export interface ReaderBindingProps {
+  /** The room of the home indicator: the leather goes down to the foot of the screen. */
+  bottomInset: number;
+  /** The page being read: the binding shows it while its tools step aside. */
+  page: number;
+  /** False while a tap on the page hides the controls. */
+  isVisible: boolean;
+  /** What the binding carries: the tools of the page, or the bar of a recitation. */
+  children: ReactNode;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}
+
+/**
+ * The leather binding at the foot of the reader (D148, mockup `lecteur-v3/mushaf`, `.reliure`):
+ * one band of leather the full width, a rule of gold along its top and a finer one inside it, its
+ * shadow cast up on the sheets that slide under it. It swallows the floating pieces of the old
+ * bottom bar: it carries the water given today, « Écouter » and « Réciter », and during a
+ * recitation the bar of that recitation. Its row stands above the home indicator, the leather goes
+ * down to the foot of the screen (layout.md › Guides and safe areas). The leather is dark in both
+ * appearances: what it carries takes the night inks (dark-mode.md › Dark Mode colors: contrast on
+ * the surface it lies on). When a tap on the page hides the controls, the leather stays — it is
+ * the book — and the page number alone is tooled on it, where the tools were
+ * (going-full-screen.md › Best practices; ui-award `reader-immersed`).
+ */
+export function ReaderBinding({
+  bottomInset,
+  page,
+  isVisible,
+  children,
+  onLayout,
+}: ReaderBindingProps) {
+  const { t } = useTranslation('reader');
+  const { readerLeather, readerLeatherDeep, shadow } = useColorValues();
+  // The gold of the leather is the night gold: it is tooled on a dark surface in both appearances.
+  const { ornamentLine } = useColorValues('dark');
+  const isMotionReduced = useReducedMotion();
+  return (
+    <View
+      testID="reader-binding"
+      onLayout={onLayout}
+      pointerEvents="box-none"
+      style={[
+        styles.binding,
+        {
+          paddingBottom: bottomInset,
+          backgroundColor: readerLeatherDeep,
+          backgroundImage: `linear-gradient(180deg, ${readerLeather}, ${readerLeatherDeep})`,
+          borderTopColor: fadedColor(ornamentLine, mushaf.bindingRuleOpacity),
+        },
+      ]}
+    >
+      <View
+        pointerEvents="none"
+        style={[
+          styles.bindingShadow,
+          {
+            backgroundImage: `linear-gradient(180deg, ${fadedColor(shadow, 0)}, ${fadedColor(
+              shadow,
+              mushaf.sheetShadowOpacity,
+            )})`,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.bindingInnerRule,
+          { backgroundColor: fadedColor(ornamentLine, mushaf.bindingInnerRuleOpacity) },
+        ]}
+      />
+      <AppearanceScope appearance="dark">
+        {/* The leather is dark in both appearances: what it carries takes the night inks. */}
+        <View style={styles.bindingRow} testID="reader-binding-row" pointerEvents="box-none">
+          {children}
+          {isVisible ? null : (
+            <Animated.View
+              pointerEvents="none"
+              entering={
+                isMotionReduced
+                  ? FadeIn.duration(motion.reducedFadeMs).reduceMotion(ReduceMotion.Never)
+                  : FadeIn.duration(motion.durationsMs.standard)
+              }
+              style={styles.bindingPage}
+              testID="reader-page-number"
+            >
+              <AppText
+                variant="caption"
+                color="ink2"
+                align="center"
+                style={ltrFigure}
+                accessibilityLabel={t('bar.page', { page })}
+              >
+                {page}
+              </AppText>
+            </Animated.View>
+          )}
+        </View>
+      </AppearanceScope>
+    </View>
+  );
+}
+
 export interface ReaderBottomBarProps {
   isVisible: boolean;
-  bottom: number;
   /** The counter of the day: new pages today and the daily goal ("3 sur 5"). */
   todayPages: number;
   goalPages: number;
@@ -419,27 +519,27 @@ export interface ReaderBottomBarProps {
    */
   onCounterCenter?: (centerX: number) => void;
   /**
-   * How far the middle of « Réciter » is from the bar's trailing edge: where the bubble on
-   * « Réciter » points (D120). « Réciter » is the last piece of the bar, in both directions.
+   * How far the middle of « Réciter » is from the screen's trailing edge: where the bubble on
+   * « Réciter » points (D120). « Réciter » is the last piece of the row, in both directions, and
+   * the row stands the screen's margin from the edge.
    */
   onReciteCenterFromEnd?: (distance: number) => void;
 }
 
 /**
- * The reader's bottom bar, one capsule of glass (refonte 6.2 to 6.4, owner's answer 5: the two
- * actions named): on the leading side the water given today, a ring of water around the drop and
- * « 3 sur 5 » over « pages », two lines (audit A à Z, défaut 24; the counter is one VoiceOver
+ * The tools the binding carries (D148, mockup `lecteur-v3/mushaf`, `.outils`): on the leading side
+ * the water given today, a small ring of water with today's count inside it and « sur 5 pages »
+ * beside it (the water stays the sign of progress, brand-spec; the counter is one VoiceOver
  * element that says the whole sentence, « Arrosage du jour : 3 pages sur 5 », voiceover.md ›
- * Navigation: grouped); on the trailing side « Écouter » (when a reciter can be heard) and
- * « Réciter », the green capsule that follows the recitation, the one coloured control of the
- * screen (buttons.md › Content: text when a short label communicates more clearly than an icon;
- * liquid-glass.md › Color on glass: color the background of the primary action, not its symbol).
- * The script choice moved to the « Aa » panel (refonte 6.5). In Arabic the row is mirrored
+ * Navigation: grouped); on the trailing side « Écouter », its headphones and its word, bare on the
+ * leather, and « Réciter », its word in gold inside a rule of gold — tooled leather, the one
+ * marked control of the row (buttons.md › Style: style, not size, tells the preferred choice;
+ * deviation 541: gold is a button here). With very large text the counter takes its own row; on a
+ * narrow iPhone the buttons keep their symbol alone (D120). In Arabic the row is mirrored
  * (right-to-left.md › Flip controls that help people navigate).
  */
 export function ReaderBottomBar({
   isVisible,
-  bottom,
   todayPages,
   goalPages,
   onListen,
@@ -452,161 +552,128 @@ export function ReaderBottomBar({
 }: ReaderBottomBarProps) {
   const { t } = useGenderedTranslation('reader');
   const ring = useRef<ComponentRef<typeof View>>(null);
-  const colors = useColors();
   // With very large text the counter takes its own row above the two buttons: nothing is cut.
   const { fontScale } = useWindowDimensions();
   const isTextLarge = fontScale >= READER_CONFIG.stackBarFontScale;
   const reciteLabel = t('bar.recite');
   const reciterLabel = onListenToReciter === undefined ? '' : t('bar.reciter');
-  // The count of the day is never cut: on a narrow iPhone the buttons keep their symbol alone
-  // (D120; toolbars.md › Best practices), then the counter takes its own row.
   const { fit, onRowLayout, onCounterLayout, onButtonsLayout } = useBottomBarFit({
     buttonCount: onListenToReciter === undefined ? 1 : 2,
     isTextLarge,
     labelsKey: `${reciterLabel}|${reciteLabel}|${fontScale}`,
   });
   const { isStacked, areButtonsLabelled } = fit;
-  const pageStops = useBackdropGradient('readerPage');
-  const pageFoot = pageStops[pageStops.length - 1]?.[1];
   return (
     <Animated.View
       testID="reader-bottom-bar"
       {...visibility(isVisible)}
       onLayout={onLayout}
-      style={[styles.bottomRoom, { bottom }, stepAside(isVisible, barsAway, isMotionReduced)]}
+      style={[styles.tools, stepAside(isVisible, barsAway, isMotionReduced)]}
     >
-      {/* The text dies out on the page before it passes under the bar, down to the bottom of the
-          screen; it leaves with the bar (D106, audit 27; `EdgeVeil`). */}
-      {pageFoot === undefined ? null : (
-        <EdgeVeil
-          bar="readerBar"
-          color={pageFoot}
-          style={{ bottom: -bottom }}
-          testID="reader-bar-veil"
-        />
-      )}
-      <ReaderGlass style={styles.bottomBar}>
+      <View
+        onLayout={onRowLayout}
+        style={[styles.bottomRow, isStacked && styles.bottomRowStacked]}
+        testID="reader-bar-row"
+      >
         <View
-          onLayout={onRowLayout}
-          style={[styles.bottomRow, isStacked && styles.bottomRowStacked]}
-          testID="reader-bar-row"
+          accessible
+          accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
+          style={[styles.counter, isStacked && styles.counterStacked]}
+          testID="reader-today"
         >
           <View
-            accessible
-            accessibilityLabel={t('today.spoken', { count: todayPages, goal: goalPages })}
-            style={[styles.counter, isStacked && styles.counterStacked]}
-            testID="reader-today"
+            onLayout={onCounterLayout}
+            style={styles.counterContent}
+            testID="reader-today-content"
           >
             <View
-              onLayout={onCounterLayout}
-              style={styles.counterContent}
-              testID="reader-today-content"
-            >
-              <View
-                ref={ring}
-                onLayout={() =>
-                  ring.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
-                }
-                testID="reader-today-ring-room"
-              >
-                <ProgressRing
-                  progress={goalPages > 0 ? Math.min(1, todayPages / goalPages) : 0}
-                  size="small"
-                  tone="water"
-                  accessibilityLabel={t('today.caption')}
-                  accessibilityValue={t('today.spoken', { count: todayPages, goal: goalPages })}
-                  testID="reader-today-ring"
-                >
-                  <Icon symbol={WATER_SYMBOL} textStyle="footnote" tint={colors.water} />
-                </ProgressRing>
-              </View>
-              <View style={styles.counterWords}>
-                {/* The count and « sur 5 » share a baseline (on the iPhone a drop in a row of
-                baselines hung 14 points low, so the drop lives in the ring). The row follows the
-                language now that the goal is words, « 3 من 5 » reading from the right in Arabic;
-                the count itself stays a left-to-right figure. */}
-                <View style={styles.figures} testID="reader-today-figures">
-                  {/* The new number fades in when a drop lands; with Reduce Motion too, a fade being no
-                  movement (apple-design › Reduced motion: gentler, not none; D65). Reanimated
-                  would skip it under the system setting unless told otherwise. */}
-                  <Animated.View
-                    key={todayPages}
-                    entering={
-                      isMotionReduced
-                        ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
-                        : FadeIn.duration(READER_CONFIG.counterMs)
-                    }
-                  >
-                    <AppText
-                      variant="subhead"
-                      emphasized
-                      color="ink"
-                      style={ltrFigure}
-                      testID="reader-today-count"
-                    >
-                      {todayPages}
-                    </AppText>
-                  </Animated.View>
-                  <AppText variant="subhead" emphasized color="ink">
-                    {t('today.goal', { goal: goalPages })}
-                  </AppText>
-                </View>
-                {/* One short word, « pages », on one line (audit A à Z, défaut 24: « pages du / jour »
-                took three lines); the whole sentence is the group's label. */}
-                <AppText variant="caption" color="ink2" numberOfLines={1}>
-                  {t('today.caption')}
-                </AppText>
-              </View>
-            </View>
-          </View>
-          <View onLayout={onButtonsLayout} style={styles.barButtons} testID="reader-bar-buttons">
-            {onListenToReciter === undefined ? null : (
-              <BarButton
-                symbol={HEADPHONES_SYMBOL}
-                label={reciterLabel}
-                isLabelled={areButtonsLabelled}
-                accessibilityLabel={t('bar.reciterSpoken')}
-                accessibilityHint={
-                  isReciterReady ? t('bar.reciterHintReady') : t('bar.reciterHint')
-                }
-                isPrimary={false}
-                onPress={onListenToReciter}
-                testID="reader-listen-reciter"
-              />
-            )}
-            <BarButton
-              symbol={MICROPHONE_SYMBOL}
-              label={reciteLabel}
-              isLabelled={areButtonsLabelled}
-              accessibilityLabel={t('bar.listen')}
-              isPrimary
-              onPress={onListen}
-              onLayout={(event) =>
-                onReciteCenterFromEnd?.(glassBarPadding + event.nativeEvent.layout.width / 2)
+              ref={ring}
+              onLayout={() =>
+                ring.current?.measureInWindow((x, _y, width) => onCounterCenter?.(x + width / 2))
               }
-              testID="reader-listen"
-            />
+              testID="reader-today-ring-room"
+            >
+              <ProgressRing
+                progress={goalPages > 0 ? Math.min(1, todayPages / goalPages) : 0}
+                size="mini"
+                tone="water"
+                accessibilityLabel={t('today.caption')}
+                accessibilityValue={t('today.spoken', { count: todayPages, goal: goalPages })}
+                testID="reader-today-ring"
+              >
+                {/* The new number fades in when a drop lands; with Reduce Motion too, a fade
+                being no movement (apple-design › Reduced motion: gentler, not none; D65). */}
+                <Animated.View
+                  key={todayPages}
+                  entering={
+                    isMotionReduced
+                      ? FadeIn.duration(READER_CONFIG.counterMs).reduceMotion(ReduceMotion.Never)
+                      : FadeIn.duration(READER_CONFIG.counterMs)
+                  }
+                >
+                  <AppText
+                    variant="caption"
+                    emphasized
+                    color="ink"
+                    style={ltrFigure}
+                    testID="reader-today-count"
+                  >
+                    {todayPages}
+                  </AppText>
+                </Animated.View>
+              </ProgressRing>
+            </View>
+            <AppText variant="footnote" color="ink2" testID="reader-today-goal">
+              {`${t('today.goal', { goal: goalPages })} ${t('today.caption')}`}
+            </AppText>
           </View>
         </View>
-      </ReaderGlass>
+        <View onLayout={onButtonsLayout} style={styles.barButtons} testID="reader-bar-buttons">
+          {onListenToReciter === undefined ? null : (
+            <BindingButton
+              symbol={HEADPHONES_SYMBOL}
+              label={reciterLabel}
+              isLabelled={areButtonsLabelled}
+              accessibilityLabel={t('bar.reciterSpoken')}
+              accessibilityHint={isReciterReady ? t('bar.reciterHintReady') : t('bar.reciterHint')}
+              isTooled={false}
+              onPress={onListenToReciter}
+              testID="reader-listen-reciter"
+            />
+          )}
+          <BindingButton
+            symbol={MICROPHONE_SYMBOL}
+            label={reciteLabel}
+            isLabelled={areButtonsLabelled}
+            accessibilityLabel={t('bar.listen')}
+            isTooled
+            onPress={onListen}
+            onLayout={(event) =>
+              onReciteCenterFromEnd?.(layout.screenMargin + event.nativeEvent.layout.width / 2)
+            }
+            testID="reader-listen"
+          />
+        </View>
+      </View>
     </Animated.View>
   );
 }
 
 /**
- * A named capsule of the bottom bar (refonte, `.btn-s`): 44 points, a symbol and its word. The
- * primary one is filled with the action green; the other sits in the glass well (buttons.md ›
- * Style: style, not size, tells the preferred choice). Where the bar is too narrow for the words
- * (D120), a 48-point circle with the symbol alone; VoiceOver hears the same name (buttons.md ›
+ * A button of the binding (D148, `.ecouter`, `.reciter`). « Écouter »: its symbol and its word,
+ * bare on the leather. « Réciter »: its word in gold inside a capsule ruled in gold over a faint
+ * wash, like a title tooled on a cover (deviation 541). Both 44 points to touch (buttons.md ›
+ * Best practices), dimmed while pressed. Where the row is too narrow for the words (D120), the
+ * symbol alone, in a 48-point circle for « Réciter »; VoiceOver hears the same name (buttons.md ›
  * Content: a symbol, a text label, or both).
  */
-function BarButton({
+function BindingButton({
   symbol,
   label,
   isLabelled,
   accessibilityLabel,
   accessibilityHint,
-  isPrimary,
+  isTooled,
   onPress,
   onLayout,
   testID,
@@ -616,12 +683,20 @@ function BarButton({
   isLabelled: boolean;
   accessibilityLabel: string;
   accessibilityHint?: string;
-  isPrimary: boolean;
+  isTooled: boolean;
   onPress: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
   testID: string;
 }) {
-  const colors = useColors();
+  const { ornament } = useColorValues();
+  const tooling = isTooled
+    ? {
+        borderWidth: mushaf.reciteRule,
+        borderColor: fadedColor(ornament, mushaf.reciteRuleOpacity),
+        backgroundColor: fadedColor(ornament, mushaf.reciteWash),
+      }
+    : null;
+  const tone = isTooled ? 'ornament' : 'ink';
   return (
     <Pressable
       accessibilityRole="button"
@@ -631,15 +706,16 @@ function BarButton({
       onLayout={onLayout}
       testID={testID}
       style={({ pressed }) => [
-        styles.barButton,
-        !isLabelled && styles.barButtonCompact,
-        { backgroundColor: isPrimary ? colors.action : colors.glassWell },
+        styles.bindingButton,
+        isTooled && styles.bindingButtonTooled,
+        !isLabelled && styles.bindingButtonCompact,
+        tooling,
         pressed && styles.pressed,
       ]}
     >
-      <Icon symbol={symbol} textStyle="callout" color={isPrimary ? 'onAction' : 'glassInk'} />
+      {isTooled && isLabelled ? null : <Icon symbol={symbol} textStyle="subhead" color={tone} />}
       {isLabelled ? (
-        <AppText variant="headline" color={isPrimary ? 'onAction' : 'glassInk'} numberOfLines={1}>
+        <AppText variant="subhead" emphasized={isTooled} color={tone} numberOfLines={1}>
           {label}
         </AppText>
       ) : null}
@@ -654,28 +730,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     columnGap: spacing.xs,
   },
-  topBar: {
+  head: {
     position: 'absolute',
-    start: glassSideInset,
-    end: glassSideInset,
-    minHeight: glassControl,
+    start: mushaf.sheetSide,
+    end: mushaf.sheetSide,
+    height: mushaf.headRow,
+  },
+  headRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
   },
-  // The title stays in the middle of the screen whatever the widths of the two edges.
-  titleRoom: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: glassControl * 2 + spacing.sm,
-  },
-  titlePill: { minHeight: glassControl, justifyContent: 'center', maxWidth: '100%' },
-  titleText: { paddingHorizontal: spacing.md + spacing.xs / 2, paddingVertical: spacing.xs / 2 },
-  group: { flexDirection: 'row' },
-  glassButton: {
-    width: glassControl,
-    height: glassControl,
+  // The middle of the row: VoiceOver's heading, and the dedication when there is one.
+  headTitle: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
+  headActions: { flexDirection: 'row' },
+  glyph: {
+    width: layout.touchTarget,
+    height: layout.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -704,17 +776,34 @@ const styles = StyleSheet.create({
     height: sizeThumb,
     borderRadius: sizeThumb / 2,
   },
-  bottomRoom: {
+  binding: {
     position: 'absolute',
     start: 0,
     end: 0,
-    paddingHorizontal: glassSideInset,
+    bottom: 0,
+    borderTopWidth: mushaf.bindingRule,
   },
-  bottomBar: {
-    minHeight: glassBarHeight,
+  bindingShadow: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    top: -(mushaf.bindingShadow + mushaf.bindingRule),
+    height: mushaf.bindingShadow,
+  },
+  bindingInnerRule: {
+    position: 'absolute',
+    start: mushaf.bindingInnerRuleInset,
+    end: mushaf.bindingInnerRuleInset,
+    top: mushaf.bindingInnerRuleTop,
+    height: StyleSheet.hairlineWidth,
+  },
+  bindingRow: {
+    minHeight: mushaf.bindingRow,
     justifyContent: 'center',
-    padding: glassBarPadding,
+    paddingHorizontal: layout.screenMargin,
   },
+  bindingPage: { ...StyleSheet.absoluteFill, justifyContent: 'center' },
+  tools: { justifyContent: 'center' },
   bottomRow: { flexDirection: 'row', alignItems: 'center', gap: BOTTOM_BAR_GAP },
   // The counter grows to push the buttons to the trailing edge, and never shrinks: the count of
   // the day is never cut (D120).
@@ -729,26 +818,32 @@ const styles = StyleSheet.create({
   counterContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.s2 + spacing.s1 / 2,
-    paddingStart: spacing.s1 / 2,
+    gap: spacing.s2 + spacing.s1 / 4,
   },
   // Own row at large text sizes, or when even the symbols leave no room; the buttons then share
   // the row below, on its trailing side.
   bottomRowStacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
   counterStacked: { flexBasis: '100%' },
-  counterWords: { flexShrink: 0 },
-  barButtons: { flexDirection: 'row', flexShrink: 0, gap: BOTTOM_BAR_GAP },
-  figures: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s1 },
-  barButton: {
+  barButtons: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: BOTTOM_BAR_GAP },
+  bindingButton: {
     flexShrink: 0,
-    minHeight: glassBarButton,
-    minWidth: glassBarButton,
-    borderRadius: CAPSULE,
+    minHeight: layout.touchTarget,
+    minWidth: layout.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.s1 + spacing.s1 / 2,
-    paddingHorizontal: spacing.s3 + spacing.s1 / 2,
+    paddingHorizontal: spacing.s2,
   },
-  barButtonCompact: { width: glassBarButton, paddingHorizontal: 0 },
+  bindingButtonTooled: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.s4 + spacing.s1 / 2,
+  },
+  // The symbol alone, in a 48-point circle (D120).
+  bindingButtonCompact: {
+    width: glassBarButton,
+    minHeight: glassBarButton,
+    borderRadius: radius.full,
+    paddingHorizontal: 0,
+  },
 });

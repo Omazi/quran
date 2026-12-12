@@ -10,9 +10,10 @@ export interface ProgressRingProps {
   progress: number;
   /**
    * `large`: the ring of the day's watering. `panel`: the ring of what grows in the home panel.
-   * `small`: the ring of the label over the garden.
+   * `small`: the ring of the label over the garden. `mini`: the ring of water in the reader's
+   * binding (D148).
    */
-  size: 'large' | 'panel' | 'small';
+  size: 'large' | 'panel' | 'small' | 'mini';
   /** `water`: teal on a pale teal track. `growth`: green on a pale green track. */
   tone: 'water' | 'growth';
   /** What the ring measures, for screen readers: "Arrosage du jour". */
@@ -37,6 +38,7 @@ const RING_SIZES: Readonly<
   large: { diameter: pieceSizes.ringLarge, stroke: pieceSizes.ringLargeStroke },
   panel: { diameter: pieceSizes.ringPanel, stroke: pieceSizes.ringPanelStroke },
   small: { diameter: pieceSizes.ringSmall, stroke: pieceSizes.ringSmallStroke },
+  mini: { diameter: pieceSizes.ringMini, stroke: pieceSizes.ringMiniStroke },
 };
 
 /**

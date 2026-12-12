@@ -19,12 +19,11 @@ import {
   ContentUnavailable,
   ProgressIndicator,
   Screen,
+  getWritingDirection,
   layout,
-  ltrFigure,
   readerShapes,
   spacing,
-  textStyles,
-  useBackdropGradient,
+  useColorValues,
   useReducedMotion,
   useSafeInsets,
   useStatusBarStyle,
@@ -52,8 +51,8 @@ import { DisplayPanel } from './display-panel';
 import type { PagePhonetics, WordRef } from './phonetic-blocks';
 import { PhoneticWordSheet } from './phonetic-word-sheet';
 import { choiceOfAnswer, latinMemory, type ReadsArabicAnswer } from './phonetics';
-import { ReaderBottomBar, ReaderTopBar } from './reader-chrome';
-import { dropStartY, readerGeometry, type ReaderGeometry } from './reader-geometry';
+import { ReaderBinding, ReaderBottomBar, ReaderTopBar } from './reader-chrome';
+import { dropStartY, readerGeometry } from './reader-geometry';
 import { ReaderScroll } from './reader-scroll';
 import { ReadsArabicSheet } from './reads-arabic-sheet';
 import { RecitationRecapSheet } from './recitation-recap-sheet';
@@ -73,10 +72,15 @@ import { stepWord } from './word-steps';
 const NOT_FOUND_SYMBOL: IconSymbol = { ios: 'book.closed', android: 'book_2' };
 const FONT_SYMBOL: IconSymbol = { ios: 'textformat', android: 'text_fields' };
 const ERROR_SYMBOL: IconSymbol = { ios: 'exclamationmark.triangle', android: 'warning' };
-/** The middle of the water thread, across the screen (`page-thread-view.tsx`). */
-const THREAD_X = readerShapes.pageMarginThread - readerShapes.threadFromText;
-/** Between the end of a page's thread and the end of its section: the page number and its air. */
-const PAGE_FOOTER_ROOM = spacing.md * 2 + textStyles.footnote.lineHeight + readerShapes.threadInset;
+const { mushaf } = readerShapes;
+/**
+ * The middle of the gilt edge beside the sheets, from the leading side of the screen (D148): the
+ * page's drop beads there, where the water thread used to end (D65).
+ */
+const EDGE_X = mushaf.sheetSide - mushaf.edgeGap - mushaf.edgeWidth / 2;
+/** Between the end of a page's text and the end of its section: the frame, the folio, the gap. */
+const PAGE_FOOTER_ROOM =
+  mushaf.jadwalTextBottom + mushaf.jadwalRule + mushaf.sheetFoot + mushaf.sheetGap;
 
 export { surahDisplayName } from './surah-name';
 
@@ -120,20 +124,22 @@ export interface ReaderScreenProps {
 }
 
 /**
- * The reader, on the validated mockup of 27 November 2026 (docs/design/maquette-wow, shots 14 to
- * 16 and 20 to 22): the Quran alone, one continuous scroll the full height of the screen, on the
- * cream paper by day and the warm night page at night (owner's decision: the reader follows the
- * hour and the phone's dark appearance). No garden while reading: it would distract (owner). The
- * controls float over the text in glass, and the text fades under them (liquid-glass.md › Review
- * checklist, 6: content fades where it meets a bar): at the top the back button, the title pill
- * and the page's actions (bookmark, text size); at the bottom the water given today, the script
- * choice and the microphone. A tap on the text hides them and brings them back
- * (going-full-screen.md › Prioritize content by temporarily hiding toolbars).
+ * The reader, « la page reliée » (D148, validated mockup `lecteur-v3/mushaf`, owner's « Vas-y avec
+ * ce modèle », 11 December 2026): the Quran is the page itself. Its sheets of ivory by day, of warm
+ * vellum at night (the reader follows the hour and the phone's dark appearance), lie one under the
+ * other on a darker surround, each framed by its jadwal of gold, crowned by the band of its surah,
+ * its folio under the frame and its gilt edge beside it; the scroll is continuous, as before (owner:
+ * « comme aujourd'hui »). No garden while reading: it would distract (owner). The controls leave
+ * the text: back, bookmark and text size are bare glyphs in the head margin of the sheet; the water
+ * given today, « Écouter » and « Réciter » lie in the leather binding at the foot, which carries the
+ * bar of a recitation while one is heard. A tap on the text steps the tools aside and brings them
+ * back (going-full-screen.md › Prioritize content by temporarily hiding toolbars); the binding
+ * stays, with the page number.
  *
- * Each page has its water thread in the margin; when a page counts (spec 3), a single drop forms
- * at the end of its thread and falls into a small glass pill, which says what grew. While the end
- * of a page that will count nears the screen, that drop follows the finger, and gravity finishes
- * its fall once the page counts (D65).
+ * Each sheet's gilt edge gilds as its page gathers its reading time; when a page counts (spec 3), a
+ * single drop forms at the edge and falls into a small glass pill, which says what grew. While the
+ * end of a page that will count nears the screen, that drop follows the finger, and gravity
+ * finishes its fall once the page counts (D65).
  */
 export function ReaderScreen(props: ReaderScreenProps) {
   const systemScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -378,18 +384,20 @@ function ReaderPage({
     );
   }
 
+  // The gilt edge is on the leading side: the right in Arabic (`left` is physical).
+  const edgeX = getWritingDirection() === 'rtl' ? width - EDGE_X : EDGE_X;
   // The ring of the pill once it was laid out; before, the day's counter below it, which the drop
   // under the finger slides toward (D65; both sit at the leading side, a few points apart).
   const to: Point = { x: ringX ?? counterX ?? width / 2, y: geometry.pillCenterY };
   // The drop under the finger beads where the page's thread meets the bottom of the clear text.
-  const scrollFrom: Point = { x: THREAD_X, y: geometry.dropMaxY };
+  const scrollFrom: Point = { x: edgeX, y: geometry.dropMaxY };
   // The counter shows the count before the pages while their drops fall, and moves one page with
   // each drop that lands.
   const todayShown = moment.phase === 'falling' ? moment.todayShown : model.today.pagesRead;
 
   return (
     <View style={styles.root} testID="reader">
-      <PageBackground />
+      <Surround />
       <View style={styles.text} testID="reader-text">
         {texts.status === 'error' ? (
           <View style={styles.centred} testID="reader-text-error">
@@ -434,7 +442,8 @@ function ReaderPage({
           </ThreadStoreContext.Provider>
         )}
       </View>
-      <EdgeFades geometry={geometry} />
+      {/* The status bar lies on the surround: the sheets pass under it. */}
+      <StatusBarSurround height={insets.top} />
       <ReaderTopBar
         surah={model.surah}
         page={model.page}
@@ -513,27 +522,28 @@ function ReaderPage({
             <DropOverlay
               key={drop.id}
               dropId={drop.id}
-              from={{ x: THREAD_X, y: drop.fall.fromY }}
+              from={{ x: edgeX, y: drop.fall.fromY }}
               to={to}
               timings={drop.fall.timings}
             />
           ))}
-      {isFollowing ? (
-        <View
-          style={[styles.followBar, { bottom: geometry.bottomBarOffset }]}
-          testID="reader-follow"
-        >
-          <FollowBar
-            subscribeToLevel={follow.subscribeToLevel}
-            reducedMotion={isMotionReduced}
-            rereadWord={rereadWord}
-            isHearing={follow.isHearing}
-            heardWords={follow.heardWords}
-            onStop={follow.stop}
-          />
-        </View>
-      ) : isListening && recitation !== null ? (
-        <View style={[styles.listeningBar, { bottom: geometry.bottomBarOffset }]}>
+      <ReaderBinding
+        bottomInset={insets.bottom}
+        page={model.page}
+        isVisible={model.barsVisible || isFollowing || isListening || !isTextShown}
+      >
+        {isFollowing ? (
+          <View testID="reader-follow">
+            <FollowBar
+              subscribeToLevel={follow.subscribeToLevel}
+              reducedMotion={isMotionReduced}
+              rereadWord={rereadWord}
+              isHearing={follow.isHearing}
+              heardWords={follow.heardWords}
+              onStop={follow.stop}
+            />
+          </View>
+        ) : isListening && recitation !== null ? (
           <ListeningBar
             snapshot={recitation.snapshot}
             onOpenPlayer={recitation.openPlayer}
@@ -541,51 +551,39 @@ function ReaderPage({
             onTogglePlay={recitation.togglePlay}
             onPrevious={recitation.previous}
             onNext={recitation.next}
+            surface="binding"
           />
-        </View>
-      ) : (
-        <ReaderBottomBar
-          isVisible={model.barsVisible && shownWord === null}
-          bottom={geometry.bottomBarOffset}
-          todayPages={todayShown}
-          goalPages={model.today.goalPages}
-          onListen={listen}
-          onListenToReciter={recitation === null ? showSoon : recitation.listen}
-          isReciterReady={recitation !== null}
-          isMotionReduced={isMotionReduced}
-          onCounterCenter={setCounterX}
-          onReciteCenterFromEnd={setReciteFromEnd}
-        />
-      )}
+        ) : (
+          <ReaderBottomBar
+            isVisible={model.barsVisible && shownWord === null}
+            todayPages={todayShown}
+            goalPages={model.today.goalPages}
+            onListen={listen}
+            onListenToReciter={recitation === null ? showSoon : recitation.listen}
+            isReciterReady={recitation !== null}
+            isMotionReduced={isMotionReduced}
+            onCounterCenter={setCounterX}
+            onReciteCenterFromEnd={setReciteFromEnd}
+          />
+        )}
+      </ReaderBinding>
       {recitation !== null && !isFollowing ? (
         <View
-          style={[
-            styles.listeningBar,
-            { bottom: geometry.bottomBarOffset + readerShapes.glassBarHeight + spacing.sm },
-          ]}
+          style={[styles.listeningBar, { bottom: geometry.bottomBarOffset + spacing.sm }]}
           pointerEvents="box-none"
         >
           <OfflineBubble snapshot={recitation.snapshot} onSeeDownloads={recitation.openDownloads} />
         </View>
       ) : null}
-      {!model.barsVisible && !isFollowing && !isListening && isTextShown ? (
-        // With the controls away, the page number alone stays (ui-award `reader-immersed`).
-        <View
-          pointerEvents="none"
-          style={[styles.pageNumber, { bottom: geometry.bottomBarOffset }]}
-          testID="reader-page-number"
-        >
-          <AppText variant="caption" color="ink2" align="center" style={ltrFigure}>
-            {model.page}
-          </AppText>
-        </View>
-      ) : null}
       {discoveries.layer === 'bubble' ? (
         <VoiceBubble
-          bottom={geometry.bottomBarOffset + readerShapes.glassBarHeight + spacing.sm}
+          bottom={geometry.bottomBarOffset + spacing.sm}
           isMotionReduced={isMotionReduced}
           onDismiss={discoveries.retireBubble}
-          pointerFromEnd={reciteFromEnd}
+          // The bubble stands the glass inset from the screen's edge.
+          pointerFromEnd={
+            reciteFromEnd === undefined ? undefined : reciteFromEnd - readerShapes.glassSideInset
+          }
         />
       ) : null}
       {discoveries.layer === 'sheet' ? (
@@ -666,99 +664,39 @@ function WordSheet({
 }
 
 /**
- * The page under the text: the cream paper by day, the warm night page at night, and the light
- * the page holds (D146, validated mockup `lecteur-v2`, planche 1): a wide warm halo over the
- * reading line and a hair of shade towards the edges. The paper stops being flat, so the word
- * recited can lie *in* a light instead of being painted over it. Two ellipses laid over the
- * paper, in one layer; the shapes are `readerShapes.pageGlow` and `pageEdgeShade`, the colours
- * the `readerPageGlow` and `readerPageEdge` roles.
+ * The surround the sheets lie on (D148, mockup `lecteur-v3/mushaf`, `body`): a warm stone by day,
+ * almost black at night, lit from above, so the ivory sheets read as a book laid on a table. The
+ * sheets carry their own paper; between two of them, this is what shows.
  */
-function PageBackground() {
-  const stops = useBackdropGradient('readerPage');
-  const glow = useBackdropGradient('readerPageGlow');
-  const edge = useBackdropGradient('readerPageEdge');
-  const top = stops[0]?.[1];
-  const bottom = stops[stops.length - 1]?.[1];
+function Surround() {
+  const { readerSurround, readerSurroundDeep } = useColorValues();
   return (
-    <>
-      <View
-        pointerEvents="none"
-        testID="reader-page"
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            backgroundColor: bottom,
-            backgroundImage: `linear-gradient(180deg, ${top}, ${bottom})`,
-          },
-        ]}
-      />
-      <View
-        pointerEvents="none"
-        testID="reader-page-light"
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            backgroundImage: `${radialGradient(readerShapes.pageGlow, glow)}, ${radialGradient(
-              readerShapes.pageEdgeShade,
-              edge,
-            )}`,
-          },
-        ]}
-      />
-    </>
+    <View
+      pointerEvents="none"
+      testID="reader-surround"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: readerSurroundDeep,
+          backgroundImage: `radial-gradient(${SURROUND_LIGHT}, ${readerSurround} 0%, ${readerSurroundDeep} 100%)`,
+        },
+      ]}
+    />
   );
 }
 
-/** One ellipse over the whole screen, from its shape in shares of it and its stops. */
-function radialGradient(
-  shape: { radii: { x: number; y: number }; centre: { x: number; y: number } },
-  stops: readonly (readonly [number, string])[],
-): string {
-  const share = (value: number) => `${value * 100}%`;
-  const written = stops.map(([at, color]) => `${color} ${share(at)}`).join(', ');
-  return `radial-gradient(${share(shape.radii.x)} ${share(shape.radii.y)} at ${share(
-    shape.centre.x,
-  )} ${share(shape.centre.y)}, ${written})`;
-}
+/** The surround's light: a wide ellipse from the top of the screen (`proto/pageA.py`). */
+const SURROUND_LIGHT = `${mushaf.surroundLight.x * 100}% ${mushaf.surroundLight.y * 100}% at 50% 0%`;
 
-/**
- * The text fades under the glass controls (maquette-wow, the mask of `.rd-scroll`): hidden behind
- * the top controls and fading in below them, fading out above the bottom bar. In the colour of
- * the page at each end, so nothing else changes.
- */
-function EdgeFades({ geometry }: { geometry: ReaderGeometry }) {
-  const stops = useBackdropGradient('readerPage');
-  const top = stops[0]?.[1] ?? '';
-  const bottom = stops[stops.length - 1]?.[1] ?? '';
-  const { height } = useWindowDimensions();
-  const topSolid = (geometry.fadeTopStart / geometry.fadeTopEnd) * 100;
-  const bottomHeight = height - geometry.fadeBottomStart;
-  const bottomClear = ((geometry.fadeBottomEnd - geometry.fadeBottomStart) / bottomHeight) * 100;
+/** The status bar's band, on the surround: the sheets scroll under it. */
+function StatusBarSurround({ height }: { height: number }) {
+  const { readerSurround } = useColorValues();
   return (
-    <>
-      <View
-        pointerEvents="none"
-        testID="reader-fade-top"
-        style={[
-          styles.fadeTop,
-          {
-            height: geometry.fadeTopEnd,
-            backgroundImage: `linear-gradient(180deg, ${top} ${topSolid}%, ${top}00 100%)`,
-          },
-        ]}
-      />
-      <View
-        pointerEvents="none"
-        testID="reader-fade-bottom"
-        style={[
-          styles.fadeBottom,
-          {
-            height: bottomHeight,
-            backgroundImage: `linear-gradient(180deg, ${bottom}00 0%, ${bottom} ${bottomClear}%)`,
-          },
-        ]}
-      />
-    </>
+    <View
+      pointerEvents="none"
+      testID="reader-status-surround"
+      style={[styles.statusSurround, { height, backgroundColor: readerSurround }]}
+    />
   );
 }
 
@@ -829,8 +767,7 @@ const styles = StyleSheet.create({
   // The room of the system navigation bar, which floats over a reader that has nothing to show.
   barRoom: { height: Platform.select(READER_CONFIG.navigationBarHeight) },
   text: { flex: 1 },
-  fadeTop: { position: 'absolute', top: 0, start: 0, end: 0 },
-  fadeBottom: { position: 'absolute', bottom: 0, start: 0, end: 0 },
+  statusSurround: { position: 'absolute', top: 0, start: 0, end: 0 },
   messageRoom: {
     position: 'absolute',
     start: layout.screenMargin,
@@ -838,12 +775,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   message: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  // Floating over the bottom of the page, as in voix.png, where the bottom bar stands.
-  followBar: {
-    position: 'absolute',
-    start: layout.screenMargin,
-    end: layout.screenMargin,
-  },
   // The listening bar stands where the reader's bar stands (`.playbar`: 12 from the sides).
   listeningBar: {
     position: 'absolute',
@@ -851,6 +782,5 @@ const styles = StyleSheet.create({
     end: readerShapes.glassSideInset,
   },
   centred: { flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin },
-  pageNumber: { position: 'absolute', start: 0, end: 0 },
   action: { paddingHorizontal: layout.screenMargin, paddingVertical: spacing.md },
 });

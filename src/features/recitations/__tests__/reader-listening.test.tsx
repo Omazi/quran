@@ -20,7 +20,7 @@ import type { RecitationFollow } from '@/features/reader/use-recitation-follow';
 import { useScriptTexts } from '@/features/reader/use-script-texts';
 import { AppStoreProvider, type AppStore } from '@/store';
 import { createTestAppStore } from '@/store/test-support/test-store';
-import { fadedColor, palette } from '@/ui/tokens';
+import { fadedColor, palette, readerShapes } from '@/ui/tokens';
 import { resetDeviceConditions, setDeviceConditions, styleOf } from '@/ui/test-support/environment';
 
 import { isSessionActive } from '../recitation-controller';
@@ -180,6 +180,26 @@ describe('« Écouter » in the reader', () => {
     expect(fake.controller.getSnapshot().session.phase).toBe('paused');
     await fireEvent.press(screen.getByRole('button', { name: /^Mishary Rashid Alafasy\./ }));
     expect(mockPush).toHaveBeenCalledWith('/listen?view=player');
+  });
+
+  it('lies in the leather binding (D148): no glass, the transport first, the gold play button', async () => {
+    fake.controller.chooseReciter('mishary-alafasy');
+    await openReader(createTestAppStore(), 245);
+    await fireEvent.press(listenButton());
+    const bar = screen.getByTestId('listening-bar');
+    expect(screen.getByTestId('reader-binding-row')).toContainElement(bar);
+    expect(styleOf(bar).backgroundColor).toBeUndefined();
+    // On the leather the transport comes first and the reciter's name closes the row (mockup).
+    const pieces = bar.children.map((child) =>
+      typeof child === 'string' ? child : child.props.testID,
+    );
+    expect(pieces[0]).toBe('listening-bar-transport');
+    // The play button is tooled gold on the leather, not the green of the glass bar.
+    const play = styleOf(screen.getByRole('button', { name: 'Pause' }));
+    expect(play.borderWidth).toBe(readerShapes.mushaf.reciteRule);
+    expect(play.backgroundColor).toBe(
+      fadedColor(palette.goldInk.dark, readerShapes.mushaf.reciteWash),
+    );
   });
 
   it('lights the word the reciter says, and leaves every other word in its ink', async () => {
