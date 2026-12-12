@@ -13,6 +13,7 @@ import type {
   GardenControls,
   GroundShown,
   GrowthRingPlace,
+  StageFraming,
   WaterMood,
 } from '@/features/garden';
 
@@ -24,6 +25,8 @@ export interface HomeStory {
   /** The garden shown at rest (a moment of the thread is shown through `previewStage`). */
   readonly garden: GardenState;
   readonly ground: GroundShown;
+  /** How the garden rests while the story is told (D150: the mockup's own framing). */
+  readonly framing: StageFraming;
   readonly plan: readonly boolean[] | null;
   readonly ring: { readonly shows: boolean; readonly place: GrowthRingPlace };
   readonly waterMood: WaterMood;

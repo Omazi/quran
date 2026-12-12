@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
+  useDerivedValue,
   type DerivedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
 import Svg, {
   Circle,
@@ -40,7 +42,7 @@ function easeOut3(x: number): number {
  * The drop, drawn once at its largest (the mockup's `fxSVG` drop: a tear with its glow), in a box
  * of `side` points centred on it. It moves and shrinks by transforms only.
  */
-const DropPicture = memo(function DropPicture({ radius }: { radius: number }) {
+export const DropPicture = memo(function DropPicture({ radius }: { radius: number }) {
   const ids = cleanId(useId());
   const { drop } = entranceLook;
   const r = radius;
@@ -73,7 +75,7 @@ const DropPicture = memo(function DropPicture({ radius }: { radius: number }) {
 });
 
 /** The streak of light above the falling drop, at its longest; shortened by a transform. */
-const TrailPicture = memo(function TrailPicture({
+export const TrailPicture = memo(function TrailPicture({
   width,
   length,
 }: {
@@ -159,13 +161,55 @@ export function BasinSplash({
   frame: DerivedValue<EntranceFrame>;
   layout: EntranceLayout;
 }) {
-  const ids = cleanId(useId());
-  const { splash, canalLight } = entranceLook;
-  const { ringDelays, ringFrom, ringReach, flatten, flashSize, flashGrowth } = ENTRANCE.splash;
+  const { canalLight } = entranceLook;
   const { basin, canals, width, height } = layout;
+  const splash = useDerivedValue(() => frame.get().splash);
+  const lightStyle = useAnimatedStyle(() => ({
+    opacity: frame.get().canalOpacity * canalLight.opacity,
+  }));
+  const reachProps = (end: { x: number; y: number }) => {
+    'worklet';
+    return (reach: number) => {
+      'worklet';
+      return { x2: basin.x + (end.x - basin.x) * reach, y2: basin.y + (end.y - basin.y) * reach };
+    };
+  };
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="launch-splash">
+      <Animated.View style={[StyleSheet.absoluteFill, lightStyle]}>
+        <Svg width={width} height={height}>
+          {canals.map((end, index) => (
+            <CanalLight key={index} frame={frame} from={basin} reachTo={reachProps(end)} />
+          ))}
+        </Svg>
+      </Animated.View>
+      <SplashRings splash={splash} basin={basin} width={width} height={height} />
+    </View>
+  );
+}
+
+/**
+ * The flash and the two rings of a drop that touches the water, seen from above (D149): `splash`
+ * goes from 0 (the touch) to 1 (gone); below 0, nothing. Shared by the entrance and by the first
+ * drop of the first day (D150), so that both drops are visibly the same.
+ */
+export function SplashRings({
+  splash: progress,
+  basin,
+  width,
+  height,
+}: {
+  splash: DerivedValue<number> | SharedValue<number>;
+  basin: { readonly x: number; readonly y: number };
+  width: number;
+  height: number;
+}) {
+  const ids = cleanId(useId());
+  const { splash } = entranceLook;
+  const { ringDelays, ringFrom, ringReach, flatten, flashSize, flashGrowth } = ENTRANCE.splash;
   const flashRx = flashSize * width * flashGrowth[1];
   const flashStyle = useAnimatedStyle(() => {
-    const v = frame.get().splash;
+    const v = progress.get();
     const k = flashGrowth[0] + (flashGrowth[1] - flashGrowth[0]) * Math.max(0, v);
     return {
       opacity: v < 0 ? 0 : (1 - v) * splash.flashOpacity,
@@ -187,27 +231,10 @@ export function BasinSplash({
   };
   const first = ringProps(ringDelays[0]);
   const second = ringProps(ringDelays[1]);
-  const ring0 = useAnimatedProps(() => first(frame.get().splash));
-  const ring1 = useAnimatedProps(() => second(frame.get().splash));
-  const lightStyle = useAnimatedStyle(() => ({
-    opacity: frame.get().canalOpacity * canalLight.opacity,
-  }));
-  const reachProps = (end: { x: number; y: number }) => {
-    'worklet';
-    return (reach: number) => {
-      'worklet';
-      return { x2: basin.x + (end.x - basin.x) * reach, y2: basin.y + (end.y - basin.y) * reach };
-    };
-  };
+  const ring0 = useAnimatedProps(() => first(progress.get()));
+  const ring1 = useAnimatedProps(() => second(progress.get()));
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="launch-splash">
-      <Animated.View style={[StyleSheet.absoluteFill, lightStyle]}>
-        <Svg width={width} height={height}>
-          {canals.map((end, index) => (
-            <CanalLight key={index} frame={frame} from={basin} reachTo={reachProps(end)} />
-          ))}
-        </Svg>
-      </Animated.View>
+    <>
       <Animated.View
         style={[
           styles.corner,
@@ -248,7 +275,7 @@ export function BasinSplash({
           <AnimatedEllipse cx={basin.x} cy={basin.y} animatedProps={ring1} />
         </G>
       </Svg>
-    </View>
+    </>
   );
 }
 

@@ -20,3 +20,5 @@ export {
 } from './launch-session';
 export { useEntrance, type EntranceState, type UseEntranceOptions } from './use-entrance';
 export { BrandMark, type BrandMarkProps } from './brand-mark';
+// The drop of light, its trail and its splash: the entrance's, shared with the first day (D150).
+export { DropPicture, SplashRings, TrailPicture } from './entrance-water';

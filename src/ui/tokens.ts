@@ -3093,10 +3093,12 @@ export const firstDayShapes = {
   adjustStep: 5,
   /**
    * The least foot veil under the story's instruction and its thread (D150), measured on the web
-   * render: the dawn's bare earth (#73685E) needs 0.24 of the light glass for the title's ink at
-   * 4.5:1, the lake and the dry earth of Dark Mode (#A79379) 0.52 of the dark one; with room.
+   * render with the veil taken away, in the story's own framing and morning light: in the light
+   * appearance the ink already reads on the bare earth (7.0:1) and on the lake (5.3:1), so the
+   * veil is only a margin; in Dark Mode the light ink needs 0.47 of the dark glass on the earth
+   * (#C9AE88 at its least) and 0.22 on the lake. Just enough, with a little room.
    */
-  footVeil: { light: 0.3, dark: 0.6 },
+  footVeil: { light: 0.1, dark: 0.5 },
 } as const;
 
 export const introV2Shapes = {
@@ -3412,6 +3414,21 @@ export const entranceLook = {
   },
   /** The line of light where the water meets the sky. */
   horizonLine: { color: '#FFFFFF', day: 0.35, night: 0.1, height: 9 },
+  /**
+   * The soft shadow of the island on the earth, under the still picture (D150): in the morning
+   * light the 3D island casts a soft shadow just in front of it, the drawn ground had none, and
+   * the 3D fading over it showed it. A flat ellipse centred on the foot of the still picture's box,
+   * as shares of that box (its centre's height, its half-width and half-height), darkest at its
+   * middle: on the web render the 3D's shadow lies there, about 7 to 9 levels deep, as wide as the
+   * screen in the story's framing (the island is wider than the screen).
+   */
+  islandShadow: {
+    color: '#5A4020',
+    opacity: 0.07,
+    centreY: 1,
+    halfWidth: 1,
+    halfHeight: 0.16,
+  },
 } as const;
 
 export const notificationShapes = {

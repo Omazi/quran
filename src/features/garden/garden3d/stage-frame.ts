@@ -114,9 +114,10 @@ const SMALLEST_ZONE = 1;
 /**
  * How a garden rests in its view: `island`, the whole island in the free zone (D75); `close`, the
  * home garden of the award mockups (owner's decision of 30 November 2026, D90): big, its sides
- * past the screen's edges, its height still in the room.
+ * past the screen's edges, its height still in the room; `story`, the first day told by the home
+ * (D150), closer than the whole island, as the validated mockup frames it.
  */
-export type StageFraming = 'island' | 'close';
+export type StageFraming = 'island' | 'close' | 'story';
 
 /**
  * How the home garden rests, by what has grown (owner's decision of 5 December 2026, D111): the
@@ -159,9 +160,16 @@ export function stageFrameFor(
   const { frame } = GARDEN_3D;
   const fitsHeight = zoneHeight / (extent.top - extent.bottom);
   // Points per metre of the view plane.
-  const scale =
+  // The close garden and the first day's story (D150) span a share of the view's width.
+  const spans =
     options.framing === 'close'
-      ? Math.min((GARDEN_3D.homeRest.widthShare * view.width) / frame.width, fitsHeight)
+      ? GARDEN_3D.homeRest.widthShare
+      : options.framing === 'story'
+        ? GARDEN_3D.storyRest.widthShare
+        : null;
+  const scale =
+    spans !== null
+      ? Math.min((spans * view.width) / frame.width, fitsHeight)
       : Math.min(zoneWidth / (extent.right - extent.left), fitsHeight);
   const widthShare = (scale * frame.width) / view.width;
   // The island's centre, in metres, lands at the zone's middle: the box of the pictures (centred

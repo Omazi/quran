@@ -8490,13 +8490,57 @@ rappel et de l'alerte sont testées sur la feuille de l'objectif (`goal-sheet.te
   l'image fixe dessine. Mesuré dans l'export web, juste avant et juste après le fondu de la 3D :
   dessus de l'île 139/100/64 → 138/98/64 ; sol hors de l'ombre portée 211/191/153 → 211/190/159 ;
   sol entier, ombre portée de l'île comprise, 209/186/148 → 202/175/139 (l'image fixe n'a pas
-  d'ombre portée : question).
+  d'ombre portée : réglé plus bas, « L'ombre de l'île sur l'image fixe »).
 - **La largeur de l'île** : mesurée à la règle, 368 points sur 402 sur la capture du simulateur
   (91,5 %), 358 sur 393 dans l'export (91,1 %), soit 359,8 contre 358 à largeur égale. L'île de la
   maquette est plus grande que l'écran (environ 125 % de sa largeur, pointes coupées) : c'est un
   autre cadrage que celui de l'accueil au jour 1 (l'île entière, décision du 5 décembre).
 - Le contrôle peut tenir l'entrée au-dessus du premier jour sans remplir l'appli
   (`-screenCheckGo first-day -screenCheckSeed launch-arrival -screenCheckLaunchAt …`).
+
+### L'histoire a son propre cadrage : celui de la maquette
+
+- **Pourquoi** : la maquette validée raconte les trois premiers moments de près, l'île plus large
+  que l'écran (ses pointes coupées), parce que l'histoire montre des détails (le bassin et son
+  anneau d'or, l'eau qui suit les canaux, les arbres qui poussent) à une personne qui découvre
+  l'appli ; l'accueil du jour 1, lui, montre l'île entière (décision du 5 décembre), et il ne change
+  pas. Les deux se croisent sans se gêner : l'histoire a son cadrage (`StageFraming` `'story'`,
+  `GARDEN_3D.storyRest.widthShare` = 585/402, la boîte des images de la maquette), et revient en
+  glissant au cadrage de l'accueil à l'objectif (`StoryScene.framing`, `'island'` pour l'objectif et
+  la suite ; le glissé est celui de tout changement de cadrage, `GARDEN_3D.framing.changeMs`, sans
+  mouvement avec Réduire les animations).
+- L'atterrissage publié pour l'entrée du premier jour porte ce cadrage rapproché : la descente se
+  pose sur l'île telle que le premier moment la montre (testé, `first-day-landing.test.tsx`).
+- Mesuré côte à côte (`gen/entree-v3/intro-construite/mesure-largeur-ile.jpg`), à la même échelle :
+  le dessus de l'île de la terre nue fait 336 points de haut sur la maquette, 337 dans l'export
+  (+0,3 %, même inclinaison, donc même largeur, environ 145 % de l'écran) ; son milieu est à 448
+  points du haut sur la maquette, 462 dans l'export (14 points plus bas).
+- **La goutte de lumière** : la première goutte est celle de l'entrée (D149), pleine et lumineuse,
+  avec sa traînée, qui tombe du ciel au bassin en accélérant, puis le même éclat et les mêmes deux
+  anneaux (`light-drop.tsx` ; le dessin est partagé avec l'entrée : `DropPicture`, `TrailPicture`,
+  `SplashRings`). Elle remplace le symbole d'eau du lecteur.
+- **L'ombre de l'île sur l'image fixe** : au matin, l'île 3D pose une ombre douce juste devant elle ;
+  l'image fixe n'en avait pas, et le fondu de la 3D assombrissait le sol. On garde l'ombre de la 3D
+  et l'image fixe en reçoit une semblable : une ellipse plate et douce au pied de la boîte de
+  l'image (`IslandShadow`, `entranceLook.islandShadow`), sur la terre seulement, jamais sur le lac
+  (l'accueil sur son lac est inchangé : sa capture d'arrivée est identique au pixel près). Mesuré
+  dans l'export web, juste avant et juste après le fondu de la 3D, sol entier, ombre comprise
+  (sous l'horizon, hors de l'île et du pied) : 211,5/190,3/154,1 → 207,8/186,3/154,8, soit au plus
+  4 niveaux. Dans la seule bande devant l'île (65 à 80 % de la hauteur), le bleu reste à 9,7
+  niveaux : le dégradé du sol dessiné est un peu plus chaud que la terre 3D à mi-profondeur, ce que
+  l'ombre ne corrige pas.
+- **Le voile du bas** : remesuré dans le cadrage de l'histoire et la lumière du matin, voile retiré.
+  En clair, l'encre se lit déjà sur la terre nue (7,0:1) et sur le lac (5,3:1) ; en sombre, l'encre
+  claire demande 0,47 du verre sombre sur la terre, 0,22 sur le lac. Minimums ramenés de 0,3 à 0,1
+  (clair) et de 0,6 à 0,5 (sombre) : juste assez, avec un peu de marge. Plus faible contraste mesuré
+  au pied : 4,82:1 (repères du fil sur la terre sèche, en sombre).
+- Vérifié pour ce cadrage (export web, Chromium) : les planches `arrivee-premier-jour/planche-tenue.jpg`
+  et `planche-temps-reel.jpg`, la planche côte à côte `intro-construite-vs-maquette.jpg`, les vingt
+  captures au repos, le glissé vers le cadrage de l'accueil à l'objectif
+  (`parcours/retour-cadrage-objectif.jpg`) ; jest sur `first-day`, `launch`, `garden`, `home`,
+  `screen-check`, `onboarding`, `src/ui`, `tools` ; pytest dans `tools/ci` ; `tsc`, eslint,
+  prettier. Pas vérifié : un iPhone (le glissé et la goutte à 60 images par seconde, l'ombre sous
+  la lumière d'un vrai GPU).
 
 ### Vérifié
 

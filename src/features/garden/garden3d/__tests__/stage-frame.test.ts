@@ -196,4 +196,19 @@ describe('the young garden shows its whole island (D111, D116)', () => {
     expect(close.left).toBeLessThan(0);
     expect(close.right).toBeGreaterThan(view.width);
   });
+
+  it('frames the first day’s story as the validated mockup does: the picture box 585 points on 402 (D150)', () => {
+    const view = { width: 393, height: 852 };
+    const room = { top: 170, bottom: 700 };
+    const story = stageFrameFor(view, room, { framing: 'story' });
+    expect(story.widthShare).toBeCloseTo(585 / 402, 3);
+    const island = islandScreenBox(DEFAULT_ORBIT, story, view);
+    // The tips go past the screen's edges, the island centred on its axis.
+    expect(island.left).toBeLessThan(0);
+    expect(island.right).toBeGreaterThan(view.width);
+    expect((island.left + island.right) / 2).toBeCloseTo(view.width / 2, 0);
+    // A room too short for it (very large text): the height decides, as for the close garden.
+    const short = stageFrameFor(view, { top: 400, bottom: 560 }, { framing: 'story' });
+    expect(short.widthShare).toBeLessThan(story.widthShare);
+  });
 });

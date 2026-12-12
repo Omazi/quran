@@ -149,6 +149,13 @@ describe('the first day told by the home itself (D150)', () => {
     expect(advanceStory(leaving, { type: 'left' }).phase).toBe('done');
   });
 
+  it('comes close to the island for the earth, the water and time, back to the home’s framing for the goal (the mockup)', () => {
+    expect(storyScene(startStory()).framing).toBe('story');
+    expect(storyScene(startStory('lake')).framing).toBe('story');
+    expect(storyScene(startStory('dried')).framing).toBe('story');
+    expect(storyScene(startStory('goal')).framing).toBe('island');
+  });
+
   it('can be opened at any of its resting moments (the iOS check)', () => {
     expect(startStory('lake').phase).toBe('lake');
     expect(startStory('growing')).toMatchObject({ phase: 'growing', hizb: 40 });

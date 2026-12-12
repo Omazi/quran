@@ -76,7 +76,9 @@ describe('the first day: the entrance lands on the bare earth (D150 × D149)', (
     // Lit by the morning: no night share, so the day's clouds and no night cast on the picture.
     expect(landing.night).toBe(0);
     // Its still picture is the garden of day one, and the title takes the focus afterwards.
-    expect(landing.pictureRect.width).toBeGreaterThan(0);
+    // Framed as the mockup frames the story: the picture box 585 points on 402, so the descent
+    // comes down onto the island close, at the scale the story then shows (D150).
+    expect(landing.pictureRect.width).toBeCloseTo((585 / 402) * SCREEN.width, 0);
     expect(landing.picture()).not.toBeNull();
     expect(landing.focusTitle).toEqual(expect.any(Function));
   });

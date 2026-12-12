@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, useColorScheme } from 'react-native';
+import { AccessibilityInfo, useColorScheme, useWindowDimensions } from 'react-native';
 
 import type { NotificationPermissions } from '@/data/notifications';
 import type { GardenState } from '@/domain/garden';
@@ -26,7 +26,8 @@ import {
 import { isEntranceShown, onEntranceGone } from '@/features/launch/launch-session';
 import { useSkyChrome, type HomeReadyModel, type HomeStory, type SkyChrome } from '@/features/home';
 import { FIRST_DAY_GOAL, useOnboarding } from '@/features/onboarding';
-import { DropOverlay } from '@/features/reader/drop-overlay';
+// Deep import: how long the drop's splash lasts (the entrance's, D149).
+import { ENTRANCE } from '@/features/launch/config';
 import { dropTimings, type DropTimings, type Point } from '@/features/reader/drop-moment';
 import { useAppStore } from '@/store';
 import { motion, spacing, useReducedMotion, useSafeInsets } from '@/ui';
@@ -35,6 +36,7 @@ import { FIRST_DAY_MOTION } from './config';
 import { cubicBezier } from './easing';
 import { firstDayShowsTabBar } from './first-day-session';
 import { GoalSheet } from './goal-sheet';
+import { LightDrop } from './light-drop';
 import {
   advanceStory,
   startStory,
@@ -107,6 +109,7 @@ export function useFirstDayStory({
   const scene = storyScene(state);
   const isMotionReduced = useReducedMotion();
   const insets = useSafeInsets();
+  const windowSize = useWindowDimensions();
   const device = useColorScheme() === 'dark' ? 'dark' : 'light';
   const now = useSkyChrome();
   const [live] = useState(createLiveHizb);
@@ -156,13 +159,14 @@ export function useFirstDayStory({
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const land = useCallback(() => {
-    setDrop(null);
+    // The drop stays for its flash and its two rings, then goes.
+    later(ENTRANCE.splash.to - ENTRANCE.splash.from, () => setDrop(null));
     // The splash of the validated mockup and a light impact, on the frame of the landing
     // (apple-design § 13: one cause, the same frame).
     playFeedback('splash');
     playHaptic('light');
     dispatch({ type: 'dropLanded' });
-  }, []);
+  }, [later]);
 
   const touchEarth = useCallback(() => {
     if (state.phase !== 'earth') return;
@@ -298,6 +302,7 @@ export function useFirstDayStory({
     chrome,
     garden,
     ground,
+    framing: scene.framing,
     plan:
       scene.plan === 'day-one' && !isEntering
         ? earthPlanShown({ hizbCompleted: 0, hasFirstWater: false })
@@ -329,13 +334,12 @@ export function useFirstDayStory({
     overlay: (
       <>
         {drop === null ? null : (
-          <DropOverlay
-            dropId={1}
+          <LightDrop
             from={drop.from}
             to={drop.to}
-            timings={drop.timings}
-            size="garden"
-            testID="first-day-drop"
+            fallMs={drop.timings.totalMs}
+            width={windowSize.width}
+            height={windowSize.height}
           />
         )}
         {hasSheet ? (

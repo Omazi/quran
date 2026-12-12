@@ -411,8 +411,8 @@ export function LivingHome({
   const growthRing = lightRing.shows ? (isMotionReduced ? 'still' : 'pulse') : 'hidden';
   const growthRingPlace = lightRing.place;
   // The whole island while nothing has grown, the close garden after (owner, 5 December 2026).
-  // The first day's story keeps the whole island, as day one does (D150).
-  const framing = story === undefined ? homeFramingOf(model) : 'island';
+  // The first day's story is framed as its mockup (D150): close for the earth, the water and time.
+  const framing = story === undefined ? homeFramingOf(model) : story.framing;
   // The water of the day: calm, running, golden (D111). The count shown waits for the drop.
   const waterMood = story?.waterMood ?? waterMoodOf({ pagesShown: pages.shown.today, goalPages });
   // The place the island rests in (D142): the lake, the dry earth of a thirst, the bare earth.

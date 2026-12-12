@@ -62,7 +62,7 @@ import { useGrowthPlayback } from './use-growth-playback';
 import { useLaunchLanding } from './use-launch-landing';
 import { groundLookOf, lakeLookOf } from './lake-look';
 import { landingPoints } from './launch-landing';
-import { StillLake } from './still-lake';
+import { IslandShadow, StillLake } from './still-lake';
 
 /**
  * Where the first-time hint goes: over the bottom of the garden, in a row under it, or nowhere
@@ -771,6 +771,14 @@ export function GardenView3D({
                   isWater={stillGround.isWater}
                 />
               </View>
+            )}
+            {stillGround === null || stageFrame === null || viewSize === null ? null : (
+              <IslandShadow
+                picture={stageFrame.picture}
+                width={viewSize.width}
+                height={viewSize.height}
+                isWater={stillGround.isWater}
+              />
             )}
             {stageFrame !== null ? (
               <View

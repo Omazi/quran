@@ -177,6 +177,11 @@ export interface StoryScene {
   readonly thread: 'line' | 'knob' | 'none';
   readonly sheet: boolean;
   readonly canSkip: boolean;
+  /**
+   * How the garden rests: close, as the validated mockup frames the earth, the water and time
+   * (`story`); the home's own framing, the whole island, once back at day one for the goal.
+   */
+  readonly framing: 'story' | 'island';
 }
 
 const DAY_ONE = { hizbCompleted: 0, daysWithoutReading: 0 } as const;
@@ -193,6 +198,7 @@ export function storyScene(state: StoryState): StoryScene {
     thread: 'knob',
     sheet: false,
     canSkip: true,
+    framing: 'story',
   } as const;
   switch (phase) {
     case 'earth':
@@ -270,6 +276,7 @@ export function storyScene(state: StoryState): StoryScene {
         thread: 'none',
         sheet: phase === 'goal',
         canSkip: false,
+        framing: 'island',
       };
   }
 }

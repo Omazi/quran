@@ -89,6 +89,12 @@ export const GARDEN_3D = {
    */
   homeRest: { widthShare: 1.85 },
   /**
+   * The first day told by the home (D150), framed as the validated mockup frames it: the box of
+   * the pictures 585 points wide on a screen of 402 (`proto/scene.js`, `ISLAND.w`), the island's
+   * tips past the screen's edges. The home itself keeps its own framing (`homeFramingFor`).
+   */
+  storyRest: { widthShare: 585 / 402 },
+  /**
    * How much of the room a zoomed view has to move in, once zoomed: the garden's centre never
    * gets close to the edge of the view, which would leave the view on the cut.
    */
