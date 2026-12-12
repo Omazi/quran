@@ -13,7 +13,7 @@ export const FIRST_DAY_STORY = {
    * The drought shown once the finger leaves. The mockup's 6th screen draws every element bare and
    * says « 14 jours sans lecture »; the garden module's own rules give that picture up to 9 days
    * (bare from 8, elements vanishing from 10, the dead earth at 14: domain/garden/config.ts). The
-   * story stops where the picture and the rules agree (D150, deviation 562).
+   * story stops where the picture and the rules agree (D150, deviation 563).
    */
   droughtDays: 9,
 } as const;

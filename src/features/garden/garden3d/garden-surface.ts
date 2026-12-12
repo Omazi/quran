@@ -8,7 +8,6 @@ import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import type * as THREE from 'three';
 
 import { hasPlant } from '@/domain/garden';
-import type { LaunchArrival } from '@/features/launch/launch-session';
 
 import type { GardenStage } from '../garden-picture';
 import type { GrowthSegment } from '../growth-motion';
@@ -31,13 +30,7 @@ import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
 import { queuesFrames, waitForGlThread } from './gl-thread';
-import {
-  easeAlong,
-  focusOrbit,
-  focusOrbitAt,
-  interpolateOrbit,
-  shouldGlideOnGrowth,
-} from './glide';
+import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
 import type { GrowthRingLook } from './life-three';
 import { projectGardenPoint, type ProjectedPoint } from './project-point';
@@ -271,14 +264,6 @@ export class GardenSurface {
   private lookingFrom: Orbit | null = null;
   /** Where the camera was before the passage to a friend's garden turned it. */
   private passingFrom: Orbit | null = null;
-  /**
-   * The arrival of the launch (D140, second round): 'held' while the page is still on the screen
-   * and the camera waits on the fountain; 'back' while it steps back to the home. The home garden
-   * alone; null everywhere else, and once the camera is home.
-   */
-  private launchArrival: 'held' | 'back' | null = null;
-  /** Where the drop fell, across and down the view: the fountain waits there (D140). */
-  private launchFocus = { x: 0.5, y: 0.5 };
   private onGrow: ((moment: GrowthMoment) => void) | undefined;
   private onGlideChange: ((isGliding: boolean) => void) | undefined;
   /**
@@ -386,18 +371,6 @@ export class GardenSurface {
   private returnToRest(): void {
     if (this.options.restsOnReturn !== true || !this.wasAway) return;
     this.wasAway = false;
-    // The launch owns the camera until it hands it back (D140): the screen comes in front while
-    // the page still covers it, and the fountain must stay where the water is about to open.
-    if (this.launchArrival !== null) {
-      if (this.launchArrival === 'held') this.holdOnFountain();
-      return;
-    }
-    // The launch owns the camera until it hands it back (D140): the screen comes in front while
-    // the page still covers it, and the fountain must stay where the water is about to open.
-    if (this.launchArrival !== null) {
-      if (this.launchArrival === 'held') this.holdOnFountain();
-      return;
-    }
     if (this.contemplation !== null) return;
     // The passage to a friend's garden comes back to rest too, not to where it turned from.
     if (this.passingFrom !== null) this.passingFrom = DEFAULT_ORBIT;
@@ -452,7 +425,6 @@ export class GardenSurface {
       this.glide === null &&
       this.lookingFrom === null &&
       this.passingFrom === null &&
-      this.launchArrival === null &&
       this.arrival === null &&
       this.waterFade === null &&
       this.groundSpread === null &&
@@ -632,7 +604,6 @@ export class GardenSurface {
   setSize(size: ViewSize): void {
     this.size = size;
     this.tellView();
-    if (this.launchArrival === 'held') this.holdOnFountain();
     this.draw();
   }
 
@@ -721,6 +692,11 @@ export class GardenSurface {
     }
     this.storyStage = stage;
     this.refresh();
+  }
+
+  /** D150: the 3D garden has drawn a frame (it starts only once the entrance is gone, D149). */
+  get isDrawn(): boolean {
+    return this.engine !== null && this.hasDrawnFrame;
   }
 
   /**
@@ -1064,9 +1040,6 @@ export class GardenSurface {
     }
     const isSeen = this.isActive && this.hasDrawnFrame && !this.motionReduced;
     this.tweenAnchor(anchor, glides && isSeen ? GARDEN_3D.framing.changeMs : 0);
-    // The home measures its frame after the launch has already put the camera on the fountain:
-    // taken again, so that the fountain stays where the water opens (D140).
-    if (this.launchArrival === 'held') this.holdOnFountain();
   }
 
   /**
@@ -1241,59 +1214,6 @@ export class GardenSurface {
     if (this.passingFrom === null) return;
     this.passingFrom = null;
     this.onGlideChange?.(false);
-  }
-
-  /**
-   * How the home garden arrives from the launch (D140, second round; mockup `lancement3.js`, k=3
-   * to k=4). 'held': the water of the page is about to open, and it opens on the fountain seen
-   * close, like a jewel in the paper — the camera waits there, under the page nobody has lifted
-   * yet. 'back': it steps back to the home's own view in the time the launch gives, on the skill's
-   * strong ease-out, the curve of what enters: it is carried by the water's own spring. 'none':
-   * nothing to do, and nothing moves.
-   * A finger on the garden takes it over, as it does any glide.
-   */
-  setLaunchArrival(arrival: LaunchArrival): void {
-    if (arrival.phase === 'none') {
-      this.launchArrival = null;
-      return;
-    }
-    if (arrival.phase === 'held') {
-      if (this.launchArrival !== null) return;
-      this.launchArrival = 'held';
-      this.launchFocus = arrival.at;
-      this.holdOnFountain();
-      return;
-    }
-    if (this.launchArrival !== 'held') return;
-    this.launchArrival = 'back';
-    const { easeOut } = GARDEN_3D.glide;
-    // CHECK BUILD ONLY: the launch is held at an instant, and so is its camera.
-    if (arrival.stopAt !== undefined) {
-      this.controller.jumpTo(
-        interpolateOrbit(this.controller.orbit, DEFAULT_ORBIT, arrival.stopAt, easeOut),
-      );
-      if (arrival.stopAt >= 1) this.launchArrival = null;
-      return;
-    }
-    this.controller.glideTo(DEFAULT_ORBIT, arrival.ms, easeOut, () => {
-      if (this.launchArrival === 'back') this.launchArrival = null;
-    });
-    // With Reduce Motion the camera is put there at once: the glide calls back the same frame.
-    if (this.motionReduced || arrival.ms <= 0) this.launchArrival = null;
-  }
-
-  /**
-   * The camera on the fountain, as close as `GARDEN_3D.glide.arrive`, at the place the drop fell;
-   * nothing until the view has a size. Taken again whenever the frame or the size changes under
-   * it, so that the fountain stays where the water opens.
-   */
-  private holdOnFountain(): void {
-    if (!this.hasSize) return;
-    const aspect = this.size.width / this.size.height;
-    const zoom = GARDEN_3D.glide.arrive.zoom * closeUpOf(this.anchor);
-    this.controller.jumpTo(
-      focusOrbitAt(DEFAULT_ORBIT, BASIN, aspect, this.anchor, zoom, this.launchFocus),
-    );
   }
 
   /** Back from the friend's garden: the home garden as it was, at once (his garden was in front). */

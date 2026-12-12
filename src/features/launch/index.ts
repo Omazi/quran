@@ -1,21 +1,22 @@
 /**
- * « La page enluminée » (docs/DECISIONS.md, D140): at every cold start, on the app's paper, the gold
- * of a medallion settles, the name of the icon is written in ink, its jim's dot falls as a drop of
- * water, and the water drinks the page onto the first screen; the full version at the first
- * opening of the day, the brief one after (D139). See use-launch.ts and launch-timeline.ts.
+ * « On descend dans le jardin » (docs/DECISIONS.md, D149): at the day's first opening the app
+ * opens in the mist over the person's own garden; the name is written in gold in the cloud, its
+ * jim's dot becomes a drop, the clouds open, and the camera comes down with the drop to the
+ * fountain of the garden at rest. At every other opening of that day: the home at once. See
+ * use-entrance.ts and entrance-timeline.ts.
  */
 
-export { LaunchOverlay, type LaunchOverlayProps } from './launch-overlay';
+export { EntranceOverlay, type EntranceOverlayProps } from './entrance-overlay';
 export {
-  askThreshold,
   isLaunchCovering,
   launchArrival,
-  noteGardenDrawn,
   onLaunchArrival,
   onLaunchUncovered,
+  publishLaunchLanding,
   resetLaunchSession,
   type LaunchArrival,
+  type LaunchLanding,
+  type WindowPoint,
 } from './launch-session';
-export { LAUNCH_SETTINGS, easeOut } from './launch-timeline';
-export { useLaunch, type LaunchState, type UseLaunchOptions } from './use-launch';
+export { useEntrance, type EntranceState, type UseEntranceOptions } from './use-entrance';
 export { BrandMark, type BrandMarkProps } from './brand-mark';

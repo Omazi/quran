@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type HostInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { LocalDate } from '@/domain/shared/local-date';
@@ -12,6 +12,8 @@ import type { HomeStreak } from './home-title';
 
 export interface HomeHeaderProps {
   today: LocalDate;
+  /** The title on the screen: VoiceOver's focus goes there after the entrance (D149). */
+  titleRef?: Ref<HostInstance>;
   /**
    * The line above the title in place of the date, v3: what the sky is doing near sunrise and
    * sunset ("Le soleil se couche dans 36 min"), or how long the garden has been without water.
@@ -64,6 +66,7 @@ export function HomeHeader({
   glass,
   isMotionReduced = false,
   datePreview,
+  titleRef,
   story,
 }: HomeHeaderProps) {
   const { t, i18n } = useTranslation('home');
@@ -112,6 +115,7 @@ export function HomeHeader({
           }
         >
           <AppText
+            ref={titleRef}
             variant="largeTitle"
             color="heading"
             style={styles.title}

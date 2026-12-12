@@ -8313,6 +8313,92 @@ passent toujours. Les jetons du halo de D146 (`readerPageGlow`, `readerPageEdge`
 `readerShapes.pageGlow`, `pageEdgeShade`) et ceux du fil sur la page (`threadOnPage`,
 `threadTrackOnPage`) ne servent plus qu'à eux. Ils ne sont pas supprimés sans accord.
 
+## D149 — L'entrée « On descend dans le jardin » (11 décembre 2026)
+
+**La demande.** Le propriétaire n'aimait pas l'entrée dans l'appli (« la landing page, l'animation »).
+Deux directions lui ont été montrées ; il a choisi celle-ci (« Oui, celle-là me plaît », maquette
+`gen/entree-v3/jardin/`), et pour les ouvertures suivantes du même jour : « Directement l'accueil ».
+Elle remplace entièrement « La page enluminée » (D140).
+
+**Ce qui est construit** (`src/features/launch`) :
+
+- **La première ouverture du jour** (1,5 s) : la première image est l'écran fixe d'iOS, un aplat de
+  brume (`#E8ECEC` en clair, `#10152B` en sombre, `app.json`) ; le relief du nuage paraît ; « جنتك »
+  s'écrit de droite à gauche à la feuille d'or (le tracé de l'icône, `mark-geometry.ts`, jamais un
+  texte), un reflet passe sur l'or, le point du jim est une goutte d'eau ; le nom s'efface en
+  grandissant, la goutte se détache et tombe ; les nuages s'ouvrent de l'intérieur et s'écartent ; on
+  descend avec la goutte (l'île grandit de 26 % à sa taille, l'horizon descend) ; la goutte touche la
+  fontaine : un éclat, deux anneaux, la lumière court dans les quatre canaux ; les mots de l'accueil
+  arrivent en fondu de 1,22 à 1,5 s. Les courbes et les temps sont ceux de la maquette
+  (`config.ts`, `entrance-timeline.ts`, testés contre les expressions de la maquette).
+- **Les autres ouvertures du jour** : rien, l'accueil tout de suite (l'écran fixe d'iOS part quand
+  l'accueil est au repos). Le jour est gardé sur le téléphone (`launch-day.ts`). **Retour de
+  l'arrière-plan** : rien.
+- **Un toucher** : tout part en 0,25 s. **« Réduire les animations »** : pas de descente ; la brume
+  reste un aplat sur l'accueil déjà en place et part en fondu de 0,3 s ; les mots sont là dessous.
+  **VoiceOver** : la brume et le nom sont cachés et muets ; à la fin, le focus va sur le titre de
+  l'accueil.
+- **L'animation n'attend jamais la 3D.** L'île de la descente est l'image fixe du jardin du jour,
+  agrandie (la caméra du jardin est orthographique : descendre, c'est agrandir). Elle se pose sur
+  l'accueil tel qu'il est avant sa 3D : l'image fixe sur un **lac dessiné en 2D** (`still-lake.tsx`,
+  le même dans la descente et sous l'image fixe de l'accueil), teintée la nuit (`nightCast`). Le
+  jardin 3D (modèle et contexte GL) **ne démarre qu'après l'entrée** et se pose en fondu sur l'image
+  fixe, comme avant (écart 558) : jamais deux contextes GL, et la descente ne partage pas le
+  démarrage avec la lecture du modèle de 6,7 Mo.
+- **Les nuages** ne sont pas du GL : 16 images par thème (jour, nuit), cuites une fois par
+  `tools/launch-clouds/make_clouds.py` avec l'algorithme de la maquette (le relief éclairé, l'ordre
+  d'ouverture, le seuil, le bord doré le jour), aucune image prise ailleurs. Deux images voisines
+  superposées donnent tous les seuils entre elles ; le zoom est une transformation. Poids : 577 Ko
+  pour les 32 images (les deux thèmes sont dans le paquet). En apparence claire la nuit, la brume
+  claire de l'écran d'iOS se fond dans les nuages de nuit pendant les 0,22 s où leur relief paraît,
+  avant qu'ils s'ouvrent (rien de plus).
+- **Le contrat avec l'écran d'arrivée** (pour D150) : l'écran du jardin au repos dit où il se pose
+  par `publishLaunchLanding` (`launch-session.ts`) : son image fixe (une fonction qui la dessine),
+  son cadre, le bassin, les bouts des canaux, l'horizon, son ciel, son sol, la part de nuit, ses
+  astres, et comment mettre le focus sur son titre. C'est aussi le signal « repos atteint » : tant
+  qu'il n'est pas dit, le nom attend dans la brume (0,43 s) ; s'il ne vient pas 0,8 s après que
+  l'appli est prête, la descente se pose sur le ciel seul. L'accueil le dit (`use-launch-landing.tsx`)
+  ; un écran qui se pose ailleurs (la terre nue du premier jour) passe `landsLaunch: false` au jardin
+  de l'accueil et publie le sien. `isLaunchCovering`/`onLaunchUncovered` disent quand les mots
+  peuvent venir ; `isEntranceShown`/`onEntranceGone`, quand l'entrée est partie.
+- **Le seuil** (D113) ne rejoue plus rien : `askThreshold` pose le jardin tout de suite (écart 560).
+
+**Photos du contrôle des écrans** (bloc D149 de `tools/ci/screens.py`) : `-screenCheckSeed
+launch-name`, `launch-clouds`, `launch-arrival` (0,36 s, 0,72 s, 1,3 s), de jour en clair et de
+nuit (22 h) en sombre : six photos `ecran-lancement-{nom,nuages,arrivee}[-nuit]-fr-{clair,sombre}`
+(118 en tout). L'entrée tenue attend l'appli et son jardin au repos, pas la 3D.
+
+**Supprimé** (ne servait plus) : `launch-overlay.tsx`, `launch-page.tsx`, `launch-mark.tsx`,
+`launch-grain.ts`, `launch-ink.ts`, `launch-timeline.ts`, `page-geometry.ts`, `use-launch.ts` et
+leurs tests ; le bloc de jetons `launchPage` ; dans le jardin 3D, la caméra tenue sur la fontaine
+(`setLaunchArrival`, `holdOnFountain`, `glide.arrive`) et son test ; le signal `noteGardenDrawn`
+(plus personne ne l'écoutait) ; la constante `LAUNCH_WORDS` de l'accueil. Gardés : `mark-geometry.ts`
+et `brand-mark.tsx` (l'accueil et l'introduction s'en servent).
+
+**Mesuré** (export web, Chromium sans carte graphique, 393 × 852, deux pixels par point) : de
+l'apparition de l'entrée à l'accueil utilisable, 1,6 à 2,0 s (dont l'attente de l'appli) ; images de
+16,7 ms en médiane, mais 18 à 24 images sur 60 à 70 au-dessus de 20 ms pendant l'ouverture des
+nuages (pire 117 à 167 ms) ; avec le processeur ralenti quatre fois, 3,6 s et 50 ms en médiane. Dans
+le navigateur, Reanimated tourne sur le fil JavaScript, en même temps que l'accueil se monte dessous,
+et tout est peint par le processeur : ces chiffres ne disent rien de l'iPhone, où l'animation tourne
+sur le fil d'affichage et se compose sur le GPU. Avant de différer la 3D, la même mesure donnait
+3,9 s et des images figées jusqu'à 1,4 s.
+
+**Regardé** : la descente image par image (tous les 100 ms de jour, dix instants de nuit, l'apparence
+claire la nuit, le petit écran 375 × 667, l'arabe, « Réduire les animations »), côte à côte avec la
+vidéo de la maquette : `gen/entree-v3/jardin/construit/` (planches, `comparaison-pas-a-pas.mp4`).
+
+**Pas vérifié** : rien sur un iPhone ni sur le simulateur ; la fluidité réelle ; la transparence et
+l'ombre du nom sur iOS (ombre d'une vue sur un dessin SVG) ; la vibration ; la mémoire des 16 images
+décodées (≈ 22 Mo pendant 1,5 s) ; le temps réel de chargement du jardin 3D après l'entrée ; le
+focus VoiceOver sur le titre (testé par un test, pas à l'oreille) ; la barre d'état sur la brume
+claire la nuit en apparence claire.
+
+**Questions au propriétaire** : (1) pas de reflet de l'île dans le lac avant la 3D (écart 556) : on
+s'en passe ? (2) la 3D qui ne démarre qu'après l'entrée : son fondu arrive donc après 1,5 s, sur une
+image fixe identique — d'accord ? (3) le premier jour, tant que l'introduction (D150) ne publie pas
+sa terre nue, la descente se pose sur le ciel seul.
+
 ## D150 — L'introduction du premier jour : c'est l'accueil lui-même qui raconte
 
 Le 11 décembre 2026, le propriétaire : « J'aime pas le onboarding page. » Devant la planche
@@ -8354,7 +8440,7 @@ la voix (bulle sur « Réciter »), « Tu lis l'arabe ? », « Reconnaître », 
 Proches, Mémoriser et « Lire pour un défunt » ont leur état vide. **Les sept jardins n'ont pas de
 découverte** : aucune n'est inventée ici.
 
-### Écarts (registre 560 à 568)
+### Écarts (registre 561 à 569)
 
 Le jardin de l'objectif est le vrai jour 1 (sans eau) ; le cadrage est celui de l'accueil (île
 entière), pas celui, plus grand, de la maquette ; la sécheresse s'arrête à 9 jours (les règles du
@@ -8370,6 +8456,31 @@ leur piste courte (`FIRST_LAUNCH_PAGES`, `SHORT_STORY_PAGES`, `FIRST_LAUNCH`, `r
 (`short-presentation`, `short-track`, `short-screen-words`, `first-launch-pages`). Les règles du
 rappel et de l'alerte sont testées sur la feuille de l'objectif (`goal-sheet.test.tsx`,
 `reminders-after-presentation.test.tsx`, `app-routes.test.tsx`).
+
+### Jonction avec l'entrée (D149)
+
+- La descente de la première ouverture du jour se pose sur le premier moment, **la terre nue à
+  l'aube**. Ce premier moment est le jardin même de l'accueil : c'est lui qui publie
+  l'atterrissage (`publishLaunchLanding`, par `use-launch-landing.tsx`), avec l'image fixe du jour 1
+  (`h00-f0`), le ciel d'aube de l'histoire, la terre nue (pas d'eau, pas de canal), et le focus de
+  VoiceOver sur « Une terre nue. ». L'histoire dit au jardin de publier seulement tant que ce moment
+  est à l'écran (`HomeStory.landsLaunch`) : pas de second écran qui publierait la même chose.
+- **La nuit** : la descente se pose aussi sur l'aube de l'histoire (le premier moment est toujours
+  l'aube) ; ses nuages sont donc ceux du jour.
+- L'anneau d'or, le plan et « Touche la terre. » attendent que l'entrée soit partie
+  (`isEntranceShown`). Tant que le jardin 3D n'est pas dessiné (il ne démarre qu'après l'entrée),
+  l'eau et le lac du deuxième moment suivent leurs horloges sur l'image fixe au lieu de piloter la
+  3D.
+- `askThreshold` n'était plus appelé par personne : retiré avec son test.
+- Testé avec la vraie publication (`first-day-landing.test.tsx`).
+- Corrigé en chemin, pour tout accueil : l'image fixe et son sol (dessiné depuis D149) restent sous
+  le jardin 3D jusqu'à la fin de son fondu (0,2 s). Avant, ils partaient à sa première image et le
+  ciel restait seul pendant le fondu (vu dans l'enregistrement de l'arrivée du premier jour).
+- Export web (`gen/entree-v3/intro-construite/arrivee-premier-jour/`) : l'atterrissage est publié
+  0,63 s après que l'appli est prête (avant la limite de 0,8 s), mais l'enregistrement ne montre ni
+  le nom ni les nuages : la brume, puis l'accueil, l'île arrivant environ 0,3 s après le ciel. Ni
+  le rendu logiciel du navigateur ni l'entrée elle-même ne sont mis hors de cause : à voir sur le
+  simulateur.
 
 ### Vérifié
 

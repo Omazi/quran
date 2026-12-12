@@ -16,7 +16,7 @@ function probes() {
   };
   let hasHome = true;
   let hasGarden = true;
-  const watch = (moment: 'first-water' | 'launch-page' | null = null) =>
+  const watch = (moment: 'first-water' | 'launch-clouds' | null = null) =>
     createRestWatch({
       home: () => (hasHome ? () => state.home : undefined),
       garden: () => (hasGarden ? garden : undefined),
@@ -114,15 +114,15 @@ describe('a moment held for its photograph', () => {
     expect(events).toEqual(['settle', 'moment first-water']);
   });
 
-  it('names the launch held at its instant the same way (D140): `moment launch-page`', () => {
+  it('names the launch held at its instant the same way (D149): `moment launch-clouds`', () => {
     const { state, events, watch } = probes();
-    const launch = watch('launch-page');
+    const launch = watch('launch-clouds');
     launch.step();
     expect(events).toEqual([]);
     state.held = true;
     launch.step();
     launch.step();
-    expect(events).toEqual(['settle', 'moment launch-page']);
+    expect(events).toEqual(['settle', 'moment launch-clouds']);
   });
 
   it('never says « rest » before its moment: the garden at rest before the camera leaves', () => {

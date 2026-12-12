@@ -7,6 +7,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type HostInstance,
   type LayoutChangeEvent,
   type LayoutRectangle,
 } from 'react-native';
@@ -493,6 +494,14 @@ export function LivingHome({
   }, [signatureTop, panelTop, insets.top]);
   const tellsStory = story !== undefined;
   const storyAnchors = story?.onAnchors;
+  const storyLands = story?.landsLaunch;
+  // VoiceOver's focus goes to the title once the entrance is gone (D149): the mist and the name
+  // were hidden and silent, the title is where the screen starts.
+  const titleRef = useRef<HostInstance>(null);
+  const focusTitle = useCallback(() => {
+    if (titleRef.current !== null)
+      AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
+  }, []);
   const living = useMemo<LivingGarden>(
     () => ({
       sky,
@@ -516,9 +525,15 @@ export function LivingHome({
       sunPlace,
       tellsStory,
       onAnchors: storyAnchors,
+      skyBody: skyBodyCentre ?? null,
+      focusTitle,
+      // The first day lands the entrance on its first moment, which is this very garden on the
+      // story's dawn (D150): only while that moment is shown.
+      landsLaunch: storyLands ?? true,
     }),
     [
       tellsStory,
+      storyLands,
       storyAnchors,
       sky,
       life,
@@ -538,6 +553,8 @@ export function LivingHome({
       waterMood,
       ground,
       sunPlace,
+      skyBodyCentre,
+      focusTitle,
     ],
   );
   // The passages to the reader and to the listening (maquette-wow toReader, toListen).
@@ -754,6 +771,7 @@ export function LivingHome({
           >
             {story === undefined ? (
               <HomeHeader
+                titleRef={titleRef}
                 today={today}
                 line={line}
                 isDroughtLine={homeLine.kind === 'drought'}
@@ -766,6 +784,7 @@ export function LivingHome({
               />
             ) : (
               <HomeHeader
+                titleRef={titleRef}
                 today={today}
                 streak={null}
                 title={story.header.title ?? undefined}

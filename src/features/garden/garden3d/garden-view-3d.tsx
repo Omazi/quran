@@ -1,5 +1,13 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   Animated,
   AppState,
@@ -8,6 +16,7 @@ import {
   StyleSheet,
   View,
   type AccessibilityActionEvent,
+  type HostInstance,
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
@@ -16,9 +25,9 @@ import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-ha
 import type { GardenState } from '@/domain/garden';
 import { noteNative } from '@/features/diagnostics';
 import { useGenderedTranslation } from '@/features/gender';
-import { launchArrival, noteGardenDrawn, onLaunchArrival } from '@/features/launch/launch-session';
+import { isEntranceShown, onEntranceGone } from '@/features/launch/launch-session';
 import { getHandle, publishHandle } from '@/features/screen-check/handles';
-import { Pill, spacing, useReducedMotion, type IconSymbol } from '@/ui';
+import { Pill, entranceLook, spacing, useReducedMotion, type IconSymbol } from '@/ui';
 
 import { GARDEN_PICTURE_ASPECT_RATIO } from '../config';
 import { LEVEL_1_ART, type GardenArt } from '../garden-art';
@@ -50,6 +59,10 @@ import { useGardenGestures, type GardenHold, type GardenPull } from './use-garde
 import { useGardenHint } from './use-garden-hint';
 import { useGardenModel } from './use-garden-model';
 import { useGrowthPlayback } from './use-growth-playback';
+import { useLaunchLanding } from './use-launch-landing';
+import { groundLookOf, lakeLookOf } from './lake-look';
+import { landingPoints } from './launch-landing';
+import { StillLake } from './still-lake';
 
 /**
  * Where the first-time hint goes: over the bottom of the garden, in a row under it, or nowhere
@@ -144,6 +157,19 @@ export interface LivingGarden {
    */
   readonly sunPlace?: number | null;
   /**
+   * Where the screen draws the sun or the moon, in points: the entrance draws them there too as
+   * it comes down (D149).
+   */
+  readonly skyBody?: { readonly x: number; readonly y: number } | null;
+  /** Puts VoiceOver's focus on the screen's title once the entrance is gone (D149). */
+  readonly focusTitle?: () => void;
+  /**
+   * Whether the entrance of the day's first opening lands on this garden (D149,
+   * `publishLaunchLanding`). True by default for the home garden; a screen that lands the entrance
+   * on another picture (the first moment of the first day, D150) says false and publishes its own.
+   */
+  readonly landsLaunch?: boolean;
+  /**
    * The first day told by the home (D150): the garden neither turns, zooms nor is held (the
    * story's own gestures are around it), a new stage shows at once instead of walking there step
    * by step (D26), and a new room is reached by a glide (the goal's sheet rising under it).
@@ -206,6 +232,8 @@ export interface GardenControls {
     maxMs: number,
     onPlayed: () => void,
   ) => void;
+  /** D150: whether the 3D garden is drawn (not before the entrance is gone, D149). */
+  readonly isDrawn: () => boolean;
   /** D150: back at day one: the story's stage and the water it played in place go. */
   readonly endStory: () => void;
   /** D150: the lake spreads over the bare earth from the island (a fade with Reduce Motion). */
@@ -307,16 +335,25 @@ export function GardenView3D({
 
   const { t } = useGenderedTranslation('garden');
   const isMotionReduced = useReducedMotion();
-  const modelStatus = useGardenModel(art);
+  // The home garden starts its 3D once the entrance of the day is gone (D149): its still picture,
+  // the same garden at rest, is what the entrance comes down onto and what stays meanwhile.
+  const waitsForEntrance = useWaitsForEntrance(isLiving);
+  const modelStatus = useGardenModel(art, !waitsForEntrance);
   const hint = useGardenHint();
   const [isReady, setReady] = useState(false);
   const [hasFailed, setFailed] = useState(false);
   // The GL view is made once the view has a size: a context made at 0 by 0 draws nothing.
   const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null);
   const hasSize = viewSize !== null;
+  const containerRef = useRef<HostInstance>(null);
+  const [windowOffset, setWindowOffset] = useState<{ x: number; y: number } | null>(null);
   const [reveal] = useState(() => new Animated.Value(0));
   // The 3D garden has taken the picture's place, whole (the end of the fade): the check waits.
   const isRevealed = useRef(false);
+  // The still picture and its ground stay under the 3D garden until its fade has ended: removed
+  // at its first frame, they left the sky alone for the fade's 0.2 s (seen on the first day's
+  // arrival, D150: the ground under the still picture is drawn since D149).
+  const [isRevealDone, setRevealDone] = useState(false);
   // The check's clock for the home garden, when it photographs a moment (none in any other build).
   const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
   const [surface] = useState(
@@ -375,6 +412,7 @@ export function GardenView3D({
       setReady(false);
       reveal.setValue(0);
       isRevealed.current = false;
+      setRevealDone(false);
     };
   }, [keepsGl, surface, reveal]);
   // The light follows the phone (owner, 27 November 2026): the sensor runs only while the living
@@ -480,6 +518,7 @@ export function GardenView3D({
       playInPlace: (segments, maxMs, onPlayed) => surface.playInPlace(segments, maxMs, onPlayed),
       spreadGround: (ms, ease, onDone) => surface.spreadGround(ms, ease, onDone),
       endStory: () => surface.endStory(),
+      isDrawn: () => surface.isDrawn,
     });
     return () => onControlsReady(null);
   }, [onControlsReady, surface]);
@@ -538,23 +577,6 @@ export function GardenView3D({
     [model, surface],
   );
 
-  // The launch's water opens on the home garden once it is really there (D76): its first frame,
-  // or the picture for good when GL or the model fails.
-  const isSettledForLaunch = isReady || hasFailed || modelStatus.status === 'failed';
-  useEffect(() => {
-    if (isLiving && isSettledForLaunch) noteGardenDrawn();
-  }, [isLiving, isSettledForLaunch]);
-
-  // How the home garden arrives from that launch (D140, second round): the camera waits close on
-  // the fountain while the page is still there, then steps back to the home. Read on mounting as
-  // well as heard: the launch may have asked before this garden existed.
-  useEffect(() => {
-    if (!isLiving) return undefined;
-    const tell = () => surface.setLaunchArrival(launchArrival());
-    tell();
-    return onLaunchArrival(tell);
-  }, [isLiving, surface]);
-
   useEffect(() => {
     if (!isReady) return undefined;
     const fade = Animated.timing(reveal, {
@@ -563,7 +585,10 @@ export function GardenView3D({
       useNativeDriver: Platform.OS !== 'web',
     });
     fade.start(({ finished }) => {
-      if (finished) isRevealed.current = true;
+      if (finished) {
+        isRevealed.current = true;
+        setRevealDone(true);
+      }
     });
     return () => fade.stop();
   }, [isReady, reveal]);
@@ -572,6 +597,10 @@ export function GardenView3D({
   const onLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { width, height } = event.nativeEvent.layout;
+      // Where the view lies in the window: the entrance lands on it in the window's points.
+      containerRef.current?.measureInWindow((x, y) =>
+        setWindowOffset((was) => (was !== null && was.x === x && was.y === y ? was : { x, y })),
+      );
       if (width > 0 && height > 0) {
         setViewSize((size) =>
           size !== null && size.width === width && size.height === height
@@ -606,7 +635,58 @@ export function GardenView3D({
     [surface, contemplateAction],
   );
 
-  const shows3D = model !== null && !hasFailed && hasSize && keepsGl;
+  // The still picture at night, before the 3D garden: the day's picture under the night's cast
+  // (D149, the mockup's « teint de nuit »), the same in the entrance that comes down onto it.
+  const night = living?.sky.night ?? 0;
+  const stillTint = useMemo<GardenSceneTint | null>(
+    () =>
+      tint ??
+      (night > 0
+        ? { color: entranceLook.nightCast.color, opacity: entranceLook.nightCast.opacity * night }
+        : null),
+    [tint, night],
+  );
+  useLaunchLanding({
+    isLanding: isLiving && living?.landsLaunch !== false,
+    state,
+    art,
+    tint: stillTint,
+    label,
+    sky: living?.sky ?? null,
+    ground: living?.ground ?? 'none',
+    skyBody: living?.skyBody,
+    focusTitle: living?.focusTitle,
+    stage: stageFrame,
+    view: viewSize,
+    offset: windowOffset,
+    isRoomMeasured: roomTop !== null && roomBottom !== null,
+  });
+
+  // The ground the still home garden rests on until its 3D fades over it (D149): the lake, or the
+  // earth, from the horizon of the camera at rest. The entrance comes down onto exactly this.
+  const livingSky = living?.sky ?? null;
+  const livingGround = living?.ground ?? 'none';
+  const stillGround = useMemo(() => {
+    if (!isLiving || livingSky === null || livingGround === 'none') return null;
+    if (stageFrame === null || viewSize === null) return null;
+    const { horizonY } = landingPoints(stageFrame.frame, viewSize, { x: 0, y: 0 });
+    const look =
+      livingGround === 'lake'
+        ? { ...lakeLookOf(livingSky), isWater: true }
+        : { ...groundLookOf(livingGround), isWater: false };
+    return {
+      horizonY,
+      width: viewSize.width,
+      depth: Math.max(0, viewSize.height - horizonY),
+      far: look.far,
+      near: look.near,
+      skyLow: livingSky.low,
+      isNight: livingSky.night >= 0.5,
+      isWater: look.isWater,
+    };
+  }, [isLiving, livingSky, livingGround, stageFrame, viewSize]);
+
+  const shows3D = model !== null && !hasFailed && hasSize && keepsGl && !waitsForEntrance;
   const isInteractive = shows3D && isReady;
   const accessibilityActions = [
     ...(isInteractive
@@ -660,6 +740,7 @@ export function GardenView3D({
   return (
     <View style={[styles.container, (fill || isLiving) && styles.fill]}>
       <View
+        ref={containerRef}
         style={fill || isLiving ? styles.fill : styles.band}
         onLayout={onLayout}
         accessible
@@ -670,7 +751,7 @@ export function GardenView3D({
         onAccessibilityAction={onAccessibilityAction}
         testID={testID}
       >
-        {isInteractive ? null : (
+        {isInteractive && isRevealDone ? null : (
           <View
             style={StyleSheet.absoluteFill}
             // The scene is described once, by this view.
@@ -678,6 +759,19 @@ export function GardenView3D({
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
           >
+            {stillGround === null ? null : (
+              <View style={[styles.stillGround, { top: stillGround.horizonY }]}>
+                <StillLake
+                  width={stillGround.width}
+                  depth={stillGround.depth}
+                  far={stillGround.far}
+                  near={stillGround.near}
+                  skyLow={stillGround.skyLow}
+                  isNight={stillGround.isNight}
+                  isWater={stillGround.isWater}
+                />
+              </View>
+            )}
             {stageFrame !== null ? (
               <View
                 style={[
@@ -696,7 +790,7 @@ export function GardenView3D({
                   size="fill"
                   anchor="center"
                   art={art}
-                  tint={tint}
+                  tint={stillTint}
                   label={label}
                 />
               </View>
@@ -706,7 +800,7 @@ export function GardenView3D({
                 size={fill || isLiving ? 'fill' : 'band'}
                 anchor={fill || isLiving ? 'center' : 'bottom'}
                 art={art}
-                tint={tint}
+                tint={stillTint}
                 label={label}
               />
             )}
@@ -751,4 +845,11 @@ const styles = StyleSheet.create({
   // The same air under the hint as above it: what follows must not touch it.
   hintBelow: { paddingVertical: spacing.sm },
   stagePicture: { position: 'absolute' },
+  stillGround: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
+
+/** Whether a living garden still waits for the entrance of the day to be gone (D149). */
+function useWaitsForEntrance(isLiving: boolean): boolean {
+  const isShown = useSyncExternalStore(onEntranceGone, isEntranceShown, isEntranceShown);
+  return isLiving && isShown;
+}

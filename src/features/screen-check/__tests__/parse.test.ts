@@ -1,4 +1,4 @@
-import { CHECK_INSTANTS_MS } from '@/features/launch/launch-timeline';
+import { CHECK_INSTANTS_MS } from '@/features/launch/entrance-timeline';
 
 import {
   CHECK_FRIEND_ID,
@@ -207,9 +207,9 @@ describe('the histories of the young garden (D111)', () => {
 
 describe('the pictures of the launch (D140)', () => {
   it.each([
-    ['launch-gold', 'gold'],
-    ['launch-page', 'page'],
-    ['launch-water', 'water'],
+    ['launch-name', 'name'],
+    ['launch-clouds', 'clouds'],
+    ['launch-arrival', 'arrival'],
   ] as const)(
     'holds the launch at an instant with %s, over the demonstration’s garden',
     (seed, instant) => {
@@ -228,7 +228,7 @@ describe('the pictures of the launch (D140)', () => {
         parseCheckLaunch(
           reading({
             screenCheckGo: 'garden',
-            screenCheckSeed: 'launch-page',
+            screenCheckSeed: 'launch-clouds',
             screenCheckLaunchAt: value,
           }),
           true,
@@ -237,7 +237,7 @@ describe('the pictures of the launch (D140)', () => {
     expect(at('800')).toBe(800);
     expect(at(1350)).toBe(1350);
     expect(at('0')).toBe(0);
-    for (const refused of ['-1', '4000', '1.5', 'soon']) expect(at(refused)).toBe('page');
+    for (const refused of ['-1', '4000', '1.5', 'soon']) expect(at(refused)).toBe('clouds');
     // Without a launch seed, an instant alone asks nothing.
     expect(
       launchInstantAsked(
@@ -260,7 +260,10 @@ describe('the pictures of the launch (D140)', () => {
     }
     expect(launchInstantAsked(null)).toBeNull();
     expect(
-      parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckSeed: 'launch-page' }), false),
+      parseCheckLaunch(
+        reading({ screenCheckGo: 'garden', screenCheckSeed: 'launch-clouds' }),
+        false,
+      ),
     ).toBeNull();
   });
 });

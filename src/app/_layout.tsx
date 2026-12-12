@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { createDeviceProgressBackup, deviceStorage } from '@/data/storage';
 import { AccountFlowHost } from '@/features/account';
-import { LaunchOverlay, useLaunch } from '@/features/launch';
+import { EntranceOverlay, useEntrance } from '@/features/launch';
 import { createSyncClock } from '@/data/sync';
 import {
   ClosureSheet,
@@ -57,13 +57,14 @@ const diagnostics = startDiagnostics();
 // below are caught by the `DiagnosticBoundary` around the stack, which also knows the components.
 export { ErrorBoundary } from '@/features/diagnostics';
 
-// The native launch screen (the flat paper, the warm black at night) stays until the launch
-// overlay has taken its place; the overlay then lays the gold, writes the name, lets its drop fall
-// and opens the page onto the first screen (« La page enluminée », D140).
+// The native launch screen (the flat mist, light or dark as the phone is) stays until the entrance
+// has taken its place, or, at the day's other openings, until the home is at rest under it
+// (« On descend dans le jardin », D149).
 void SplashScreen.preventAutoHideAsync();
 
 const hideSplash = () => SplashScreen.hide();
 const readReducedMotion = () => AccessibilityInfo.isReduceMotionEnabled();
+const readScreenReader = () => AccessibilityInfo.isScreenReaderEnabled();
 /** The clock of the sync: the phone's, corrected by the server's once it has answered. */
 const SYNC_CLOCK = createSyncClock();
 
@@ -92,9 +93,9 @@ const openKhatmaCelebration = (khatm: number) =>
 /**
  * Root of the app. It starts everything the first screen needs (the Quran fonts, the saved
  * settings, the language and the writing direction), counts the time spent in the app, keeps the
- * reminders scheduled, then hands over to the routes: `index`
- * sends a first launch to the introduction and everyone else to the tabs. The launch overlay
- * covers it from the first frame and fades out once the first screen is ready.
+ * reminders scheduled, then hands over to the routes: `index` sends everyone to the tabs, where
+ * the home tells the first day at the first launch (D150). At the day's first opening the
+ * entrance covers it from the first frame and comes down onto the garden at rest.
  */
 export default function RootLayout() {
   // The interface uses the system fonts: a Quran font that fails to load must not block the app.
@@ -105,15 +106,13 @@ export default function RootLayout() {
   useFeedbackSetup(startedApp?.store ?? null);
   const isReady = startedApp !== null && (areFontsLoaded || fontError !== null);
 
-  const launch = useLaunch({
+  const launch = useEntrance({
     isReady,
-    // The introduction plays its own drop on the same water (D61): the launch then only writes.
-    opensOnIntroduction:
-      startedApp === null ? null : !startedApp.store.getState().settings.onboardingCompleted,
     hideSplash,
     readReducedMotion,
-    // The iOS check's pictures of each screen: no animation in front of them, unless the picture is
-    // of the launch itself, held at an instant (D140). Both null in any other build.
+    readScreenReader,
+    // The iOS check's pictures of each screen: no entrance in front of them, unless the picture is
+    // of the entrance itself, held at an instant (D149). Both null in any other build.
     isSkipped: screenCheckLaunch !== null && screenCheckLaunchHold === null,
     heldAt: screenCheckLaunchHold,
   });
@@ -148,10 +147,11 @@ export default function RootLayout() {
         </AppStoreProvider>
       ) : null}
       {launch.isShown ? (
-        <LaunchOverlay
-          plan={launch.plan}
+        <EntranceOverlay
+          motion={launch.motion}
           isLeaving={launch.isLeaving}
           clock={launch.clock}
+          landing={launch.landing}
           onLayout={launch.onLayout}
           onTouch={launch.onTouch}
         />

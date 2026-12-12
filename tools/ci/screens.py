@@ -187,20 +187,22 @@ MOMENT_SCREENS = [
     ),
 ]
 
-# The launch « La page enluminée » (D140), held at an instant over the demonstration's garden
-# (-screenCheckSeed launch-…: src/features/screen-check/parse.ts CHECK_LAUNCH_SEEDS); the app says
-# `moment launch-…` once that instant is on the screen. Until D140 the launch had no picture: the
-# check's build skips it in front of every other screen. (slug, label, seed, looks.)
+# --- D149, the entrance « On descend dans le jardin » (a block of its own) -----------------------
+# Held at an instant over the demonstration's garden (-screenCheckSeed launch-…:
+# src/features/screen-check/parse.ts CHECK_LAUNCH_SEEDS); the app says `moment launch-…` once that
+# instant is on the screen. By day in the light appearance, at night in the dark one: the launch
+# screen follows the appearance, the clouds the hour. The check's build skips the entrance in front
+# of every other screen. (slug, label, seed.)
 LAUNCH_SCREENS = [
-    ("lancement-or", "Lancement : l'or se pose en tournant, le nom s'écrit (0,35 s, tenu)", "launch-gold", ("light",)),
+    ("lancement-nom", "Entrée : la brume et le nom en or (0,36 s, tenu)", "launch-name"),
+    ("lancement-nuages", "Entrée : les nuages s'ouvrent sur le jardin (0,72 s, tenu)", "launch-clouds"),
     (
-        "lancement-page",
-        "Lancement : la page dessinée, juste avant que la goutte tombe (0,64 s, tenu)",
-        "launch-page",
-        ("light", "dark"),
+        "lancement-arrivee",
+        "Entrée : la goutte touche la fontaine, les mots de l'accueil arrivent (1,3 s, tenu)",
+        "launch-arrival",
     ),
-    ("lancement-eau", "Lancement : l'eau boit la page et s'ouvre sur le jardin (1,0 s, tenu)", "launch-water", ("light",)),
 ]
+# --- end of D149 ---------------------------------------------------------------------------------
 
 # The home screen says when it can be photographed (D117): the app writes a line in this file of
 # its own folder (src/features/screen-check/rest-signal.tsx), `rest` once the screen and its garden
@@ -473,20 +475,20 @@ def build() -> list[Shot]:
                 )
 
     def launch(look):
-        group = f"L'écran de lancement, « La page enluminée » ({_how('fr', look)})"
-        for slug, label, seed, looks in LAUNCH_SCREENS:
-            if look not in looks:
-                continue
+        # D149: by day in the light appearance, at night in the dark one.
+        night = look == "dark"
+        group = f"L'entrée « On descend dans le jardin » ({_how('fr', look)})"
+        for slug, label, seed in LAUNCH_SCREENS:
             shots.append(
                 Shot(
-                    f"ecran-{slug}-{_suffix('fr', look)}.png",
-                    label,
+                    f"ecran-{slug}{'-nuit' if night else ''}-{_suffix('fr', look)}.png",
+                    f"{label}, {'de nuit, 22 h' if night else 'de jour'}",
                     group,
                     look,
                     "fr",
                     "garden",
                     seed=seed,
-                    hour=DAY_HOUR,
+                    hour=NIGHT_HOUR if night else DAY_HOUR,
                     signal="moment",
                 )
             )

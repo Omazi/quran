@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, useColorScheme } from 'react-native';
@@ -14,6 +22,8 @@ import {
   type GardenAnchors,
   type GardenControls,
 } from '@/features/garden';
+// Deep import: when the entrance of the day's first opening is gone (D149).
+import { isEntranceShown, onEntranceGone } from '@/features/launch/launch-session';
 import { useSkyChrome, type HomeReadyModel, type HomeStory, type SkyChrome } from '@/features/home';
 import { FIRST_DAY_GOAL, useOnboarding } from '@/features/onboarding';
 import { DropOverlay } from '@/features/reader/drop-overlay';
@@ -105,6 +115,9 @@ export function useFirstDayStory({
   const [drop, setDrop] = useState<{ from: Point; to: Point; timings: DropTimings } | null>(null);
   const [sheetTop, setSheetTop] = useState<number | null>(null);
   const variant = model?.garden.variant;
+  // The entrance comes down onto the bare earth (D149): the gold ring, the plan and « Touche la
+  // terre. » wait for it to be gone; nothing is touched through the mist.
+  const isEntering = useSyncExternalStore(onEntranceGone, isEntranceShown, isEntranceShown);
 
   const stageOf = useCallback(
     (hizbCompleted: number, daysWithoutReading = 0) =>
@@ -169,7 +182,10 @@ export function useFirstDayStory({
   // The water fills the channels, then floods the plain into the lake while the day rises.
   useEffect(() => {
     if (state.phase !== 'water') return;
-    const garden = controls.current;
+    // Not drawn yet (the 3D starts once the entrance is gone, D149): the moments keep their time
+    // on clocks, and the still picture shows each stage.
+    const drawn = controls.current;
+    const garden = drawn !== null && drawn.isDrawn() ? drawn : null;
     const flood = () => {
       if (garden === null) later(FIRST_DAY_MOTION.floodMs, () => dispatch({ type: 'flooded' }));
       else
@@ -283,9 +299,11 @@ export function useFirstDayStory({
     garden,
     ground,
     plan:
-      scene.plan === 'day-one' ? earthPlanShown({ hizbCompleted: 0, hasFirstWater: false }) : null,
+      scene.plan === 'day-one' && !isEntering
+        ? earthPlanShown({ hizbCompleted: 0, hasFirstWater: false })
+        : null,
     ring:
-      scene.ring === 'centre'
+      scene.ring === 'centre' && !isEntering
         ? { shows: true, place: 'centre' }
         : { shows: false, place: 'growth' },
     waterMood: scene.waterMood,
@@ -334,7 +352,8 @@ export function useFirstDayStory({
       </>
     ),
     roomBottom: hasSheet ? sheetTop : null,
-    onGardenTouch: state.phase === 'earth' ? touchEarth : null,
+    onGardenTouch: state.phase === 'earth' && !isEntering ? touchEarth : null,
+    landsLaunch: state.phase === 'earth',
     onControls,
     onAnchors,
     isAtRest: isRestingPhase(state) && (!hasSheet || sheetTop !== null),

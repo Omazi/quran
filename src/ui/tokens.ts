@@ -3312,200 +3312,108 @@ export const gardenShareShape = {
   sideInset: 72,
 } as const;
 
-// --- « La page enluminée », the launch of every opening (D140, replacing D76's water) -----------
-// A block of its own, owned by src/features/launch: the values of the validated mockup
-// (gen/accueil-v2/proto/lancement3.js, level 2, `T`, `R`, `frame`), read nowhere else. Every length
-// is in points of the mockup's iPhone (393 × 852); `scaleFor` (src/features/launch) shrinks the
-// page on a narrower or shorter screen as the mockup's small screen does (375 × 667: 0.9).
-/**
- * The strokes that give the wet band of the water's edge back to the paper
- * (`launchPage.wetEdge.fade`): `count` strokes of that same line, the first reaching all of the
- * band and the last only its outer end. Each one takes the same share of the veil away, so the
- * ramp has no step of more than `1 / count` and shows no stairs; their depths are spaced along
- * the mockup's own veil, which leaves `1 - s ** power` of paper at a share `s` of the band.
- */
-function wetFadeSteps(count: number, power: number): { depth: number; opacity: number }[] {
-  const round = (value: number) => Math.round(value * 1000) / 1000;
-  return Array.from({ length: count }, (_, index) => {
-    const rank = count - index;
-    return {
-      depth: round((rank / count) ** (1 / power)),
-      opacity: round(rank === count ? 0.5 / count : 1 / (rank + 0.5)),
-    };
-  });
-}
-
-export const launchPage = {
+// --- « On descend dans le jardin », the entrance of the day's first opening (D149) -------------
+// A block of its own, owned by src/features/launch: the colours of the validated mockup
+// (gen/entree-v3/jardin/proto/scene.js), read nowhere else. The clouds themselves are pictures
+// baked by tools/launch-clouds/make_clouds.py with the mockup's palette (`CLOUD_COL`).
+export const entranceLook = {
   /**
-   * The page: the native launch screen's flat colour (`app.json`, expo-splash-screen) and the
-   * first frame of the overlay, then the same paper lit at its heart (`pageHi`) and darker at its
-   * edges (`pageLo`), as the mockup's radial gradient (130 % × 80 % at 50 % 40 %).
+   * The mist: the native launch screen's flat colour (app.json, light and dark), and the first
+   * frame of the entrance. The same two values as the mockup's clouds without their relief.
    */
-  paper: { light: '#F4F0E6', dark: '#171512' },
-  paperHi: { light: '#FBF8F0', dark: '#221F1A' },
-  paperLo: { light: '#EAE3D2', dark: '#100E0C' },
-  paperLight: { cx: 0.5, cy: 0.4, rxOfWidth: 1.3, ryOfHeight: 0.8, hiAt: 0, paperAt: 0.55 },
-  /** The name: the app's ink (13:1 on the paper, 15:1 on the warm black), its leaf, its dots. */
-  ink: { light: '#1D2A23', dark: '#F1EADB' },
-  leaf: { light: '#2F7356', dark: '#86D2AC' },
-  dots: { light: '#2E8C9E', dark: '#6CCAD8' },
-  /** The second tone of the medallion, the water's blue: the band, and the rays (lit). */
-  blue: { light: '#1F6F80', dark: '#2B6E7C' },
-  blueLit: { light: '#3C93A3', dark: '#4FA9B8' },
-  /** The ground inside the medallion, a hair lighter than the page. */
-  field: { light: '#F8F4EA', dark: '#1E1B17' },
-  /** The matte gold, light to deep along the diagonal of each shape (the mockup's `gm`). */
+  mist: { light: '#E8ECEC', dark: '#10152B' },
+  /**
+   * The name in gold leaf (`#gold`): a diagonal gradient, light at its top left and dark at its
+   * bottom right, and the light that passes over it (`sheen`, a band `sheenHalfWidth` wide).
+   */
   gold: {
-    light: ['#9C6F22', '#E2C178', '#B98A3A', '#F3DFA6', '#A57A2C'],
-    dark: ['#8C6420', '#D9B062', '#B08236', '#F0D69A', '#9A6E25'],
+    stops: [
+      { at: 0, color: '#F6E1A0' },
+      { at: 1, color: '#8F6A22' },
+    ],
+    /** Either side of the light: the gold it passes over. */
+    lead: '#D7B064',
+    trail: '#C99D4E',
+    sheen: '#FFF4D2',
+    sheenHalfWidth: 0.12,
+    /** The darker edge that keeps it readable on the bright mist (4.15:1, direction.md). */
+    edge: '#8A6420',
+    edgeOpacity: 0.35,
+    /** In the units of the mark's 1024 canvas. */
+    edgeWidth: 2,
   },
-  goldStops: [0, 0.3, 0.52, 0.7, 1],
-  /**
-   * The grain: fibres of the paper over the whole page, specks in the matte gold of the rim. A
-   * tile computed once (`launch-grain.ts`) in place of the mockup's turbulence filters, which
-   * react-native-svg does not draw reliably.
-   */
-  grain: {
-    fibre: { light: '#5A472A', dark: '#5A472A' },
-    fibreOpacity: { light: 0.035, dark: 0.03 },
-    fibreTile: 120,
-    fibreCount: 70,
-    fibreLength: [5, 22],
-    fibreWidth: [0.5, 1.1],
-    speck: '#402B0D',
-    speckOpacity: 0.32,
-    speckTile: 28,
-    speckCount: 22,
-    speckSize: [0.35, 0.85],
-    seed: 4,
+  /** Its soft shadow on the cloud, by day and by night (`drop-shadow(0 1.5px 3px …)`). */
+  nameShadow: {
+    day: { color: '#6E4A12', opacity: 0.28 },
+    night: { color: '#000000', opacity: 0.45 },
+    offsetY: 1.5,
+    blur: 3,
   },
-  /** The light at the nib, gold, white at its heart (the mockup's 9-point blur and 2.4 core). */
-  nibLight: '#E9C77C',
-  nibCore: '#FFFFFF',
-  nibRadius: 11,
-  /** The falling dot of the jim, a drop of water, deeper than on the old water so it reads on paper. */
-  waterDrop: {
-    centre: { cx: 0.38, cy: 0.32, r: 0.8 },
+  /** The jim's dot, a drop of water inside the gold (`#water`). */
+  jim: {
+    centre: { cx: 0.4, cy: 0.35, r: 0.8 },
+    stops: [
+      { at: 0, color: '#F2FDFF' },
+      { at: 0.45, color: '#8BE3EE' },
+      { at: 1, color: '#3FA7B5' },
+    ],
+  },
+  /** The drop that falls (`#dg`), its glow (`#dglow`, four radii wide) and its streak (`#tr`). */
+  drop: {
+    centre: { cx: 0.38, cy: 0.38, r: 0.75 },
     stops: [
       { at: 0, color: '#FFFFFF' },
-      { at: 0.22, color: '#B5EEF5' },
-      { at: 0.6, color: '#3FA7B5' },
-      { at: 1, color: '#17606F' },
+      { at: 0.5, color: '#9BE9F3' },
+      { at: 1, color: '#2E96A6' },
     ],
-  },
-  /**
-   * The edge of the water that drinks the page (D139, 3: an edge of water on paper, not a circle;
-   * D140, second round: a light that wins the paper, never a drawn contour). The mockup's opening
-   * is a soft veil, clear to paper over the last 42 % of its ellipse: the page here is cut along
-   * the edge's line and that band is drawn back over it, inward, in many weak strokes of the same
-   * line (`wetFadeSteps`), from the widest and faintest to the narrowest and strongest.
-   */
-  wetEdge: {
-    /** The band, inward from the line: a share of the opening, never more than `max` points. */
-    band: { share: 0.42, max: 112 },
-    /**
-     * The paper fading into the water: `depth` is how far in a stroke reaches, as a share of the
-     * band; `opacity` its own. Twenty of them, none worth more than a twentieth of the veil: six
-     * stronger ones showed their stairs around the fountain on the warm black (owner's reading of
-     * the plates, 10 December 2026), and twenty cost the same to draw as three.
-     */
-    fade: wetFadeSteps(20, 3),
-    /** The water soaking the wet paper: a wide, weak tint under the fade; never a line. */
-    soak: {
-      color: { light: '#3FA7B5', dark: '#4FA9B8' },
-      wide: { depth: 0.9, opacity: 0.06 },
-      near: { depth: 0.5, opacity: 0.07 },
-    },
-  },
-  /**
-   * The shape of that edge: an ellipse wider than tall (the mockup's opening, 0.62 × 0.52 of the
-   * width), irregular by five waves of the paper's fibres (`harmonics`: wave count, share of the
-   * radius, phase), which creep a little as the water spreads (`creep`, radians over the opening).
-   * `points`: how finely it is drawn. `from`: its size at the impact, in points. `growth`: the
-   * edge's size follows the opening to this power, so that the page is seen drinking the drop at
-   * 1.00 s, as the mockup's key picture shows it, before the water takes the screen.
-   */
-  wetShape: {
-    aspect: 1.19,
-    growth: 1.6,
-    harmonics: [
-      [3, 0.07, 0.4],
-      [5, 0.045, 1.9],
-      [8, 0.03, 4.1],
-      [13, 0.018, 2.6],
-      [21, 0.01, 5.3],
+    glow: [
+      { at: 0, color: '#E6FCFF', opacity: 0.75 },
+      { at: 0.35, color: '#BFF3FA', opacity: 0.28 },
+      { at: 1, color: '#BFF3FA', opacity: 0 },
     ],
-    creep: 0.9,
-    points: 72,
-    from: 8,
-    margin: 12,
+    glowRadii: 4.2,
+    trail: { color: '#E9FBFF', opacity: 0.75 },
   },
-  /** The iPhone the mockup draws (393 × 852); a screen under `compactHeight` is the small one. */
-  design: { width: 393, height: 852, compactHeight: 740, smallestScale: 0.8 },
-  /** The heart of the medallion, as a share of the screen's height (tall, small screen). */
-  centreShare: { tall: 0.445, compact: 0.45 },
-  /**
-   * The medallion (the mockup's `R`, `lvl=2`): the tips of the rays, the scalloped rim (16 lobes
-   * between `rimIn + lobeIn` and `rim + lobeOut`), the band of water from `band` to `rimIn` with two
-   * gold ribbons crossing 16 times, the eight-pointed star of the mushaf and its inner circle.
-   */
-  medallion: {
-    rays: 192,
-    rim: 170,
-    rimIn: 152,
-    band: 136,
-    star: 132,
-    lobes: 16,
-    lobeIn: 6,
-    lobeOut: 9,
-    rayCount: 32,
-    rayFrom: 12,
-    rayShort: 9,
-    rayWidth: { long: 1.1, short: 0.8 },
-    rayOpacity: 0.85,
-    rayTip: { out: 3.5, size: 2.1 },
-    rimLine: 0.7,
-    rimLineOpacity: 0.7,
-    ribbonCrossings: 16,
-    ribbonAmplitude: 0.32,
-    ribbonWidth: 2.2,
-    ribbonSteps: 320,
-    beadSize: 1.6,
-    fieldLine: 1.4,
-    starInner: 0.765,
-    starOuterLine: { inset: 3, width: 1.6 },
-    starInnerLine: { inset: 9, width: 0.7, opacity: 0.8 },
-    heart: 0.69,
-    heartOpacity: 0.95,
-    heartLine: 0.6,
-    heartLineOpacity: 0.7,
+  /** The splash on the basin: the flash (`#fl`) and the two rings. */
+  splash: {
+    flash: [
+      { at: 0, color: '#FFFFFF', opacity: 0.95 },
+      { at: 0.4, color: '#C8F6FF', opacity: 0.5 },
+      { at: 1, color: '#C8F6FF', opacity: 0 },
+    ],
+    flashOpacity: 0.9,
+    ring: '#F4FDFF',
+    ringWidth: 1.4,
+    ringOpacity: 0.85,
   },
   /**
-   * The name in the medallion: 194 points wide, its middle (with its leaf, on the icon's canvas)
-   * at the heart, 6 points low. The jim's drop falls `fall` points.
+   * The light that runs in the four canals (the mockup's water layer brightened under a growing
+   * ring): a soft band of light along each canal, and a brighter core.
    */
-  name: { width: 194, middle: { x: 486, y: 488 }, lower: 6 },
-  /**
-   * The gold rule of the page that follows the screen's corners, its inner hairline, and a small
-   * eight-pointed star at the middle of each side (`fleuron`). The small screen has square corners.
-   */
-  frame: {
-    inset: { tall: 14, compact: 10 },
-    corner: { tall: 42, compact: 10 },
-    band: 5,
-    outer: 1.6,
-    inner: 0.8,
-    fleuron: 8,
-    fleuronLine: 0.8,
+  canalLight: {
+    color: '#C9F7FF',
+    glowWidth: 16,
+    glowOpacity: 0.35,
+    coreWidth: 5,
+    coreOpacity: 0.7,
+    /** Its brightest, over the whole of its fade (`0.9` in the mockup). */
+    opacity: 0.9,
   },
+  /** The still picture of the garden at night, before its 3D (the mockup's `#3E4C8C` multiply). */
+  nightCast: { color: '#2A3366', opacity: 0.58 },
+  /** The stars of the night sky, over the horizon (the mockup's 170, `rgba(255,248,232,…)`). */
+  stars: { color: '#FFF8E8', count: 140, seed: 7, reach: 0.62 },
+  /** The lying ripples of the lake (`paintWater`): light lines and dark lines. */
+  ripples: {
+    light: { color: '#FFFFFF', day: 0.16, night: 0.05 },
+    dark: { color: '#143250', day: 0.07, night: 0.1 },
+    count: 260,
+    seed: 11,
+  },
+  /** The line of light where the water meets the sky. */
+  horizonLine: { color: '#FFFFFF', day: 0.35, night: 0.1, height: 9 },
 } as const;
 
-/**
- * The notifications as the app shows them (D100, gen/notifications renders `settings.png` and
- * `ask.png`): a notification drawn as iOS does, its icon, corners and padding; the preview at the
- * top of Réglages › Notifications, the sky of its hour with the garden; the screen before the
- * system's alert, its garden and its panel.
- */
 export const notificationShapes = {
   /** The notification: the app's icon at the leading edge, as the first launch draws it. */
   icon: voiceStoryLayout.notificationIcon,

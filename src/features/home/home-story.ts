@@ -49,6 +49,12 @@ export interface HomeStory {
   readonly onControls: (controls: GardenControls | null) => void;
   /** Where the basin stands on the screen. */
   readonly onAnchors: GardenAnchorListener;
+  /**
+   * The entrance of the day's first opening comes down onto this garden now (D149's
+   * `publishLaunchLanding`, through the home garden itself): the first moment of the first day
+   * is the home's own garden, on the story's dawn, so it lands there; later moments do not.
+   */
+  readonly landsLaunch: boolean;
   /** The story is at rest at its moment (the iOS check photographs it then). */
   readonly isAtRest: boolean;
 }

@@ -14,7 +14,6 @@ import { resetDeviceConditions } from '@/ui/test-support/environment';
 import appJson from '../../../../app.json';
 
 import { resetLaunchSession, setLaunchCovering } from '@/features/launch/launch-session';
-import { NEVER, launchMoments, thresholdPlan } from '@/features/launch/launch-timeline';
 
 import { ACCOUNT_INVITATION_MOMENT, type AccountInvitationMoment } from '../config';
 import { noteGardenMoment, resetGardenMoment } from '../garden-moment';
@@ -223,15 +222,6 @@ describe('the other moments the setting can still name', () => {
     resetLaunchSession();
   });
   afterEach(() => resetLaunchSession());
-
-  it('home-shown rises over the threshold’s ripple: after its drop lands, before the water has opened', () => {
-    // The garden is put under the water as soon as it covers the screen (D113).
-    const { coveredAt, impactAt, leavesAt, endAt } = launchMoments(thresholdPlan('full'), 0, NEVER);
-    const rises = coveredAt + HOME_SHOWN.delayMs;
-    expect(rises).toBeGreaterThan(impactAt);
-    expect(rises).toBeGreaterThan(leavesAt);
-    expect(rises).toBeLessThan(endAt);
-  });
 
   it('water-opened waits for the threshold’s water to have opened on the garden, then its delay', async () => {
     setLaunchCovering(true);

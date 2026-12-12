@@ -7,7 +7,7 @@
  *   row.
  * - « moment <name> »: the launch asked to see a moment happen; the garden's clock stands still
  *   at the instant chosen (`held-clock.ts`), seen so twice in a row. Or the launch animation
- *   itself, held at an instant (`moment launch-page`, D140), under which the home is there.
+ *   itself, held at an instant (`moment launch-clouds`, D140), under which the home is there.
  *
  * Before the word, the garden is asked to put what it is on the screen (`settle`: it draws once
  * more and waits for its GL): the photograph taken at the word is then that state, whatever the
