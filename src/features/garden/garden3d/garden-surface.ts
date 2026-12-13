@@ -30,6 +30,8 @@ import type { GardenModel } from './garden-model';
 import type * as Renderer from './garden-renderer';
 import type * as Three from './garden-three';
 import { queuesFrames, waitForGlThread } from './gl-thread';
+import { groundCoverage, type GroundCoverage, type GroundDiagnosis } from './ground-check';
+import { drawGroundProbes, pendingGlErrors, readShownFrame } from './ground-probe';
 import { easeAlong, focusOrbit, shouldGlideOnGrowth } from './glide';
 import { GrowthPlayer, type ShownGrowthFrame } from './growth-player';
 import type { GrowthRingLook } from './life-three';
@@ -82,6 +84,12 @@ export interface GardenSurfaceOptions {
    * for the journal of the session (diagnostics, D52). Nothing if not given.
    */
   readonly note?: (label: string) => void;
+  /**
+   * CHECK BUILD ONLY (D153): the screen check reads the ground at its photographs
+   * (`diagnoseGround`). Frames drawn with the ground are counted and three.js's shader errors
+   * are kept; nothing of it without this.
+   */
+  readonly diagnosesGround?: boolean;
   /**
    * Pixels per point of the GL view's buffers (the screen's, capped by `GARDEN_3D.maxPixelRatio`):
    * the size to draw at when expo-gl reports a 0×0 buffer (garden-renderer.ts). None: such a
@@ -185,6 +193,24 @@ function engineModules(): { renderer: typeof Renderer; three: typeof Three } {
   };
 }
 
+/**
+ * CHECK BUILD (D153): the camera's near and far planes moved apart so that the whole ground plane
+ * lies between them (its corner nearest the viewer is behind the camera, its farthest one past
+ * the far plane); returns what puts them back. The camera is orthographic: nothing else changes.
+ */
+function unclipCamera(camera: THREE.OrthographicCamera): () => void {
+  const { near, far } = camera;
+  const reach = 2 * GARDEN_3D.lake.size;
+  camera.near = -reach;
+  camera.far = reach + GARDEN_3D.camera.distance;
+  camera.updateProjectionMatrix();
+  return () => {
+    camera.near = near;
+    camera.far = far;
+    camera.updateProjectionMatrix();
+  };
+}
+
 interface Engine {
   readonly gl: ExpoWebGLRenderingContext;
   readonly renderer: THREE.WebGLRenderer;
@@ -231,6 +257,13 @@ export class GardenSurface {
   private growthRingLook: GrowthRingLook = 'pulse';
   private growthRingPlace: Three.GrowthRingPlace = 'growth';
   private ground: Three.GroundShown = 'none';
+  /** CHECK BUILD (D153, `diagnosesGround`): what the check reads of the ground. */
+  private groundWatch = {
+    frames: 0,
+    since: null as number | null,
+    lastWaitMs: null as number | null,
+  };
+  private readonly shaderErrors: string[] = [];
   private sunPlace: number | null = null;
   private waterMood: Three.WaterMood = 'running';
   /**
@@ -502,6 +535,7 @@ export class GardenSurface {
   setGround(ground: Three.GroundShown): void {
     if (this.ground === ground) return;
     this.ground = ground;
+    this.restartGroundWatch();
     const engine = this.engine;
     if (engine === null) return;
     engine.three.setGround(ground);
@@ -664,6 +698,8 @@ export class GardenSurface {
       three.setWaterMood(this.waterMood);
       if (this.waterReturn === 'held') this.holdWater(three);
       this.engine = { gl, renderer, three, drawFrame: modules.renderer.drawFrame };
+      if (this.options.diagnosesGround === true) this.watchShaders(renderer);
+      this.restartGroundWatch();
       this.tellView();
       // Ready is told by the first frame that really draws, now or when the view has its size.
       this.draw();
@@ -1469,6 +1505,8 @@ export class GardenSurface {
         engine.three.backdrop,
         { onWait: this.onWait, fallbackSize: this.fallbackSize(engine) },
       );
+      if (isDrawn && this.options.diagnosesGround === true && this.ground !== 'none')
+        this.groundWatch.frames += 1;
       if (isDrawn && !this.hasDrawnFrame) this.confirmFirstFrame(engine);
       if (isDrawn) this.tellAnchors(engine);
     } catch (error) {
@@ -1538,6 +1576,115 @@ export class GardenSurface {
     this.toldAnchors = null;
   }
 
+  /** CHECK BUILD (D153): the count of frames with the ground starts again (a new kind, a new context). */
+  private restartGroundWatch(): void {
+    if (this.options.diagnosesGround !== true) return;
+    this.groundWatch = { ...this.groundWatch, frames: 0, since: this.frames.now() };
+  }
+
+  /** CHECK BUILD (D153): three.js tells its shader errors here instead of its console. */
+  private watchShaders(renderer: THREE.WebGLRenderer): void {
+    const debug = (renderer as Partial<THREE.WebGLRenderer>).debug;
+    if (debug === undefined) return;
+    debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
+      const parts = [
+        gl.getProgramInfoLog(program)?.trim() ?? '',
+        ...[
+          ['vertex', gl.getShaderInfoLog(vertexShader)],
+          ['fragment', gl.getShaderInfoLog(fragmentShader)],
+        ].map(([kind, log]) => (log?.trim() ? `${kind}: ${log.trim()}` : '')),
+      ].filter((part) => part !== '');
+      const message = parts.join(' / ') || 'shader error without a log';
+      this.shaderErrors.push(message);
+      console.error(`The 3D garden's shader failed: ${message}`);
+    };
+  }
+
+  /**
+   * CHECK BUILD ONLY (D153): what the screen check writes of the ground at its photograph. Read
+   * after `settle`: the scene drawn again with its ground and without it, then the real frame
+   * once more (the one photographed) and that frame read back (`ground-probe.ts`). Null outside
+   * the check's build.
+   */
+  diagnoseGround(): GroundDiagnosis | null {
+    if (this.options.diagnosesGround !== true) return null;
+    const watch = this.groundWatch;
+    const base = {
+      expected: this.ground,
+      framesWithGround: watch.frames,
+      sinceMs: watch.since === null ? null : this.frames.now() - watch.since,
+      lastWaitMs: watch.lastWaitMs,
+      shaderErrors: [...this.shaderErrors],
+    };
+    const engine = this.engine;
+    if (engine === null || this.isDisposed) {
+      return {
+        ...base,
+        scene: null,
+        programs: null,
+        drawCalls: null,
+        coverage: null,
+        probeError: 'no GL context',
+        glErrors: [],
+      };
+    }
+    const { gl, renderer, three } = engine;
+    let glErrors: number[] = [];
+    let probeError: string | null = null;
+    let coverage: GroundCoverage | null = null;
+    const said = (error: unknown) => (error instanceof Error ? error.message : String(error));
+    try {
+      // The app's own errors, before the reading adds any.
+      glErrors = pendingGlErrors(gl);
+    } catch (error) {
+      probeError = `getError: ${said(error)}`;
+    }
+    const drawCalls = (renderer as Partial<THREE.WebGLRenderer>).info?.render.calls ?? null;
+    const programOf = (material: THREE.Material) =>
+      (renderer as Partial<THREE.WebGLRenderer>).properties?.get(material) as
+        { currentProgram?: unknown } | undefined;
+    const materials = three.ground.materials();
+    const programs = {
+      water: programOf(materials.water)?.currentProgram !== undefined,
+      earth: programOf(materials.earth)?.currentProgram !== undefined,
+    };
+    const scene = three.ground.inspect();
+    const size = this.fallbackSize(engine) ?? {
+      width: gl.drawingBufferWidth,
+      height: gl.drawingBufferHeight,
+    };
+    const { grid } = GARDEN_3D.groundCheck;
+    if (probeError === null) {
+      try {
+        const probes = drawGroundProbes(
+          gl,
+          {
+            renderer,
+            scene: three.scene,
+            camera: three.camera,
+            ground: three.ground.group,
+            unclip: () => unclipCamera(three.camera),
+          },
+          size,
+          grid,
+        );
+        // The real frame again: the probes left their own in the drawing buffer.
+        this.settle();
+        let screen: Uint8Array | null = null;
+        try {
+          screen = readShownFrame(gl, size, grid);
+        } catch (error) {
+          probeError = `screen: ${said(error)}`;
+        }
+        coverage = groundCoverage({ ...grid, screen, ...probes });
+      } catch (error) {
+        probeError = said(error);
+        this.settle();
+      }
+    }
+    return { ...base, scene, programs, drawCalls, coverage, probeError, glErrors };
+  }
+
   /** Noted once per view: what the camera was when it was refused. */
   private noteRefusedCamera(orbit: Orbit, aspect: number): void {
     if (this.hasNotedRefusedCamera) return;
@@ -1551,6 +1698,7 @@ export class GardenSurface {
 
   /** One frame waited `ms` for the GL thread: noted when the GPU falls behind (`GPU_BEHIND`). */
   private noteWait(ms: number): void {
+    if (this.options.diagnosesGround === true) this.groundWatch.lastWaitMs = ms;
     if (ms < GPU_BEHIND.waitMs) return;
     this.longestWait = Math.max(this.longestWait, ms);
     const time = this.frames.now();

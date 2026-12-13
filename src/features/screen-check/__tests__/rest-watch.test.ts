@@ -132,3 +132,58 @@ describe('a moment held for its photograph', () => {
     expect(events).toEqual([]);
   });
 });
+
+describe('the ground at the photograph (D153)', () => {
+  function withGround(lines: (string | null)[]) {
+    const events: string[] = [];
+    const garden: GardenRest = { isAtRest: () => true, settle: () => events.push('settle') };
+    const said = [...lines];
+    const watch = createRestWatch({
+      home: () => () => true,
+      garden: () => garden,
+      moment: null,
+      isHeld: () => false,
+      write: (line) => events.push(line),
+      describeGround: () => {
+        events.push('look');
+        return said.shift() ?? null;
+      },
+      laterLookSteps: 3,
+    });
+    return { events, watch };
+  }
+
+  it('writes the ground line after the garden is settled, before the word the check waits for', () => {
+    const { events, watch } = withGround(['ground seen expected=lake']);
+    watch.step();
+    watch.step();
+    expect(events).toEqual(['settle', 'look', 'ground seen expected=lake', 'rest']);
+    // A ground that was seen is not looked at again.
+    for (let poll = 0; poll < 10; poll += 1) watch.step();
+    expect(events).toHaveLength(4);
+  });
+
+  it('looks once more a little later when the ground was not seen, to tell whether it comes', () => {
+    const { events, watch } = withGround([
+      'ground missing-on-screen expected=bare frames=3',
+      'ground seen expected=bare frames=6',
+    ]);
+    watch.step();
+    watch.step();
+    expect(events.slice(-1)).toEqual(['rest']);
+    watch.step();
+    watch.step();
+    expect(events.slice(-1)).toEqual(['rest']);
+    watch.step();
+    expect(events.slice(-2)).toEqual(['look', 'later ground seen expected=bare frames=6']);
+    for (let poll = 0; poll < 10; poll += 1) watch.step();
+    expect(events.filter((event) => event === 'look')).toHaveLength(2);
+  });
+
+  it('writes no line when the screen has no garden to read', () => {
+    const { events, watch } = withGround([null]);
+    watch.step();
+    watch.step();
+    expect(events).toEqual(['settle', 'look', 'rest']);
+  });
+});

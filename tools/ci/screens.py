@@ -17,6 +17,12 @@ import sys
 CRASH_REPORT = "crash-report.txt"
 CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 
+# D153: at each photograph of a screen with the home garden, the app writes a line on its ground
+# (src/features/garden/garden3d/ground-check.ts: `ground <verdict> ...`, and `later ground ...` when
+# it looked again); ios-check.yml gathers them, `<picture name>: <line>`, in this file, which
+# publish-screens.py checks and publishes next to the pictures.
+GROUND_NOTES = "screen-notes.txt"
+
 # Réglages › Revoir la présentation: the eleven pages (src/features/onboarding/pages.ts, D113). A
 # test of the app (src/features/screen-check/__tests__/door.test.ts) fails when this is not the app's.
 REPLAY_PAGES = 11

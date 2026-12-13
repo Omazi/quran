@@ -349,6 +349,39 @@ class PublishTest(unittest.TestCase):
         result, kept, _ = self.run_publish({"intro-01-terre-fr-clair.png": b"GIF89a"})
         self.assertEqual(result.returncode, 1)
 
+    def test_keeps_the_ground_notes_of_the_listed_pictures_and_sums_them_up(self):
+        # D153: at each photograph of a garden, the app writes a line on its ground; the check
+        # gathers them in screen-notes.txt, published next to the pictures.
+        seen = "ecran-jardin-fr-clair"
+        missing = "ecran-jeune-hizb-1-fr-clair"
+        notes = (
+            f"{seen}: ground seen expected=lake frames=6 since=2.4s last-frame=2712ms screen=100% gl=- 4822 ms\n"
+            f"{missing}: ground missing-on-screen expected=lake frames=3 since=9.1s last-frame=2690ms screen=0% gl=- 2411 ms\n"
+            f"{missing}: later ground seen expected=lake frames=6 screen=100% 12800 ms\n"
+            "ecran-jeune-jour-1-fr-clair: no ground line\n"
+        )
+        result, kept, readme = self.run_publish({f"{seen}.png": png(), screens.GROUND_NOTES: notes.encode()})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(screens.GROUND_NOTES, kept)
+        self.assertIn("Le sol du jardin", readme)
+        self.assertIn("1 vu, 1 manquant, 1 sans ligne", readme)
+        self.assertIn(f"`{missing}` : **missing-on-screen**, écran 0 %, 3 images, dernière image 2690 ms ; plus tard : **seen**", readme)
+
+    def test_refuses_ground_notes_of_an_unexpected_shape(self):
+        # Data from a job that ran third-party tools: a line that is not the app's is refused whole.
+        for notes in (
+            "ecran-jardin-fr-clair: ground seen `rm -rf`\n",
+            "not-a-picture: ground seen expected=lake\n",
+            "ecran-jardin-fr-clair: <img src=x onerror=alert(1)>\n",
+            "ecran-jardin-fr-clair: ground seen \x1b[31m\n",
+        ):
+            result, kept, readme = self.run_publish(
+                {"ecran-jardin-fr-clair.png": png(), screens.GROUND_NOTES: notes.encode()}
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn(screens.GROUND_NOTES, kept, notes)
+            self.assertNotIn("Le sol du jardin", readme)
+
     def test_png_size_refuses_trailing_bytes(self):
         self.assertEqual(publish.png_size(png(5, 6)), (5, 6))
         self.assertIsNone(publish.png_size(png() + b"x"))

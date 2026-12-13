@@ -18,6 +18,7 @@ import { gardenLifeOf } from '../../living/life-rules';
 import { skyStateAt } from '../../sky/sky-state';
 import { showLanguage } from '../../test-support/screen-conditions';
 import { GardenView3D, type LivingGarden } from '../garden-view-3d';
+import { GROUND_CHECK_HANDLE } from '../ground-check';
 import { forgetGardenModel } from '../use-garden-model';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 // The first GL context loads three.js (`engineModules`). Loaded there, that one-time cost fell in
@@ -236,6 +237,29 @@ describe('GardenView3D and the screen check (D117)', () => {
     await waitFor(() => expect(getHandle<Rest>('home-garden-rest')?.isAtRest()).toBe(true));
     expect(picture()).toBeOnTheScreen();
     warn.mockRestore();
+  });
+
+  type Diagnosing = Rest & {
+    diagnose(): { expected: string; probeError: string | null } | null;
+  };
+
+  it('does not read its ground in the check’s build without its rest signal (D153)', async () => {
+    openHandles();
+    await render(<GardenView3D state={GARDEN} living={{ ...living, ground: 'lake' }} />);
+    await resize(390, 844);
+    expect(getHandle<Diagnosing>('home-garden-rest')?.diagnose()).toBeNull();
+  });
+
+  it('reads its ground for the check once the check opened the ground handle (D153)', async () => {
+    openHandles();
+    publishHandle(GROUND_CHECK_HANDLE, true);
+    await render(<GardenView3D state={GARDEN} living={{ ...living, ground: 'lake' }} />);
+    await resize(390, 844);
+    // No GL context yet: it says so rather than measure.
+    expect(getHandle<Diagnosing>('home-garden-rest')?.diagnose()).toMatchObject({
+      expected: 'lake',
+      probeError: 'no GL context',
+    });
   });
 
   it('runs on the clock the check gives it, and tells the check of the moment that plays', async () => {

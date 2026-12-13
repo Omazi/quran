@@ -147,3 +147,46 @@ describe('buildLakeView', () => {
     lake.dispose();
   });
 });
+
+describe('LakeView.inspect (D153, pour le contrôle)', () => {
+  it('dit le sol tenu par la scène, ce qui en est visible et combien il se voit', () => {
+    const lake = buildLakeView();
+    expect(lake.inspect()).toEqual({
+      kind: 'none',
+      isInScene: false,
+      isGroupVisible: false,
+      isWaterVisible: false,
+      isEarthVisible: false,
+      waterShown: 1,
+      earthOpacity: 1,
+    });
+    const scene = new THREE.Scene();
+    scene.add(lake.group);
+    lake.setKind('lake');
+    lake.setSpread({ reach: 12, shown: 0.4 });
+    expect(lake.inspect()).toEqual({
+      kind: 'lake',
+      isInScene: true,
+      isGroupVisible: true,
+      isWaterVisible: true,
+      isEarthVisible: true,
+      waterShown: 0.4,
+      earthOpacity: 1,
+    });
+    lake.setKind('dry');
+    expect(lake.inspect()).toMatchObject({
+      kind: 'dry',
+      isWaterVisible: false,
+      isEarthVisible: true,
+    });
+    lake.dispose();
+  });
+
+  it('donne les matériaux de l’eau et de la terre, pour savoir si three.js leur a fait un programme', () => {
+    const lake = buildLakeView();
+    const { water, earth } = lake.materials();
+    expect(water).toBe(waterOf(lake).material);
+    expect(earth).toBe(earthOf(lake).material);
+    lake.dispose();
+  });
+});

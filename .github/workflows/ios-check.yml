@@ -212,8 +212,25 @@ jobs:
               sleep "$wait"   # idle: the screen is drawn and its texts and fonts are loaded
             fi
             xcrun simctl io "$SIM_UDID" screenshot "build/screens/$name.png" || true
+            # D153: a screen with the home garden wrote, before its word, a line on the garden's
+            # ground ("ground <verdict> ...", src/features/garden/garden3d/ground-check.ts). When the
+            # ground was not seen, the app looks again 8 s after its word ("later ground ..."):
+            # waited for, 30 s at most. The lines go to screen-notes.txt, published with the pictures.
+            if [ -n "$state" ] && { [ "$screen" = garden ] || [ "$screen" = first-day ]; }; then
+              local ground
+              ground=$(grep -m1 '^ground ' "$state" 2>/dev/null || true)
+              if [ -n "$ground" ] && [ "${ground#ground seen}" = "$ground" ]; then
+                for _ in $(seq 1 60); do
+                  grep -q '^later ground ' "$state" 2>/dev/null && break
+                  sleep 0.5
+                done
+              fi
+              { grep -E '^(later )?ground ' "$state" 2>/dev/null || echo "no ground line"; } \
+                | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
+            fi
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true
           }
+          mkdir -p build/crash
           python3 tools/ci/screens.py plan > build/screens-plan.tsv
           wc -l build/screens-plan.tsv
           while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout; do
