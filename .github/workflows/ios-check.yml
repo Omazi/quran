@@ -115,12 +115,13 @@ jobs:
   first-screen:
     name: First screen
     runs-on: macos-26
-    # The build takes about 50 minutes, then each screen is launched and photographed once. While
-    # the ground diagnostic of D153 runs (it redraws the scene at each garden picture, on a
-    # simulator that takes seconds a frame), the pictures take about 100 minutes instead of 60:
-    # at 150 the job was cut during the voice proof (run 49137329919). Bring this back down when
-    # the diagnostic is made light or removed (D154).
-    timeout-minutes: 240
+    # The time it needs (D155), from the runs' own logs: the build about 52 minutes; the first launch
+    # 1; each of the 122 pictures of the app about 30 s without D153's probe (61); the 24 pictures
+    # of the experiment on the ground, young gardens that say their rest, about 45 s each (18); the
+    # voice proof about 5; the crash hunt about 15 now that it finishes (it stops at its end, or after
+    # 5 minutes without a step, 25 at most); the upload 1. That is 153 minutes, plus 30 of margin.
+    # D154's 240 was for the probe, now gone.
+    timeout-minutes: 185
     # Reported, not blocking: see the header.
     continue-on-error: true
     env:
@@ -171,9 +172,9 @@ jobs:
           # a picture is taken whether or not the screen came up, and a failure never stops the loop.
           CURRENT_LANG=en
           CURRENT_LOOK=""
-          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout
+          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout variant
             local name=$1 look=$2 lang=$3 locale=$4 screen=$5 page=$6 script=$7 seed=$8 wait=$9 hour=${10}
-            local signal=${11} timeout=${12}
+            local signal=${11} timeout=${12} variant=${13}
             if [ "$look" != "$CURRENT_LOOK" ]; then
               xcrun simctl ui "$SIM_UDID" appearance "$look" || true
               CURRENT_LOOK=$look
@@ -194,6 +195,9 @@ jobs:
             [ "$seed" = "-" ] || args+=(-screenCheckSeed "$seed")
             # Pins the sky of the home and the paper of the reader (else the CI's own clock, at night).
             [ "$hour" = "-" ] || args+=(-screenCheckHour "$hour")
+            # D155: how the frames of the home garden are composed, for the experiment on the missing
+            # ground only (src/features/garden/garden3d/ground-experiment.ts); the app's way otherwise.
+            [ "$variant" = "-" ] || args+=(-screenCheckGroundVariant "$variant")
             # The home screen and the profile say themselves when they can be photographed (D117,
             # D134; tools/ci/screens.py, SAYS_ITS_REST): the app writes a line
             # in screen-check-state.txt, in its own folder ("rest", or "moment ..." for a moment
@@ -216,20 +220,13 @@ jobs:
               sleep "$wait"   # idle: the screen is drawn and its texts and fonts are loaded
             fi
             xcrun simctl io "$SIM_UDID" screenshot "build/screens/$name.png" || true
-            # D153: a screen with the home garden wrote, before its word, a line on the garden's
-            # ground ("ground <verdict> ...", src/features/garden/garden3d/ground-check.ts). When the
-            # ground was not seen, the app looks again 8 s after its word ("later ground ..."):
-            # waited for, 30 s at most. The lines go to screen-notes.txt, published with the pictures.
+            # D153, D155: a screen with the home garden wrote, before its word, a line on the garden's
+            # ground ("ground <verdict> ...", src/features/garden/garden3d/ground-check.ts), and one
+            # more ("... rest=not-yet ...") when its word was long in coming. Nothing is waited for:
+            # the lines are there, or they say what held the screen back. They go to
+            # screen-notes.txt, published with the pictures.
             if [ -n "$state" ] && { [ "$screen" = garden ] || [ "$screen" = first-day ]; }; then
-              local ground
-              ground=$(grep -m1 '^ground ' "$state" 2>/dev/null || true)
-              if [ -n "$ground" ] && [ "${ground#ground seen}" = "$ground" ]; then
-                for _ in $(seq 1 60); do
-                  grep -q '^later ground ' "$state" 2>/dev/null && break
-                  sleep 0.5
-                done
-              fi
-              { grep -E '^(later )?ground ' "$state" 2>/dev/null || echo "no ground line"; } \
+              { grep -E '^ground ' "$state" 2>/dev/null || echo "no ground line"; } \
                 | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
             fi
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true
@@ -237,9 +234,9 @@ jobs:
           mkdir -p build/crash
           python3 tools/ci/screens.py plan > build/screens-plan.tsv
           wc -l build/screens-plan.tsv
-          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout; do
+          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout variant; do
             echo "== $name"
-            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout"
+            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout" "$variant"
           done < build/screens-plan.tsv
           ls -la build/screens | tail -n +2 | wc -l
       - name: Voice proof (real recitations played to the real speech engine)
@@ -336,17 +333,23 @@ jobs:
           ) &
           SAMPLER=$!
           FINISHED=no
-          # The first day takes about a minute on this simulator without a GPU (its sweeps along the
-          # thread are cut at 60 s, D152), the swipes about 40 seconds, then 30 fast flicks back and
-          # forth (D66) about 20 more, whose memory peaks the report gives; the friend's page about
-          # two minutes more, and the first start of the app can take a while: wait up to 10 minutes,
-          # stop as soon as it ends or dies.
+          # D155: waited for by what the run does, not by a clock (the hunt of ecdfba8a was cut at
+          # 10 minutes in the middle of its first day). The run writes a line at each of its steps
+          # (auto-run-progress.txt): the hunt goes on as long as lines come, stops at "auto-run:
+          # DONE", at the process's death, or once no line came for 5 minutes (the app's own longest
+          # quiet wait is 3 minutes, the presentation's swipes), and never past 25 minutes.
           LAST_ALIVE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          for i in $(seq 1 120); do
+          PROGRESS="$DATA/Documents/auto-run-progress.txt"
+          SEEN_LINES=0
+          QUIET=0
+          for i in $(seq 1 300); do
             sleep 5
-            if [ -n "$DATA" ] && grep -q "auto-run: DONE" "$DATA/Documents/auto-run-progress.txt" 2>/dev/null; then FINISHED=yes; break; fi
+            if [ -n "$DATA" ] && grep -q "auto-run: DONE" "$PROGRESS" 2>/dev/null; then FINISHED=yes; break; fi
             alive || break
             LAST_ALIVE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            LINES=$(wc -l < "$PROGRESS" 2>/dev/null | tr -d ' ' || echo 0)
+            if [ "${LINES:-0}" != "$SEEN_LINES" ]; then SEEN_LINES=${LINES:-0}; QUIET=0; else QUIET=$((QUIET + 5)); fi
+            if [ "$QUIET" -ge 300 ]; then echo "crash hunt: no new step for 5 minutes"; break; fi
           done
           if alive; then ALIVE=1; else ALIVE=0; fi
           FOUND_DEAD=$(date -u +%Y-%m-%dT%H:%M:%SZ)

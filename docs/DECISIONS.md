@@ -8862,3 +8862,209 @@ redessin) ou le retirer, et ramener la limite à 150 minutes : un contrôle de p
 est trop long pour le travail de tous les jours.
 
 **Pas vérifié.** Que 240 minutes suffisent : le prochain contrôle le dira (attendu : environ 2 h 50).
+
+## D155 — La sonde du sol retirée, l'essai à variantes qui dira la cause, la chasse qui finit
+
+### Ce que le passage `ecdfba8a` a appris (run 49154003608, 122 photos)
+
+- **La sonde ne lisait rien** : 33 lignes `probe-error="Cannot read property 'width' of undefined"`,
+  12 `no GL context` (l'entrée, avant la 3D). **Et elle abîmait les photos** : un ciel de bruit bleu
+  et blanc (tous les `ecran-jeune-*` sauf `hizb-1` de jour, `intro-01`, `intro-05` en arabe et en
+  anglais), un ciel tout blanc (`intro-02-eau-fr-clair`). Les photos sans ligne (jardin mûr,
+  `intro-03`, `intro-04`) sont intactes.
+- **Sur ces mêmes photos, le jeune jardin a son sol** (`jeune-jour-1`, `hizb-1`, `arbre`), qu'il
+  n'avait pas à `04b7cf25` ni à `e36c7d0e`.
+- L'état est bon partout (`in-scene=yes visible=yes shown=1.00 opacity=1.00`, programme du sol fait,
+  `shader=-`, 5 à 8 images dessinées). Une erreur `gl=1282` (INVALID_OPERATION) à la première
+  lecture de 30 lignes, plus rien 8 s plus tard. three.js prévient :
+  `EXT_color_buffer_float extension not supported`.
+- La chasse au plantage : `INCOMPLETE`, arrêtée à `stuck at drying` (130 s), puis
+  `opening Réglages › Revoir la présentation` et plus rien pendant 6 minutes, jusqu'à la limite de
+  l'étape (10 min).
+
+### Pourquoi la sonde abîmait les photos (cause prouvée)
+
+La sonde finissait par `renderer.resetState()`. three.js y lit `gl.canvas.width`
+(`WebGLState.reset`), et le contexte d'expo-gl n'a pas de `canvas` : c'est exactement le message
+du simulateur. La remise à zéro s'arrête donc **au milieu** : elle a déjà mis le GL à ses valeurs
+de départ (mélange coupé, test de profondeur coupé, fonction de profondeur `LESS`, faces cachées
+coupées, décalage de polygones à 0, programme à rien…), mais three.js n'a pas encore oublié ce
+qu'il en croyait. À l'image suivante (celle que `settle` dessine, celle qui est photographiée), il
+croit le mélange allumé et ne le rallume pas : les couches transparentes du ciel sont écrites
+telles quelles. La plus visible est le grain (`sky-three.ts` : noir ou blanc, avec un alpha de
+quelques pour cent) : c'est le bruit ; écrit sans mélange au-dessus d'une vue transparente, iOS le
+compose comme du blanc. Prouvé avec le vrai `WebGLRenderer` de three.js sur un contexte sans
+`canvas` (`garden3d/__tests__/three-reset-state.test.ts` : l'erreur, `disable(BLEND)` déjà fait,
+puis aucun `enable(BLEND)` à la couche suivante ; `depthFunc(LESS)` fait, three.js croit `LEQUAL` ;
+avec un `canvas`, la remise à zéro va au bout).
+
+**Conséquence pour la piste du sol.** Le point 3 de la mission (« avec ce dessin direct, le sol est
+là ») ne tient pas tel quel : le dessin d'un trait de la sonde est effacé par l'image suivante (sa
+passe du ciel efface tout, couleur comprise) ; la photo est celle du chemin normal à deux passes,
+**dessiné juste après une remise à zéro partielle de l'état du GL**. Ce que ces photos soutiennent :
+« le sol revient quand une partie de l'état du GL est remise à ses valeurs de départ dans le dos de
+three.js » (ou par hasard, ou grâce à D152). L'essai le départage (variante `partial-reset`, qui
+refait exactement cela à chaque image, sans rien relire).
+
+### Ce que dit la lecture de three.js (r187) et d'expo-gl (58)
+
+- **Aucune cause certaine du sol manquant** dans three.js. Sur un GL qui suit la norme, les deux
+  chemins dessinent le même sol : la passe du ciel efface couleur, profondeur et pochoir (son
+  `background.render` remet d'abord test, masque de profondeur et masque de couleur), ses matériaux
+  n'écrivent pas de profondeur (`depthTest: false`), `clearDepth()` rouvre le masque avant
+  d'effacer, et chaque matériau remet mélange, faces et profondeur d'après un cache cohérent. Un
+  écart ne peut venir que d'un état changé dans le dos de three.js, ou du GL du simulateur lui-même.
+- **Les setters de three.js ne font rien quand son cache dit déjà la même chose** : remettre
+  « l'état que three.js croit avoir » par `state.buffers.depth.setTest/setMask` ne change rien dans
+  ce cas, qui est justement celui qu'on veut essayer. La variante `depth-state` le met donc dans le
+  GL lui-même (`gl.enable(DEPTH_TEST)`, `gl.depthMask(true)`, `gl.depthFunc(LEQUAL)`), puis dans le
+  cache.
+- **`EXT_color_buffer_float`** : c'est le `Reflector` du lac (`three/examples/jsm/objects/Reflector.js`,
+  cible `HalfFloatType`). Sans cette extension, dessiner dans cette cible donnerait au plus une
+  réflexion vide et l'erreur 1286, pas 1282 ; et la terre nue, qui n'a pas de reflet, manque aussi.
+  Pas la cause.
+- **L'erreur 1282, piste probable (non prouvée)** : quand la vue GL change de taille, expo-gl
+  (`GLView.swift`, `resizeViewBuffersToWidth`) détruit son tampon multiéchantillonné puis rattache
+  « le tampon d'avant »… qu'il vient de détruire : en OpenGL ES 3, lier un nom détruit lève
+  INVALID_OPERATION. Sans effet sur l'image (le nouveau tampon reste lié). Le prochain contrôle dira
+  à quelle étape elle tombe.
+- **Ce que vaut `getError` sur expo-gl** (D52, `gl-thread.ts`) : les appels GL ne sont que mis en
+  file ; `getError` est un appel bloquant d'expo-gl, qui attend que le fil GL ait exécuté tout ce
+  qui précède puis lit l'erreur là-bas. Une lecture après chaque étape dit donc bien quelle étape
+  l'a levée, pour ce que le JavaScript a demandé ; ce qu'expo-gl fait lui-même sur le même fil (la
+  copie de l'image vers l'écran après un vidage, le redimensionnement de la vue) tombe dans la
+  lecture suivante. Une erreur reste en attente jusqu'à ce qu'on la lise : toutes sont lues (8 au
+  plus).
+
+### A. Ce qui est retiré, ce qui reste
+
+- **Retiré** : `ground-probe.ts` et son test, le redessin et la relecture de l'écran, le
+  `resetState`, le second regard 8 s après le mot (`later ground`) et son attente de 30 s dans le
+  flux. Plus aucun `renderer.render` hors du dessin d'une image ; aucune photo ne dépend plus du
+  diagnostic.
+- **Reste, passif** : la ligne `ground <verdict> variant=… expected=… scene=…` puis `in-scene=…`,
+  `visible=…`, `water=…`, `earth=…`, `shown=…`, `opacity=…`, `frames=…`, `since=…`, `last-frame=…`,
+  `programs=…`, `calls=…`, `gl=…`, `gl-steps=…`, `shader=…`, `three=…`. Verdicts : `in-scene`, `not-in-scene`, `no-gl`, `none` (la photo dit si le sol
+  est à l'écran). `gl-steps=` : les erreurs lues après chaque étape des trois premières images de
+  chaque contexte (`before`, `sky`, `clear-depth`, `garden`, `fade`, `present`, et `reset` dans les
+  variantes qui en font une), par exemple `1.before:1282`.
+- **Le jardin mûr sans ligne** : rien dans le code ne l'en privait (même poignée, même jardin
+  vivant). La ligne s'écrit juste avant le mot `rest` ; or le contrôle n'attend ce mot que 90 s, et
+  le jardin mûr (79 appels de dessin, 3 à 4,5 s par image) et les moments 3 et 4 de l'histoire
+  (jardin poussé) y arrivent les derniers, ou pas (et la sonde ajoutait une dizaine de secondes avant
+  le mot). Probable, pas prouvé (le journal du flux n'est pas lisible d'ici). Désormais, quand le mot
+  tarde (70 s pour un repos, 130 s pour un moment), la ligne est écrite quand même, suivie de ce
+  qui retient le repos : `rest=not-yet home=calm|busy|absent`, puis
+  `garden=moving(picture:…,ready:…,loaded:…,revealed:…,still:…)`. Le flux garde toutes les lignes
+  `ground` ; le README résume la dernière et dit « pas au repos » quand il y en a eu une.
+
+### B. L'essai à variantes (version du contrôle seulement)
+
+`-screenCheckGroundVariant <variante>` (lu par `rest-signal.tsx`, qui seul importe
+`garden3d/ground-experiment.ts` : un paquet publié ne le contient pas). Chaque image de l'accueil
+est alors dessinée par les images du contrôle (`CheckFrames`, à la place de `drawFrame`) ; avec
+`normal`, appel pour appel comme l'appli (test). `jeune-hizb-1` (lac) et `jeune-jour-1` (terre
+nue), de jour, en français, avec chaque variante, le témoin au début et à la fin :
+`essai-sol-<écran>-<variante>.png` (24 photos), dans leur section du README, hors du compte des
+écrans de l'appli. Chaque photo écrit sa ligne `ground … variant=<variante> …`.
+
+Les variantes : `normal` (témoin) ; `one-pass` (le jardin seul, `autoClear` vrai, sans la passe du
+ciel) ; `depth-state` (l'état de profondeur mis dans le GL lui-même avant l'effacement) ;
+`clear-depth-stencil` (profondeur et pochoir effacés ensemble, au lieu de la profondeur seule, dans
+leur tampon commun multiéchantillonné) ; `reset-state` (la remise à zéro complète de three.js entre
+les passes, le contexte recevant d'abord le `canvas` qui lui manque) ; `partial-reset` (la remise à
+zéro arrêtée en route, comme la sonde, au début de chaque image : le **contrôle** qui doit refaire
+les photos de `ecdfba8a`, bruit compris) ; `opaque-ground` (le sol opaque : sans mélange, dessiné
+avec les objets opaques) ; `blend-replace` (le sol toujours transparent et dessiné à sa place, mais
+écrit sans mélange) ; `double-side` (le sol jamais écarté comme vu de dos) ; `near-back` (les plans
+proche et lointain autour de tout le plan du sol pendant la passe du jardin) ; `old-camera` (la
+caméra à 120 m et le plan de 260 m, comme avant D152, pendant la passe du jardin).
+
+**Ce que chaque variante prédit, selon la cause** (O : le sol est sur la photo ; N : il n'y est
+pas ; ? : dépend du détail, dit dessous). Lire la colonne de la photo, trouver la ligne qui colle.
+
+| Cause supposée                                                                    | normal | one-pass | depth-state | clear-depth-stencil | reset-state | partial-reset | opaque-ground | blend-replace | double-side | near-back | old-camera | normal (fin) |
+| --------------------------------------------------------------------------------- | ------ | -------- | ----------- | ------------------- | ----------- | ------------- | ------------- | ------------- | ----------- | --------- | ---------- | ------------ |
+| A1. état de profondeur du GL faux entre les passes, caché par le cache            | N      | O        | O           | N                   | O           | O             | N             | N             | N           | N         | N          | N            |
+| A2. le GL du simulateur rate l'effacement « profondeur seule »                    | N      | O        | N           | O                   | N           | N             | N             | N             | N           | N         | N          | N            |
+| C. un autre état du GL changé dans le dos de three.js (mélange, faces, décalage…) | N      | ?¹       | N           | N                   | O           | O⁵            | N             | N             | N           | N         | N          | N            |
+| D. le mélange du sol transparent sur la vue transparente                          | N      | ?²       | N           | N                   | N           | ?³            | O             | O             | N           | N         | N          | N            |
+| E. le sol écarté comme vu de dos (faces cachées)                                  | N      | N        | N           | N                   | N           | ?⁵            | N             | N             | O           | N         | N          | N            |
+| F. le découpage des grands triangles par les plans de la caméra                   | N      | N        | N           | N                   | N           | N             | N             | N             | N           | O         | ?⁴         | N            |
+| G. D152 (caméra à 240 m, plan de 600 m) l'a déjà réglé                            | O      | O        | O           | O                   | O           | O             | O             | O             | O           | O         | N          | O            |
+| H. le hasard (le temps du GPU du simulateur)                                      | ?      | ?        | ?           | ?                   | ?           | ?             | ?             | ?             | ?           | ?         | ?          | ?            |
+
+¹ O si l'état faux est laissé par la passe du ciel. ² O si c'est le mélange avec ce que le ciel a
+laissé dans l'image ; N si c'est le mélange lui-même. ³ La remise partielle laisse le mélange à
+« remplacer » ou correct selon le dernier matériau de l'image d'avant. ⁴ Le plan de 260 m sort encore
+derrière la caméra (−23,7 m) mais plus du plan lointain : O si c'est le plan lointain qui coupe mal.
+⁵ La remise partielle ne vaut que pour ce que three.js remet avant son erreur, et seulement jusqu'à
+ce qu'un matériau dessiné avant le sol change cet état (un matériau à deux faces rallume les faces
+cachées, par exemple).
+
+Comment lire : si `normal` et `normal (fin)` n'ont pas le sol et qu'une seule ligne colle, c'est
+elle. Si `normal` l'a déjà : D152 ou le hasard ; `old-camera` sans sol désigne D152. Si les deux
+écrans, ou les deux témoins, se contredisent : le hasard (H), et l'essai est à refaire avec plus de
+photos par variante. **Si `partial-reset` n'a pas le sol** (alors qu'il a le bruit), le sol des
+photos de `ecdfba8a` ne venait pas de l'état remis : il venait du dessin d'un trait de la sonde
+resté dans l'image, donc d'un effacement qui ne se fait pas, à chercher de ce côté.
+
+Un vrai iPhone a le même expo-gl et le même three.js : une cause de la famille A1, C, D ou E y
+vaudrait aussi ; A2, F (découpage matériel) et H sont propres au GL logiciel du simulateur.
+
+**La limite du travail « First screen »** : 185 minutes au lieu de 240. Le calcul : compilation
+≈ 52 ; premier lancement 1 ; 122 photos de l'appli × 30 s sans sonde = 61 ; 24 photos de l'essai
+× 45 s (jeunes jardins qui disent leur repos) = 18 ; preuve vocale ≈ 5 ; chasse ≈ 15 (elle s'arrête
+à sa fin, ou après 5 minutes sans une étape, 25 au plus) ; envoi 1 ; total 153, plus 30 de marge.
+Une fois la cause connue, l'essai s'enlève et la limite redescend d'une vingtaine de minutes.
+
+### C. La chasse au plantage
+
+**(a) Du dessèchement à l'objectif.** Un vrai lecteur y passe tout seul : la sécheresse avance d'un
+jour toutes les 180 ms (9 jours), puis l'objectif monte 3,2 s après (`use-first-day.tsx`) ; il peut
+aussi appuyer sur « Passer », présent jusqu'à l'objectif. Aucun état ne reste coincé : le test du
+vrai accueil (`first-day-handle.test.tsx`) va de la terre nue à l'accueil, et un nouveau test y
+montre les jours qui passent pendant la sécheresse et « Passer » qui mène à l'objectif. **La chasse
+ne l'a pas vu parce qu'elle attendait une durée** (120 s) : sur le simulateur, chaque image tient le
+fil JavaScript 2,7 à 4,5 s (l'attente du GL, D52), et chaque jour de sécheresse est un tour de React
+et un nouveau stade du jardin à dessiner ; les 5 s d'un téléphone y deviennent des minutes (la
+goutte, l'eau et le lac, 5 s sur un téléphone, y ont pris 45 s). Ce n'est pas un défaut de l'appli :
+rien à corriger dans l'histoire.
+
+**(b) Pourquoi « Revoir la présentation » n'aboutissait pas.** La première journée n'étant pas
+finie, l'introduction ne l'était pas : la route `/onboarding` renvoie un premier lancement à
+l'accueil (`src/app/onboarding/index.tsx`), le feuilletage ne monte jamais, `pager-done` ne vient
+jamais, et la chasse l'attendait 15 minutes, au-delà des 10 minutes de l'étape.
+
+**Ce qui change (version du contrôle seulement).** Les attentes suivent un état (skill
+`systematic-debugging`, `condition-based-waiting.md`) : la poignée de l'histoire donne `progress()`
+(phase, jours, hizb) et `skip()` (« Passer ») ; la chasse attend tant que l'histoire avance ; un
+moment qui ne bouge plus pendant 60 s, ou plus long que ce qu'un lecteur pressé attendrait (150 s),
+elle fait ce que ferait ce lecteur, « Passer » jusqu'à l'objectif, puis « 3 mois » et « Créer mon
+jardin », et l'écrit (`first-day: the drought drags, « Passer » as a hurried reader would`). Elle
+n'ouvre la présentation que si l'introduction est finie (sinon elle l'écrit et passe au proche), et
+attend ses pages tant qu'elles tournent (3 minutes sans un pas au plus). Le flux attend la chasse
+tant que son fichier d'avancement grandit (fin, mort, ou 5 minutes sans ligne ; 25 au plus).
+
+### Vérifié (ici, sans simulateur)
+
+- jest : `src/features/garden`, `screen-check`, `first-day`, `home`, `tools`, et les gardes de
+  `src/ui` (164 suites vertes, 15 tests ignorés d'avant). Dont : la remise à zéro de three.js sur un
+  contexte sans `canvas` (vrai three.js) ; chaque variante, appel pour appel, sur un faux renderer ;
+  chaque variante dessinant deux images du **vrai jardin** par le **vrai** `WebGLRenderer` sur un
+  contexte qui note tout, caméra et sol rendus tels qu'ils étaient ; le chemin `normal` identique à
+  `drawFrame` ; la ligne passive ; la ligne écrite quand le mot tarde ; la chasse qui passe un lac ou
+  une sécheresse qui traînent, et attend une sécheresse lente qui avance.
+- `python3 -m pytest -q tools/ci` (73) ; `ios-check.yml` est du YAML valide et chaque script de
+  « First screen » passe `bash -n` ; `tools/ci/screens.py plan` donne 146 lignes de 13 champs, dont
+  les 24 photos `essai-sol-…` avec leur variante ; `tsc` ; eslint et prettier sur les fichiers
+  touchés.
+
+### Pas vérifié (seul le simulateur le dira)
+
+Rien n'a tourné sur le simulateur ni sur un iPhone, ni dans un navigateur (pas d'export web : le
+disque est trop plein). Ce que montreront les photos de l'essai, donc la cause ; à quelle étape
+tombe le 1282 ; que le jardin mûr ait enfin sa ligne et ce qui retient son repos ; que la chasse
+aille au bout (`auto-run: DONE`) en moins de 25 minutes ; que 185 minutes suffisent ; que
+`Object.defineProperty(gl, 'canvas', …)` soit accepté par le contexte d'expo-gl (sinon la ligne
+de `reset-state` le dit : `variant-error=…`). Aucun écart de design (rien d'interface ne change).

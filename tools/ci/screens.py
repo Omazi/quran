@@ -181,6 +181,34 @@ GOAL_SCREENS = [
     ("jardin-objectif", "Jardin (accueil) : objectif du jour atteint, le fil d'or", "goal", 5),
 ]
 
+# ---- D155 : l'essai à variantes du sol manquant ------------------------------------------------
+# Sur les photos du simulateur, l'île du jeune jardin flotte souvent sans son lac ni sa terre. Un
+# passage coûte plus de deux heures : le même écran est photographié avec chaque façon de composer
+# une image (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts), et la
+# photo qui retrouve le sol dit la cause (le tableau des prédictions est dans docs/DECISIONS.md,
+# D155). Version du contrôle seulement ; ces photos ne comptent pas parmi les écrans de l'appli.
+# (écran, graine, sol attendu.)
+GROUND_EXPERIMENT_SCREENS = [
+    ("jeune-hizb-1", "first-hizb", "le lac"),
+    ("jeune-jour-1", "day-one", "la terre nue"),
+]
+# (nom dans la photo, variante de l'appli, ce qu'elle essaie.) Le témoin aux deux bouts.
+GROUND_VARIANTS = [
+    ("normal", "normal", "le chemin de l'appli (témoin)"),
+    ("one-pass", "one-pass", "le jardin seul, d'un trait, sans la passe du ciel"),
+    ("depth-state", "depth-state", "l'état de profondeur remis dans le GL avant l'effacement"),
+    ("clear-depth-stencil", "clear-depth-stencil", "profondeur et pochoir effacés ensemble"),
+    ("reset-state", "reset-state", "la remise à zéro complète de three.js entre les deux passes"),
+    ("partial-reset", "partial-reset", "la remise à zéro arrêtée en route, comme la sonde (contrôle)"),
+    ("opaque-ground", "opaque-ground", "le sol opaque"),
+    ("blend-replace", "blend-replace", "le sol transparent, écrit sans mélange"),
+    ("double-side", "double-side", "le sol jamais caché par les faces arrière"),
+    ("near-back", "near-back", "aucun triangle du sol coupé par les plans de la caméra"),
+    ("old-camera", "old-camera", "la caméra et le plan du sol d'avant D152"),
+    ("normal-fin", "normal", "le chemin de l'appli, à la fin (témoin)"),
+]
+# ---- fin du bloc D155 -----------------------------------------------------------------------------
+
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
 # the app plays it and holds its garden at the moment's heart, then says so.
@@ -260,12 +288,21 @@ class Shot:
         wait=0,
         hour=None,
         signal=None,
+        variant=None,
+        slug=None,
     ):
         self.name, self.label, self.group = name, label, group
+        # D155: the way the frames of the home garden are composed (`-screenCheckGroundVariant`),
+        # for the photographs of the experiment on the missing ground only; None everywhere else.
+        self.variant, self.slug = variant, slug
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
         self.signal = signal if signal is not None else ("rest" if screen in SAYS_ITS_REST else None)
+
+    @property
+    def experiment(self):
+        return self.variant is not None
 
     @property
     def timeout(self):
@@ -462,6 +499,27 @@ def build() -> list[Shot]:
                     )
                 )
 
+    def ground_experiment():
+        # D155: by day, in French, light: the same screen with each variant.
+        for screen, seed, ground in GROUND_EXPERIMENT_SCREENS:
+            group = f"L'essai du sol (D155) : {screen}, {ground}"
+            for slug, variant, label in GROUND_VARIANTS:
+                shots.append(
+                    Shot(
+                        f"essai-sol-{screen}-{slug}.png",
+                        label,
+                        group,
+                        "light",
+                        "fr",
+                        "garden",
+                        seed=seed,
+                        wait=5,
+                        hour=DAY_HOUR,
+                        variant=variant,
+                        slug=slug,
+                    )
+                )
+
     def moments(language, look):
         group = f"Les moments du jeune jardin ({_how(language, look)})"
         for slug, label, seed in MOMENT_SCREENS:
@@ -523,6 +581,7 @@ def build() -> list[Shot]:
     at_night("fr", "light")
     # Each of these sets its own history.
     young_garden("fr", "light")
+    ground_experiment()
     moments("fr", "light")
     goal_reached("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
@@ -532,6 +591,8 @@ def build() -> list[Shot]:
 
 SHOTS = build()
 EXPECTED = {shot.name: f"{shot.label} ({_how(shot.language, shot.look)})" for shot in SHOTS}
+# The screens of the app, without the photographs of the experiment (D155).
+APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith("essai-")}
 
 
 def plan() -> str:
@@ -551,6 +612,7 @@ def plan() -> str:
             shot.hour or "",
             shot.signal or "",
             str(shot.timeout),
+            shot.variant or "",
         ]
         # An empty field would be swallowed by `read` with a tab separator: "-" says "none".
         lines.append("\t".join(field or "-" for field in fields))

@@ -36,14 +36,13 @@ CHROMIUM_ARGS = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignor
 VIEWPORT = {"width": 393, "height": 852}
 SETTLE_MS = 1000
 POLL_MS = 250
-# D153: the app writes a line on the garden's ground before its word (`ground <verdict> ...`), and,
-# when the ground was not seen, `later ground ...` 8 s after it: printed with the picture's name.
-GROUND_PREFIXES = ("ground ", "later ground ")
-LATER_WAIT_MS = 10_000
+# D153, D155: the app writes a line on the garden's ground before its word (`ground <verdict> ...`),
+# and one more while its word is long in coming: printed with the picture's name.
+GROUND_PREFIX = "ground "
 
 
 def ground_lines(lines):
-    return [line for line in lines if line.startswith(GROUND_PREFIXES)]
+    return [line for line in lines if line.startswith(GROUND_PREFIX)]
 
 
 def viewport_of(text):
@@ -88,6 +87,9 @@ def address(base, shot):
         query.append(f"screenCheckSeed={shot.seed}")
     if shot.hour:
         query.append(f"screenCheckHour={shot.hour}")
+    if shot.variant:
+        # D155: the experiment on the missing ground.
+        query.append(f"screenCheckGroundVariant={shot.variant}")
     return f"{base}/?{'&'.join(query)}"
 
 
@@ -158,9 +160,6 @@ def main():
                 if shot.signal:
                     lines = page.evaluate("() => globalThis.screenCheckState || []")
                     grounds = ground_lines(lines)
-                    if grounds and not grounds[0].startswith("ground seen"):
-                        page.wait_for_timeout(LATER_WAIT_MS)
-                        grounds = ground_lines(page.evaluate("() => globalThis.screenCheckState || []"))
                 waited = f"{time.monotonic() - start:.1f} s"
                 if shot.signal and not said:
                     print(f"{name}: no {shot.signal!r} after {waited}; photographed anyway", flush=True)

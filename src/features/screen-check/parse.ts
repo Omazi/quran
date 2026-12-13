@@ -179,6 +179,11 @@ export const CHECK_ARGUMENTS = {
   voiceProof: 'screenCheckVoiceProof',
   hour: 'screenCheckHour',
   launchAt: 'screenCheckLaunchAt',
+  /**
+   * D155: how the frames of the home garden are composed, for the experiment on the missing
+   * ground (`garden3d/ground-experiment.ts`, read by the rest signal); `normal` when unasked.
+   */
+  groundVariant: 'screenCheckGroundVariant',
 } as const;
 
 /** The longest instant of the launch that can be held: past its end there is nothing to see. */

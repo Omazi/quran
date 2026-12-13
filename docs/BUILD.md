@@ -111,18 +111,33 @@ garde une seule installation), avant de lancer le contrôle sur GitHub (1 h 40).
 la barre d'onglets du système, et le dessin d'expo-gl (sur un téléphone, une image n'est que mise
 en file pour le fil GL ; dans un navigateur elle est dessinée aussitôt).
 
-**Le sol du jardin à chaque photo (D153).** Juste avant son mot (`rest`, `moment …`), l'accueil
-écrit une ligne sur le sol de son jardin : `ground <verdict> expected=lake scene=lake … frames=…
-last-frame=… programs=… calls=… probe=…pts unclipped=…pts screen=…% gl=… shader=… three=…`. Le
-verdict : `seen` (le sol est dans l'image que l'écran montre), `missing-on-screen` (la scène le
-tient, le GL le dessine quand on le lui redemande, l'image de l'écran ne l'a pas), `not-drawn` (le
-GL ne le dessine même pas), `clipped` (il ne le dessine que si le plan proche de la caméra est
-reculé), `not-in-scene` (la scène tient un autre sol, ou le cache). Quand le sol n'est pas vu,
-l'appli regarde encore 8 s après son mot (`later ground …`) : le sol arrive-t-il avec d'autres
-images ? Le contrôle iOS rassemble ces lignes dans `screen-notes.txt`, publié avec les captures
-sur la branche `ci-screens`, résumé dans son README (« Le sol du jardin à chaque photo »).
-L'export web les donne aussi : `tools/ci/web-screens.py … --viewport 402x874` les écrit après le
-nom de chaque photo. Tout cela n'existe que dans la version du contrôle.
+**Le sol du jardin à chaque photo (D153, D155).** Juste avant son mot (`rest`, `moment …`),
+l'accueil écrit une ligne sur le sol de son jardin : `ground <verdict> variant=normal expected=lake
+scene=lake … frames=… since=… last-frame=… programs=… calls=… gl=… gl-steps=… shader=… three=…`.
+Elle ne redessine rien et ne relit pas l'écran (la sonde de D153 le faisait et abîmait les photos,
+D155) : c'est la photo qui dit si le sol est là. Le verdict : `in-scene` (la scène tient le sol
+attendu, visible), `not-in-scene` (un autre sol, ou caché), `no-gl` (pas encore de contexte GL,
+l'image fixe est à l'écran), `none` (pas de sol attendu). `gl=` : les erreurs du GL en attente ;
+`gl-steps=` : celles lues après chaque étape des trois premières images de chaque contexte
+(`before`, `sky`, `clear-depth`, `garden`, `fade`, `present` ; par exemple `1.before:1282`), pour
+savoir quelle étape lève l'erreur 1282 ; `variant=` : la façon dont l'image est composée (ci-dessous).
+Quand le mot tarde (70 s pour un repos, 130 s pour un moment), la ligne est écrite quand même, suivie
+de ce qui retient le repos (`rest=not-yet home=… garden=moving(picture:…,ready:…,loaded:…,revealed:…,still:…)`) :
+le jardin mûr n'avait aucune ligne au passage `ecdfba8a`. Le contrôle iOS rassemble ces lignes dans
+`screen-notes.txt`, publié avec les captures sur la branche `ci-screens`, résumé dans son README.
+L'export web les donne aussi (`tools/ci/web-screens.py … --viewport 402x874`). Tout cela n'existe
+que dans la version du contrôle.
+
+**L'essai du sol (D155).** `-screenCheckGroundVariant <variante>` (`?screenCheckGroundVariant=` sur
+le web) choisit comment chaque image de l'accueil est composée, dans la version du contrôle
+seulement (`src/features/garden/garden3d/ground-experiment.ts`, importé par le seul
+`rest-signal.tsx`) : `normal` (le chemin de l'appli, le témoin), `one-pass`, `depth-state`,
+`clear-depth-stencil`, `reset-state`, `partial-reset`, `opaque-ground`, `blend-replace`,
+`double-side`, `near-back`, `old-camera`. Le contrôle photographie `jeune-hizb-1` (lac) et
+`jeune-jour-1` (terre nue), de jour, en français, avec chacune, le témoin au début et à la fin :
+`essai-sol-<écran>-<variante>.png`, publiées dans leur propre section du README (« L'essai du
+sol »), hors du compte des écrans de l'appli. Le tableau « variante × cause → sol attendu » est
+dans `docs/DECISIONS.md` (D155) : on lit la cause sur les photos.
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 
@@ -167,8 +182,15 @@ Trois outils, dans `src/features/diagnostics` :
   être répondue dans le simulateur, puis « Créer mon jardin » ; par les fonctions que les gestes
   appellent ; ses lignes `first-day: …`, et le rapport donne le pic de mémoire entre
   `first-day: thread sweeps start` et `done` ; sur ce simulateur sans carte graphique, une image
-  prend environ 2,7 s : au-delà de 60 s, le doigt saute au bout de chaque aller), puis ouvre
-  Réglages › Revoir la présentation et feuillette ses onze pages
+  prend environ 2,7 s et tient le fil JavaScript : au-delà de 60 s, le doigt saute au bout de chaque
+  aller). Ses attentes suivent l'histoire, pas une horloge (D155) : elle attend tant que l'histoire
+  avance (sa phase, ses jours) ; un moment qui ne bouge plus pendant 60 s, ou qui dépasse ce qu'un
+  lecteur pressé attendrait (150 s), elle appuie sur « Passer » comme lui, jusqu'à l'objectif, puis
+  « Créer mon jardin », et l'écrit (`first-day: the drought drags, « Passer » …`). Puis, si
+  l'introduction est finie, elle ouvre
+  Réglages › Revoir la présentation et feuillette ses onze pages (sinon la route renvoie un premier
+  lancement à l'accueil : elle l'écrit et passe au proche ; elle attend les pages tant qu'elles
+  tournent, 3 minutes sans un pas au plus)
   (le code du pager que le doigt appelle, ressorts compris, d'abord calmement, puis assez vite pour
   attraper une page encore en train de glisser, puis 30 coups rapides en arrière et en avant,
   0,45 s d'écart, de la dernière page à la première : D66 ; le rapport donne le pic de mémoire
@@ -176,7 +198,9 @@ Trois outils, dans `src/features/diagnostics` :
   zoome et fait tourner son jardin 3D par son contrôleur, appuie sur « Encourager » et fait défiler
   la page. Elle ne fait **pas** de toucher : les reconnaisseurs de gestes natifs ne sont pas
   exercés (le simulateur de GitHub n'a pas d'outil de toucher sans XCUITest ni `idb`). L'appli note
-  son avancement dans `Documents/auto-run-progress.txt` ; la tâche lit ce fichier, l'enregistrement
+  son avancement dans `Documents/auto-run-progress.txt` ; la tâche attend tant que ce fichier
+  avance (fin à `auto-run: DONE`, à la mort du processus, ou après 5 minutes sans ligne nouvelle,
+  25 au plus, D155), puis lit ce fichier, l'enregistrement
   de l'appli, les `.ips` (jusqu'à 2 minutes après la mort, dans `~/Library/Logs/DiagnosticReports`,
   `Retired/` et les dossiers de plantage du simulateur), le journal du simulateur **du processus
   lancé** (son pid, depuis le début de la course) et ce que launchd, RunningBoard et ReportCrash ont

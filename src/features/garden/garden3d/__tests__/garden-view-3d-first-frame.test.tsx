@@ -240,7 +240,8 @@ describe('GardenView3D and the screen check (D117)', () => {
   });
 
   type Diagnosing = Rest & {
-    diagnose(): { expected: string; probeError: string | null } | null;
+    diagnose(): { expected: string; scene: unknown; variant: string | null } | null;
+    whyNotAtRest(): string;
   };
 
   it('does not read its ground in the check’s build without its rest signal (D153)', async () => {
@@ -252,14 +253,24 @@ describe('GardenView3D and the screen check (D117)', () => {
 
   it('reads its ground for the check once the check opened the ground handle (D153)', async () => {
     openHandles();
-    publishHandle(GROUND_CHECK_HANDLE, true);
+    publishHandle(GROUND_CHECK_HANDLE, {});
     await render(<GardenView3D state={GARDEN} living={{ ...living, ground: 'lake' }} />);
     await resize(390, 844);
     // No GL context yet: it says so rather than measure.
     expect(getHandle<Diagnosing>('home-garden-rest')?.diagnose()).toMatchObject({
       expected: 'lake',
-      probeError: 'no GL context',
+      scene: null,
+      variant: null,
     });
+  });
+
+  it('says what keeps it from rest, for the line the check writes when its word is late (D155)', async () => {
+    openHandles();
+    await render(<GardenView3D state={GARDEN} living={{ ...living, ground: 'lake' }} />);
+    await resize(390, 844);
+    expect(getHandle<Diagnosing>('home-garden-rest')?.whyNotAtRest()).toBe(
+      'picture:no,ready:no,loaded:yes,revealed:no,still:no',
+    );
   });
 
   it('runs on the clock the check gives it, and tells the check of the moment that plays', async () => {

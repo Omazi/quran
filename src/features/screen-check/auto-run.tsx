@@ -25,9 +25,17 @@ import { useAnimatedReaction, useSharedValue, withTiming, Easing } from 'react-n
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { picturesMounted } from '@/features/onboarding';
+import { useAppStoreApi } from '@/store';
 import type { PagerDrive } from '@/ui';
 
-import { flickPlan, runFriendScript, swipePlan, type PlannedSwipe } from './auto-run-script';
+import {
+  flickPlan,
+  presentationStep,
+  runFriendScript,
+  swipePlan,
+  waitWhileMoving,
+  type PlannedSwipe,
+} from './auto-run-script';
 import { runFirstDayScript } from './first-day-run';
 import { getHandle, openHandles, publishHandle, waitForHandle } from './handles';
 import { ScreenCheckLauncher } from './launcher';
@@ -51,6 +59,19 @@ export const progress = createProgressLog({
 });
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * D155: the presentation's swipes are waited for as long as they go on (the pager publishes how
+ * far it is, `pager-progress`): it has stopped when nothing moved for this long. Its first page
+ * draws its scene before the first swipe; a simulator frame takes seconds.
+ */
+const PAGER_STALL_MS = 3 * 60_000;
+
+/** How far the automatic swipe is: a new key at each line it writes (D155). */
+let pagerSteps = 0;
+function pagerStep(): void {
+  pagerSteps += 1;
+}
 
 /** The introduction's pictures mounted now (D66), for the progress lines. */
 function census(): string {
@@ -149,6 +170,7 @@ function AutoSwipe({ drive }: { drive: PagerDrive }) {
     };
     const run = async () => {
       const plan: PlannedSwipe[] = swipePlan(drive.pageCount);
+      pagerStep();
       progress.line(`pager: ${plan.length} swipes planned over ${drive.pageCount} pages`);
       await sleep(4000); // the first page is drawn and its scene loaded
       for (const [index, planned] of plan.entries()) {
@@ -158,6 +180,7 @@ function AutoSwipe({ drive }: { drive: PagerDrive }) {
           `pager: swipe ${index + 1}/${plan.length} from page ${latest.current.page + 1}`,
         );
         await swipe(1, planned.dragMs);
+        pagerStep();
       }
       await sleep(2500); // the last spring settles
       progress.line(`pager: done, page ${latest.current.page + 1} of ${drive.pageCount} shown`);
@@ -171,6 +194,7 @@ function AutoSwipe({ drive }: { drive: PagerDrive }) {
         if (isCancelled) return;
         await sleep(flick.pauseMs);
         await swipe(flick.direction, flick.dragMs);
+        pagerStep();
         if ((index + 1) % 5 === 0) {
           progress.line(
             `pager: flick ${index + 1}/${flicks.length}, page ${latest.current.page + 1}, ${census()}`,
@@ -198,12 +222,15 @@ function AutoSwipe({ drive }: { drive: PagerDrive }) {
  */
 export function ScreenCheckAutoRun() {
   const [isFriendOpen, setFriendOpen] = useState(false);
+  // Whether the introduction is finished, read when the first day is over (D155).
+  const store = useAppStoreApi();
   useEffect(() => {
     let isCancelled = false;
     const run = async () => {
       progress.reset();
       progress.line('auto-run: start');
-      // The first launch: the home tells the first day (D150); a finger plays it (D152).
+      // The first launch: the home tells the first day (D150); a finger plays it (D152), a
+      // hurried one when a moment drags (D155).
       const firstDay = await runFirstDayScript({
         waitForHandle: (name, timeoutMs) => waitForHandle(name, timeoutMs, 500),
         sleep,
@@ -211,14 +238,27 @@ export function ScreenCheckAutoRun() {
       });
       if (isCancelled) return;
       progress.line(`auto-run: first day ${firstDay}`);
-      // The eleven pages are Réglages › Revoir la présentation's since D150: opened as its row does.
-      progress.line('auto-run: opening Réglages › Revoir la présentation');
-      router.push('/onboarding');
-      const done = await waitForHandle('pager-done', 15 * 60_000, 500);
-      if (isCancelled) return;
-      if (done === undefined) {
-        progress.line('auto-run: the swipes never ended');
-        return;
+      // The eleven pages are Réglages › Revoir la présentation's since D150: opened as its row
+      // does, once the introduction is finished (D155: before, the route goes back home).
+      const step = presentationStep(store.getState().settings.onboardingCompleted);
+      if (step.opens) {
+        progress.line('auto-run: opening Réglages › Revoir la présentation');
+        router.push('/onboarding');
+        const swiped = await waitWhileMoving({
+          isDone: () => getHandle('pager-done') !== undefined,
+          progress: () => String(pagerSteps),
+          stallMs: PAGER_STALL_MS,
+          now: Date.now,
+          sleep,
+        });
+        if (isCancelled) return;
+        if (!swiped.done) {
+          progress.line(
+            `auto-run: the swipes stopped (${pagerSteps === 0 ? 'the pages never opened' : `${pagerSteps} steps made`}, nothing more for ${Math.round(PAGER_STALL_MS / 1000)} s)`,
+          );
+        }
+      } else {
+        progress.line(step.line);
       }
       progress.line('auto-run: opening the demonstration friend page');
       setFriendOpen(true);
@@ -235,6 +275,8 @@ export function ScreenCheckAutoRun() {
     return () => {
       isCancelled = true;
     };
+    // One run, at the launch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return isFriendOpen ? <ScreenCheckLauncher launch={FRIEND_LAUNCH} /> : null;
 }

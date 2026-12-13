@@ -36,7 +36,10 @@ def _load_screens():
 SCREENS = _load_screens()
 # File name -> caption shown under the picture. The names are those of ios-check.yml.
 EXPECTED = SCREENS.EXPECTED
+# The screens of the app, without the photographs of the experiment on the ground (D155).
+APP_EXPECTED = SCREENS.APP_EXPECTED
 GROUP_OF = {shot.name: shot.group for shot in SCREENS.SHOTS}
+VARIANT_OF = {shot.name: shot.variant for shot in SCREENS.SHOTS if shot.experiment}
 COLUMNS = 4
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -47,7 +50,7 @@ MAX_SIDE = 4000  # an iPhone screenshot is at most 1320 x 2868 pixels today
 MAX_NOTES_BYTES = 200_000  # the ground's lines (D153): a few hundred characters per garden picture
 # One line of screen-notes.txt: a picture of the list, then the app's line on its ground, in plain
 # printable characters (no backquote, no angle bracket, no backslash: nothing that acts in a README).
-NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|(?P<later>later )?ground (?P<verdict>[a-z-]+)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
+NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|ground (?P<verdict>[a-z-]+)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
 
 
 def png_size(data: bytes) -> tuple[int, int] | None:
@@ -132,48 +135,116 @@ def _count(number: int, one: str, many: str) -> str:
     return f"{number} {one if number == 1 else many}"
 
 
-def ground_section(notes: list[tuple[str, str]]) -> list[str]:
-    """The README's summary of the ground at each photograph (D153)."""
-    first: dict[str, str] = {}
-    later: dict[str, str] = {}
+WAITING = re.compile(r" rest=not-yet (?P<why>.*?)(?: [0-9]+ ms)?$")
+
+
+def _lines_by_picture(notes: list[tuple[str, str]]) -> dict[str, list[str]]:
+    by_name: dict[str, list[str]] = {}
     for name, text in notes:
-        if text.startswith("later "):
-            later.setdefault(name, text[len("later ") :])
-        else:
-            first.setdefault(name, text)
-    verdicts = {name: text.split(" ")[1] if text.startswith("ground ") else None for name, text in first.items()}
-    seen = sum(1 for verdict in verdicts.values() if verdict == "seen")
-    blank = sum(1 for verdict in verdicts.values() if verdict is None)
-    missing = len(verdicts) - seen - blank
+        by_name.setdefault(name, []).append(text)
+    return by_name
+
+
+def _summary(lines: list[str]) -> tuple[str | None, str]:
+    """The verdict of a picture's last line (None without one), and what it says in a few words."""
+    last = lines[-1]
+    if not last.startswith("ground "):
+        return None, ""
+    verdict = last.split(" ")[1]
+    parts = []
+    frames = _field(last, "frames")
+    if frames is not None and frames.isdigit():
+        parts.append(_count(int(frames), "image", "images"))
+    wait = _field(last, "last-frame")
+    if wait is not None:
+        parts.append(f"dernière image {wait.replace('ms', ' ms')}")
+    steps = _field(last, "gl-steps")
+    if steps is not None:
+        parts.append(f"erreurs GL par étape : {'aucune' if steps == 'none' else steps}")
+    text = "".join(f", {part}" for part in parts)
+    for line in lines:
+        waiting = WAITING.search(line)
+        if waiting is not None:
+            text += f" ; pas au repos : {waiting.group('why')}"
+            break
+    return verdict, text
+
+
+def ground_section(notes: list[tuple[str, str]]) -> list[str]:
+    """The README's summary of the ground at each photograph of the app's screens (D153, D155)."""
+    by_name = {
+        name: lines for name, lines in _lines_by_picture(notes).items() if f"{name}.png" not in VARIANT_OF
+    }
+    summaries = {name: _summary(lines) for name, lines in by_name.items()}
+    verdicts = [verdict for verdict, _ in summaries.values()]
+    in_scene = verdicts.count("in-scene")
+    out_of_scene = verdicts.count("not-in-scene")
+    blank = verdicts.count(None)
+    others = len(verdicts) - in_scene - out_of_scene - blank
+    total = f"**{in_scene} en scène, {out_of_scene} hors scène, {blank} sans ligne"
+    total += f", {others} autres (sans GL, sans sol attendu)**" if others else "**"
     lines = [
         "",
-        "## Le sol du jardin à chaque photo (D153)",
+        "## Le sol du jardin à chaque photo (D153, D155)",
         "",
         "Au moment de chaque photo d'un écran à jardin, l'appli écrit ce qu'elle sait de son sol : le sol",
-        "attendu, ce que la scène en tient, combien d'images ont été dessinées avec lui, les erreurs du GL,",
-        "des shaders et de three.js, et s'il est dans l'image que l'écran montre (`seen`) ou non. Détail",
-        f"dans [`{SCREENS.GROUND_NOTES}`]({SCREENS.GROUND_NOTES}).",
+        "attendu, ce que la scène en tient, combien d'images ont été dessinées avec lui, les erreurs du GL",
+        "(en attente, et après chaque étape des trois premières images), des shaders et de three.js. Elle",
+        "ne relit plus l'écran (D155) : c'est la photo qui dit si le sol y est. Détail dans",
+        f"[`{SCREENS.GROUND_NOTES}`]({SCREENS.GROUND_NOTES}).",
         "",
-        f"**{_count(seen, 'vu', 'vus')}, {_count(missing, 'manquant', 'manquants')}, {_count(blank, 'sans ligne', 'sans ligne')}.**",
+        total,
     ]
-    rows = []
-    for name, verdict in verdicts.items():
-        if verdict == "seen" or verdict is None:
-            continue
-        text = first[name]
-        screen = _field(text, "screen")
-        frames = _field(text, "frames")
-        last = _field(text, "last-frame")
-        row = f"- `{name}` : **{verdict}**"
-        row += f", écran {screen.rstrip('%')} %" if screen is not None else ", écran non lu"
-        if frames is not None:
-            row += f", {_count(int(frames), 'image', 'images')}" if frames.isdigit() else ""
-        if last is not None:
-            row += f", dernière image {last.replace('ms', ' ms')}"
-        if name in later:
-            row += f" ; plus tard : **{later[name].split(' ')[1]}**"
-        rows.append(row)
+    rows = [
+        f"- `{name}` : **{verdict}**{text}"
+        for name, (verdict, text) in summaries.items()
+        if verdict is not None
+    ]
     return lines + ([""] + rows if rows else [])
+
+
+def experiment_section(notes: list[tuple[str, str]] | None, kept: list[tuple[str, str, tuple[int, int]]], repository: str) -> list[str]:
+    """D155: the photographs of the experiment on the missing ground, apart from the app's screens."""
+    shots = [shot for shot in SCREENS.SHOTS if shot.experiment]
+    if not shots:
+        return []
+    kept_names = {name: size for name, _, size in kept}
+    by_name = _lines_by_picture(notes or [])
+    lines = [
+        "",
+        "## L'essai du sol (D155)",
+        "",
+        "Pas des écrans de l'appli : le même écran photographié avec chaque façon de composer une image",
+        "du jardin (`-screenCheckGroundVariant`, version du contrôle seulement). La photo qui retrouve son",
+        "sol dit la cause, d'après le tableau des prédictions de",
+        f"[`docs/DECISIONS.md`]({repository}/blob/main/docs/DECISIONS.md) (D155). Le témoin est pris au",
+        "début et à la fin.",
+        "",
+        f"Photos : {sum(1 for shot in shots if shot.name in kept_names)} sur {len(shots)}.",
+    ]
+    groups: dict[str, list] = {}
+    for shot in shots:
+        groups.setdefault(shot.group, []).append(shot)
+    for group, members in groups.items():
+        lines += ["", f"### {group}", "", "<table>"]
+        for start in range(0, len(members), COLUMNS):
+            lines.append("<tr>")
+            for shot in members[start : start + COLUMNS]:
+                caption = html.escape(shot.label)
+                picture_lines = by_name.get(shot.name[: -len(".png")])
+                verdict, text = _summary(picture_lines) if picture_lines else (None, "")
+                said = html.escape(f"{verdict}{text}") if verdict is not None else "pas de ligne"
+                if shot.name in kept_names:
+                    width, height = kept_names[shot.name]
+                    lines.append(
+                        f'<td valign="top"><img src="{shot.name}" alt="{caption}" width="160"><br>'
+                        f"<sub><b>{html.escape(shot.variant)}</b> : {caption}<br>{said}<br><code>{shot.name}</code> {width}×{height}</sub></td>"
+                    )
+                else:
+                    lines.append(f"<td valign=\"top\"><sub><b>{html.escape(shot.variant)}</b> : {caption}<br>photo manquante</sub></td>")
+            lines.append("</tr>")
+        lines.append("</table>")
+    return lines
 
 
 def find(folder: pathlib.Path, name: str) -> pathlib.Path | None:
@@ -261,7 +332,7 @@ def main() -> int:
         "",
         f"- Version du code : [`{args.sha[:7]}`]({repository}/commit/{args.sha})",
         f"- Exécution : [{args.run}]({repository}/actions/runs/{args.run})",
-        f"- Images : {len(kept)} sur {len(EXPECTED)}",
+        f"- Images : {sum(1 for name, _, _ in kept if name in APP_EXPECTED)} sur {len(APP_EXPECTED)}",
         "",
         "Cette branche ne contient que ces images (et le rapport de la chasse au plantage et les lignes du sol, s'il y en a).",
         "Elle est remplacée à chaque vérification : ne rien y écrire à la main.",
@@ -273,8 +344,11 @@ def main() -> int:
         ]
     if notes:
         lines += ground_section(notes)
+    lines += experiment_section(notes, kept, repository)
     by_group: dict[str, list] = {}
     for name, label, size in kept:
+        if name in VARIANT_OF:
+            continue
         by_group.setdefault(GROUP_OF[name], []).append((name, label, size))
     for group, pictures in by_group.items():
         lines += ["", f"## {group}", "", "<table>"]
@@ -288,9 +362,9 @@ def main() -> int:
                 )
             lines.append("</tr>")
         lines.append("</table>")
-    missing = [name for name in EXPECTED if name not in {k[0] for k in kept}]
+    missing = [name for name in APP_EXPECTED if name not in {k[0] for k in kept}]
     if missing:
-        lines += ["", "## Images manquantes", ""] + [f"- `{name}` : {EXPECTED[name]}" for name in missing]
+        lines += ["", "## Images manquantes", ""] + [f"- `{name}` : {APP_EXPECTED[name]}" for name in missing]
     (args.out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 0
 
