@@ -738,6 +738,7 @@ export function LivingHome({
               appearance={appearance}
               opacity={chrome.footVeil}
               edge="bottom"
+              tone={chrome.footVeilTone}
               style={styles.fill}
             />
           </Animated.View>
@@ -752,6 +753,7 @@ export function LivingHome({
               appearance={appearance}
               opacity={chrome.footVeilClose}
               edge="bottom"
+              tone={chrome.footVeilTone}
               style={styles.fill}
             />
           </Animated.View>

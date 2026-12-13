@@ -25,6 +25,8 @@ import {
 // Deep import: when the entrance of the day's first opening is gone (D149).
 import { isEntranceShown, onEntranceGone } from '@/features/launch/launch-session';
 import { useSkyChrome, type HomeReadyModel, type HomeStory, type SkyChrome } from '@/features/home';
+// Deep import: the handles of the iOS check (a file that imports nothing; keeps nothing elsewhere).
+import { publishHandle } from '@/features/screen-check/handles';
 import { FIRST_DAY_GOAL, useOnboarding } from '@/features/onboarding';
 // Deep import: how long the drop's splash lasts (the entrance's, D149).
 import { ENTRANCE } from '@/features/launch/config';
@@ -255,14 +257,41 @@ export function useFirstDayStory({
     live.set(null);
   }, [live]);
 
+  // The iOS check's crash hunt plays the first day through these, the handlers the gestures call
+  // (D152). Nothing is kept in any build but the check's (`publishHandle`).
+  const latest = useRef({ phase: state.phase, touchEarth, onHold, onMove, onRelease, goal });
+  useEffect(() => {
+    latest.current = { phase: state.phase, touchEarth, onHold, onMove, onRelease, goal };
+  });
+  useEffect(
+    () =>
+      publishHandle('first-day', {
+        phase: () => latest.current.phase,
+        touchEarth: () => latest.current.touchEarth(),
+        hold: (hizb: number) => latest.current.onHold(hizb),
+        move: (hizb: number) => latest.current.onMove(hizb),
+        release: () => latest.current.onRelease(),
+        chooseGoal: (kind: Parameters<typeof goal.actions.chooseGoal>[0]) =>
+          latest.current.goal.actions.chooseGoal(kind),
+        remindOff: () => latest.current.goal.actions.setRemind(false),
+        finish: () => latest.current.goal.actions.finish(),
+      }),
+    // Published once: the handle reads the latest handlers itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   // The sky of the moment, and how long it takes to get there.
   const sky = scene.sky;
   const skyKey = sky.kind === 'drought' ? `drought-${sky.share}` : sky.kind;
+  // What lies under the instruction and the thread: the veil it needs (D152). The drought's dry
+  // earth counts as earth from its first day: the thicker veil, never too thin.
+  const footGround = scene.ground === 'lake' ? 'lake' : 'earth';
   const target = useMemo(
-    () => storyChromeOf(sky, device, now),
+    () => storyChromeOf(sky, device, now, footGround),
     // `sky` as its key: a new object with the same sky changes nothing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [skyKey, device, now],
+    [skyKey, device, now, footGround],
   );
   const skyMs = isMotionReduced
     ? FIRST_DAY_MOTION.reducedFadeMs

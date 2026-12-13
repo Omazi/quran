@@ -4,8 +4,11 @@
         [--voice V] [--memory M] [--pid N] [--exit-log X ...] [--capture K]
 
 The crash hunt (`.github/workflows/ios-check.yml`, step "Crash hunt") starts the check build on a
-fresh install with `-screenCheckAutoSwipe 1`: the app swipes through the whole introduction by
-itself, opens the demonstration friend's page, zooms its garden, presses "Encourager" and scrolls.
+fresh install with `-screenCheckAutoSwipe 1`: the app plays the first day the home tells at the
+first launch (touches the earth, waits for the lake, runs back and forth along the thread of time,
+sets the goal, « Créer mon jardin », D152), swipes through the eleven pages of Réglages › Revoir la
+présentation and flicks them back and forth, then opens the demonstration friend's page, zooms its
+garden, presses "Encourager" and scrolls.
 This script reads what it left (the progress file the run writes in the app's folder, the record
 of the app's own error recorder, the crash reports and the simulator's log) and prints one word:
 
@@ -24,8 +27,10 @@ phys_footprint, the figure iOS's memory limit reads, when the runner has the too
 sample, `<UTC time> <rss KB> [<footprint MB>]`. The app itself has no native hook that reads its
 own footprint (D57). In the simulator the GPU's memory is the Mac's: GL and Metal buffers count
 less, or not at all, than on a phone; the curve shows what grows, not the phone's figure.
-When the run flicked the introduction back and forth (its lines `pager: flicks start` and
-`pager: flicks done`, D66), the report says the peak during the flicks and how much it grew.
+When the run flicked the presentation back and forth (its lines `pager: flicks start` and
+`pager: flicks done`, D66), the report says the peak during the flicks and how much it grew; the
+same for the finger on the first day's thread of time (`first-day: thread sweeps start` and
+`first-day: thread sweeps done`, D152).
 
 With `--pid`, the process the run launched (`simctl launch` prints it, D69): the simulator's log is
 cut to that process's own lines (its last LOG_LINES, those before it died), and each crash report
@@ -381,6 +386,7 @@ def memory_lines(text: str | None, progress_lines: list[str]) -> list[str]:
         "else resident):",
         f"  peak {mb(peak):.0f} MB at {peak[0]}",
     ]
+    lines += sweep_lines(samples, steps, mb)
     lines += flick_lines(samples, steps, mb)
     last_step = None
     for sample in samples[-MEMORY_LINES:]:
@@ -392,27 +398,39 @@ def memory_lines(text: str | None, progress_lines: list[str]) -> list[str]:
     return lines
 
 
-def flick_lines(samples, steps, mb) -> list[str]:
-    """The memory during the fast flicks of the introduction (D66): its peak, from where it was."""
-    starts = [time for time, what in steps if what.startswith("pager: flicks start")]
+def peak_lines(samples, steps, mb, name: str, start_prefix: str, end_prefix: str) -> list[str]:
+    """The memory between two lines of the run: its peak, from where it was."""
+    starts = [time for time, what in steps if what.startswith(start_prefix)]
     if not starts:
         return []
     start = starts[-1]
-    ends = [time for time, what in steps if what.startswith("pager: flicks done") and time >= start]
+    ends = [time for time, what in steps if what.startswith(end_prefix) and time >= start]
     end = ends[0] if ends else None
     during = [s for s in samples if s[0] >= start and (end is None or s[0] <= end)]
     if not during:
-        return ["  fast flicks: no sample during them"]
+        return [f"  {name}: no sample during them"]
     before = [s for s in samples if s[0] < start]
     first = before[-1] if before else during[0]
     top = max(during, key=mb)
     line = (
-        f"  fast flicks: peak {mb(top):.0f} MB at {top[0]}, from {mb(first):.0f} MB at their start "
+        f"  {name}: peak {mb(top):.0f} MB at {top[0]}, from {mb(first):.0f} MB at their start "
         f"({mb(top) - mb(first):+.0f} MB)"
     )
     if end is None:
         return [line + "; they never ended"]
     return [line + f", {mb(during[-1]):.0f} MB at their end"]
+
+
+def flick_lines(samples, steps, mb) -> list[str]:
+    """The memory during the fast flicks of the presentation's pages (D66)."""
+    return peak_lines(samples, steps, mb, "fast flicks", "pager: flicks start", "pager: flicks done")
+
+
+def sweep_lines(samples, steps, mb) -> list[str]:
+    """The memory while the finger runs along the thread of time of the first day (D152)."""
+    return peak_lines(
+        samples, steps, mb, "thread sweeps", "first-day: thread sweeps start", "first-day: thread sweeps done"
+    )
 
 
 def build_report(

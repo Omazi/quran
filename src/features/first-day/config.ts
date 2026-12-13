@@ -43,4 +43,14 @@ export const FIRST_DAY_MOTION = {
  * The hours of the mockup's day the story is told at (`skyStateAt`): the bare earth at dawn, the
  * water and time in the morning light (the hour the check photographs the home at, 10 h).
  */
-export const FIRST_DAY_HOURS = { dawn: 6.4, day: 10 } as const;
+export const FIRST_DAY_HOURS = { dawn: 6.4, day: 10, night: 22 } as const;
+
+/**
+ * The drought's sky in Dark Mode (D152). The home's own drought sky, dimmed by Dark Mode, is a
+ * grey-olive (#232B33 to #7A705F): on the simulator, the 4th moment's sky read as a dull grey next
+ * to the entrance's deep indigo night (`entree-nuit.jpg`). In Dark Mode the story drains it this
+ * far into the entrance's night (`FIRST_DAY_HOURS.night`): the sky still dims as the garden dries,
+ * in the app's own night blue. Its colours only: the garden keeps the drought's light.
+ * `darkDroughtBlueMargin`: how much bluer than red and green its top and middle stay (0 to 255).
+ */
+export const FIRST_DAY_LOOK = { darkDroughtNight: 0.5, darkDroughtBlueMargin: 10 } as const;

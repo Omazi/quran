@@ -3,10 +3,14 @@
  * check cannot touch the simulator's screen, so this makes the app do by itself what the owner's
  * two reports describe, through the code paths the fingers take:
  *
- *  1. swipes through the whole first-launch introduction (`pagerDriver`: it calls the pager's own
- *     begin / move / end, on the UI thread, as the pan gesture does, with the real springs; the
- *     introduction's pager is vertical, so the swipes go up);
- *  2. fills the app with the demonstration, opens the demonstration friend's page, pinch-zooms and
+ *  1. plays the first day the home tells at the first launch (D150, D152: `first-day-run.ts`):
+ *     touches the earth, waits for the lake, runs back and forth along the thread of time, lets
+ *     go, sets the goal and presses « Créer mon jardin », through the story's own handlers;
+ *  2. opens Réglages › Revoir la présentation and swipes through its eleven pages, then flicks
+ *     them back and forth (`pagerDriver`: it calls the pager's own begin / move / end, on the UI
+ *     thread, as the pan gesture does, with the real springs; the pager is vertical, so the
+ *     swipes go up);
+ *  3. fills the app with the demonstration, opens the demonstration friend's page, pinch-zooms and
  *     turns the 3D garden through its controller, presses "Encourager" and scrolls the page.
  *
  * What it does not do is make a touch: the native gesture recognisers are not exercised. Where
@@ -15,6 +19,7 @@
  */
 
 import { File, Paths } from 'expo-file-system';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAnimatedReaction, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
@@ -23,6 +28,7 @@ import { picturesMounted } from '@/features/onboarding';
 import type { PagerDrive } from '@/ui';
 
 import { flickPlan, runFriendScript, swipePlan, type PlannedSwipe } from './auto-run-script';
+import { runFirstDayScript } from './first-day-run';
 import { getHandle, openHandles, publishHandle, waitForHandle } from './handles';
 import { ScreenCheckLauncher } from './launcher';
 import type { CheckLaunch } from './parse';
@@ -186,8 +192,9 @@ function AutoSwipe({ drive }: { drive: PagerDrive }) {
 }
 
 /**
- * Mounted once at the root: waits for the swipes to end, then fills the app and opens the friend's
- * page (the check's launcher does it, as for the friend picture), then runs the script on it.
+ * Mounted once at the root: plays the first day, opens the presentation again from Réglages and
+ * waits for its swipes to end, then fills the app and opens the friend's page (the check's
+ * launcher does it, as for the friend picture), then runs the script on it.
  */
 export function ScreenCheckAutoRun() {
   const [isFriendOpen, setFriendOpen] = useState(false);
@@ -196,6 +203,17 @@ export function ScreenCheckAutoRun() {
     const run = async () => {
       progress.reset();
       progress.line('auto-run: start');
+      // The first launch: the home tells the first day (D150); a finger plays it (D152).
+      const firstDay = await runFirstDayScript({
+        waitForHandle: (name, timeoutMs) => waitForHandle(name, timeoutMs, 500),
+        sleep,
+        log: progress.line,
+      });
+      if (isCancelled) return;
+      progress.line(`auto-run: first day ${firstDay}`);
+      // The eleven pages are Réglages › Revoir la présentation's since D150: opened as its row does.
+      progress.line('auto-run: opening Réglages › Revoir la présentation');
+      router.push('/onboarding');
       const done = await waitForHandle('pager-done', 15 * 60_000, 500);
       if (isCancelled) return;
       if (done === undefined) {

@@ -147,7 +147,15 @@ Trois outils, dans `src/features/diagnostics` :
   crash submissions »).
 - **La chasse au plantage dans le simulateur** (dernière étape de « First screen » dans
   `ios-check.yml`) : sur une installation neuve, la version de contrôle, lancée avec
-  `-screenCheckGo onboarding -screenCheckAutoSwipe 1`, feuillette toute l'introduction seule
+  `-screenCheckGo garden -screenCheckAutoSwipe 1`, **joue d'abord le premier jour** que l'accueil
+  raconte au premier lancement (D150, D152 : touche la terre, attend l'eau et le lac, court sur le
+  fil du temps d'un bout à l'autre quatre fois, hizb par hizb, puis lâche au hizb 40, attend la
+  sécheresse et l'objectif, choisit « 3 mois » sans rappel, car l'alerte du système ne peut pas
+  être répondue dans le simulateur, puis « Créer mon jardin » ; par les fonctions que les gestes
+  appellent ; ses lignes `first-day: …`, et le rapport donne le pic de mémoire entre
+  `first-day: thread sweeps start` et `done` ; sur ce simulateur sans carte graphique, une image
+  prend environ 2,7 s : au-delà de 60 s, le doigt saute au bout de chaque aller), puis ouvre
+  Réglages › Revoir la présentation et feuillette ses onze pages
   (le code du pager que le doigt appelle, ressorts compris, d'abord calmement, puis assez vite pour
   attraper une page encore en train de glisser, puis 30 coups rapides en arrière et en avant,
   0,45 s d'écart, de la dernière page à la première : D66 ; le rapport donne le pic de mémoire

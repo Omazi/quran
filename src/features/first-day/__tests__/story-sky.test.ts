@@ -4,7 +4,7 @@ import { chromeOf } from '@/features/home/use-sky-chrome';
 import { firstDayShapes } from '@/ui';
 
 import { blendChrome, storyChromeOf } from '../story-sky';
-import { FIRST_DAY_HOURS } from '../config';
+import { FIRST_DAY_HOURS, FIRST_DAY_LOOK } from '../config';
 
 const day = chromeOf(skyStateAt(FIRST_DAY_HOURS.day), 'light');
 const dawn = chromeOf(skyStateAt(FIRST_DAY_HOURS.dawn), 'light');
@@ -19,15 +19,53 @@ describe('the sky the first day is told under (D150)', () => {
 
   it('veils the foot as thick as the earth and the lake need under the instruction (measured)', () => {
     for (const device of ['light', 'dark'] as const) {
-      for (const sky of [
-        { kind: 'dawn' },
-        { kind: 'day' },
-        { kind: 'drought', share: 1 },
-      ] as const) {
-        const told = storyChromeOf(sky, device, day);
-        expect(told.footVeil).toBeGreaterThanOrEqual(firstDayShapes.footVeil[told.appearance]);
+      for (const ground of ['earth', 'lake'] as const) {
+        for (const sky of [
+          { kind: 'dawn' },
+          { kind: 'day' },
+          { kind: 'drought', share: 1 },
+        ] as const) {
+          const told = storyChromeOf(sky, device, day, ground);
+          expect(told.footVeil).toBeGreaterThanOrEqual(
+            firstDayShapes.footVeil[told.appearance][ground],
+          );
+        }
       }
     }
+  });
+
+  it('in Dark Mode, veils the foot in the night’s own blue, and lighter over the lake (D152)', () => {
+    // The simulator showed a band almost black under the thread: the neutral dark glass at 0.5.
+    const onLake = storyChromeOf({ kind: 'day' }, 'dark', day, 'lake');
+    const onEarth = storyChromeOf({ kind: 'dawn' }, 'dark', day, 'earth');
+    expect(onLake.footVeilTone).toBe('shade');
+    expect(onEarth.footVeilTone).toBe('shade');
+    expect(onLake.footVeil).toBeLessThan(onEarth.footVeil);
+    // The light appearance keeps its own glass.
+    expect(storyChromeOf({ kind: 'day' }, 'light', day, 'lake').footVeilTone ?? 'glass').toBe(
+      'glass',
+    );
+  });
+
+  it('in Dark Mode, drains the drought’s sky into the night instead of a dull grey (D152)', () => {
+    const darkDay = chromeOf(skyStateAt(FIRST_DAY_HOURS.day), 'dark');
+    const homeGrey = chromeOf(skyStateAt(FIRST_DAY_HOURS.day), 'dark', { isDrought: true });
+    const dried = storyChromeOf({ kind: 'drought', share: 1 }, 'dark', darkDay, 'earth');
+    const rgb = (hex: string) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    for (const tone of [dried.sky.top, dried.sky.mid]) {
+      const [r = 0, g = 0, b = 0] = rgb(tone);
+      // Blue, as the entrance's night: not the home drought's grey-olive.
+      expect(b - Math.max(r, g)).toBeGreaterThanOrEqual(FIRST_DAY_LOOK.darkDroughtBlueMargin);
+    }
+    expect(dried.sky.top).not.toBe(homeGrey.sky.top);
+    // Darker than the day it dries from: the sky dims, the garden is not lit as at night.
+    const lum = (hex: string) => rgb(hex).reduce((sum, v) => sum + v, 0);
+    expect(lum(dried.sky.mid)).toBeLessThan(lum(darkDay.sky.mid));
+    expect(dried.sky.sunIntensity).toBe(homeGrey.sky.sunIntensity);
+    // The light appearance greys as before.
+    expect(storyChromeOf({ kind: 'drought', share: 1 }, 'light', day, 'earth').sky.top).toBe(
+      grey.sky.top,
+    );
   });
 
   it('keeps the dawn’s colours but lights the bare earth with the morning (the mockup’s sand)', () => {

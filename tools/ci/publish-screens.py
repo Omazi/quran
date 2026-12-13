@@ -180,7 +180,7 @@ def main() -> int:
     if verdict is not None:
         lines += [
             "",
-            f"Chasse au plantage (l'appli feuillette l'introduction seule, puis agit sur le jardin d'un proche) : **{verdict}**, détail dans [`{SCREENS.CRASH_REPORT}`]({SCREENS.CRASH_REPORT}).",
+            f"Chasse au plantage (l'appli joue seule le premier jour, feuillette la présentation, puis agit sur le jardin d'un proche) : **{verdict}**, détail dans [`{SCREENS.CRASH_REPORT}`]({SCREENS.CRASH_REPORT}).",
         ]
     by_group: dict[str, list] = {}
     for name, label, size in kept:

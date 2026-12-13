@@ -8583,3 +8583,112 @@ L'outil honore le délai (`expo-modules-macros` le passe à `execFile`).
 
 **Pas vérifié.** Qu'il suffise sur un Mac lent : le prochain contrôle iOS le dira. Détail dans
 `docs/BUILD.md`, « La sonde des modules Expo ».
+
+## D152 — L'introduction du premier jour, réparée d'après le simulateur
+
+**Ce que le simulateur a montré** (contrôle iOS de `04b7cf25`, premières photos de l'introduction
+de D150) : (1) aux moments 2 et 3, l'île flotte sur le dégradé de la page, sans lac ; (2) à
+l'objectif, et au 4e moment en arabe, le sable coupé en biais par un triangle de ciel ; (3) en
+arabe, plus de bouton rond sur le fil du temps ; (4) en sombre, une bande presque noire en bas et un
+ciel gris terne au 4e moment ; (5) la chasse au plantage `INCOMPLETE`, arrêtée à `auto-run: start`.
+
+### Défaut 1 — le sol absent (moments 2 et 3)
+
+- **L'hypothèse de départ** (« l'état du lac n'est transmis que comme une animation jouée une fois,
+  la 3D qui arrive tard ne le reçoit pas ») **est réfutée** : (a) le contrôle ouvre l'histoire
+  directement au moment du lac (`?introAt=lake`), aucune animation n'y joue, le sol `lake` est un
+  état donné à la 3D dès son premier dessin ; (b) dans l'export web, la 3D retardée de 20 à 25 s
+  (chargement du modèle retenu exprès), le lac est là à chaque moment, avant comme après l'arrivée
+  de la 3D (`gen/entree-v3/intro-d152/chasse-web-sombre-3d-en-retard.jpg`).
+- **Ce qui est prouvé** : sur ces photos, l'île, l'eau des canaux et les nuages du ciel (tous
+  dessinés par la même vue GL) sont là ; seul le sol (lac ou terre) manque. Le même défaut est sur
+  les photos de l'accueil du jeune jardin, au hasard d'une course à l'autre, depuis au moins
+  `e36c7d0e` (`ecran-jeune-jour-1` avait sa terre à `e36c7d0e`, pas à `04b7cf25` ; `hizb-1`,
+  `a-sec`, `1-page` n'en ont à aucune des deux). C'est le dessin GL du sol sur ce simulateur sans
+  carte graphique (une image y prend 2,7 s) ; sa cause exacte dans le GPU ne peut pas être prouvée
+  ici, sans simulateur.
+- **Ce qui change** : le sol de l'histoire ne dépend plus du dessin GL. Le sol dessiné en 2D de
+  D149 (`StillLake`, que le simulateur dessine : c'est celui des photos de l'entrée) reste sous la
+  3D pendant toute l'histoire, de la sorte que dit le moment (terre nue, lac, terre sèche) : il se
+  déduit de l'état, jamais d'une animation. Son horizon suit le glissé du cadrage (histoire, puis
+  objectif). Quand la 3D dessine son sol, elle le couvre. L'accueil hors histoire est inchangé.
+  Écart 570. Test : `garden3d/__tests__/story-ground.test.tsx` (rouge avant, vert après), et la 3D
+  qui arrive en retard au moment du lac, dans l'export web.
+- La 4e photo n'est pas fautive : la maquette pose la sécheresse sur la terre sèche, pas sur le lac.
+
+### Défaut 2 — le bord du sol
+
+- **L'hypothèse « un plan de sol trop petit » est réfutée pour ces photos** : mesuré
+  (`ground-footprint.test.ts`), au cadrage de l'objectif de la photo (l'île sur 87 % de la largeur),
+  tout ce que voit la caméra reste à 63 m au plus du centre, le plan faisait ±130 m. La coupe est le
+  même défaut de dessin que le 1, et le sol 2D gardé dessous la comble.
+- **Mais la mesure a trouvé un vrai défaut, caché** : avec un grand texte, la feuille de l'objectif
+  laisse une île si petite que le bas de l'écran voit le sol à 186 m (au-delà du plan) et **devant
+  le plan proche de la caméra** (coupé par lui). Corrigé : plan de 600 m, caméra à 240 m (caméra
+  orthographique : l'image ne change pas ; la brume, mesurée depuis elle, non plus). Test :
+  `ground-footprint.test.ts`, sur 375 × 667, 402 × 874 et 440 × 956, aux deux cadrages et au grand
+  texte (rouge avant, vert après).
+
+### Défaut 3 — le bouton du fil en arabe
+
+- **Cause prouvée** : le bouton était posé à `left: 0`, que React Native bascule à droite dans une
+  mise en page de droite à gauche, puis déplacé par une translation qu'aucune mise en page ne
+  retourne : en arabe, son centre tombait à près de deux largeurs d'écran, hors de l'écran (sauf au
+  hizb 60). **Corrigé** : posé à `start: 0`, la translation porte le sens elle-même
+  (`thread-geometry.ts`). Le doigt : glisser vers la gauche fait avancer en arabe (inchangé, épinglé).
+  Test : `first-day/__tests__/time-thread.test.tsx` (la position aux hizb 1, 30, 40 et 60 dans les
+  deux sens, et `left` jamais utilisé ; rouge avant, vert après).
+
+### Défaut 4 — l'apparence sombre
+
+- Le voile du pied de l'histoire prend en sombre l'ombre bleue de la nuit (celle du haut de
+  l'écran) au lieu du verre neutre, et il dépend du sol : 0,25 sur le lac, 0,5 sur la terre
+  (mesures de D150 : 0,22 et 0,47). Écart 573.
+- En sombre, le ciel de la sécheresse de l'histoire est mêlé à moitié à la nuit de l'entrée
+  (couleurs seulement). Écart 572.
+- Contrastes mesurés sur l'export web (402 × 874) : en sombre, la consigne et les repères du fil
+  4,86:1 à 4,93:1, les sous-titres 7,2 à 12,5:1 ; en clair 5,6:1 au moins. La ligne du haut est
+  cachée par la barre d'onglets du web : non mesurée (sur le ciel plus sombre, l'encre claire n'y
+  perd rien). Tests : `story-sky.test.ts` (rouges avant, verts après).
+
+### Défaut 5 — la chasse au plantage
+
+- **Cause prouvée** : depuis D150, `-screenCheckGo onboarding` sur une installation neuve renvoie à
+  l'accueil (`onboarding/index.tsx` : pas d'introduction finie et pas une relecture), le feuilletage
+  n'est jamais monté, `pager-done` ne vient jamais.
+- **Ce qui change** : la chasse se lance avec `-screenCheckGo garden -screenCheckAutoSwipe 1` et
+  (a) joue le premier jour par les fonctions que les gestes appellent (`first-day-run.ts`, la
+  poignée `first-day` de `use-first-day.tsx`) : touche la terre, attend le lac, court sur le fil
+  d'un bout à l'autre quatre fois, hizb par hizb, lâche au hizb 40, attend l'objectif, « 3 mois »
+  sans rappel (l'alerte du système ne peut pas être répondue dans le simulateur), « Créer mon
+  jardin » ; au-delà de 60 s (une image prend 2,7 s là-bas), le doigt saute au bout de chaque aller ;
+  (b) ouvre Réglages › Revoir la présentation et feuillette ses onze pages, puis les 30 coups
+  rapides ; (c) le jardin du proche, comme avant. `crash-report.py` donne aussi le pic de mémoire
+  pendant les allers-retours sur le fil ; l'étape attend jusqu'à 10 minutes. `docs/BUILD.md` à jour.
+- Joué en entier dans l'export web (sombre, 3D retardée) : `auto-run: DONE` en 276 s
+  (`gen/entree-v3/intro-d152/chasse-web-lignes.txt`). Tests : `first-day-run.test.ts`,
+  `first-day-handle.test.tsx` (la vraie histoire jouée par la poignée jusqu'à l'accueil),
+  `test_crash_report.py`.
+
+### En plus, demandé par le propriétaire : l'horizon de l'entrée adouci
+
+Le sol dessiné commence transparent et prend sa couleur sur 16 points ; la lueur de l'horizon
+s'étend 16 points de part et d'autre, à 0,30 au plus le jour, 0,10 la nuit (`entranceLook.horizonLine`).
+Rien d'autre ne change dans `src/features/launch/`. Mesuré dans l'export web : l'horizon de l'image
+fixe et celui de la 3D de l'accueil au repos sont à la même hauteur, à 5 niveaux près. Avant/après :
+`gen/entree-v3/intro-d152/entree-horizon-avant-apres.jpg`. Test : `still-lake-horizon.test.tsx`.
+Écart 571.
+
+### Vérifié
+
+jest sur `first-day`, `screen-check`, `launch`, `onboarding`, `garden`, `home`, `src/ui`,
+`tools` ; `python3 -m pytest -q tools/ci` ; `tsc` ; `expo lint` ; prettier. Export web (Chromium,
+402 × 874 et 440 × 956, clair et sombre) : `gen/entree-v3/intro-d152/`.
+
+### Pas vérifié (seulement sur le simulateur ou un iPhone)
+
+Que le sol 2D comble bien le défaut du simulateur ; la cause GPU du sol manquant (et les photos de
+l'accueil du jeune jardin, hors de cette mission, qui l'ont aussi) ; le bouton du fil en arabe à
+l'œil (le web ne met pas l'arabe en miroir) ; la durée réelle de la chasse sur le simulateur ;
+VoiceOver ; ce qui dépend de `onTextLayout`. Non fait : la démonstration « Yusuf, verset 80 » du
+lecteur (pas le temps).

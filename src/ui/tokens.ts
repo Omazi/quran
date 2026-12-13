@@ -3095,10 +3095,11 @@ export const firstDayShapes = {
    * The least foot veil under the story's instruction and its thread (D150), measured on the web
    * render with the veil taken away, in the story's own framing and morning light: in the light
    * appearance the ink already reads on the bare earth (7.0:1) and on the lake (5.3:1), so the
-   * veil is only a margin; in Dark Mode the light ink needs 0.47 of the dark glass on the earth
-   * (#C9AE88 at its least) and 0.22 on the lake. Just enough, with a little room.
+   * veil is only a margin; in Dark Mode the light ink needs 0.47 of the dark veil on the earth
+   * (#C9AE88 at its least) and 0.22 on the lake. Just enough, with a little room. By the ground
+   * under it since D152: one value for both laid a band almost black over the lake in Dark Mode.
    */
-  footVeil: { light: 0.1, dark: 0.5 },
+  footVeil: { light: { earth: 0.1, lake: 0.1 }, dark: { earth: 0.5, lake: 0.25 } },
 } as const;
 
 export const introV2Shapes = {
@@ -3412,8 +3413,14 @@ export const entranceLook = {
     count: 260,
     seed: 11,
   },
-  /** The line of light where the water meets the sky. */
-  horizonLine: { color: '#FFFFFF', day: 0.35, night: 0.1, height: 9 },
+  /**
+   * Where the drawn ground meets the sky (D152, the owner's retouch of the entrance: « adoucir la
+   * ligne d'horizon »): the ground melts in over `fade` points from its top, and a soft glow lies
+   * `fade` points above and below, at its brightest on the line: the home at rest, whose 3D water
+   * melts into the sky, measured on the simulator (a peak about 27 levels over a sky at 172, over
+   * some 16 points each side). It was a 9-point line at 0.35 over the sky's foot colour: a band.
+   */
+  horizonLine: { color: '#FFFFFF', day: 0.3, night: 0.1, fade: 16 },
   /**
    * The soft shadow of the island on the earth, under the still picture (D150): in the morning
    * light the 3D island casts a soft shadow just in front of it, the drawn ground had none, and
