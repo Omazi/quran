@@ -57,6 +57,11 @@ export interface SkyChrome {
    */
   readonly footVeil: number;
   /**
+   * The tint of the foot veil: the glass's (the home), or the night's own blue shade (the first
+   * day's story in Dark Mode, D152). Absent: the glass.
+   */
+  readonly footVeilTone?: 'glass' | 'shade';
+  /**
    * Opacity of a second veil, laid over the foot veil while the camera is close on the garden (the
    * moment of a return, D128): the island can then pass under « Aujourd’hui » and its count. Thick
    * enough, with the foot veil, for the words to read on anything as dark (or, at night, as light)

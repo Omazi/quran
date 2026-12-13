@@ -28,7 +28,10 @@ export interface StillLakeProps {
   /** The ground's colour at the horizon and close to the viewer. */
   readonly far: string;
   readonly near: string;
-  /** The sky at the horizon, which the first of the water takes. */
+  /**
+   * The sky's foot colour. Unused since D152: the ground's top is transparent, so the sky at the
+   * horizon's own height shows there, as on the home at rest.
+   */
   readonly skyLow: string;
   readonly isNight: boolean;
   /** Ripples on water; none on an earth. */
@@ -47,7 +50,6 @@ export const StillLake = memo(function StillLake({
   depth,
   far,
   near,
-  skyLow,
   isNight,
   isWater,
 }: StillLakeProps) {
@@ -69,10 +71,11 @@ export const StillLake = memo(function StillLake({
     }
     return { light, dark };
   }, [isWater, width, depth, ripples.seed, ripples.count]);
-  const top = mixHex(skyLow, horizonLine.color, isNight ? 0.04 : 0.18);
-  const ground = `linear-gradient(180deg, ${top} 0%, ${far} 3.5%, ${mixHex(far, near, 0.45)} 32%, ${near} 100%)`;
+  // The ground melts in from the horizon over `fade` points: the sky shows at its top (D152).
+  const fadeEnd = depth > 0 ? Math.min(100, (horizonLine.fade / depth) * 100) : 0;
+  const ground = `linear-gradient(180deg, ${withOpacity(far, 0)} 0%, ${far} ${fadeEnd.toFixed(2)}%, ${mixHex(far, near, 0.45)} 32%, ${near} 100%)`;
   const lineOpacity = isNight ? horizonLine.night : horizonLine.day;
-  const line = `linear-gradient(180deg, ${withOpacity(horizonLine.color, 0)} 0%, ${withOpacity(horizonLine.color, lineOpacity)} 45%, ${withOpacity(horizonLine.color, 0)} 100%)`;
+  const line = `linear-gradient(180deg, ${withOpacity(horizonLine.color, 0)} 0%, ${withOpacity(horizonLine.color, lineOpacity)} 50%, ${withOpacity(horizonLine.color, 0)} 100%)`;
   return (
     <View
       style={[StyleSheet.absoluteFill, { backgroundImage: ground }]}
@@ -83,7 +86,7 @@ export const StillLake = memo(function StillLake({
       testID="still-lake"
     >
       {paths === null ? null : (
-        <Svg width={width} height={depth} preserveAspectRatio="none">
+        <Svg width={width} height={depth} preserveAspectRatio="none" testID="still-lake-ripples">
           <Path
             d={paths.light}
             fill={ripples.light.color}
@@ -99,8 +102,9 @@ export const StillLake = memo(function StillLake({
       <View
         style={[
           styles.line,
-          { top: -horizonLine.height / 2, height: horizonLine.height, backgroundImage: line },
+          { top: -horizonLine.fade, height: 2 * horizonLine.fade, backgroundImage: line },
         ]}
+        testID="still-lake-horizon"
       />
     </View>
   );

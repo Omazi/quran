@@ -13,6 +13,7 @@ import { AppText, firstDayShapes as S, getWritingDirection, layout, useColors } 
 
 import { FIRST_DAY_MOTION } from './config';
 import { hizbAtShare, shareOfHizb } from './story';
+import { knobShift, threadShareAt } from './thread-geometry';
 
 export interface TimeThreadProps {
   /** `line`: the plain thread of water (the earth, the water); `knob`: the thread of time. */
@@ -75,7 +76,7 @@ export function TimeThread({
     .maxPointers(1)
     .shouldCancelWhenOutside(false)
     .onBegin((event) => {
-      const touched = isRightToLeft ? 1 - event.x / width : event.x / width;
+      const touched = threadShareAt(event.x, width, isRightToLeft);
       const now = share.get();
       const nearKnob = Math.abs(touched - now) * width <= S.knob;
       grabOffset.set(nearKnob ? now - touched : 0);
@@ -86,7 +87,7 @@ export function TimeThread({
       runOnJS(onHold)(reached);
     })
     .onUpdate((event) => {
-      const touched = isRightToLeft ? 1 - event.x / width : event.x / width;
+      const touched = threadShareAt(event.x, width, isRightToLeft);
       const next = Math.min(1, Math.max(0, touched + grabOffset.get()));
       share.set(next);
       const reached = hizbAtShare(next);
@@ -102,10 +103,10 @@ export function TimeThread({
   const fillStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: Math.max(share.get(), 0.0001) }],
   }));
-  const knobStyle = useAnimatedStyle(() => {
-    const along = isRightToLeft ? 1 - share.get() : share.get();
-    return { transform: [{ translateX: along * width - S.knob / 2 - S.knobRing }] };
-  });
+  // Laid at its start edge and moved towards the trailing end: in Arabic, to the left (D152).
+  const knobStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: knobShift(share.get(), width, isRightToLeft) }],
+  }));
 
   // VoiceOver's steps: each is a finger that comes down, moves, and leaves after a moment.
   const lift = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -152,7 +153,7 @@ export function TimeThread({
     >
       <GestureHandlerRootView>
         <GestureDetector gesture={pan}>
-          <View style={styles.touch} onLayout={onLayout}>
+          <View style={styles.touch} onLayout={onLayout} testID="first-day-thread-touch">
             <View style={[styles.track, { backgroundColor: colors.waterTrack }]}>
               <Animated.View
                 style={[
@@ -223,9 +224,10 @@ const styles = StyleSheet.create({
     borderRadius: S.notchWidth / 2,
   },
   // The knob, white, in a ring of the water's light (the mockup's knob and its glow).
+  // From its start edge: `left` would be swapped to the right edge in Arabic (D152).
   knob: {
     position: 'absolute',
-    left: 0,
+    start: 0,
     top: (layout.touchTarget - S.knob) / 2 - S.knobRing,
     width: S.knob + 2 * S.knobRing,
     height: S.knob + 2 * S.knobRing,

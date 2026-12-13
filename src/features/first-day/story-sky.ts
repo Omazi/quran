@@ -9,7 +9,7 @@ import { mixHex, skyStateAt, type Appearance, type SkyState } from '@/features/g
 import { chromeOf, type SkyChrome } from '@/features/home';
 import { firstDayShapes } from '@/ui';
 
-import { FIRST_DAY_HOURS } from './config';
+import { FIRST_DAY_HOURS, FIRST_DAY_LOOK } from './config';
 import type { StorySky } from './story';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -94,16 +94,44 @@ export function blendChrome(a: SkyChrome, b: SkyChrome, t: number): SkyChrome {
   };
 }
 
+/** What lies under the story's instruction and thread: the bare or dry earth, or the lake. */
+export type StoryFootGround = 'earth' | 'lake';
+
 /**
  * The sky a moment of the story is told under. `now`: the home's sky of the real hour, which the
- * goal's moment shows so that the home is already there when the sheet goes down.
+ * goal's moment shows so that the home is already there when the sheet goes down. `ground`: what
+ * lies under the instruction and the thread, which decides the veil they need.
  */
-export function storyChromeOf(sky: StorySky, device: Appearance, now: SkyChrome): SkyChrome {
+export function storyChromeOf(
+  sky: StorySky,
+  device: Appearance,
+  now: SkyChrome,
+  ground: StoryFootGround = 'earth',
+): SkyChrome {
   if (sky.kind === 'now') return now;
   const told = toldChromeOf(sky, device);
   // The instruction and the thread lie on the earth or the lake, darker than the sky the home's
-  // own foot veil is worked out on: the veil the ground needs (measured, D150).
-  return { ...told, footVeil: Math.max(told.footVeil, firstDayShapes.footVeil[told.appearance]) };
+  // own foot veil is worked out on: the veil the ground needs (measured, D150). In Dark Mode, in
+  // the night's own blue rather than a neutral black (D152: the entrance's night).
+  const footVeil = Math.max(told.footVeil, firstDayShapes.footVeil[told.appearance][ground]);
+  return told.appearance === 'dark'
+    ? { ...told, footVeil, footVeilTone: 'shade' }
+    : { ...told, footVeil };
+}
+
+/** The sky's colours drained `share` of the way into the night (Dark Mode's drought, D152). */
+function drainedIntoNight(chrome: SkyChrome, night: SkyState, share: number): SkyChrome {
+  const sky = chrome.sky;
+  return {
+    ...chrome,
+    sky: {
+      ...sky,
+      top: mixHex(sky.top, night.top, share),
+      mid: mixHex(sky.mid, night.mid, share),
+      low: mixHex(sky.low, night.low, share),
+      haze: mixHex(sky.haze, night.haze, share),
+    },
+  };
 }
 
 function toldChromeOf(sky: Exclude<StorySky, { kind: 'now' }>, device: Appearance): SkyChrome {
@@ -116,7 +144,15 @@ function toldChromeOf(sky: Exclude<StorySky, { kind: 'now' }>, device: Appearanc
     case 'drought': {
       const day = skyStateAt(FIRST_DAY_HOURS.day);
       const green = chromeOf(day, device);
-      const grey = chromeOf(day, device, { isDrought: true });
+      const dulled = chromeOf(day, device, { isDrought: true });
+      const grey =
+        dulled.appearance === 'dark'
+          ? drainedIntoNight(
+              dulled,
+              chromeOf(skyStateAt(FIRST_DAY_HOURS.night), device).sky,
+              FIRST_DAY_LOOK.darkDroughtNight,
+            )
+          : dulled;
       if (sky.share <= 0) return green;
       const blended = blendChrome(green, grey, sky.share);
       // The thirst ink of « 14 jours sans lecture » is on the screen from the first day: its veil.

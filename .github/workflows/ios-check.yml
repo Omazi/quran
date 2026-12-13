@@ -10,8 +10,8 @@ name: iOS check
 #    pages of the introduction, the tabs, the reader in both scripts, the listening screen...).
 #    It is reported, never blocking: the pictures are there to be looked at. The workflow
 #    "iOS screens" then puts them on the branch `ci-screens`. It ends with the "crash hunt": on a
-#    fresh install the app swipes through the whole introduction by itself, then works the 3D
-#    garden of a friend's page; if its process dies, the step summary says CRASH and the crash
+#    fresh install the app plays the first day by itself, swipes through the presentation of
+#    Réglages, then works the 3D garden of a friend's page; if its process dies, the step summary says CRASH and the crash
 #    reports and logs are in the artifact (docs/BUILD.md, "Diagnostic d'une fermeture"). Before it,
 #    the "voice proof" plays a few real recitations to the real speech engine and writes the
 #    passage found and the timings into the same published report (docs/voice-test-clips.md).
@@ -265,13 +265,15 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           cat build/voice/voice-proof.txt
-      - name: Crash hunt (the app swipes the introduction and works a friend's garden by itself)
+      - name: Crash hunt (the app plays the first day, swipes the presentation and works a friend's garden by itself)
         run: |
           # The owner's phone closes the app (1) swiping through the first launch, (2) on a friend's
           # garden after a pinch, "Encourager" and a scroll, with no log to read. This reproduces both
           # paths in the simulator, with no touch: the check build, asked with -screenCheckAutoSwipe 1,
-          # drives the pager's own gesture code and the garden's controller itself
-          # (src/features/screen-check/auto-run.tsx). Reported, never blocking.
+          # plays the first day the home tells at the first launch (D150, D152: the earth, the lake,
+          # the thread of time back and forth, the goal), then swipes Réglages › Revoir la
+          # présentation with the pager's own gesture code, then works the friend's garden through
+          # its controller (src/features/screen-check/auto-run.tsx). Reported, never blocking.
           APPID=com.omazi.quran
           APP=$(find build/SimData/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
           EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
@@ -292,7 +294,7 @@ jobs:
           RUN_START=$(date "+%Y-%m-%d %H:%M:%S")
           touch build/crash/started
           LAUNCHED=$(xcrun simctl launch "$SIM_UDID" "$APPID" -AppleLanguages "(fr)" -AppleLocale fr_FR \
-            -screenCheckGo onboarding -screenCheckAutoSwipe 1 2>&1 || true)
+            -screenCheckGo garden -screenCheckAutoSwipe 1 2>&1 || true)
           echo "$LAUNCHED"
           RUN_PID=$(printf '%s\n' "$LAUNCHED" | sed -n 's/^.*: *\([0-9][0-9]*\)$/\1/p' | tail -n 1)
           echo "run's process: ${RUN_PID:-unknown}, started $RUN_START"
@@ -313,11 +315,13 @@ jobs:
           ) &
           SAMPLER=$!
           FINISHED=no
-          # The swipes take about 40 seconds, then 30 fast flicks back and forth (D66) about 20 more,
-          # whose memory peak the report gives; the friend's page about a minute more, and the first
-          # start of the app can take a while: wait up to 6 minutes, stop as soon as it ends or dies.
+          # The first day takes about a minute on this simulator without a GPU (its sweeps along the
+          # thread are cut at 60 s, D152), the swipes about 40 seconds, then 30 fast flicks back and
+          # forth (D66) about 20 more, whose memory peaks the report gives; the friend's page about
+          # two minutes more, and the first start of the app can take a while: wait up to 10 minutes,
+          # stop as soon as it ends or dies.
           LAST_ALIVE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          for i in $(seq 1 72); do
+          for i in $(seq 1 120); do
             sleep 5
             if [ -n "$DATA" ] && grep -q "auto-run: DONE" "$DATA/Documents/auto-run-progress.txt" 2>/dev/null; then FINISHED=yes; break; fi
             alive || break
@@ -404,7 +408,7 @@ jobs:
           {
             echo "### Crash hunt: $VERDICT"
             echo
-            echo "The app swiped through the introduction and worked a friend's garden by itself (finished: $FINISHED, process alive at the end: $ALIVE)."
+            echo "The app played the first day, swiped through the presentation and worked a friend's garden by itself (finished: $FINISHED, process alive at the end: $ALIVE)."
             echo
             echo '```'
             head -n 40 build/crash/crash-report.txt

@@ -42,8 +42,14 @@ export const GARDEN_3D = {
    * show, and the screen is not laid out again for nothing.
    */
   anchorStep: 0.25,
-  /** Distance of the camera, and its clipping planes: anything on the plot fits between them. */
-  camera: { distance: 120, near: 0.1, far: 400 },
+  /**
+   * Distance of the camera, and its clipping planes: anything on the plot fits between them, and
+   * so does all the ground the camera sees, whatever the room the layout leaves the garden (D152:
+   * at 120 m, the goal's sheet in large text left an island so small that the ground at the
+   * bottom of the screen lay in front of the near plane, cut by it). The camera is orthographic:
+   * its distance changes nothing in the picture (the aerial haze is measured from it).
+   */
+  camera: { distance: 240, near: 0.1, far: 400 },
   /**
    * Half the plot's diagonal, in metres (an 18 m square): the rim the finger moves 1:1
    * (gestures skill, "1:1 means 1:1").
@@ -227,7 +233,9 @@ export const GARDEN_3D = {
    * earth, that meets the sky at the horizon. The mockup's own numbers
    * (`gen/accueil-v2/tools/jobs.py`); its colours are in `src/ui/sky-tokens.ts` (`lakeColors`).
    *
-   * - `size`: the plane's side in metres — wide enough that its own edge is never seen;
+   * - `size`: the plane's side in metres — wide enough that its own edge is never seen, at any
+   *   room the layout leaves the garden on any iPhone (D152, `ground-footprint.test.ts`: 260 m
+   *   showed its edge under the goal's sheet in large text);
    * - `waterY`, `earthY`: where the plane lies, in metres, under the island's rim (`island.bottom`
    *   is −0.71): the water a little below it, so the island stands out of the lake; the earth just
    *   under it, so the island rests on the ground;
@@ -242,7 +250,7 @@ export const GARDEN_3D = {
    * - `ripple.speed`: how fast the lying ripples travel, in radians a second.
    */
   lake: {
-    size: 260,
+    size: 600,
     waterY: -0.35,
     earthY: -0.04,
     fade: { water: { from: 16.6, to: 18.4 }, earth: { from: 16, to: 18.2 } },

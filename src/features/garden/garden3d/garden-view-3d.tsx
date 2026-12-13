@@ -11,6 +11,7 @@ import {
 import {
   Animated,
   AppState,
+  Easing,
   PixelRatio,
   Platform,
   StyleSheet,
@@ -688,6 +689,16 @@ export function GardenView3D({
 
   const shows3D = model !== null && !hasFailed && hasSize && keepsGl && !waitsForEntrance;
   const isInteractive = shows3D && isReady;
+  // The still picture until the 3D garden has taken its place, whole.
+  const showsStill = !(isInteractive && isRevealDone);
+  // The first day's ground stays drawn under its 3D while the story is told (D152): on the iOS
+  // simulator the GL view drew the island and not the lake or the earth around it (moments 2
+  // and 3, the goal's sky in a cut). Of the kind the moment says; it follows the 3D's glide.
+  const keepsGround = tellsStory;
+  const groundGlide = useGroundGlide(
+    stillGround?.horizonY ?? null,
+    keepsGround && isReady && !isMotionReduced,
+  );
   const accessibilityActions = [
     ...(isInteractive
       ? [
@@ -751,28 +762,31 @@ export function GardenView3D({
         onAccessibilityAction={onAccessibilityAction}
         testID={testID}
       >
-        {isInteractive && isRevealDone ? null : (
+        {stillGround === null || !(showsStill || keepsGround) ? null : (
           <View
             style={StyleSheet.absoluteFill}
-            // The scene is described once, by this view.
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
           >
-            {stillGround === null ? null : (
-              <View style={[styles.stillGround, { top: stillGround.horizonY }]}>
-                <StillLake
-                  width={stillGround.width}
-                  depth={stillGround.depth}
-                  far={stillGround.far}
-                  near={stillGround.near}
-                  skyLow={stillGround.skyLow}
-                  isNight={stillGround.isNight}
-                  isWater={stillGround.isWater}
-                />
-              </View>
-            )}
-            {stillGround === null || stageFrame === null || viewSize === null ? null : (
+            <Animated.View
+              style={[
+                styles.stillGround,
+                { top: stillGround.horizonY, transform: [{ translateY: groundGlide }] },
+              ]}
+              testID={`${testID}-still-ground`}
+            >
+              <StillLake
+                width={stillGround.width}
+                depth={stillGround.depth}
+                far={stillGround.far}
+                near={stillGround.near}
+                skyLow={stillGround.skyLow}
+                isNight={stillGround.isNight}
+                isWater={stillGround.isWater}
+              />
+            </Animated.View>
+            {stageFrame === null || viewSize === null ? null : (
               <IslandShadow
                 picture={stageFrame.picture}
                 width={viewSize.width}
@@ -780,6 +794,16 @@ export function GardenView3D({
                 isWater={stillGround.isWater}
               />
             )}
+          </View>
+        )}
+        {showsStill ? (
+          <View
+            style={StyleSheet.absoluteFill}
+            // The scene is described once, by this view.
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+          >
             {stageFrame !== null ? (
               <View
                 style={[
@@ -816,7 +840,7 @@ export function GardenView3D({
               <EarthPlanPicture frame={stageFrame.frame} view={viewSize} shown={plan} />
             ) : null}
           </View>
-        )}
+        ) : null}
         {shows3D ? (
           // The screens around have no gesture root of their own (the reader has its own too).
           <GestureHandlerRootView style={StyleSheet.absoluteFill}>
@@ -855,6 +879,35 @@ const styles = StyleSheet.create({
   stagePicture: { position: 'absolute' },
   stillGround: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });
+
+/**
+ * The still ground's horizon follows the 3D frame when it glides to a new frame (D152: the story's
+ * close framing, then the goal's whole island): from where it was, on the frame's own curve and
+ * time (`GARDEN_3D.framing`, `glide.easeInOut`). At once when the 3D does not glide.
+ */
+function useGroundGlide(horizonY: number | null, glides: boolean): Animated.Value {
+  const [shift] = useState(() => new Animated.Value(0));
+  const last = useRef<number | null>(null);
+  useEffect(() => {
+    const before = last.current;
+    last.current = horizonY;
+    if (horizonY === null || before === null || before === horizonY || !glides) {
+      shift.setValue(0);
+      return undefined;
+    }
+    shift.setValue(before - horizonY);
+    const { x1, y1, x2, y2 } = GARDEN_3D.glide.easeInOut;
+    const run = Animated.timing(shift, {
+      toValue: 0,
+      duration: GARDEN_3D.framing.changeMs,
+      easing: Easing.bezier(x1, y1, x2, y2),
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    run.start();
+    return () => run.stop();
+  }, [horizonY, glides, shift]);
+  return shift;
+}
 
 /** Whether a living garden still waits for the entrance of the day to be gone (D149). */
 function useWaitsForEntrance(isLiving: boolean): boolean {

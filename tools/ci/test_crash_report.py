@@ -200,6 +200,22 @@ class MemoryTest(unittest.TestCase):
         _, text = report.build_report(progress, None, [], None, False, None, self.FLICK_SAMPLES)
         self.assertIn("(+80 MB); they never ended", text)
 
+    SWEEPS = (
+        "2026-11-25T18:00:01.000Z first-day: the lake is there after 4200 ms\n"
+        "2026-11-25T18:00:02.000Z first-day: thread sweeps start (4 back and forth, 16 ms a hizb)\n"
+        "2026-11-25T18:00:04.000Z first-day: thread sweeps done, let go at hizb 40\n"
+    )
+
+    def test_says_the_peak_while_the_finger_runs_along_the_thread_of_the_first_day(self):
+        # D152: the first launch plays the first day; the 3D works hardest on the thread.
+        _, text = report.build_report(PROGRESS + self.SWEEPS + DONE, None, [], None, True, None, self.FLICK_SAMPLES)
+        self.assertIn(
+            "thread sweeps: peak 380 MB at 2026-11-25T18:00:03.000Z, from 300 MB at their start (+80 MB), "
+            "330 MB at their end",
+            text,
+        )
+        self.assertNotIn("fast flicks", text)
+
     def test_says_nothing_of_flicks_in_a_run_without_them(self):
         self.assertNotIn("fast flicks", self.build(self.SAMPLES)[1])
 
