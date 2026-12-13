@@ -40,6 +40,7 @@ import { deviceGravity } from '@/data/motion';
 
 import type { GardenLife } from '../living/life-rules';
 import { gravityTilt, TILT } from '../living/tilt';
+import { GROUND_CHECK_HANDLE } from './ground-check';
 import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
 import { DEFAULT_ORBIT } from './camera-rig';
@@ -357,6 +358,11 @@ export function GardenView3D({
   const [isRevealDone, setRevealDone] = useState(false);
   // The check's clock for the home garden, when it photographs a moment (none in any other build).
   const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
+  // The check reads the ground at each photograph of the home garden (D153): only in its build,
+  // where its rest signal opened this handle before the garden mounted.
+  const [diagnosesGround] = useState(
+    () => isLiving && getHandle(GROUND_CHECK_HANDLE) !== undefined,
+  );
   const [surface] = useState(
     () =>
       new GardenSurface({
@@ -372,6 +378,7 @@ export function GardenView3D({
         note: noteNative,
         pixelRatio: () => Math.min(PixelRatio.get(), GARDEN_3D.maxPixelRatio),
         frames: check?.frames,
+        diagnosesGround,
       }),
   );
 
@@ -557,6 +564,7 @@ export function GardenView3D({
         return now.isReady && now.isLoaded && isRevealed.current && surface.isAtRest;
       },
       settle: () => surface.settle(),
+      diagnose: () => surface.diagnoseGround(),
     });
   }, [isLiving, surface]);
 

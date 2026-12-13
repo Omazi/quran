@@ -352,6 +352,22 @@ export const GARDEN_3D = {
     orbitBackMs: 700,
     turnPerSecond: 0.00055 * 60,
   },
+  /**
+   * CHECK BUILD ONLY: how the screen check looks at the ground of the home garden when it takes
+   * its photograph (D153, `ground-check.ts`). The frame on the screen and two fresh frames (with
+   * and without the ground) are read at `grid` pixels; a point is the ground's when it is solid
+   * (`solidAlpha`) with the ground and clear (`clearAlpha`) without; the ground is seen when
+   * `seenShare` of those points are solid on the screen too. Messages are cut at `textMax`
+   * characters, `listMax` of each kind at most.
+   */
+  groundCheck: {
+    grid: { width: 24, height: 52 },
+    solidAlpha: 0.75,
+    clearAlpha: 0.1,
+    seenShare: 0.5,
+    textMax: 160,
+    listMax: 4,
+  },
 } as const;
 
 /**

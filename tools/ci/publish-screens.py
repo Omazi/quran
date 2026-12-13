@@ -44,6 +44,10 @@ MAX_BYTES = 15 * 1024 * 1024
 MAX_TOTAL_BYTES = 400 * 1024 * 1024  # all the pictures together (97 today, about 2 MB each): the branch is pushed whole
 MAX_REPORT_BYTES = 320_000  # the crash hunt's text report, with its crash reports' text (D69)
 MAX_SIDE = 4000  # an iPhone screenshot is at most 1320 x 2868 pixels today
+MAX_NOTES_BYTES = 200_000  # the ground's lines (D153): a few hundred characters per garden picture
+# One line of screen-notes.txt: a picture of the list, then the app's line on its ground, in plain
+# printable characters (no backquote, no angle bracket, no backslash: nothing that acts in a README).
+NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|(?P<later>later )?ground (?P<verdict>[a-z-]+)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
 
 
 def png_size(data: bytes) -> tuple[int, int] | None:
@@ -98,6 +102,78 @@ def crash_report(data: bytes) -> tuple[str, str] | None:
     first = text.split("\n", 1)[0]
     match = re.fullmatch(r"VERDICT: (" + "|".join(SCREENS.CRASH_VERDICTS) + ")", first)
     return (match.group(1), text) if match else None
+
+
+def ground_notes(data: bytes) -> list[tuple[str, str]] | None:
+    """The (picture, line) pairs of screen-notes.txt, or nothing when any line is not of the app's shape."""
+    if len(data) > MAX_NOTES_BYTES:
+        return None
+    try:
+        text = data.decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    notes = []
+    for line in text.split("\n"):
+        if line == "":
+            continue
+        match = NOTE_LINE.fullmatch(line)
+        if match is None or f"{match.group('name')}.png" not in EXPECTED:
+            return None
+        notes.append((match.group("name"), match.group("text")))
+    return notes
+
+
+def _field(text: str, name: str) -> str | None:
+    match = re.search(rf"(?:^| ){name}=([^ ]+)", text)
+    return None if match is None or match.group(1) == "-" else match.group(1)
+
+
+def _count(number: int, one: str, many: str) -> str:
+    return f"{number} {one if number == 1 else many}"
+
+
+def ground_section(notes: list[tuple[str, str]]) -> list[str]:
+    """The README's summary of the ground at each photograph (D153)."""
+    first: dict[str, str] = {}
+    later: dict[str, str] = {}
+    for name, text in notes:
+        if text.startswith("later "):
+            later.setdefault(name, text[len("later ") :])
+        else:
+            first.setdefault(name, text)
+    verdicts = {name: text.split(" ")[1] if text.startswith("ground ") else None for name, text in first.items()}
+    seen = sum(1 for verdict in verdicts.values() if verdict == "seen")
+    blank = sum(1 for verdict in verdicts.values() if verdict is None)
+    missing = len(verdicts) - seen - blank
+    lines = [
+        "",
+        "## Le sol du jardin à chaque photo (D153)",
+        "",
+        "Au moment de chaque photo d'un écran à jardin, l'appli écrit ce qu'elle sait de son sol : le sol",
+        "attendu, ce que la scène en tient, combien d'images ont été dessinées avec lui, les erreurs du GL,",
+        "des shaders et de three.js, et s'il est dans l'image que l'écran montre (`seen`) ou non. Détail",
+        f"dans [`{SCREENS.GROUND_NOTES}`]({SCREENS.GROUND_NOTES}).",
+        "",
+        f"**{_count(seen, 'vu', 'vus')}, {_count(missing, 'manquant', 'manquants')}, {_count(blank, 'sans ligne', 'sans ligne')}.**",
+    ]
+    rows = []
+    for name, verdict in verdicts.items():
+        if verdict == "seen" or verdict is None:
+            continue
+        text = first[name]
+        screen = _field(text, "screen")
+        frames = _field(text, "frames")
+        last = _field(text, "last-frame")
+        row = f"- `{name}` : **{verdict}**"
+        row += f", écran {screen.rstrip('%')} %" if screen is not None else ", écran non lu"
+        if frames is not None:
+            row += f", {_count(int(frames), 'image', 'images')}" if frames.isdigit() else ""
+        if last is not None:
+            row += f", dernière image {last.replace('ms', ' ms')}"
+        if name in later:
+            row += f" ; plus tard : **{later[name].split(' ')[1]}**"
+        rows.append(row)
+    return lines + ([""] + rows if rows else [])
 
 
 def find(folder: pathlib.Path, name: str) -> pathlib.Path | None:
@@ -163,6 +239,19 @@ def main() -> int:
     else:
         print(f"missing or too large: {SCREENS.CRASH_REPORT}")
 
+    notes = None
+    notes_source = find(args.incoming, SCREENS.GROUND_NOTES)
+    if notes_source is not None and notes_source.stat().st_size <= MAX_NOTES_BYTES:
+        notes = ground_notes(notes_source.read_bytes())
+        if notes is None:
+            print(f"refused: {SCREENS.GROUND_NOTES} has a line that is not the app's")
+        else:
+            text = "".join(f"{name}: {line}\n" for name, line in notes)
+            (args.out / SCREENS.GROUND_NOTES).write_text(text, encoding="ascii")
+            print(f"kept: {SCREENS.GROUND_NOTES} ({len(notes)} lines)")
+    else:
+        print(f"missing or too large: {SCREENS.GROUND_NOTES}")
+
     repository = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "Omazi/quran")
     lines = [
         "# Les écrans de l'appli, dans le simulateur d'iPhone",
@@ -174,7 +263,7 @@ def main() -> int:
         f"- Exécution : [{args.run}]({repository}/actions/runs/{args.run})",
         f"- Images : {len(kept)} sur {len(EXPECTED)}",
         "",
-        "Cette branche ne contient que ces images (et le rapport de la chasse au plantage, s'il y en a un).",
+        "Cette branche ne contient que ces images (et le rapport de la chasse au plantage et les lignes du sol, s'il y en a).",
         "Elle est remplacée à chaque vérification : ne rien y écrire à la main.",
     ]
     if verdict is not None:
@@ -182,6 +271,8 @@ def main() -> int:
             "",
             f"Chasse au plantage (l'appli joue seule le premier jour, feuillette la présentation, puis agit sur le jardin d'un proche) : **{verdict}**, détail dans [`{SCREENS.CRASH_REPORT}`]({SCREENS.CRASH_REPORT}).",
         ]
+    if notes:
+        lines += ground_section(notes)
     by_group: dict[str, list] = {}
     for name, label, size in kept:
         by_group.setdefault(GROUP_OF[name], []).append((name, label, size))

@@ -61,6 +61,12 @@ export type { GrowthRingLook } from './garden3d/life-three';
 export type { GroundKind, GroundShown, GrowthRingPlace, WaterMood } from './garden3d/garden-three';
 export type { PortraitThirst } from './portrait/portrait-state';
 export { earthPlanShown } from './garden3d/earth-plan';
+// CHECK BUILD (D153): the line the screen check writes of the ground at its photographs.
+export {
+  GROUND_CHECK_HANDLE,
+  groundDiagnosisLine,
+  type GroundDiagnosis,
+} from './garden3d/ground-check';
 export { FIRST_WATER } from './garden3d/first-water';
 export {
   type GardenAnchorListener,

@@ -8692,3 +8692,153 @@ l'accueil du jeune jardin, hors de cette mission, qui l'ont aussi) ; le bouton d
 l'œil (le web ne met pas l'arabe en miroir) ; la durée réelle de la chasse sur le simulateur ;
 VoiceOver ; ce qui dépend de `onTextLayout`. Non fait : la démonstration « Yusuf, verset 80 » du
 lecteur (pas le temps).
+
+## D153 — Le sol du jardin qui manque sur les photos du simulateur : ce qui est prouvé, et le contrôle qui le dira
+
+**Le fait.** Sur les photos du contrôle iOS, l'île du jeune jardin flotte souvent dans le dégradé du
+ciel : ni lac, ni terre. D152 avait conclu « le dessin GL du sol sur ce simulateur, cause non
+prouvable ici » et gardé un sol 2D sous l'histoire du premier jour. La question du propriétaire
+restait : un vrai iPhone voit-il aussi l'île flotter ?
+
+### Le tableau des photos (402 × 874, français clair ; « nuit » = 22 h)
+
+Le sol attendu est celui que le code donne à chaque histoire (`homeGroundOf`), lu dans l'export web
+avec les mêmes graines. P = sol présent, A = absent.
+
+| Écran                                                                      | Sol attendu                                                  | `e36c7d0e` jour / nuit | `04b7cf25` jour / nuit |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------- | ---------------------- |
+| `jardin` fr, en, ar, sombre, `jardin-nuit`, `jardin-objectif` (jardin mûr) | lac                                                          | P                      | P                      |
+| `jardin-sec` (jardin mûr)                                                  | terre sèche                                                  | P                      | P                      |
+| `jeune-jour-1`                                                             | terre nue                                                    | P / P                  | A / A                  |
+| `jeune-1-page`                                                             | terre nue                                                    | A / A                  | A / A                  |
+| `jeune-6-pages`                                                            | terre nue                                                    | A / A                  | A / A                  |
+| `jeune-hizb-1`                                                             | lac                                                          | A / A                  | A / A                  |
+| `jeune-a-sec`                                                              | terre nue (D115 : un jeune jardin n'a jamais la terre sèche) | A / A                  | A / A                  |
+| `jeune-14-jours`                                                           | terre nue                                                    | A / A                  | A / A                  |
+| `jeune-arbre-pousse`                                                       | lac                                                          | A / A                  | A / **P**              |
+| `jeune-arbre`                                                              | lac                                                          | A / A                  | A / A                  |
+| `jeune-premiere-eau` (moment tenu, horloge arrêtée)                        | terre nue                                                    | P / P                  | P / P                  |
+| `intro-02-eau`, `intro-03-pousse` (histoire)                               | lac                                                          | (autre introduction)   | A                      |
+| `proche-jardin`                                                            | aucun (le jardin d'un proche n'a pas de sol, D142)           | —                      | —                      |
+| `mes-jardins`                                                              | images fixes, pas de 3D                                      | —                      | —                      |
+
+Jardin mûr au repos : 7 sur 7 avec son sol, dans les deux séries. Moment tenu : 2 sur 2. Jeune
+jardin au repos : 2 sur 16 à `e36c7d0e`, 1 sur 16 à `04b7cf25`, et ce ne sont pas les mêmes écrans.
+Le même écran, au même cadrage, a son sol une fois et pas l'autre (`jeune-jour-1`,
+`jeune-arbre-pousse` de nuit) ; à `04b7cf25`, `jeune-arbre-pousse` l'a de nuit et pas de jour.
+
+### Les causes possibles, ce que chacune prédit, ce qu'on en sait
+
+- **(a) La photo est prise trop tôt** (le repos n'attend pas le sol). Prédit : le sol manque dans
+  les premières images puis arrive. **Réfuté côté appli** : le sol est donné à la scène avant sa
+  première image et il est dans chaque image donnée au GL (`garden-surface-ground-check.test.ts`,
+  « the very first frame already holds the ground… », vert dès l'écriture : il décrit le code tel
+  qu'il est) ; dans l'export web, avec les mêmes graines, le repos arrive après 4 à 8 images et le
+  sol est dans l'image à chaque écran. **Non réfuté au niveau du GPU du simulateur** (un sol qui
+  n'arriverait à l'écran qu'après plusieurs images) : le prochain contrôle le dira (`later ground`).
+- **(b) Un shader du sol qui ne compile pas, une extension GL absente.** Prédit : un échec constant
+  pour un programme donné, sur ce simulateur. **Réfuté comme échec constant** : dans la même série,
+  le même programme de l'eau dessine le lac du jardin mûr, et celui de la terre la terre sèche et la
+  terre nue de la première eau. Un échec au hasard reste possible : `shader=`, `gl=`, `three=`,
+  `programs=` le diront.
+- **(c) Un ordre de dessin, une profondeur ou un plan de coupe qui dépend du cadrage.** Prédit : même
+  cadrage, même résultat. **Réfuté comme cause seule** : mêmes états, mêmes cadrages, résultats
+  différents d'une série et d'une heure à l'autre. **Mais un fait mesuré** : le coin du plan du sol
+  le plus proche du regard est derrière la caméra (profondeur −23,7 m à `04b7cf25`, −93 m depuis
+  D152 ; caméra à 38° d'élévation, 45° d'azimut), et depuis D152 le coin le plus loin est au-delà du plan lointain (575 m pour 400 ; il était à 266 m avant) : le GPU
+  doit découper les deux grands triangles du sol. Un GPU logiciel qui raterait ce découpage
+  effacerait le sol et rien d'autre. Et la coupe en biais vue par D152 (« le sable coupé en biais
+  par un triangle de ciel ») suit une ligne droite du monde, ce qu'une image prise trop tôt ne fait
+  pas. Le contrôle le tranchera : un troisième essai redessine le sol avec le plan proche reculé
+  (`unclipped=`, verdict `clipped`).
+- **(d) Un vrai défaut d'état pour certains jardins.** Prédit : même graine, même défaut partout.
+  **Réfuté dans l'export web** : à chaque écran, le sol attendu est le sol de la scène, visible et
+  vu (lignes ci-dessous) ; et sur le simulateur le même état a son sol une fois sur deux.
+
+**Ce que le tableau soutient** : un défaut du dessin GL du simulateur (pas de l'appli), qui va et
+vient, et qui frappe le jeune jardin au repos. Pourquoi le jardin mûr et le moment tenu y échappent
+n'est **pas expliqué** : la part d'écran couverte par le sol n'y suffit pas (mesurée dans le web :
+40 % pour le jardin mûr, 51 % pour le jeune jardin, 50 % pour la première eau, qui a toujours son
+sol). Différences notées pour le prochain contrôle : le jeune jardin dessine 9 à 56 appels par
+image, le jardin mûr 79 ; le moment tenu ne dessine plus rien après sa photo.
+
+**Reproduction.** Non reproduit dans l'export web (Chromium, GL logiciel SwiftShader, 402 × 874,
+mêmes graines que `tools/ci/screens.py`) : sol vu partout. Un contrôle négatif injecté dans le
+navigateur (le GL ne dessine pas le sol dans les images de l'écran, et le dessine dans les essais)
+donne exactement l'aspect des photos du simulateur, l'île dans le dégradé du ciel, et la ligne dit
+`ground missing-on-screen … screen=0%`, puis `later ground missing-on-screen` 8 s après.
+
+### Ce qui change
+
+**Rien dans l'appli livrée.** Aucune correction au hasard (skill `systematic-debugging` : pas de
+correction sans cause). La protection de D152 (le sol 2D sous l'histoire) reste.
+
+**Le contrôle parle (version du contrôle seulement).** Juste avant son mot (`rest`, `moment …`),
+l'accueil écrit :
+
+```
+ground <verdict> expected=lake scene=lake in-scene=yes visible=yes water=yes earth=no shown=1.00
+opacity=1.00 frames=7 since=1.1s last-frame=2712ms programs=water:yes,earth:no calls=18
+probe=632pts unclipped=632pts screen=100% probe-error=- gl=- shader=- three=-
+```
+
+- ce que la scène tient du sol (sa sorte, s'il est dans la scène, visible, l'eau, la terre, leur
+  opacité) ; les images données au GL depuis que le sol a sa sorte ; l'attente de la dernière image
+  (2,7 s sur le simulateur) ; si three.js a fait un programme pour l'eau et pour la terre ; les appels
+  de dessin ;
+- les erreurs : `gl.getError()` (toutes celles en attente), `renderer.debug.onShaderError`, et ce que
+  three.js dit dans sa console (`setConsoleFunction`) ;
+- la lecture du GL : la scène redessinée avec son sol, sans lui, puis avec le plan proche reculé
+  (`ground-probe.ts`), chacune lue sur une grille de 24 × 52 points ; puis l'image de l'écran
+  redessinée (c'est elle qui est photographiée) et lue de même. `screen=` est la part des points
+  du sol que l'image de l'écran montre.
+- Verdicts : `seen`, `missing-on-screen` (le GL sait le dessiner, l'image de l'écran ne l'a pas :
+  côté présentation ou temps), `not-drawn` (le GL ne le dessine pas du tout), `clipped` (il ne le
+  dessine qu'avec le plan proche reculé : la coupe des triangles), `not-in-scene` (défaut d'état),
+  `drawn-unread`, `unknown`.
+- Sol pas vu : l'appli regarde encore 8 s après son mot (`later ground …`) : le sol arrive-t-il ?
+- **Où le lire** : `ios-check.yml` rassemble les lignes dans `screen-notes.txt` (artefact
+  `ios-first-screen`) ; `publish-screens.py` le vérifie (lignes de la forme de l'appli seulement,
+  noms de la liste) et le publie sur `ci-screens`, avec un résumé dans le README (« Le sol du jardin
+  à chaque photo » : combien vus, combien manquants, et pour chaque manquant son verdict, sa part
+  d'écran, ses images, sa dernière image, et ce que dit le regard d'après). L'export web les donne
+  aussi (`web-screens.py … --viewport 402x874`).
+- Coût : environ quatre images de plus par photo de jardin (≈ 11 s sur le simulateur), et jusqu'à
+  30 s d'attente pour une photo dont le sol manque : de l'ordre de 10 à 20 minutes de plus pour le
+  contrôle (aujourd'hui 1 h 40, limite 2 h 30).
+
+### Un vrai iPhone voit-il l'île flotter ?
+
+**Probablement non (certitude moyenne).** Prouvé : l'appli donne le sol à la scène avant la première
+image et le met dans chaque image ; aucun état ne le perd. Ce qui manque est côté dessin GL du
+simulateur, qui n'a pas de carte graphique, et le même programme y dessine le sol d'autres écrans.
+Pas prouvé : la cause exacte sur ce simulateur, donc qu'elle ne puisse pas toucher un GPU d'iPhone.
+Le prochain contrôle dira laquelle : `missing-on-screen` puis `seen` plus tard (le temps : sur un
+iPhone, une image dure 16 ms, invisible) ; `clipped` (la coupe des grands triangles : les GPU des
+iPhone la font en matériel ; on pourrait alors aussi l'éviter en rapprochant le plan du sol de la
+caméra) ; `not-drawn` sans erreur (le GPU du simulateur lui-même).
+
+### L'accueil du jeune jardin hors histoire
+
+Si le défaut existait sur un iPhone, il se verrait à chaque ouverture et juste après « Créer mon
+jardin » : hors histoire, le sol 2D n'est sous la 3D que jusqu'à la fin de son fondu. **Protection la
+plus simple, proposée et non construite** : garder le sol 2D (`StillLake`) sous la 3D de l'accueil
+tant que la caméra est au repos (comme D152 pour l'histoire), et le faire partir en fondu dès que la
+caméra tourne, s'incline, zoome ou contemple (son horizon ne suit pas la caméra). Plus d'une heure
+avec la vérification, et inutile si le prochain contrôle montre que c'est le simulateur : à décider
+après sa lecture.
+
+### Vérifié
+
+jest sur `garden`, `screen-check`, `first-day`, `home`, `tools` et les gardes de `src/ui` ;
+`python3 -m pytest -q tools/ci` ; `tsc` ; `expo lint` ; prettier. Export web (402 × 874, mêmes
+graines) : les lignes de tous les écrans `jeune-*`, `jardin-*`, `intro-02-eau` (`seen`), le contrôle
+négatif (`missing-on-screen`), les photos inchangées par les essais.
+
+### Pas vérifié
+
+Rien n'a tourné sur le simulateur ni sur un iPhone : la lecture du GL d'expo-gl (image multiéchantillonnée
+résolue puis lue) n'a été essayée que dans un navigateur ; si elle échoue sur le simulateur, la
+ligne le dit (`probe-error=`) au lieu de mesurer. Le flux `ios-check.yml` n'a pas tourné. La
+publication ne prend effet qu'une fois `publish-screens.py` sur `main`. Aucun écart de design (rien
+d'interface ne change).

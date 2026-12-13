@@ -43,7 +43,7 @@ import {
   type GrowthView,
   type GrowUniforms,
 } from './growth-three';
-import { buildLakeView, type GroundShown } from './lake-three';
+import { buildLakeView, type GroundShown, type LakeView } from './lake-three';
 import { buildLifeView, type GrowthRingLook } from './life-three';
 import { DAYLIGHT_LOOK, shapedLight, type LookLight } from './garden-look';
 import { easeAlong } from './glide';
@@ -84,6 +84,11 @@ const TILT_SUN_SHIFT = { x: 9, z: 7 } as const;
 export interface GardenThree {
   readonly scene: THREE.Scene;
   readonly camera: THREE.OrthographicCamera;
+  /**
+   * CHECK BUILD (D153): the place the island rests in, as the screen check reads it at the
+   * photograph (`ground-check.ts`): its group, what the scene holds of it, its two materials.
+   */
+  readonly ground: Pick<LakeView, 'group' | 'inspect' | 'materials'>;
   /** Shows a stage. Returns false when nothing changed (no need to draw again). */
   showStage(stage: GardenStage): boolean;
   /**
@@ -895,6 +900,7 @@ export function buildGardenThree(
     scene,
     fade,
     camera,
+    ground: lake,
     showStage(stage) {
       const key = `${stage.count}-${stage.water}-${stage.foliage}`;
       if (key === shownKey) return false;

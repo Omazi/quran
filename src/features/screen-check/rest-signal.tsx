@@ -17,14 +17,42 @@
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import { setConsoleFunction } from 'three';
+
+import { GROUND_CHECK_HANDLE, groundDiagnosisLine } from '@/features/garden';
 
 import { getHandle, openHandles, publishHandle } from './handles';
 import { createHeldClock, type HeldClock } from './held-clock';
 import type { CheckLaunch, CheckMoment } from './parse';
 import { createRestWatch, type GardenRest } from './rest-watch';
+import { createThreeConsoleWatch } from './three-console';
 
 // The home screen and its garden publish themselves from here on (as auto-run.tsx does).
 openHandles();
+
+// D153: the home garden watches its ground for the line written at each photograph (this handle
+// is what tells it so, before it mounts), and what three.js says in its console is kept for it.
+publishHandle(GROUND_CHECK_HANDLE, true);
+const threeConsole = createThreeConsoleWatch((type, message, ...params) => {
+  // eslint-disable-next-line no-console -- three.js's own console, passed on as it was.
+  console[type](message, ...params);
+});
+setConsoleFunction(threeConsole.handle);
+
+/** The line on the ground of the garden photographed (D153), or null for a garden without one. */
+function describeGround(garden: GardenRest): string | null {
+  const diagnosis = garden.diagnose?.() ?? null;
+  return diagnosis === null
+    ? null
+    : groundDiagnosisLine(diagnosis, { three: threeConsole.messages() });
+}
+
+/**
+ * D153: a ground not seen at the photograph is looked at again this long after it: three frames of
+ * the simulator (2.7 s each), whether the ground comes with more frames. A wait on purpose: it is
+ * the frames to come that are measured.
+ */
+const LATER_LOOK_MS = 8000;
 
 export const STATE_FILE = 'screen-check-state.txt';
 
@@ -131,6 +159,8 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
           ? (getHandle<() => boolean>('launch-held')?.() ?? false)
           : (clock?.isHeld() ?? false),
       write: sink.write,
+      describeGround,
+      laterLookSteps: Math.round(LATER_LOOK_MS / POLL_MS),
     });
     const timer = setInterval(() => watch.step(), POLL_MS);
     return () => clearInterval(timer);

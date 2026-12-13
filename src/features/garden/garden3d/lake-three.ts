@@ -18,6 +18,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { GARDEN_3D } from './config';
 import { lakeColors } from '@/ui/sky-tokens';
 
+import type { GroundInspection } from './ground-check';
 import { groundLookOf, lakeLookOf, type GroundKind } from './lake-look';
 import type { SkyState } from '../sky/sky-state';
 
@@ -52,7 +53,19 @@ export interface LakeView {
   setSpread(spread: { readonly reach: number; readonly shown: number }): void;
   /** Something the water shows has moved: its reflection is drawn again at the next frame. */
   invalidate(): void;
+  /** CHECK BUILD (D153): what the scene holds of the ground, read at the photograph. */
+  inspect(): GroundInspection;
+  /** CHECK BUILD (D153): the two materials, to ask three.js whether it made their programs. */
+  materials(): { readonly water: THREE.Material; readonly earth: THREE.Material };
   dispose(): void;
+}
+
+/** Whether `object` hangs from a scene (a group taken out of it is drawn by nobody). */
+function isInAScene(object: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = object; node !== null; node = node.parent) {
+    if ((node as { isScene?: boolean }).isScene === true) return true;
+  }
+  return false;
 }
 
 /** The plane lies flat, its own `position` being its y: the mockup's `rotateX(-PI/2)`. */
@@ -331,6 +344,20 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
     },
     invalidate() {
       reflectionIsStale = true;
+    },
+    inspect() {
+      return {
+        kind,
+        isInScene: isInAScene(group),
+        isGroupVisible: group.visible,
+        isWaterVisible: water.visible,
+        isEarthVisible: earth.visible,
+        waterShown: spread.shown,
+        earthOpacity: earthMaterial.opacity,
+      };
+    },
+    materials() {
+      return { water: waterMaterial, earth: earthMaterial };
     },
     dispose() {
       water.dispose();

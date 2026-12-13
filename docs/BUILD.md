@@ -111,6 +111,19 @@ garde une seule installation), avant de lancer le contrôle sur GitHub (1 h 40).
 la barre d'onglets du système, et le dessin d'expo-gl (sur un téléphone, une image n'est que mise
 en file pour le fil GL ; dans un navigateur elle est dessinée aussitôt).
 
+**Le sol du jardin à chaque photo (D153).** Juste avant son mot (`rest`, `moment …`), l'accueil
+écrit une ligne sur le sol de son jardin : `ground <verdict> expected=lake scene=lake … frames=…
+last-frame=… programs=… calls=… probe=…pts unclipped=…pts screen=…% gl=… shader=… three=…`. Le
+verdict : `seen` (le sol est dans l'image que l'écran montre), `missing-on-screen` (la scène le
+tient, le GL le dessine quand on le lui redemande, l'image de l'écran ne l'a pas), `not-drawn` (le
+GL ne le dessine même pas), `clipped` (il ne le dessine que si le plan proche de la caméra est
+reculé), `not-in-scene` (la scène tient un autre sol, ou le cache). Quand le sol n'est pas vu,
+l'appli regarde encore 8 s après son mot (`later ground …`) : le sol arrive-t-il avec d'autres
+images ? Le contrôle iOS rassemble ces lignes dans `screen-notes.txt`, publié avec les captures
+sur la branche `ci-screens`, résumé dans son README (« Le sol du jardin à chaque photo »).
+L'export web les donne aussi : `tools/ci/web-screens.py … --viewport 402x874` les écrit après le
+nom de chaque photo. Tout cela n'existe que dans la version du contrôle.
+
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 
 Deux signalements du propriétaire, sur iPhone en version TestFlight : l'appli se ferme (1) sur le
