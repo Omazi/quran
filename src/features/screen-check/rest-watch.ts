@@ -15,10 +15,11 @@
  * stands still draws nothing more by itself, and the word of a moment never came.
  *
  * D153: then, before the word, one line on the garden's ground (`describeGround`: the lake or
- * the earth asked, what the scene holds, whether the frame on the screen has it). When the ground
- * was not seen, the garden is looked at once more `laterLookSteps` looks after the word (after
- * the photograph), and that line is written as `later ground ...`: whether the ground comes with
- * more frames, or never.
+ * the earth asked, what the scene holds, the frames drawn, the GL's errors). D155: nothing is
+ * looked at again after the word (the probe's second look is gone with it). And when the word is
+ * long in coming (`waitingLookSteps` looks), the line is written once all the same, followed by
+ * what holds the rest back (`rest=not-yet home=… garden=…`): on the photographs of `ecdfba8a` the
+ * mature garden had no line at all, its word coming after the check's wait, or never.
  */
 
 import type { GroundDiagnosis } from '@/features/garden';
@@ -33,6 +34,8 @@ export interface GardenRest {
   settle(): void;
   /** CHECK BUILD (D153): what the garden says of its ground (`GardenSurface.diagnoseGround`). */
   diagnose?(): GroundDiagnosis | null;
+  /** CHECK BUILD (D155): what keeps it from rest, as `name:yes|no` pairs joined by commas. */
+  whyNotAtRest?(): string;
 }
 
 export interface RestWatchSources {
@@ -50,12 +53,12 @@ export interface RestWatchSources {
   readonly write: (line: string) => void;
   /** D153: the line on the garden's ground, or null when there is none to read. */
   readonly describeGround?: (garden: GardenRest) => string | null;
-  /** D153: how many looks after the word the ground not seen is looked at again. */
-  readonly laterLookSteps?: number;
+  /**
+   * D155: after this many looks without the word, the ground's line is written once all the same,
+   * with what holds the rest back. None: never.
+   */
+  readonly waitingLookSteps?: number;
 }
-
-/** The line of a ground seen in the frame on the screen (`groundDiagnosisLine`). */
-const GROUND_SEEN = 'ground seen';
 
 /** How many looks in a row must find the awaited state. */
 const LOOKS_IN_A_ROW = 2;
@@ -67,7 +70,7 @@ export function createRestWatch({
   isHeld,
   write,
   describeGround,
-  laterLookSteps = 0,
+  waitingLookSteps,
 }: RestWatchSources): {
   /** Looks once; call it at a regular pace. */
   step(): void;
@@ -75,25 +78,42 @@ export function createRestWatch({
 } {
   let isDone = false;
   let looks = 0;
-  /** After the word: the garden to look at again, and in how many looks. */
-  let later: { readonly view: GardenRest; left: number } | null = null;
+  let steps = 0;
+  let hasToldWaiting = false;
+
+  /** What holds the word back, for the line written while waiting. */
+  const waitingFor = (view: GardenRest | undefined, isHomeCalm: (() => boolean) | undefined) => {
+    const homePart = isHomeCalm === undefined ? 'absent' : isHomeCalm() ? 'calm' : 'busy';
+    let gardenPart = 'absent';
+    if (view !== undefined) {
+      const isStill = moment === null ? view.isAtRest() : isHeld();
+      const why = view.whyNotAtRest?.();
+      gardenPart = `${isStill ? 'still' : 'moving'}${why === undefined ? '' : `(${why})`}`;
+    }
+    return `rest=not-yet home=${homePart} garden=${gardenPart}`;
+  };
+
   return {
     step() {
-      if (later !== null) {
-        later.left -= 1;
-        if (later.left > 0) return;
-        const line = describeGround?.(later.view) ?? null;
-        later = null;
-        if (line !== null) write(`later ${line}`);
-        return;
-      }
       if (isDone) return;
+      steps += 1;
       const view = garden();
       const isHomeCalm = home();
       const isThere =
         view !== undefined &&
         isHomeCalm !== undefined &&
         (moment === null ? isHomeCalm() && view.isAtRest() : isHeld());
+      if (
+        !isThere &&
+        !hasToldWaiting &&
+        describeGround !== undefined &&
+        waitingLookSteps !== undefined &&
+        steps >= waitingLookSteps
+      ) {
+        hasToldWaiting = true;
+        const ground = view === undefined ? 'ground no-garden' : describeGround(view);
+        if (ground !== null) write(`${ground} ${waitingFor(view, isHomeCalm)}`);
+      }
       if (!isThere) {
         looks = 0;
         return;
@@ -105,9 +125,6 @@ export function createRestWatch({
       const ground = describeGround?.(view) ?? null;
       if (ground !== null) write(ground);
       write(moment === null ? 'rest' : `moment ${moment}`);
-      if (ground !== null && !ground.startsWith(GROUND_SEEN) && laterLookSteps > 0) {
-        later = { view, left: laterLookSteps };
-      }
     },
     isDone: () => isDone,
   };

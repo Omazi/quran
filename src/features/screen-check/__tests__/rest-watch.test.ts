@@ -133,10 +133,17 @@ describe('a moment held for its photograph', () => {
   });
 });
 
-describe('the ground at the photograph (D153)', () => {
-  function withGround(lines: (string | null)[]) {
+describe('the ground at the photograph (D153, D155)', () => {
+  function withGround(
+    lines: (string | null)[],
+    options: { atRest?: () => boolean; waitingLookSteps?: number; why?: string } = {},
+  ) {
     const events: string[] = [];
-    const garden: GardenRest = { isAtRest: () => true, settle: () => events.push('settle') };
+    const garden: GardenRest = {
+      isAtRest: options.atRest ?? (() => true),
+      settle: () => events.push('settle'),
+      ...(options.why === undefined ? {} : { whyNotAtRest: () => options.why ?? '' }),
+    };
     const said = [...lines];
     const watch = createRestWatch({
       home: () => () => true,
@@ -148,36 +155,23 @@ describe('the ground at the photograph (D153)', () => {
         events.push('look');
         return said.shift() ?? null;
       },
-      laterLookSteps: 3,
+      waitingLookSteps: options.waitingLookSteps,
     });
     return { events, watch };
   }
 
   it('writes the ground line after the garden is settled, before the word the check waits for', () => {
-    const { events, watch } = withGround(['ground seen expected=lake']);
+    const { events, watch } = withGround(['ground in-scene expected=lake']);
     watch.step();
     watch.step();
-    expect(events).toEqual(['settle', 'look', 'ground seen expected=lake', 'rest']);
-    // A ground that was seen is not looked at again.
-    for (let poll = 0; poll < 10; poll += 1) watch.step();
-    expect(events).toHaveLength(4);
+    expect(events).toEqual(['settle', 'look', 'ground in-scene expected=lake', 'rest']);
   });
 
-  it('looks once more a little later when the ground was not seen, to tell whether it comes', () => {
-    const { events, watch } = withGround([
-      'ground missing-on-screen expected=bare frames=3',
-      'ground seen expected=bare frames=6',
-    ]);
-    watch.step();
-    watch.step();
-    expect(events.slice(-1)).toEqual(['rest']);
-    watch.step();
-    watch.step();
-    expect(events.slice(-1)).toEqual(['rest']);
-    watch.step();
-    expect(events.slice(-2)).toEqual(['look', 'later ground seen expected=bare frames=6']);
-    for (let poll = 0; poll < 10; poll += 1) watch.step();
-    expect(events.filter((event) => event === 'look')).toHaveLength(2);
+  it('never looks again after the word (D155: no second look 8 s later, no redraw)', () => {
+    const { events, watch } = withGround(['ground in-scene expected=bare frames=3']);
+    for (let poll = 0; poll < 100; poll += 1) watch.step();
+    expect(events.filter((event) => event === 'look')).toHaveLength(1);
+    expect(events.some((event) => event.startsWith('later'))).toBe(false);
   });
 
   it('writes no line when the screen has no garden to read', () => {
@@ -185,5 +179,61 @@ describe('the ground at the photograph (D153)', () => {
     watch.step();
     watch.step();
     expect(events).toEqual(['settle', 'look', 'rest']);
+  });
+
+  it('when the rest is long in coming, writes the ground once all the same, and why it waits', () => {
+    // The mature garden had no line on the photographs of ecdfba8a: its word came after the
+    // check's 90 s, or never. The line is written before that, with what holds the rest back.
+    const { events, watch } = withGround(['ground in-scene expected=lake frames=4'], {
+      atRest: () => false,
+      waitingLookSteps: 5,
+      why: 'ready:yes,loaded:no,revealed:yes,still:yes',
+    });
+    for (let poll = 0; poll < 4; poll += 1) watch.step();
+    expect(events).toEqual([]);
+    watch.step();
+    expect(events).toEqual([
+      'look',
+      'ground in-scene expected=lake frames=4 rest=not-yet home=calm' +
+        ' garden=moving(ready:yes,loaded:no,revealed:yes,still:yes)',
+    ]);
+    for (let poll = 0; poll < 20; poll += 1) watch.step();
+    expect(events).toHaveLength(2);
+  });
+
+  it('still writes the line of the rest when the rest comes after that', () => {
+    let atRest = false;
+    const { events, watch } = withGround(
+      ['ground in-scene expected=lake frames=4', 'ground in-scene expected=lake frames=9'],
+      { atRest: () => atRest, waitingLookSteps: 2 },
+    );
+    watch.step();
+    watch.step();
+    atRest = true;
+    watch.step();
+    watch.step();
+    expect(events).toEqual([
+      'look',
+      'ground in-scene expected=lake frames=4 rest=not-yet home=calm garden=moving',
+      'settle',
+      'look',
+      'ground in-scene expected=lake frames=9',
+      'rest',
+    ]);
+  });
+
+  it('says what is missing when the screen has no garden or no home yet', () => {
+    const events: string[] = [];
+    const watch = createRestWatch({
+      home: () => undefined,
+      garden: () => undefined,
+      moment: null,
+      isHeld: () => false,
+      write: (line) => events.push(line),
+      describeGround: () => 'never asked',
+      waitingLookSteps: 1,
+    });
+    watch.step();
+    expect(events).toEqual(['ground no-garden rest=not-yet home=absent garden=absent']);
   });
 });

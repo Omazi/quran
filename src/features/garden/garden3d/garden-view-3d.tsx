@@ -40,7 +40,7 @@ import { deviceGravity } from '@/data/motion';
 
 import type { GardenLife } from '../living/life-rules';
 import { gravityTilt, TILT } from '../living/tilt';
-import { GROUND_CHECK_HANDLE } from './ground-check';
+import { GROUND_CHECK_HANDLE, type GroundCheckRequest } from './ground-check';
 import type { SkyState } from '../sky/sky-state';
 import { useGardenPictureSequence } from '../use-garden-picture';
 import { DEFAULT_ORBIT } from './camera-rig';
@@ -358,10 +358,11 @@ export function GardenView3D({
   const [isRevealDone, setRevealDone] = useState(false);
   // The check's clock for the home garden, when it photographs a moment (none in any other build).
   const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
-  // The check reads the ground at each photograph of the home garden (D153): only in its build,
-  // where its rest signal opened this handle before the garden mounted.
-  const [diagnosesGround] = useState(
-    () => isLiving && getHandle(GROUND_CHECK_HANDLE) !== undefined,
+  // The check reads the ground at each photograph of the home garden (D153), and draws its frames
+  // its own way (D155): only in its build, where its rest signal opened this handle before the
+  // garden mounted.
+  const [groundCheck] = useState(() =>
+    isLiving ? getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE) : undefined,
   );
   const [surface] = useState(
     () =>
@@ -378,7 +379,8 @@ export function GardenView3D({
         note: noteNative,
         pixelRatio: () => Math.min(PixelRatio.get(), GARDEN_3D.maxPixelRatio),
         frames: check?.frames,
-        diagnosesGround,
+        diagnosesGround: groundCheck !== undefined,
+        checkFrames: groundCheck?.frames,
       }),
   );
 
@@ -565,6 +567,18 @@ export function GardenView3D({
       },
       settle: () => surface.settle(),
       diagnose: () => surface.diagnoseGround(),
+      // D155: what keeps the garden from rest, written when the check's word is long in coming.
+      whyNotAtRest: () => {
+        const now = settled.current;
+        const said = (name: string, value: boolean) => `${name}:${value ? 'yes' : 'no'}`;
+        return [
+          said('picture', now.hasPicture),
+          said('ready', now.isReady),
+          said('loaded', now.isLoaded),
+          said('revealed', isRevealed.current),
+          said('still', surface.isAtRest),
+        ].join(',');
+      },
     });
   }, [isLiving, surface]);
 

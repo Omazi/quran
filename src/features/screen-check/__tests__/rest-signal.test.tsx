@@ -4,6 +4,8 @@
  */
 import { act, render } from '@testing-library/react-native';
 
+import { GROUND_CHECK_HANDLE, type GroundCheckRequest } from '@/features/garden';
+
 import { closeHandles, getHandle, openHandles, publishHandle } from '../handles';
 import type { CheckLaunch } from '../parse';
 import { CHECK_MOMENT_HOLD_MS, STATE_FILE, ScreenCheckRestSignal } from '../rest-signal';
@@ -142,5 +144,19 @@ describe('ScreenCheckRestSignal', () => {
     expect(check!.frames.now() - grewAt).toBe(CHECK_MOMENT_HOLD_MS['first-water']);
     expect(lines()[1]).toMatch(/^moment first-water \d+ ms\n$/);
     expect(state.settled).toBe(1);
+  });
+});
+
+describe('the ground of the home garden at each photograph (D153, D155)', () => {
+  it('opens the ground handle with the check’s own frames, the app’s way unless a variant is asked', () => {
+    jest.isolateModules(() => {
+      /* eslint-disable @typescript-eslint/no-require-imports -- a fresh copy of the module, loaded for its side effect */
+      require('../rest-signal');
+      const handles = require('../handles') as typeof import('../handles');
+      /* eslint-enable @typescript-eslint/no-require-imports */
+      const request = handles.getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE);
+      expect(request?.frames?.variant).toBe('normal');
+      expect(request?.frames?.glSteps()).toEqual({ watched: 0, errors: [] });
+    });
   });
 });

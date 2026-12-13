@@ -93,4 +93,36 @@ describe('the first day played through its handle (D152)', () => {
       jest.useRealTimers();
     }
   });
+
+  it('moves its progress day by day through the drought, and « Passer » brings the goal (D155)', async () => {
+    jest.useFakeTimers();
+    try {
+      await openFirstDay();
+      const handle = getHandle<FirstDayHandle>('first-day');
+      const tick = async (ms: number) => {
+        await act(async () => {
+          jest.advanceTimersByTime(ms);
+        });
+      };
+      await act(async () => handle?.touchEarth());
+      for (let k = 0; k < 400 && handle?.phase() !== 'lake'; k += 1) await tick(16);
+      expect(handle?.phase()).toBe('lake');
+      await act(async () => handle?.hold(1));
+      await act(async () => handle?.move(30));
+      await act(async () => handle?.release());
+      expect(handle?.phase()).toBe('drying');
+      const seen = new Set<string>();
+      for (let k = 0; k < 3; k += 1) {
+        seen.add(handle?.progress?.() ?? '');
+        await tick(200);
+      }
+      // A key that changes as the days pass: the hunt waits while it does.
+      expect(seen.size).toBeGreaterThan(1);
+      expect([...seen].every((key) => key.startsWith('drying:'))).toBe(true);
+      await act(async () => handle?.skip());
+      expect(handle?.phase()).toBe('goal');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

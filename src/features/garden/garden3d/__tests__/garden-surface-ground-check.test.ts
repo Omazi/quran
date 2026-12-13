@@ -1,23 +1,26 @@
 /**
- * Le diagnostic du sol que le contrôle écrit à chaque photo d'un écran à jardin (D153). Il ne
- * tourne que si la version du contrôle le demande (`diagnosesGround`) : sans lui, rien n'est
- * compté, rien n'est accroché à three.js. Pas de GL ici : un faux contexte dont l'image par défaut
- * a le sol ou non, selon ce que la scène dessine.
+ * La ligne du sol que le contrôle écrit à chaque photo d'un écran à jardin (D153, passive depuis
+ * D155). Elle ne tourne que si la version du contrôle le demande (`diagnosesGround`) : sans elle,
+ * rien n'est compté, rien n'est accroché à three.js. Elle ne dessine rien et ne relit rien : la
+ * sonde de D153 le faisait, et abîmait les photos. Et, dans la version du contrôle, les images du
+ * jardin sont dessinées par celles du contrôle (`checkFrames`, l'essai à variantes de D155).
  */
 import type * as THREE from 'three';
 
 import { readGardenModel } from '../garden-model';
 import { GardenSurface } from '../garden-surface';
 import { parseGlb } from '../glb';
+import type { CheckFrames } from '../ground-check';
 import { fakeFrames } from '../test-support/fake-frames';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
-/** What the drawing buffer holds: solid where the ground is drawn, clear elsewhere (alpha). */
+/** What was drawn: the frames, the app's own among them, the renders and resets of three.js. */
 const buffer = {
   alpha: 0,
-  screenDrawsGround: true,
   frames: 0,
-  camera: null as THREE.OrthographicCamera | null,
+  appFrames: 0,
+  renders: 0,
+  resets: 0,
 };
 let lastRenderer: FakeRenderer | null = null;
 
@@ -27,9 +30,6 @@ interface FakeRenderer {
   info: { render: { calls: number } };
   properties: { get: (material: unknown) => { currentProgram?: object } };
   shadowMap: { needsUpdate: boolean };
-  programmed: Set<unknown>;
-  getRenderTarget: () => null;
-  setRenderTarget: () => void;
   render: (scene: THREE.Scene) => void;
   resetState: () => void;
   dispose: () => void;
@@ -44,70 +44,45 @@ jest.mock('../garden-renderer', () => ({
       autoClear: true,
       debug: { checkShaderErrors: true, onShaderError: null },
       info: { render: { calls: 37 } },
-      programmed,
       properties: {
         get: (material) => (programmed.has(material) ? { currentProgram: {} } : {}),
       },
       shadowMap: { needsUpdate: false },
-      getRenderTarget: () => null,
-      setRenderTarget: () => undefined,
-      // A probe frame: the ground is drawn when its group is visible.
-      render: (scene) => {
-        buffer.alpha = groundOf(scene)?.visible === true ? 255 : 0;
+      render: () => {
+        buffer.renders += 1;
       },
-      resetState: () => undefined,
+      resetState: () => {
+        buffer.resets += 1;
+      },
       dispose: () => undefined,
     };
     lastRenderer = renderer;
     return renderer;
   },
-  // A frame for the screen: drawn with its ground, or, as on the simulator, without it.
-  drawFrame: (
-    _renderer: unknown,
-    _gl: unknown,
-    scene: THREE.Scene,
-    camera: THREE.OrthographicCamera,
-  ) => {
+  // A frame for the screen, the app's own way: it holds the ground when its group is visible.
+  drawFrame: (_renderer: unknown, _gl: unknown, scene: THREE.Scene) => {
     buffer.frames += 1;
-    buffer.camera = camera;
-    buffer.alpha = buffer.screenDrawsGround && groundOf(scene)?.visible === true ? 255 : 0;
+    buffer.appFrames += 1;
+    buffer.alpha = groundOf(scene)?.visible === true ? 255 : 0;
     return true;
   },
 }));
 
 function fakeGl() {
   return {
-    FRAMEBUFFER: 1,
-    READ_FRAMEBUFFER: 2,
-    DRAW_FRAMEBUFFER: 3,
-    RENDERBUFFER: 4,
-    RGBA8: 5,
-    COLOR_ATTACHMENT0: 6,
-    COLOR_BUFFER_BIT: 7,
-    NEAREST: 8,
-    RGBA: 9,
-    UNSIGNED_BYTE: 10,
     NO_ERROR: 0,
     drawingBufferWidth: 390,
     drawingBufferHeight: 844,
     pending: [] as number[],
-    createFramebuffer: () => ({}),
-    createRenderbuffer: () => ({}),
-    deleteFramebuffer: () => undefined,
-    deleteRenderbuffer: () => undefined,
-    bindRenderbuffer: () => undefined,
-    renderbufferStorage: () => undefined,
-    framebufferRenderbuffer: () => undefined,
-    bindFramebuffer: () => undefined,
-    blitFramebuffer: () => undefined,
-    readPixels(_x: number, _y: number, width: number, height: number, ...rest: unknown[]) {
-      const pixels = rest[2] as Uint8Array;
-      // The bottom half of the grid is ground, the top half sky (the island is left out here).
-      for (let row = 0; row < height / 2; row += 1) {
-        for (let x = 0; x < width; x += 1) pixels[(row * width + x) * 4 + 3] = buffer.alpha;
-      }
+    /** Anything but `getError` asked of the GL (the probe read the screen back). */
+    reads: [] as string[],
+    readPixels() {
+      this.reads.push('readPixels');
     },
-    getError() {
+    blitFramebuffer() {
+      this.reads.push('blitFramebuffer');
+    },
+    getError(): number {
       return this.pending.shift() ?? 0;
     },
   };
@@ -115,7 +90,7 @@ function fakeGl() {
 
 const MODEL = readGardenModel(parseGlb(shippedGardenBytes()));
 
-function surface(diagnosesGround: boolean) {
+function surface(diagnosesGround: boolean, checkFrames?: CheckFrames) {
   const frames = fakeFrames();
   const view = new GardenSurface({
     onReady: () => undefined,
@@ -124,6 +99,7 @@ function surface(diagnosesGround: boolean) {
     },
     frames: frames.scheduler,
     diagnosesGround,
+    checkFrames,
   });
   view.setSize({ width: 390, height: 844 });
   const gl = fakeGl();
@@ -132,8 +108,10 @@ function surface(diagnosesGround: boolean) {
 
 beforeEach(() => {
   buffer.alpha = 0;
-  buffer.screenDrawsGround = true;
   buffer.frames = 0;
+  buffer.appFrames = 0;
+  buffer.renders = 0;
+  buffer.resets = 0;
   lastRenderer = null;
 });
 
@@ -147,47 +125,28 @@ describe('GardenSurface.diagnoseGround', () => {
     view.dispose();
   });
 
-  it('dit « seen » quand l’image de l’écran a le sol que la scène dessine', () => {
+  it('dit ce que la scène tient du sol, sans rien redessiner ni relire (D155)', () => {
     const { view, gl } = surface(true);
     view.setGround('lake');
     view.attach(gl as never, MODEL);
     view.settle();
+    const frames = buffer.frames;
+    const renders = buffer.renders;
     const diagnosis = view.diagnoseGround();
     expect(diagnosis).toMatchObject({
       expected: 'lake',
       scene: { kind: 'lake', isInScene: true, isGroupVisible: true, isWaterVisible: true },
       drawCalls: 37,
-      probeError: null,
+      variant: null,
       glErrors: [],
+      glSteps: null,
+      variantErrors: [],
     });
-    expect(diagnosis?.coverage?.groundPoints).toBeGreaterThan(0);
-    expect(diagnosis?.coverage?.onScreen).toBe(1);
-    // A third frame with the camera's near plane moved back, then the camera as it was.
-    expect(diagnosis?.coverage?.unclippedPoints).toBe(diagnosis?.coverage?.groundPoints);
-    view.dispose();
-  });
-
-  it('dit que l’écran n’a pas le sol que le GL dessine quand on le lui demande', () => {
-    const { view, gl } = surface(true);
-    view.setGround('bare');
-    buffer.screenDrawsGround = false;
-    view.attach(gl as never, MODEL);
-    view.settle();
-    expect(view.diagnoseGround()?.coverage?.onScreen).toBe(0);
-    view.dispose();
-  });
-
-  it('redessine l’image de l’écran après ses essais, puisque c’est elle qui sera photographiée', () => {
-    const { view, gl } = surface(true);
-    view.setGround('lake');
-    view.attach(gl as never, MODEL);
-    view.settle();
-    const before = buffer.frames;
-    view.diagnoseGround();
-    expect(buffer.frames).toBe(before + 1);
-    // The scene's ground is shown as it was, the camera's planes are where they were.
-    expect(view.diagnoseGround()?.scene?.isGroupVisible).toBe(true);
-    expect([buffer.camera?.near, buffer.camera?.far]).toEqual([0.1, 400]);
+    // Nothing drawn for the diagnosis: no frame, no render of its own, no reset of three.js.
+    expect(buffer.frames).toBe(frames);
+    expect(buffer.renders).toBe(renders);
+    expect(buffer.resets).toBe(0);
+    expect(gl.reads).toEqual([]);
     view.dispose();
   });
 
@@ -197,9 +156,8 @@ describe('GardenSurface.diagnoseGround', () => {
     view.attach(gl as never, MODEL);
     view.settle();
     view.settle();
-    const counted = view.diagnoseGround()?.framesWithGround ?? 0;
-    // attach, two settles (the diagnosis' own redraw comes after it is counted).
-    expect(counted).toBe(3);
+    // attach, two settles.
+    expect(view.diagnoseGround()?.framesWithGround).toBe(3);
     view.setGround('lake');
     expect(view.diagnoseGround()?.framesWithGround).toBe(1);
     view.dispose();
@@ -226,6 +184,17 @@ describe('GardenSurface.diagnoseGround', () => {
     view.dispose();
   });
 
+  it('dit « ? » plutôt que d’inventer quand les erreurs du GL ne se lisent pas', () => {
+    const { view, gl } = surface(true);
+    view.setGround('lake');
+    view.attach(gl as never, MODEL);
+    gl.getError = () => {
+      throw new Error('context lost');
+    };
+    expect(view.diagnoseGround()?.glErrors).toBeNull();
+    view.dispose();
+  });
+
   it('dit si three.js a fait un programme pour l’eau et pour la terre', () => {
     const { view, gl } = surface(true);
     view.setGround('lake');
@@ -240,9 +209,61 @@ describe('GardenSurface.diagnoseGround', () => {
     expect(view.diagnoseGround()).toMatchObject({
       expected: 'lake',
       scene: null,
-      coverage: null,
-      probeError: 'no GL context',
+      programs: null,
+      glErrors: [],
     });
+    view.dispose();
+  });
+});
+
+describe('the check’s own frames (D155)', () => {
+  function checkFrames() {
+    const drawn: string[] = [];
+    const frames: CheckFrames = {
+      variant: 'one-pass',
+      draw: (_renderer, _gl, frame) => {
+        drawn.push(frame.ground.group.name);
+        buffer.frames += 1;
+        return true;
+      },
+      glSteps: () => ({
+        watched: 3,
+        errors: [{ context: 1, frame: 1, step: 'before', codes: [1282] }],
+      }),
+      errors: () => ['canvas refused'],
+    };
+    return { frames, drawn };
+  }
+
+  it('draws every frame of the home garden through them, given its ground', () => {
+    const { frames, drawn } = checkFrames();
+    const { view, gl } = surface(true, frames);
+    view.setGround('lake');
+    view.attach(gl as never, MODEL);
+    view.settle();
+    expect(drawn).toEqual(['garden-lake', 'garden-lake']);
+    expect(buffer.appFrames).toBe(0);
+    view.dispose();
+  });
+
+  it('writes their variant, the errors of their steps and what they could not do', () => {
+    const { frames } = checkFrames();
+    const { view, gl } = surface(true, frames);
+    view.setGround('lake');
+    view.attach(gl as never, MODEL);
+    expect(view.diagnoseGround()).toMatchObject({
+      variant: 'one-pass',
+      glSteps: { watched: 3, errors: [{ frame: 1, step: 'before', codes: [1282] }] },
+      variantErrors: ['canvas refused'],
+    });
+    view.dispose();
+  });
+
+  it('a garden without them draws as the app does', () => {
+    const { view, gl } = surface(true);
+    view.setGround('lake');
+    view.attach(gl as never, MODEL);
+    expect(buffer.appFrames).toBe(1);
     view.dispose();
   });
 });
@@ -251,7 +272,6 @@ describe('the ground is in every frame handed to the GL, from the first (D153, h
   it('the very first frame already holds the ground the screen asked for before the context', () => {
     const { view, gl } = surface(false);
     view.setGround('bare');
-    buffer.screenDrawsGround = true;
     view.attach(gl as never, MODEL);
     expect(buffer.frames).toBe(1);
     // The fake drawFrame left the buffer solid only if the ground's group was visible then.

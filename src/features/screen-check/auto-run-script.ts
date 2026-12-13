@@ -196,3 +196,59 @@ export async function runFriendScript({
   await sleep(2000);
   log('friend: done');
 }
+
+/**
+ * D155: whether the hunt opens Réglages › Revoir la présentation after the first day. Only once
+ * the introduction is finished: before that, the route sends a first launch back to the home
+ * (`src/app/onboarding/index.tsx`), the pager never mounts, and the hunt of `ecdfba8a` waited a
+ * quarter of an hour for its swipes.
+ */
+export function presentationStep(
+  isIntroductionFinished: boolean,
+): { readonly opens: true } | { readonly opens: false; readonly line: string } {
+  if (isIntroductionFinished) return { opens: true };
+  return {
+    opens: false,
+    line: 'auto-run: the introduction is not finished: Réglages › Revoir la présentation sends a first launch to the home, the pages are skipped',
+  };
+}
+
+export interface MovingWait {
+  /** What is waited for. */
+  readonly isDone: () => boolean;
+  /** A key that changes whenever the thing waited for moves on (a swipe made, a day passed). */
+  readonly progress: () => string;
+  /** Nothing moved for this long: it has stopped. */
+  readonly stallMs: number;
+  readonly now: () => number;
+  readonly sleep: (ms: number) => Promise<void>;
+  readonly pollMs?: number;
+}
+
+/**
+ * D155 (skill `systematic-debugging`, `condition-based-waiting.md`): waits for a state, as long as
+ * what leads to it moves, and not for a time chosen in advance; gives up only once it has stopped.
+ */
+export async function waitWhileMoving({
+  isDone,
+  progress,
+  stallMs,
+  now,
+  sleep,
+  pollMs = 500,
+}: MovingWait): Promise<{ readonly done: boolean; readonly waitedMs: number }> {
+  const started = now();
+  let last = progress();
+  let movedAt = started;
+  for (;;) {
+    if (isDone()) return { done: true, waitedMs: now() - started };
+    const at = now();
+    const key = progress();
+    if (key !== last) {
+      last = key;
+      movedAt = at;
+    }
+    if (at - movedAt > stallMs) return { done: false, waitedMs: at - started };
+    await sleep(pollMs);
+  }
+}

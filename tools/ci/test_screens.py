@@ -41,8 +41,46 @@ class ListTest(unittest.TestCase):
     def test_names_are_unique_and_follow_the_pattern(self):
         names = [shot.name for shot in screens.SHOTS]
         self.assertEqual(len(names), len(set(names)))
-        for name in names:
-            self.assertRegex(name, r"^(intro|ecran)-[a-z0-9-]+-(fr|en|ar)-(clair|sombre)\.png$")
+        for shot in screens.SHOTS:
+            if shot.experiment:
+                self.assertRegex(shot.name, r"^essai-sol-[a-z0-9-]+\.png$")
+            else:
+                self.assertRegex(shot.name, r"^(intro|ecran)-[a-z0-9-]+-(fr|en|ar)-(clair|sombre)\.png$")
+
+    def test_the_ground_experiment_photographs_two_screens_with_every_variant(self):
+        # D155: one pass of the simulator says which way of composing a frame brings the ground
+        # back: the same screen, photographed with each variant, the control at both ends.
+        experiment = [shot for shot in screens.SHOTS if shot.experiment]
+        app = (HERE.parent.parent / "src/features/garden/garden3d/ground-experiment.ts").read_text(encoding="utf-8")
+        block = app[app.index("export const GROUND_VARIANTS = [") : app.index("] as const;")]
+        known = re.findall(r"'([a-z-]+)'", block)
+        self.assertEqual(known[0], "normal")
+        for screen, seed in (("jeune-hizb-1", "first-hizb"), ("jeune-jour-1", "day-one")):
+            shots = [shot for shot in experiment if shot.name.startswith(f"essai-sol-{screen}-")]
+            self.assertEqual([shot.variant for shot in shots], known + ["normal"], screen)
+            self.assertEqual(shots[-1].name, f"essai-sol-{screen}-normal-fin.png")
+            for shot in shots:
+                self.assertEqual(shot.name, f"essai-sol-{screen}-{shot.slug}.png")
+                self.assertEqual(
+                    (shot.screen, shot.seed, shot.hour, shot.language, shot.look, shot.signal),
+                    ("garden", seed, screens.DAY_HOUR, "fr", "light", "rest"),
+                )
+        self.assertEqual(len(experiment), 2 * (len(known) + 1))
+        # The screens of the app carry no variant: they are drawn the app's way.
+        self.assertTrue(all(shot.variant is None for shot in screens.SHOTS if not shot.experiment))
+        # Not counted among the screens of the app.
+        self.assertEqual(len(screens.APP_EXPECTED) + len(experiment), len(screens.EXPECTED))
+        self.assertTrue(all(shot.name not in screens.APP_EXPECTED for shot in experiment))
+
+    def test_the_variant_travels_as_the_thirteenth_field_under_the_app_argument(self):
+        rows = [line.split("\t") for line in screens.plan().splitlines()]
+        by_name = {row[0]: row for row in rows}
+        self.assertEqual(by_name["essai-sol-jeune-jour-1-one-pass"][12], "one-pass")
+        self.assertEqual(by_name["ecran-jeune-jour-1-fr-clair"][12], "-")
+        parse = (HERE.parent.parent / "src/features/screen-check/parse.ts").read_text(encoding="utf-8")
+        self.assertIn("groundVariant: 'screenCheckGroundVariant'", parse)
+        workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
+        self.assertIn("-screenCheckGroundVariant", workflow)
 
     def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
         # D150: the home tells the first day; each resting moment is a picture of its own.
@@ -164,10 +202,10 @@ class ListTest(unittest.TestCase):
             hour = line.split("\t")[9]
             self.assertRegex(hour, r"^(-|([01]?[0-9]|2[0-3])(:[0-5][0-9])?)$")
 
-    def test_plan_has_twelve_fields_without_empty_ones(self):
+    def test_plan_has_thirteen_fields_without_empty_ones(self):
         for line in screens.plan().splitlines():
             fields = line.split("\t")
-            self.assertEqual(len(fields), 12)
+            self.assertEqual(len(fields), 13)
             self.assertTrue(all(fields))
             self.assertRegex(fields[0], r"^[a-z0-9-]+$")
 
@@ -240,9 +278,9 @@ class ListTest(unittest.TestCase):
         for _, seed, _ in expected.values():
             self.assertIn(f"'{seed}':", parse)
 
-    def test_the_workflow_reads_the_twelve_fields_and_waits_with_the_script(self):
+    def test_the_workflow_reads_the_thirteen_fields_and_waits_with_the_script(self):
         workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
-        self.assertIn("read -r name look lang locale screen page script seed wait hour signal timeout", workflow)
+        self.assertIn("read -r name look lang locale screen page script seed wait hour signal timeout variant", workflow)
         self.assertIn("tools/ci/wait-screen.py", workflow)
         self.assertIn(screens.STATE_FILE, workflow)
 
@@ -278,8 +316,9 @@ class ListTest(unittest.TestCase):
         # D148: the meeting of two sheets and the binding during « Écouter », in French by day and
         # at night, and the mirrored sheet in Arabic (five more, no new switch of language).
         # D150: the first day's five moments in place of the four pages and the water back, and
-        # all five in English too (four more, no new switch of language).
-        self.assertEqual(len(screens.SHOTS), 97 + 6 + 1 + 3 + 4 + 2 + 5 + 4)
+        # all five in English too (four more, no new switch of language). D155: the photographs of
+        # the experiment on the ground are not screens of the app (in French, no new switch).
+        self.assertEqual(len(screens.APP_EXPECTED), 97 + 6 + 1 + 3 + 4 + 2 + 5 + 4)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
@@ -350,30 +389,51 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
 
     def test_keeps_the_ground_notes_of_the_listed_pictures_and_sums_them_up(self):
-        # D153: at each photograph of a garden, the app writes a line on its ground; the check
-        # gathers them in screen-notes.txt, published next to the pictures.
-        seen = "ecran-jardin-fr-clair"
-        missing = "ecran-jeune-hizb-1-fr-clair"
+        # D153, D155: at each photograph of a garden, the app writes a line on its ground (no
+        # reading of the screen any more: the photograph says whether the ground is there); the
+        # check gathers them in screen-notes.txt, published next to the pictures.
+        young = "ecran-jeune-hizb-1-fr-clair"
+        late = "ecran-jardin-fr-clair"
         notes = (
-            f"{seen}: ground seen expected=lake frames=6 since=2.4s last-frame=2712ms screen=100% gl=- 4822 ms\n"
-            f"{missing}: ground missing-on-screen expected=lake frames=3 since=9.1s last-frame=2690ms screen=0% gl=- 2411 ms\n"
-            f"{missing}: later ground seen expected=lake frames=6 screen=100% 12800 ms\n"
+            f"{young}: ground in-scene variant=normal expected=lake frames=6 since=2.4s last-frame=2712ms"
+            " gl=- gl-steps=1.before:1282 shader=- three=- 4822 ms\n"
+            f"{late}: ground in-scene variant=normal expected=lake frames=9 since=70.1s gl=- gl-steps=none"
+            " shader=- three=- rest=not-yet home=calm garden=moving(ready:yes,loaded:no) 70120 ms\n"
             "ecran-jeune-jour-1-fr-clair: no ground line\n"
+            "essai-sol-jeune-jour-1-one-pass: ground in-scene variant=one-pass expected=bare frames=5"
+            " gl=- gl-steps=none shader=- three=- 30100 ms\n"
         )
-        result, kept, readme = self.run_publish({f"{seen}.png": png(), screens.GROUND_NOTES: notes.encode()})
+        result, kept, readme = self.run_publish(
+            {
+                f"{young}.png": png(),
+                "essai-sol-jeune-jour-1-one-pass.png": png(),
+                screens.GROUND_NOTES: notes.encode(),
+            }
+        )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(screens.GROUND_NOTES, kept)
+        self.assertIn("essai-sol-jeune-jour-1-one-pass.png", kept)
         self.assertIn("Le sol du jardin", readme)
-        self.assertIn("1 vu, 1 manquant, 1 sans ligne", readme)
-        self.assertIn(f"`{missing}` : **missing-on-screen**, écran 0 %, 3 images, dernière image 2690 ms ; plus tard : **seen**", readme)
+        self.assertIn("2 en scène, 0 hors scène, 1 sans ligne", readme)
+        self.assertIn(f"`{young}` : **in-scene**, 6 images, dernière image 2712 ms, erreurs GL par étape : 1.before:1282", readme)
+        self.assertIn(f"`{late}` : **in-scene**", readme)
+        self.assertIn("pas au repos : home=calm garden=moving(ready:yes,loaded:no)", readme)
+        # The experiment: its own section, not counted with the screens of the app.
+        self.assertIn("## L'essai du sol (D155)", readme)
+        self.assertIn(f"Images : 1 sur {len(screens.APP_EXPECTED)}", readme)
+        self.assertIn("essai-sol-jeune-jour-1-one-pass.png", readme)
+        experiment = readme[readme.index("## L'essai du sol (D155)") :]
+        self.assertIn("one-pass", experiment)
+        self.assertNotIn("one-pass", readme[: readme.index("## L'essai du sol (D155)")].split("## Le sol du jardin")[0])
 
     def test_refuses_ground_notes_of_an_unexpected_shape(self):
         # Data from a job that ran third-party tools: a line that is not the app's is refused whole.
         for notes in (
-            "ecran-jardin-fr-clair: ground seen `rm -rf`\n",
-            "not-a-picture: ground seen expected=lake\n",
+            "ecran-jardin-fr-clair: ground in-scene `rm -rf`\n",
+            "not-a-picture: ground in-scene expected=lake\n",
             "ecran-jardin-fr-clair: <img src=x onerror=alert(1)>\n",
-            "ecran-jardin-fr-clair: ground seen \x1b[31m\n",
+            "ecran-jardin-fr-clair: ground in-scene \x1b[31m\n",
+            "ecran-jardin-fr-clair: later ground in-scene expected=lake\n",
         ):
             result, kept, readme = self.run_publish(
                 {"ecran-jardin-fr-clair.png": png(), screens.GROUND_NOTES: notes.encode()}

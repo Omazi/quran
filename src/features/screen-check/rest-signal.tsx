@@ -19,11 +19,21 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { setConsoleFunction } from 'three';
 
-import { GROUND_CHECK_HANDLE, groundDiagnosisLine } from '@/features/garden';
+import {
+  GROUND_CHECK_HANDLE,
+  groundDiagnosisLine,
+  type GroundCheckRequest,
+} from '@/features/garden';
+// Imported here only, so that a published bundle does not hold it (D155).
+import {
+  createCheckFrames,
+  parseGroundVariant,
+} from '@/features/garden/garden3d/ground-experiment';
 
 import { getHandle, openHandles, publishHandle } from './handles';
 import { createHeldClock, type HeldClock } from './held-clock';
-import type { CheckLaunch, CheckMoment } from './parse';
+import { readLaunchArgument } from './launch-arguments';
+import { CHECK_ARGUMENTS, type CheckLaunch, type CheckMoment } from './parse';
 import { createRestWatch, type GardenRest } from './rest-watch';
 import { createThreeConsoleWatch } from './three-console';
 
@@ -32,7 +42,19 @@ openHandles();
 
 // D153: the home garden watches its ground for the line written at each photograph (this handle
 // is what tells it so, before it mounts), and what three.js says in its console is kept for it.
-publishHandle(GROUND_CHECK_HANDLE, true);
+// D155: its frames are drawn by the check's own (`ground-experiment.ts`), composed as the launch
+// asks (`-screenCheckGroundVariant`, the experiment on the missing ground; `normal` otherwise),
+// with the GL's errors read after each step of the first frames.
+function askedGroundVariant() {
+  try {
+    return parseGroundVariant(readLaunchArgument(CHECK_ARGUMENTS.groundVariant));
+  } catch {
+    // No launch arguments to read (a test without the native settings): the app's own way.
+    return parseGroundVariant(undefined);
+  }
+}
+const groundCheck: GroundCheckRequest = { frames: createCheckFrames(askedGroundVariant()) };
+publishHandle(GROUND_CHECK_HANDLE, groundCheck);
 const threeConsole = createThreeConsoleWatch((type, message, ...params) => {
   // eslint-disable-next-line no-console -- three.js's own console, passed on as it was.
   console[type](message, ...params);
@@ -48,11 +70,11 @@ function describeGround(garden: GardenRest): string | null {
 }
 
 /**
- * D153: a ground not seen at the photograph is looked at again this long after it: three frames of
- * the simulator (2.7 s each), whether the ground comes with more frames. A wait on purpose: it is
- * the frames to come that are measured.
+ * D155: when the word is this long in coming, the ground's line is written all the same, with what
+ * holds the rest back. Before the check's own wait ends (tools/ci/screens.py: 90 s for a rest,
+ * 150 s for a moment, counted from the launch).
  */
-const LATER_LOOK_MS = 8000;
+const WAITING_LINE_MS = { rest: 70_000, moment: 130_000 } as const;
 
 export const STATE_FILE = 'screen-check-state.txt';
 
@@ -160,7 +182,7 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
           : (clock?.isHeld() ?? false),
       write: sink.write,
       describeGround,
-      laterLookSteps: Math.round(LATER_LOOK_MS / POLL_MS),
+      waitingLookSteps: Math.round(WAITING_LINE_MS[moment === null ? 'rest' : 'moment'] / POLL_MS),
     });
     const timer = setInterval(() => watch.step(), POLL_MS);
     return () => clearInterval(timer);

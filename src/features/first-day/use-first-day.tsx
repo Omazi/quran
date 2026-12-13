@@ -259,15 +259,39 @@ export function useFirstDayStory({
 
   // The iOS check's crash hunt plays the first day through these, the handlers the gestures call
   // (D152). Nothing is kept in any build but the check's (`publishHandle`).
-  const latest = useRef({ phase: state.phase, touchEarth, onHold, onMove, onRelease, goal });
+  const skip = useCallback(() => dispatch({ type: 'skip' }), []);
+  // D155: the hunt waits as long as the story moves: its phase, its days, its hizb.
+  const progress = `${state.phase}:${state.days}:${state.hizb}`;
+  const latest = useRef({
+    phase: state.phase,
+    progress,
+    touchEarth,
+    onHold,
+    onMove,
+    onRelease,
+    skip,
+    goal,
+  });
   useEffect(() => {
-    latest.current = { phase: state.phase, touchEarth, onHold, onMove, onRelease, goal };
+    latest.current = {
+      phase: state.phase,
+      progress,
+      touchEarth,
+      onHold,
+      onMove,
+      onRelease,
+      skip,
+      goal,
+    };
   });
   useEffect(
     () =>
       publishHandle('first-day', {
         phase: () => latest.current.phase,
+        progress: () => latest.current.progress,
         touchEarth: () => latest.current.touchEarth(),
+        // « Passer », the button the story shows before the goal (D155: a reader in a hurry).
+        skip: () => latest.current.skip(),
         hold: (hizb: number) => latest.current.onHold(hizb),
         move: (hizb: number) => latest.current.onMove(hizb),
         release: () => latest.current.onRelease(),
@@ -315,7 +339,6 @@ export function useFirstDayStory({
   const onAnchors = useCallback((anchors: GardenAnchors | null) => {
     basin.current = anchors === null ? null : { x: anchors.centre.x, y: anchors.centre.y };
   }, []);
-  const skip = useCallback(() => dispatch({ type: 'skip' }), []);
   const onContinue = useCallback(() => dispatch({ type: 'continue' }), []);
   const onLeft = useCallback(() => dispatch({ type: 'left' }), []);
 

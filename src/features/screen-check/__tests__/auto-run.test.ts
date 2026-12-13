@@ -1,8 +1,10 @@
 import { createProgressLog } from '../progress-log';
 import {
   flickPlan,
+  presentationStep,
   runFriendScript,
   swipePlan,
+  waitWhileMoving,
   type FriendScriptDependencies,
 } from '../auto-run-script';
 
@@ -209,5 +211,56 @@ describe('the script on the demonstration friend page', () => {
     expect(logged.some((line) => line.includes('error') && line.includes('boom'))).toBe(true);
     expect(calls).toBeDefined();
     expect(logged.at(-1)).toBe('friend: done');
+  });
+});
+
+describe('the presentation after the first day (D155)', () => {
+  it('opens Réglages › Revoir la présentation only once the introduction is finished', () => {
+    expect(presentationStep(true)).toEqual({ opens: true });
+    // Unfinished, the route sends a first launch back to the home (onboarding/index.tsx): the
+    // pager never mounts, and the hunt of ecdfba8a waited 15 minutes for it.
+    expect(presentationStep(false)).toEqual({
+      opens: false,
+      line: expect.stringMatching(/^auto-run: the introduction is not finished/),
+    });
+  });
+});
+
+describe('waiting while something moves (D155, condition-based-waiting)', () => {
+  function clock() {
+    let time = 0;
+    return {
+      now: () => time,
+      sleep: async (ms: number) => {
+        time += ms;
+      },
+    };
+  }
+
+  it('waits as long as it moves, however long that is', async () => {
+    const { now, sleep } = clock();
+    const result = await waitWhileMoving({
+      isDone: () => now() >= 30 * 60_000,
+      // A new swipe every 20 s, for half an hour.
+      progress: () => String(Math.floor(now() / 20_000)),
+      stallMs: 60_000,
+      now,
+      sleep,
+    });
+    expect(result).toEqual({ done: true, waitedMs: 30 * 60_000 });
+  });
+
+  it('gives up once nothing has moved for its stall time, and says how long it waited', async () => {
+    const { now, sleep } = clock();
+    const result = await waitWhileMoving({
+      isDone: () => false,
+      progress: () => (now() < 10_000 ? String(now()) : 'still'),
+      stallMs: 60_000,
+      now,
+      sleep,
+    });
+    expect(result.done).toBe(false);
+    expect(result.waitedMs).toBeGreaterThan(70_000);
+    expect(result.waitedMs).toBeLessThan(72_000);
   });
 });

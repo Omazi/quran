@@ -18,19 +18,31 @@ function fakeStory(options: {
   never?: FirstDayPhase;
   /** What a hizb crossed costs: a frame of the simulator without a GPU. */
   moveCostMs?: number;
+  /** D155: the drought never reaches its goal by itself (its days stop); « Passer » still works. */
+  droughtStops?: boolean;
+  /** D155: how long one day of the drought takes to pass (the simulator: seconds a day). */
+  dayMs?: number;
 }) {
   let phase: FirstDayPhase = 'earth';
   let clock = 0;
   const calls: string[] = [];
   let lakeAt = Infinity;
   let goalAt = Infinity;
+  let dryingSince = 0;
   const stuck = (next: FirstDayPhase) => options.never === next;
+  const daysNow = () => {
+    if (phase !== 'drying') return 0;
+    const days = Math.floor((clock - dryingSince) / (options.dayMs ?? 500));
+    return options.droughtStops === true ? Math.min(days, 3) : Math.min(days, 9);
+  };
   const handle: FirstDayHandle = {
     phase: () => {
       if (phase === 'water' && clock >= lakeAt && !stuck('lake')) phase = 'lake';
-      if (phase === 'drying' && clock >= goalAt && !stuck('goal')) phase = 'goal';
+      if (phase === 'drying' && clock >= goalAt && !stuck('goal') && options.droughtStops !== true)
+        phase = 'goal';
       return phase;
     },
+    progress: () => `${handle.phase()}:${daysNow()}`,
     touchEarth: () => {
       calls.push('touch');
       if (phase === 'earth') {
@@ -50,8 +62,14 @@ function fakeStory(options: {
       calls.push('release');
       if (phase === 'growing') {
         phase = 'drying';
+        dryingSince = clock;
         goalAt = clock + (options.goalAfterMs ?? 5000);
       }
+    },
+    skip: () => {
+      calls.push('skip');
+      const beforeGoal = ['earth', 'drop', 'water', 'flood', 'lake', 'growing', 'drying'];
+      if (beforeGoal.includes(phase) && !stuck('goal')) phase = 'goal';
     },
     chooseGoal: (goal) => calls.push(`goal ${goal}`),
     remindOff: () => calls.push('remind off'),
@@ -123,16 +141,58 @@ describe('the first day played by the crash hunt (D152)', () => {
     expect(moves.length).toBeLessThan(60);
   });
 
-  it('stops and says where when a moment never comes', async () => {
+  it('a lake that never comes: « Passer » as a hurried reader, and the garden is made all the same', async () => {
     const { lines, result, calls } = await play({ never: 'lake' });
-    expect(result).toBe('stuck');
-    expect(lines.at(-1)).toMatch(/^first-day: stuck at water/);
+    expect(result).toBe('done');
+    expect(lines.some((line) => line.startsWith('first-day: stuck at water'))).toBe(true);
+    expect(lines).toContain('first-day: the lake drags, « Passer » as a hurried reader would');
     expect(calls).not.toContain('hold 1');
+    expect(calls.slice(calls.indexOf('skip'))).toEqual([
+      'skip',
+      'goal 3-months',
+      'remind off',
+      'finish',
+    ]);
+  });
+
+  it('stops and says where when even « Passer » does not bring the goal', async () => {
+    const { lines, result } = await play({ never: 'goal' });
+    expect(result).toBe('stuck');
+    expect(lines.at(-1)).toMatch(/^first-day: stuck at drying/);
   });
 
   it('says so when the home never tells the first day', async () => {
     const { lines, result } = await play({}, false);
     expect(result).toBe('absent');
     expect(lines.at(-1)).toMatch(/^first-day: no story/);
+  });
+});
+
+describe('the drought, waited for by what it does and not by a clock (D155)', () => {
+  it('waits as long as its days go by, however slowly the simulator draws them', async () => {
+    // Nine days at 14 s each, then the time to read: longer than the fixed 120 s of before.
+    const { calls, lines, result } = await play({ goalAfterMs: 140_000, dayMs: 14_000 });
+    expect(result).toBe('done');
+    expect(calls).not.toContain('skip');
+    expect(lines.some((line) => line.startsWith('first-day: the goal is there'))).toBe(true);
+  });
+
+  it('presses « Passer » when the drought stops moving, as a hurried reader would', async () => {
+    const { calls, lines, result } = await play({ droughtStops: true });
+    expect(result).toBe('done');
+    expect(lines.some((line) => /drought.*« Passer »/.test(line))).toBe(true);
+    expect(calls.slice(calls.indexOf('release'))).toEqual([
+      'release',
+      'skip',
+      'goal 3-months',
+      'remind off',
+      'finish',
+    ]);
+  });
+
+  it('does not wait for ever on a drought that moves too slowly: « Passer » after its budget', async () => {
+    const { calls, result } = await play({ goalAfterMs: 600_000, dayMs: 30_000 });
+    expect(result).toBe('done');
+    expect(calls).toContain('skip');
   });
 });
