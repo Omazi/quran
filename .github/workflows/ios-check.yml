@@ -115,8 +115,12 @@ jobs:
   first-screen:
     name: First screen
     runs-on: macos-26
-    # The build takes about 45 minutes, then each screen is launched and photographed once.
-    timeout-minutes: 150
+    # The build takes about 50 minutes, then each screen is launched and photographed once. While
+    # the ground diagnostic of D153 runs (it redraws the scene at each garden picture, on a
+    # simulator that takes seconds a frame), the pictures take about 100 minutes instead of 60:
+    # at 150 the job was cut during the voice proof (run 49137329919). Bring this back down when
+    # the diagnostic is made light or removed (D154).
+    timeout-minutes: 240
     # Reported, not blocking: see the header.
     continue-on-error: true
     env:

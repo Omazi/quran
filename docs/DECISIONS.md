@@ -8842,3 +8842,23 @@ résolue puis lue) n'a été essayée que dans un navigateur ; si elle échoue s
 ligne le dit (`probe-error=`) au lieu de mesurer. Le flux `ios-check.yml` n'a pas tourné. La
 publication ne prend effet qu'une fois `publish-screens.py` sur `main`. Aucun écart de design (rien
 d'interface ne change).
+
+## D154 — Le contrôle iOS a quatre heures au lieu de deux et demie, le temps du diagnostic
+
+**Ce qui s'est passé.** Le contrôle iOS de `255ec05f` (run 49137329919) a été coupé par sa limite
+de 150 minutes pendant la preuve vocale : la compilation avait pris 52 minutes, puis les 122 photos
+97 minutes au lieu de 60 environ. Les photos étaient prises, mais un contrôle coupé ne publie rien
+(« iOS screens » n'accepte qu'un contrôle réussi, exprès) : ni les images, ni les lignes du sol, ni
+la chasse au plantage, qui n'a pas tourné.
+
+**La cause.** Le diagnostic du sol de D153 redessine la scène trois fois et relit l'écran à chaque
+photo d'un écran à jardin, sur un simulateur qui met plusieurs secondes par image, et attend huit
+secondes de plus quand le sol manque. D153 estimait 10 à 20 minutes de plus ; c'est 35 à 40.
+
+**Ce qui change.** La limite du travail « First screen » passe à 240 minutes. Rien d'autre.
+
+**À défaire.** Quand la cause du sol manquant est connue, alléger le diagnostic (une ligne sans
+redessin) ou le retirer, et ramener la limite à 150 minutes : un contrôle de près de trois heures
+est trop long pour le travail de tous les jours.
+
+**Pas vérifié.** Que 240 minutes suffisent : le prochain contrôle le dira (attendu : environ 2 h 50).
