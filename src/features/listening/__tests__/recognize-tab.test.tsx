@@ -18,6 +18,8 @@ let mockIsFocused = false;
 jest.mock('expo-router', () => ({
   router: mockRouter,
   useIsFocused: () => mockIsFocused,
+  // The layout asks where it is, to keep the first day on the home screen (D150).
+  usePathname: () => '/',
   Redirect: () => null,
 }));
 
