@@ -257,6 +257,7 @@ describe('parseGroundVariant', () => {
       'settled-heal-camera',
       'settled-heal-uniforms',
       'settled-heal-dispose',
+      'settled-first-no-nudge',
     ]);
   });
 });
@@ -669,6 +670,7 @@ const SETTLED_VARIANTS = [
   'settled-heal-camera',
   'settled-heal-uniforms',
   'settled-heal-dispose',
+  'settled-first-no-nudge',
 ] as const;
 const UNMEASURED = { kind: 'stage', widthShare: 0.94, centerYShare: 0.47 } as const;
 const MEASURED = { kind: 'stage', widthShare: 0.84, centerYShare: 0.43 } as const;
@@ -743,6 +745,42 @@ describe('D158: the first frame drawn once the home has settled', () => {
     const t = settledFrames('settled-first', 1);
     t.at(30);
     expect(t.draw(UNMEASURED)).toBe(true);
+  });
+});
+
+describe('D160: the camera’s hair, as the check sees it', () => {
+  it('only « settled-first-no-nudge » cuts the app’s hair', () => {
+    for (const variant of GROUND_VARIANTS) {
+      expect(createCheckFrames(variant).cutsHair).toBe(variant === 'settled-first-no-nudge');
+    }
+  });
+
+  it('journals the frame of the context that carried the hair, when it is drawn', () => {
+    const t = timed('normal');
+    t.at(10);
+    t.frames.draw(t.renderer, t.gl, t.frame, undefined, { anchor: MEASURED, zoom: 1 });
+    t.at(11);
+    t.frames.draw(t.renderer, t.gl, t.frame, undefined, {
+      anchor: MEASURED,
+      zoom: 1,
+      hasHair: true,
+    });
+    t.at(12);
+    t.frames.draw(t.renderer, t.gl, t.frame, undefined, { anchor: MEASURED, zoom: 1 });
+    expect(t.frames.eventsLine()).toBe('events variant=normal n=1 e=nudge:2@11.0');
+  });
+
+  it('a frame held is not drawn: no hair journaled for it', () => {
+    const t = timed('settled-first');
+    t.at(10);
+    expect(
+      t.frames.draw(t.renderer, t.gl, t.frame, undefined, {
+        anchor: MEASURED,
+        zoom: 1,
+        hasHair: true,
+      }),
+    ).toBe(false);
+    expect(t.frames.eventsLine()).not.toMatch(/nudge/);
   });
 });
 

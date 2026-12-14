@@ -51,6 +51,16 @@ export const GARDEN_3D = {
    */
   camera: { distance: 240, near: 0.1, far: 400 },
   /**
+   * D160, the camera's hair: how much wider the frame is for one frame, the 2nd of each GL context
+   * and the one after the first drawing of another kind of ground (`garden-three.ts` `setOrbit`).
+   * On the iOS check's simulator the lake stayed missing while the projection its program got
+   * never changed value after its first drawing; one frame a hair wider brought it back for good
+   * (D158, `settled-heal-camera`, 3 launches of 3), sending the same values again did not. This is
+   * the value tried there. An edge moves by 0.13 to 0.19 pixel on the home's frames (measured on
+   * a buffer of 1206 × 2622, zoom 1 to 2.5), 0.4 at most elsewhere: for one frame, never seen.
+   */
+  cameraHair: 1e-4,
+  /**
    * Half the plot's diagonal, in metres (an 18 m square): the rim the finger moves 1:1
    * (gestures skill, "1:1 means 1:1").
    */
@@ -384,7 +394,10 @@ export const GARDEN_3D = {
      * came 60 to 99 s after the first).
      */
     healFrame: 3,
-    /** D158, `settled-heal-camera`: how much wider the frustum is for that one frame (a hair). */
+    /**
+     * D158, `settled-heal-camera`: how much wider the frustum is for that one frame (a hair). The
+     * app's own hair (`cameraHair`, D160) is this value.
+     */
     healNudge: 1e-4,
     /** D158: the most changes listed for a value of the frames line; then `+<the rest>`. */
     changesMax: 8,

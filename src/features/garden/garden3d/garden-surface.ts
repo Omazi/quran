@@ -1513,7 +1513,9 @@ export class GardenSurface {
       return;
     }
     try {
-      engine.three.setOrbit(orbit, aspect, this.frameAnchor);
+      // D160: the frame may carry the camera's hair (one frame a hair wider); the anchors told to
+      // the interface are worked out from the orbit, without it (`tellAnchors`).
+      const hasHair = engine.three.setOrbit(orbit, aspect, this.frameAnchor);
       const timing = { onWait: this.onWait, fallbackSize: this.fallbackSize(engine) };
       const { three } = engine;
       const checkFrames = this.options.checkFrames;
@@ -1531,7 +1533,10 @@ export class GardenSurface {
           : checkFrames.draw(engine.renderer, engine.gl, three, timing, {
               anchor: this.frameAnchor,
               zoom: orbit.zoom,
+              hasHair,
             });
+      // D160: the engine counts the frames drawn for the hair (the check's control cuts it).
+      if (isDrawn && checkFrames?.cutsHair !== true) three.frameDrawn();
       if (isDrawn && this.options.diagnosesGround === true && this.ground !== 'none')
         this.groundWatch.frames += 1;
       if (isDrawn && !this.hasDrawnFrame) this.confirmFirstFrame(engine);
