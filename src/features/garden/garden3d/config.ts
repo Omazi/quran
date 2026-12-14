@@ -353,6 +353,12 @@ export const GARDEN_3D = {
     turnPerSecond: 0.00055 * 60,
   },
   /**
+   * The flat ground kept under the home garden (D159) looks at its camera this often, in
+   * milliseconds, while the garden is on screen: a net for the moves no event announces (the
+   * double tap's zoom), read from the controller, never in the render loop.
+   */
+  groundFollow: { pollMs: 200 },
+  /**
    * CHECK BUILD ONLY: the line the screen check writes on the ground of the home garden at its
    * photograph (D153, made passive by D155: `ground-check.ts`). Messages are cut at `textMax`
    * characters, `listMax` of each kind at most. `watchedFrames`: the first frames of each GL

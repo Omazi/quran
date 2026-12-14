@@ -38,6 +38,7 @@ import {
   type StageRoom,
 } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
+import { screenCheckLaunch } from '@/features/screen-check';
 import { publishHandle } from '@/features/screen-check/handles';
 import { DropOverlay } from '@/features/reader/drop-overlay';
 import {
@@ -502,8 +503,12 @@ export function LivingHome({
     if (titleRef.current !== null)
       AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
   }, []);
+  // The flat ground stays under the 3D garden (D159), unless the iOS check was launched to
+  // photograph what the GL draws alone (`-screenCheckGroundVariant`): null in every other build.
+  const keepsFlatGround = screenCheckLaunch?.glGroundAlone !== true;
   const living = useMemo<LivingGarden>(
     () => ({
+      keepsFlatGround,
       sky,
       life,
       onGrow,
@@ -532,6 +537,7 @@ export function LivingHome({
       landsLaunch: storyLands ?? true,
     }),
     [
+      keepsFlatGround,
       tellsStory,
       storyLands,
       storyAnchors,

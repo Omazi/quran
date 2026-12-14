@@ -62,6 +62,7 @@ import { useGardenHint } from './use-garden-hint';
 import { useGardenModel } from './use-garden-model';
 import { useGrowthPlayback } from './use-growth-playback';
 import { useLaunchLanding } from './use-launch-landing';
+import { groundGlideMs, isHorizonAtRest, type GroundMove } from './ground-follow';
 import { groundLookOf, lakeLookOf } from './lake-look';
 import { landingPoints } from './launch-landing';
 import { IslandShadow, StillLake } from './still-lake';
@@ -177,6 +178,14 @@ export interface LivingGarden {
    * by step (D26), and a new room is reached by a glide (the goal's sheet rising under it).
    */
   readonly tellsStory?: boolean;
+  /**
+   * The home's flat ground stays under its 3D garden once the 3D has drawn (D159), as the first
+   * day's does (D152): where the GL does not draw its lake or its earth, as the simulator's did
+   * for one to three minutes, the flat ground is seen, not the sky's gradient. Only the home
+   * says it. The iOS check says no when it is asked to photograph what the GL draws alone
+   * (`-screenCheckGroundVariant`).
+   */
+  readonly keepsFlatGround?: boolean;
 }
 
 export interface GardenView3DProps {
@@ -356,6 +365,10 @@ export function GardenView3D({
   // at its first frame, they left the sky alone for the fade's 0.2 s (seen on the first day's
   // arrival, D150: the ground under the still picture is drawn since D149).
   const [isRevealDone, setRevealDone] = useState(false);
+  // The home is contemplated (its frame is the contemplated screen's), and its camera is where the
+  // flat ground's horizon is the rest's (D159).
+  const [isContemplating, setContemplating] = useState(false);
+  const [isCameraAtRest, setCameraAtRest] = useState(true);
   // The check's clock for the home garden, when it photographs a moment (none in any other build).
   const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
   // The check reads the ground at each photograph of the home garden (D153), and draws its frames
@@ -489,14 +502,26 @@ export function GardenView3D({
   }, [stageFrame, framing, surface, tellsStory]);
   const contemplateTop = living?.contemplateRoom?.top ?? null;
   const contemplateBottom = living?.contemplateRoom?.bottom ?? null;
-  useEffect(() => {
-    if (!isLiving || viewSize === null) return;
+  // The frame of the contemplated garden: the surface goes there, and so does the flat ground.
+  const contemplateFrame = useMemo(() => {
+    if (!isLiving || viewSize === null) return null;
     const measured =
       contemplateTop === null || contemplateBottom === null
         ? null
         : { top: contemplateTop, bottom: contemplateBottom };
-    surface.setContemplateAnchor(stageFrameFor(viewSize, measured));
-  }, [isLiving, viewSize, contemplateTop, contemplateBottom, surface]);
+    return stageFrameFor(viewSize, measured);
+  }, [isLiving, viewSize, contemplateTop, contemplateBottom]);
+  useEffect(() => {
+    if (contemplateFrame !== null) surface.setContemplateAnchor(contemplateFrame);
+  }, [contemplateFrame, surface]);
+  // Whether the camera's horizon is the rest's, for the flat ground (D159): read every `pollMs`
+  // while that ground is kept and seen (no event tells of every move: the double tap's zoom
+  // tells nothing), never in the render loop. A few numbers of the controller; the state changes
+  // only when the answer does.
+  const checkCamera = useCallback(
+    () => setCameraAtRest(isHorizonAtRest(surface.controller.orbit)),
+    [surface],
+  );
   const onGrow = living?.onGrow;
   const onGlideChange = living?.onGlideChange;
   const beforeGrow = living?.beforeGrow;
@@ -522,7 +547,11 @@ export function GardenView3D({
       lookAtGrowth: () => surface.lookAtGrowth(),
       passToFriend: (onDone) => surface.passToFriend(onDone),
       comeBackFromFriend: () => surface.comeBackFromFriend(),
-      contemplate: (isOn) => surface.contemplate(isOn),
+      // The flat ground goes to the contemplated frame's horizon with the surface (D159).
+      contemplate: (isOn) => {
+        surface.contemplate(isOn);
+        setContemplating(surface.isContemplating);
+      },
       wavePlan: () => surface.wavePlan(),
       previewStage: (stage) => surface.previewStage(stage),
       playInPlace: (segments, maxMs, onPlayed) => surface.playInPlace(segments, maxMs, onPlayed),
@@ -689,10 +718,19 @@ export function GardenView3D({
   // earth, from the horizon of the camera at rest. The entrance comes down onto exactly this.
   const livingSky = living?.sky ?? null;
   const livingGround = living?.ground ?? 'none';
+  // The frame the horizon is of: the garden's, or the contemplated one's while it is contemplated
+  // (D159: the surface goes to that frame, `GardenSurface.contemplate`).
+  const isOnContemplatedFrame = isContemplating && contemplateFrame !== null;
+  const groundFrame = isOnContemplatedFrame ? contemplateFrame : (stageFrame?.frame ?? null);
+  const groundPicture = isOnContemplatedFrame
+    ? viewSize === null
+      ? null
+      : stagePictureRect(viewSize, contemplateFrame)
+    : (stageFrame?.picture ?? null);
   const stillGround = useMemo(() => {
     if (!isLiving || livingSky === null || livingGround === 'none') return null;
-    if (stageFrame === null || viewSize === null) return null;
-    const { horizonY } = landingPoints(stageFrame.frame, viewSize, { x: 0, y: 0 });
+    if (groundFrame === null || viewSize === null) return null;
+    const { horizonY } = landingPoints(groundFrame, viewSize, { x: 0, y: 0 });
     const look =
       livingGround === 'lake'
         ? { ...lakeLookOf(livingSky), isWater: true }
@@ -707,7 +745,7 @@ export function GardenView3D({
       isNight: livingSky.night >= 0.5,
       isWater: look.isWater,
     };
-  }, [isLiving, livingSky, livingGround, stageFrame, viewSize]);
+  }, [isLiving, livingSky, livingGround, groundFrame, viewSize]);
 
   const shows3D = model !== null && !hasFailed && hasSize && keepsGl && !waitsForEntrance;
   const isInteractive = shows3D && isReady;
@@ -716,11 +754,23 @@ export function GardenView3D({
   // The first day's ground stays drawn under its 3D while the story is told (D152): on the iOS
   // simulator the GL view drew the island and not the lake or the earth around it (moments 2
   // and 3, the goal's sky in a cut). Of the kind the moment says; it follows the 3D's glide.
-  const keepsGround = tellsStory;
+  // The home's stays too (D159), where its camera's horizon is known (`ground-follow.ts`): the
+  // same net, for the lake the GL did not draw on the home of the mature garden.
+  const keepsHomeGround = living?.keepsFlatGround === true && !tellsStory;
+  const keepsGround = tellsStory || keepsHomeGround;
   const groundGlide = useGroundGlide(
     stillGround?.horizonY ?? null,
-    keepsGround && isReady && !isMotionReduced,
+    { framing, isContemplating: isOnContemplatedFrame },
+    { glides: keepsGround && isReady && !isMotionReduced && isShown, tellsStory },
   );
+  // The camera is read while the home's ground is kept and seen: every `pollMs`.
+  const looksAtCamera = keepsHomeGround && isRevealDone && isShown;
+  useEffect(() => {
+    if (!looksAtCamera) return undefined;
+    const timer = setInterval(checkCamera, GARDEN_3D.groundFollow.pollMs);
+    return () => clearInterval(timer);
+  }, [looksAtCamera, checkCamera]);
+  const showsGround = showsStill || tellsStory || (keepsHomeGround && isCameraAtRest);
   const accessibilityActions = [
     ...(isInteractive
       ? [
@@ -784,7 +834,7 @@ export function GardenView3D({
         onAccessibilityAction={onAccessibilityAction}
         testID={testID}
       >
-        {stillGround === null || !(showsStill || keepsGround) ? null : (
+        {stillGround === null || !showsGround ? null : (
           <View
             style={StyleSheet.absoluteFill}
             accessibilityElementsHidden
@@ -807,10 +857,19 @@ export function GardenView3D({
                 isNight={stillGround.isNight}
                 isWater={stillGround.isWater}
               />
+              {/* Under the box, in the colour its foot ends in: where the horizon glides down the
+                  box is lifted, and no band of sky may show under it (D159). */}
+              <View
+                style={[
+                  styles.stillGroundFoot,
+                  { height: viewSize?.height ?? 0, backgroundColor: stillGround.near },
+                ]}
+                testID={`${testID}-still-ground-foot`}
+              />
             </Animated.View>
-            {stageFrame === null || viewSize === null ? null : (
+            {groundPicture === null || viewSize === null ? null : (
               <IslandShadow
-                picture={stageFrame.picture}
+                picture={groundPicture}
                 width={viewSize.width}
                 height={viewSize.height}
                 isWater={stillGround.isWater}
@@ -900,34 +959,47 @@ const styles = StyleSheet.create({
   hintBelow: { paddingVertical: spacing.sm },
   stagePicture: { position: 'absolute' },
   stillGround: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  stillGroundFoot: { position: 'absolute', left: 0, right: 0, top: '100%' },
 });
 
 /**
  * The still ground's horizon follows the 3D frame when it glides to a new frame (D152: the story's
- * close framing, then the goal's whole island): from where it was, on the frame's own curve and
- * time (`GARDEN_3D.framing`, `glide.easeInOut`). At once when the 3D does not glide.
+ * close framing, then the goal's whole island; D159: the home's two ways of resting, and its
+ * contemplation): from where it was, on the frame's own curve and time (`groundGlideMs`,
+ * `glide.easeInOut`). At once when the 3D does not glide.
  */
-function useGroundGlide(horizonY: number | null, glides: boolean): Animated.Value {
+function useGroundGlide(
+  horizonY: number | null,
+  move: GroundMove,
+  can: { readonly glides: boolean; readonly tellsStory: boolean },
+): Animated.Value {
   const [shift] = useState(() => new Animated.Value(0));
-  const last = useRef<number | null>(null);
+  const last = useRef<{ horizonY: number | null; move: GroundMove }>({ horizonY: null, move });
+  const { framing, isContemplating } = move;
+  const { glides, tellsStory } = can;
   useEffect(() => {
-    const before = last.current;
-    last.current = horizonY;
-    if (horizonY === null || before === null || before === horizonY || !glides) {
+    const was = last.current;
+    const now = { framing, isContemplating };
+    last.current = { horizonY, move: now };
+    const ms =
+      horizonY === null || was.horizonY === null || was.horizonY === horizonY
+        ? 0
+        : groundGlideMs(was.move, now, { glides, tellsStory });
+    if (ms <= 0 || horizonY === null || was.horizonY === null) {
       shift.setValue(0);
       return undefined;
     }
-    shift.setValue(before - horizonY);
+    shift.setValue(was.horizonY - horizonY);
     const { x1, y1, x2, y2 } = GARDEN_3D.glide.easeInOut;
     const run = Animated.timing(shift, {
       toValue: 0,
-      duration: GARDEN_3D.framing.changeMs,
+      duration: ms,
       easing: Easing.bezier(x1, y1, x2, y2),
       useNativeDriver: Platform.OS !== 'web',
     });
     run.start();
     return () => run.stop();
-  }, [horizonY, glides, shift]);
+  }, [horizonY, framing, isContemplating, glides, tellsStory, shift]);
   return shift;
 }
 

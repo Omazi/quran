@@ -140,7 +140,8 @@ describe('the ground under the first day (D152)', () => {
     expect(flat.top).toBeLessThan(VIEW.height / 2);
   });
 
-  it('leaves the home garden as it was: no still ground once its 3D is there', async () => {
+  it('leaves a living garden that is not the home as it was: no still ground once its 3D is there', async () => {
+    // The home itself keeps its ground since D159 (`home-ground.test.tsx`), by `keepsFlatGround`.
     await showDrawn(living({ ground: 'lake', framing: 'close' }), 25);
     expect(stillGround()).toBeNull();
   });
