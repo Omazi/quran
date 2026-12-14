@@ -9611,3 +9611,128 @@ Le cheveu y coûte une image au cadre décalé de moins d'un cinquième de pixel
 Rien n'a tourné sur un simulateur ni sur un iPhone, ni le flux sur GitHub. Que le lac revienne
 avec le cheveu à la 2e image (D158 l'a vu à la 3e) ; que le témoin refasse le défaut ; que
 162 minutes suffisent. Aucun écart de design (rien d'interface ne change).
+
+## D161 — Le cheveu de la caméra : dès la 2e image, et pour de bon
+
+Une retouche de la petite correction de D160 dans l'appli, et un essai dans le contrôle iOS pour la
+prouver.
+
+### Ce qu'a montré le contrôle de `d337e2a1` (D160)
+
+122 écrans sur 122, chasse au plantage OK. Lus sur les films et les lignes `frames` et `events` :
+
+- `settled-first` (le mauvais ordre forcé, avec le cheveu) : lac revenu 1 fois sur 3. Le film long
+  de `ecran-jardin-fr-clair` (ordre mesuré de lui-même, avec le cheveu) : lac 3D dès la première
+  capture 3D. Donc 2 sur 4.
+- `settled-first-no-nudge` (le témoin, sans cheveu) : sans lac 3 fois sur 3. `normal` : lac 2 sur 2
+  (la 1re image part avec le cadre non mesuré 1.850/0.538, la 2e avec 1.455/0.520).
+- **Le cheveu tombait-il à la 3e image ? Non, il était bien dans la 2e.** Le contrôle compte lui-même
+  ses images (`nudge:2`). C'est l'heure écrite au journal qui trompait : `nudge:` était noté à la fin
+  de la composition de l'image, après ses lectures d'erreurs du GL. Dans les trois premières images
+  d'un contexte (`watchedFrames`), ces lectures (`getError`) attendent que le fil GL ait exécuté
+  tout ce qui précède : la 2e image entière, une dizaine de secondes au simulateur. L'heure notée est
+  donc celle où la 3e image se compose (`t` de la 3e). Reproduit dans un test (un fil GL de 13 s par
+  image : `t=0.0,13.0,26.0` et `nudge:2@26.0`). L'idée « la 1re image, mise en file à part, ne dit
+  pas `frameDrawn` » ne tient pas : `drawNow` dit `frameDrawn` avant de mettre la 1re image en file
+  (`confirmFirstFrame`) ; test sur la vraie surface (il était déjà vert sur `d337e2a1`).
+- Conséquence : les « +13,4 s et +18,7 s après `first-shown` » des deux échecs mesurent le temps du
+  fil GL pour dessiner la 2e image (elle part juste après `first-shown`), pas un retard du cheveu.
+  Pour `settled-heal-camera` (D158), `heal:camera@` est noté au début de la 3e image, donc au même
+  instant à peu près. Ce qui distingue vraiment les deux essais : à D158, le cadre a changé à la 3e
+  image (3 sur 3) ; à D160, à la 2e puis de nouveau à la 3e (retour à la valeur exacte), 1 sur 3.
+
+### Ce qui change dans l'appli
+
+- **Où** : `garden-three.ts` (`setOrbit`, `frameDrawn`, `setGround`). La surface n'a pas changé.
+- **Quoi** : la 1re image dessinée d'un contexte GL a le cadre exact ; dès la 2e, le cadre est
+  ×(1 + `GARDEN_3D.cameraHair`) **et le reste** (plus de retour à la 3e image). À chaque vrai
+  changement de sorte de sol (`setGround` : `none`, `bare`, `dry`, `lake`), l'image qui suit le
+  premier dessin du nouveau sol retourne le cheveu (porté → retiré, retiré → porté), et ça reste
+  jusqu'au changement suivant. La même sorte redite ne change rien ; deux changements avant une image
+  dessinée retournent le cheveu une seule fois.
+- **Pourquoi** : imiter le seul cas toujours bon (22 lancements sur 22 depuis D157) : l'accueil
+  mesuré après la 1re image. Là, le cadre change une seule fois, tout de suite (à la 2e image), et
+  garde sa nouvelle valeur. D160 le changeait deux fois.
+- **Ce que ça coûte** : moins qu'avant. Les programmes reçoivent une autre projection à la 2e image,
+  puis plus rien (D160 en renvoyait aussi une à la 3e). Le cadre est plus large d'un dix-millième en
+  permanence : un bord bouge de 0,13 à 0,19 pixel à l'accueil (0,4 au plus ailleurs), invisible ; dit
+  dans `config.ts`. Aucun coût par image hors d'une comparaison.
+- **Ce qui ne change pas** : les ancres dites à l'interface sont calculées depuis l'orbite, sans le
+  cheveu (test existant, toujours vert) ; le portrait ne dit jamais `frameDrawn` : jamais de cheveu ;
+  le filet D159.
+
+### Ce qui reste une hypothèse
+
+Tout se passe au GL du simulateur : rien n'est prouvé sur un vrai iPhone. Que le retour à la valeur
+exacte à la 3e image soit ce qui a fait échouer D160 n'est pas prouvé non plus : sept lancements,
+c'est peu. **Le filet D159 (le sol à plat sous la 3D) reste la garantie pour l'utilisateur.**
+
+### L'essai (version du contrôle seulement)
+
+- **Trois variantes de plus** de `-screenCheckGroundVariant`, qui coupent le cheveu de l'appli
+  (`cutsHair`) et portent le leur (le cadre ×(1+1e-4) pendant la passe du jardin) :
+  `settled-hair-once-2` (à la 2e image seulement, retiré à la 3e : ce que l'appli faisait à D160),
+  `settled-hair-once-3` (à la 3e seulement, retiré à la 4e : ce que faisait `settled-heal-camera` à
+  D158), `settled-hair-window` (une image sur deux, les images paires de la 2e à la 40e : le cadre
+  change de valeur à chaque image ; au rythme du simulateur, 10 à 15 images tiennent dans le film de
+  120 s, donc tout le film). Toutes forcent le mauvais ordre comme `settled-first`.
+- **Le relevé** : la ligne `frames` dit le cheveu image par image (`hair=0111…`, celui de l'appli ou
+  de la variante). La ligne `events` dit chaque image où le cadre de la caméra change de valeur
+  (`frame:2@50.1`), datée quand l'image est composée (la même heure que son `t`), dix au plus par
+  contexte, puis un compte (`frame-more:30`). `nudge:` n'existe plus.
+- **Le plan** : les 8 lancements de D160 sortent (leurs tables restent jusqu'au ménage). À leur
+  place, 14 lancements filmés 15 s × 8, en alternance : deux tours de `settled-first`,
+  `settled-hair-once-2`, `settled-hair-once-3`, `settled-hair-window`, `settled-first-no-nudge`, puis
+  `settled-first`, `settled-hair-once-2`, `settled-hair-window`, `settled-first`. Cela fait ×4, ×3,
+  ×2, ×3, ×2 (`essai-cheveu2-<variante>-<n>.png`, groupe « L'essai du cheveu, deuxième tour
+  (D161) »). Hors des écrans de l'appli : toujours 122 ; 136 lignes de plan, 264 noms. Le film long
+  reste.
+- **La limite du travail** : 210 minutes gardées. 163 mesurées à `d337e2a1` avec 8 lancements et le
+  film long ; 6 lancements de plus d'environ 2,2 minutes : environ 176 attendues. Seul le
+  commentaire de `ios-check.yml` change.
+- Rappel : avec `-screenCheckGroundVariant`, le filet D159 n'est pas gardé (inchangé).
+
+### Le tableau des prédictions
+
+Pour chaque lancement : la première capture où le lac 3D est là ; `hair=` et les `frame:` du
+journal. Attendu : `settled-first` `hair=0111…` et `frame:2` seul ; `settled-hair-once-2`
+`hair=0100…`, `frame:2,frame:3` ; `settled-hair-once-3` `hair=0010…`, `frame:3,frame:4` ;
+`settled-hair-window` `hair=010101…`, `frame:2` à `frame:11` puis `frame-more` ; le témoin
+`hair=000…`, aucun `frame:`. « Plein » : le lac dès la première capture 3D à chaque lancement de la
+variante (4 sur 4, 3 sur 3, 2 sur 2, 3 sur 3).
+
+| Ce que montrent les films                                                  | Ce qu'on conclut                                                                   | La façon qui devient celle de l'appli                                                                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le témoin a le lac                                                         | Le défaut ne s'est pas montré : rien de conclu sur ce tour                         | Aucune nouvelle ; plus de lancements du témoin                                                                                              |
+| `settled-first` plein (4 sur 4), le témoin sans lac                        | Un seul changement de cadre, tout de suite et durable, suffit au simulateur        | Celle de D161, gardée ; ménage des essais D155 à D161 ; le filet D159 reste tant qu'un iPhone n'a rien dit                                  |
+| `settled-first` pas plein, `settled-hair-once-3` plein, `once-2` pas plein | Le changement doit venir à la 3e image (le 1er dessin pas encore pris par le GL ?) | Le cheveu porté dès la 3e image, pour de bon ; un tour de contrôle pour le vérifier                                                         |
+| `settled-first` pas plein, `settled-hair-window` plein                     | Un seul changement ne suffit pas toujours ; plusieurs, oui                         | Le cheveu une image sur deux pendant les 40 premières images d'un contexte (une projection renvoyée par image pendant ce temps), puis porté |
+| `settled-hair-once-2` plein, `settled-first` pas plein                     | Contredit D160 (1 sur 3) : le hasard domine                                        | Aucune ; plus de lancements                                                                                                                 |
+| Plusieurs pleines                                                          | Plusieurs façons marchent                                                          | La plus simple : celle de l'appli si elle en est, sinon `once-3`, sinon `window`                                                            |
+| Aucune pleine                                                              | Le cheveu n'est pas un remède sûr                                                  | Aucune : on garde le filet D159, on retire le cheveu de l'appli et on arrête de chercher de ce côté                                         |
+
+Pour un vrai iPhone, aucune ligne ne prouve rien : son GL n'est pas celui du simulateur.
+
+### Tests (rouges avant, verts après)
+
+- `camera-hair-three.test.ts` (vrai three.js, faux GL qui déclare les uniformes) : dans l'ordre
+  mesuré, la 2e image envoie à l'eau une `projectionMatrix` et une `textureMatrix` d'une autre
+  valeur, les suivantes plus rien ; le cadre exact à la 1re image, ×(1+1e-4) ensuite et pour de bon ;
+  une orbite sans image dessinée ne compte pas ; le jardin qui sèche (le cheveu retiré après le
+  premier dessin de la terre, une projection de plus à la terre, puis rien) ; le retour du lac le
+  remet ; la même sorte redite, deux changements d'un coup, un changement avant le cheveu.
+- `garden-surface-hair.test.ts` (la vraie surface, avec la file d'expo-gl) : la même chose sur le
+  chemin de l'appli ; la 1re image passée par la file compte (vert sur `d337e2a1` aussi : il dit
+  pourquoi l'idée de la file est fausse) ; les ancres sans cheveu ; `normal` égal à l'appli appel pour
+  appel ; ce que chaque variante envoie à l'eau (`once-2` : 1re, 2e, 3e images ; `once-3` : 1re, 3e,
+  4e ; `window` : chaque image ; le témoin : la 1re seule).
+- `ground-experiment.test.ts` : les variantes, `cutsHair`, `hair=`, `frame:` daté à la composition
+  (avec un fil GL de 13 s), la fenêtre et son compte, les autres variantes sans cheveu à elles.
+- `tools/ci/test_screens.py` : le plan (14 lancements, 14 colonnes, 122 écrans de l'appli, 264 noms),
+  la publication de l'essai.
+
+### Pas vérifié ici
+
+Rien n'a tourné sur un simulateur ni sur un iPhone, ni le flux sur GitHub (seul son commentaire
+change). Que le lac revienne avec le cheveu porté pour de bon ; que le témoin refasse le défaut ; que
+176 minutes environ suffisent. Aucun écart de design (rien d'interface ne change).

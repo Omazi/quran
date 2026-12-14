@@ -126,7 +126,10 @@ jobs:
     # place (one more, each held by its film of 120 s as before: +2): about 185 minutes expected,
     # 210 allowed. D160: the run of 6beef785 took 184 minutes with those 18 launches and the long
     # film; the 8 launches of the hair trial take their place (10 fewer launches of about 130 s,
-    # about 2.2 minutes each: -22): about 162 minutes expected, 210 kept as the margin.
+    # about 2.2 minutes each: -22): about 162 minutes expected, 210 kept as the margin. D161: the
+    # run of d337e2a1 took 163 minutes with those 8 launches and the long film; the 14 launches of
+    # the second hair trial take their place (6 more, about 2.2 minutes each: +13): about 176
+    # minutes expected, 210 kept as the margin.
     timeout-minutes: 210
     # Reported, not blocking: see the header.
     continue-on-error: true

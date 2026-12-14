@@ -42,7 +42,7 @@ GROUP_OF = {shot.name: shot.group for shot in SCREENS.SHOTS}
 # D156: the pictures of the opening film, in a group of their own (not screens of the app).
 GROUP_OF.update(SCREENS.FILM_GROUPS)
 VARIANT_OF = {shot.name: shot.variant for shot in SCREENS.SHOTS if shot.experiment}
-# D157, D158, D160: the launches of a trial, by name without .png; and their groups.
+# D157, D158, D160, D161: the launches of a trial, by name without .png; and their groups.
 TRIAL = {shot.name[: -len(".png")]: shot for shot in SCREENS.SHOTS if shot.trial is not None}
 TRIAL_OF_GROUP = {shot.group: shot.trial for shot in TRIAL.values()}
 COLUMNS = 4
@@ -258,7 +258,7 @@ def experiment_section(notes: list[tuple[str, str]] | None, kept: list[tuple[str
 
 
 def trial_intro(trial: str, repository: str) -> list[str]:
-    """D157, D158, D160: said once, before the first group of a trial."""
+    """D157, D158, D160, D161: said once, before the first group of a trial."""
     decisions = f"[`docs/DECISIONS.md`]({repository}/blob/main/docs/DECISIONS.md)"
     if trial == "water":
         return [
@@ -272,6 +272,23 @@ def trial_intro(trial: str, repository: str) -> list[str]:
             "images : le temps depuis la première, en secondes, et `1` quand le reflet a été redessiné). Le",
             "tableau des prédictions est dans",
             f"{decisions} (D157).",
+        ]
+    if trial == "hair2":
+        return [
+            "",
+            f"## {SCREENS.HAIR2_GROUP}",
+            "",
+            "Pas des écrans de l'appli : l'accueil du jardin mûr lancé quatorze fois, toujours dans le mauvais",
+            "ordre (la première image attend que l'accueil soit mesuré). Depuis D161, l'appli porte le cheveu de",
+            "sa caméra (un cadre un dix-millième plus large) dès la 2e image, et pour de bon : `settled-first`.",
+            "Les autres coupent ce cheveu et le portent autrement : `settled-hair-once-2` (à la 2e image",
+            "seulement), `settled-hair-once-3` (à la 3e seulement), `settled-hair-window` (une image sur deux",
+            "pendant les 40 premières) ; `settled-first-no-nudge` : jamais (le témoin)",
+            "(`-screenCheckGroundVariant`, version du contrôle seulement). Chacun filmé toutes les 15 s",
+            "pendant 120 s puis photographié au repos. Sous chaque lancement : ce que l'appli a dit de son sol",
+            "au repos, sa ligne `frames` (le cheveu image par image : `hair=0111…`) et sa ligne `events`",
+            "(chaque image où le cadre change : `frame:2@…`, puis `frame-more:<compte>`). Le tableau des",
+            f"prédictions est dans {decisions} (D161).",
         ]
     if trial == "hair":
         return [

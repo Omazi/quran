@@ -1,10 +1,12 @@
 /**
- * D160 : le cheveu de la caméra, sur le chemin de l'appli. La surface de l'accueil (la vraie), le vrai
- * moteur, le vrai `WebGLRenderer` de three.js sur un faux GL qui note tout et déclare les uniformes,
- * avec la file d'expo-gl (`flushEXP`) : la 1re image est mise en file, la 2e part une fois la 1re à
- * l'écran, puis les suivantes. Ce que reçoit le programme de l'eau à chaque image ; ce que la surface
- * dit à l'interface (les ancres des bulles, sans cheveu) ; la version du contrôle (`normal`, appel pour
- * appel comme l'appli ; `settled-first` avec le cheveu ; `settled-first-no-nudge`, le témoin, sans).
+ * D160, D161 : le cheveu de la caméra, sur le chemin de l'appli. La surface de l'accueil (la vraie),
+ * le vrai moteur, le vrai `WebGLRenderer` de three.js sur un faux GL qui note tout et déclare les
+ * uniformes, avec la file d'expo-gl (`flushEXP`) : la 1re image est mise en file, la 2e part une fois
+ * la 1re à l'écran, puis les suivantes. Ce que reçoit le programme de l'eau à chaque image ; ce que la
+ * surface dit à l'interface (les ancres des bulles, sans cheveu) ; la version du contrôle (`normal`,
+ * appel pour appel comme l'appli ; `settled-first` avec le cheveu de l'appli ; le cheveu porté
+ * autrement par `settled-hair-once-2`, `settled-hair-once-3`, `settled-hair-window` ;
+ * `settled-first-no-nudge`, le témoin, sans).
  */
 import type { FrameAnchor } from '../camera-rig';
 import { GARDEN_3D } from '../config';
@@ -36,6 +38,7 @@ function homeFrames(variant?: GroundVariant) {
   const recording = recordingGl({ uniforms: true });
   const frames = fakeFrames();
   const told: (GardenAnchors | null)[] = [];
+  const notes: string[] = [];
   const checkFrames: CheckFrames | undefined =
     variant === undefined
       ? undefined
@@ -48,6 +51,7 @@ function homeFrames(variant?: GroundVariant) {
     anchor: MEASURED,
     frames: frames.scheduler,
     checkFrames,
+    note: (line) => notes.push(line),
   });
   view.setSize(SIZE);
   view.setGround('lake');
@@ -67,7 +71,7 @@ function homeFrames(variant?: GroundVariant) {
   } finally {
     for (const spy of quiet) spy.mockRestore();
   }
-  return { ...recording, view, told, checkFrames };
+  return { ...recording, view, told, notes, checkFrames };
 }
 
 type Home = ReturnType<typeof homeFrames>;
@@ -111,25 +115,39 @@ function plainCalls(calls: readonly GlCall[]): string[] {
     .map((call) => JSON.stringify(call.map(plain)));
 }
 
+/** The frames where `sent` holds a value. */
 const sentAt = (sent: readonly (unknown[] | null)[]) => sent.map((values) => values !== null);
 
-describe('the camera’s hair on the home’s path (D160)', () => {
-  it('the app: the second frame sends the water another projection and reflection, the third the first ones again, then nothing', () => {
+const ALL = Array.from({ length: FRAMES }, () => true);
+const ONLY_FIRST = Array.from({ length: FRAMES }, (_, k) => k === 0);
+const FIRST_TWO = Array.from({ length: FRAMES }, (_, k) => k < 2);
+
+describe('the camera’s hair on the home’s path (D160, D161)', () => {
+  it('the app: the second frame sends the water another projection and reflection, then nothing', () => {
     const home = homeFrames();
     for (const uniform of ['projectionMatrix', 'textureMatrix']) {
       const sent = sentToWater(home, uniform);
-      expect(sentAt(sent)).toEqual([true, true, true, false, false, false]);
+      expect(sentAt(sent)).toEqual(FIRST_TWO);
       expect(sent[1]).not.toEqual(sent[0]);
-      expect(sent[2]).toEqual(sent[0]);
     }
   });
 
-  it('the garden dries during the session: the frame after the earth’s first sends it another projection, the next the first one again', () => {
+  it('the first frame, queued apart for the GL thread, counts: the hair comes with the second frame drawn', () => {
+    const home = homeFrames();
+    // The first frame went the queued way (D117): told on screen once the GL thread had it.
+    expect(
+      home.notes.filter((line) => line.startsWith('3D garden: first frame on screen')),
+    ).toHaveLength(1);
+    expect(sentAt(sentToWater(home, 'projectionMatrix')).slice(0, 2)).toEqual([true, true]);
+  });
+
+  it('the garden dries during the session: the frame after the earth’s first sends it another projection, then nothing', () => {
     const home = homeFrames();
     const quiet = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      // Drawn at once (no render loop here): the earth's first frame, then two more.
+      // Drawn at once (no render loop here): the earth's first frame, then four more.
       home.view.setGround('dry');
+      home.view.settle();
       home.view.settle();
       home.view.settle();
       home.view.settle();
@@ -145,9 +163,8 @@ describe('the camera’s hair on the home’s path (D160)', () => {
       });
       return call === undefined ? null : (call[call.length - 1] as unknown[]);
     });
-    expect(sentAt(sent)).toEqual([...Array(FRAMES).fill(false), true, true, true, false]);
+    expect(sentAt(sent)).toEqual([...Array(FRAMES).fill(false), true, true, false, false, false]);
     expect(sent[FRAMES + 1]).not.toEqual(sent[FRAMES]);
-    expect(sent[FRAMES + 2]).toEqual(sent[FRAMES]);
   });
 
   it('the interface is told the anchors of the frame without the hair, once', () => {
@@ -162,33 +179,45 @@ describe('the camera’s hair on the home’s path (D160)', () => {
     const app = homeFrames();
     const check = homeFrames('normal');
     expect(plainCalls(check.calls)).toEqual(plainCalls(app.calls));
-    expect(check.checkFrames?.eventsLine()).toMatch(/[ ,=]nudge:2@/);
+    expect(check.checkFrames?.eventsLine()).toMatch(/[ ,=]frame:2@/);
+    expect(check.checkFrames?.eventsLine()).not.toMatch(/[ ,=]frame:[13-9]/);
+    expect(check.checkFrames?.framesLine()).toContain(' hair=011111 ');
   });
 
-  it('« settled-first » keeps the wrong order forced, with the app’s hair at its second frame', () => {
+  it('« settled-first » keeps the wrong order forced, with the app’s hair from its second frame', () => {
     const home = homeFrames('settled-first');
-    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual([
-      true,
-      true,
-      true,
-      false,
-      false,
-      false,
-    ]);
-    expect(home.checkFrames?.eventsLine()).toMatch(/[ ,]held:[\d.]+@[\d.]+,.*nudge:2@/);
+    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual(FIRST_TWO);
+    expect(home.checkFrames?.eventsLine()).toMatch(/[ ,]held:[\d.]+@[\d.]+,.*frame:2@/);
+    expect(home.checkFrames?.framesLine()).toContain(' hair=011111 ');
+  });
+
+  it('« settled-hair-once-2 »: the app’s hair cut, a hair at the second frame only', () => {
+    const home = homeFrames('settled-hair-once-2');
+    const sent = sentToWater(home, 'projectionMatrix');
+    expect(sentAt(sent)).toEqual([true, true, true, false, false, false]);
+    expect(sent[2]).toEqual(sent[0]);
+    expect(home.checkFrames?.framesLine()).toContain(' hair=010000 ');
+  });
+
+  it('« settled-hair-once-3 »: the app’s hair cut, a hair at the third frame only', () => {
+    const home = homeFrames('settled-hair-once-3');
+    const sent = sentToWater(home, 'projectionMatrix');
+    expect(sentAt(sent)).toEqual([true, false, true, true, false, false]);
+    expect(sent[3]).toEqual(sent[0]);
+    expect(home.checkFrames?.framesLine()).toContain(' hair=001000 ');
+  });
+
+  it('« settled-hair-window »: the app’s hair cut, a hair one frame in two: the water’s projection changes at every frame', () => {
+    const home = homeFrames('settled-hair-window');
+    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual(ALL);
+    expect(home.checkFrames?.framesLine()).toContain(' hair=010101 ');
   });
 
   it('« settled-first-no-nudge », the control: the same order, the hair cut; the water’s projection sent in the first frame only', () => {
     const home = homeFrames('settled-first-no-nudge');
-    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual([
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
-    expect(home.checkFrames?.eventsLine()).not.toMatch(/[ ,=]nudge:/);
+    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual(ONLY_FIRST);
+    expect(home.checkFrames?.eventsLine()).not.toMatch(/[ ,=]frame:/);
     expect(home.checkFrames?.eventsLine()).toMatch(/[ ,]held:/);
+    expect(home.checkFrames?.framesLine()).toContain(' hair=000000 ');
   });
 });

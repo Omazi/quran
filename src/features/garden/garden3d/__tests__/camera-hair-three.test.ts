@@ -1,9 +1,10 @@
 /**
  * D160 : le cheveu de la caméra. Au simulateur (D158), le lac manque tant que la projection envoyée
- * au programme de l'eau n'a jamais changé de valeur après son premier dessin ; une seule image au
- * cadre un cheveu plus large (`settled-heal-camera`) le fait revenir pour de bon. L'appli le fait
- * désormais elle-même : le moteur élargit le cadre d'un cheveu pendant une image, la 2e de chaque
- * contexte GL et celle qui suit le premier dessin d'une autre sorte de sol, puis le remet.
+ * au programme de l'eau n'a jamais changé de valeur après son premier dessin ; une image au cadre un
+ * cheveu plus large (`settled-heal-camera`) le fait revenir. D161 : le cheveu imite le seul cas
+ * toujours bon (la pièce mesurée après la 1re image) : dès la 2e image dessinée d'un contexte GL, le
+ * cadre est un cheveu plus large et le RESTE ; à chaque vrai changement de sorte de sol, l'image qui
+ * suit le premier dessin du nouveau sol bascule le cheveu (porté → retiré, retiré → porté), et ça reste.
  *
  * Mesuré ici sur le vrai three.js (r187), sur un faux GL qui déclare les uniformes de chaque
  * programme et garde les valeurs envoyées : ce que reçoivent les programmes de l'eau et de la terre,
@@ -42,7 +43,7 @@ type Garden = ReturnType<typeof garden>;
  */
 function frame(g: Garden, before?: () => void): boolean {
   before?.();
-  const nudged = g.three.setOrbit(ORBIT, ASPECT, MEASURED);
+  const worn = g.three.setOrbit(ORBIT, ASPECT, MEASURED);
   const quiet = [
     jest.spyOn(console, 'warn').mockImplementation(() => undefined),
     jest.spyOn(console, 'error').mockImplementation(() => undefined),
@@ -60,7 +61,7 @@ function frame(g: Garden, before?: () => void): boolean {
     for (const spy of quiet) spy.mockRestore();
   }
   g.three.frameDrawn();
-  return nudged;
+  return worn;
 }
 
 /** The GL calls of each frame, cut at `endFrameEXP`. */
@@ -92,55 +93,51 @@ function sentTo(g: Garden, marker: string, uniform: string): (number[] | null)[]
   });
 }
 
-describe('the hair of the camera (D160), on the real three.js', () => {
+const sidesOf = (g: Garden) => {
+  const { camera } = g.three;
+  return [camera.left, camera.right, camera.top, camera.bottom];
+};
+
+describe('the hair of the camera (D160, D161), on the real three.js', () => {
   it('the hair is one in ten thousand, the value the trial of D158 tried', () => {
     expect(GARDEN_3D.cameraHair).toBe(1e-4);
     expect(GARDEN_3D.cameraHair).toBe(GARDEN_3D.groundCheck.healNudge);
   });
 
-  it('the frame measured before the first frame: the second frame sends the water another projection and reflection, the third the first ones again, then nothing', () => {
+  it('the frame measured before the first frame: the second frame sends the water another projection and reflection, then nothing ever again', () => {
     const g = garden();
-    const nudged = Array.from({ length: 6 }, () => frame(g));
-    expect(nudged).toEqual([false, true, false, false, false, false]);
+    const worn = Array.from({ length: 6 }, () => frame(g));
+    expect(worn).toEqual([false, true, true, true, true, true]);
     for (const uniform of ['projectionMatrix', 'textureMatrix']) {
       const sent = sentTo(g, WATER, uniform);
       expect(sent.map((values) => values !== null)).toEqual([
         true,
         true,
-        true,
+        false,
         false,
         false,
         false,
       ]);
       expect(sent[1]).not.toEqual(sent[0]);
-      expect(sent[2]).toEqual(sent[0]);
     }
   });
 
-  it('the frame given back is exactly the frame of `frustumOf`, and the hair is a hair', () => {
+  it('the first frame is exactly the frame of `frustumOf`; from the second on, the frame is a hair wider and stays so', () => {
     const g = garden();
     const plain = frustumOf(ORBIT, ASPECT, MEASURED);
-    frame(g);
-    expect(g.three.setOrbit(ORBIT, ASPECT, MEASURED)).toBe(true);
-    const { camera } = g.three;
     const wider = 1 + GARDEN_3D.cameraHair;
-    expect([camera.left, camera.right, camera.top, camera.bottom]).toEqual([
-      plain.left * wider,
-      plain.right * wider,
-      plain.top * wider,
-      plain.bottom * wider,
-    ]);
-    g.three.frameDrawn();
+    const hair = [plain.left, plain.right, plain.top, plain.bottom].map((side) => side * wider);
     expect(g.three.setOrbit(ORBIT, ASPECT, MEASURED)).toBe(false);
-    expect([camera.left, camera.right, camera.top, camera.bottom]).toEqual([
-      plain.left,
-      plain.right,
-      plain.top,
-      plain.bottom,
-    ]);
+    expect(sidesOf(g)).toEqual([plain.left, plain.right, plain.top, plain.bottom]);
+    g.three.frameDrawn();
+    for (let k = 0; k < 4; k += 1) {
+      expect(g.three.setOrbit(ORBIT, ASPECT, MEASURED)).toBe(true);
+      expect(sidesOf(g)).toEqual(hair);
+      g.three.frameDrawn();
+    }
   });
 
-  it('an orbit given without a frame drawn (a first frame held, an empty buffer) keeps the hair due until a frame is drawn with it', () => {
+  it('an orbit given without a frame drawn (a first frame held, an empty buffer) does not count: the hair waits for the first frame drawn', () => {
     const g = garden();
     // Nothing drawn yet: the first frame is never the hair's.
     expect(g.three.setOrbit(ORBIT, ASPECT, MEASURED)).toBe(false);
@@ -148,16 +145,15 @@ describe('the hair of the camera (D160), on the real three.js', () => {
     frame(g);
     expect(g.three.setOrbit(ORBIT, ASPECT, MEASURED)).toBe(true);
     expect(g.three.setOrbit(ORBIT, ASPECT, MEASURED)).toBe(true);
-    expect(frame(g)).toBe(true);
-    expect(frame(g)).toBe(false);
+    expect([frame(g), frame(g), frame(g)]).toEqual([true, true, true]);
   });
 
-  it('a new kind of ground: the frame after its first draw sends the earth another projection, the next the first one again, then nothing', () => {
+  it('a new kind of ground: the frame after its first draw takes the hair off, and it stays off; the earth gets another projection once, then nothing', () => {
     const g = garden();
     for (let k = 0; k < 3; k += 1) frame(g);
     // The garden dries: the earth's program is drawn for the first time at frame 4.
-    const nudged = [frame(g, () => g.three.setGround('dry')), frame(g), frame(g), frame(g)];
-    expect(nudged).toEqual([false, true, false, false]);
+    const worn = [frame(g, () => g.three.setGround('dry')), frame(g), frame(g), frame(g)];
+    expect(worn).toEqual([true, false, false, false]);
     const sent = sentTo(g, EARTH, 'projectionMatrix');
     expect(sent.map((values) => values !== null)).toEqual([
       false,
@@ -165,23 +161,45 @@ describe('the hair of the camera (D160), on the real three.js', () => {
       false,
       true,
       true,
-      true,
+      false,
       false,
     ]);
     expect(sent[4]).not.toEqual(sent[3]);
-    expect(sent[5]).toEqual(sent[3]);
   });
 
-  it('the same ground told again is no change: no hair', () => {
+  it('each real change of ground turns the hair over again, after the new ground’s first draw', () => {
     const g = garden();
     for (let k = 0; k < 3; k += 1) frame(g);
-    expect([frame(g, () => g.three.setGround('lake')), frame(g)]).toEqual([false, false]);
+    const dry = [frame(g, () => g.three.setGround('dry')), frame(g), frame(g)];
+    const lake = [frame(g, () => g.three.setGround('lake')), frame(g), frame(g)];
+    expect(dry).toEqual([true, false, false]);
+    expect(lake).toEqual([false, true, true]);
+  });
+
+  it('the same ground told again is no change: the hair stays as it is', () => {
+    const g = garden();
+    for (let k = 0; k < 3; k += 1) frame(g);
+    expect([frame(g, () => g.three.setGround('lake')), frame(g)]).toEqual([true, true]);
   });
 
   it('a ground that changes before the hair is drawn: the hair waits for the frame after the new ground’s first', () => {
     const g = garden();
     frame(g);
-    const nudged = [frame(g, () => g.three.setGround('bare')), frame(g), frame(g)];
-    expect(nudged).toEqual([false, true, false]);
+    const worn = [frame(g, () => g.three.setGround('bare')), frame(g), frame(g)];
+    expect(worn).toEqual([false, true, true]);
+  });
+
+  it('two changes before a frame is drawn turn the hair over once', () => {
+    const g = garden();
+    for (let k = 0; k < 3; k += 1) frame(g);
+    const worn = [
+      frame(g, () => {
+        g.three.setGround('dry');
+        g.three.setGround('bare');
+      }),
+      frame(g),
+      frame(g),
+    ];
+    expect(worn).toEqual([true, false, false]);
   });
 });

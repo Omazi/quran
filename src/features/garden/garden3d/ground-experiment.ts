@@ -50,12 +50,22 @@
  *   three.js makes their programs again.
  * - `settled-first-no-nudge` (D160): the order of `settled-first`, and the app's camera hair cut
  *   (`cutsHair`): the control, where the missing lake should be seen again. `settled-first` itself
- *   keeps the app's hair since D160, as every other variant does.
+ *   keeps the app's hair since D160 (worn for good from the 2nd frame since D161), as every other
+ *   variant does but the next three.
+ * - D161, the hair worn other ways, the app's own cut (`cutsHair`), the frame a hair wider
+ *   (`healNudge`) for the garden's pass of some frames: `settled-hair-once-2` (the 2nd frame only),
+ *   `settled-hair-once-3` (the 3rd only), `settled-hair-window` (one frame in two, the even frames
+ *   from the 2nd to `hairWindowFrames`: the frame's value changes at every frame).
  *
  * D157: for the first frames of each GL context, the time of each frame since the context's first
  * and whether the reflection was drawn again in it are noted as they are drawn (`framesLine`),
  * with nothing asked of the GL for it. D158: with the ground shown, the home's frame, the zoom and
  * the buffer of each; and a journal of what the home told its garden (`note`, `eventsLine`).
+ * D161: whether each frame wore the hair (`hair=`), and in the journal each frame whose camera
+ * frame (the frustum of the garden's pass) changed value, stamped when the frame is composed
+ * (`frame:<n>`; after `frameChangesListed` of a context, `frame-more:<count>`). D160's `nudge:`
+ * was stamped after the frame's blocking reads of the GL's errors, that is once the GL thread had
+ * drawn it: at the time the next frame was composed.
  *
  * And for every variant, the GL's errors are read after each step of the first frames of each
  * context (`GlStep`). On a phone expo-gl only queues GL calls; `getError` is one of its blocking
@@ -106,6 +116,9 @@ export const GROUND_VARIANTS = [
   'settled-heal-uniforms',
   'settled-heal-dispose',
   'settled-first-no-nudge',
+  'settled-hair-once-2',
+  'settled-hair-once-3',
+  'settled-hair-window',
 ] as const;
 
 export type GroundVariant = (typeof GROUND_VARIANTS)[number];
@@ -205,6 +218,28 @@ function nudgeCamera(camera: THREE.OrthographicCamera): () => void {
   };
 }
 
+/** D161: the variants that wear the hair their own way, the app's cut. */
+const OWN_HAIR: readonly GroundVariant[] = [
+  'settled-hair-once-2',
+  'settled-hair-once-3',
+  'settled-hair-window',
+];
+
+/** D161: whether frame `frameIndex` of a context wears the variant's own hair. */
+function wearsOwnHair(variant: GroundVariant, frameIndex: number): boolean {
+  const { hairOnceEarly, hairOnceLate, hairWindowFrames } = GARDEN_3D.groundCheck;
+  switch (variant) {
+    case 'settled-hair-once-2':
+      return frameIndex === hairOnceEarly;
+    case 'settled-hair-once-3':
+      return frameIndex === hairOnceLate;
+    case 'settled-hair-window':
+      return frameIndex >= 2 && frameIndex <= hairWindowFrames && frameIndex % 2 === 0;
+    default:
+      return false;
+  }
+}
+
 /** Around the garden's pass: what the variant changes for it alone; returns what puts it back. */
 function aroundGarden(
   variant: GroundVariant,
@@ -216,7 +251,22 @@ function aroundGarden(
   if (variant === 'settled-heal-camera' && frameIndex === GARDEN_3D.groundCheck.healFrame) {
     return nudgeCamera(frame.camera);
   }
+  if (wearsOwnHair(variant, frameIndex)) return nudgeCamera(frame.camera);
   return () => undefined;
+}
+
+/**
+ * D161: the camera's frame the garden's pass of frame `frameIndex` is drawn with (its frustum,
+ * the variant's own hair or cure included), as a key: a change of key is a change of value.
+ */
+function frameKeyOf(variant: GroundVariant, frame: CheckFrameScene, frameIndex: number): string {
+  const { camera } = frame;
+  const sides = [camera.left, camera.right, camera.top, camera.bottom];
+  const healed =
+    variant === 'settled-heal-camera' && frameIndex === GARDEN_3D.groundCheck.healFrame;
+  const wider =
+    healed || wearsOwnHair(variant, frameIndex) ? 1 + GARDEN_3D.groundCheck.healNudge : 1;
+  return sides.map((side) => side * wider).join(',');
 }
 
 /**
@@ -341,6 +391,13 @@ interface ContextRecord {
   readonly buffers: string[];
   /** D158, a `settled-…` variant: the home's frame its first frame waits on, and since when. */
   hold: { readonly key: string; readonly since: number } | null;
+  /** D161, for each: `1` the frame wore the hair (the app's or the variant's), `0` not, `?`. */
+  readonly hairs: string[];
+  /** D161: the camera's frame of the last frame drawn (`frameKeyOf`), and its changes since. */
+  frameKey: string | null;
+  frameChanges: number;
+  /** D161: the journal's count of the changes past those listed, once there is one. */
+  moreChanges: JournalEvent | null;
 }
 
 /** D158: an event of the journal; the same told again in a row is counted, its last value kept. */
@@ -382,24 +439,49 @@ export function createCheckFrames(
   } | null = null;
   let insideGround = false;
 
-  function note(event: string): void {
+  /**
+   * `runsTogether`: the same event told just before is counted with it (D158); D161's changes of
+   * frame are each kept apart. Returns the event kept, or null.
+   */
+  function note(event: string, runsTogether = true): JournalEvent | null {
     told += 1;
     const split = event.indexOf(':');
     const name = split < 0 ? event : event.slice(0, split);
     const value = split < 0 ? null : event.slice(split + 1);
     // Run together only with the event told just before, if it was kept.
     const last = journal[journal.length - 1];
-    if (lastWasKept && last !== undefined && last.name === name) {
+    if (runsTogether && lastWasKept && last !== undefined && last.name === name) {
       last.value = value;
       last.count += 1;
-      return;
+      return last;
     }
     lastWasKept = journal.length < GARDEN_3D.groundCheck.eventsMax;
     if (!lastWasKept) {
       dropped += 1;
+      return null;
+    }
+    const kept = { name, value, at: clock(), count: 1 };
+    journal.push(kept);
+    return kept;
+  }
+
+  /**
+   * D161: the frame drawn changed the camera's frame from the one before it in its context: told
+   * one by one up to `frameChangesListed`, then counted in one event.
+   */
+  function noteFrameChange(record: ContextRecord, frameIndex: number): void {
+    record.frameChanges += 1;
+    if (record.frameChanges <= GARDEN_3D.groundCheck.frameChangesListed) {
+      note(`frame:${frameIndex}`, false);
       return;
     }
-    journal.push({ name, value, at: clock(), count: 1 });
+    const more = record.frameChanges - GARDEN_3D.groundCheck.frameChangesListed;
+    if (record.moreChanges === null) {
+      record.moreChanges = note(`frame-more:${more}`, false);
+      return;
+    }
+    told += 1;
+    record.moreChanges.value = `${more}`;
   }
 
   /** The context's record, made when its first frame is asked (the context has just come). */
@@ -419,6 +501,10 @@ export function createCheckFrames(
         zooms: [],
         buffers: [],
         hold: null,
+        hairs: [],
+        frameKey: null,
+        frameChanges: 0,
+        moreChanges: null,
       };
       contexts.set(gl, held);
     }
@@ -506,7 +592,7 @@ export function createCheckFrames(
 
   return {
     variant,
-    cutsHair: variant === 'settled-first-no-nudge',
+    cutsHair: variant === 'settled-first-no-nudge' || OWN_HAIR.includes(variant),
     draw(
       renderer: THREE.WebGLRenderer,
       gl: ExpoWebGLRenderingContext,
@@ -521,6 +607,13 @@ export function createCheckFrames(
       waitForPreviousFrame(gl, options);
       const composedAt = clock();
       const place = frameOf(record);
+      // D161: a change of the camera's frame, stamped now, as the frame is composed.
+      const frameKey = frameKeyOf(variant, frame, place.frame);
+      if (record.frameKey !== null && frameKey !== record.frameKey) {
+        noteFrameChange(record, place.frame);
+      }
+      record.frameKey = frameKey;
+      const wearsHair = view?.hasHair === true || wearsOwnHair(variant, place.frame);
       const reflection = frame.ground.reflection;
       const redrawnBefore = reflection?.redrawn() ?? 0;
       const mark = (step: GlStep) => {
@@ -621,8 +714,6 @@ export function createCheckFrames(
       }
       gl.endFrameEXP();
       mark('present');
-      // D160: the frame of the context that carried the camera's hair.
-      if (view?.hasHair === true) note(`nudge:${place.frame}`);
       if (record.times.length < GARDEN_3D.groundCheck.recordedFrames) {
         record.times.push(composedAt - record.startedAt);
         record.reflected.push(
@@ -633,6 +724,7 @@ export function createCheckFrames(
         record.anchors.push(anchorText(view));
         record.zooms.push(view === undefined ? '?' : view.zoom.toFixed(3));
         record.buffers.push(`${buffer.width}x${buffer.height}`);
+        record.hairs.push(view === undefined ? '?' : wearsHair ? '1' : '0');
       }
       lastDrawn = record;
       return true;
@@ -643,6 +735,7 @@ export function createCheckFrames(
       const held = lastDrawn;
       if (held === null || held.times.length === 0) return null;
       const grounds = held.grounds.join('');
+      const hairs = held.hairs.join('');
       const changes = (
         [
           ['kind', held.kinds],
@@ -663,10 +756,13 @@ export function createCheckFrames(
         `reflect=${held.reflected.join('')}`,
         `t=${held.times.map(seconds).join(',')}`,
         ...(/^\?+$/.test(grounds) ? [] : [`ground=${grounds}`]),
+        ...(/^\?+$/.test(hairs) ? [] : [`hair=${hairs}`]),
         ...changes,
       ].join(' ');
     },
-    note,
+    note: (event) => {
+      note(event);
+    },
     eventsLine() {
       if (journal.length === 0) return null;
       const events = journal.map(

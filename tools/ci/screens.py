@@ -9,10 +9,10 @@ screens are opened by launch arguments that only a build made for the check unde
 (`src/features/screen-check`, docs/BUILD.md).
 
 The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
-seed, seconds to wait, hour, signal, timeout, variant (D155; since D160 only on the launches of
-the hair trial, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of
-them, for the screens that carry a film; `15x8` for the launches of a trial, D157, D158, D160; `-`
-otherwise). An empty field is written `-`.
+seed, seconds to wait, hour, signal, timeout, variant (D155; since D161 only on the launches of
+the second hair trial, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of
+them, for the screens that carry a film; `15x8` for the launches of a trial, D157, D158, D160,
+D161; `-` otherwise). An empty field is written `-`.
 """
 
 import sys
@@ -327,7 +327,37 @@ HAIR_VARIANTS = {
 # Deux tours des trois, puis un troisième des deux variantes à l'ordre forcé : 8 lancements.
 HAIR_ORDER = list(HAIR_VARIANTS) * 2 + ["settled-first", "settled-first-no-nudge"]
 HAIR_GROUP = "L'essai du cheveu de la caméra (D160)"
+# D161 : ces 8 lancements ont donné leur réponse (le lac 1 fois sur 3 avec l'ordre forcé et le
+# cheveu) et ne sont plus au plan (`build()` n'appelle plus `hair_trial()`) ; les tables restent
+# jusqu'au ménage de l'essai.
 # ---- fin du bloc D160 -----------------------------------------------------------------------------
+
+# ---- D161 : le cheveu porté pour de bon, et d'autres façons de le porter --------------------------
+# Depuis D161, l'appli porte le cheveu dès la 2e image dessinée d'un contexte GL, pour de bon (le
+# seul cas toujours bon : un changement de cadre tout de suite, qui reste). Tous les lancements
+# forcent le mauvais ordre (la première image attend que l'accueil soit mesuré), puis portent le
+# cheveu d'une façon : celle de l'appli (`settled-first`), à la 2e image seulement, à la 3e
+# seulement, une image sur deux pendant les 40 premières, ou jamais (le témoin). Quatorze
+# lancements, en alternance, filmés HAIR2_FILM[0] s × HAIR2_FILM[1] et photographiés au repos. Le
+# tableau des prédictions est dans docs/DECISIONS.md, D161. Pas des écrans de l'appli.
+HAIR2_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
+# (variante de l'appli, ce qu'elle essaie, en français simple)
+HAIR2_VARIANTS = {
+    "settled-first": "la première image attend que l'accueil soit mesuré (le mauvais ordre, forcé), avec le cheveu de l'appli, porté dès la 2e image et pour de bon",
+    "settled-hair-once-2": "même ordre forcé, le cheveu de l'appli coupé ; un cheveu à la 2e image seulement, retiré à la 3e",
+    "settled-hair-once-3": "même ordre forcé, le cheveu de l'appli coupé ; un cheveu à la 3e image seulement, retiré à la 4e",
+    "settled-hair-window": "même ordre forcé, le cheveu de l'appli coupé ; un cheveu une image sur deux pendant les 40 premières (le cadre change à chaque image)",
+    "settled-first-no-nudge": "même ordre forcé, jamais de cheveu (le témoin : le lac devrait y manquer)",
+}
+# Deux tours des cinq, puis un troisième de trois, puis l'appli : 4, 3, 2, 3 et 2 lancements.
+HAIR2_ORDER = list(HAIR2_VARIANTS) * 2 + [
+    "settled-first",
+    "settled-hair-once-2",
+    "settled-hair-window",
+    "settled-first",
+]
+HAIR2_GROUP = "L'essai du cheveu, deuxième tour (D161)"
+# ---- fin du bloc D161 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
@@ -419,9 +449,9 @@ class Shot:
         self.variant, self.slug = variant, slug
         # D156: None, or (step in seconds, number of pictures) of the film taken from the launch.
         self.film = film
-        # D157, D158, D160: a launch of a trial ("water": the lake's reflection; "first-frame": the
-        # order of the first frame; "hair": the camera's hair), its variant the way it is drawn;
-        # not D155's experiment.
+        # D157, D158, D160, D161: a launch of a trial ("water": the lake's reflection;
+        # "first-frame": the order of the first frame; "hair", "hair2": the camera's hair), its
+        # variant the way it is drawn; not D155's experiment.
         self.trial = trial
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
@@ -737,6 +767,31 @@ def build() -> list[Shot]:
                 )
             )
 
+    def hair2_trial():
+        # D161: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, the wrong order
+        # forced in every launch, the hair worn each way in turn.
+        _slug, label, screen, _page, _script, wait = FILLED_SCREENS[0]
+        counted: dict[str, int] = {}
+        for launch, variant in enumerate(HAIR2_ORDER, start=1):
+            counted[variant] = counted.get(variant, 0) + 1
+            what = HAIR2_VARIANTS[variant]
+            shots.append(
+                Shot(
+                    f"essai-cheveu2-{variant}-{counted[variant]}.png",
+                    f"{label} au repos, {what}",
+                    f"{HAIR2_GROUP}, lancement {launch} sur {len(HAIR2_ORDER)} : {what}",
+                    "light",
+                    "fr",
+                    screen,
+                    seed="demo",
+                    wait=wait,
+                    hour=DAY_HOUR,
+                    variant=variant,
+                    film=HAIR2_FILM,
+                    trial="hair2",
+                )
+            )
+
     def moments(language, look):
         group = f"Les moments du jeune jardin ({_how(language, look)})"
         for slug, label, seed in MOMENT_SCREENS:
@@ -781,9 +836,10 @@ def build() -> list[Shot]:
     first_day("en", "light")
     first_day("ar", "light")
     filled("fr", "light")
-    # D160: where the demonstration's history is set, in French, light, by day (in the place of
-    # D158's first_frame_trial() and D157's water_trial(), out of the plan: the functions stay).
-    hair_trial()
+    # D161: where the demonstration's history is set, in French, light, by day (in the place of
+    # D160's hair_trial(), D158's first_frame_trial() and D157's water_trial(), out of the plan:
+    # the functions stay).
+    hair2_trial()
     launch("light")
     profile("fr", "light")
     in_amiri_bold("fr", "light")
@@ -819,7 +875,12 @@ for _shot in SHOTS:
         EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
         FILM_GROUPS[_name] = _shot.group if _shot.trial is not None else FILM_GROUP
 # D157, D158: the heading said once before the launches of each trial.
-TRIAL_GROUPS = {"water": WATER_GROUP, "first-frame": FIRST_FRAME_GROUP, "hair": HAIR_GROUP}
+TRIAL_GROUPS = {
+    "water": WATER_GROUP,
+    "first-frame": FIRST_FRAME_GROUP,
+    "hair": HAIR_GROUP,
+    "hair2": HAIR2_GROUP,
+}
 # The screens of the app, without the photographs of the experiment and of the film (the prefix `essai-`).
 APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith("essai-")}
 
