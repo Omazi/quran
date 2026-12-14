@@ -121,7 +121,10 @@ jobs:
     # 5 minutes more): about 153 minutes expected, with some 30 of margin. D154's 240 was for the
     # probe, now gone. D157: the last pass took 153 minutes with the two films of 240 s; one of them
     # leaves the plan (-4 minutes) and 17 launches of the water trial of about 130 s come in (+37):
-    # about 187 minutes expected, 210 allowed.
+    # about 187 minutes expected, 210 allowed. D158: the run of c09f8c84 took 183 minutes with
+    # those 17 launches and the long film; the 18 launches of the first-frame trial take their
+    # place (one more, each held by its film of 120 s as before: +2): about 185 minutes expected,
+    # 210 allowed.
     timeout-minutes: 210
     # Reported, not blocking: see the header.
     continue-on-error: true
@@ -252,10 +255,13 @@ jobs:
             if [ -n "$film_pid" ]; then
               wait "$film_pid" || true
               # D157: then the app's last line on the first frames of its garden ("frames ...",
-              # src/features/garden/garden3d/ground-experiment.ts) joins the notes. Nothing waited for.
+              # src/features/garden/garden3d/ground-experiment.ts) joins the notes; D158: and the
+              # last line of its journal ("events ..."), each on its own. Nothing waited for.
               if [ -n "$state" ]; then
-                { grep -E '^frames ' "$state" 2>/dev/null | tail -n 1; } \
-                  | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
+                for kind in frames events; do
+                  { grep -E "^$kind " "$state" 2>/dev/null | tail -n 1; } \
+                    | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
+                done
               fi
             fi
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true

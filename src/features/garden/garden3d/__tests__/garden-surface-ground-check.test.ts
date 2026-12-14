@@ -232,6 +232,8 @@ describe('the check’s own frames (D155)', () => {
       }),
       errors: () => ['canvas refused'],
       framesLine: () => null,
+      note: () => undefined,
+      eventsLine: () => null,
     };
     return { frames, drawn };
   }
@@ -288,6 +290,88 @@ describe('the ground is in every frame handed to the GL, from the first (D153, h
     view.setGround('lake');
     expect(buffer.frames).toBe(before + 1);
     expect(buffer.alpha).toBe(255);
+    view.dispose();
+  });
+});
+
+/**
+ * D158 : le lac manque quand la pièce de l'accueil était mesurée avant la première image. Le
+ * contrôle doit savoir, image par image, où l'accueil a placé le jardin, et dans quel ordre il lui
+ * a dit son sol, son cadre, son ciel et sa vue.
+ */
+describe('what the surface tells the check’s frames (D158)', () => {
+  const MEASURED = { kind: 'stage', widthShare: 0.84, centerYShare: 0.43 } as const;
+
+  function listening() {
+    const notes: string[] = [];
+    const views: unknown[] = [];
+    const frames: CheckFrames = {
+      variant: 'settled-first',
+      draw: (_renderer, _gl, _frame, _options, view) => {
+        views.push(view);
+        buffer.frames += 1;
+        return true;
+      },
+      glSteps: () => ({ watched: 0, errors: [] }),
+      errors: () => [],
+      framesLine: () => null,
+      note: (event) => notes.push(event),
+      eventsLine: () => null,
+    };
+    return { frames, notes, views };
+  }
+
+  it('gives each frame the home’s frame and the zoom it is drawn with', () => {
+    const { frames, views } = listening();
+    const { view, gl } = surface(true, frames);
+    view.setAnchor(MEASURED);
+    view.attach(gl as never, MODEL);
+    expect(views).toEqual([{ anchor: MEASURED, zoom: 1 }]);
+    view.dispose();
+  });
+
+  it('journals what the home tells its garden and what the garden does, in order', () => {
+    const { frames, notes } = listening();
+    const { view, gl } = surface(true, frames);
+    view.setGround('lake');
+    view.setSunPlace(0.8125);
+    view.setAnchor(MEASURED);
+    view.attach(gl as never, MODEL);
+    view.setStage({ count: 3, water: 2, foliage: 0 });
+    view.setGround('lake');
+    view.setSunPlace(null);
+    expect(notes).toEqual([
+      'size:390x844',
+      'ground:lake',
+      'sun:0.813',
+      'anchor:0.840/0.430',
+      'ctx',
+      'view:390x844',
+      'first-shown',
+      'stage:3-2-0',
+      'sun:none',
+    ]);
+    view.dispose();
+  });
+
+  it('notes a first frame queued for the GL thread apart from the moment it is shown', () => {
+    const { frames, notes } = listening();
+    const { view, gl, frames: clock } = surface(true, frames);
+    // expo-gl's context: its frames are queued (`flushEXP`), the first one waited for.
+    Object.assign(gl, { flushEXP: () => undefined, endFrameEXP: () => undefined });
+    view.attach(gl as never, MODEL);
+    expect(notes.slice(-2)).toEqual(['view:390x844', 'first-queued']);
+    clock.advance(32);
+    expect(notes).toContain('first-shown');
+    view.dispose();
+  });
+
+  it('notes nothing, and gives no frame, in a build without the check', () => {
+    const { view, gl } = surface(true);
+    view.setGround('lake');
+    view.setAnchor(MEASURED);
+    view.attach(gl as never, MODEL);
+    expect(buffer.appFrames).toBe(1);
     view.dispose();
   });
 });

@@ -9,10 +9,10 @@ screens are opened by launch arguments that only a build made for the check unde
 (`src/features/screen-check`, docs/BUILD.md).
 
 The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
-seed, seconds to wait, hour, signal, timeout, variant (D155; since D157 only on the launches of
-the water trial, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of them,
-for the screens that carry a film; `15x8` for the water trial, D157; `-` otherwise). An empty
-field is written `-`.
+seed, seconds to wait, hour, signal, timeout, variant (D155; since D158 only on the launches of
+the first-frame trial, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of
+them, for the screens that carry a film; `15x8` for the launches of a trial, D157, D158; `-`
+otherwise). An empty field is written `-`.
 """
 
 import sys
@@ -27,7 +27,8 @@ CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 # (src/features/garden/garden3d/ground-check.ts: `ground <verdict> ...`, and `later ground ...` when
 # it looked again); ios-check.yml gathers them, `<picture name>: <line>`, in this file, which
 # publish-screens.py checks and publishes next to the pictures. D157: for a filmed launch, the last
-# line on its first frames too (`frames ...`, ground-experiment.ts), copied once the film is over.
+# line on its first frames too (`frames ...`, ground-experiment.ts), copied once the film is over;
+# D158: and the last line of its journal (`events ...`).
 GROUND_NOTES = "screen-notes.txt"
 
 # Réglages › Revoir la présentation: the eleven pages (src/features/onboarding/pages.ts, D113). A
@@ -268,7 +269,41 @@ WATER_ORDER = [
     "reflection-first",
 ]
 WATER_GROUP = "L'essai de l'eau du lac (D157)"
+# D158 : ces 17 lancements ont donné leur réponse (le reflet n'y est pour rien) et ne sont plus au
+# plan (`build()` n'appelle plus `water_trial()`) ; les tables restent jusqu'au ménage de l'essai.
 # ---- fin du bloc D157 -----------------------------------------------------------------------------
+
+# ---- D158 : la première image du jardin et le lac -------------------------------------------------
+# Au contrôle de c09f8c84, les 14 lancements dont le lac 3D était là dès la première capture 3D
+# commençaient tous par l'image fixe d'avant la mesure de la pièce ; les 4 sans lac, par une image
+# fixe déjà mesurée. La 1re image du contexte GL est-elle partie avant ou après que l'accueil a mesuré
+# sa pièce ? Le même accueil que D157 est lancé dix-huit fois, chaque fois avec une façon de faire
+# (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts) : le témoin ; le
+# mauvais ordre forcé (la première image attend que l'accueil soit mesuré) ; puis, toujours dans cet
+# ordre, une seule chose changée. Deux ou trois lancements par variante, en alternance. Filmé
+# FIRST_FRAME_FILM[0] s × FIRST_FRAME_FILM[1] et photographié au repos. Le tableau des prédictions
+# est dans docs/DECISIONS.md, D158. Pas des écrans de l'appli.
+FIRST_FRAME_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
+# (variante de l'appli, ce qu'elle essaie, en français simple)
+FIRST_FRAME_VARIANTS = {
+    "normal": "le chemin de l'appli (témoin)",
+    "settled-first": "la première image attend que l'accueil soit mesuré (le mauvais ordre, forcé)",
+    "settled-first-errors": "même ordre forcé, les erreurs du GL lues juste avant et juste après le dessin du sol",
+    "settled-ground-later": "même ordre forcé, le sol absent de la première image et dessiné dès la deuxième",
+    "settled-heal-camera": "même ordre forcé, puis à la 3e image la caméra renvoyée à l'eau (un cheveu plus large une image)",
+    "settled-heal-uniforms": "même ordre forcé, puis à la 3e image tous les réglages de l'eau et de la terre renvoyés",
+    "settled-heal-dispose": "même ordre forcé, puis à la 3e image les matières de l'eau et de la terre refaites",
+}
+# Deux tours des sept, puis un troisième des quatre essayées trois fois : 18 lancements. `normal`,
+# `settled-first-errors` et `settled-heal-dispose` deux fois chacune.
+FIRST_FRAME_ORDER = list(FIRST_FRAME_VARIANTS) * 2 + [
+    "settled-first",
+    "settled-ground-later",
+    "settled-heal-camera",
+    "settled-heal-uniforms",
+]
+FIRST_FRAME_GROUP = "L'essai de la première image (D158)"
+# ---- fin du bloc D158 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
@@ -352,7 +387,7 @@ class Shot:
         variant=None,
         slug=None,
         film=None,
-        water_trial=False,
+        trial=None,
     ):
         self.name, self.label, self.group = name, label, group
         # D155: the way the frames of the home garden are composed (`-screenCheckGroundVariant`),
@@ -360,9 +395,9 @@ class Shot:
         self.variant, self.slug = variant, slug
         # D156: None, or (step in seconds, number of pictures) of the film taken from the launch.
         self.film = film
-        # D157: a launch of the trial on the lake's water (its variant is the way the reflection
-        # is drawn); not D155's experiment on the ground.
-        self.water_trial = water_trial
+        # D157, D158: a launch of a trial ("water": the lake's reflection; "first-frame": the
+        # order of the first frame), its variant the way it is drawn; not D155's experiment.
+        self.trial = trial
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
@@ -382,7 +417,7 @@ class Shot:
     @property
     def experiment(self):
         # D155's experiment on the ground (out of the plan since D156).
-        return self.variant is not None and not self.water_trial
+        return self.variant is not None and self.trial is None
 
     @property
     def timeout(self):
@@ -623,7 +658,32 @@ def build() -> list[Shot]:
                     hour=DAY_HOUR,
                     variant=variant,
                     film=WATER_FILM,
-                    water_trial=True,
+                    trial="water",
+                )
+            )
+
+    def first_frame_trial():
+        # D158: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, with each way of
+        # ordering or curing the first frame of its GL context, the variants alternating.
+        _slug, label, screen, _page, _script, wait = FILLED_SCREENS[0]
+        counted: dict[str, int] = {}
+        for launch, variant in enumerate(FIRST_FRAME_ORDER, start=1):
+            counted[variant] = counted.get(variant, 0) + 1
+            what = FIRST_FRAME_VARIANTS[variant]
+            shots.append(
+                Shot(
+                    f"essai-premiere-{variant}-{counted[variant]}.png",
+                    f"{label} au repos, {what}",
+                    f"{FIRST_FRAME_GROUP}, lancement {launch} sur {len(FIRST_FRAME_ORDER)} : {what}",
+                    "light",
+                    "fr",
+                    screen,
+                    seed="demo",
+                    wait=wait,
+                    hour=DAY_HOUR,
+                    variant=variant,
+                    film=FIRST_FRAME_FILM,
+                    trial="first-frame",
                 )
             )
 
@@ -671,8 +731,9 @@ def build() -> list[Shot]:
     first_day("en", "light")
     first_day("ar", "light")
     filled("fr", "light")
-    # D157: where the demonstration's history is set, in French, light, by day.
-    water_trial()
+    # D158: where the demonstration's history is set, in French, light, by day (in the place of
+    # D157's water_trial(), out of the plan: the function stays).
+    first_frame_trial()
     launch("light")
     profile("fr", "light")
     in_amiri_bold("fr", "light")
@@ -700,13 +761,15 @@ def build() -> list[Shot]:
 
 SHOTS = build()
 EXPECTED = {shot.name: f"{shot.label} ({_how(shot.language, shot.look)})" for shot in SHOTS}
-# D156: the pictures of the films come after the screens, each with its own label and group (D157:
-# a launch of the water trial keeps its film in its own group).
+# D156: the pictures of the films come after the screens, each with its own label and group (D157,
+# D158: a launch of a trial keeps its film in its own group).
 FILM_GROUPS = {}
 for _shot in SHOTS:
     for _name, _label in _shot.film_frames():
         EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
-        FILM_GROUPS[_name] = _shot.group if _shot.water_trial else FILM_GROUP
+        FILM_GROUPS[_name] = _shot.group if _shot.trial is not None else FILM_GROUP
+# D157, D158: the heading said once before the launches of each trial.
+TRIAL_GROUPS = {"water": WATER_GROUP, "first-frame": FIRST_FRAME_GROUP}
 # The screens of the app, without the photographs of the experiment and of the film (the prefix `essai-`).
 APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith("essai-")}
 

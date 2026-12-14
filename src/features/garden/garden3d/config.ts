@@ -373,6 +373,25 @@ export const GARDEN_3D = {
     watchedFrames: 3,
     recordedFrames: 60,
     beforeD152: { cameraDistance: 120, groundSize: 260 },
+    /**
+     * D158, the variants `settled-…`: the first frame of a context waits until the home's frame
+     * has not moved for this long (the room measured, as when the lake was missing).
+     */
+    settledMs: 5000,
+    /**
+     * D158: the frame of a context at which a `settled-heal-…` variant tries its one cure: two
+     * frames without it first, and early enough to fall inside the film of 120 s (D157's 4th frames
+     * came 60 to 99 s after the first).
+     */
+    healFrame: 3,
+    /** D158, `settled-heal-camera`: how much wider the frustum is for that one frame (a hair). */
+    healNudge: 1e-4,
+    /** D158: the most changes listed for a value of the frames line; then `+<the rest>`. */
+    changesMax: 8,
+    /** D158: the most events kept in the journal (the same told again counts once). */
+    eventsMax: 44,
+    /** D158: the longest line the check copies (`ios-check.yml`, `cut -c1-1500`). */
+    lineMax: 1500,
   },
 } as const;
 
