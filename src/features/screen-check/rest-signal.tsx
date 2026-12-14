@@ -12,6 +12,10 @@
  * launch-clouds` when the entrance is held at that instant (`-screenCheckSeed launch-clouds`,
  * D140: the launch's hook says so through the `launch-held` handle). In a browser
  * (the web export of the check's build) the same lines are kept in `globalThis.screenCheckState`.
+ *
+ * D157: beside them, from the first frame of the home garden on, the line on its first frames
+ * (`frames …`, `ground-experiment.ts`), written again each time it changes, rest or not: the check
+ * copies the last one once its film of the launch is over.
  */
 
 import { File, Paths } from 'expo-file-system';
@@ -184,7 +188,18 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
       describeGround,
       waitingLookSteps: Math.round(WAITING_LINE_MS[moment === null ? 'rest' : 'moment'] / POLL_MS),
     });
-    const timer = setInterval(() => watch.step(), POLL_MS);
+    // D157: what the frames drawn so far say, as soon as it changes; nothing waits for it.
+    let framesWritten: string | null = null;
+    const writeFrames = () => {
+      const line = getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE)?.frames?.framesLine() ?? null;
+      if (line === null || line === framesWritten) return;
+      framesWritten = line;
+      sink.write(line);
+    };
+    const timer = setInterval(() => {
+      watch.step();
+      writeFrames();
+    }, POLL_MS);
     return () => clearInterval(timer);
   }, [moment, launchMoment, clock, launch.screen]);
   return null;

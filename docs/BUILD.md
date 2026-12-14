@@ -119,7 +119,8 @@ D155) : c'est la photo qui dit si le sol est là. Le verdict : `in-scene` (la sc
 attendu, visible), `not-in-scene` (un autre sol, ou caché), `no-gl` (pas encore de contexte GL,
 l'image fixe est à l'écran), `none` (pas de sol attendu). `gl=` : les erreurs du GL en attente ;
 `gl-steps=` : celles lues après chaque étape des trois premières images de chaque contexte
-(`before`, `sky`, `clear-depth`, `garden`, `fade`, `present` ; par exemple `1.before:1282`), pour
+(`before`, `sky`, `clear-depth`, `garden`, `fade`, `present`, et `reflection` pour la passe du
+reflet de `reflection-first` ; par exemple `1.before:1282`), pour
 savoir quelle étape lève l'erreur 1282 ; `variant=` : la façon dont l'image est composée (ci-dessous).
 Quand le mot tarde (70 s pour un repos, 130 s pour un moment), la ligne est écrite quand même, suivie
 de ce qui retient le repos (`rest=not-yet home=… garden=moving(picture:…,ready:…,loaded:…,revealed:…,still:…)`) :
@@ -133,7 +134,8 @@ le web) choisit comment chaque image de l'accueil est composée, dans la version
 seulement (`src/features/garden/garden3d/ground-experiment.ts`, importé par le seul
 `rest-signal.tsx`) : `normal` (le chemin de l'appli, le témoin), `one-pass`, `depth-state`,
 `clear-depth-stencil`, `reset-state`, `partial-reset`, `opaque-ground`, `blend-replace`,
-`double-side`, `near-back`, `old-camera`. Le contrôle photographie `jeune-hizb-1` (lac) et
+`double-side`, `near-back`, `old-camera` (et, depuis D157, `no-reflection`, `reflection-first`).
+Le contrôle photographiait `jeune-hizb-1` (lac) et
 `jeune-jour-1` (terre nue), de jour, en français, avec chacune, le témoin au début et à la fin :
 `essai-sol-<écran>-<variante>.png`. Le tableau « variante × cause → sol attendu » est dans
 `docs/DECISIONS.md` (D155). Depuis D156 ces 24 photos ne sont plus au plan du contrôle (elles ont
@@ -141,11 +143,25 @@ donné leur réponse) ; le code de l'essai reste dans l'appli jusqu'au ménage c
 
 **Le film de l'ouverture du jardin (D156).** Le plan du contrôle a 14 colonnes ; la dernière, `film`,
 vaut `15x16` (une capture toutes les 15 s, 16 fois) pour `ecran-jardin-fr-clair` (premier lancement
-rempli, à froid) et `ecran-jardin-en-clair` (à chaud), `-` ailleurs. Dès le lancement, l'étape
+rempli, à froid ; depuis D157 le film de `ecran-jardin-en-clair` n'est plus au plan), `15x8` pour les
+lancements de l'essai de l'eau (D157, ci-dessous), `-` ailleurs. Dès le lancement, l'étape
 « Open the app on each screen… » prend en plus, en arrière-plan, `essai-film-<écran>-<SSS>.png`
-(SSS : 015, 030 … 240 s), puis attend la fin du film avant de fermer l'appli ; l'attente normale et la
-photo de l'écran ne changent pas. Ces images sont publiées dans leur propre groupe du README, hors du
-compte des écrans de l'appli.
+(SSS : 015, 030 … en secondes), puis attend la fin du film avant de fermer l'appli ; l'attente normale
+et la photo de l'écran ne changent pas. Ces images sont publiées dans leur propre groupe du README,
+hors du compte des écrans de l'appli.
+
+**L'essai de l'eau du lac (D157).** Deux variantes de plus pour `-screenCheckGroundVariant` :
+`no-reflection` (l'eau ne redessine jamais son reflet) et `reflection-first` (le reflet périmé est
+dessiné dans sa propre passe, au début de l'image, avant le ciel et le jardin : plus de rendu
+imbriqué). Le contrôle lance quatorze fois l'accueil du jardin mûr (histoire de démonstration,
+français, clair, 10 h), en alternant `normal`, `no-reflection`, `reflection-first` (quatre fois
+chacune) et `blend-replace` (deux fois) : `essai-eau-<variante>-<n>.png`, chacun filmé 15 s × 8 et
+photographié au repos. Pour ses 60 premières images de chaque contexte GL, l'appli note le temps de
+chaque image depuis la première demandée et si le reflet y a été redessiné, et écrit à chaque
+changement dans son fichier d'état `frames variant=… ctx=… t0=… n=… reflect=0110… t=0.0,6.1,…`
+(`t0` : l'horloge de l'appli, en secondes, à la première image demandée au contexte). Pour un
+lancement filmé, l'étape recopie la dernière de ces lignes dans `screen-notes.txt` une fois le film
+fini, avant de fermer l'appli. Le README les montre sous chaque lancement.
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

@@ -119,8 +119,10 @@ jobs:
     # pictures of the experiment on the ground took about 14. D156 takes those 24 out of the plan and
     # holds two launches of the home garden for 240 s instead of 90 (the film of the opening, about
     # 5 minutes more): about 153 minutes expected, with some 30 of margin. D154's 240 was for the
-    # probe, now gone.
-    timeout-minutes: 185
+    # probe, now gone. D157: the last pass took 153 minutes with the two films of 240 s; one of them
+    # leaves the plan (-4 minutes) and 14 launches of the water trial of about 130 s come in (+31):
+    # about 180 minutes expected, 210 allowed.
+    timeout-minutes: 210
     # Reported, not blocking: see the header.
     continue-on-error: true
     env:
@@ -249,6 +251,12 @@ jobs:
             # D156: the app is kept running until the last picture of the film is taken.
             if [ -n "$film_pid" ]; then
               wait "$film_pid" || true
+              # D157: then the app's last line on the first frames of its garden ("frames ...",
+              # src/features/garden/garden3d/ground-experiment.ts) joins the notes. Nothing waited for.
+              if [ -n "$state" ]; then
+                { grep -E '^frames ' "$state" 2>/dev/null | tail -n 1; } \
+                  | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
+              fi
             fi
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true
           }

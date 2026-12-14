@@ -25,6 +25,14 @@
  *   garden is drawn: no triangle of it is cut.
  * - `old-camera`: the camera's distance and the plane's size of before D152 while the garden is
  *   drawn.
+ * - `no-reflection` (D157): the water never draws its reflection again (it keeps its colours,
+ *   without the island's image), and nothing draws it in its place.
+ * - `reflection-first` (D157): when the reflection is stale, it is drawn in a pass of its own at
+ *   the start of the frame, before the sky's and the garden's: no render nested in another.
+ *
+ * D157: for the first frames of each GL context, the time of each frame since the context's first
+ * and whether the reflection was drawn again in it are noted as they are drawn (`framesLine`),
+ * with nothing asked of the GL for it.
  *
  * And for every variant, the GL's errors are read after each step of the first frames of each
  * context (`GlStep`). On a phone expo-gl only queues GL calls; `getError` is one of its blocking
@@ -42,6 +50,7 @@ import * as THREE from 'three';
 
 import { GARDEN_3D } from './config';
 import { bufferSize, waitForPreviousFrame, type FrameOptions } from './garden-renderer';
+import type { LakeReflection } from './lake-three';
 import {
   pendingGlErrors,
   type CheckFrames,
@@ -62,6 +71,8 @@ export const GROUND_VARIANTS = [
   'double-side',
   'near-back',
   'old-camera',
+  'no-reflection',
+  'reflection-first',
 ] as const;
 
 export type GroundVariant = (typeof GROUND_VARIANTS)[number];
@@ -169,25 +180,56 @@ function giveCanvas(gl: ExpoWebGLRenderingContext, size: Size): void {
   });
 }
 
+/** D157: the variants that take the reflection out of the garden's render. */
+function takesReflectionOut(variant: GroundVariant): boolean {
+  return variant === 'no-reflection' || variant === 'reflection-first';
+}
+
+/** What is noted of a GL context (D157): its first frame asked, then its first frames drawn. */
+interface ContextRecord {
+  readonly context: number;
+  /** When its first frame was asked, on the clock given (milliseconds). */
+  readonly startedAt: number;
+  frames: number;
+  /** For each of its first frames drawn: milliseconds since `startedAt`. */
+  readonly times: number[];
+  /** For each: `1` the reflection was drawn again in it, `0` not, `?` nothing to count. */
+  readonly reflected: string[];
+}
+
+const seconds = (ms: number) => (ms / 1000).toFixed(1);
+
+/**
+ * `clock`: milliseconds (`performance.now`, the clock of the lines the check's rest signal
+ * stamps). The time of a frame is taken when it is composed, once the frame before is done.
+ */
 export function createCheckFrames(
   variant: GroundVariant,
   watchedFrames: number = GARDEN_3D.groundCheck.watchedFrames,
+  clock: () => number = () => performance.now(),
 ): CheckFrames {
-  const contexts = new WeakMap<object, { readonly context: number; frames: number }>();
+  const contexts = new WeakMap<object, ContextRecord>();
   let contextCount = 0;
   let watched = 0;
+  let lastDrawn: ContextRecord | null = null;
   const stepErrors: GlStepError[] = [];
   const variantErrors: string[] = [];
   const prepared = new WeakSet<THREE.Material>();
+  const unnested = new WeakSet<LakeReflection>();
 
-  /** The frame's place: which context, which frame of it, and whether its steps are read. */
-  function frameOf(gl: ExpoWebGLRenderingContext) {
+  /** The context's record, made when its first frame is asked (the context has just come). */
+  function contextOf(gl: ExpoWebGLRenderingContext): ContextRecord {
     let held = contexts.get(gl);
     if (held === undefined) {
       contextCount += 1;
-      held = { context: contextCount, frames: 0 };
+      held = { context: contextCount, startedAt: clock(), frames: 0, times: [], reflected: [] };
       contexts.set(gl, held);
     }
+    return held;
+  }
+
+  /** The frame's place: which context, which frame of it, and whether its steps are read. */
+  function frameOf(held: ContextRecord) {
     held.frames += 1;
     const isWatched = held.frames <= watchedFrames;
     if (isWatched) watched += 1;
@@ -207,10 +249,14 @@ export function createCheckFrames(
       frame: CheckFrameScene,
       options?: FrameOptions,
     ): boolean {
+      const record = contextOf(gl);
       const buffer = bufferSize(gl, options);
       if (buffer === null) return false;
       waitForPreviousFrame(gl, options);
-      const place = frameOf(gl);
+      const composedAt = clock();
+      const place = frameOf(record);
+      const reflection = frame.ground.reflection;
+      const redrawnBefore = reflection?.redrawn() ?? 0;
       const mark = (step: GlStep) => {
         if (!place.isWatched) return;
         const codes = pendingGlErrors(gl);
@@ -228,6 +274,20 @@ export function createCheckFrames(
         if (prepared.has(material)) continue;
         prepared.add(material);
         prepareGround(variant, material);
+      }
+      if (reflection !== undefined && takesReflectionOut(variant) && !unnested.has(reflection)) {
+        unnested.add(reflection);
+        reflection.setNested(false);
+      }
+      if (variant === 'reflection-first') {
+        try {
+          reflection?.drawNow(renderer, frame.scene, frame.camera);
+        } catch (error) {
+          noteError(error);
+          // Outside a render the reflection's own target was none: back to the screen's buffer.
+          renderer.setRenderTarget(null);
+        }
+        mark('reflection');
       }
       if (variant === 'partial-reset') {
         try {
@@ -279,9 +339,29 @@ export function createCheckFrames(
       }
       gl.endFrameEXP();
       mark('present');
+      if (record.times.length < GARDEN_3D.groundCheck.recordedFrames) {
+        record.times.push(composedAt - record.startedAt);
+        record.reflected.push(
+          reflection === undefined ? '?' : reflection.redrawn() > redrawnBefore ? '1' : '0',
+        );
+      }
+      lastDrawn = record;
       return true;
     },
     glSteps: () => ({ watched, errors: [...stepErrors] }),
     errors: () => [...variantErrors],
+    framesLine() {
+      const held = lastDrawn;
+      if (held === null || held.times.length === 0) return null;
+      return [
+        'frames',
+        `variant=${variant}`,
+        `ctx=${held.context}`,
+        `t0=${seconds(held.startedAt)}`,
+        `n=${held.times.length}`,
+        `reflect=${held.reflected.join('')}`,
+        `t=${held.times.map(seconds).join(',')}`,
+      ].join(' ');
+    },
   };
 }

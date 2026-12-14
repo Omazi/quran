@@ -231,6 +231,7 @@ describe('the check’s own frames (D155)', () => {
         errors: [{ context: 1, frame: 1, step: 'before', codes: [1282] }],
       }),
       errors: () => ['canvas refused'],
+      framesLine: () => null,
     };
     return { frames, drawn };
   }

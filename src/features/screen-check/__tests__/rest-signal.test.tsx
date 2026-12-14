@@ -160,3 +160,28 @@ describe('the ground of the home garden at each photograph (D153, D155)', () => 
     });
   });
 });
+
+describe('the record of the first frames of the home garden (D157)', () => {
+  it('writes the frames line as it changes, without waiting for the rest, and never twice the same', async () => {
+    let line: string | null = null;
+    const frames = { framesLine: () => line };
+    publishHandle(GROUND_CHECK_HANDLE, { frames } as unknown as GroundCheckRequest);
+    await render(<ScreenCheckRestSignal launch={launch()} />);
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(lines()).toHaveLength(1);
+    line = 'frames variant=normal ctx=1 t0=40.1 n=1 reflect=1 t=0.0';
+    await act(async () => jest.advanceTimersByTime(300));
+    line = 'frames variant=normal ctx=1 t0=40.1 n=2 reflect=11 t=0.0,6.1';
+    await act(async () => jest.advanceTimersByTime(3000));
+    expect(lines().slice(1)).toEqual([
+      expect.stringMatching(/^frames variant=normal ctx=1 t0=40\.1 n=1 reflect=1 t=0\.0 \d+ ms\n$/),
+      expect.stringMatching(
+        /^frames variant=normal ctx=1 t0=40\.1 n=2 reflect=11 t=0\.0,6\.1 \d+ ms\n$/,
+      ),
+    ]);
+    // The garden at rest: « rest » comes all the same, after them.
+    publishHome({ calm: true, rest: true, settled: 0 });
+    await act(async () => jest.advanceTimersByTime(600));
+    expect(lines()[3]).toMatch(/^rest \d+ ms\n$/);
+  });
+});

@@ -16,7 +16,7 @@ import type * as THREE from 'three';
 
 import { GARDEN_3D } from './config';
 import type { FrameOptions, Overlay } from './garden-renderer';
-import type { GroundShown } from './lake-three';
+import type { GroundShown, LakeReflection } from './lake-three';
 
 /**
  * The handle the check's rest signal opens before the home garden mounts (`screen-check/handles`),
@@ -40,7 +40,8 @@ export interface GroundInspection {
 }
 
 /** A step of a frame after which the check reads the GL's errors (D155). */
-export type GlStep = 'before' | 'sky' | 'reset' | 'clear-depth' | 'garden' | 'fade' | 'present';
+export type GlStep =
+  'before' | 'reflection' | 'sky' | 'reset' | 'clear-depth' | 'garden' | 'fade' | 'present';
 
 /** The errors the GL had after one step of one of the first frames of a context. */
 export interface GlStepError {
@@ -67,6 +68,8 @@ export interface CheckFrameScene {
   readonly ground: {
     readonly group: THREE.Object3D;
     materials(): { readonly water: THREE.Material; readonly earth: THREE.Material };
+    /** D157: the water's reflection (absent: a scene without a lake's seam, the record says `?`). */
+    readonly reflection?: LakeReflection;
   };
 }
 
@@ -86,6 +89,12 @@ export interface CheckFrames {
   glSteps(): GlSteps;
   /** What the variant could not do as asked (a context that refused a canvas). */
   errors(): readonly string[];
+  /**
+   * D157: the line on the first frames of the GL context drawn last (`frames variant=… ctx=…
+   * t0=… n=… reflect=… t=…`), or null before any frame. Read from what was noted while drawing:
+   * nothing is asked of the GL for it.
+   */
+  framesLine(): string | null;
 }
 
 /** What the handle holds: present, the ground is watched; with `frames`, they are drawn so. */

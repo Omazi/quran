@@ -57,7 +57,37 @@ export interface LakeView {
   inspect(): GroundInspection;
   /** CHECK BUILD (D153): the two materials, to ask three.js whether it made their programs. */
   materials(): { readonly water: THREE.Material; readonly earth: THREE.Material };
+  /** CHECK BUILD (D157): the reflection, for the check's experiment on the missing water. */
+  readonly reflection: LakeReflection;
   dispose(): void;
+}
+
+/**
+ * CHECK BUILD ONLY (D157): the reflection's seam. The app never calls it: the water draws its
+ * reflection itself, in the middle of the garden's render (three.js's `Reflector`, from the
+ * water's `onBeforeRender`), when it is stale. The check's experiment (`ground-experiment.ts`)
+ * counts those drawings, or turns them off and draws the reflection in a pass of its own.
+ */
+export interface LakeReflection {
+  /** How many times the reflection was drawn again since the lake was made (by either way). */
+  redrawn(): number;
+  /** Whether the water draws its reflection itself, nested in the render (true: the app's way). */
+  setNested(nested: boolean): void;
+  /**
+   * Draws the reflection now, outside any render, as the water would have in the middle of the
+   * next one: only when it is stale and the water is shown in `scene`. True when it was drawn.
+   */
+  drawNow(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): boolean;
+}
+
+/** Whether three.js would draw `object` in `scene` seen by `camera`: shown, all the way up. */
+function isShownIn(object: THREE.Object3D, scene: THREE.Scene, camera: THREE.Camera): boolean {
+  if (!object.layers.test(camera.layers)) return false;
+  for (let node: THREE.Object3D | null = object; node !== null; node = node.parent) {
+    if (!node.visible) return false;
+    if (node === scene) return true;
+  }
+  return false;
 }
 
 /** Whether `object` hangs from a scene (a group taken out of it is drawn by nobody). */
@@ -209,9 +239,13 @@ export function buildLakeView(): LakeView {
   // The reflection is a second drawing of the garden: it is made again only when asked.
   const drawReflection = water.onBeforeRender;
   let reflectionIsStale = true;
+  // D157, the check's experiment only: nested is the app's way; the count changes no GL call.
+  let isNested = true;
+  let redrawn = 0;
   water.onBeforeRender = function onBeforeRender(this: THREE.Mesh, ...given) {
-    if (!reflectionIsStale) return;
+    if (!isNested || !reflectionIsStale) return;
     reflectionIsStale = false;
+    redrawn += 1;
     drawReflection.apply(this, given);
   };
   group.add(water);
@@ -358,6 +392,32 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
     },
     materials() {
       return { water: waterMaterial, earth: earthMaterial };
+    },
+    reflection: {
+      redrawn: () => redrawn,
+      setNested(nested) {
+        isNested = nested;
+      },
+      drawNow(renderer, scene, camera) {
+        if (!reflectionIsStale || !isShownIn(water, scene, camera)) return false;
+        // What three.js's render does first: the water's world and the camera's are those of
+        // this frame (the Reflector reads both). The Reflector itself hides the water while it
+        // draws, keeps the shadows as they are, and puts the render target and viewport back.
+        if (scene.matrixWorldAutoUpdate) scene.updateMatrixWorld();
+        if (camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
+        reflectionIsStale = false;
+        redrawn += 1;
+        drawReflection.call(
+          water,
+          renderer,
+          scene,
+          camera,
+          water.geometry,
+          waterMaterial,
+          null as unknown as THREE.Group,
+        );
+        return true;
+      },
     },
     dispose() {
       water.dispose();

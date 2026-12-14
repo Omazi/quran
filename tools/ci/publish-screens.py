@@ -42,17 +42,21 @@ GROUP_OF = {shot.name: shot.group for shot in SCREENS.SHOTS}
 # D156: the pictures of the opening film, in a group of their own (not screens of the app).
 GROUP_OF.update(SCREENS.FILM_GROUPS)
 VARIANT_OF = {shot.name: shot.variant for shot in SCREENS.SHOTS if shot.experiment}
+# D157: the launches of the water trial, by name without .png; and their groups.
+WATER_TRIAL = {shot.name[: -len(".png")]: shot for shot in SCREENS.SHOTS if shot.water_trial}
+WATER_GROUPS = {shot.group for shot in WATER_TRIAL.values()}
 COLUMNS = 4
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 15 * 1024 * 1024
-MAX_TOTAL_BYTES = 400 * 1024 * 1024  # all the pictures together (97 today, about 2 MB each): the branch is pushed whole
+MAX_TOTAL_BYTES = 700 * 1024 * 1024  # all the pictures together (264 since D157, about 2 MB each): the branch is pushed whole
 MAX_REPORT_BYTES = 320_000  # the crash hunt's text report, with its crash reports' text (D69)
 MAX_SIDE = 4000  # an iPhone screenshot is at most 1320 x 2868 pixels today
 MAX_NOTES_BYTES = 200_000  # the ground's lines (D153): a few hundred characters per garden picture
-# One line of screen-notes.txt: a picture of the list, then the app's line on its ground, in plain
-# printable characters (no backquote, no angle bracket, no backslash: nothing that acts in a README).
-NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|ground (?P<verdict>[a-z-]+)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
+# One line of screen-notes.txt: a picture of the list, then the app's line on its ground, or (D157)
+# on the first frames of a filmed launch, in plain printable characters (no backquote, no angle
+# bracket, no backslash: nothing that acts in a README).
+NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|(?:ground (?P<verdict>[a-z-]+)|frames)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
 
 
 def png_size(data: bytes) -> tuple[int, int] | None:
@@ -148,7 +152,9 @@ def _lines_by_picture(notes: list[tuple[str, str]]) -> dict[str, list[str]]:
 
 
 def _summary(lines: list[str]) -> tuple[str | None, str]:
-    """The verdict of a picture's last line (None without one), and what it says in a few words."""
+    """The verdict of a picture's last line on its ground (None without one), and what it says in a few words."""
+    # D157: the lines on the first frames are not lines on the ground.
+    lines = [line for line in lines if not line.startswith("frames ")] or [""]
     last = lines[-1]
     if not last.startswith("ground "):
         return None, ""
@@ -175,7 +181,9 @@ def _summary(lines: list[str]) -> tuple[str | None, str]:
 def ground_section(notes: list[tuple[str, str]]) -> list[str]:
     """The README's summary of the ground at each photograph of the app's screens (D153, D155)."""
     by_name = {
-        name: lines for name, lines in _lines_by_picture(notes).items() if f"{name}.png" not in VARIANT_OF
+        name: lines
+        for name, lines in _lines_by_picture(notes).items()
+        if f"{name}.png" not in VARIANT_OF and name not in WATER_TRIAL
     }
     summaries = {name: _summary(lines) for name, lines in by_name.items()}
     verdicts = [verdict for verdict, _ in summaries.values()]
@@ -247,6 +255,32 @@ def experiment_section(notes: list[tuple[str, str]] | None, kept: list[tuple[str
             lines.append("</tr>")
         lines.append("</table>")
     return lines
+
+
+def water_trial_intro(repository: str) -> list[str]:
+    """D157: said once, before the first group of the water trial."""
+    return [
+        "",
+        f"## {SCREENS.WATER_GROUP}",
+        "",
+        "Pas des écrans de l'appli : l'accueil du jardin mûr lancé quatorze fois, chaque fois avec une",
+        "façon de dessiner le reflet de l'eau (`-screenCheckGroundVariant`, version du contrôle",
+        "seulement), filmé toutes les 15 s pendant 120 s puis photographié au repos. Sous chaque",
+        "lancement : ce que l'appli a dit de son sol au repos, et sa ligne `frames` (pour ses premières",
+        "images : le temps depuis la première, en secondes, et `1` quand le reflet a été redessiné). Le",
+        "tableau des prédictions est dans",
+        f"[`docs/DECISIONS.md`]({repository}/blob/main/docs/DECISIONS.md) (D157).",
+    ]
+
+
+def water_trial_notes(lines: list[str] | None) -> list[str]:
+    """D157: what a launch of the water trial said: its ground at rest, its last frames line."""
+    lines = lines or []
+    verdict, text = _summary(lines) if lines else (None, "")
+    said = [f"Au repos : **{verdict}**{text}" if verdict is not None else "Au repos : pas de ligne sur le sol."]
+    frames = [line for line in lines if line.startswith("frames ")]
+    said.append(f"Images : `{frames[-1]}`" if frames else "Images : pas de ligne `frames`.")
+    return ["", *(f"- {line}" for line in said)]
 
 
 def find(folder: pathlib.Path, name: str) -> pathlib.Path | None:
@@ -352,8 +386,19 @@ def main() -> int:
         if name in VARIANT_OF:
             continue
         by_group.setdefault(GROUP_OF[name], []).append((name, label, size))
+    by_picture = _lines_by_picture(notes or [])
+    trial_said = False
     for group, pictures in by_group.items():
-        lines += ["", f"## {group}", "", "<table>"]
+        if group in WATER_GROUPS:
+            if not trial_said:
+                lines += water_trial_intro(repository)
+                trial_said = True
+            lines += ["", f"## {group}"]
+            stem = next(name for name, shot in WATER_TRIAL.items() if shot.group == group)
+            lines += water_trial_notes(by_picture.get(stem))
+            lines += ["", "<table>"]
+        else:
+            lines += ["", f"## {group}", "", "<table>"]
         for start in range(0, len(pictures), COLUMNS):
             lines.append("<tr>")
             for name, label, (width, height) in pictures[start : start + COLUMNS]:

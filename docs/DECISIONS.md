@@ -9103,3 +9103,123 @@ moins : environ 14 minutes de moins. La limite de 185 minutes ne change pas.
 ### Pas vérifié ici
 
 Rien n'a tourné sur un simulateur : seul le contrôle sur GitHub dira si les 32 captures sortent.
+
+## D157 — Pourquoi l'eau 3D du lac n'arrive pas à l'écran : l'essai du reflet
+
+Une expérience dans la version du contrôle, pas une correction : l'appli publiée ne change pas.
+
+### Les faits (photos du simulateur, contrôle de `2b76b008`)
+
+- Le jardin 3D y est très lent (une image toutes les 6 s environ). Dans la version du contrôle, les
+  images du jardin de l'accueil sont dessinées par `checkFrames.draw` (`ground-experiment.ts`,
+  variante `normal` : le chemin de l'appli, appel pour appel).
+- Les deux films de D156 (ouverture du jardin mûr, une capture toutes les 15 s pendant 240 s, `fr` à
+  froid et `en` à chaud) disent la même chose : jusqu'à 45-60 s, l'image fixe et son lac 2D ; puis la
+  3D dessine l'île **sans le lac** (le dégradé du ciel se voit au travers) pendant 2 minutes environ ;
+  vers 195-210 s, le lac 3D et le reflet de l'île arrivent et restent. La scène bouge tout ce temps
+  (l'anneau de la plante qui pousse pulse).
+- Pendant ce temps sans lac, la ligne écrite au repos dit que la scène a son lac :
+  `expected=lake scene=lake in-scene=yes visible=yes water=yes shown=1.00 opacity=1.00 frames=6`,
+  puis `programs=water:yes … gl=- gl-steps=1.garden:1282` (photo `ecran-jardin-objectif-fr-clair`,
+  sans lac). La même ligne, mot pour mot, sort pour `ecran-jardin-nuit-fr-clair`, qui a son lac. L'état
+  JavaScript est le même : c'est le dessin GL de l'eau qui n'arrive pas à l'écran.
+- C'est variable : au même contrôle, à 90 s, le lac manque en `fr` clair, `en` clair et objectif
+  (clair), il est là en `fr` sombre, `ar` clair et nuit ; au contrôle d'avant (`3454b1a6`), il ne
+  manquait qu'en `fr` clair. Sur 12 photos : clair, 4 sans lac sur 8 ; sombre ou nuit, 0 sur 4. Les
+  jeunes jardins photographiés au repos ont leur sol depuis D152.
+- **La conclusion de D155 (« c'est l'ancienne caméra ») est au mieux partielle** : la caméra de
+  D152 est en place et le lac du jardin mûr manque encore, par moments.
+
+### Une objection, vérifiée dans le code
+
+Le reflet n'est pas redessiné « seulement de temps en temps » : **il l'est à chaque image de
+l'accueil**. `drawNow` (`garden-surface.ts`) appelle `setOrbit` avant chaque image ; `setOrbit`
+redonne au lac son azimut (`lake.setAzimuth`), qui rend le reflet périmé sans regarder si l'azimut a
+changé. Mesuré sur le vrai three.js (`ground-experiment-three.test.ts`, « on the app's path, the
+reflection is drawn again at every frame ») : un reflet par image, dans le rendu du jardin.
+
+- Conséquence pour l'hypothèse : sur le chemin de l'appli, il n'y a **aucune** image où le reflet
+  n'est pas redessiné. Or le lac est là au repos la nuit, et après 195 s alors que la scène bouge
+  encore : la forme stricte de l'hypothèse (« l'eau n'arrive que sur les images sans reflet
+  redessiné ») est déjà contredite par les photos. Ce que l'essai peut encore trancher : **le rendu
+  imbriqué fait-il manquer l'eau, par moments ou pendant un temps ?** Les variantes le disent.
+- Trouvé en passant, non corrigé ici (aucun changement de l'appli) : l'accueil dessine le jardin
+  deux fois à chaque image (le reflet, puis l'image), sur un téléphone aussi. Le commentaire de
+  `lake-three.ts` (« au repos, le jardin le paie une fois ») est faux pour l'accueil. À décider
+  après l'essai.
+
+### L'hypothèse éprouvée (telle quelle)
+
+« Sur le GL du simulateur, quand le reflet est redessiné par un rendu imbriqué dans le rendu
+principal, l'eau de cette image n'arrive pas à l'écran ; elle n'y arrive que sur les images où le
+reflet n'est pas redessiné. » Elle prédit : sans aucun rendu de reflet, le lac est là dès la
+première image 3D ; avec le reflet dessiné dans sa propre passe avant le rendu principal (pas
+imbriqué), aussi ; sur le chemin normal, il manque souvent.
+
+### Ce qui est construit (version du contrôle seulement)
+
+- **Deux variantes** de `-screenCheckGroundVariant` (`ground-experiment.ts`) : `no-reflection` (l'eau
+  ne redessine jamais son reflet : elle garde ses couleurs, sans l'image de l'île, la texture vide de
+  three.js ayant un alpha nul) ; `reflection-first` (le reflet périmé est dessiné dans sa propre
+  passe au début de l'image, avant celle du ciel et celle du jardin : plus aucun rendu imbriqué ; ses
+  erreurs GL sont lues après cette passe dans les trois premières images, `…reflection:…`). Les
+  variantes de D155 restent.
+- **La couture dans `lake-three.ts`** : `LakeView.reflection` (`redrawn()`, `setNested()`,
+  `drawNow()`). Sans variante, rien ne change : même suite d'appels GL qu'avant (empreinte des 4 524
+  appels de six images du vrai jardin par `drawFrame`, identique avant et après ; et `normal` égal à
+  `drawFrame` appel pour appel, test). `drawNow` fait ce que le rendu fait d'abord (matrices du monde
+  de la scène et de la caméra à jour) ; le `Reflector` lui-même cache l'eau dans son propre reflet,
+  garde les ombres, remet la cible de rendu et le viewport (tests). Cette couture est dans le paquet
+  publié, inerte (comme `inspect()` et `materials()` de D153) ; les variantes et le relevé n'y sont
+  pas (`ground-experiment.ts`, importé par le seul `rest-signal.tsx`).
+- **Le relevé passif par image** : pour les 60 premières images de chaque contexte GL, le temps de
+  l'image depuis la première demandée à ce contexte, et `1` si le reflet y a été redessiné. Ligne
+  `frames variant=normal ctx=1 t0=38.2 n=23 reflect=1111… t=0.0,6.1,…` (`t0` : l'horloge de
+  l'appli, en secondes, celle des tampons `… ms` des lignes), écrite dans le fichier d'état à chaque
+  changement. Rien n'est lu du GL pour elle.
+- **Le plan** (`tools/ci/screens.py`) : juste après les écrans remplis en français clair, quatorze
+  lancements de l'accueil au jardin mûr (même histoire et même heure que `ecran-jardin-fr-clair`),
+  chacun filmé 15 s × 8 et photographié au repos, en alternant les variantes pour ne pas confondre
+  une dérive dans le temps avec une variante : `normal`, `no-reflection`, `reflection-first`,
+  `blend-replace`, `normal`, `no-reflection`, `reflection-first`, `normal`, `no-reflection`,
+  `reflection-first`, `blend-replace`, `normal`, `no-reflection`, `reflection-first`
+  (`essai-eau-<variante>-<n>.png`). Le film long de `ecran-jardin-fr-clair` reste ; celui de
+  `ecran-jardin-en-clair` sort. Ces images ne comptent pas parmi les écrans de l'appli (toujours 122)
+  ; le README de `ci-screens` les montre lancement par lancement, avec la ligne du sol et la ligne
+  `frames`.
+- **Le flux** (`ios-check.yml`) : pour un lancement filmé, une fois le film fini et avant de fermer
+  l'appli, la dernière ligne `frames` rejoint `screen-notes.txt`. Limite du travail « First screen » :
+  210 minutes (153 au dernier passage, −4 pour le film retiré, +31 pour 14 lancements de 130 s
+  environ : 180 attendues). `publish-screens.py` accepte ces lignes, et sa limite de taille totale
+  passe de 400 à 700 Mo (264 images de 2 Mo environ ; à 400, les derniers films auraient été
+  refusés).
+
+### Le tableau des prédictions
+
+Lire, pour chaque lancement, la première capture où le lac 3D est là, et sa ligne `frames`. « Tôt » :
+le lac est sur la première capture où la 3D a remplacé l'image fixe. `reflect=` attendu : `1` à
+chaque image pour `normal`, `reflection-first` et `blend-replace` (le reflet est redessiné à chaque
+image, voir l'objection), `0` partout pour `no-reflection`.
+
+| Ce que montrent les films                                                                            | Ce qu'on conclut                                                                                                                      | Ce qu'on fait ensuite                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reflection-first` tôt 4 fois sur 4, `no-reflection` tôt 4 sur 4, `normal` sans lac au moins 2 sur 4 | **La cause est le rendu imbriqué** (l'hypothèse, sous sa forme faible)                                                                | Correction candidate : dessiner le reflet dans sa propre passe avant l'image (le chemin de `reflection-first`), et ne le rendre périmé que quand l'azimut change vraiment ; la vérifier par les mêmes films |
+| `no-reflection` tôt 4 sur 4, `reflection-first` sans lac comme `normal`                              | Ce n'est pas l'imbrication : c'est le dessin du reflet lui-même (sa cible en demi-flottants, sans `EXT_color_buffer_float` ici, D155) | Essayer une cible du reflet en 8 bits par canal (une variante de plus) ; sinon, pas de reflet sur ce GL                                                                                                     |
+| `blend-replace` tôt, `normal` non                                                                    | L'eau est dessinée mais avec un alpha nul au début : ses uniformes de fondu (`uFade`, `uDir`, `uSpread`) ne sont pas encore justes    | Chercher l'ordre où l'accueil donne ces valeurs avant les premières images, pas le reflet                                                                                                                   |
+| Les quatre variantes sans lac comme `normal`, arrivée vers le même moment                            | Le reflet n'y est pour rien                                                                                                           | Comparer le moment d'arrivée du lac avec `t=` et `n=` (un nombre d'images ? un temps ?) ; regarder l'erreur `1282` de la passe du jardin (`1.garden`), le programme de l'eau, la passe du ciel              |
+| `normal` a le lac tôt 4 fois sur 4                                                                   | Le défaut ne s'est pas montré : rien n'est tranché                                                                                    | Refaire l'essai avec plus de lancements par variante                                                                                                                                                        |
+| Résultats mêlés (une variante tantôt tôt, tantôt non, sans ligne qui colle)                          | Le hasard du GL du simulateur domine                                                                                                  | Plus de lancements ; ne rien corriger dans l'appli sur cette base                                                                                                                                           |
+
+Un `0` dans `reflect=` de `normal` serait une surprise (une image sans `setOrbit`) : comparer alors
+ces images-là avec la présence du lac, c'est la forme stricte de l'hypothèse.
+
+### Pas vérifié ici
+
+Rien n'a tourné sur un simulateur ni sur un iPhone. Le flux n'a pas tourné : son script a été
+exécuté ici avec de fausses commandes (`xcrun`, `sleep`, `wait-screen.py`) sur un plan réduit (un
+lancement filmé avec variante, un écran ordinaire) : captures du film, photo, ligne `frames`
+recopiée (la dernière écrite avant la fermeture), `terminate` en dernier ; l'écran ordinaire fait
+les mêmes commandes qu'avant. `t0` est la première image demandée au contexte (dans le même tour que
+l'arrivée du contexte, sauf si la vue n'a pas encore de taille), pas l'instant exact de sa création.
+Que 210 minutes suffisent, que la branche `ci-screens` (environ 530 Mo) se pousse comme avant. Aucun
+écart de design (rien d'interface ne change).

@@ -27,6 +27,8 @@ interface Fakes {
   earth: THREE.Material;
   /** What the camera and the ground were while the garden was drawn. */
   atGarden: { near: number; far: number; distance: number; scale: number }[];
+  /** D157: the water's reflection, stale again when the test says (the app's `setOrbit` does). */
+  reflection: { stale: boolean; nested: boolean; redrawn: number };
 }
 
 function fakes(options: { canvas?: boolean } = {}): Fakes {
@@ -43,6 +45,7 @@ function fakes(options: { canvas?: boolean } = {}): Fakes {
   const water = new THREE.ShaderMaterial({ transparent: true });
   const earth = new THREE.MeshLambertMaterial({ transparent: true });
   const atGarden: Fakes['atGarden'] = [];
+  const reflection: Fakes['reflection'] = { stale: true, nested: true, redrawn: 0 };
   const size = new THREE.Vector2(300, 600);
   const depth = {
     setTest: (on: boolean) => log.push(`three depth test ${on}`),
@@ -57,6 +60,11 @@ function fakes(options: { canvas?: boolean } = {}): Fakes {
     render: (scene: THREE.Scene) => {
       const name = scene === sky ? 'sky' : scene === garden ? 'garden' : 'fade';
       log.push(`render ${name}${renderer.autoClear ? ' (clears)' : ''}`);
+      if (scene === garden && reflection.nested && reflection.stale) {
+        // The water draws its reflection itself, in the middle of the garden's render.
+        reflection.stale = false;
+        reflection.redrawn += 1;
+      }
       if (scene === garden) {
         atGarden.push({
           near: camera.near,
@@ -103,9 +111,26 @@ function fakes(options: { canvas?: boolean } = {}): Fakes {
     camera,
     fade: overlay(fadeScene),
     backdrop: overlay(sky),
-    ground: { group, materials: () => ({ water, earth }) },
+    ground: {
+      group,
+      materials: () => ({ water, earth }),
+      reflection: {
+        redrawn: () => reflection.redrawn,
+        setNested: (nested: boolean) => {
+          reflection.nested = nested;
+          log.push(`reflection nested ${nested}`);
+        },
+        drawNow: () => {
+          if (!reflection.stale) return false;
+          reflection.stale = false;
+          reflection.redrawn += 1;
+          log.push('reflection drawn apart');
+          return true;
+        },
+      },
+    },
   };
-  return { log, renderer, gl: gl as never, pending, frame, water, earth, atGarden };
+  return { log, renderer, gl: gl as never, pending, frame, water, earth, atGarden, reflection };
 }
 
 const drawn = (log: readonly string[]) => log.filter((call) => call !== 'getError');
@@ -138,6 +163,8 @@ describe('parseGroundVariant', () => {
       'double-side',
       'near-back',
       'old-camera',
+      'no-reflection',
+      'reflection-first',
     ]);
   });
 });
@@ -330,5 +357,177 @@ describe('the GL’s errors after each step of the first frames (D155)', () => {
     const frames = createCheckFrames('normal');
     expect(frames.draw(f.renderer, gl, f.frame)).toBe(false);
     expect(f.log).toEqual([]);
+  });
+});
+
+/**
+ * D157 : le lac 3D qui n'arrive pas à l'écran. L'eau est un miroir dont le reflet est dessiné en
+ * plein milieu du rendu du jardin ; deux variantes l'en sortent.
+ */
+describe('the variants on the water’s reflection (D157)', () => {
+  /** Draws `count` frames, the reflection made stale before each, as the app's `setOrbit` does. */
+  function framesWith(variant: GroundVariant, count: number) {
+    const f = fakes();
+    const frames = createCheckFrames(variant);
+    for (let k = 0; k < count; k += 1) {
+      f.reflection.stale = true;
+      frames.draw(f.renderer, f.gl, f.frame);
+    }
+    return { ...f, frames };
+  }
+
+  it('« normal » never touches the reflection: the water draws it itself, as in the app', () => {
+    const check = framesWith('normal', 2);
+    expect(check.log.some((call) => call.startsWith('reflection'))).toBe(false);
+    expect(check.reflection.redrawn).toBe(2);
+  });
+
+  it('« no-reflection »: the water never draws its reflection, and nothing draws it apart', () => {
+    const check = framesWith('no-reflection', 2);
+    expect(drawn(check.log)).toEqual([
+      'wait',
+      'reflection nested false',
+      'render sky (clears)',
+      'clearDepth',
+      'render garden',
+      'render fade',
+      'end',
+      'wait',
+      'render sky (clears)',
+      'clearDepth',
+      'render garden',
+      'render fade',
+      'end',
+    ]);
+    expect(check.reflection.redrawn).toBe(0);
+  });
+
+  it('« reflection-first »: the stale reflection drawn in a pass of its own, before the sky and the garden; none nested', () => {
+    const check = framesWith('reflection-first', 2);
+    expect(drawn(check.log)).toEqual([
+      'wait',
+      'reflection nested false',
+      'reflection drawn apart',
+      'render sky (clears)',
+      'clearDepth',
+      'render garden',
+      'render fade',
+      'end',
+      'wait',
+      'reflection drawn apart',
+      'render sky (clears)',
+      'clearDepth',
+      'render garden',
+      'render fade',
+      'end',
+    ]);
+    expect(check.reflection.redrawn).toBe(2);
+  });
+
+  it('« reflection-first » reads the GL’s errors after its own pass in the first frames', () => {
+    const f = fakes();
+    const frames = createCheckFrames('reflection-first');
+    frames.draw(f.renderer, f.gl, f.frame);
+    const steps = f.log.join('|').split('reflection drawn apart|')[1]?.split('|') ?? [];
+    expect(steps[0]).toBe('getError');
+    // before, reflection, sky, clear-depth, garden, fade, present.
+    expect(f.log.filter((call) => call === 'getError')).toHaveLength(7);
+  });
+});
+
+describe('the record of the first frames of each GL context (D157)', () => {
+  function clock() {
+    let ms = 0;
+    return { now: () => ms, at: (seconds: number) => (ms = seconds * 1000) };
+  }
+
+  it('says nothing before a frame is drawn', () => {
+    expect(createCheckFrames('normal').framesLine()).toBeNull();
+  });
+
+  it('notes, for each frame, its time since the context’s first frame and whether the reflection was drawn again', () => {
+    const f = fakes();
+    const time = clock();
+    const frames = createCheckFrames('normal', GARDEN_3D.groundCheck.watchedFrames, time.now);
+    time.at(41.25);
+    frames.draw(f.renderer, f.gl, f.frame);
+    // Nothing moved: the reflection is not stale, the water does not draw it.
+    time.at(47.36);
+    frames.draw(f.renderer, f.gl, f.frame);
+    f.reflection.stale = true;
+    time.at(53.46);
+    frames.draw(f.renderer, f.gl, f.frame);
+    expect(frames.framesLine()).toBe(
+      'frames variant=normal ctx=1 t0=41.3 n=3 reflect=101 t=0.0,6.1,12.2',
+    );
+  });
+
+  it('counts from the first frame asked of the context, even one its empty buffer refused', () => {
+    const f = fakes();
+    const time = clock();
+    const frames = createCheckFrames('reflection-first', 3, time.now);
+    const empty = { ...(f.gl as object), drawingBufferWidth: 0 } as never;
+    time.at(10);
+    expect(frames.draw(f.renderer, empty, f.frame)).toBe(false);
+    expect(frames.framesLine()).toBeNull();
+    time.at(12.5);
+    frames.draw(f.renderer, empty, f.frame);
+    // The same context, its buffer sized now.
+    Object.assign(empty as object, { drawingBufferWidth: 300 });
+    frames.draw(f.renderer, empty, f.frame);
+    expect(frames.framesLine()).toBe(
+      'frames variant=reflection-first ctx=1 t0=10.0 n=1 reflect=1 t=2.5',
+    );
+  });
+
+  it('stops noting after the first frames of a context, and starts again with a new context', () => {
+    const f = fakes();
+    const time = clock();
+    const frames = createCheckFrames('no-reflection', 3, time.now);
+    const max = GARDEN_3D.groundCheck.recordedFrames;
+    for (let k = 0; k < max + 5; k += 1) {
+      time.at(k);
+      frames.draw(f.renderer, f.gl, f.frame);
+    }
+    const first = frames.framesLine() ?? '';
+    expect(first).toContain(`n=${max} reflect=${'0'.repeat(max)} t=`);
+    expect(first.split(' t=')[1]?.split(',')).toHaveLength(max);
+    const second = fakes();
+    time.at(100);
+    frames.draw(second.renderer, second.gl, second.frame);
+    expect(frames.framesLine()).toBe(
+      'frames variant=no-reflection ctx=2 t0=100.0 n=1 reflect=0 t=0.0',
+    );
+  });
+
+  it('says « ? » for a frame whose scene has no reflection to count', () => {
+    const f = fakes();
+    const frames = createCheckFrames('normal', 3, () => 0);
+    const { reflection: _gone, ...ground } = f.frame.ground;
+    frames.draw(f.renderer, f.gl, { ...f.frame, ground });
+    expect(frames.framesLine()).toBe('frames variant=normal ctx=1 t0=0.0 n=1 reflect=? t=0.0');
+  });
+
+  it('asks nothing of the GL for it: no error read past the first frames', () => {
+    for (const variant of GROUND_VARIANTS) {
+      const f = fakes();
+      const frames = createCheckFrames(variant);
+      for (let k = 0; k < 6; k += 1) frames.draw(f.renderer, f.gl, f.frame);
+      const calls = f.log.join('|').split('wait|').slice(1);
+      expect(calls.slice(3).join('|')).not.toContain('getError');
+      frames.framesLine();
+    }
+  });
+
+  it('keeps the line within what the check copies (1500 characters)', () => {
+    const f = fakes();
+    let ms = 0;
+    const frames = createCheckFrames('reflection-first', 3, () => ms);
+    for (let k = 0; k < 2 * GARDEN_3D.groundCheck.recordedFrames; k += 1) {
+      ms += 9_999_000;
+      f.reflection.stale = true;
+      frames.draw(f.renderer, f.gl, f.frame);
+    }
+    expect((frames.framesLine() ?? '').length).toBeLessThanOrEqual(1500);
   });
 });

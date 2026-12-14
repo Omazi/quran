@@ -190,3 +190,139 @@ describe('LakeView.inspect (D153, pour le contrôle)', () => {
     lake.dispose();
   });
 });
+
+/**
+ * D157 : le reflet, ouvert au contrôle. Sur le simulateur, le lac 3D manque des minutes durant
+ * alors que la scène le tient ; l'eau est un miroir dont le reflet est dessiné EN PLEIN MILIEU du
+ * rendu du jardin (rendu imbriqué). L'essai de D157 doit pouvoir le dessiner à part, ou jamais ;
+ * sans qu'on le demande, rien ne change.
+ */
+describe('LakeView.reflection (D157, pour le contrôle)', () => {
+  /** Un renderer qui note ce que le miroir lui demande. */
+  function noting() {
+    const seen: { target: unknown; waterVisible: boolean; mirror: THREE.Vector3 }[] = [];
+    let target: unknown = null;
+    const state = { lake: null as ReturnType<typeof buildLakeView> | null };
+    const renderer = {
+      autoClear: true,
+      getRenderTarget: () => target,
+      setRenderTarget: (next: unknown) => {
+        target = next;
+      },
+      render: (_scene: THREE.Scene, camera: THREE.Camera) => {
+        const water = state.lake === null ? null : waterOf(state.lake);
+        seen.push({
+          target,
+          waterVisible: water?.visible ?? false,
+          mirror: new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld),
+        });
+      },
+      clear: () => undefined,
+      xr: { enabled: false },
+      shadowMap: { autoUpdate: true },
+      state: { buffers: { depth: { setMask: () => undefined } }, viewport: () => undefined },
+      getActiveCubeFace: () => 0,
+      getActiveMipmapLevel: () => 0,
+    };
+    return { renderer, seen, state, target: () => target };
+  }
+
+  function lakeInAScene() {
+    const lake = buildLakeView();
+    lake.setKind('lake');
+    const scene = new THREE.Scene();
+    scene.add(lake.group);
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 400);
+    camera.position.set(0, 60, 60);
+    camera.lookAt(0, 0, 0);
+    return { lake, scene, camera };
+  }
+
+  /** Ce que fait three.js pour l'eau, au milieu du rendu du jardin. */
+  function nested(
+    lake: ReturnType<typeof buildLakeView>,
+    renderer: unknown,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+  ) {
+    const water = waterOf(lake);
+    water.onBeforeRender(
+      renderer as THREE.WebGLRenderer,
+      scene,
+      camera,
+      water.geometry,
+      water.material as THREE.Material,
+      null as never,
+    );
+  }
+
+  it('compte les reflets que l’eau dessine elle-même, au milieu du rendu (le chemin de l’appli)', () => {
+    const { lake, scene, camera } = lakeInAScene();
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    const { renderer, seen } = noting();
+    expect(lake.reflection.redrawn()).toBe(0);
+    nested(lake, renderer, scene, camera);
+    nested(lake, renderer, scene, camera);
+    expect(lake.reflection.redrawn()).toBe(1);
+    lake.invalidate();
+    nested(lake, renderer, scene, camera);
+    expect(lake.reflection.redrawn()).toBe(2);
+    expect(seen).toHaveLength(2);
+    lake.dispose();
+  });
+
+  it('sans rendu imbriqué, l’eau ne dessine plus son reflet ; drawNow le dessine à part, une fois tant que rien ne bouge', () => {
+    const { lake, scene, camera } = lakeInAScene();
+    const { renderer, seen } = noting();
+    lake.reflection.setNested(false);
+    nested(lake, renderer, scene, camera);
+    expect(seen).toHaveLength(0);
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(true);
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(false);
+    nested(lake, renderer, scene, camera);
+    expect(seen).toHaveLength(1);
+    expect(lake.reflection.redrawn()).toBe(1);
+    lake.invalidate();
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(true);
+    expect(lake.reflection.redrawn()).toBe(2);
+    lake.dispose();
+  });
+
+  it('drawNow, hors du rendu : matrices mises à jour comme le ferait le rendu, l’eau cachée dans son propre reflet, la cible et le réglage des ombres rendus', () => {
+    const { lake, scene, camera } = lakeInAScene();
+    // Ni la scène ni la caméra n'ont encore leurs matrices du monde : c'est le rendu qui les fait.
+    const { renderer, seen, state, target } = noting();
+    state.lake = lake;
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(true);
+    const [drawn] = seen;
+    // La caméra du reflet est le miroir de la caméra sous le plan de l'eau.
+    const waterY = GARDEN_3D.lake.waterY;
+    expect(drawn?.mirror.x).toBeCloseTo(0, 6);
+    expect(drawn?.mirror.y).toBeCloseTo(2 * waterY - 60, 6);
+    expect(drawn?.mirror.z).toBeCloseTo(60, 6);
+    expect(drawn?.target).not.toBeNull();
+    expect(drawn?.waterVisible).toBe(false);
+    expect(waterOf(lake).visible).toBe(true);
+    expect(target()).toBeNull();
+    expect(renderer.shadowMap.autoUpdate).toBe(true);
+    lake.dispose();
+  });
+
+  it('drawNow ne dessine rien pour une eau qui n’est pas montrée, et ne la montre jamais', () => {
+    const { lake, scene, camera } = lakeInAScene();
+    const { renderer, seen } = noting();
+    lake.setKind('dry');
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(false);
+    expect(waterOf(lake).visible).toBe(false);
+    lake.setKind('lake');
+    scene.remove(lake.group);
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(false);
+    scene.add(lake.group);
+    lake.group.visible = false;
+    expect(lake.reflection.drawNow(renderer as never, scene, camera)).toBe(false);
+    expect(seen).toHaveLength(0);
+    expect(lake.reflection.redrawn()).toBe(0);
+    lake.dispose();
+  });
+});

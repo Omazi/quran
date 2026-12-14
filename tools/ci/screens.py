@@ -9,9 +9,10 @@ screens are opened by launch arguments that only a build made for the check unde
 (`src/features/screen-check`, docs/BUILD.md).
 
 The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
-seed, seconds to wait, hour, signal, timeout, variant (D155: `-` everywhere since D156), film
-(D156: `15x16` = one extra picture every 15 s, 16 of them, for the screens that carry a film; `-`
-otherwise). An empty field is written `-`.
+seed, seconds to wait, hour, signal, timeout, variant (D155; since D157 only on the launches of
+the water trial, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of them,
+for the screens that carry a film; `15x8` for the water trial, D157; `-` otherwise). An empty
+field is written `-`.
 """
 
 import sys
@@ -25,7 +26,8 @@ CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 # D153: at each photograph of a screen with the home garden, the app writes a line on its ground
 # (src/features/garden/garden3d/ground-check.ts: `ground <verdict> ...`, and `later ground ...` when
 # it looked again); ios-check.yml gathers them, `<picture name>: <line>`, in this file, which
-# publish-screens.py checks and publishes next to the pictures.
+# publish-screens.py checks and publishes next to the pictures. D157: for a filmed launch, the last
+# line on its first frames too (`frames ...`, ground-experiment.ts), copied once the film is over.
 GROUND_NOTES = "screen-notes.txt"
 
 # Réglages › Revoir la présentation: the eleven pages (src/features/onboarding/pages.ts, D113). A
@@ -225,7 +227,44 @@ GROUND_VARIANTS = [
 # de APP_EXPECTED).
 FILM = (15, 16)  # (pas en secondes, nombre d'images)
 FILM_GROUP = "Le film de l'ouverture du jardin (D156)"
+# D157 : le film du lancement anglais (à chaud) sort du plan ; celui du premier lancement reste.
 # ---- fin du bloc D156 -----------------------------------------------------------------------------
+
+# ---- D157 : l'essai de l'eau du lac ---------------------------------------------------------------
+# Sur le simulateur, l'île 3D du jardin mûr reste deux minutes sans son lac alors que la scène le
+# tient. L'eau est un miroir dont le reflet est redessiné en plein milieu du rendu du jardin. Le même
+# accueil (l'histoire de démonstration, en français, clair, de jour, comme `ecran-jardin-fr-clair`)
+# est lancé quatorze fois, chaque fois avec une façon de dessiner le reflet
+# (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts), filmé
+# WATER_FILM[0] s × WATER_FILM[1] et photographié au repos. Plusieurs lancements par variante, en
+# alternance, parce que le défaut va et vient : une dérive dans le temps ne se confond pas avec une
+# variante. Le tableau des prédictions est dans docs/DECISIONS.md, D157. Pas des écrans de l'appli.
+WATER_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
+# (variante de l'appli, ce qu'elle essaie, en français simple)
+WATER_VARIANTS = {
+    "normal": "le chemin de l'appli (témoin)",
+    "no-reflection": "sans reflet : l'eau ne redessine jamais son miroir",
+    "reflection-first": "le reflet dessiné à part, avant le ciel et le jardin",
+    "blend-replace": "l'eau écrite sans mélange (si elle paraît tôt, son alpha est nul)",
+}
+WATER_ORDER = [
+    "normal",
+    "no-reflection",
+    "reflection-first",
+    "blend-replace",
+    "normal",
+    "no-reflection",
+    "reflection-first",
+    "normal",
+    "no-reflection",
+    "reflection-first",
+    "blend-replace",
+    "normal",
+    "no-reflection",
+    "reflection-first",
+]
+WATER_GROUP = "L'essai de l'eau du lac (D157)"
+# ---- fin du bloc D157 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
@@ -309,6 +348,7 @@ class Shot:
         variant=None,
         slug=None,
         film=None,
+        water_trial=False,
     ):
         self.name, self.label, self.group = name, label, group
         # D155: the way the frames of the home garden are composed (`-screenCheckGroundVariant`),
@@ -316,6 +356,9 @@ class Shot:
         self.variant, self.slug = variant, slug
         # D156: None, or (step in seconds, number of pictures) of the film taken from the launch.
         self.film = film
+        # D157: a launch of the trial on the lake's water (its variant is the way the reflection
+        # is drawn); not D155's experiment on the ground.
+        self.water_trial = water_trial
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
@@ -334,7 +377,8 @@ class Shot:
 
     @property
     def experiment(self):
-        return self.variant is not None
+        # D155's experiment on the ground (out of the plan since D156).
+        return self.variant is not None and not self.water_trial
 
     @property
     def timeout(self):
@@ -414,8 +458,8 @@ def build() -> list[Shot]:
                     seed=seed,
                     wait=wait,
                     hour=DAY_HOUR,
-                    # D156: the home garden of the first filled launch, and the warm English one.
-                    film=FILM if slug == "jardin" and look == "light" and language in ("fr", "en") else None,
+                    # D156: the home garden of the first filled launch (D157: the English one no more).
+                    film=FILM if slug == "jardin" and look == "light" and language == "fr" else None,
                 )
             )
 
@@ -554,6 +598,31 @@ def build() -> list[Shot]:
                     )
                 )
 
+    def water_trial():
+        # D157: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, with each way of
+        # drawing the water's reflection, the variants alternating.
+        slug, label, screen, page, script, wait = FILLED_SCREENS[0]
+        counted: dict[str, int] = {}
+        for launch, variant in enumerate(WATER_ORDER, start=1):
+            counted[variant] = counted.get(variant, 0) + 1
+            what = WATER_VARIANTS[variant]
+            shots.append(
+                Shot(
+                    f"essai-eau-{variant}-{counted[variant]}.png",
+                    f"{label} au repos, {what}",
+                    f"{WATER_GROUP}, lancement {launch} sur {len(WATER_ORDER)} : {what}",
+                    "light",
+                    "fr",
+                    screen,
+                    seed="demo",
+                    wait=wait,
+                    hour=DAY_HOUR,
+                    variant=variant,
+                    film=WATER_FILM,
+                    water_trial=True,
+                )
+            )
+
     def moments(language, look):
         group = f"Les moments du jeune jardin ({_how(language, look)})"
         for slug, label, seed in MOMENT_SCREENS:
@@ -598,6 +667,8 @@ def build() -> list[Shot]:
     first_day("en", "light")
     first_day("ar", "light")
     filled("fr", "light")
+    # D157: where the demonstration's history is set, in French, light, by day.
+    water_trial()
     launch("light")
     profile("fr", "light")
     in_amiri_bold("fr", "light")
@@ -625,12 +696,13 @@ def build() -> list[Shot]:
 
 SHOTS = build()
 EXPECTED = {shot.name: f"{shot.label} ({_how(shot.language, shot.look)})" for shot in SHOTS}
-# D156: the pictures of the films come after the screens, each with its own label and group.
+# D156: the pictures of the films come after the screens, each with its own label and group (D157:
+# a launch of the water trial keeps its film in its own group).
 FILM_GROUPS = {}
 for _shot in SHOTS:
     for _name, _label in _shot.film_frames():
         EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
-        FILM_GROUPS[_name] = FILM_GROUP
+        FILM_GROUPS[_name] = _shot.group if _shot.water_trial else FILM_GROUP
 # The screens of the app, without the photographs of the experiment and of the film (the prefix `essai-`).
 APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith("essai-")}
 
