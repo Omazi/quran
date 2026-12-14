@@ -115,12 +115,11 @@ jobs:
   first-screen:
     name: First screen
     runs-on: macos-26
-    # The time it needs (D155), from the runs' own logs: the build about 52 minutes; the first launch
-    # 1; each of the 122 pictures of the app about 30 s without D153's probe (61); the 24 pictures
-    # of the experiment on the ground, young gardens that say their rest, about 45 s each (18); the
-    # voice proof about 5; the crash hunt about 15 now that it finishes (it stops at its end, or after
-    # 5 minutes without a step, 25 at most); the upload 1. That is 153 minutes, plus 30 of margin.
-    # D154's 240 was for the probe, now gone.
+    # The time it needs, measured on the run of 3454b1a6 (D155): 162 minutes in all, of which the 24
+    # pictures of the experiment on the ground took about 14. D156 takes those 24 out of the plan and
+    # holds two launches of the home garden for 240 s instead of 90 (the film of the opening, about
+    # 5 minutes more): about 153 minutes expected, with some 30 of margin. D154's 240 was for the
+    # probe, now gone.
     timeout-minutes: 185
     # Reported, not blocking: see the header.
     continue-on-error: true
@@ -172,9 +171,9 @@ jobs:
           # a picture is taken whether or not the screen came up, and a failure never stops the loop.
           CURRENT_LANG=en
           CURRENT_LOOK=""
-          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout variant
+          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout variant film
             local name=$1 look=$2 lang=$3 locale=$4 screen=$5 page=$6 script=$7 seed=$8 wait=$9 hour=${10}
-            local signal=${11} timeout=${12} variant=${13}
+            local signal=${11} timeout=${12} variant=${13} film=${14}
             if [ "$look" != "$CURRENT_LOOK" ]; then
               xcrun simctl ui "$SIM_UDID" appearance "$look" || true
               CURRENT_LOOK=$look
@@ -213,6 +212,24 @@ jobs:
               fi
             fi
             xcrun simctl launch "$SIM_UDID" com.omazi.quran "${args[@]}" || true
+            # D156: the film of the opening, for the screens that carry one (`<step>x<count>`, 15x16):
+            # one extra picture every <step> seconds from the launch, <count> times, whatever the
+            # app does meanwhile. It runs beside the wait and the picture below, which are unchanged;
+            # nothing in it can stop the loop.
+            local film_pid=""
+            if [ "$film" != "-" ]; then
+              local film_step=${film%%x*} film_count=${film##*x}
+              (
+                film_i=1
+                while [ "$film_i" -le "$film_count" ]; do
+                  sleep "$film_step"
+                  xcrun simctl io "$SIM_UDID" screenshot \
+                    "build/screens/essai-film-$name-$(printf '%03d' $((film_i * film_step))).png" >/dev/null 2>&1 || true
+                  film_i=$((film_i + 1))
+                done
+              ) < /dev/null &
+              film_pid=$!
+            fi
             if [ -n "$state" ]; then
               # Waits for the app's word, at most $timeout seconds; never fails the loop.
               python3 tools/ci/wait-screen.py "$state" "$signal" "$timeout" || true
@@ -229,14 +246,18 @@ jobs:
               { grep -E '^ground ' "$state" 2>/dev/null || echo "no ground line"; } \
                 | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
             fi
+            # D156: the app is kept running until the last picture of the film is taken.
+            if [ -n "$film_pid" ]; then
+              wait "$film_pid" || true
+            fi
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true
           }
           mkdir -p build/crash
           python3 tools/ci/screens.py plan > build/screens-plan.tsv
           wc -l build/screens-plan.tsv
-          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout variant; do
+          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout variant film; do
             echo "== $name"
-            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout" "$variant"
+            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout" "$variant" "$film"
           done < build/screens-plan.tsv
           ls -la build/screens | tail -n +2 | wc -l
       - name: Voice proof (real recitations played to the real speech engine)

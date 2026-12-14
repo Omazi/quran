@@ -9068,3 +9068,38 @@ tombe le 1282 ; que le jardin mûr ait enfin sa ligne et ce qui retient son repo
 aille au bout (`auto-run: DONE`) en moins de 25 minutes ; que 185 minutes suffisent ; que
 `Object.defineProperty(gl, 'canvas', …)` soit accepté par le contexte d'expo-gl (sinon la ligne
 de `reset-state` le dit : `variant-error=…`). Aucun écart de design (rien d'interface ne change).
+
+## D156 — Le film de l'ouverture du jardin
+
+### Ce qu'on a vu
+
+Au contrôle de `3454b1a6`, deux photos prises avant le repos de l'appli montrent l'île 3D sans son
+lac : `ecran-jardin-fr-clair` (le jardin mûr, premier lancement rempli, prise à 90 s sans que l'appli
+ait dit `rest`) et `intro-03-pousse-ar-clair`. Toutes les photos prises au repos ont leur lac. Sur ce
+simulateur le jardin se dessine très lentement (une image toutes les 5 à 10 s).
+
+### Ce que le film doit dire
+
+Le lac manque-t-il seulement sur les premières images, ou par moments, ou durablement ? On le lit
+image par image, sur les quatre premières minutes du lancement.
+
+### Ce qui change
+
+- Deux films de 16 images : une capture toutes les 15 s, de 15 s à 240 s après le lancement, pour
+  `ecran-jardin-fr-clair` (le premier lancement rempli, à froid) et `ecran-jardin-en-clair` (un
+  lancement à chaud, pour comparer). Les images s'appellent `essai-film-<écran>-<SSS>.png` et
+  paraissent dans leur propre groupe du README ; elles ne comptent pas parmi les 122 écrans de
+  l'appli. Le plan (`tools/ci/screens.py plan`) a une 14e colonne : `15x16` pour un écran filmé,
+  `-` sinon.
+- Les 24 photos de l'essai D155 (`essai-sol-*`) sortent du plan : elles ont donné leur réponse. Son
+  code dans l'appli, ses tables dans `screens.py` et sa colonne `variant` restent jusqu'au ménage
+  complet de l'essai.
+
+### Ce que ça coûte
+
+Deux lancements tenus 240 s au lieu de 90 s : environ 5 minutes de plus. Vingt-quatre photos en
+moins : environ 14 minutes de moins. La limite de 185 minutes ne change pas.
+
+### Pas vérifié ici
+
+Rien n'a tourné sur un simulateur : seul le contrôle sur GitHub dira si les 32 captures sortent.
