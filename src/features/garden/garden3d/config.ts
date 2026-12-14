@@ -358,12 +358,14 @@ export const GARDEN_3D = {
    * characters, `listMax` of each kind at most. `watchedFrames`: the first frames of each GL
    * context after whose every step the GL's errors are read (D155, `ground-experiment.ts`).
    * `beforeD152`: the camera's distance and the ground plane's side before D152 moved them (240 m
-   * and 600 m since), for the experiment's `old-camera` frames.
+   * and 600 m since), for the experiment's `old-camera` frames. `recordedFrames`: the first
+   * frames of each GL context whose time and reflection the check notes (D157, `frames …`).
    */
   groundCheck: {
     textMax: 160,
     listMax: 4,
     watchedFrames: 3,
+    recordedFrames: 60,
     beforeD152: { cameraDistance: 120, groundSize: 260 },
   },
 } as const;

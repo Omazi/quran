@@ -5,7 +5,8 @@
  * reviennent comme ils étaient : une variante qui casserait l'image ne sera pas découverte au
  * simulateur, deux heures plus tard.
  */
-import { createGardenRenderer } from '../garden-renderer';
+import { GARDEN_3D } from '../config';
+import { createGardenRenderer, drawFrame } from '../garden-renderer';
 import { readGardenModel } from '../garden-model';
 import { buildGardenThree } from '../garden-three';
 import { createCheckFrames, GROUND_VARIANTS } from '../ground-experiment';
@@ -57,5 +58,150 @@ describe.each(GROUND_VARIANTS)('the variant « %s » on the real three.js', (var
     expect(calls.some(([name]) => name === 'drawElements' || name === 'drawArrays')).toBe(true);
     three.dispose();
     renderer.dispose();
+  });
+});
+
+/**
+ * D157 : le reflet du lac, sur le vrai three.js. Chaque image de l'appli commence par `setOrbit`,
+ * qui redonne au lac son azimut et rend donc son reflet périmé : le reflet est redessiné à chaque
+ * image, en plein milieu du rendu du jardin. Les deux variantes de D157 l'en sortent.
+ */
+describe('the water’s reflection on the real three.js (D157)', () => {
+  const ORBIT = { azimuth: Math.PI / 4, elevation: 0.66, zoom: 1, panX: 0, panY: 0 };
+
+  function garden() {
+    const { gl, calls } = recordingGl();
+    const renderer = createGardenRenderer(gl as never);
+    const three = buildGardenThree(MODEL);
+    three.setLiving(true);
+    three.setGround('lake');
+    // Where the renderer is asked to draw: a render target (the shadows', the reflection's) or
+    // the screen, and inside which pass.
+    const targets: string[] = [];
+    let pass = '';
+    const render = renderer.render.bind(renderer);
+    renderer.render = (scene, camera) => {
+      const outer = pass;
+      if (pass === '') pass = scene === three.scene && camera === three.camera ? 'garden' : 'other';
+      try {
+        render(scene, camera);
+      } finally {
+        pass = outer;
+      }
+    };
+    const setTarget = renderer.setRenderTarget.bind(renderer);
+    renderer.setRenderTarget = (target, ...rest) => {
+      if (target !== null) targets.push(pass === '' ? 'apart' : pass);
+      setTarget(target, ...rest);
+    };
+    return { gl, calls, renderer, three, targets };
+  }
+
+  /** Frames as the app draws them: the orbit given again, then the frame. */
+  function drawFrames(count: number, draw: (g: ReturnType<typeof garden>) => void) {
+    const g = garden();
+    const quiet = [
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined),
+      jest.spyOn(console, 'error').mockImplementation(() => undefined),
+    ];
+    const perFrame: string[][] = [];
+    try {
+      for (let k = 0; k < count; k += 1) {
+        g.three.setOrbit(ORBIT, 0.46);
+        const before = g.targets.length;
+        draw(g);
+        perFrame.push(g.targets.slice(before));
+      }
+    } finally {
+      for (const spy of quiet) spy.mockRestore();
+    }
+    return { ...g, perFrame };
+  }
+
+  /** The GL calls, each object named by its first appearance (two runs make their own objects). */
+  function plainCalls(calls: readonly (readonly unknown[])[]): string[] {
+    const ids = new Map<unknown, number>();
+    const plain = (value: unknown): unknown => {
+      if (typeof value === 'function') return 'function';
+      if (value === null || typeof value !== 'object') return value;
+      if (ArrayBuffer.isView(value)) return Array.from(value as unknown as ArrayLike<number>);
+      if (!ids.has(value)) ids.set(value, ids.size);
+      return `#${ids.get(value)}`;
+    };
+    return calls
+      .filter(([name]) => name !== 'getError')
+      .map((call) => JSON.stringify(call.map(plain)));
+  }
+
+  it('on the app’s path, the reflection is drawn again at every frame, nested in the garden’s render', () => {
+    const app = drawFrames(4, ({ renderer, gl, three }) => {
+      drawFrame(renderer, gl as never, three.scene, three.camera, three.fade, three.backdrop);
+    });
+    // The first frame also draws the shadows, in the same render.
+    expect(app.perFrame).toEqual([['garden', 'garden'], ['garden'], ['garden'], ['garden']]);
+  });
+
+  it('« normal » asks the GL exactly what the app asks, frame after frame, and notes the reflection drawn at each', () => {
+    const app = drawFrames(4, ({ renderer, gl, three }) => {
+      drawFrame(renderer, gl as never, three.scene, three.camera, three.fade, three.backdrop);
+    });
+    const frames = createCheckFrames('normal');
+    const check = drawFrames(4, ({ renderer, gl, three }) => {
+      frames.draw(renderer, gl as never, three);
+    });
+    expect(plainCalls(check.calls)).toEqual(plainCalls(app.calls));
+    expect(frames.framesLine()).toMatch(/^frames variant=normal ctx=1 t0=\S+ n=4 reflect=1111 t=/);
+  });
+
+  it('« reflection-first »: the reflection drawn apart, before the frame’s passes; nothing nested in the garden’s render', () => {
+    const frames = createCheckFrames('reflection-first');
+    const check = drawFrames(4, ({ renderer, gl, three }) => {
+      frames.draw(renderer, gl as never, three);
+    });
+    // The first frame: the reflection apart; its own render draws the shadows, whose map then puts
+    // back the target it found (the reflection's). Then the reflection apart, and nothing more.
+    expect(check.perFrame).toEqual([['apart', 'other', 'other'], ['apart'], ['apart'], ['apart']]);
+    expect(frames.framesLine()).toMatch(/ n=4 reflect=1111 /);
+    expect(frames.errors()).toEqual([]);
+  });
+
+  it('« reflection-8bit »: the reflection’s target allocated in 8 bits a channel, the reflection still nested', () => {
+    /** The internal format three.js gave the reflection's target (its side is the lake's texture). */
+    function reflectionFormats(calls: readonly (readonly unknown[])[]) {
+      const side = GARDEN_3D.lake.reflection.texture;
+      // texImage2D(target, level, internal format, width, height, border, format, type, data)
+      return calls
+        .filter(
+          ([name, , , , width, height]) =>
+            name === 'texImage2D' && width === side && height === side,
+        )
+        .map(([, , , internal, , , , , type]) => [internal, type]);
+    }
+    const normal = drawFrames(2, ({ renderer, gl, three }) => {
+      createCheckFrames('normal').draw(renderer, gl as never, three);
+    });
+    const frames = createCheckFrames('reflection-8bit');
+    const check = drawFrames(4, ({ renderer, gl, three }) => {
+      frames.draw(renderer, gl as never, three);
+    });
+    const { constant } = recordingGl();
+    expect(reflectionFormats(normal.calls)).toEqual([
+      [constant('RGBA16F'), constant('HALF_FLOAT')],
+    ]);
+    expect(reflectionFormats(check.calls)).toEqual([
+      [constant('RGBA8'), constant('UNSIGNED_BYTE')],
+    ]);
+    expect(check.perFrame).toEqual([['garden', 'garden'], ['garden'], ['garden'], ['garden']]);
+    expect(frames.framesLine()).toMatch(/ n=4 reflect=1111 /);
+    expect(frames.errors()).toEqual([]);
+  });
+
+  it('« no-reflection »: the reflection never drawn again', () => {
+    const frames = createCheckFrames('no-reflection');
+    const check = drawFrames(4, ({ renderer, gl, three }) => {
+      frames.draw(renderer, gl as never, three);
+    });
+    expect(check.perFrame).toEqual([['garden'], [], [], []]);
+    expect(frames.framesLine()).toMatch(/ n=4 reflect=0000 /);
   });
 });
