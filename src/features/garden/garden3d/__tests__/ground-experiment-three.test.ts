@@ -17,7 +17,7 @@ import { recordingGl } from '../test-support/recording-gl';
 const MODEL = readGardenModel(parseGlb(shippedGardenBytes()));
 
 describe.each(GROUND_VARIANTS)('the variant « %s » on the real three.js', (variant) => {
-  it('draws two frames of the real garden, and leaves the camera and the ground as they were', () => {
+  it('draws its frames of the real garden, and leaves the camera and the ground as they were', () => {
     const { gl, calls } = recordingGl();
     const renderer = createGardenRenderer(gl as never);
     const three = buildGardenThree(MODEL);
@@ -33,11 +33,21 @@ describe.each(GROUND_VARIANTS)('the variant « %s » on the real three.js', (var
     };
     // The sky's pass is drawn first, as on the home: the variants between the passes are tried.
     expect(three.backdrop.isVisible()).toBe(true);
-    const frames = createCheckFrames(variant);
+    // D158: a `settled-…` variant holds its first frame until the home's frame has not moved for
+    // a while (a clock that moves on by that much at each reading: drawn at the second asking),
+    // and tries its cure at a later frame: drawn up to that one.
+    const settled = variant.startsWith('settled-');
+    let ms = 0;
+    const frames = createCheckFrames(variant, GARDEN_3D.groundCheck.watchedFrames, () => {
+      ms += GARDEN_3D.groundCheck.settledMs;
+      return ms;
+    });
+    const count = settled ? GARDEN_3D.groundCheck.healFrame + 1 : 2;
     const silence = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      for (let k = 0; k < 2; k += 1) {
+      if (settled) expect(frames.draw(renderer, gl as never, three)).toBe(false);
+      for (let k = 0; k < count; k += 1) {
         expect(frames.draw(renderer, gl as never, three)).toBe(true);
       }
     } finally {
@@ -53,8 +63,10 @@ describe.each(GROUND_VARIANTS)('the variant « %s » on the real three.js', (var
       far: camera.far,
       scale: three.ground.group.scale.toArray(),
     }).toEqual(before);
-    // Two frames handed to the screen.
-    expect(calls.filter(([name]) => name === 'endFrameEXP')).toHaveLength(2);
+    // The frames handed to the screen.
+    expect(calls.filter(([name]) => name === 'endFrameEXP')).toHaveLength(count);
+    // D158: the ground is in the scene as it was.
+    expect(three.ground.inspect().isGroupVisible).toBe(true);
     expect(calls.some(([name]) => name === 'drawElements' || name === 'drawArrays')).toBe(true);
     three.dispose();
     renderer.dispose();

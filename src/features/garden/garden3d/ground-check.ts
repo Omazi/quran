@@ -14,6 +14,7 @@
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import type * as THREE from 'three';
 
+import type { FrameAnchor } from './camera-rig';
 import { GARDEN_3D } from './config';
 import type { FrameOptions, Overlay } from './garden-renderer';
 import type { GroundShown, LakeReflection } from './lake-three';
@@ -39,9 +40,23 @@ export interface GroundInspection {
   readonly earthOpacity: number;
 }
 
-/** A step of a frame after which the check reads the GL's errors (D155). */
+/**
+ * A step of a frame after which the check reads the GL's errors (D155). D158, inside the garden's
+ * pass: just before the ground is drawn, after the reflection the water drew then, and just after
+ * the ground's own draw.
+ */
 export type GlStep =
-  'before' | 'reflection' | 'sky' | 'reset' | 'clear-depth' | 'garden' | 'fade' | 'present';
+  | 'before'
+  | 'reflection'
+  | 'sky'
+  | 'reset'
+  | 'clear-depth'
+  | 'garden.before-ground'
+  | 'garden.reflection'
+  | 'garden.ground'
+  | 'garden'
+  | 'fade'
+  | 'present';
 
 /** The errors the GL had after one step of one of the first frames of a context. */
 export interface GlStepError {
@@ -67,10 +82,18 @@ export interface CheckFrameScene {
   readonly backdrop?: Overlay;
   readonly ground: {
     readonly group: THREE.Object3D;
+    /** D158: what the scene holds of the ground, noted at each of the first frames. */
+    inspect?(): GroundInspection;
     materials(): { readonly water: THREE.Material; readonly earth: THREE.Material };
     /** D157: the water's reflection (absent: a scene without a lake's seam, the record says `?`). */
     readonly reflection?: LakeReflection;
   };
+}
+
+/** D158: what the home garden's surface knows of a frame it asks for: its frame on the view, its zoom. */
+export interface CheckFrameView {
+  readonly anchor: FrameAnchor;
+  readonly zoom: number;
 }
 
 /**
@@ -85,6 +108,7 @@ export interface CheckFrames {
     gl: ExpoWebGLRenderingContext,
     frame: CheckFrameScene,
     options?: FrameOptions,
+    view?: CheckFrameView,
   ): boolean;
   glSteps(): GlSteps;
   /** What the variant could not do as asked (a context that refused a canvas). */
@@ -92,9 +116,18 @@ export interface CheckFrames {
   /**
    * D157: the line on the first frames of the GL context drawn last (`frames variant=… ctx=…
    * t0=… n=… reflect=… t=…`), or null before any frame. Read from what was noted while drawing:
-   * nothing is asked of the GL for it.
+   * nothing is asked of the GL for it. D158: then, for each of those frames, the ground shown
+   * (`W` water, `E` earth, `B` both, `-` none), and where the ground's kind, the home's frame, the
+   * zoom and the buffer changed (`<frame>:<value>`).
    */
   framesLine(): string | null;
+  /**
+   * D158: told by the home garden's surface what it is told and does (`ground:lake`, `anchor:…`,
+   * `ctx`, `first-queued`…), on the same clock as the frames line. Nothing is asked of the GL.
+   */
+  note(event: string): void;
+  /** D158: the journal of those events (`events variant=… n=… e=<name>:<value>@<s>,…`), or null. */
+  eventsLine(): string | null;
 }
 
 /** What the handle holds: present, the ground is watched; with `frames`, they are drawn so. */

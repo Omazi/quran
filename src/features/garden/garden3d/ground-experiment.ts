@@ -33,16 +33,34 @@
  *   of 8 bits a channel instead of half floats (this simulator lacks `EXT_color_buffer_float`):
  *   its target is made again so once, before the first frame that draws it.
  *
+ * - `settled-first` (D158): the first frame of a GL context waits until the home's frame (its
+ *   room measured) has not moved for `groundCheck.settledMs`: the order of the launches whose lake
+ *   was missing, made sure. The other `settled-…` variants do the same, then change one thing:
+ * - `settled-first-errors` (D158): the GL's errors also read just before the ground is drawn in
+ *   the garden's pass, after the reflection the water drew then, and just after its own draw. Those
+ *   reads empty expo-gl's queue around the ground's draw: in this variant only, so that they cannot
+ *   change what every other variant shows.
+ * - `settled-ground-later` (D158): the ground left out of the first frame, drawn from the second.
+ * - `settled-heal-camera` (D158): at frame `groundCheck.healFrame`, the camera's frustum a hair
+ *   wider for that frame's garden: three.js sends every program the camera's projection again,
+ *   as when the room is measured after the first frame.
+ * - `settled-heal-uniforms` (D158): at that frame, three.js forgets what it believes it sent to
+ *   the water's and the earth's programs, and sends all their uniforms again.
+ * - `settled-heal-dispose` (D158): at that frame, the water's and the earth's materials let go:
+ *   three.js makes their programs again.
+ *
  * D157: for the first frames of each GL context, the time of each frame since the context's first
  * and whether the reflection was drawn again in it are noted as they are drawn (`framesLine`),
- * with nothing asked of the GL for it.
+ * with nothing asked of the GL for it. D158: with the ground shown, the home's frame, the zoom and
+ * the buffer of each; and a journal of what the home told its garden (`note`, `eventsLine`).
  *
  * And for every variant, the GL's errors are read after each step of the first frames of each
  * context (`GlStep`). On a phone expo-gl only queues GL calls; `getError` is one of its blocking
  * calls: it returns once the GL thread has run everything queued before it, and reads the error
  * there. So each reading holds what the steps since the last one raised, plus what expo-gl itself
  * did meanwhile on the same thread (the copy of the frame to the screen after a flush, a resize of
- * the view's buffers): those fall in the step read next.
+ * the view's buffers): those fall in the step read next. D158, `settled-first-errors` only: also
+ * inside the garden's pass, around the ground's own draw (hooks on its meshes, set by the check).
  *
  * Imported by the check's rest signal only (`screen-check/rest-signal.tsx`), which a published
  * bundle does not contain.
@@ -58,6 +76,7 @@ import {
   pendingGlErrors,
   type CheckFrames,
   type CheckFrameScene,
+  type CheckFrameView,
   type GlStep,
   type GlStepError,
 } from './ground-check';
@@ -77,9 +96,18 @@ export const GROUND_VARIANTS = [
   'no-reflection',
   'reflection-first',
   'reflection-8bit',
+  'settled-first',
+  'settled-first-errors',
+  'settled-ground-later',
+  'settled-heal-camera',
+  'settled-heal-uniforms',
+  'settled-heal-dispose',
 ] as const;
 
 export type GroundVariant = (typeof GROUND_VARIANTS)[number];
+
+/** D158: the variants whose first frame waits for the home to settle. */
+const isSettled = (variant: GroundVariant) => variant.startsWith('settled-');
 
 /** The variant a launch asked for (`-screenCheckGroundVariant`); the app's own way otherwise. */
 export function parseGroundVariant(raw: unknown): GroundVariant {
@@ -152,11 +180,99 @@ function cameraBeforeD152(frame: CheckFrameScene): () => void {
   };
 }
 
+/**
+ * D158: the frustum a hair wider (`groundCheck.healNudge`): three.js sees a new projection and
+ * sends it to every program drawn; returns what puts it back.
+ */
+function nudgeCamera(camera: THREE.OrthographicCamera): () => void {
+  const { left, right, top, bottom } = camera;
+  const wider = 1 + GARDEN_3D.groundCheck.healNudge;
+  camera.left = left * wider;
+  camera.right = right * wider;
+  camera.top = top * wider;
+  camera.bottom = bottom * wider;
+  camera.updateProjectionMatrix();
+  return () => {
+    camera.left = left;
+    camera.right = right;
+    camera.top = top;
+    camera.bottom = bottom;
+    camera.updateProjectionMatrix();
+  };
+}
+
 /** Around the garden's pass: what the variant changes for it alone; returns what puts it back. */
-function aroundGarden(variant: GroundVariant, frame: CheckFrameScene): () => void {
+function aroundGarden(
+  variant: GroundVariant,
+  frame: CheckFrameScene,
+  frameIndex: number,
+): () => void {
   if (variant === 'near-back') return unclipCamera(frame.camera);
   if (variant === 'old-camera') return cameraBeforeD152(frame);
+  if (variant === 'settled-heal-camera' && frameIndex === GARDEN_3D.groundCheck.healFrame) {
+    return nudgeCamera(frame.camera);
+  }
   return () => undefined;
+}
+
+/**
+ * What three.js keeps of a program's uniforms (`WebGLUniforms`, r187): each uniform remembers the
+ * value it last sent (`cache`) and sends a value again only when it differs; a structure holds
+ * others (`seq`).
+ */
+interface UniformNode {
+  cache?: unknown[];
+  readonly seq?: readonly UniformNode[];
+}
+
+/** D158: every value `node` remembers, forgotten; how many uniforms that was. */
+function forgetSent(node: UniformNode): number {
+  let forgotten = 0;
+  if (Array.isArray(node.cache)) {
+    node.cache = [];
+    forgotten += 1;
+  }
+  for (const child of node.seq ?? []) forgotten += forgetSent(child);
+  return forgotten;
+}
+
+/** D158: what three.js believes it sent to the program of `material`, forgotten. */
+function forgetUniformsOf(renderer: THREE.WebGLRenderer, material: THREE.Material): number {
+  const held = (renderer as Partial<THREE.WebGLRenderer>).properties?.get(material) as
+    { currentProgram?: { getUniforms?: () => UniformNode } } | undefined;
+  const uniforms = held?.currentProgram?.getUniforms?.();
+  return uniforms === undefined ? 0 : forgetSent(uniforms);
+}
+
+/** D158: the ground the scene shows, as a letter: `W` water, `E` earth, `B` both, `-` none. */
+function shownGround(frame: CheckFrameScene): string {
+  const seen = frame.ground.inspect?.();
+  if (seen === undefined) return '?';
+  const drawn = seen.isInScene && seen.isGroupVisible;
+  const water = drawn && seen.isWaterVisible;
+  const earth = drawn && seen.isEarthVisible;
+  if (water && earth) return 'B';
+  if (water) return 'W';
+  return earth ? 'E' : '-';
+}
+
+/** D158: the home's frame, as the frames line writes it (`0.840/0.430`, or its name). */
+function anchorText(view: CheckFrameView | undefined): string {
+  if (view === undefined) return '?';
+  const { anchor } = view;
+  if (typeof anchor !== 'object') return anchor;
+  return `${anchor.widthShare.toFixed(3)}/${anchor.centerYShare.toFixed(3)}`;
+}
+
+/** D158: where a value changed (`1:lake,5:dry`), or null when it was never known. */
+function changesOf(values: readonly string[]): string | null {
+  if (values.every((value) => value === '?')) return null;
+  const changes = values.flatMap((value, k) =>
+    k === 0 || value !== values[k - 1] ? [`${k + 1}:${value}`] : [],
+  );
+  const { changesMax } = GARDEN_3D.groundCheck;
+  if (changes.length <= changesMax) return changes.join(',');
+  return [...changes.slice(0, changesMax), `+${changes.length - changesMax}`].join(',');
 }
 
 /**
@@ -213,6 +329,22 @@ interface ContextRecord {
   readonly times: number[];
   /** For each: `1` the reflection was drawn again in it, `0` not, `?` nothing to count. */
   readonly reflected: string[];
+  /** D158, for each: the ground shown (`shownGround`), its kind, the home's frame, zoom, buffer. */
+  readonly grounds: string[];
+  readonly kinds: string[];
+  readonly anchors: string[];
+  readonly zooms: string[];
+  readonly buffers: string[];
+  /** D158, a `settled-…` variant: the home's frame its first frame waits on, and since when. */
+  hold: { readonly key: string; readonly since: number } | null;
+}
+
+/** D158: an event of the journal; the same told again in a row is counted, its last value kept. */
+interface JournalEvent {
+  readonly name: string;
+  value: string | null;
+  readonly at: number;
+  count: number;
 }
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
@@ -234,16 +366,125 @@ export function createCheckFrames(
   const variantErrors: string[] = [];
   const prepared = new WeakSet<THREE.Material>();
   const preparedReflections = new WeakSet<LakeReflection>();
+  const journal: JournalEvent[] = [];
+  let told = 0;
+  let dropped = 0;
+  let lastWasKept = false;
+  /** D158: the ground's meshes whose draw is read around, and the garden's pass being read. */
+  const hookedMeshes = new WeakSet<THREE.Object3D>();
+  let readingGarden: {
+    readonly mark: (step: GlStep) => void;
+    readonly reflection?: LakeReflection;
+  } | null = null;
+  let insideGround = false;
+
+  function note(event: string): void {
+    told += 1;
+    const split = event.indexOf(':');
+    const name = split < 0 ? event : event.slice(0, split);
+    const value = split < 0 ? null : event.slice(split + 1);
+    // Run together only with the event told just before, if it was kept.
+    const last = journal[journal.length - 1];
+    if (lastWasKept && last !== undefined && last.name === name) {
+      last.value = value;
+      last.count += 1;
+      return;
+    }
+    lastWasKept = journal.length < GARDEN_3D.groundCheck.eventsMax;
+    if (!lastWasKept) {
+      dropped += 1;
+      return;
+    }
+    journal.push({ name, value, at: clock(), count: 1 });
+  }
 
   /** The context's record, made when its first frame is asked (the context has just come). */
   function contextOf(gl: ExpoWebGLRenderingContext): ContextRecord {
     let held = contexts.get(gl);
     if (held === undefined) {
       contextCount += 1;
-      held = { context: contextCount, startedAt: clock(), frames: 0, times: [], reflected: [] };
+      held = {
+        context: contextCount,
+        startedAt: clock(),
+        frames: 0,
+        times: [],
+        reflected: [],
+        grounds: [],
+        kinds: [],
+        anchors: [],
+        zooms: [],
+        buffers: [],
+        hold: null,
+      };
       contexts.set(gl, held);
     }
     return held;
+  }
+
+  /**
+   * D158: whether the first frame of a `settled-…` variant may be drawn: once the home's frame has
+   * not moved for `settledMs`, counted again each time it moves.
+   */
+  function hasSettled(record: ContextRecord, view: CheckFrameView | undefined): boolean {
+    const now = clock();
+    const key = anchorText(view);
+    if (record.hold === null) note('hold');
+    if (record.hold === null || record.hold.key !== key) record.hold = { key, since: now };
+    if (now - record.hold.since < GARDEN_3D.groundCheck.settledMs) return false;
+    note(`held:${seconds(now - record.startedAt)}`);
+    return true;
+  }
+
+  /**
+   * D158: the GL's errors read just before each mesh of the ground is drawn in the garden's pass,
+   * after the reflection the water drew then, and just after its own draw. Not inside the
+   * reflection (the garden drawn again from the water's `onBeforeRender`).
+   */
+  function readAroundGround(frame: CheckFrameScene): void {
+    const { water, earth } = frame.ground.materials();
+    for (const child of frame.ground.group.children) {
+      const mesh = child as THREE.Mesh;
+      if (hookedMeshes.has(mesh) || (mesh.material !== water && mesh.material !== earth)) continue;
+      hookedMeshes.add(mesh);
+      const before = mesh.onBeforeRender;
+      const after = mesh.onAfterRender;
+      mesh.onBeforeRender = function onBeforeRender(this: THREE.Mesh, ...given) {
+        const reading = readingGarden;
+        if (reading === null || insideGround) {
+          before.apply(this, given);
+          return;
+        }
+        reading.mark('garden.before-ground');
+        const redrawn = reading.reflection?.redrawn() ?? 0;
+        insideGround = true;
+        try {
+          before.apply(this, given);
+        } finally {
+          insideGround = false;
+        }
+        if ((reading.reflection?.redrawn() ?? 0) > redrawn) reading.mark('garden.reflection');
+      };
+      mesh.onAfterRender = function onAfterRender(this: THREE.Mesh, ...given) {
+        if (readingGarden !== null && !insideGround) readingGarden.mark('garden.ground');
+        after.apply(this, given);
+      };
+    }
+  }
+
+  /** D158: the one cure of a `settled-heal-…` variant, before its frame's passes. */
+  function healBefore(renderer: THREE.WebGLRenderer, frame: CheckFrameScene): void {
+    const { water, earth } = frame.ground.materials();
+    if (variant === 'settled-heal-uniforms') {
+      note(
+        `heal:uniforms:${forgetUniformsOf(renderer, water) + forgetUniformsOf(renderer, earth)}`,
+      );
+    } else if (variant === 'settled-heal-dispose') {
+      water.dispose();
+      earth.dispose();
+      note('heal:dispose');
+    } else if (variant === 'settled-heal-camera') {
+      note('heal:camera');
+    }
   }
 
   /** The frame's place: which context, which frame of it, and whether its steps are read. */
@@ -266,10 +507,12 @@ export function createCheckFrames(
       gl: ExpoWebGLRenderingContext,
       frame: CheckFrameScene,
       options?: FrameOptions,
+      view?: CheckFrameView,
     ): boolean {
       const record = contextOf(gl);
       const buffer = bufferSize(gl, options);
       if (buffer === null) return false;
+      if (isSettled(variant) && record.frames === 0 && !hasSettled(record, view)) return false;
       waitForPreviousFrame(gl, options);
       const composedAt = clock();
       const place = frameOf(record);
@@ -297,63 +540,79 @@ export function createCheckFrames(
         preparedReflections.add(reflection);
         prepareReflection(variant, reflection);
       }
-      if (variant === 'reflection-first') {
-        try {
-          reflection?.drawNow(renderer, frame.scene, frame.camera);
-        } catch (error) {
-          noteError(error);
-          // Outside a render the reflection's own target was none: back to the screen's buffer.
-          renderer.setRenderTarget(null);
-        }
-        mark('reflection');
+      if (variant === 'settled-first-errors') readAroundGround(frame);
+      if (place.frame === GARDEN_3D.groundCheck.healFrame) healBefore(renderer, frame);
+      // D158: the ground left out of the context's first frame, put back once it is drawn.
+      const group = frame.ground.group;
+      const hidesGround = variant === 'settled-ground-later' && place.frame === 1 && group.visible;
+      if (hidesGround) {
+        group.visible = false;
+        note('ground-hidden');
       }
-      if (variant === 'partial-reset') {
-        try {
-          renderer.resetState();
-        } catch {
-          // Stops at `gl.canvas.width` on expo-gl, as the probe's did: that is the point.
-        }
-        mark('reset');
-      }
-      const drawGarden = () => {
-        const putBack = aroundGarden(variant, frame);
-        try {
-          renderer.render(frame.scene, frame.camera);
-        } finally {
-          putBack();
-        }
-        mark('garden');
-      };
-      const { backdrop, fade } = frame;
-      if (variant !== 'one-pass' && backdrop?.isVisible()) {
-        // The sky's lights first, then the garden over them, without clearing them.
-        renderer.render(backdrop.scene, backdrop.camera);
-        mark('sky');
-        if (variant === 'reset-state') {
+      const seenGround = shownGround(frame);
+      try {
+        if (variant === 'reflection-first') {
           try {
-            giveCanvas(gl, buffer);
-            renderer.resetState();
+            reflection?.drawNow(renderer, frame.scene, frame.camera);
           } catch (error) {
             noteError(error);
+            // Outside a render the reflection's own target was none: back to the screen's buffer.
+            renderer.setRenderTarget(null);
+          }
+          mark('reflection');
+        }
+        if (variant === 'partial-reset') {
+          try {
+            renderer.resetState();
+          } catch {
+            // Stops at `gl.canvas.width` on expo-gl, as the probe's did: that is the point.
           }
           mark('reset');
         }
-        renderer.autoClear = false;
-        if (variant === 'depth-state') forceDepthState(renderer, gl);
-        if (variant === 'clear-depth-stencil') renderer.clear(false, true, true);
-        else renderer.clearDepth();
-        mark('clear-depth');
-        drawGarden();
-        renderer.autoClear = true;
-      } else {
-        drawGarden();
-      }
-      if (fade?.isVisible()) {
-        // Over the garden, without clearing it: the edges dissolve into the page.
-        renderer.autoClear = false;
-        renderer.render(fade.scene, fade.camera);
-        renderer.autoClear = true;
-        mark('fade');
+        const drawGarden = () => {
+          const putBack = aroundGarden(variant, frame, place.frame);
+          readingGarden = { mark, reflection };
+          try {
+            renderer.render(frame.scene, frame.camera);
+          } finally {
+            readingGarden = null;
+            putBack();
+          }
+          mark('garden');
+        };
+        const { backdrop, fade } = frame;
+        if (variant !== 'one-pass' && backdrop?.isVisible()) {
+          // The sky's lights first, then the garden over them, without clearing them.
+          renderer.render(backdrop.scene, backdrop.camera);
+          mark('sky');
+          if (variant === 'reset-state') {
+            try {
+              giveCanvas(gl, buffer);
+              renderer.resetState();
+            } catch (error) {
+              noteError(error);
+            }
+            mark('reset');
+          }
+          renderer.autoClear = false;
+          if (variant === 'depth-state') forceDepthState(renderer, gl);
+          if (variant === 'clear-depth-stencil') renderer.clear(false, true, true);
+          else renderer.clearDepth();
+          mark('clear-depth');
+          drawGarden();
+          renderer.autoClear = true;
+        } else {
+          drawGarden();
+        }
+        if (fade?.isVisible()) {
+          // Over the garden, without clearing it: the edges dissolve into the page.
+          renderer.autoClear = false;
+          renderer.render(fade.scene, fade.camera);
+          renderer.autoClear = true;
+          mark('fade');
+        }
+      } finally {
+        if (hidesGround) group.visible = true;
       }
       gl.endFrameEXP();
       mark('present');
@@ -362,6 +621,11 @@ export function createCheckFrames(
         record.reflected.push(
           reflection === undefined ? '?' : reflection.redrawn() > redrawnBefore ? '1' : '0',
         );
+        record.grounds.push(seenGround);
+        record.kinds.push(frame.ground.inspect?.().kind ?? '?');
+        record.anchors.push(anchorText(view));
+        record.zooms.push(view === undefined ? '?' : view.zoom.toFixed(3));
+        record.buffers.push(`${buffer.width}x${buffer.height}`);
       }
       lastDrawn = record;
       return true;
@@ -371,6 +635,18 @@ export function createCheckFrames(
     framesLine() {
       const held = lastDrawn;
       if (held === null || held.times.length === 0) return null;
+      const grounds = held.grounds.join('');
+      const changes = (
+        [
+          ['kind', held.kinds],
+          ['anchor', held.anchors],
+          ['zoom', held.zooms],
+          ['buf', held.buffers],
+        ] as const
+      ).flatMap(([name, values]) => {
+        const listed = changesOf(values);
+        return listed === null ? [] : [`${name}=${listed}`];
+      });
       return [
         'frames',
         `variant=${variant}`,
@@ -379,6 +655,23 @@ export function createCheckFrames(
         `n=${held.times.length}`,
         `reflect=${held.reflected.join('')}`,
         `t=${held.times.map(seconds).join(',')}`,
+        ...(/^\?+$/.test(grounds) ? [] : [`ground=${grounds}`]),
+        ...changes,
+      ].join(' ');
+    },
+    note,
+    eventsLine() {
+      if (journal.length === 0) return null;
+      const events = journal.map(
+        ({ name, value, at, count }) =>
+          `${name}${count > 1 ? `*${count}` : ''}${value === null ? '' : `:${value}`}@${seconds(at)}`,
+      );
+      return [
+        'events',
+        `variant=${variant}`,
+        `n=${told}`,
+        `e=${events.join(',')}`,
+        ...(dropped > 0 ? [`dropped=${dropped}`] : []),
       ].join(' ');
     },
   };

@@ -93,7 +93,8 @@ export interface GardenSurfaceOptions {
    * CHECK BUILD ONLY (D155): what draws the frames in place of `drawFrame`: the frame composed
    * as the launch asked for the experiment on the missing ground (`normal`: the app's way), the
    * GL's errors read after each step of the first frames (`ground-experiment.ts`). Never given
-   * in another build.
+   * in another build. D158: each frame is told the home's frame and the zoom it is drawn with,
+   * and they are told what the surface is told and does (`note`): a journal, nothing more.
    */
   readonly checkFrames?: CheckFrames;
   /**
@@ -458,8 +459,18 @@ export class GardenSurface {
     );
   }
 
+  /**
+   * CHECK BUILD ONLY (D158): what the surface is told and does, for the check's journal; the event
+   * is written only when the check's frames are there.
+   */
+  private noteCheck(event: () => string): void {
+    const frames = this.options.checkFrames;
+    if (frames !== undefined) frames.note(event());
+  }
+
   /** The sky of the hour: its light on the garden, its lights behind it. */
   setSky(sky: SkyState): void {
+    this.noteCheck(() => `sky:${sky.night.toFixed(2)}`);
     this.sky = sky;
     const engine = this.engine;
     if (engine === null) return;
@@ -522,6 +533,7 @@ export class GardenSurface {
    */
   setGround(ground: Three.GroundShown): void {
     if (this.ground === ground) return;
+    this.noteCheck(() => `ground:${ground}`);
     this.ground = ground;
     this.restartGroundWatch();
     const engine = this.engine;
@@ -533,6 +545,7 @@ export class GardenSurface {
   /** Where the interface draws the sun across the screen, for the lake's own path (D142). */
   setSunPlace(place: number | null): void {
     if (this.sunPlace === place) return;
+    this.noteCheck(() => `sun:${place === null ? 'none' : place.toFixed(3)}`);
     this.sunPlace = place;
     const engine = this.engine;
     if (engine === null) return;
@@ -624,6 +637,7 @@ export class GardenSurface {
   }
 
   setSize(size: ViewSize): void {
+    this.noteCheck(() => `size:${size.width}x${size.height}`);
     this.size = size;
     this.tellView();
     this.draw();
@@ -637,6 +651,7 @@ export class GardenSurface {
       engine.gl.drawingBufferWidth > 0
         ? engine.gl.drawingBufferWidth / this.size.width
         : (this.options.pixelRatio?.() ?? 1);
+    this.noteCheck(() => `view:${this.size.width}x${this.size.height}`);
     engine.three.setView(this.size.width, this.size.height, ratio);
   }
 
@@ -667,12 +682,16 @@ export class GardenSurface {
     this.options.note?.(
       `3D garden: GL context (${this.options.living === true ? 'living' : 'still'})`,
     );
+    this.noteCheck(() => 'ctx');
     try {
       const modules = engineModules();
       const renderer = modules.renderer.createGardenRenderer(gl);
       const three = modules.three.buildGardenThree(model);
       const stage = this.shownStage();
-      if (stage !== null) three.showStage(stage);
+      if (stage !== null) {
+        three.showStage(stage);
+        this.noteCheck(() => `stage:${stage.count}-${stage.water}-${stage.foliage}`);
+      }
       three.showGrowth(this.growth);
       const isLiving = this.options.living === true;
       three.setLiving(isLiving);
@@ -1057,6 +1076,11 @@ export class GardenSurface {
    * the garden is not seen or motion is reduced.
    */
   setAnchor(anchor: FrameAnchor, glides = false): void {
+    this.noteCheck(() =>
+      typeof anchor === 'object'
+        ? `anchor:${anchor.widthShare.toFixed(3)}/${anchor.centerYShare.toFixed(3)}`
+        : `anchor:${anchor}`,
+    );
     // Measured again while the garden is contemplated: it is where the frame comes back to.
     if (this.contemplation !== null) {
       this.contemplation = { ...this.contemplation, anchor };
@@ -1409,6 +1433,9 @@ export class GardenSurface {
   }
 
   private showGrowthFrame(frame: ShownGrowthFrame | null): void {
+    this.noteCheck(() =>
+      frame === null ? 'growth:none' : `growth:${frame.hizb}/${frame.growth.toFixed(2)}`,
+    );
     this.growth = frame;
     this.refresh();
   }
@@ -1420,6 +1447,9 @@ export class GardenSurface {
     if (engine === null || stage === null) return;
     try {
       const stageChanged = engine.three.showStage(stage);
+      if (stageChanged) {
+        this.noteCheck(() => `stage:${stage.count}-${stage.water}-${stage.foliage}`);
+      }
       const growthChanged = engine.three.showGrowth(this.growth);
       if (stageChanged || growthChanged) {
         // The growing element casts its shadow too: drawn again with it.
@@ -1498,7 +1528,10 @@ export class GardenSurface {
               three.backdrop,
               timing,
             )
-          : checkFrames.draw(engine.renderer, engine.gl, three, timing);
+          : checkFrames.draw(engine.renderer, engine.gl, three, timing, {
+              anchor: this.frameAnchor,
+              zoom: orbit.zoom,
+            });
       if (isDrawn && this.options.diagnosesGround === true && this.ground !== 'none')
         this.groundWatch.frames += 1;
       if (isDrawn && !this.hasDrawnFrame) this.confirmFirstFrame(engine);
@@ -1523,6 +1556,7 @@ export class GardenSurface {
     }
     const first = { frame: null as number | null, queuedAt: this.frames.now() };
     this.firstFrame = first;
+    this.noteCheck(() => 'first-queued');
     first.frame = this.frames.request(() => {
       first.frame = null;
       if (this.firstFrame !== first || this.engine !== engine || this.isDisposed) return;
@@ -1543,6 +1577,7 @@ export class GardenSurface {
   }
 
   private firstFrameShown(): void {
+    this.noteCheck(() => 'first-shown');
     this.hasDrawnFrame = true;
     this.options.onReady();
   }
@@ -1564,6 +1599,7 @@ export class GardenSurface {
     if (this.loopFrame !== null) this.frames.cancel(this.loopFrame);
     this.loopFrame = null;
     if (this.engine !== null) this.options.note?.('3D garden: GL released (screen left)');
+    this.noteCheck(() => 'detach');
     this.forgetFirstFrame();
     this.releaseEngine();
     this.hasDrawnFrame = false;

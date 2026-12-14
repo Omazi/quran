@@ -134,7 +134,8 @@ le web) choisit comment chaque image de l'accueil est composée, dans la version
 seulement (`src/features/garden/garden3d/ground-experiment.ts`, importé par le seul
 `rest-signal.tsx`) : `normal` (le chemin de l'appli, le témoin), `one-pass`, `depth-state`,
 `clear-depth-stencil`, `reset-state`, `partial-reset`, `opaque-ground`, `blend-replace`,
-`double-side`, `near-back`, `old-camera` (et, depuis D157, `no-reflection`, `reflection-first`).
+`double-side`, `near-back`, `old-camera` (et, depuis D157, `no-reflection`, `reflection-first`,
+`reflection-8bit` ; depuis D158, les `settled-…`, ci-dessous).
 Le contrôle photographiait `jeune-hizb-1` (lac) et
 `jeune-jour-1` (terre nue), de jour, en français, avec chacune, le témoin au début et à la fin :
 `essai-sol-<écran>-<variante>.png`. Le tableau « variante × cause → sol attendu » est dans
@@ -144,7 +145,7 @@ donné leur réponse) ; le code de l'essai reste dans l'appli jusqu'au ménage c
 **Le film de l'ouverture du jardin (D156).** Le plan du contrôle a 14 colonnes ; la dernière, `film`,
 vaut `15x16` (une capture toutes les 15 s, 16 fois) pour `ecran-jardin-fr-clair` (premier lancement
 rempli, à froid ; depuis D157 le film de `ecran-jardin-en-clair` n'est plus au plan), `15x8` pour les
-lancements de l'essai de l'eau (D157, ci-dessous), `-` ailleurs. Dès le lancement, l'étape
+lancements d'un essai (D157, puis D158, ci-dessous), `-` ailleurs. Dès le lancement, l'étape
 « Open the app on each screen… » prend en plus, en arrière-plan, `essai-film-<écran>-<SSS>.png`
 (SSS : 015, 030 … en secondes), puis attend la fin du film avant de fermer l'appli ; l'attente normale
 et la photo de l'écran ne changent pas. Ces images sont publiées dans leur propre groupe du README,
@@ -164,7 +165,30 @@ demandée et si le reflet y a été redessiné, et écrit à chaque changement d
 lancement filmé, l'étape recopie la dernière de ces lignes dans `screen-notes.txt` une fois le film
 fini, avant de fermer l'appli. Le README les montre sous chaque lancement. Une fois toutes les
 photos prises, les images des films (`essai-film-*.png`) sont réduites de moitié sur le Mac
-(`sips -Z 1311`, toujours en PNG, même nom) ; les autres restent en taille réelle.
+(`sips -Z 1311`, toujours en PNG, même nom) ; les autres restent en taille réelle. Depuis D158, ces
+dix-sept lancements ne sont plus au plan (leurs tables restent dans `tools/ci/screens.py`).
+
+**L'essai de la première image (D158).** Six variantes de plus pour `-screenCheckGroundVariant`.
+`settled-first` : la première image de chaque contexte GL attend que le cadre de l'accueil n'ait
+plus bougé depuis 5 s (`GARDEN_3D.groundCheck.settledMs`), l'ordre des lancements dont le lac
+manquait. Les cinq autres font de même, puis changent une seule chose : `settled-first-errors` (les
+erreurs du GL lues aussi autour du dessin du sol, voir plus bas) ; `settled-ground-later` (le sol
+absent de la première image, dessiné dès la deuxième) ; à la 3e image
+(`groundCheck.healFrame`), `settled-heal-camera` (le cadre de la caméra un cheveu plus large une
+image : three.js renvoie la projection à chaque programme), `settled-heal-uniforms` (three.js oublie
+ce qu'il croit avoir envoyé aux programmes de l'eau et de la terre, et renvoie tout) ou
+`settled-heal-dispose` (les matières de l'eau et de la terre refaites). Le contrôle lance dix-huit
+fois l'accueil du jardin mûr, comme pour D157 : deux tours des sept variantes, puis un troisième de
+`settled-first`, `settled-ground-later`, `settled-heal-camera` et `settled-heal-uniforms` :
+`essai-premiere-<variante>-<n>.png`, filmé 15 s × 8 et photographié au repos. La ligne `frames`
+dit en plus, pour chaque image, le sol montré (`ground=WWW…` : `W` l'eau, `E` la terre, `-` rien) et
+où changent la sorte du sol, le cadre de l'accueil, le zoom et le tampon (`anchor=1:0.940/0.470,2:…`).
+Une ligne `events variant=… n=… e=ground:lake@12.0,anchor:…@12.1,ctx@38.2,first-queued@38.3,…`
+dit ce que l'accueil a dit à son jardin et quand (même horloge que `t0`). Dans
+`settled-first-errors` seulement, `gl-steps=` lit aussi les erreurs du GL juste avant le sol (`garden.before-ground`), après le reflet que l'eau dessine alors
+(`garden.reflection`) et juste après le dessin du sol (`garden.ground`). Pour un lancement filmé,
+l'étape recopie la dernière ligne `frames` et la dernière ligne `events` (1500 caractères au plus
+chacune).
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

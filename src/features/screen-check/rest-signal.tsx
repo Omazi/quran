@@ -15,7 +15,8 @@
  *
  * D157: beside them, from the first frame of the home garden on, the line on its first frames
  * (`frames …`, `ground-experiment.ts`), written again each time it changes, rest or not: the check
- * copies the last one once its film of the launch is over.
+ * copies the last one once its film of the launch is over. D158: and the journal of what the home
+ * told its garden (`events …`), the same way.
  */
 
 import { File, Paths } from 'expo-file-system';
@@ -189,12 +190,16 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
       waitingLookSteps: Math.round(WAITING_LINE_MS[moment === null ? 'rest' : 'moment'] / POLL_MS),
     });
     // D157: what the frames drawn so far say, as soon as it changes; nothing waits for it.
-    let framesWritten: string | null = null;
+    // D158: and the journal of what the home told its garden.
+    const written = { frames: null as string | null, events: null as string | null };
     const writeFrames = () => {
-      const line = getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE)?.frames?.framesLine() ?? null;
-      if (line === null || line === framesWritten) return;
-      framesWritten = line;
-      sink.write(line);
+      const frames = getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE)?.frames;
+      for (const kind of ['frames', 'events'] as const) {
+        const line = (kind === 'frames' ? frames?.framesLine() : frames?.eventsLine()) ?? null;
+        if (line === null || line === written[kind]) continue;
+        written[kind] = line;
+        sink.write(line);
+      }
     };
     const timer = setInterval(() => {
       watch.step();

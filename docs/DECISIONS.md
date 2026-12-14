@@ -9234,3 +9234,162 @@ l'arrivée du contexte, sauf si la vue n'a pas encore de taille), pas l'instant 
 Que 210 minutes suffisent, que la branche `ci-screens` (environ 355 Mo attendus) se pousse comme
 avant. Aucun
 écart de design (rien d'interface ne change).
+
+## D158 — Le lac manque quand l'accueil est mesuré avant la première image : l'essai de la première image
+
+Une expérience dans la version du contrôle, pas une correction : l'appli publiée dessine comme avant.
+
+### Ce qu'a dit l'essai du reflet (D157, contrôle de `c09f8c84`)
+
+- 17 lancements filmés (15 s × 8) de l'accueil au jardin mûr, variantes alternées, plus le film long
+  de `ecran-jardin-fr-clair`. Sans lac 3D : `normal-2`, `no-reflection-3`, `blend-replace-1` et le
+  film long. Avec le lac dès la première capture 3D : les 14 autres (`normal` 3 sur 4,
+  `no-reflection` 3 sur 4, `reflection-first` 4 sur 4, `reflection-8bit` 3 sur 3, `blend-replace`
+  1 sur 2). **Le reflet n'y est pour rien**, ni sa cible en demi-flottants, ni l'alpha.
+  `reflect=` : `1` à chaque image, `0` partout pour `no-reflection`. `gl-steps=1.garden:1282` sort à
+  tous les lancements qui ont une ligne du sol.
+- **Le fait, 18 sur 18** (hauteur de la zone verte de l'île sur les captures de 1311 px, mesurée par
+  le coordinateur). Les 14 lancements avec lac commencent par une image fixe à 529 px, le cadrage non
+  mesuré (`stageFrameFor(view, null, …)`), tenue 30 à 45 s, puis ~472 px quand la 3D arrive. Les 4
+  sans lac commencent par une image fixe déjà mesurée (483, 483, 468, 468 px), puis 472. Au contrôle
+  d'avant (`2b76b008`) : film `fr` 478 → 474 sans lac ; film `en` 495 → 430 sans lac lui aussi.
+- **Limites** : une corrélation, pas une preuve ; un seul contrôle ; 495 n'est pas 529 (mesure
+  partielle ? on ne sait pas). Dans les lancements sans lac, le lac revient plus tard (vers 120 s,
+  vers 195 s) quand la zone verte bouge de quelques pixels. Et dans les lancements « mesurés »,
+  l'image fixe passe elle aussi de 483 (ou 468, 478) à 472 après coup : un dernier petit changement de
+  cadre. Si la 1re image 3D est partie avant lui, la projection a changé entre la 1re et la 2e image là
+  aussi, et l'hypothèse de l'envoi perdu ne suffirait pas. Le journal `events` le dira (les `anchor`
+  par rapport à `first-queued`).
+
+### Ce que dit le code
+
+- **L'hypothèse « le sol est absent de la 1re image dans les lancements 529 » est contredite.** Le sol
+  est dans la 1re image dans les deux cas. L'accueil donne `ground = homeGroundOf(model)` dès son
+  premier rendu (`lake` pour le jardin mûr) ; `GardenView3D` le donne à la surface par un effet, dès
+  son montage ; la vue GL n'est montée qu'après (modèle chargé, vue mesurée, entrée partie) ; et
+  `GardenSurface.attach` donne le sol au moteur (`three.setGround`) avant la 1re image. Le premier
+  dessin du sol est donc toujours dans la 1re image du contexte.
+- **Ce qui diffère vraiment, c'est le cadre de la caméra.** Lancements « 529 » : la 1re image est
+  dessinée avec le cadre non mesuré, le JavaScript reste pris 43 à 75 s par cette image, puis la
+  mesure arrive (`setAnchor`), et la 2e image a une autre projection (peut-être aussi la place du
+  soleil, `setSunPlace`, qui vient de l'en-tête). Lancements « mesurés » : toutes les images ont le
+  même cadre.
+- **Pourquoi ça compte (three.js r187).** Chaque programme garde la dernière valeur qu'il a envoyée
+  pour chaque uniforme (`WebGLUniforms`) et ne la renvoie que si elle change. Mesuré avec le vrai
+  three.js sur un faux GL qui déclare les uniformes (`ground-first-frame-three.test.ts`). Ordre
+  « mesuré » : la 1re image envoie les 23 uniformes de l'eau, puis plus rien (sur le téléphone, seul
+  `uTime` avance). Ordre « 529 » : la 2e image renvoie `projectionMatrix` et `textureMatrix` à l'eau,
+  et rien d'autre.
+- **expo-gl** : les appels sont exécutés dans l'ordre sur le fil GL, les emplacements d'uniformes
+  sont de vrais emplacements, et une image n'est montrée qu'après `endFrameEXP`. Rien n'y explique un
+  envoi perdu. Le `1282` (INVALID_OPERATION) de la passe du jardin de la 1re image est la seule trace
+  d'un appel refusé. Un `glUniform*` refusé ne change rien dans le GL, mais three.js le croit fait.
+
+### L'hypothèse retenue
+
+« Dans la 1re image d'un contexte GL, sur le simulateur, un envoi de la caméra au programme de l'eau
+(sa projection, ou la matrice de son reflet) n'arrive pas au GL ; le 1282 en serait la trace. three.js
+le croit fait et ne le renvoie que si la valeur change. Pièce mesurée avant la 1re image : le cadre ne
+bouge plus, l'eau reste sans projection (rien n'est dessiné, on voit le ciel) jusqu'au premier
+mouvement du cadre. Pièce mesurée après : la projection est renvoyée à la 2e image et le lac paraît. »
+Une projection nulle ne dessine rien, ce qui est l'aspect des captures ; une matrice de reflet fausse
+abîmerait les couleurs sans rendre l'eau invisible. Pas expliqué : pourquoi l'eau et pas l'île, ni
+quel appel est refusé.
+
+### Ce qui est construit (version du contrôle seulement)
+
+- **Six variantes** de `-screenCheckGroundVariant` (`ground-experiment.ts`). `settled-first` : la
+  1re image de chaque contexte attend que le cadre de l'accueil n'ait plus bougé depuis 5 s
+  (`groundCheck.settledMs`), soit le mauvais ordre, forcé. Les cinq autres en font autant, puis
+  changent une seule chose. `settled-first-errors` : les erreurs du GL lues aussi autour du dessin du
+  sol (ci-dessous). `settled-ground-later` : le sol absent de la 1re image, dessiné dès la 2e. À la 3e
+  image (`groundCheck.healFrame` ; la 4e partait 60 à 99 s après la 1re à D157, trop près de la fin du
+  film de 120 s), une seule guérison : `settled-heal-camera` (le cadre un
+  cheveu plus large pendant une image, `healNudge` = 1e-4 : three.js renvoie la projection à chaque
+  programme, comme dans les lancements 529), `settled-heal-uniforms` (three.js oublie ce qu'il croit
+  avoir envoyé aux programmes de l'eau et de la terre, et renvoie tout), `settled-heal-dispose` (les
+  deux matières refaites, donc de nouveaux programmes).
+- **Remplacé dans la demande** : (a) le sol caché une image puis remontré, et (b) `needsUpdate` sur
+  les deux matières. Mesuré sur le vrai three.js : ni l'un ni l'autre n'envoie quoi que ce soit de
+  nouveau au programme de l'eau (même programme, même mémoire des valeurs envoyées). Pour le GL,
+  c'est comme ne rien faire. Leurs places vont à `settled-heal-camera` et `settled-heal-uniforms`, qui
+  éprouvent l'hypothèse directement.
+- **Le relevé, sans rien lire du GL.** La ligne `frames` dit en plus, pour chaque image, le sol montré
+  (`ground=WWW…` : `W` l'eau, `E` la terre, `B` les deux, `-` rien), puis à quelle image changent la
+  sorte du sol, le cadre (`anchor=1:0.940/0.470,2:0.840/0.430`), le zoom et le tampon. Une ligne
+  `events` donne le journal de ce que l'accueil dit au jardin, avec l'heure sur l'horloge de `t0` :
+  `size`, `ground`, `sun`, `sky`, `anchor`, `ctx`, `view`, `stage`, `growth`, `first-queued`,
+  `first-shown`, `detach`, et ce que fait la variante (`hold`, `held`, `ground-hidden`, `heal:…`). La
+  surface ne l'écrit que si les images du contrôle sont là.
+- **Les erreurs du GL autour du sol**, dans `settled-first-errors` seulement, aux 3 premières images :
+  `garden.before-ground` (juste avant le sol), `garden.reflection` (après le reflet que l'eau dessine
+  alors), `garden.ground` (juste après son propre dessin). Exemple : `gl-steps=1.garden.ground:1282`.
+  Ces lectures vident la file d'expo-gl juste avant et juste après le dessin du sol : elles
+  pourraient changer le résultat. Toutes les autres variantes, `normal` compris, gardent exactement
+  les lectures par passe de D155 et D157 (test : les mêmes appels `getError` qu'au code de D157).
+- **Le plan** : les 17 lancements `essai-eau-*` sortent (leurs tables restent). Dix-huit lancements
+  `essai-premiere-<variante>-<n>.png` entrent, au même endroit et sur le même écran, filmés 15 s × 8 :
+  deux tours des sept variantes, puis un troisième de `settled-first`, `settled-ground-later`,
+  `settled-heal-camera` et `settled-heal-uniforms`. Cela fait `normal` ×2, `settled-first` ×3,
+  `settled-first-errors` ×2, `settled-ground-later` ×3, `settled-heal-camera` ×3,
+  `settled-heal-uniforms` ×3, `settled-heal-dispose` ×2. Le film long reste. Il y a
+  300 noms, toujours 122 écrans de l'appli. Le flux recopie la dernière ligne `frames` et la dernière
+  ligne `events` (1500 caractères chacune) ; `publish-screens.py` accepte les lignes `events` et
+  montre chaque lancement dans son groupe. Limite : 210 minutes (183 mesurées à `c09f8c84`, un
+  lancement de plus : environ 185 attendues).
+- **Sans variante, rien ne change** : la suite d'appels GL de l'appli est la même (tests d'empreinte
+  verts), le journal de la surface ne s'écrit pas sans les images du contrôle, et le paquet publié ne
+  contient pas l'essai (`door.test.ts`).
+
+### Le tableau des prédictions
+
+Pour chaque lancement : la première capture où le lac 3D est là, les lignes `frames` et `events`
+(vérifier que `anchor` est mesuré avant `held`), et `gl-steps`.
+
+| Ce que montrent les films                                                            | Ce qu'on conclut                                                                                                                                                        | Ce qu'on fait ensuite                                                                                    | Correction candidate dans l'appli                                                                                |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `settled-first` sans lac 3 fois sur 3                                                | L'ordre est la cause : la corrélation de D157 devient une cause                                                                                                         | Lire les guérisons (lignes suivantes)                                                                    | Selon la guérison qui marche                                                                                     |
+| `settled-first` avec lac au moins 2 fois sur 3                                       | L'ordre n'est pas la cause ; la corrélation venait d'autre chose                                                                                                        | Comparer les journaux `events` des `normal` sans lac et avec lac                                         | Aucune ; le filet D159                                                                                           |
+| `settled-heal-camera` : lac dès la 3e image, 3 sur 3 (`settled-heal-uniforms` aussi) | Un envoi de la caméra à l'eau perdu à la 1re image, gardé par three.js                                                                                                  | Vérifier sur un iPhone si le défaut existe (sans doute pas)                                              | Après la 1re image d'un contexte, faire renvoyer une fois les uniformes de l'eau (vider leur mémoire, une ligne) |
+| `settled-heal-uniforms` guérit, `settled-heal-camera` non                            | Un envoi à l'eau perdu, mais pas celui de la caméra                                                                                                                     | Chercher lequel (le reflet ? `uSunPath` ?)                                                               | La même ligne : vider une fois la mémoire de l'eau                                                               |
+| `settled-heal-dispose` seul guérit (2 sur 2)                                         | Pas un uniforme : un état du programme de l'eau ou de ses attributs (VAO) cassé à la 1re image                                                                          | Lire `gl-steps` (`garden.ground`) ; comparer avec `settled-ground-later`                                 | Refaire le programme de l'eau après la 1re image (une compilation de plus)                                       |
+| `settled-ground-later` : lac dès la 2e image, 3 sur 3                                | Ce qui est dessiné dans la toute 1re image du contexte se perd (la forme « 1re image » de l'hypothèse du coordinateur)                                                  | Voir si les guérisons concordent                                                                         | Ne pas dessiner le sol dans la 1re image d'un contexte (le sol 2D de D159 le couvre)                             |
+| `settled-ground-later` sans lac                                                      | La perte suit le premier usage du programme, pas la 1re image                                                                                                           | Les guérisons disent laquelle                                                                            | Selon la guérison                                                                                                |
+| Aucune guérison : tous les `settled-…` sans lac jusqu'au bout                        | L'ordre compte, mais ni un uniforme ni le programme : autre chose                                                                                                       | `events` et `gl-steps` ; idée suivante : le reflet dessiné à la 1re image                                | Le filet D159 seulement                                                                                          |
+| `settled-first-errors` : `gl-steps` dit `1.garden.ground:1282`                       | Le 1282 vient du dessin du sol lui-même : il soutient l'hypothèse                                                                                                       | —                                                                                                        | —                                                                                                                |
+| `settled-first-errors` : `1.garden.before-ground` ou `1.garden` (après le sol)       | Le 1282 vient d'un autre objet du jardin : l'hypothèse perd sa seule trace                                                                                              | Chercher l'objet                                                                                         | —                                                                                                                |
+| `settled-first-errors` a le lac, `settled-first` non                                 | Vider la file d'expo-gl juste avant et juste après le sol suffit à le faire dessiner : c'est l'ordre d'exécution côté expo-gl (ce qui part dans quel lot), pas three.js | Lire où tombe le 1282 ; regarder ce qu'expo-gl fait entre deux lots (redimensionnement, copie à l'écran) | Vider la file (`flushEXP`) avant le dessin du sol dans la 1re image d'un contexte ; à vérifier sur un iPhone     |
+| Résultats mêlés                                                                      | Le hasard du GL du simulateur domine                                                                                                                                    | Plus de lancements                                                                                       | Rien dans l'appli sur cette base                                                                                 |
+
+Un vrai iPhone a le même three.js et le même expo-gl, mais pas le même GL : un appel refusé au
+simulateur peut ne pas l'être sur l'appareil. Aucune correction sans l'avoir vu sur un iPhone.
+
+### Vérifié (ici, sans simulateur)
+
+- Sur le vrai three.js (faux GL qui déclare les uniformes) : ce que chaque ordre et chaque variante
+  envoie au programme de l'eau, image par image ; (a) et (b) n'envoient rien de nouveau ; une erreur
+  levée pendant le dessin de l'eau est lue sous `garden.ground`. Sur le faux renderer : l'attente de la
+  1re image, le sol caché puis remis, chaque guérison à la 3e image seulement, le relevé, le journal,
+  les longueurs (1500 caractères au plus), les lectures autour du sol dans `settled-first-errors`
+  seulement. La surface donne le cadre et le zoom, et tient le journal. `normal` reste égal à
+  `drawFrame`, appel pour appel, et lit les erreurs comme au code de D157 (même compte, vérifié sur ce
+  code).
+- Le flux exécuté ici avec de fausses commandes (`xcrun`, `sleep`, `sips`, `wait-screen.py`) sur un
+  plan réduit (un lancement de l'essai, un écran ordinaire) : captures du film, photo, puis les lignes
+  `ground`, `frames` et `events` recopiées avant `terminate`. Avec le flux d'avant, les mêmes
+  commandes ; seule la ligne `events` en plus.
+
+### Pas vérifié
+
+Rien n'a tourné sur un simulateur ni sur un iPhone, et le flux n'a pas tourné sur GitHub. Non
+vérifiés :
+
+- les 529 px et 483 px, mesurés par le coordinateur, pas ici ;
+- que 5 s d'attente suffisent pour que le cadre soit mesuré (le journal le dira : `anchor` avant
+  `held`) ;
+- que la 3e image tombe dans les 120 s du film (attendue vers 60 à 95 s) ;
+- ce que changent les lectures `getError` autour du sol : c'est justement ce que `settled-first-errors`
+  dira, en face de `settled-first` ;
+- que 210 minutes suffisent.
+
+Aucun écart de design (rien d'interface ne change).
