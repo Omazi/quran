@@ -78,6 +78,8 @@ export interface LakeReflection {
    * next one: only when it is stale and the water is shown in `scene`. True when it was drawn.
    */
   drawNow(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): boolean;
+  /** The render target the reflection is drawn into (three.js makes it in half floats). */
+  target(): THREE.WebGLRenderTarget;
 }
 
 /** Whether three.js would draw `object` in `scene` seen by `camera`: shown, all the way up. */
@@ -418,6 +420,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
         );
         return true;
       },
+      target: () => water.getRenderTarget(),
     },
     dispose() {
       water.dispose();

@@ -29,6 +29,9 @@
  *   without the island's image), and nothing draws it in its place.
  * - `reflection-first` (D157): when the reflection is stale, it is drawn in a pass of its own at
  *   the start of the frame, before the sky's and the garden's: no render nested in another.
+ * - `reflection-8bit` (D157): the reflection still nested, as in the app, but drawn into a target
+ *   of 8 bits a channel instead of half floats (this simulator lacks `EXT_color_buffer_float`):
+ *   its target is made again so once, before the first frame that draws it.
  *
  * D157: for the first frames of each GL context, the time of each frame since the context's first
  * and whether the reflection was drawn again in it are noted as they are drawn (`framesLine`),
@@ -73,6 +76,7 @@ export const GROUND_VARIANTS = [
   'old-camera',
   'no-reflection',
   'reflection-first',
+  'reflection-8bit',
 ] as const;
 
 export type GroundVariant = (typeof GROUND_VARIANTS)[number];
@@ -180,9 +184,23 @@ function giveCanvas(gl: ExpoWebGLRenderingContext, size: Size): void {
   });
 }
 
-/** D157: the variants that take the reflection out of the garden's render. */
-function takesReflectionOut(variant: GroundVariant): boolean {
-  return variant === 'no-reflection' || variant === 'reflection-first';
+/** D157: what the variant changes of the reflection, once, before the first frame drawn. */
+function prepareReflection(variant: GroundVariant, reflection: LakeReflection): void {
+  switch (variant) {
+    case 'no-reflection':
+    case 'reflection-first':
+      reflection.setNested(false);
+      return;
+    case 'reflection-8bit': {
+      // three.js reads the type when it makes the target: let go, it is made again in 8 bits.
+      const target = reflection.target();
+      target.texture.type = THREE.UnsignedByteType;
+      target.dispose();
+      return;
+    }
+    default:
+      return;
+  }
 }
 
 /** What is noted of a GL context (D157): its first frame asked, then its first frames drawn. */
@@ -215,7 +233,7 @@ export function createCheckFrames(
   const stepErrors: GlStepError[] = [];
   const variantErrors: string[] = [];
   const prepared = new WeakSet<THREE.Material>();
-  const unnested = new WeakSet<LakeReflection>();
+  const preparedReflections = new WeakSet<LakeReflection>();
 
   /** The context's record, made when its first frame is asked (the context has just come). */
   function contextOf(gl: ExpoWebGLRenderingContext): ContextRecord {
@@ -275,9 +293,9 @@ export function createCheckFrames(
         prepared.add(material);
         prepareGround(variant, material);
       }
-      if (reflection !== undefined && takesReflectionOut(variant) && !unnested.has(reflection)) {
-        unnested.add(reflection);
-        reflection.setNested(false);
+      if (reflection !== undefined && !preparedReflections.has(reflection)) {
+        preparedReflections.add(reflection);
+        prepareReflection(variant, reflection);
       }
       if (variant === 'reflection-first') {
         try {

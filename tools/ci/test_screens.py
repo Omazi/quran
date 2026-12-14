@@ -43,7 +43,7 @@ class ListTest(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         for shot in screens.SHOTS:
             if shot.water_trial:
-                self.assertRegex(shot.name, r"^essai-eau-(normal|no-reflection|reflection-first|blend-replace)-[1-4]\.png$")
+                self.assertRegex(shot.name, r"^essai-eau-(normal|no-reflection|reflection-first|reflection-8bit|blend-replace)-[1-4]\.png$")
                 continue
             self.assertRegex(shot.name, r"^(intro|ecran)-[a-z0-9-]+-(fr|en|ar)-(clair|sombre)\.png$")
 
@@ -57,10 +57,10 @@ class ListTest(unittest.TestCase):
             self.assertNotIn("essai-sol", line)
         app = (HERE.parent.parent / "src/features/garden/garden3d/ground-experiment.ts").read_text(encoding="utf-8")
         block = app[app.index("export const GROUND_VARIANTS = [") : app.index("] as const;")]
-        known = re.findall(r"'([a-z-]+)'", block)
+        known = re.findall(r"'([a-z0-9-]+)'", block)
         # D157 adds two variants to the app's list, after D155's.
-        self.assertEqual([variant for _, variant, _ in screens.GROUND_VARIANTS], known[:-2] + ["normal"])
-        self.assertEqual(known[-2:], ["no-reflection", "reflection-first"])
+        self.assertEqual([variant for _, variant, _ in screens.GROUND_VARIANTS], known[:-3] + ["normal"])
+        self.assertEqual(known[-3:], ["no-reflection", "reflection-first", "reflection-8bit"])
         self.assertEqual(len(screens.GROUND_EXPERIMENT_SCREENS), 2)
 
     def test_only_the_water_trial_carries_a_variant_and_the_variant_is_still_the_thirteenth_field(self):
@@ -91,7 +91,7 @@ class ListTest(unittest.TestCase):
         self.assertEqual({screens.FILM_GROUPS[name] for name in expected}, {"Le film de l'ouverture du jardin (D156)"})
         self.assertNotIn("essai-film-ecran-jardin-en-clair-240.png", screens.EXPECTED)
 
-    def test_the_water_trial_is_fourteen_filmed_launches_of_the_ripe_garden_alternating_the_variants(self):
+    def test_the_water_trial_is_seventeen_filmed_launches_of_the_ripe_garden_alternating_the_variants(self):
         # D157: the home's ripe garden (the demonstration's history, French, light, by day, as
         # `ecran-jardin-fr-clair`), launched again with each way of drawing the water's
         # reflection, filmed 15 s x 8, and waited for at rest like the others.
@@ -102,13 +102,16 @@ class ListTest(unittest.TestCase):
                 "essai-eau-normal-1.png",
                 "essai-eau-no-reflection-1.png",
                 "essai-eau-reflection-first-1.png",
+                "essai-eau-reflection-8bit-1.png",
                 "essai-eau-blend-replace-1.png",
                 "essai-eau-normal-2.png",
                 "essai-eau-no-reflection-2.png",
                 "essai-eau-reflection-first-2.png",
+                "essai-eau-reflection-8bit-2.png",
                 "essai-eau-normal-3.png",
                 "essai-eau-no-reflection-3.png",
                 "essai-eau-reflection-first-3.png",
+                "essai-eau-reflection-8bit-3.png",
                 "essai-eau-blend-replace-2.png",
                 "essai-eau-normal-4.png",
                 "essai-eau-no-reflection-4.png",
@@ -123,7 +126,7 @@ class ListTest(unittest.TestCase):
             )
             self.assertEqual(shot.film, (15, 8))
             self.assertEqual(shot.timeout, screens.REST_TIMEOUT)
-            self.assertIn(shot.variant, ("normal", "no-reflection", "reflection-first", "blend-replace"))
+            self.assertIn(shot.variant, ("normal", "no-reflection", "reflection-first", "reflection-8bit", "blend-replace"))
             self.assertFalse(shot.experiment)
         # Placed where the demonstration's history is in place: after the first filled launch,
         # before the drought's history replaces it.
@@ -132,10 +135,14 @@ class ListTest(unittest.TestCase):
         self.assertLess(order.index("essai-eau-reflection-first-4.png"), order.index("ecran-jardin-sec-fr-clair.png"))
         # Each launch a group of its own, in plain French; its film in the same group.
         groups = [shot.group for shot in trials]
-        self.assertEqual(len(set(groups)), 14)
-        self.assertEqual(groups[0], "L'essai de l'eau du lac (D157), lancement 1 sur 14 : le chemin de l'appli (témoin)")
+        self.assertEqual(len(set(groups)), 17)
+        self.assertEqual(groups[0], "L'essai de l'eau du lac (D157), lancement 1 sur 17 : le chemin de l'appli (témoin)")
+        self.assertEqual(
+            groups[3],
+            "L'essai de l'eau du lac (D157), lancement 4 sur 17 : le reflet dans une cible de 8 bits par canal, au lieu de demi-flottants",
+        )
         film = [name for name in screens.EXPECTED if name.startswith("essai-film-essai-eau-")]
-        self.assertEqual(len(film), 14 * 8)
+        self.assertEqual(len(film), 17 * 8)
         self.assertIn("essai-film-essai-eau-reflection-first-4-120.png", film)
         self.assertEqual(screens.FILM_GROUPS["essai-film-essai-eau-normal-1-015.png"], groups[0])
         rows = {line.split("\t")[0]: line.split("\t") for line in screens.plan().splitlines()}
@@ -143,8 +150,8 @@ class ListTest(unittest.TestCase):
         # Not screens of the app: still 122 of those.
         self.assertFalse([name for name in screens.APP_EXPECTED if name.startswith("essai-")])
         self.assertEqual(len(screens.APP_EXPECTED), 122)
-        self.assertEqual(len(screens.SHOTS), 122 + 14)
-        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 14 + 14 * 8)
+        self.assertEqual(len(screens.SHOTS), 122 + 17)
+        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 17 + 17 * 8)
 
     def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
         # D150: the home tells the first day; each resting moment is a picture of its own.
@@ -352,6 +359,16 @@ class ListTest(unittest.TestCase):
         self.assertIn(f"build/crash/{screens.GROUND_NOTES}", step)
         self.assertIn("timeout-minutes: 210", workflow)
 
+    def test_the_workflow_halves_the_pictures_of_the_films_only_once_all_are_taken(self):
+        # D157: the films' pictures, 1311 px on their long side (half an iPhone's), the others whole.
+        workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
+        loop_end = workflow.index("done < build/screens-plan.tsv")
+        count = workflow.index("ls -la build/screens | tail -n +2 | wc -l")
+        between = workflow[loop_end:count]
+        self.assertIn("for f in build/screens/essai-film-*.png; do", between)
+        self.assertIn('sips -Z 1311 "$f" >/dev/null 2>&1 || true', between)
+        self.assertEqual(workflow.count("sips -Z"), 1)
+
     def test_the_workflow_reads_the_fourteen_fields_and_waits_with_the_script(self):
         workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
         self.assertIn("read -r name look lang locale screen page script seed wait hour signal timeout variant film", workflow)
@@ -539,7 +556,7 @@ class PublishTest(unittest.TestCase):
         self.assertIn(screens.GROUND_NOTES, kept)
         for picture in [f"{name}.png", *film]:
             self.assertIn(picture, kept)
-        heading = "## L'essai de l'eau du lac (D157), lancement 7 sur 14 : le reflet dessiné à part, avant le ciel et le jardin"
+        heading = "## L'essai de l'eau du lac (D157), lancement 8 sur 17 : le reflet dessiné à part, avant le ciel et le jardin"
         self.assertIn(heading, readme)
         section = readme[readme.index(heading) :]
         section = section[: section.index("</table>")]
@@ -573,10 +590,20 @@ class PublishTest(unittest.TestCase):
             self.assertNotIn("Le sol du jardin", readme)
 
     def test_the_total_allowed_holds_every_listed_picture(self):
-        # D157: 264 pictures listed (the films of the water trial among them). At about 2 MB each
-        # (the size the cap was set from), with a margin, none must be refused for the total.
-        self.assertEqual(len(screens.EXPECTED), 264)
-        self.assertGreaterEqual(publish.MAX_TOTAL_BYTES, len(screens.EXPECTED) * 2.5 * 1024 * 1024)
+        # D157: 291 pictures listed (the films of the water trial among them). Even if the films
+        # were not halved (`sips` failing in silence), at about 2 MB each (the size the cap was set
+        # from) none would be refused for the total.
+        self.assertEqual(len(screens.EXPECTED), 291)
+        self.assertGreaterEqual(publish.MAX_TOTAL_BYTES, len(screens.EXPECTED) * 2 * 1024 * 1024)
+
+    def test_keeps_a_halved_picture_of_a_film(self):
+        # D157: the films' pictures are halved on the Mac (`sips -Z 1311`): 603 x 1311 for an iPhone's 1206 x 2622.
+        name = "essai-film-essai-eau-normal-1-015.png"
+        self.assertEqual(publish.png_size(png(603, 1311)), (603, 1311))
+        result, kept, readme = self.run_publish({"ecran-jardin-fr-clair.png": png(), name: png(603, 1311)})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(name, kept)
+        self.assertIn(f"<code>{name}</code> 603×1311", readme)
 
     def test_png_size_refuses_trailing_bytes(self):
         self.assertEqual(publish.png_size(png(5, 6)), (5, 6))

@@ -49,7 +49,7 @@ COLUMNS = 4
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 15 * 1024 * 1024
-MAX_TOTAL_BYTES = 700 * 1024 * 1024  # all the pictures together (264 since D157, about 2 MB each): the branch is pushed whole
+MAX_TOTAL_BYTES = 700 * 1024 * 1024  # all the pictures together (291 since D157, about 2 MB each, the films' halved): the branch is pushed whole
 MAX_REPORT_BYTES = 320_000  # the crash hunt's text report, with its crash reports' text (D69)
 MAX_SIDE = 4000  # an iPhone screenshot is at most 1320 x 2868 pixels today
 MAX_NOTES_BYTES = 200_000  # the ground's lines (D153): a few hundred characters per garden picture
@@ -263,7 +263,7 @@ def water_trial_intro(repository: str) -> list[str]:
         "",
         f"## {SCREENS.WATER_GROUP}",
         "",
-        "Pas des écrans de l'appli : l'accueil du jardin mûr lancé quatorze fois, chaque fois avec une",
+        "Pas des écrans de l'appli : l'accueil du jardin mûr lancé dix-sept fois, chaque fois avec une",
         "façon de dessiner le reflet de l'eau (`-screenCheckGroundVariant`, version du contrôle",
         "seulement), filmé toutes les 15 s pendant 120 s puis photographié au repos. Sous chaque",
         "lancement : ce que l'appli a dit de son sol au repos, et sa ligne `frames` (pour ses premières",

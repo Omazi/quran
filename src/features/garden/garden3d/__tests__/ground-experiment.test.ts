@@ -29,6 +29,8 @@ interface Fakes {
   atGarden: { near: number; far: number; distance: number; scale: number }[];
   /** D157: the water's reflection, stale again when the test says (the app's `setOrbit` does). */
   reflection: { stale: boolean; nested: boolean; redrawn: number };
+  /** D157: the reflection's render target. */
+  target: { texture: { type: THREE.TextureDataType } };
 }
 
 function fakes(options: { canvas?: boolean } = {}): Fakes {
@@ -46,6 +48,10 @@ function fakes(options: { canvas?: boolean } = {}): Fakes {
   const earth = new THREE.MeshLambertMaterial({ transparent: true });
   const atGarden: Fakes['atGarden'] = [];
   const reflection: Fakes['reflection'] = { stale: true, nested: true, redrawn: 0 };
+  const reflectionTarget = {
+    texture: { type: THREE.HalfFloatType as THREE.TextureDataType },
+    dispose: () => log.push(`reflection target disposed, type ${reflectionTarget.texture.type}`),
+  };
   const size = new THREE.Vector2(300, 600);
   const depth = {
     setTest: (on: boolean) => log.push(`three depth test ${on}`),
@@ -127,10 +133,22 @@ function fakes(options: { canvas?: boolean } = {}): Fakes {
           log.push('reflection drawn apart');
           return true;
         },
+        target: () => reflectionTarget as unknown as THREE.WebGLRenderTarget,
       },
     },
   };
-  return { log, renderer, gl: gl as never, pending, frame, water, earth, atGarden, reflection };
+  return {
+    log,
+    renderer,
+    gl: gl as never,
+    pending,
+    frame,
+    water,
+    earth,
+    atGarden,
+    reflection,
+    target: reflectionTarget,
+  };
 }
 
 const drawn = (log: readonly string[]) => log.filter((call) => call !== 'getError');
@@ -165,6 +183,7 @@ describe('parseGroundVariant', () => {
       'old-camera',
       'no-reflection',
       'reflection-first',
+      'reflection-8bit',
     ]);
   });
 });
@@ -422,6 +441,36 @@ describe('the variants on the water’s reflection (D157)', () => {
       'end',
     ]);
     expect(check.reflection.redrawn).toBe(2);
+  });
+
+  it('« reflection-8bit »: the reflection still nested, its target made again once in 8 bits a channel before the first frame', () => {
+    const check = framesWith('reflection-8bit', 2);
+    expect(drawn(check.log)).toEqual([
+      'wait',
+      `reflection target disposed, type ${THREE.UnsignedByteType}`,
+      'render sky (clears)',
+      'clearDepth',
+      'render garden',
+      'render fade',
+      'end',
+      'wait',
+      'render sky (clears)',
+      'clearDepth',
+      'render garden',
+      'render fade',
+      'end',
+    ]);
+    expect(check.target.texture.type).toBe(THREE.UnsignedByteType);
+    expect(check.reflection.nested).toBe(true);
+    expect(check.reflection.redrawn).toBe(2);
+  });
+
+  it('the other variants leave the reflection’s target as three.js made it', () => {
+    for (const variant of GROUND_VARIANTS.filter((name) => name !== 'reflection-8bit')) {
+      const check = framesWith(variant, 2);
+      expect(check.target.texture.type).toBe(THREE.HalfFloatType);
+      expect(check.log.some((call) => call.startsWith('reflection target'))).toBe(false);
+    }
   });
 
   it('« reflection-first » reads the GL’s errors after its own pass in the first frames', () => {

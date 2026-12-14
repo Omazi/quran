@@ -9158,14 +9158,17 @@ imbriqué), aussi ; sur le chemin normal, il manque souvent.
 
 ### Ce qui est construit (version du contrôle seulement)
 
-- **Deux variantes** de `-screenCheckGroundVariant` (`ground-experiment.ts`) : `no-reflection` (l'eau
-  ne redessine jamais son reflet : elle garde ses couleurs, sans l'image de l'île, la texture vide de
-  three.js ayant un alpha nul) ; `reflection-first` (le reflet périmé est dessiné dans sa propre
-  passe au début de l'image, avant celle du ciel et celle du jardin : plus aucun rendu imbriqué ; ses
-  erreurs GL sont lues après cette passe dans les trois premières images, `…reflection:…`). Les
-  variantes de D155 restent.
+- **Trois variantes** de `-screenCheckGroundVariant` (`ground-experiment.ts`) : `no-reflection`
+  (l'eau ne redessine jamais son reflet : elle garde ses couleurs, sans l'image de l'île, la texture
+  vide de three.js ayant un alpha nul) ; `reflection-first` (le reflet périmé est dessiné dans sa
+  propre passe au début de l'image, avant celle du ciel et celle du jardin : plus aucun rendu
+  imbriqué ; ses erreurs GL sont lues après cette passe dans les trois premières images,
+  `…reflection:…`) ; `reflection-8bit` (le reflet reste imbriqué comme dans l'appli, mais sa cible
+  de rendu est en 8 bits par canal au lieu de demi-flottants ; elle est refaite ainsi une fois, avant
+  la première image : test sur le vrai three.js, `RGBA8`/`UNSIGNED_BYTE` au lieu de
+  `RGBA16F`/`HALF_FLOAT`). Les variantes de D155 restent.
 - **La couture dans `lake-three.ts`** : `LakeView.reflection` (`redrawn()`, `setNested()`,
-  `drawNow()`). Sans variante, rien ne change : même suite d'appels GL qu'avant (empreinte des 4 524
+  `drawNow()`, `target()`). Sans variante, rien ne change : même suite d'appels GL qu'avant (empreinte des 4 524
   appels de six images du vrai jardin par `drawFrame`, identique avant et après ; et `normal` égal à
   `drawFrame` appel pour appel, test). `drawNow` fait ce que le rendu fait d'abord (matrices du monde
   de la scène et de la caméra à jour) ; le `Reflector` lui-même cache l'eau dans son propre reflet,
@@ -9177,38 +9180,43 @@ imbriqué), aussi ; sur le chemin normal, il manque souvent.
   `frames variant=normal ctx=1 t0=38.2 n=23 reflect=1111… t=0.0,6.1,…` (`t0` : l'horloge de
   l'appli, en secondes, celle des tampons `… ms` des lignes), écrite dans le fichier d'état à chaque
   changement. Rien n'est lu du GL pour elle.
-- **Le plan** (`tools/ci/screens.py`) : juste après les écrans remplis en français clair, quatorze
+- **Le plan** (`tools/ci/screens.py`) : juste après les écrans remplis en français clair, dix-sept
   lancements de l'accueil au jardin mûr (même histoire et même heure que `ecran-jardin-fr-clair`),
   chacun filmé 15 s × 8 et photographié au repos, en alternant les variantes pour ne pas confondre
   une dérive dans le temps avec une variante : `normal`, `no-reflection`, `reflection-first`,
-  `blend-replace`, `normal`, `no-reflection`, `reflection-first`, `normal`, `no-reflection`,
-  `reflection-first`, `blend-replace`, `normal`, `no-reflection`, `reflection-first`
-  (`essai-eau-<variante>-<n>.png`). Le film long de `ecran-jardin-fr-clair` reste ; celui de
+  `reflection-8bit`, `blend-replace`, `normal`, `no-reflection`, `reflection-first`,
+  `reflection-8bit`, `normal`, `no-reflection`, `reflection-first`, `reflection-8bit`,
+  `blend-replace`, `normal`, `no-reflection`, `reflection-first` (`essai-eau-<variante>-<n>.png`). Le film long de `ecran-jardin-fr-clair` reste ; celui de
   `ecran-jardin-en-clair` sort. Ces images ne comptent pas parmi les écrans de l'appli (toujours 122)
   ; le README de `ci-screens` les montre lancement par lancement, avec la ligne du sol et la ligne
   `frames`.
 - **Le flux** (`ios-check.yml`) : pour un lancement filmé, une fois le film fini et avant de fermer
   l'appli, la dernière ligne `frames` rejoint `screen-notes.txt`. Limite du travail « First screen » :
-  210 minutes (153 au dernier passage, −4 pour le film retiré, +31 pour 14 lancements de 130 s
-  environ : 180 attendues). `publish-screens.py` accepte ces lignes, et sa limite de taille totale
-  passe de 400 à 700 Mo (264 images de 2 Mo environ ; à 400, les derniers films auraient été
-  refusés).
+  210 minutes (153 au dernier passage, −4 pour le film retiré, +37 pour 17 lancements de 130 s
+  environ : 187 attendues). Une fois toutes les photos prises, les images des films seules sont
+  réduites de moitié (`sips -Z 1311` : 603 × 1311 pour 1206 × 2622, toujours en PNG, même nom) ;
+  les photos des écrans et les `essai-eau-*.png` restent en taille réelle. Attendu sur `ci-screens`
+  : environ 280 Mo de photos pleine taille (139 de 2 Mo) et 152 images de film de 0,5 Mo environ,
+  soit environ 355 Mo (non mesuré). `publish-screens.py` accepte les lignes `frames` et une image de
+  603 × 1311 ; sa limite de taille totale passe de 400 à 700 Mo : même si `sips` échouait en silence
+  (291 images de 2 Mo, environ 580 Mo), rien ne serait refusé.
 
 ### Le tableau des prédictions
 
 Lire, pour chaque lancement, la première capture où le lac 3D est là, et sa ligne `frames`. « Tôt » :
 le lac est sur la première capture où la 3D a remplacé l'image fixe. `reflect=` attendu : `1` à
-chaque image pour `normal`, `reflection-first` et `blend-replace` (le reflet est redessiné à chaque
-image, voir l'objection), `0` partout pour `no-reflection`.
+chaque image pour `normal`, `reflection-first`, `reflection-8bit` et `blend-replace` (le reflet est
+redessiné à chaque image, voir l'objection), `0` partout pour `no-reflection`.
 
-| Ce que montrent les films                                                                            | Ce qu'on conclut                                                                                                                      | Ce qu'on fait ensuite                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reflection-first` tôt 4 fois sur 4, `no-reflection` tôt 4 sur 4, `normal` sans lac au moins 2 sur 4 | **La cause est le rendu imbriqué** (l'hypothèse, sous sa forme faible)                                                                | Correction candidate : dessiner le reflet dans sa propre passe avant l'image (le chemin de `reflection-first`), et ne le rendre périmé que quand l'azimut change vraiment ; la vérifier par les mêmes films |
-| `no-reflection` tôt 4 sur 4, `reflection-first` sans lac comme `normal`                              | Ce n'est pas l'imbrication : c'est le dessin du reflet lui-même (sa cible en demi-flottants, sans `EXT_color_buffer_float` ici, D155) | Essayer une cible du reflet en 8 bits par canal (une variante de plus) ; sinon, pas de reflet sur ce GL                                                                                                     |
-| `blend-replace` tôt, `normal` non                                                                    | L'eau est dessinée mais avec un alpha nul au début : ses uniformes de fondu (`uFade`, `uDir`, `uSpread`) ne sont pas encore justes    | Chercher l'ordre où l'accueil donne ces valeurs avant les premières images, pas le reflet                                                                                                                   |
-| Les quatre variantes sans lac comme `normal`, arrivée vers le même moment                            | Le reflet n'y est pour rien                                                                                                           | Comparer le moment d'arrivée du lac avec `t=` et `n=` (un nombre d'images ? un temps ?) ; regarder l'erreur `1282` de la passe du jardin (`1.garden`), le programme de l'eau, la passe du ciel              |
-| `normal` a le lac tôt 4 fois sur 4                                                                   | Le défaut ne s'est pas montré : rien n'est tranché                                                                                    | Refaire l'essai avec plus de lancements par variante                                                                                                                                                        |
-| Résultats mêlés (une variante tantôt tôt, tantôt non, sans ligne qui colle)                          | Le hasard du GL du simulateur domine                                                                                                  | Plus de lancements ; ne rien corriger dans l'appli sur cette base                                                                                                                                           |
+| Ce que montrent les films                                                                            | Ce qu'on conclut                                                                                                                   | Ce qu'on fait ensuite                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reflection-first` tôt 4 fois sur 4, `no-reflection` tôt 4 sur 4, `normal` sans lac au moins 2 sur 4 | **La cause est le rendu imbriqué** (l'hypothèse, sous sa forme faible)                                                             | Correction candidate : dessiner le reflet dans sa propre passe avant l'image (le chemin de `reflection-first`), et ne le rendre périmé que quand l'azimut change vraiment ; la vérifier par les mêmes films |
+| `reflection-8bit` tôt 3 fois sur 3, `normal` sans lac au moins 2 sur 4                               | **La cible en demi-flottants est la cause** (ce simulateur n'a pas `EXT_color_buffer_float`, D155)                                 | Correction candidate : une cible du reflet en 8 bits par canal. Pour un vrai iPhone, rien n'est prouvé : son GPU n'est pas celui du simulateur ; à vérifier sur l'appareil avant de corriger                |
+| `no-reflection` tôt 4 sur 4, `reflection-first` et `reflection-8bit` sans lac comme `normal`         | Ce n'est ni l'imbrication ni le type de la cible : c'est le dessin du reflet lui-même                                              | Regarder ce que le reflet dessine (ses programmes, ses erreurs GL) ; sinon, pas de reflet sur ce GL                                                                                                         |
+| `blend-replace` tôt, `normal` non                                                                    | L'eau est dessinée mais avec un alpha nul au début : ses uniformes de fondu (`uFade`, `uDir`, `uSpread`) ne sont pas encore justes | Chercher l'ordre où l'accueil donne ces valeurs avant les premières images, pas le reflet                                                                                                                   |
+| Toutes les variantes sans lac comme `normal`, arrivée vers le même moment                            | Le reflet n'y est pour rien                                                                                                        | Comparer le moment d'arrivée du lac avec `t=` et `n=` (un nombre d'images ? un temps ?) ; regarder l'erreur `1282` de la passe du jardin (`1.garden`), le programme de l'eau, la passe du ciel              |
+| `normal` a le lac tôt 4 fois sur 4                                                                   | Le défaut ne s'est pas montré : rien n'est tranché                                                                                 | Refaire l'essai avec plus de lancements par variante                                                                                                                                                        |
+| Résultats mêlés (une variante tantôt tôt, tantôt non, sans ligne qui colle)                          | Le hasard du GL du simulateur domine                                                                                               | Plus de lancements ; ne rien corriger dans l'appli sur cette base                                                                                                                                           |
 
 Un `0` dans `reflect=` de `normal` serait une surprise (une image sans `setOrbit`) : comparer alors
 ces images-là avec la présence du lac, c'est la forme stricte de l'hypothèse.
@@ -9216,10 +9224,13 @@ ces images-là avec la présence du lac, c'est la forme stricte de l'hypothèse.
 ### Pas vérifié ici
 
 Rien n'a tourné sur un simulateur ni sur un iPhone. Le flux n'a pas tourné : son script a été
-exécuté ici avec de fausses commandes (`xcrun`, `sleep`, `wait-screen.py`) sur un plan réduit (un
-lancement filmé avec variante, un écran ordinaire) : captures du film, photo, ligne `frames`
-recopiée (la dernière écrite avant la fermeture), `terminate` en dernier ; l'écran ordinaire fait
-les mêmes commandes qu'avant. `t0` est la première image demandée au contexte (dans le même tour que
+exécuté ici avec de fausses commandes (`xcrun`, `sleep`, `sips`, `wait-screen.py`) sur un plan
+réduit (un lancement filmé avec variante, un écran ordinaire) : captures du film, photo, ligne
+`frames` recopiée (la dernière écrite avant la fermeture), `terminate` en dernier ; l'écran ordinaire
+fait les mêmes commandes qu'avant ; `sips` est appelé une fois par image de film et pour elles seules,
+après la dernière photo ; un `sips` qui échoue n'arrête rien, un plan sans film ne l'appelle pas. Que
+`sips` donne bien 603 × 1311 sur les Mac de GitHub. `t0` est la première image demandée au contexte (dans le même tour que
 l'arrivée du contexte, sauf si la vue n'a pas encore de taille), pas l'instant exact de sa création.
-Que 210 minutes suffisent, que la branche `ci-screens` (environ 530 Mo) se pousse comme avant. Aucun
+Que 210 minutes suffisent, que la branche `ci-screens` (environ 355 Mo attendus) se pousse comme
+avant. Aucun
 écart de design (rien d'interface ne change).

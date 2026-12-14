@@ -309,6 +309,14 @@ describe('LakeView.reflection (D157, pour le contrôle)', () => {
     lake.dispose();
   });
 
+  it('donne la cible de rendu du miroir, en demi-flottants comme three.js la fait', () => {
+    const lake = buildLakeView();
+    const water = waterOf(lake) as THREE.Mesh & { getRenderTarget(): THREE.WebGLRenderTarget };
+    expect(lake.reflection.target()).toBe(water.getRenderTarget());
+    expect(lake.reflection.target().texture.type).toBe(THREE.HalfFloatType);
+    lake.dispose();
+  });
+
   it('drawNow ne dessine rien pour une eau qui n’est pas montrée, et ne la montre jamais', () => {
     const { lake, scene, camera } = lakeInAScene();
     const { renderer, seen } = noting();

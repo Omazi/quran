@@ -120,8 +120,8 @@ jobs:
     # holds two launches of the home garden for 240 s instead of 90 (the film of the opening, about
     # 5 minutes more): about 153 minutes expected, with some 30 of margin. D154's 240 was for the
     # probe, now gone. D157: the last pass took 153 minutes with the two films of 240 s; one of them
-    # leaves the plan (-4 minutes) and 14 launches of the water trial of about 130 s come in (+31):
-    # about 180 minutes expected, 210 allowed.
+    # leaves the plan (-4 minutes) and 17 launches of the water trial of about 130 s come in (+37):
+    # about 187 minutes expected, 210 allowed.
     timeout-minutes: 210
     # Reported, not blocking: see the header.
     continue-on-error: true
@@ -267,6 +267,14 @@ jobs:
             echo "== $name"
             shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout" "$variant" "$film"
           done < build/screens-plan.tsv
+          # D157: the pictures of the films only, halved (1311 px on their long side), still PNG
+          # under the same name: the branch ci-screens stays light. The screens' own pictures and
+          # those of the water trial stay whole. A glob that finds nothing, or a sips that fails,
+          # stops nothing.
+          for f in build/screens/essai-film-*.png; do
+            [ -e "$f" ] || continue
+            sips -Z 1311 "$f" >/dev/null 2>&1 || true
+          done
           ls -la build/screens | tail -n +2 | wc -l
       - name: Voice proof (real recitations played to the real speech engine)
         # Reported, never blocking.

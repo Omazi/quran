@@ -234,7 +234,7 @@ FILM_GROUP = "Le film de l'ouverture du jardin (D156)"
 # Sur le simulateur, l'île 3D du jardin mûr reste deux minutes sans son lac alors que la scène le
 # tient. L'eau est un miroir dont le reflet est redessiné en plein milieu du rendu du jardin. Le même
 # accueil (l'histoire de démonstration, en français, clair, de jour, comme `ecran-jardin-fr-clair`)
-# est lancé quatorze fois, chaque fois avec une façon de dessiner le reflet
+# est lancé dix-sept fois, chaque fois avec une façon de dessiner le reflet
 # (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts), filmé
 # WATER_FILM[0] s × WATER_FILM[1] et photographié au repos. Plusieurs lancements par variante, en
 # alternance, parce que le défaut va et vient : une dérive dans le temps ne se confond pas avec une
@@ -245,19 +245,23 @@ WATER_VARIANTS = {
     "normal": "le chemin de l'appli (témoin)",
     "no-reflection": "sans reflet : l'eau ne redessine jamais son miroir",
     "reflection-first": "le reflet dessiné à part, avant le ciel et le jardin",
+    "reflection-8bit": "le reflet dans une cible de 8 bits par canal, au lieu de demi-flottants",
     "blend-replace": "l'eau écrite sans mélange (si elle paraît tôt, son alpha est nul)",
 }
 WATER_ORDER = [
     "normal",
     "no-reflection",
     "reflection-first",
+    "reflection-8bit",
     "blend-replace",
     "normal",
     "no-reflection",
     "reflection-first",
+    "reflection-8bit",
     "normal",
     "no-reflection",
     "reflection-first",
+    "reflection-8bit",
     "blend-replace",
     "normal",
     "no-reflection",

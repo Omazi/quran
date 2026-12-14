@@ -150,18 +150,21 @@ lancements de l'essai de l'eau (D157, ci-dessous), `-` ailleurs. Dès le lanceme
 et la photo de l'écran ne changent pas. Ces images sont publiées dans leur propre groupe du README,
 hors du compte des écrans de l'appli.
 
-**L'essai de l'eau du lac (D157).** Deux variantes de plus pour `-screenCheckGroundVariant` :
-`no-reflection` (l'eau ne redessine jamais son reflet) et `reflection-first` (le reflet périmé est
+**L'essai de l'eau du lac (D157).** Trois variantes de plus pour `-screenCheckGroundVariant` :
+`no-reflection` (l'eau ne redessine jamais son reflet), `reflection-first` (le reflet périmé est
 dessiné dans sa propre passe, au début de l'image, avant le ciel et le jardin : plus de rendu
-imbriqué). Le contrôle lance quatorze fois l'accueil du jardin mûr (histoire de démonstration,
-français, clair, 10 h), en alternant `normal`, `no-reflection`, `reflection-first` (quatre fois
-chacune) et `blend-replace` (deux fois) : `essai-eau-<variante>-<n>.png`, chacun filmé 15 s × 8 et
-photographié au repos. Pour ses 60 premières images de chaque contexte GL, l'appli note le temps de
-chaque image depuis la première demandée et si le reflet y a été redessiné, et écrit à chaque
-changement dans son fichier d'état `frames variant=… ctx=… t0=… n=… reflect=0110… t=0.0,6.1,…`
+imbriqué) et `reflection-8bit` (le reflet imbriqué comme dans l'appli, dans une cible de 8 bits par
+canal au lieu de demi-flottants). Le contrôle lance dix-sept fois l'accueil du jardin mûr (histoire
+de démonstration, français, clair, 10 h), en alternant `normal`, `no-reflection`, `reflection-first`
+(quatre fois chacune), `reflection-8bit` (trois fois) et `blend-replace` (deux fois) :
+`essai-eau-<variante>-<n>.png`, chacun filmé 15 s × 8 et photographié au repos. Pour ses 60
+premières images de chaque contexte GL, l'appli note le temps de chaque image depuis la première
+demandée et si le reflet y a été redessiné, et écrit à chaque changement dans son fichier d'état `frames variant=… ctx=… t0=… n=… reflect=0110… t=0.0,6.1,…`
 (`t0` : l'horloge de l'appli, en secondes, à la première image demandée au contexte). Pour un
 lancement filmé, l'étape recopie la dernière de ces lignes dans `screen-notes.txt` une fois le film
-fini, avant de fermer l'appli. Le README les montre sous chaque lancement.
+fini, avant de fermer l'appli. Le README les montre sous chaque lancement. Une fois toutes les
+photos prises, les images des films (`essai-film-*.png`) sont réduites de moitié sur le Mac
+(`sips -Z 1311`, toujours en PNG, même nom) ; les autres restent en taille réelle.
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

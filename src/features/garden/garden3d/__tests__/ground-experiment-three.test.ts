@@ -5,6 +5,7 @@
  * reviennent comme ils étaient : une variante qui casserait l'image ne sera pas découverte au
  * simulateur, deux heures plus tard.
  */
+import { GARDEN_3D } from '../config';
 import { createGardenRenderer, drawFrame } from '../garden-renderer';
 import { readGardenModel } from '../garden-model';
 import { buildGardenThree } from '../garden-three';
@@ -160,6 +161,37 @@ describe('the water’s reflection on the real three.js (D157)', () => {
     // The first frame: the reflection apart; its own render draws the shadows, whose map then puts
     // back the target it found (the reflection's). Then the reflection apart, and nothing more.
     expect(check.perFrame).toEqual([['apart', 'other', 'other'], ['apart'], ['apart'], ['apart']]);
+    expect(frames.framesLine()).toMatch(/ n=4 reflect=1111 /);
+    expect(frames.errors()).toEqual([]);
+  });
+
+  it('« reflection-8bit »: the reflection’s target allocated in 8 bits a channel, the reflection still nested', () => {
+    /** The internal format three.js gave the reflection's target (its side is the lake's texture). */
+    function reflectionFormats(calls: readonly (readonly unknown[])[]) {
+      const side = GARDEN_3D.lake.reflection.texture;
+      // texImage2D(target, level, internal format, width, height, border, format, type, data)
+      return calls
+        .filter(
+          ([name, , , , width, height]) =>
+            name === 'texImage2D' && width === side && height === side,
+        )
+        .map(([, , , internal, , , , , type]) => [internal, type]);
+    }
+    const normal = drawFrames(2, ({ renderer, gl, three }) => {
+      createCheckFrames('normal').draw(renderer, gl as never, three);
+    });
+    const frames = createCheckFrames('reflection-8bit');
+    const check = drawFrames(4, ({ renderer, gl, three }) => {
+      frames.draw(renderer, gl as never, three);
+    });
+    const { constant } = recordingGl();
+    expect(reflectionFormats(normal.calls)).toEqual([
+      [constant('RGBA16F'), constant('HALF_FLOAT')],
+    ]);
+    expect(reflectionFormats(check.calls)).toEqual([
+      [constant('RGBA8'), constant('UNSIGNED_BYTE')],
+    ]);
+    expect(check.perFrame).toEqual([['garden', 'garden'], ['garden'], ['garden'], ['garden']]);
     expect(frames.framesLine()).toMatch(/ n=4 reflect=1111 /);
     expect(frames.errors()).toEqual([]);
   });
