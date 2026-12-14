@@ -188,7 +188,19 @@ dit ce que l'accueil a dit à son jardin et quand (même horloge que `t0`). Dans
 `settled-first-errors` seulement, `gl-steps=` lit aussi les erreurs du GL juste avant le sol (`garden.before-ground`), après le reflet que l'eau dessine alors
 (`garden.reflection`) et juste après le dessin du sol (`garden.ground`). Pour un lancement filmé,
 l'étape recopie la dernière ligne `frames` et la dernière ligne `events` (1500 caractères au plus
-chacune).
+chacune). Depuis D160, ces dix-huit lancements ne sont plus au plan (leurs tables et leurs variantes
+restent jusqu'au ménage).
+
+**L'essai du cheveu de la caméra (D160).** Depuis D160, l'appli elle-même élargit le cadre de la
+caméra du jardin d'un cheveu (×(1+1e-4), `GARDEN_3D.cameraHair`) pendant une image : la 2e de chaque
+contexte GL, et celle qui suit le premier dessin d'une autre sorte de sol (`garden-three.ts`
+`setOrbit`, compté par `frameDrawn` que dit la surface de l'accueil). Une variante de plus pour
+`-screenCheckGroundVariant` : `settled-first-no-nudge`, l'ordre forcé de `settled-first` avec ce
+cheveu coupé (le témoin) ; `settled-first` garde l'ordre forcé avec le cheveu de l'appli. Le contrôle
+lance huit fois l'accueil du jardin mûr, comme pour D158 : `settled-first`, `settled-first-no-nudge`,
+`normal`, deux fois, puis `settled-first` et `settled-first-no-nudge` :
+`essai-cheveu-<variante>-<n>.png`, filmé 15 s × 8 et photographié au repos. La ligne `events` dit
+l'image du cheveu (`nudge:2@51.1`). Le tableau des prédictions est dans `docs/DECISIONS.md` (D160).
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

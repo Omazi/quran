@@ -124,7 +124,9 @@ jobs:
     # about 187 minutes expected, 210 allowed. D158: the run of c09f8c84 took 183 minutes with
     # those 17 launches and the long film; the 18 launches of the first-frame trial take their
     # place (one more, each held by its film of 120 s as before: +2): about 185 minutes expected,
-    # 210 allowed.
+    # 210 allowed. D160: the run of 6beef785 took 184 minutes with those 18 launches and the long
+    # film; the 8 launches of the hair trial take their place (10 fewer launches of about 130 s,
+    # about 2.2 minutes each: -22): about 162 minutes expected, 210 kept as the margin.
     timeout-minutes: 210
     # Reported, not blocking: see the header.
     continue-on-error: true

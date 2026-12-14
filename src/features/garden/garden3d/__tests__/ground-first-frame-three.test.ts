@@ -6,6 +6,10 @@
  * et ne la renvoie que si elle change : un envoi perdu par le GL à la première image n'est refait
  * que si la valeur bouge. Ici, ce qui bouge dans chacun des deux ordres vus au simulateur, et ce
  * que refait chaque variante de l'essai.
+ *
+ * D160 : ces images ne disent pas au moteur qu'elles sont dessinées (`frameDrawn`) : c'est three.js
+ * sans le cheveu de la caméra, ce que l'appli faisait avant D160. Avec le cheveu, sur le chemin de
+ * l'appli : `garden-surface-hair.test.ts` et `camera-hair-three.test.ts`.
  */
 import type * as THREE from 'three';
 

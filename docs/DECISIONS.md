@@ -9467,3 +9467,147 @@ ciel à son horizon, et le sol à plat est dessous) ; (2) que, sans lac 3D, on v
 contemplation (entrée et retour) ; (4) l'inclinaison au doigt et le zoom : le sol à plat part sans
 laisser de bande, et revient au repos ; (5) la lecture à 5 par seconde ne se voit pas sur la
 fluidité. Le rendu web ne fait pas foi. Aucun écart de design (rien d'interface ne change).
+
+## D160 — Le cheveu de la caméra : après le premier dessin du sol, la projection change d'un cheveu pendant une image
+
+Une correction dans l'appli, petite, et de quoi la prouver dans le contrôle iOS.
+
+### Ce qu'a montré l'essai de D158 (contrôle de `6beef785`)
+
+122 écrans sur 122, chasse au plantage OK. Les 18 lancements filmés (accueil, jardin mûr, français
+clair ; sans le filet D159), lus sur les films :
+
+- `normal` 2 sur 2 avec lac : la 1re image part avec le cadre non mesuré (ancre 1.850/0.538), la
+  2e avec le cadre mesuré (1.455/0.520).
+- `settled-first` 3 sur 3 **sans** lac, `settled-first-errors` 2 sur 2 sans lac,
+  `settled-ground-later` 3 sur 3 sans lac : dès que toutes les images ont le même cadre (ancre
+  1.455/0.520, zoom 1.000, relevé sur 12 à 15 images), le lac manque, que le sol soit dans la 1re
+  image ou seulement à partir de la 2e. Le 1282 tombe avant le sol (`1.garden.before-ground:1282`) :
+  il n'est pas sur le dessin du sol.
+- `settled-heal-camera` 3 sur 3 : le lac revient à l'image de la guérison (le cadre ×(1+1e-4)
+  pendant une seule image, la 3e) et reste ensuite, alors que le cadre est revenu exactement à sa
+  valeur.
+- `settled-heal-uniforms` 0 sur 3 (les 19 uniformes de l'eau renvoyés à l'identique : rien),
+  `settled-heal-dispose` 0 sur 2 (matières refaites : rien). Dans deux de ces lancements, plus longs
+  (~300 s), le lac est revenu tout seul vers 150 à 220 s, sans changement d'ancre ni de zoom.
+- Pendant la période sans lac, la scène est dessinée et `uTime` de l'eau change à chaque image : un
+  uniforme du fragment qui change ne guérit pas ; la projection qui change, si.
+
+### La lecture retenue, et ce qui reste une hypothèse
+
+Pour un programme dont les uniformes de la caméra (étage des sommets : `projectionMatrix`,
+`modelViewMatrix`, `textureMatrix`) ne changent plus de valeur après son premier dessin, le premier
+envoi n'a pas d'effet côté GPU, et un renvoi à l'identique est ignoré ; un envoi d'une valeur
+différente prend. Seuls les programmes du sol sont dans ce cas : un seul objet chacun, jamais
+redessinés pour le reflet avec une autre caméra. Les autres programmes reçoivent une autre
+projection à chaque image (celle du reflet, puis celle de l'écran).
+
+**C'est une hypothèse sur le GL du simulateur, pas une preuve.** On ne sait pas pourquoi le premier
+envoi se perd, ni si un vrai iPhone le fait. three.js n'a rien de faux ici : il garde la dernière
+valeur envoyée et ne la renvoie que si elle change (r187, `WebGLUniforms`), ce que la norme permet.
+Il n'y a donc pas de cause à supprimer dans notre code : on contourne. Renvoyer les mêmes valeurs
+(vider la mémoire de three.js) ne suffit pas : `settled-heal-uniforms`, 0 sur 3.
+
+### La correction
+
+- **Où** : dans le moteur du jardin, `garden-three.ts` `setOrbit`, qui pose `camera.left/right/
+top/bottom` à chaque image. Le moteur tient un petit compte : la sorte de sol montrée et le nombre
+  d'images dessinées depuis qu'il a cette sorte (ou depuis sa construction, donc depuis le contexte
+  GL : un nouveau contexte refait le moteur). Il ne sait pas seul qu'une image est dessinée : la
+  surface de l'accueil le lui dit (`frameDrawn()`, après chaque image vraiment donnée au GL). Pourquoi
+  pas compter les appels à `setOrbit` : la surface l'appelle aussi pour des images qui ne partent pas
+  (tampon vide, première image retenue par le contrôle) ; le cheveu reste dû jusqu'à une image
+  dessinée avec lui.
+- **Quand** : pendant une image, la 2e image dessinée de chaque contexte GL, et la 2e image dessinée
+  depuis que le sol a changé de sorte (`setGround` : `none`, `bare`, `dry`, `lake`), donc l'image qui
+  suit le premier dessin de l'eau ou de la terre en cours de séance (l'eau qui arrive après la
+  première page, le jardin qui sèche). L'image suivante reprend le cadre exact : three.js renvoie
+  alors la valeur d'origine, différente de celle du cheveu, puis plus rien. La même sorte redite
+  n'est pas un changement.
+- **De combien** : ×(1 + `GARDEN_3D.cameraHair`), 1e-4, la valeur éprouvée par
+  `settled-heal-camera` (la même constante que `groundCheck.healNudge`, test). Mesuré : un bord
+  bouge de 0,13 à 0,19 pixel sur les cadres de l'accueil (tampon de 1206 × 2622, zoom 1 à 2,5),
+  0,4 au plus ailleurs, pendant une image : invisible.
+- **Coût** : aucun appel GL de plus hors de ces images ; une comparaison et un compte par image. Aux
+  deux images du cheveu, three.js renvoie la projection (et la matrice du reflet) aux programmes
+  dessinés : quelques dizaines d'envois de 16 nombres.
+- **Ce qui ne change pas** : l'orbite, l'ancre, le zoom ; les points rendus à l'interface (les
+  ancres des bulles sont calculées depuis l'orbite par `projectGardenPoint`, jamais lues sur la
+  caméra : test, la bulle n'est pas redite à l'image du cheveu) ; les oiseaux (ils lisent
+  l'orientation de la caméra, pas son cadre) ; le sol à plat du filet D159 (il lit le contrôleur) ;
+  le portrait (il ne dit jamais `frameDrawn` : jamais de cheveu).
+
+### Ce qu'elle ne fait pas
+
+- Elle ne supprime pas la cause (inconnue, dans le GL du simulateur). Si la perte touchait aussi un
+  envoi d'une autre image que la première d'un programme, le cheveu ne la verrait pas.
+- Elle ne couvre que le sol. Un autre programme qui n'aurait qu'un objet et une seule caméra
+  pourrait avoir le même défaut ; aucun n'a été vu.
+- Le filet D159 (le sol à plat sous la 3D) reste : il couvre ce que le cheveu ne couvrirait pas.
+
+### La preuve dans le contrôle (version du contrôle seulement)
+
+- **Variante `settled-first-no-nudge`** : le mauvais ordre forcé comme `settled-first`, et le cheveu
+  coupé (la surface ne dit pas au moteur que ses images sont dessinées : `CheckFrames.cutsHair`). C'est
+  le témoin : on doit y revoir le défaut. `settled-first` garde le mauvais ordre forcé **avec** le
+  cheveu de l'appli : on doit y voir le lac dès la première capture 3D. `normal` reste le chemin de
+  l'appli, appel pour appel (test sur la vraie surface, le vrai three.js et le faux GL : mêmes
+  appels, le cheveu compris).
+- **Le journal** : la ligne `events` dit l'image du cheveu, `nudge:2@51.1` (la 2e image du contexte,
+  à 51,1 s sur l'horloge de `t0`).
+- **Le plan** : les 18 lancements de D158 sortent (leurs tables et les variantes de guérison restent
+  dans le code jusqu'au ménage). À leur place, 8 lancements filmés 15 s × 8, en alternance :
+  `settled-first`, `settled-first-no-nudge`, `normal`, deux fois, puis `settled-first` et
+  `settled-first-no-nudge` (`essai-cheveu-<variante>-<n>.png`, groupe « L'essai du cheveu de la
+  caméra (D160) »). Hors des écrans de l'appli : toujours 122. Le film long de
+  `ecran-jardin-fr-clair` reste. 130 lignes de plan, 210 noms.
+- **La limite du travail** : 210 minutes gardées. 184 mesurées à `6beef785` avec 18 lancements et le
+  film long ; 10 lancements de moins, d'environ 2,2 minutes chacun : environ 162 attendues. Seul le
+  commentaire de `ios-check.yml` change (aucune commande).
+- Rappel : avec `-screenCheckGroundVariant`, le filet D159 n'est pas gardé (le GL seul).
+
+### Le tableau des prédictions du prochain contrôle
+
+Pour chaque lancement : la première capture où le lac 3D est là, et la ligne `events` (`nudge:2@…`
+attendu pour `settled-first` et `normal`, absent pour `settled-first-no-nudge`).
+
+| Ce que montrent les films                                                   | Ce qu'on conclut                                                            | Ce qu'on fait ensuite                                                                             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `settled-first` avec lac 3 sur 3, `settled-first-no-nudge` sans lac 3 sur 3 | **La correction est prouvée sur le simulateur**                             | La garder ; ménage des essais D155 à D158 ; décider du filet D159                                 |
+| Les deux avec lac                                                           | Le défaut ne s'est pas montré (le témoin ne le refait pas) : rien de prouvé | Plus de lancements du témoin                                                                      |
+| Les deux sans lac, `nudge:2` présent pour `settled-first`                   | Le cheveu à la 2e image ne suffit pas, alors qu'à la 3e il suffisait (D158) | Mettre le cheveu à la 3e image (le premier dessin pas encore pris par le GL à la 2e ?) et refaire |
+| `settled-first` sans lac et pas de `nudge:` dans son journal                | Le cheveu n'a pas été fait : un défaut de la chaîne (surface, moteur)       | Lire le journal et le code ; rien de conclu sur le GL                                             |
+| `normal` sans lac                                                           | Le cheveu ne couvre pas l'ordre de l'appli                                  | Comparer son journal (`anchor`, `nudge`) à celui des `settled-first`                              |
+| Résultats mêlés (une variante tantôt avec, tantôt sans)                     | Le hasard du GL du simulateur domine                                        | Plus de lancements ; ne rien conclure                                                             |
+
+Pour un vrai iPhone, aucune de ces lignes ne prouve rien : son GL n'est pas celui du simulateur.
+Le cheveu y coûte une image au cadre décalé de moins d'un cinquième de pixel à l'accueil, invisible.
+
+### Tests (rouges avant, verts après)
+
+- `camera-hair-three.test.ts` (vrai three.js, faux GL qui déclare les uniformes et garde les valeurs
+  envoyées) : dans l'ordre « mesuré », la 2e image renvoie `projectionMatrix` et `textureMatrix` à
+  l'eau avec une autre valeur, la 3e la valeur d'origine, les suivantes plus rien ; le cadre rendu est
+  exactement celui de `frustumOf`, ×(1+1e-4) à l'image du cheveu ; une orbite donnée sans image
+  dessinée garde le cheveu dû ; le jardin qui sèche (la terre dessinée à la 4e image) : cheveu à la 5e,
+  origine à la 6e ; la même sorte redite : pas de cheveu ; un sol changé avant le cheveu le repousse.
+- `garden-surface-hair.test.ts` (la vraie surface de l'accueil, le vrai moteur, le vrai renderer, la
+  file d'expo-gl) : l'eau à la 2e et 3e image ; la terre quand le jardin sèche ; les ancres de
+  l'interface sans cheveu, dites une fois (ce test-là était déjà vert : il garde ce qui ne doit pas
+  changer) ; `normal` égal à l'appli appel pour appel ; `settled-first` avec cheveu ; le témoin sans
+  (vu rouge en forçant `cutsHair` à faux).
+- `ground-experiment.test.ts` : la liste des variantes, `cutsHair` pour le seul témoin, `nudge:<image>`
+  au journal pour une image dessinée seulement.
+- `tools/ci/test_screens.py` : le plan (8 lancements, 14 colonnes, 122 écrans de l'appli, 210 noms),
+  la publication de l'essai avec sa ligne `events`.
+- **Les tests d'empreinte existants n'ont pas changé**, contrairement à ce qu'on attendait : ils
+  dessinent par `three.setOrbit` et `drawFrame` sans dire `frameDrawn` (ce que seule la surface fait),
+  donc sans cheveu. Ceux de D158 (`ground-first-frame-three.test.ts`) décrivent désormais three.js
+  seul, ce que faisait l'appli avant D160 (dit en tête du fichier). Le test qui compare `normal` à
+  l'appli passe donc par la vraie surface.
+
+### Pas vérifié ici
+
+Rien n'a tourné sur un simulateur ni sur un iPhone, ni le flux sur GitHub. Que le lac revienne
+avec le cheveu à la 2e image (D158 l'a vu à la 3e) ; que le témoin refasse le défaut ; que
+162 minutes suffisent. Aucun écart de design (rien d'interface ne change).

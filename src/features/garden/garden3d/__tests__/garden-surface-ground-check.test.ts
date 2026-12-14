@@ -221,6 +221,7 @@ describe('the check’s own frames (D155)', () => {
     const drawn: string[] = [];
     const frames: CheckFrames = {
       variant: 'one-pass',
+      cutsHair: false,
       draw: (_renderer, _gl, frame) => {
         drawn.push(frame.ground.group.name);
         buffer.frames += 1;
@@ -307,6 +308,7 @@ describe('what the surface tells the check’s frames (D158)', () => {
     const views: unknown[] = [];
     const frames: CheckFrames = {
       variant: 'settled-first',
+      cutsHair: false,
       draw: (_renderer, _gl, _frame, _options, view) => {
         views.push(view);
         buffer.frames += 1;
@@ -326,7 +328,8 @@ describe('what the surface tells the check’s frames (D158)', () => {
     const { view, gl } = surface(true, frames);
     view.setAnchor(MEASURED);
     view.attach(gl as never, MODEL);
-    expect(views).toEqual([{ anchor: MEASURED, zoom: 1 }]);
+    // D160: and whether it carries the camera's hair (never the first frame).
+    expect(views).toEqual([{ anchor: MEASURED, zoom: 1, hasHair: false }]);
     view.dispose();
   });
 

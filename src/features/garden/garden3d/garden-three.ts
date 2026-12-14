@@ -98,7 +98,19 @@ export interface GardenThree {
    * false when nothing changed.
    */
   showGrowth(growing: { readonly hizb: number; readonly growth: number } | null): boolean;
-  setOrbit(orbit: Orbit, aspect: number, anchor?: FrameAnchor): void;
+  /**
+   * Places the camera for the next frame: the frame of `frustumOf`, except for the camera's hair
+   * (D160): the frame `GARDEN_3D.cameraHair` wider for one frame drawn, the 2nd drawn since the
+   * scene was built (a new GL context) or since the ground changed kind (`setGround`), so that
+   * the ground's programs get a projection of another value after their first drawing. Returns
+   * true when this frame carries the hair. Only the frames told by `frameDrawn` count.
+   */
+  setOrbit(orbit: Orbit, aspect: number, anchor?: FrameAnchor): boolean;
+  /**
+   * The frame placed by the last `setOrbit` was handed to the GL (D160): the home garden's surface
+   * tells it, for the camera's hair. A scene never told (the portrait) never has the hair.
+   */
+  frameDrawn(): void;
   /**
    * The overlay that dissolves the edges of the view (drawn after `scene`, over it): drawn only
    * when something fades.
@@ -859,6 +871,10 @@ export function buildGardenThree(
   // Water coming back to a dry bed: held dry, then running from the basin (`returnWater`).
   let waterReturn: { start: number | null } | null = null;
   let isLiving = false;
+  // D160, the camera's hair: the kind of ground shown, and the frames drawn since it took that
+  // kind (or since the scene was built), counted up to the hair's.
+  let groundKind: GroundShown | null = null;
+  let drawnWithGround = 0;
   let sunKey = '';
   const sunBase = new THREE.Vector3(...sunLight.position);
   const tiltShift = new THREE.Vector3();
@@ -1002,6 +1018,9 @@ export function buildGardenThree(
       lake.setSunPlace(place);
     },
     setGround(shown) {
+      // D160: another kind of ground has its first drawing in the next frame: the hair after it.
+      if (shown !== groundKind) drawnWithGround = 0;
+      groundKind = shown;
       lake.setKind(shown);
       // The island rests on a real place now: the soft shadow that kept it from floating in a
       // void (life-three.ts) would be a dark disc under the water.
@@ -1114,10 +1133,13 @@ export function buildGardenThree(
       // The home garden's view is the whole screen under its sky: nothing to dissolve there.
       fade.setWidth(fadesAtEdges(anchor) ? edgeFadeWidth(orbit.zoom) : 0, aspect);
       const frame = frustumOf(orbit, aspect, anchor);
-      camera.left = frame.left;
-      camera.right = frame.right;
-      camera.top = frame.top;
-      camera.bottom = frame.bottom;
+      // D160: the hair, for the one frame after the first drawing of the context or of a ground.
+      const hasHair = drawnWithGround === 1;
+      const wider = hasHair ? 1 + GARDEN_3D.cameraHair : 1;
+      camera.left = frame.left * wider;
+      camera.right = frame.right * wider;
+      camera.top = frame.top * wider;
+      camera.bottom = frame.bottom * wider;
       const [x, y, z] = cameraDirection(orbit);
       camera.position.set(
         target.x + x * distance,
@@ -1127,6 +1149,10 @@ export function buildGardenThree(
       camera.up.set(0, 1, 0);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
+      return hasHair;
+    },
+    frameDrawn() {
+      if (drawnWithGround < 2) drawnWithGround += 1;
     },
     dispose() {
       growth?.view?.dispose();

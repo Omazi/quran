@@ -62,7 +62,8 @@ export function recordingGl(
     canvas?: { width: number; height: number };
     /**
      * D158: each program declares the plain uniforms of its shaders, and links: three.js then
-     * sends them (`uniform…` calls, each with the location of one program's uniform).
+     * sends them (`uniform…` calls, each with the location of one program's uniform). D160: with
+     * the values sent, copied when sent.
      */
     uniforms?: boolean;
   } = {},
@@ -139,7 +140,15 @@ export function recordingGl(
       if (property === 'canvas') return undefined;
       if (/^[A-Z0-9_]+$/.test(property)) return numberOf(property);
       return (...args: unknown[]) => {
-        calls.push([property, ...args]);
+        // D160: three.js sends every matrix from one shared array (`mat4array`), written again at
+        // the next send: the values a uniform got are kept as they were then.
+        const kept =
+          options.uniforms === true && property.startsWith('uniform')
+            ? args.map((arg) =>
+                ArrayBuffer.isView(arg) ? Array.from(arg as unknown as ArrayLike<number>) : arg,
+              )
+            : args;
+        calls.push([property, ...kept]);
         if (property === 'shaderSource') sources.set(args[0], String(args[1]));
         if (property === 'attachShader')
           attached.set(args[0], [...(attached.get(args[0]) ?? []), args[1]]);

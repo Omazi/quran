@@ -48,6 +48,9 @@
  *   the water's and the earth's programs, and sends all their uniforms again.
  * - `settled-heal-dispose` (D158): at that frame, the water's and the earth's materials let go:
  *   three.js makes their programs again.
+ * - `settled-first-no-nudge` (D160): the order of `settled-first`, and the app's camera hair cut
+ *   (`cutsHair`): the control, where the missing lake should be seen again. `settled-first` itself
+ *   keeps the app's hair since D160, as every other variant does.
  *
  * D157: for the first frames of each GL context, the time of each frame since the context's first
  * and whether the reflection was drawn again in it are noted as they are drawn (`framesLine`),
@@ -102,6 +105,7 @@ export const GROUND_VARIANTS = [
   'settled-heal-camera',
   'settled-heal-uniforms',
   'settled-heal-dispose',
+  'settled-first-no-nudge',
 ] as const;
 
 export type GroundVariant = (typeof GROUND_VARIANTS)[number];
@@ -502,6 +506,7 @@ export function createCheckFrames(
 
   return {
     variant,
+    cutsHair: variant === 'settled-first-no-nudge',
     draw(
       renderer: THREE.WebGLRenderer,
       gl: ExpoWebGLRenderingContext,
@@ -616,6 +621,8 @@ export function createCheckFrames(
       }
       gl.endFrameEXP();
       mark('present');
+      // D160: the frame of the context that carried the camera's hair.
+      if (view?.hasHair === true) note(`nudge:${place.frame}`);
       if (record.times.length < GARDEN_3D.groundCheck.recordedFrames) {
         record.times.push(composedAt - record.startedAt);
         record.reflected.push(
