@@ -135,9 +135,17 @@ seulement (`src/features/garden/garden3d/ground-experiment.ts`, importé par le 
 `clear-depth-stencil`, `reset-state`, `partial-reset`, `opaque-ground`, `blend-replace`,
 `double-side`, `near-back`, `old-camera`. Le contrôle photographie `jeune-hizb-1` (lac) et
 `jeune-jour-1` (terre nue), de jour, en français, avec chacune, le témoin au début et à la fin :
-`essai-sol-<écran>-<variante>.png`, publiées dans leur propre section du README (« L'essai du
-sol »), hors du compte des écrans de l'appli. Le tableau « variante × cause → sol attendu » est
-dans `docs/DECISIONS.md` (D155) : on lit la cause sur les photos.
+`essai-sol-<écran>-<variante>.png`. Le tableau « variante × cause → sol attendu » est dans
+`docs/DECISIONS.md` (D155). Depuis D156 ces 24 photos ne sont plus au plan du contrôle (elles ont
+donné leur réponse) ; le code de l'essai reste dans l'appli jusqu'au ménage complet.
+
+**Le film de l'ouverture du jardin (D156).** Le plan du contrôle a 14 colonnes ; la dernière, `film`,
+vaut `15x16` (une capture toutes les 15 s, 16 fois) pour `ecran-jardin-fr-clair` (premier lancement
+rempli, à froid) et `ecran-jardin-en-clair` (à chaud), `-` ailleurs. Dès le lancement, l'étape
+« Open the app on each screen… » prend en plus, en arrière-plan, `essai-film-<écran>-<SSS>.png`
+(SSS : 015, 030 … 240 s), puis attend la fin du film avant de fermer l'appli ; l'attente normale et la
+photo de l'écran ne changent pas. Ces images sont publiées dans leur propre groupe du README, hors du
+compte des écrans de l'appli.
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

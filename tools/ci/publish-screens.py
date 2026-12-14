@@ -36,9 +36,11 @@ def _load_screens():
 SCREENS = _load_screens()
 # File name -> caption shown under the picture. The names are those of ios-check.yml.
 EXPECTED = SCREENS.EXPECTED
-# The screens of the app, without the photographs of the experiment on the ground (D155).
+# The screens of the app, without the photographs of the experiment on the ground (D155) nor of the film (D156).
 APP_EXPECTED = SCREENS.APP_EXPECTED
 GROUP_OF = {shot.name: shot.group for shot in SCREENS.SHOTS}
+# D156: the pictures of the opening film, in a group of their own (not screens of the app).
+GROUP_OF.update(SCREENS.FILM_GROUPS)
 VARIANT_OF = {shot.name: shot.variant for shot in SCREENS.SHOTS if shot.experiment}
 COLUMNS = 4
 

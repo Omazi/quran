@@ -1,12 +1,17 @@
 """The pictures the iOS check takes, in one place.
 
-    python3 tools/ci/screens.py plan     # one tab-separated line per picture, read by ios-check.yml
+    python3 tools/ci/screens.py plan     # one tab-separated line per picture (14 columns), read by ios-check.yml
     python3 tools/ci/screens.py names    # the file names
 
 `.github/workflows/ios-check.yml` takes the pictures from this list; `tools/ci/publish-screens.py`
 keeps from the artifact only the names this list gives, whatever else the artifact holds. The
 screens are opened by launch arguments that only a build made for the check understands
 (`src/features/screen-check`, docs/BUILD.md).
+
+The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
+seed, seconds to wait, hour, signal, timeout, variant (D155: `-` everywhere since D156), film
+(D156: `15x16` = one extra picture every 15 s, 16 of them, for the screens that carry a film; `-`
+otherwise). An empty field is written `-`.
 """
 
 import sys
@@ -208,6 +213,19 @@ GROUND_VARIANTS = [
     ("normal-fin", "normal", "le chemin de l'appli, à la fin (témoin)"),
 ]
 # ---- fin du bloc D155 -----------------------------------------------------------------------------
+# D156 : ces 24 photos ont donné leur réponse et ne sont plus au plan (`build()` n'appelle plus
+# `ground_experiment()`) ; les tables ci-dessus restent jusqu'au ménage complet de l'essai.
+
+# ---- D156 : le film de l'ouverture du jardin ------------------------------------------------------
+# Sur le simulateur le jardin 3D se dessine très lentement ; au contrôle de 3454b1a6, la photo prise
+# avant le repos montrait l'île sans son lac. Pour deux lancements du jardin (le premier lancement
+# rempli, à froid ; le lancement anglais, à chaud), le contrôle prend en plus une capture toutes les
+# FILM[0] secondes, FILM[1] fois, à partir du lancement : `essai-film-<écran>-<SSS>.png` (SSS = les
+# secondes, sur trois chiffres). Ce ne sont pas des écrans de l'appli (le préfixe `essai-` les sort
+# de APP_EXPECTED).
+FILM = (15, 16)  # (pas en secondes, nombre d'images)
+FILM_GROUP = "Le film de l'ouverture du jardin (D156)"
+# ---- fin du bloc D156 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
@@ -290,15 +308,29 @@ class Shot:
         signal=None,
         variant=None,
         slug=None,
+        film=None,
     ):
         self.name, self.label, self.group = name, label, group
         # D155: the way the frames of the home garden are composed (`-screenCheckGroundVariant`),
         # for the photographs of the experiment on the missing ground only; None everywhere else.
         self.variant, self.slug = variant, slug
+        # D156: None, or (step in seconds, number of pictures) of the film taken from the launch.
+        self.film = film
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
         self.signal = signal if signal is not None else ("rest" if screen in SAYS_ITS_REST else None)
+
+    def film_frames(self):
+        """The (file name, label) of each picture of this screen's film, in time order."""
+        if self.film is None:
+            return []
+        step, count = self.film
+        stem = self.name[: -len(".png")]
+        return [
+            (f"essai-film-{stem}-{step * i:03d}.png", f"Film de l'ouverture : {self.label}, à {step * i} s")
+            for i in range(1, count + 1)
+        ]
 
     @property
     def experiment(self):
@@ -382,6 +414,8 @@ def build() -> list[Shot]:
                     seed=seed,
                     wait=wait,
                     hour=DAY_HOUR,
+                    # D156: the home garden of the first filled launch, and the warm English one.
+                    film=FILM if slug == "jardin" and look == "light" and language in ("fr", "en") else None,
                 )
             )
 
@@ -581,7 +615,7 @@ def build() -> list[Shot]:
     at_night("fr", "light")
     # Each of these sets its own history.
     young_garden("fr", "light")
-    ground_experiment()
+    # D156: no ground_experiment() any more: its 24 photographs gave their answer (the function stays).
     moments("fr", "light")
     goal_reached("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
@@ -591,7 +625,13 @@ def build() -> list[Shot]:
 
 SHOTS = build()
 EXPECTED = {shot.name: f"{shot.label} ({_how(shot.language, shot.look)})" for shot in SHOTS}
-# The screens of the app, without the photographs of the experiment (D155).
+# D156: the pictures of the films come after the screens, each with its own label and group.
+FILM_GROUPS = {}
+for _shot in SHOTS:
+    for _name, _label in _shot.film_frames():
+        EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
+        FILM_GROUPS[_name] = FILM_GROUP
+# The screens of the app, without the photographs of the experiment and of the film (the prefix `essai-`).
 APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith("essai-")}
 
 
@@ -613,6 +653,7 @@ def plan() -> str:
             shot.signal or "",
             str(shot.timeout),
             shot.variant or "",
+            "-" if shot.film is None else f"{shot.film[0]}x{shot.film[1]}",
         ]
         # An empty field would be swallowed by `read` with a tab separator: "-" says "none".
         lines.append("\t".join(field or "-" for field in fields))
