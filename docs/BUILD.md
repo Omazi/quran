@@ -201,6 +201,22 @@ lance huit fois l'accueil du jardin mûr, comme pour D158 : `settled-first`, `se
 `normal`, deux fois, puis `settled-first` et `settled-first-no-nudge` :
 `essai-cheveu-<variante>-<n>.png`, filmé 15 s × 8 et photographié au repos. La ligne `events` dit
 l'image du cheveu (`nudge:2@51.1`). Le tableau des prédictions est dans `docs/DECISIONS.md` (D160).
+Depuis D161, ces huit lancements ne sont plus au plan (leurs tables restent jusqu'au ménage).
+
+**Le deuxième tour de l'essai du cheveu (D161).** Depuis D161, l'appli porte le cheveu dès la 2e
+image dessinée de chaque contexte GL, et le garde ; chaque vrai changement de sorte de sol le
+retourne (porté → retiré, retiré → porté) à l'image qui suit le premier dessin du nouveau sol, pour
+de bon. Trois variantes de plus pour `-screenCheckGroundVariant`, qui coupent le cheveu de l'appli
+et le portent autrement, toutes dans l'ordre forcé de `settled-first` : `settled-hair-once-2` (à la
+2e image seulement), `settled-hair-once-3` (à la 3e seulement), `settled-hair-window` (une image
+sur deux pendant les 40 premières). Le contrôle lance quatorze fois l'accueil du jardin mûr, en
+alternance : `settled-first` ×4, `settled-hair-once-2` ×3, `settled-hair-once-3` ×2,
+`settled-hair-window` ×3, `settled-first-no-nudge` ×2 : `essai-cheveu2-<variante>-<n>.png`,
+filmé 15 s × 8 et photographié au repos. La ligne `frames` dit le cheveu image par image
+(`hair=0111…`) ; la ligne `events` dit chaque image où le cadre de la caméra change de valeur
+(`frame:2@50.1`, dix au plus, puis `frame-more:<compte>`), à l'heure où l'image est composée. Le
+`nudge:2@…` de D160 était daté après les lectures d'erreurs de l'image, donc une fois le fil GL
+passé : à l'heure de l'image suivante. Le tableau des prédictions est dans `docs/DECISIONS.md` (D161).
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

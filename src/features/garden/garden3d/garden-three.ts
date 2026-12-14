@@ -99,11 +99,14 @@ export interface GardenThree {
    */
   showGrowth(growing: { readonly hizb: number; readonly growth: number } | null): boolean;
   /**
-   * Places the camera for the next frame: the frame of `frustumOf`, except for the camera's hair
-   * (D160): the frame `GARDEN_3D.cameraHair` wider for one frame drawn, the 2nd drawn since the
-   * scene was built (a new GL context) or since the ground changed kind (`setGround`), so that
-   * the ground's programs get a projection of another value after their first drawing. Returns
-   * true when this frame carries the hair. Only the frames told by `frameDrawn` count.
+   * Places the camera for the next frame: the frame of `frustumOf`, or that frame
+   * `GARDEN_3D.cameraHair` wider: the camera's hair (D160, D161). The first frame drawn of the
+   * scene (a new GL context) is without it; from the 2nd frame drawn on, the hair is worn and
+   * stays. Each time the ground changes kind (`setGround`), the frame drawn after the new
+   * ground's first turns the hair over (worn → off, off → worn), and it stays so: the ground's
+   * programs get one projection of another value right after their first drawing, then the same
+   * value for good. Returns true when this frame carries the hair. Only the frames told by
+   * `frameDrawn` count.
    */
   setOrbit(orbit: Orbit, aspect: number, anchor?: FrameAnchor): boolean;
   /**
@@ -871,10 +874,14 @@ export function buildGardenThree(
   // Water coming back to a dry bed: held dry, then running from the basin (`returnWater`).
   let waterReturn: { start: number | null } | null = null;
   let isLiving = false;
-  // D160, the camera's hair: the kind of ground shown, and the frames drawn since it took that
-  // kind (or since the scene was built), counted up to the hair's.
+  // D160, D161, the camera's hair: worn by the last frame drawn or not; due to turn over once a
+  // frame has been drawn since the scene was built or since the ground changed kind; and what the
+  // last `setOrbit` placed.
   let groundKind: GroundShown | null = null;
-  let drawnWithGround = 0;
+  let isHairWorn = false;
+  let isTurnDue = true;
+  let drawnSinceTurnDue = 0;
+  let placesHair = false;
   let sunKey = '';
   const sunBase = new THREE.Vector3(...sunLight.position);
   const tiltShift = new THREE.Vector3();
@@ -1018,8 +1025,12 @@ export function buildGardenThree(
       lake.setSunPlace(place);
     },
     setGround(shown) {
-      // D160: another kind of ground has its first drawing in the next frame: the hair after it.
-      if (shown !== groundKind) drawnWithGround = 0;
+      // D161: another kind of ground has its first drawing in the next frame drawn: the hair is
+      // turned over in the frame after it (a change before that only puts the turn back).
+      if (shown !== groundKind) {
+        isTurnDue = true;
+        drawnSinceTurnDue = 0;
+      }
       groundKind = shown;
       lake.setKind(shown);
       // The island rests on a real place now: the soft shadow that kept it from floating in a
@@ -1133,8 +1144,10 @@ export function buildGardenThree(
       // The home garden's view is the whole screen under its sky: nothing to dissolve there.
       fade.setWidth(fadesAtEdges(anchor) ? edgeFadeWidth(orbit.zoom) : 0, aspect);
       const frame = frustumOf(orbit, aspect, anchor);
-      // D160: the hair, for the one frame after the first drawing of the context or of a ground.
-      const hasHair = drawnWithGround === 1;
+      // D161: the hair as the last frame drawn wore it, turned over once a frame has been drawn
+      // since the context or the ground began.
+      const hasHair = isTurnDue && drawnSinceTurnDue >= 1 ? !isHairWorn : isHairWorn;
+      placesHair = hasHair;
       const wider = hasHair ? 1 + GARDEN_3D.cameraHair : 1;
       camera.left = frame.left * wider;
       camera.right = frame.right * wider;
@@ -1152,7 +1165,9 @@ export function buildGardenThree(
       return hasHair;
     },
     frameDrawn() {
-      if (drawnWithGround < 2) drawnWithGround += 1;
+      if (placesHair !== isHairWorn) isTurnDue = false;
+      isHairWorn = placesHair;
+      if (isTurnDue) drawnSinceTurnDue += 1;
     },
     dispose() {
       growth?.view?.dispose();

@@ -51,13 +51,16 @@ export const GARDEN_3D = {
    */
   camera: { distance: 240, near: 0.1, far: 400 },
   /**
-   * D160, the camera's hair: how much wider the frame is for one frame, the 2nd of each GL context
-   * and the one after the first drawing of another kind of ground (`garden-three.ts` `setOrbit`).
-   * On the iOS check's simulator the lake stayed missing while the projection its program got
-   * never changed value after its first drawing; one frame a hair wider brought it back for good
-   * (D158, `settled-heal-camera`, 3 launches of 3), sending the same values again did not. This is
-   * the value tried there. An edge moves by 0.13 to 0.19 pixel on the home's frames (measured on
-   * a buffer of 1206 × 2622, zoom 1 to 2.5), 0.4 at most elsewhere: for one frame, never seen.
+   * D160, D161, the camera's hair: how much wider the frame is when it wears it
+   * (`garden-three.ts` `setOrbit`). On the iOS check's simulator the lake stayed missing while the
+   * projection its program got never changed value after its first drawing; one frame a hair wider
+   * brought it back (D158, `settled-heal-camera`, 3 launches of 3), sending the same values again
+   * did not. D161: worn from the 2nd frame drawn of each GL context and kept, turned over after the
+   * first drawing of each other kind of ground: one change of value right after the ground's
+   * first drawing, then the same value for good, as when the home's room is measured after the
+   * first frame (22 launches of 22 with the lake). Worn for good, the frame is wider by this share
+   * at every frame: an edge moves by 0.13 to 0.19 pixel on the home's frames (measured on a buffer
+   * of 1206 × 2622, zoom 1 to 2.5), 0.4 at most elsewhere, about 0.2 pixel: never seen.
    */
   cameraHair: 1e-4,
   /**
@@ -399,6 +402,19 @@ export const GARDEN_3D = {
      * app's own hair (`cameraHair`, D160) is this value.
      */
     healNudge: 1e-4,
+    /**
+     * D161, `settled-hair-once-2` and `settled-hair-once-3`: the one frame of a context drawn a hair
+     * wider (`healNudge`), the app's own hair cut; the frame after it is as it was.
+     */
+    hairOnceEarly: 2,
+    hairOnceLate: 3,
+    /**
+     * D161, `settled-hair-window`: a hair one frame in two, on the even frames from the 2nd to this
+     * one; the frame's value changes at every frame until the one after it.
+     */
+    hairWindowFrames: 40,
+    /** D161: the changes of the frame's value journaled one by one in a context; then a count. */
+    frameChangesListed: 10,
     /** D158: the most changes listed for a value of the frames line; then `+<the rest>`. */
     changesMax: 8,
     /** D158: the most events kept in the journal (the same told again counts once). */

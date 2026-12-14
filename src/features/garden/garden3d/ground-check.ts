@@ -94,7 +94,7 @@ export interface CheckFrameScene {
 export interface CheckFrameView {
   readonly anchor: FrameAnchor;
   readonly zoom: number;
-  /** D160: the frame carries the camera's hair (`GardenThree.setOrbit`), noted in the journal. */
+  /** D160: the frame carries the camera's hair (`GardenThree.setOrbit`), noted in `hair=` (D161). */
   readonly hasHair?: boolean;
 }
 
@@ -106,8 +106,9 @@ export interface CheckFrameView {
 export interface CheckFrames {
   readonly variant: string;
   /**
-   * D160, the control `settled-first-no-nudge`: the app's camera hair cut (the surface does not
-   * tell the engine its frames are drawn, so no frame carries the hair).
+   * D160, the control `settled-first-no-nudge`, and D161's variants that wear the hair their own
+   * way: the app's camera hair cut (the surface does not tell the engine its frames are drawn, so
+   * no frame carries the app's hair).
    */
   readonly cutsHair: boolean;
   draw(

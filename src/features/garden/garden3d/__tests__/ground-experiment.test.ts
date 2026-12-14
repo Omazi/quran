@@ -258,6 +258,9 @@ describe('parseGroundVariant', () => {
       'settled-heal-uniforms',
       'settled-heal-dispose',
       'settled-first-no-nudge',
+      'settled-hair-once-2',
+      'settled-hair-once-3',
+      'settled-hair-window',
     ]);
   });
 });
@@ -671,6 +674,9 @@ const SETTLED_VARIANTS = [
   'settled-heal-uniforms',
   'settled-heal-dispose',
   'settled-first-no-nudge',
+  'settled-hair-once-2',
+  'settled-hair-once-3',
+  'settled-hair-window',
 ] as const;
 const UNMEASURED = { kind: 'stage', widthShare: 0.94, centerYShare: 0.47 } as const;
 const MEASURED = { kind: 'stage', widthShare: 0.84, centerYShare: 0.43 } as const;
@@ -748,29 +754,75 @@ describe('D158: the first frame drawn once the home has settled', () => {
   });
 });
 
-describe('D160: the camera’s hair, as the check sees it', () => {
-  it('only « settled-first-no-nudge » cuts the app’s hair', () => {
+/** The variants that cut the app's hair: the control, and those that wear it their own way. */
+const OWN_HAIR = [
+  'settled-first-no-nudge',
+  'settled-hair-once-2',
+  'settled-hair-once-3',
+  'settled-hair-window',
+] as const;
+
+describe('D160, D161: the camera’s hair, as the check sees it', () => {
+  it('the control and the variants with a hair of their own cut the app’s hair; every other keeps it', () => {
     for (const variant of GROUND_VARIANTS) {
-      expect(createCheckFrames(variant).cutsHair).toBe(variant === 'settled-first-no-nudge');
+      expect(createCheckFrames(variant).cutsHair).toBe(
+        (OWN_HAIR as readonly string[]).includes(variant),
+      );
     }
   });
 
-  it('journals the frame of the context that carried the hair, when it is drawn', () => {
+  it('notes, frame by frame, whether the frame drawn wore the hair (the app’s), and journals each frame whose frame changed value', () => {
     const t = timed('normal');
-    t.at(10);
-    t.frames.draw(t.renderer, t.gl, t.frame, undefined, { anchor: MEASURED, zoom: 1 });
-    t.at(11);
-    t.frames.draw(t.renderer, t.gl, t.frame, undefined, {
-      anchor: MEASURED,
-      zoom: 1,
-      hasHair: true,
-    });
-    t.at(12);
-    t.frames.draw(t.renderer, t.gl, t.frame, undefined, { anchor: MEASURED, zoom: 1 });
-    expect(t.frames.eventsLine()).toBe('events variant=normal n=1 e=nudge:2@11.0');
+    const plain = [-1, 1, 1, -1];
+    const wider = plain.map((side) => side * (1 + GARDEN_3D.cameraHair));
+    // As the app's `setOrbit` places it: the hair from the second frame on.
+    for (let k = 1; k <= 4; k += 1) {
+      const sides = k === 1 ? plain : wider;
+      [t.frame.camera.left, t.frame.camera.right, t.frame.camera.top, t.frame.camera.bottom] =
+        sides as [number, number, number, number];
+      t.at(10 + k);
+      t.frames.draw(t.renderer, t.gl, t.frame, undefined, {
+        anchor: MEASURED,
+        zoom: 1,
+        hasHair: k > 1,
+      });
+    }
+    expect(t.frames.framesLine()).toContain(' ground=WWWW hair=0111 ');
+    expect(t.frames.eventsLine()).toBe('events variant=normal n=1 e=frame:2@12.0');
   });
 
-  it('a frame held is not drawn: no hair journaled for it', () => {
+  it('stamps a change of frame when the frame is composed, not once the GL thread has drawn it', () => {
+    // The GL thread takes 13 s for a frame: the first blocking read after its sky waits that long.
+    const t = timed('normal');
+    let now = 0;
+    let busy = false;
+    const render = t.renderer.render.bind(t.renderer);
+    t.renderer.render = (...given: Parameters<THREE.WebGLRenderer['render']>) => {
+      if (given[0] === t.frame.backdrop?.scene) busy = true;
+      render(...given);
+    };
+    const gl = t.gl as unknown as Record<string, (() => unknown) | undefined>;
+    for (const name of ['getError', 'flushEXP']) {
+      const call = gl[name];
+      gl[name] = () => {
+        if (busy) {
+          busy = false;
+          now += 13;
+          t.at(now);
+        }
+        return call?.();
+      };
+    }
+    t.at(now);
+    for (let k = 1; k <= 3; k += 1) {
+      t.frame.camera.left = k === 2 ? -1.0001 : -1;
+      t.frames.draw(t.renderer, t.gl, t.frame, undefined, { anchor: MEASURED, zoom: 1 });
+    }
+    expect(t.frames.framesLine()).toMatch(/ t=0\.0,13\.0,26\.0 /);
+    expect(t.frames.eventsLine()).toBe('events variant=normal n=2 e=frame:2@13.0,frame:3@26.0');
+  });
+
+  it('a frame held is not drawn: nothing noted of its frame', () => {
     const t = timed('settled-first');
     t.at(10);
     expect(
@@ -780,7 +832,70 @@ describe('D160: the camera’s hair, as the check sees it', () => {
         hasHair: true,
       }),
     ).toBe(false);
-    expect(t.frames.eventsLine()).not.toMatch(/nudge/);
+    expect(t.frames.eventsLine()).toBe('events variant=settled-first n=1 e=hold@10.0');
+  });
+
+  it.each([
+    ['settled-hair-once-2', [2]],
+    ['settled-hair-once-3', [3]],
+  ] as const)(
+    '« %s »: the frame a hair wider for that frame’s garden only, then as it was',
+    (variant, worn) => {
+      const t = settledFrames(variant, 6);
+      const nudge = 1 + GARDEN_3D.cameraHair;
+      const plain = [-1, 1, 1, -1];
+      expect(t.frustumAtGarden).toEqual(
+        Array.from({ length: 6 }, (_, k) =>
+          (worn as readonly number[]).includes(k + 1) ? plain.map((side) => side * nudge) : plain,
+        ),
+      );
+      expect([t.frame.camera.left, t.frame.camera.right]).toEqual([-1, 1]);
+      const hair = Array.from({ length: 6 }, (_, k) =>
+        (worn as readonly number[]).includes(k + 1) ? '1' : '0',
+      ).join('');
+      expect(t.frames.framesLine()).toContain(` hair=${hair} `);
+      const at = worn[0];
+      expect(t.frames.eventsLine()).toMatch(
+        new RegExp(`,frame:${at}@[\\d.]+,frame:${at + 1}@[\\d.]+$`),
+      );
+    },
+  );
+
+  it('« settled-hair-window »: the frame a hair wider one frame in two, from the second to the window’s last; then as it was', () => {
+    const window = GARDEN_3D.groundCheck.hairWindowFrames;
+    const t = settledFrames('settled-hair-window', window + 4);
+    const worn = t.frustumAtGarden.map((sides) => (sides[0] === -1 ? '0' : '1')).join('');
+    const expected = Array.from({ length: window + 4 }, (_, k) =>
+      k + 1 >= 2 && k + 1 <= window && (k + 1) % 2 === 0 ? '1' : '0',
+    ).join('');
+    expect(worn).toBe(expected);
+    expect(t.frames.framesLine()).toContain(` hair=${expected} `);
+    // The frame changes value at every frame from the 2nd to the one after the window's last:
+    // the first ones listed, then a count of the rest.
+    const listed = GARDEN_3D.groundCheck.frameChangesListed;
+    const line = t.frames.eventsLine() ?? '';
+    const changes = [...line.matchAll(/[,=]frame:(\d+)@/g)].map((match) => Number(match[1]));
+    expect(changes).toEqual(Array.from({ length: listed }, (_, k) => k + 2));
+    expect(line).toMatch(new RegExp(`,frame-more:${window - listed}@[\\d.]+$`));
+    expect(line.length).toBeLessThanOrEqual(GARDEN_3D.groundCheck.lineMax);
+  });
+
+  it('the app’s variants never wear a hair of their own', () => {
+    for (const variant of GROUND_VARIANTS.filter(
+      (name) => !(OWN_HAIR as readonly string[]).includes(name) && name !== 'settled-heal-camera',
+    )) {
+      const t = timed(variant);
+      for (let k = 0; k < 6; k += 1) {
+        t.at(k * 10);
+        t.draw();
+      }
+      if (variant !== 'near-back' && variant !== 'old-camera') {
+        expect(new Set(t.frustumAtGarden.map((sides) => sides.join()))).toEqual(
+          new Set(['-1,1,1,-1']),
+        );
+      }
+      expect(t.frames.eventsLine() ?? '').not.toMatch(/[,=]frame:/);
+    }
   });
 });
 
@@ -889,7 +1004,7 @@ describe('D158: the record of each frame, and the journal of what the home told 
     });
     expect(t.frames.framesLine()).toBe(
       'frames variant=normal ctx=1 t0=40.0 n=4 reflect=1000 t=0.0,6.0,12.0,18.0' +
-        ' ground=WWWW kind=1:lake anchor=1:0.940/0.470,2:0.840/0.430 zoom=1:1.000,4:1.200 buf=1:300x600',
+        ' ground=WWWW hair=0000 kind=1:lake anchor=1:0.940/0.470,2:0.840/0.430 zoom=1:1.000,4:1.200 buf=1:300x600',
     );
   });
 
