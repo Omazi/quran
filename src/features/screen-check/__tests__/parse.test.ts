@@ -92,6 +92,28 @@ describe('parseCheckLaunch', () => {
     expect(parseCheckLaunch(asked, false)).toBeNull();
   });
 
+  it('says the GL draws the ground alone when the launch asks for a ground variant (D159)', () => {
+    const asked = (variant?: unknown) =>
+      parseCheckLaunch(
+        reading({ screenCheckGo: 'garden', screenCheckGroundVariant: variant }),
+        true,
+      );
+    // Any variant, `normal` included: that launch is there to see what the GL draws, alone.
+    expect(asked('no-reflection')).toMatchObject({ glGroundAlone: true });
+    expect(asked('normal')).toMatchObject({ glGroundAlone: true });
+    expect(asked(['reflection-first'])).toMatchObject({ glGroundAlone: true });
+    // Not asked: the launch of every other photograph keeps the app's own way.
+    expect(asked(undefined)?.glGroundAlone).toBeUndefined();
+    expect(asked('')?.glGroundAlone).toBeUndefined();
+    expect(parseCheckLaunch(reading({ screenCheckGroundVariant: 'normal' }), true)).toBeNull();
+    expect(
+      parseCheckLaunch(
+        reading({ screenCheckGo: 'garden', screenCheckGroundVariant: 'normal' }),
+        false,
+      ),
+    ).toBeNull();
+  });
+
   it('asks nothing when no screen, or an unknown one, is named', () => {
     expect(parseCheckLaunch(reading({}), true)).toBeNull();
     expect(parseCheckLaunch(reading({ screenCheckGo: '/etc/passwd' }), true)).toBeNull();

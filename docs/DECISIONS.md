@@ -9234,3 +9234,77 @@ l'arrivée du contexte, sauf si la vue n'a pas encore de taille), pas l'instant 
 Que 210 minutes suffisent, que la branche `ci-screens` (environ 355 Mo attendus) se pousse comme
 avant. Aucun
 écart de design (rien d'interface ne change).
+
+## D159 — Un filet : à l'accueil, le sol dessiné à plat reste sous le jardin 3D
+
+### Pourquoi
+
+Sur le simulateur, l'accueil du jardin mûr montre par moments l'île 3D **sans son lac** pendant une à
+trois minutes : la vue GL dessine l'île, pas l'eau, et le dégradé du ciel se voit à travers (D156,
+D157). La cause dans le dessin 3D n'est pas trouvée (D158 la cherche) ; on ne sait pas si un vrai
+iPhone le montre. En attendant, il ne doit jamais y avoir de trou : si la 3D ne dessine pas son sol,
+on voit le sol dessiné à plat dessous, comme pendant l'histoire du premier jour (D152).
+
+### Ce qui change
+
+- **À l'accueil, le sol à plat reste monté sous la vue GL après la révélation de la 3D**, du genre
+  que dit l'état : lac, terre sèche, terre nue (rien s'il n'y a pas de sol). Quand la 3D dessine son
+  sol, elle le recouvre ; quand elle ne le dessine pas, on voit celui-ci. C'est `LivingGarden.keepsFlatGround`,
+  que seul l'accueil (`living-home.tsx`) met à vrai. Le jardin d'un proche, le mémorial, les bandes,
+  les insignes : inchangés (pas de propriété, donc pas de sol gardé). L'histoire du premier jour :
+  inchangée (`tellsStory` garde son sol comme avant, sans le filtre de la caméra ci-dessous).
+- **Pour le contrôle** : lancé avec `-screenCheckGroundVariant <quoi que ce soit>` (même `normal`),
+  l'accueil ne garde pas son sol à plat, comme avant : ces lancements montrent ce que le GL dessine
+  seul. La couture est un champ du lancement lu par `parse.ts` (`glGroundAlone`), que l'accueil lit
+  par `screenCheckLaunch`, nul dans tout paquet publié ; aucun code du contrôle n'entre dans le
+  paquet (`door.test.ts` inchangé et vert).
+- **L'horizon du sol à plat suit le cadre de l'accueil** (`ground-follow.ts`, `useGroundGlide`) :
+  même durée et même courbe que le cadre 3D, rien dans la boucle de rendu.
+  - pièce mesurée de nouveau : l'horizon va là tout de suite (la 3D saute aussi) ;
+  - « île entière » ↔ « jardin proche » (D111) : glissé de 800 ms, comme `setAnchor` ;
+  - contemplation : glissé de 1 100 ms vers l'horizon du cadre contemplé, de 800 ms au retour,
+    comme `contemplate` (l'ombre de l'île suit le cadre contemplé, sans glissé) ;
+  - un pied de la couleur du bas du sol sous la boîte : quand l'horizon descend, la boîte est
+    d'abord remontée et laissait une bande de ciel en bas d'écran (cela valait déjà pour l'histoire :
+    D152). Seulement visible pendant un glissé.
+- **Le sol à plat s'efface quand l'horizon de la caméra n'est plus celui du repos** : caméra
+  inclinée par un doigt, zoomée (pincement, double toucher), décalée, ou en route vers la plante qui
+  pousse / « regarder ce qui pousse ». Ces cas ne peuvent pas être suivis proprement sans lire la
+  caméra à chaque image (interdit) ni toucher `garden-surface.ts` (D158). Le comportement le plus sûr :
+  **le sol à plat ne dépasse jamais au-dessus de l'horizon du lac 3D et ne laisse jamais de bande
+  vide, parce qu'il n'est plus là**. La caméra est lue 5 fois par seconde (`GARDEN_3D.groundFollow`,
+  quelques nombres du contrôleur, seulement quand le sol est gardé, la révélation faite, l'écran
+  devant ; aucune lecture dans la boucle de rendu), et le sol revient dès que l'inclinaison, le zoom
+  et le décalage sont ceux du repos. Le tour (azimut) ne déplace pas l'horizon : tourner ne le retire
+  pas.
+
+### Ce que ça ne fait PAS
+
+- **Ce n'est pas la correction de la cause.** Le reflet de l'île manque tant que le lac 3D n'est pas
+  dessiné : on ne voit que le sol à plat, sans reflet.
+- Pas de sol à plat pendant les cas ci-dessus : si la 3D n'y dessine pas son sol, le trou y revient
+  (comme avant D159). Jusqu'à 200 ms de retard (une lecture) au début d'un geste : le sol à plat peut
+  y rester un instant à l'horizon du repos ; il est alors sous la 3D, qui bouge peu au début.
+- Pendant les glissés de cadre (800 ms, 1 100 ms), l'ombre de l'île du sol à plat (terre seulement)
+  est déjà à sa place finale, pas en route avec l'île ; invisible si la 3D dessine sa terre.
+- Aucun changement de couleur, de texte ni de composant. Le sol 2D est celui de D149 (`StillLake`).
+
+### Tests (rouges avant, verts après)
+
+`garden3d/__tests__/home-ground.test.tsx` (sol gardé : lac, terre sèche, terre nue ; pas gardé hors
+accueil, ni avec la variante du contrôle ; histoire inchangée ; pied ; horizon au repos, à
+« jardin proche », à la pièce remesurée, à la contemplation ; glissé de départ ; retrait et retour
+selon la caméra), `ground-follow.test.ts`, `home/__tests__/home-keeps-ground.test.tsx` (l'accueil le
+demande ; pas avec le contrôle), `screen-check/__tests__/parse.test.ts` (le champ). Le test de
+`story-ground.test.tsx` qui disait « le jardin de l'accueil n'a pas de sol à plat » dit maintenant
+« un jardin vivant qui n'est pas l'accueil » : l'accueil, lui, en a un depuis D159.
+
+### À vérifier sur les vraies captures du simulateur (rien ne tourne ici)
+
+Clair, sombre, nuit, arabe, à sec (terre sèche), terre nue : (1) que la 3D recouvre bien le sol à
+plat quand elle dessine son lac (pas de bande ni de ligne d'horizon doublée : l'eau 3D fond dans le
+ciel à son horizon, et le sol à plat est dessous) ; (2) que, sans lac 3D, on voit le lac à plat
+à la hauteur de l'horizon 3D, jusqu'au bas de l'écran ; (3) le glissé vers « jardin proche » et la
+contemplation (entrée et retour) ; (4) l'inclinaison au doigt et le zoom : le sol à plat part sans
+laisser de bande, et revient au repos ; (5) la lecture à 5 par seconde ne se voit pas sur la
+fluidité. Le rendu web ne fait pas foi. Aucun écart de design (rien d'interface ne change).

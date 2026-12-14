@@ -160,6 +160,12 @@ export interface CheckLaunch {
    */
   readonly voiceProof: boolean;
   /**
+   * True when the launch names a variant of the ground (`-screenCheckGroundVariant`, D155, any
+   * value): it is there to photograph what the GL draws alone, so the home does not keep its flat
+   * ground under its 3D (D159). Absent otherwise.
+   */
+  readonly glGroundAlone?: boolean;
+  /**
    * True (`-screenCheckSeed week`, D134): the demonstration's history, with today the last Sunday,
    * so that the profile's week is filled from Monday whatever day the check runs. Absent otherwise.
    */
@@ -244,10 +250,15 @@ export function parseCheckLaunch(
     autoSwipe: firstText(read(CHECK_ARGUMENTS.autoSwipe)) === '1',
     voiceProof: firstText(read(CHECK_ARGUMENTS.voiceProof)) === '1',
     ...(seed === CHECK_WEEK_SEED ? { endsWeek: true } : {}),
+    ...(isAsked(firstText(read(CHECK_ARGUMENTS.groundVariant))) ? { glGroundAlone: true } : {}),
     ...(isLaunchMoment(seed)
       ? { launchMoment: seed, launchAtMs: parseLaunchAt(read(CHECK_ARGUMENTS.launchAt)) }
       : {}),
   };
+}
+
+function isAsked(text: string | null): boolean {
+  return text !== null && text !== '';
 }
 
 function parseLaunchAt(raw: unknown): number | null {
