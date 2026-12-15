@@ -87,9 +87,9 @@ def address(base, shot):
         query.append(f"screenCheckSeed={shot.seed}")
     if shot.hour:
         query.append(f"screenCheckHour={shot.hour}")
-    if shot.variant:
-        # D155: the experiment on the missing ground.
-        query.append(f"screenCheckGroundVariant={shot.variant}")
+    if shot.guard:
+        # D164: the guard of the camera's hair.
+        query.append("screenCheckHairGuard=1")
     return f"{base}/?{'&'.join(query)}"
 
 

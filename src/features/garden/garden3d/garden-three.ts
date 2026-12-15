@@ -86,10 +86,9 @@ export interface GardenThree {
   readonly camera: THREE.OrthographicCamera;
   /**
    * CHECK BUILD (D153): the place the island rests in, as the screen check reads it at the
-   * photograph (`ground-check.ts`): its group, what the scene holds of it, its two materials;
-   * and its reflection, for the experiment on the missing water (D157, `ground-experiment.ts`).
+   * photograph (`ground-check.ts`): what the scene holds of it.
    */
-  readonly ground: Pick<LakeView, 'group' | 'inspect' | 'materials' | 'reflection'>;
+  readonly ground: Pick<LakeView, 'inspect'>;
   /** Shows a stage. Returns false when nothing changed (no need to draw again). */
   showStage(stage: GardenStage): boolean;
   /**
@@ -924,7 +923,7 @@ export function buildGardenThree(
     scene,
     fade,
     camera,
-    ground: lake,
+    ground: { inspect: () => lake.inspect() },
     showStage(stage) {
       const key = `${stage.count}-${stage.water}-${stage.foliage}`;
       if (key === shownKey) return false;

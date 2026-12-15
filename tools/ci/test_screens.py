@@ -42,11 +42,8 @@ class ListTest(unittest.TestCase):
         names = [shot.name for shot in screens.SHOTS]
         self.assertEqual(len(names), len(set(names)))
         for shot in screens.SHOTS:
-            if shot.trial is not None:
-                self.assertRegex(
-                    shot.name,
-                    r"^essai-cheveu2-(settled-first|settled-hair-once-2|settled-hair-once-3|settled-hair-window|settled-first-no-nudge)-[1-4]\.png$",
-                )
+            if shot.guard:
+                self.assertEqual(shot.name, "garde-cheveu-jardin-fr-clair.png")
                 continue
             self.assertRegex(shot.name, r"^(intro|ecran)-[a-z0-9-]+-(fr|en|ar)-(clair|sombre)\.png$")
 
@@ -63,61 +60,89 @@ class ListTest(unittest.TestCase):
             self.assertEqual(row[0][5], "2")
             self.assertEqual(row[0][10], "rest")
 
-    def test_the_ground_experiment_is_out_of_the_plan_but_its_tables_stay(self):
-        # D156: the 24 photographs of D155's experiment gave their answer; the plan no longer holds
-        # them, nor does the list of names. Its tables stay until the full clean-up: the app's tests
-        # (src/features/garden/garden3d/__tests__/ground-experiment*.test.ts) cross-check them.
-        self.assertFalse([shot for shot in screens.SHOTS if shot.experiment])
-        self.assertFalse([name for name in screens.EXPECTED if name.startswith("essai-sol-")])
-        for line in screens.plan().splitlines():
-            self.assertNotIn("essai-sol", line)
-        app = (HERE.parent.parent / "src/features/garden/garden3d/ground-experiment.ts").read_text(encoding="utf-8")
-        block = app[app.index("export const GROUND_VARIANTS = [") : app.index("] as const;")]
-        known = re.findall(r"'([a-z0-9-]+)'", block)
-        # D157 adds three variants to the app's list, after D155's; D158 six more; D160 one; D161 three.
-        self.assertEqual([variant for _, variant, _ in screens.GROUND_VARIANTS], known[:11] + ["normal"])
-        self.assertEqual(known[11:14], ["no-reflection", "reflection-first", "reflection-8bit"])
-        self.assertEqual(
-            known[14:],
-            [
-                "settled-first",
-                "settled-first-errors",
-                "settled-ground-later",
-                "settled-heal-camera",
-                "settled-heal-uniforms",
-                "settled-heal-dispose",
-                "settled-first-no-nudge",
-                "settled-hair-once-2",
-                "settled-hair-once-3",
-                "settled-hair-window",
-            ],
-        )
-        # Every variant the plans name is one the app knows.
-        self.assertLessEqual(
-            set(screens.WATER_VARIANTS)
-            | set(screens.FIRST_FRAME_VARIANTS)
-            | set(screens.HAIR_VARIANTS)
-            | set(screens.HAIR2_VARIANTS),
-            set(known),
-        )
-        self.assertEqual(len(screens.GROUND_EXPERIMENT_SCREENS), 2)
+    def test_the_retired_trials_leave_no_table_no_shot_and_no_picture(self):
+        # D164: the trials of D155, D157, D158, D160 and D161 gave their answers; their tables,
+        # their launches and their pictures are gone (the decisions stay in docs/DECISIONS.md).
+        for table in (
+            "GROUND_EXPERIMENT_SCREENS",
+            "GROUND_VARIANTS",
+            "WATER_FILM",
+            "WATER_VARIANTS",
+            "WATER_ORDER",
+            "WATER_GROUP",
+            "FIRST_FRAME_FILM",
+            "FIRST_FRAME_VARIANTS",
+            "FIRST_FRAME_ORDER",
+            "FIRST_FRAME_GROUP",
+            "HAIR_FILM",
+            "HAIR_VARIANTS",
+            "HAIR_ORDER",
+            "HAIR_GROUP",
+            "HAIR2_FILM",
+            "HAIR2_VARIANTS",
+            "HAIR2_ORDER",
+            "HAIR2_GROUP",
+            "TRIAL_GROUPS",
+        ):
+            self.assertFalse(hasattr(screens, table), table)
+        for prefix in ("essai-sol-", "essai-eau-", "essai-premiere-", "essai-cheveu-", "essai-cheveu2-"):
+            self.assertFalse([name for name in screens.EXPECTED if prefix in name], prefix)
+        for shot in screens.SHOTS:
+            for attribute in ("variant", "slug", "trial", "experiment"):
+                self.assertFalse(hasattr(shot, attribute), attribute)
 
-    def test_only_the_second_hair_trial_carries_a_variant_and_the_variant_is_still_the_thirteenth_field(self):
+    def test_the_plan_has_the_guard_as_its_thirteenth_field_and_only_on_the_guard_launch(self):
         rows = [line.split("\t") for line in screens.plan().splitlines()]
         self.assertEqual({len(row) for row in rows}, {14})
-        self.assertEqual({row[12] for row in rows if not row[0].startswith("essai-cheveu2-")}, {"-"})
-        self.assertTrue(all(shot.variant is None for shot in screens.SHOTS if shot.trial is None))
-        self.assertEqual([row[12] for row in rows if row[0].startswith("essai-cheveu2-")], screens.HAIR2_ORDER)
+        self.assertEqual([row[0] for row in rows if row[12] != "-"], ["garde-cheveu-jardin-fr-clair"])
+        self.assertEqual({row[12] for row in rows}, {"-", "hair"})
+        # The words the app and the workflow read for it.
         parse = (HERE.parent.parent / "src/features/screen-check/parse.ts").read_text(encoding="utf-8")
-        self.assertIn("groundVariant: 'screenCheckGroundVariant'", parse)
+        self.assertIn("hairGuard: 'screenCheckHairGuard'", parse)
+        self.assertNotIn("screenCheckGroundVariant", parse)
         workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
-        self.assertIn("-screenCheckGroundVariant", workflow)
+        self.assertIn('[ "$guard" = "-" ] || args+=(-screenCheckHairGuard 1)', workflow)
+        self.assertNotIn("screenCheckGroundVariant", workflow)
+
+    def test_the_hair_guard_is_one_filmed_launch_of_the_ripe_garden_after_the_first_one(self):
+        # D164: what `settled-first` was in D161, kept as a guard against the loss of the lake: the
+        # home's ripe garden (the demonstration's history, French, light, by day, as
+        # `ecran-jardin-fr-clair`), its first frame held until the home has settled and its flat
+        # ground left out, so that only the 3D shows the lake; filmed 15 s x 8, photographed at rest.
+        guards = [shot for shot in screens.SHOTS if shot.guard]
+        self.assertEqual(len(guards), 1)
+        guard = guards[0]
+        jardin = next(shot for shot in screens.SHOTS if shot.name == "ecran-jardin-fr-clair.png")
+        self.assertEqual((guard.look, guard.language, guard.screen), ("light", "fr", jardin.screen))
+        self.assertEqual((guard.seed, guard.hour, guard.wait), (jardin.seed, jardin.hour, jardin.wait))
+        self.assertEqual(guard.film, (15, 8))
+        self.assertEqual(guard.signal, "rest")
+        self.assertEqual(guard.timeout, screens.REST_TIMEOUT)
+        self.assertEqual(guard.group, screens.GUARD_GROUP)
+        self.assertIn("garde-fou", screens.GUARD_GROUP)
+        # Before the drought's history replaces the demonstration's, after the garden it copies.
+        order = [shot.name for shot in screens.SHOTS]
+        self.assertLess(order.index("ecran-jardin-fr-clair.png"), order.index(guard.name))
+        self.assertLess(order.index(guard.name), order.index("ecran-jardin-sec-fr-clair.png"))
+        # Its film, in its own group; the pictures of the guard are not screens of the app.
+        film = [name for name in screens.EXPECTED if name.startswith("essai-film-garde-")]
+        self.assertEqual(film, [f"essai-film-garde-cheveu-jardin-fr-clair-{seconds:03d}.png" for seconds in range(15, 121, 15)])
+        self.assertEqual({screens.FILM_GROUPS[name] for name in film}, {screens.GUARD_GROUP})
+        rows = {line.split("\t")[0]: line.split("\t") for line in screens.plan().splitlines()}
+        self.assertEqual(rows["garde-cheveu-jardin-fr-clair"][12:], ["hair", "15x8"])
+        self.assertEqual(len(rows), 124 + 1)
+        # Still 124 screens of the app (D162: the friend's garden turned, twice).
+        self.assertFalse([name for name in screens.APP_EXPECTED if name.startswith(("essai-", "garde-"))])
+        self.assertEqual(len(screens.APP_EXPECTED), 124)
+        self.assertEqual(len(screens.SHOTS), 124 + 1)
+        # The long film (16), the guard's picture and its film (1 + 8).
+        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 1 + 8)
 
     def test_the_long_opening_film_is_the_first_filled_launch_only(self):
         # D156: the home garden of the first filled launch (cold), one picture every 15 s from 15 s
         # to 240 s after the launch. D157: the warm English one leaves the plan.
         rows = [line.split("\t") for line in screens.plan().splitlines()]
-        filmed = [row for row in rows if row[13] != "-" and not row[0].startswith("essai-cheveu2-")]
+        filmed = [row for row in rows if row[13] != "-" and not row[0].startswith("garde-")]
         self.assertEqual([row[0] for row in filmed], ["ecran-jardin-fr-clair"])
         self.assertEqual({row[13] for row in filmed}, {"15x16"})
         expected = [f"essai-film-ecran-jardin-fr-clair-{seconds:03d}.png" for seconds in range(15, 241, 15)]
@@ -128,104 +153,6 @@ class ListTest(unittest.TestCase):
         self.assertIn("Film de l'ouverture : Jardin (accueil), à 45 s", screens.EXPECTED["essai-film-ecran-jardin-fr-clair-045.png"])
         self.assertEqual({screens.FILM_GROUPS[name] for name in expected}, {"Le film de l'ouverture du jardin (D156)"})
         self.assertNotIn("essai-film-ecran-jardin-en-clair-240.png", screens.EXPECTED)
-
-    def test_the_water_trial_is_out_of_the_plan_but_its_tables_stay(self):
-        # D158: the 17 launches of D157 gave their answer (the reflection is not the cause); the
-        # plan and the list of names no longer hold them. Their tables stay until the clean-up.
-        self.assertFalse([shot for shot in screens.SHOTS if shot.trial == "water"])
-        self.assertFalse([name for name in screens.EXPECTED if "essai-eau-" in name])
-        self.assertEqual(len(screens.WATER_ORDER), 17)
-        self.assertLessEqual(set(screens.WATER_ORDER), set(screens.WATER_VARIANTS))
-
-    def test_the_first_frame_trial_is_out_of_the_plan_but_its_tables_stay(self):
-        # D160: the 18 launches of D158 gave their answer (the lake comes back with one frame a hair
-        # wider); the plan and the list of names no longer hold them. Their tables stay until the
-        # clean-up.
-        self.assertFalse([shot for shot in screens.SHOTS if shot.trial == "first-frame"])
-        self.assertFalse([name for name in screens.EXPECTED if "essai-premiere-" in name])
-        self.assertEqual(len(screens.FIRST_FRAME_ORDER), 18)
-        self.assertLessEqual(set(screens.FIRST_FRAME_ORDER), set(screens.FIRST_FRAME_VARIANTS))
-
-    def test_the_first_hair_trial_is_out_of_the_plan_but_its_tables_stay(self):
-        # D161: the 8 launches of D160 gave their answer (the lake 1 time in 3 with the wrong order
-        # forced and the hair); the plan and the list of names no longer hold them. Their tables
-        # stay until the clean-up.
-        self.assertFalse([shot for shot in screens.SHOTS if shot.trial == "hair"])
-        self.assertFalse([name for name in screens.EXPECTED if "essai-cheveu-" in name])
-        self.assertEqual(len(screens.HAIR_ORDER), 8)
-        self.assertLessEqual(set(screens.HAIR_ORDER), set(screens.HAIR_VARIANTS))
-
-    def test_the_second_hair_trial_is_fourteen_filmed_launches_of_the_ripe_garden_alternating_the_variants(self):
-        # D161: the home's ripe garden (the demonstration's history, French, light, by day, as
-        # `ecran-jardin-fr-clair` and D160's launches), the wrong order forced in all of them: the
-        # app's hair (worn for good from the 2nd frame), the hair at the 2nd frame only, at the 3rd
-        # only, one frame in two for 40 frames, and never (the control); alternating, filmed
-        # 15 s x 8 and waited for at rest like the others.
-        variants = [
-            "settled-first",
-            "settled-hair-once-2",
-            "settled-hair-once-3",
-            "settled-hair-window",
-            "settled-first-no-nudge",
-        ]
-        self.assertEqual(list(screens.HAIR2_VARIANTS), variants)
-        self.assertEqual(
-            screens.HAIR2_ORDER,
-            variants + variants + ["settled-first", "settled-hair-once-2", "settled-hair-window", "settled-first"],
-        )
-        counts = {variant: screens.HAIR2_ORDER.count(variant) for variant in variants}
-        self.assertEqual(
-            counts,
-            {
-                "settled-first": 4,
-                "settled-hair-once-2": 3,
-                "settled-hair-once-3": 2,
-                "settled-hair-window": 3,
-                "settled-first-no-nudge": 2,
-            },
-        )
-        # Never the same variant twice in a row.
-        self.assertTrue(all(a != b for a, b in zip(screens.HAIR2_ORDER, screens.HAIR2_ORDER[1:])))
-        trials = [shot for shot in screens.SHOTS if shot.trial == "hair2"]
-        seen: dict[str, int] = {}
-        names = []
-        for variant in screens.HAIR2_ORDER:
-            seen[variant] = seen.get(variant, 0) + 1
-            names.append(f"essai-cheveu2-{variant}-{seen[variant]}.png")
-        self.assertEqual([shot.name for shot in trials], names)
-        jardin = next(shot for shot in screens.SHOTS if shot.name == "ecran-jardin-fr-clair.png")
-        for shot in trials:
-            self.assertEqual((shot.look, shot.language, shot.screen), ("light", "fr", jardin.screen))
-            self.assertEqual((shot.seed, shot.hour, shot.wait), (jardin.seed, jardin.hour, jardin.wait))
-            self.assertEqual(shot.film, (15, 8))
-            self.assertEqual(shot.timeout, screens.REST_TIMEOUT)
-            self.assertFalse(shot.experiment)
-        # Placed where D160's launches were: after the first filled launch, before the drought's
-        # history replaces the demonstration's.
-        order = [shot.name for shot in screens.SHOTS]
-        self.assertLess(order.index("ecran-jardin-fr-clair.png"), order.index(names[0]))
-        self.assertLess(order.index(names[-1]), order.index("ecran-jardin-sec-fr-clair.png"))
-        # Each launch a group of its own, in plain French; its film in the same group.
-        groups = [shot.group for shot in trials]
-        self.assertEqual(len(set(groups)), 14)
-        self.assertTrue(groups[0].startswith("L'essai du cheveu, deuxième tour (D161), lancement 1 sur 14 : "))
-        self.assertIn("le cheveu de l'appli", groups[0])
-        self.assertIn("à la 2e image seulement", groups[1])
-        self.assertIn("à la 3e image seulement", groups[2])
-        self.assertIn("une image sur deux", groups[3])
-        self.assertIn("le témoin", groups[4])
-        film = [name for name in screens.EXPECTED if name.startswith("essai-film-essai-cheveu2-")]
-        self.assertEqual(len(film), 14 * 8)
-        self.assertIn("essai-film-essai-cheveu2-settled-first-4-120.png", film)
-        self.assertEqual(screens.FILM_GROUPS["essai-film-essai-cheveu2-settled-first-1-015.png"], groups[0])
-        rows = {line.split("\t")[0]: line.split("\t") for line in screens.plan().splitlines()}
-        self.assertEqual(rows["essai-cheveu2-settled-hair-window-3"][12:], ["settled-hair-window", "15x8"])
-        self.assertEqual(len(rows), 124 + 14)
-        # Not screens of the app: still 124 of those (D162: the friend's garden turned, twice).
-        self.assertFalse([name for name in screens.APP_EXPECTED if name.startswith("essai-")])
-        self.assertEqual(len(screens.APP_EXPECTED), 124)
-        self.assertEqual(len(screens.SHOTS), 124 + 14)
-        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 14 + 14 * 8)
 
     def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
         # D150: the home tells the first day; each resting moment is a picture of its own.
@@ -429,17 +356,17 @@ class ListTest(unittest.TestCase):
         for _, seed, _ in expected.values():
             self.assertIn(f"'{seed}':", parse)
 
-    def test_the_workflow_copies_the_last_frames_and_events_lines_of_a_filmed_launch_before_ending_it(self):
-        # D157: after the film, before `terminate`, the last `frames …` line of the state file;
-        # D158: and the last `events …` line, each on its own.
+    def test_the_workflow_ends_a_filmed_launch_once_its_film_is_over_and_copies_no_trial_lines(self):
+        # D164: after the film, before `terminate`, nothing more is copied (the lines `frames` and
+        # `events` of the trials are gone); the ground's line of the photograph is copied before.
         workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
         step = workflow[workflow.index("wait \"$film_pid\"") : workflow.index('xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true\n          }')]
-        self.assertIn("for kind in frames events; do", step)
-        self.assertIn("grep -E \"^$kind \" \"$state\"", step)
-        self.assertIn("tail -n 1", step)
-        self.assertIn("cut -c1-1500", step)
-        self.assertIn(f"build/crash/{screens.GROUND_NOTES}", step)
-        self.assertIn("timeout-minutes: 210", workflow)
+        self.assertNotIn("for kind in", step)
+        self.assertNotIn("frames", step)
+        self.assertNotIn("events", step)
+        self.assertIn(f"build/crash/{screens.GROUND_NOTES}", workflow)
+        self.assertIn("timeout-minutes: 185", workflow)
+        self.assertNotIn("timeout-minutes: 210", workflow)
 
     def test_the_workflow_halves_the_pictures_of_the_films_only_once_all_are_taken(self):
         # D157: the films' pictures, 1311 px on their long side (half an iPhone's), the others whole.
@@ -453,7 +380,7 @@ class ListTest(unittest.TestCase):
 
     def test_the_workflow_reads_the_fourteen_fields_and_waits_with_the_script(self):
         workflow = (HERE.parent.parent / ".github/workflows/ios-check.yml").read_text(encoding="utf-8")
-        self.assertIn("read -r name look lang locale screen page script seed wait hour signal timeout variant film", workflow)
+        self.assertIn("read -r name look lang locale screen page script seed wait hour signal timeout guard film", workflow)
         self.assertIn("tools/ci/wait-screen.py", workflow)
         self.assertIn(screens.STATE_FILE, workflow)
 
@@ -563,16 +490,16 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
 
     def test_keeps_the_ground_notes_of_the_listed_pictures_and_sums_them_up(self):
-        # D153, D155: at each photograph of a garden, the app writes a line on its ground (no
-        # reading of the screen any more: the photograph says whether the ground is there); the
-        # check gathers them in screen-notes.txt, published next to the pictures.
+        # D153, D155, D164: at each photograph of a garden, the app writes a line on its ground (the
+        # ground asked, what the scene holds, the frames drawn with it, the errors; no reading of
+        # the screen: the photograph says whether the ground is there); the check gathers them in
+        # screen-notes.txt, published next to the pictures.
         young = "ecran-jeune-hizb-1-fr-clair"
         late = "ecran-jardin-fr-clair"
         notes = (
-            f"{young}: ground in-scene variant=normal expected=lake frames=6 since=2.4s last-frame=2712ms"
-            " gl=- gl-steps=1.before:1282 shader=- three=- 4822 ms\n"
-            f"{late}: ground in-scene variant=normal expected=lake frames=9 since=70.1s gl=- gl-steps=none"
-            " shader=- three=- rest=not-yet home=calm garden=moving(ready:yes,loaded:no) 70120 ms\n"
+            f"{young}: ground in-scene expected=lake scene=lake in-scene=yes frames=6 gl=1282 shader=- three=- 4822 ms\n"
+            f"{late}: ground in-scene expected=lake frames=9 gl=- shader=- three=-"
+            " rest=not-yet home=calm garden=moving(ready:yes,loaded:no) 70120 ms\n"
             "ecran-jeune-jour-1-fr-clair: no ground line\n"
         )
         result, kept, readme = self.run_publish(
@@ -585,12 +512,13 @@ class PublishTest(unittest.TestCase):
         self.assertIn(screens.GROUND_NOTES, kept)
         self.assertIn("Le sol du jardin", readme)
         self.assertIn("2 en scène, 0 hors scène, 1 sans ligne", readme)
-        self.assertIn(f"`{young}` : **in-scene**, 6 images, dernière image 2712 ms, erreurs GL par étape : 1.before:1282", readme)
-        self.assertIn(f"`{late}` : **in-scene**", readme)
+        self.assertIn(f"`{young}` : **in-scene**, 6 images, erreurs GL : 1282", readme)
+        self.assertIn(f"`{late}` : **in-scene**, 9 images", readme)
         self.assertIn("pas au repos : home=calm garden=moving(ready:yes,loaded:no)", readme)
-        # D156: nothing waits for the experiment's photographs any more.
+        # The fields of the trials are no longer summed up.
+        self.assertNotIn("dernière image", readme)
+        self.assertNotIn("erreurs GL par étape", readme)
         self.assertNotIn("essai du sol", readme)
-        self.assertNotIn("essai-sol", readme)
         self.assertIn(f"Images : 1 sur {len(screens.APP_EXPECTED)}", readme)
 
     def test_keeps_the_friend_garden_lines_apart_from_the_ground(self):
@@ -600,7 +528,7 @@ class PublishTest(unittest.TestCase):
         notes = (
             f"{friend}: friend-garden level=3 art=model art-ready=2310ms page-open=14022ms 14100 ms\n"
             f"{turned}: no friend-garden line\n"
-            "ecran-jardin-fr-clair: ground in-scene variant=normal expected=lake frames=9 4822 ms\n"
+            "ecran-jardin-fr-clair: ground in-scene expected=lake frames=9 4822 ms\n"
         )
         result, kept, readme = self.run_publish(
             {f"{friend}.png": png(), screens.GROUND_NOTES: notes.encode()}
@@ -634,31 +562,16 @@ class PublishTest(unittest.TestCase):
         missing = readme[readme.index("## Images manquantes") :]
         self.assertNotIn("essai-film", missing)
 
-    def test_keeps_the_second_hair_trial_in_groups_of_its_own_with_its_frames_and_events_lines(self):
-        # D158, D160, D161: each launch of the trial, its picture at rest and its film, in a group of
-        # its own, with what its frames and its journal said (the hair frame by frame: `hair=0111…`;
-        # each frame whose camera frame changed: `frame:2@…`, then `frame-more:<count>`); the lines
-        # of the trial are not counted with the app's.
-        name = "essai-cheveu2-settled-hair-window-2"
-        frames = (
-            "frames variant=settled-hair-window ctx=1 t0=38.2 n=9 reflect=111111111 t=5.0,51.1,58.0"
-            " ground=WWWWWWWWW hair=010101010 kind=1:lake anchor=1:0.840/0.430 zoom=1:1.000 buf=1:1206x2622"
-        )
-        events = (
-            "events variant=settled-hair-window n=40 e=ground:lake@12.0,anchor*2:0.840/0.430@12.1,ctx@38.2,"
-            "hold@38.2,held:5.0@43.2,first-queued@43.3,first-shown@50.1,frame:2@50.1,frame:3@57.0,"
-            "frame-more:30@120.3"
-        )
-        notes = (
-            f"{name}: ground in-scene variant=settled-hair-window expected=lake frames=6 since=40.0s"
-            " last-frame=6012ms gl=- gl-steps=1.garden.ground:1282 shader=- three=- 98000 ms\n"
-            f"{name}: {frames} 121000 ms\n"
-            f"{name}: {events} 121000 ms\n"
-            "ecran-jardin-fr-clair: ground in-scene variant=normal expected=lake frames=6 gl-steps=none\n"
-            "ecran-jardin-fr-clair: frames variant=normal ctx=1 t0=40.0 n=20 reflect=1 t=0.0\n"
-            "ecran-jardin-fr-clair: events variant=normal n=1 e=ctx@40.0\n"
-        )
+    def test_keeps_the_hair_guard_with_its_film_in_a_group_of_its_own_and_says_what_to_look_at(self):
+        # D164: the guard of the hair (D161): its picture at rest and its film in a group of their
+        # own, one sentence on what is looked at there, and what the app said of its ground at rest;
+        # it is not counted with the app's screens, nor in the summary of their ground.
+        name = "garde-cheveu-jardin-fr-clair"
         film = [f"essai-film-{name}-{seconds:03d}.png" for seconds in (15, 120)]
+        notes = (
+            f"{name}: ground in-scene expected=lake scene=lake in-scene=yes frames=6 gl=- shader=- three=- 98000 ms\n"
+            "ecran-jardin-fr-clair: ground in-scene expected=lake frames=6 gl=- shader=- three=-\n"
+        )
         result, kept, readme = self.run_publish(
             {
                 f"{name}.png": png(),
@@ -671,26 +584,29 @@ class PublishTest(unittest.TestCase):
         self.assertIn(screens.GROUND_NOTES, kept)
         for picture in [f"{name}.png", *film]:
             self.assertIn(picture, kept)
-        self.assertIn(f"## {screens.HAIR2_GROUP}\n", readme)
-        intro = readme[readme.index(f"## {screens.HAIR2_GROUP}\n") :]
-        self.assertIn("D161", intro[: intro.index("## ", 3)])
-        self.assertIn("quatorze", intro[: intro.index("## ", 3)])
-        heading = f"## {screens.HAIR2_GROUP}, lancement 9 sur 14 : {screens.HAIR2_VARIANTS['settled-hair-window']}"
+        heading = f"## {screens.GUARD_GROUP}\n"
         self.assertIn(heading, readme)
         section = readme[readme.index(heading) :]
         section = section[: section.index("</table>")]
+        self.assertEqual(readme.count(heading), 1)
+        # One sentence on what is looked at: the 3D lake must be there at the end.
+        self.assertIn("le lac 3D doit être là à la fin", section)
         for picture in [f"{name}.png", *film]:
             self.assertIn(f'src="{picture}"', section)
-        self.assertIn(f"`{frames} 121000 ms`", section)
-        self.assertIn(f"`{events} 121000 ms`", section)
-        self.assertIn("**in-scene**, 6 images", section)
-        self.assertIn("1.garden.ground:1282", section)
+        self.assertIn("Au repos : **in-scene**, 6 images", section)
         # The app's count: only the app's picture, its ground line summed up as before.
         self.assertIn("1 en scène, 0 hors scène, 0 sans ligne", readme)
         self.assertIn("`ecran-jardin-fr-clair` : **in-scene**", readme)
+        self.assertNotIn(f"`{name}` : **in-scene**", readme.replace(section, ""))
         self.assertIn(f"Images : 1 sur {len(screens.APP_EXPECTED)}", readme)
         missing = readme[readme.index("## Images manquantes") :]
         self.assertNotIn("essai-", missing)
+        self.assertNotIn("garde-", missing)
+
+    def test_the_guard_says_so_when_its_picture_is_there_without_a_ground_line(self):
+        result, _, readme = self.run_publish({"garde-cheveu-jardin-fr-clair.png": png(), "ecran-jardin-fr-clair.png": png()})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Au repos : pas de ligne sur le sol.", readme)
 
     def test_refuses_ground_notes_of_an_unexpected_shape(self):
         # Data from a job that ran third-party tools: a line that is not the app's is refused whole.
@@ -700,11 +616,10 @@ class PublishTest(unittest.TestCase):
             "ecran-jardin-fr-clair: <img src=x onerror=alert(1)>\n",
             "ecran-jardin-fr-clair: ground in-scene \x1b[31m\n",
             "ecran-jardin-fr-clair: later ground in-scene expected=lake\n",
-            "ecran-jardin-fr-clair: frames variant=normal `id`\n",
-            "ecran-jardin-fr-clair: framesx variant=normal\n",
-            "ecran-jardin-fr-clair: events variant=normal e=<script>\n",
-            "ecran-jardin-fr-clair: eventsx variant=normal\n",
-            "essai-eau-normal-1: frames variant=normal ctx=1\n",
+            # D164: the lines of the trials (`frames`, `events`) are no longer the app's.
+            "ecran-jardin-fr-clair: frames variant=normal ctx=1\n",
+            "ecran-jardin-fr-clair: events variant=normal n=1 e=ctx@40.0\n",
+            "essai-eau-normal-1: ground in-scene expected=lake\n",
         ):
             result, kept, readme = self.run_publish(
                 {"ecran-jardin-fr-clair.png": png(), screens.GROUND_NOTES: notes.encode()}
@@ -714,17 +629,16 @@ class PublishTest(unittest.TestCase):
             self.assertNotIn("Le sol du jardin", readme)
 
     def test_the_total_allowed_holds_every_listed_picture(self):
-        # D157: 291 pictures listed (the films of the water trial among them); D158: 300 (18
-        # launches of its trial for 17); D160: 210 (8 launches for 18); D161: 264 (14 launches for
-        # 8); D162: 266 (the friend's garden turned, light and dark). Even if the films were not
-        # halved (`sips` failing in silence), at about 2 MB each (the size the cap was set from)
-        # none would be refused for the total.
-        self.assertEqual(len(screens.EXPECTED), 266)
+        # D157: 291 pictures listed; D161: 264; D162: 266 (the friend's garden turned, light and
+        # dark); D164: 149 (the 14 launches of the hair trial leave, one guard launch and its film
+        # of 8 stay). Even if the films were not halved (`sips` failing in silence), at about 2 MB
+        # each (the size the cap was set from) none would be refused for the total.
+        self.assertEqual(len(screens.EXPECTED), 149)
         self.assertGreaterEqual(publish.MAX_TOTAL_BYTES, len(screens.EXPECTED) * 2 * 1024 * 1024)
 
     def test_keeps_a_halved_picture_of_a_film(self):
         # D157: the films' pictures are halved on the Mac (`sips -Z 1311`): 603 x 1311 for an iPhone's 1206 x 2622.
-        name = "essai-film-essai-cheveu2-settled-first-1-015.png"
+        name = "essai-film-garde-cheveu-jardin-fr-clair-015.png"
         self.assertEqual(publish.png_size(png(603, 1311)), (603, 1311))
         result, kept, readme = self.run_publish({"ecran-jardin-fr-clair.png": png(), name: png(603, 1311)})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

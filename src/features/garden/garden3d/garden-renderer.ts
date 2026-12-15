@@ -94,13 +94,9 @@ export function bufferSize(
  * makes expo-gl's queue grow without limit, in memory, until iOS ends the app. `flushEXP` is
  * expo-gl's blocking no-op: it returns once the GL thread has reached it. When the GL thread keeps
  * up, the previous frame is long done and the wait is a round trip; when it falls behind, the loop
- * slows to the GPU's pace instead of piling frames up. Absent in a browser (real WebGL). Also
- * the check's frames' (D155, `ground-experiment.ts`).
+ * slows to the GPU's pace instead of piling frames up. Absent in a browser (real WebGL).
  */
-export function waitForPreviousFrame(
-  gl: ExpoWebGLRenderingContext,
-  timing: FrameOptions | undefined,
-) {
+function waitForPreviousFrame(gl: ExpoWebGLRenderingContext, timing: FrameOptions | undefined) {
   if (!queuesFrames(gl)) return;
   const now = timing?.now ?? Date.now;
   const start = now();

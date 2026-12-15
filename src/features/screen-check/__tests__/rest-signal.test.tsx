@@ -147,66 +147,57 @@ describe('ScreenCheckRestSignal', () => {
   });
 });
 
-describe('the ground of the home garden at each photograph (D153, D155)', () => {
-  it('opens the ground handle with the check’s own frames, the app’s way unless a variant is asked', () => {
+describe('the ground of the home garden at each photograph (D153, D164)', () => {
+  /** A fresh copy of the module, loaded for its side effect, as the launch `arguments` read. */
+  function handleOf(args: Record<string, unknown>): GroundCheckRequest | undefined {
+    let request: GroundCheckRequest | undefined;
     jest.isolateModules(() => {
+      jest.doMock('../launch-arguments', () => ({
+        readLaunchArgument: (name: string) => args[name],
+        canReadLaunch: () => true,
+      }));
       /* eslint-disable @typescript-eslint/no-require-imports -- a fresh copy of the module, loaded for its side effect */
       require('../rest-signal');
       const handles = require('../handles') as typeof import('../handles');
       /* eslint-enable @typescript-eslint/no-require-imports */
-      const request = handles.getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE);
-      expect(request?.frames?.variant).toBe('normal');
-      expect(request?.frames?.glSteps()).toEqual({ watched: 0, errors: [] });
+      request = handles.getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE);
     });
-  });
-});
+    jest.dontMock('../launch-arguments');
+    return request;
+  }
 
-describe('the record of the first frames of the home garden (D157)', () => {
-  it('writes the frames line as it changes, without waiting for the rest, and never twice the same', async () => {
-    let line: string | null = null;
-    const frames = { framesLine: () => line, eventsLine: () => null };
-    publishHandle(GROUND_CHECK_HANDLE, { frames } as unknown as GroundCheckRequest);
-    await render(<ScreenCheckRestSignal launch={launch()} />);
-    await act(async () => jest.advanceTimersByTime(1000));
-    expect(lines()).toHaveLength(1);
-    line = 'frames variant=normal ctx=1 t0=40.1 n=1 reflect=1 t=0.0';
-    await act(async () => jest.advanceTimersByTime(300));
-    line = 'frames variant=normal ctx=1 t0=40.1 n=2 reflect=11 t=0.0,6.1';
-    await act(async () => jest.advanceTimersByTime(3000));
-    expect(lines().slice(1)).toEqual([
-      expect.stringMatching(/^frames variant=normal ctx=1 t0=40\.1 n=1 reflect=1 t=0\.0 \d+ ms\n$/),
-      expect.stringMatching(
-        /^frames variant=normal ctx=1 t0=40\.1 n=2 reflect=11 t=0\.0,6\.1 \d+ ms\n$/,
-      ),
-    ]);
-    // The garden at rest: « rest » comes all the same, after them.
-    publishHome({ calm: true, rest: true, settled: 0 });
-    await act(async () => jest.advanceTimersByTime(600));
-    expect(lines()[3]).toMatch(/^rest \d+ ms\n$/);
+  it('opens the ground handle with nothing to hold: the home draws as the app does', () => {
+    const request = handleOf({ screenCheckGo: 'garden' });
+    expect(request).toBeDefined();
+    expect(request?.holdsFirstFrame).toBeUndefined();
   });
-});
 
-describe('the journal of what the home told its garden (D158)', () => {
-  it('writes the events line as it changes, beside the frames line, never twice the same', async () => {
-    let events: string | null = null;
-    const frames = {
-      framesLine: () => 'frames variant=settled-first ctx=1 t0=40.1 n=1 reflect=1 t=5.0',
-      eventsLine: () => events,
-    };
-    publishHandle(GROUND_CHECK_HANDLE, { frames } as unknown as GroundCheckRequest);
-    await render(<ScreenCheckRestSignal launch={launch()} />);
-    await act(async () => jest.advanceTimersByTime(300));
-    events = 'events variant=settled-first n=2 e=ground:lake@12.0,ctx@40.1';
-    await act(async () => jest.advanceTimersByTime(300));
-    events = 'events variant=settled-first n=3 e=ground:lake@12.0,ctx@40.1,hold@40.1';
-    await act(async () => jest.advanceTimersByTime(3000));
-    expect(lines().slice(1)).toEqual([
-      expect.stringMatching(/^frames variant=settled-first .* \d+ ms\n$/),
-      expect.stringMatching(
-        /^events variant=settled-first n=2 e=ground:lake@12\.0,ctx@40\.1 \d+ ms\n$/,
-      ),
-      expect.stringMatching(/^events variant=settled-first n=3 e=.*,hold@40\.1 \d+ ms\n$/),
-    ]);
+  it('holds the first frame of the GL context only for the hair’s guard (-screenCheckHairGuard 1)', () => {
+    const request = handleOf({ screenCheckGo: 'garden', screenCheckHairGuard: '1' });
+    expect(request?.holdsFirstFrame).toBeInstanceOf(Function);
+    // Another value is not the guard.
+    expect(
+      handleOf({ screenCheckGo: 'garden', screenCheckHairGuard: '0' })?.holdsFirstFrame,
+    ).toBeUndefined();
+  });
+
+  it('does not hold when the launch arguments cannot be read', () => {
+    jest.isolateModules(() => {
+      jest.doMock('../launch-arguments', () => ({
+        readLaunchArgument: () => {
+          throw new Error('no native settings');
+        },
+        canReadLaunch: () => false,
+      }));
+      /* eslint-disable @typescript-eslint/no-require-imports -- a fresh copy of the module, loaded for its side effect */
+      require('../rest-signal');
+      const handles = require('../handles') as typeof import('../handles');
+      /* eslint-enable @typescript-eslint/no-require-imports */
+      expect(
+        handles.getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE)?.holdsFirstFrame,
+      ).toBeUndefined();
+    });
+    jest.dontMock('../launch-arguments');
   });
 });
 

@@ -1,6 +1,7 @@
 import { CHECK_INSTANTS_MS } from '@/features/launch/entrance-timeline';
 
 import {
+  CHECK_ARGUMENTS,
   CHECK_FRIEND_ID,
   CHECK_LAUNCH_SEEDS,
   launchInstantAsked,
@@ -92,26 +93,31 @@ describe('parseCheckLaunch', () => {
     expect(parseCheckLaunch(asked, false)).toBeNull();
   });
 
-  it('says the GL draws the ground alone when the launch asks for a ground variant (D159)', () => {
-    const asked = (variant?: unknown) =>
-      parseCheckLaunch(
-        reading({ screenCheckGo: 'garden', screenCheckGroundVariant: variant }),
-        true,
-      );
-    // Any variant, `normal` included: that launch is there to see what the GL draws, alone.
-    expect(asked('no-reflection')).toMatchObject({ glGroundAlone: true });
-    expect(asked('normal')).toMatchObject({ glGroundAlone: true });
-    expect(asked(['reflection-first'])).toMatchObject({ glGroundAlone: true });
+  it('says the hair’s guard is asked when the launch says so, and only then (D159, D164)', () => {
+    const asked = (guard?: unknown) =>
+      parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckHairGuard: guard }), true);
+    // The guard launch: the GL draws the ground alone, its first frame held (D161's case).
+    expect(asked('1')).toMatchObject({ hairGuard: true });
+    expect(asked(['1'])).toMatchObject({ hairGuard: true });
     // Not asked: the launch of every other photograph keeps the app's own way.
-    expect(asked(undefined)?.glGroundAlone).toBeUndefined();
-    expect(asked('')?.glGroundAlone).toBeUndefined();
-    expect(parseCheckLaunch(reading({ screenCheckGroundVariant: 'normal' }), true)).toBeNull();
+    expect(asked(undefined)?.hairGuard).toBeUndefined();
+    expect(asked('')?.hairGuard).toBeUndefined();
+    expect(asked('0')?.hairGuard).toBeUndefined();
+    expect(parseCheckLaunch(reading({ screenCheckHairGuard: '1' }), true)).toBeNull();
     expect(
-      parseCheckLaunch(
-        reading({ screenCheckGo: 'garden', screenCheckGroundVariant: 'normal' }),
-        false,
-      ),
+      parseCheckLaunch(reading({ screenCheckGo: 'garden', screenCheckHairGuard: '1' }), false),
     ).toBeNull();
+  });
+
+  it('no longer reads the trials’ launch argument (D164)', () => {
+    const launch = parseCheckLaunch(
+      reading({ screenCheckGo: 'garden', screenCheckGroundVariant: 'settled-first' }),
+      true,
+    );
+    expect(launch).not.toHaveProperty('glGroundAlone');
+    expect(launch?.hairGuard).toBeUndefined();
+    expect(CHECK_ARGUMENTS).not.toHaveProperty('groundVariant');
+    expect(CHECK_ARGUMENTS.hairGuard).toBe('screenCheckHairGuard');
   });
 
   it('asks nothing when no screen, or an unknown one, is named', () => {

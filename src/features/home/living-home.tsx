@@ -518,9 +518,10 @@ export function LivingHome({
     if (titleRef.current !== null)
       AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
   }, []);
-  // The flat ground stays under the 3D garden (D159), unless the iOS check was launched to
-  // photograph what the GL draws alone (`-screenCheckGroundVariant`): null in every other build.
-  const keepsFlatGround = screenCheckLaunch?.glGroundAlone !== true;
+  // The flat ground stays under the 3D garden (D159), unless the iOS check was launched for the
+  // hair's guard, to photograph what the GL draws alone (`-screenCheckHairGuard`, D164): null in
+  // every other build.
+  const keepsFlatGround = screenCheckLaunch?.hairGuard !== true;
   const living = useMemo<LivingGarden>(
     () => ({
       keepsFlatGround,

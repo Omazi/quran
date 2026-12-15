@@ -101,7 +101,6 @@ const sidesOf = (g: Garden) => {
 describe('the hair of the camera (D160, D161), on the real three.js', () => {
   it('the hair is one in ten thousand, the value the trial of D158 tried', () => {
     expect(GARDEN_3D.cameraHair).toBe(1e-4);
-    expect(GARDEN_3D.cameraHair).toBe(GARDEN_3D.groundCheck.healNudge);
   });
 
   it('the frame measured before the first frame: the second frame sends the water another projection and reflection, then nothing ever again', () => {

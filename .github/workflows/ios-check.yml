@@ -115,22 +115,13 @@ jobs:
   first-screen:
     name: First screen
     runs-on: macos-26
-    # The time it needs, measured on the run of 3454b1a6 (D155): 162 minutes in all, of which the 24
-    # pictures of the experiment on the ground took about 14. D156 takes those 24 out of the plan and
-    # holds two launches of the home garden for 240 s instead of 90 (the film of the opening, about
-    # 5 minutes more): about 153 minutes expected, with some 30 of margin. D154's 240 was for the
-    # probe, now gone. D157: the last pass took 153 minutes with the two films of 240 s; one of them
-    # leaves the plan (-4 minutes) and 17 launches of the water trial of about 130 s come in (+37):
-    # about 187 minutes expected, 210 allowed. D158: the run of c09f8c84 took 183 minutes with
-    # those 17 launches and the long film; the 18 launches of the first-frame trial take their
-    # place (one more, each held by its film of 120 s as before: +2): about 185 minutes expected,
-    # 210 allowed. D160: the run of 6beef785 took 184 minutes with those 18 launches and the long
-    # film; the 8 launches of the hair trial take their place (10 fewer launches of about 130 s,
-    # about 2.2 minutes each: -22): about 162 minutes expected, 210 kept as the margin. D161: the
-    # run of d337e2a1 took 163 minutes with those 8 launches and the long film; the 14 launches of
-    # the second hair trial take their place (6 more, about 2.2 minutes each: +13): about 176
-    # minutes expected, 210 kept as the margin.
-    timeout-minutes: 210
+    # The time it needs, measured on the run of ca87902e (D161): 175 minutes in all, with the 14
+    # launches of the second hair trial (about 2.5 minutes each: each held by its film of 120 s) and
+    # the long film of the opening (240 s). D164 takes the 14 out of the plan and keeps one, the
+    # hair's guard, filmed the same way (-13 launches, about 32 minutes): about 143 minutes
+    # expected. 185 allowed: about 40 minutes of margin, for a slower Mac (the run of ca87902e's
+    # was slower than the one before it, by a quarter on the voice proof) and a longer build.
+    timeout-minutes: 185
     # Reported, not blocking: see the header.
     continue-on-error: true
     env:
@@ -181,9 +172,9 @@ jobs:
           # a picture is taken whether or not the screen came up, and a failure never stops the loop.
           CURRENT_LANG=en
           CURRENT_LOOK=""
-          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout variant film
+          shot() {  # name appearance language locale screen page script seed seconds-to-wait hour signal timeout guard film
             local name=$1 look=$2 lang=$3 locale=$4 screen=$5 page=$6 script=$7 seed=$8 wait=$9 hour=${10}
-            local signal=${11} timeout=${12} variant=${13} film=${14}
+            local signal=${11} timeout=${12} guard=${13} film=${14}
             if [ "$look" != "$CURRENT_LOOK" ]; then
               xcrun simctl ui "$SIM_UDID" appearance "$look" || true
               CURRENT_LOOK=$look
@@ -204,9 +195,10 @@ jobs:
             [ "$seed" = "-" ] || args+=(-screenCheckSeed "$seed")
             # Pins the sky of the home and the paper of the reader (else the CI's own clock, at night).
             [ "$hour" = "-" ] || args+=(-screenCheckHour "$hour")
-            # D155: how the frames of the home garden are composed, for the experiment on the missing
-            # ground only (src/features/garden/garden3d/ground-experiment.ts); the app's way otherwise.
-            [ "$variant" = "-" ] || args+=(-screenCheckGroundVariant "$variant")
+            # D164: the one launch of the hair's guard (tools/ci/screens.py, GUARD_*): the first
+            # frame of the home garden held until the home has settled, and its flat ground left
+            # out, so that only the GL shows the lake (src/features/screen-check/hair-guard.ts).
+            [ "$guard" = "-" ] || args+=(-screenCheckHairGuard 1)
             # The home screen and the profile say themselves when they can be photographed (D117,
             # D134; tools/ci/screens.py, SAYS_ITS_REST): the app writes a line
             # in screen-check-state.txt, in its own folder ("rest", or "moment ..." for a moment
@@ -247,9 +239,9 @@ jobs:
               sleep "$wait"   # idle: the screen is drawn and its texts and fonts are loaded
             fi
             xcrun simctl io "$SIM_UDID" screenshot "build/screens/$name.png" || true
-            # D153, D155: a screen with the home garden wrote, before its word, a line on the garden's
-            # ground ("ground <verdict> ...", src/features/garden/garden3d/ground-check.ts), and one
-            # more ("... rest=not-yet ...") when its word was long in coming. Nothing is waited for:
+            # D153, D155, D164: a screen with the home garden wrote, before its word, a line on the
+            # garden's ground ("ground <verdict> ...", src/features/garden/garden3d/ground-check.ts),
+            # and one more ("... rest=not-yet ...") when its word was long in coming. Nothing is waited for:
             # the lines are there, or they say what held the screen back. They go to
             # screen-notes.txt, published with the pictures.
             if [ -n "$state" ] && { [ "$screen" = garden ] || [ "$screen" = first-day ]; }; then
@@ -266,28 +258,19 @@ jobs:
             # D156: the app is kept running until the last picture of the film is taken.
             if [ -n "$film_pid" ]; then
               wait "$film_pid" || true
-              # D157: then the app's last line on the first frames of its garden ("frames ...",
-              # src/features/garden/garden3d/ground-experiment.ts) joins the notes; D158: and the
-              # last line of its journal ("events ..."), each on its own. Nothing waited for.
-              if [ -n "$state" ]; then
-                for kind in frames events; do
-                  { grep -E "^$kind " "$state" 2>/dev/null | tail -n 1; } \
-                    | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
-                done
-              fi
             fi
             xcrun simctl terminate "$SIM_UDID" com.omazi.quran || true
           }
           mkdir -p build/crash
           python3 tools/ci/screens.py plan > build/screens-plan.tsv
           wc -l build/screens-plan.tsv
-          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout variant film; do
+          while IFS=$'\t' read -r name look lang locale screen page script seed wait hour signal timeout guard film; do
             echo "== $name"
-            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout" "$variant" "$film"
+            shot "$name" "$look" "$lang" "$locale" "$screen" "$page" "$script" "$seed" "$wait" "$hour" "$signal" "$timeout" "$guard" "$film"
           done < build/screens-plan.tsv
           # D157: the pictures of the films only, halved (1311 px on their long side), still PNG
           # under the same name: the branch ci-screens stays light. The screens' own pictures and
-          # those of the water trial stay whole. A glob that finds nothing, or a sips that fails,
+          # the guard's stay whole. A glob that finds nothing, or a sips that fails,
           # stops nothing.
           for f in build/screens/essai-film-*.png; do
             [ -e "$f" ] || continue

@@ -54,13 +54,14 @@ export const GARDEN_3D = {
    * D160, D161, the camera's hair: how much wider the frame is when it wears it
    * (`garden-three.ts` `setOrbit`). On the iOS check's simulator the lake stayed missing while the
    * projection its program got never changed value after its first drawing; one frame a hair wider
-   * brought it back (D158, `settled-heal-camera`, 3 launches of 3), sending the same values again
-   * did not. D161: worn from the 2nd frame drawn of each GL context and kept, turned over after the
-   * first drawing of each other kind of ground: one change of value right after the ground's
-   * first drawing, then the same value for good, as when the home's room is measured after the
-   * first frame (22 launches of 22 with the lake). Worn for good, the frame is wider by this share
-   * at every frame: an edge moves by 0.13 to 0.19 pixel on the home's frames (measured on a buffer
-   * of 1206 × 2622, zoom 1 to 2.5), 0.4 at most elsewhere, about 0.2 pixel: never seen.
+   * brought it back (D158, 3 launches of 3), sending the same values again did not. D161: worn from
+   * the 2nd frame drawn of each GL context and kept, turned over after the first drawing of each
+   * other kind of ground: one change of value right after the ground's first drawing, then the same
+   * value for good, as when the home's room is measured after the first frame (26 launches of 26
+   * with the lake, D161). Worn for good, the frame is wider by this share at every frame: an edge
+   * moves by 0.13 to 0.19 pixel on the home's frames (measured on a buffer of 1206 × 2622, zoom 1
+   * to 2.5), 0.4 at most elsewhere, about 0.2 pixel: never seen. The iOS check keeps a guard for it
+   * (D164, `hair-guard.ts`).
    */
   cameraHair: 1e-4,
   /**
@@ -373,54 +374,15 @@ export const GARDEN_3D = {
   groundFollow: { pollMs: 200 },
   /**
    * CHECK BUILD ONLY: the line the screen check writes on the ground of the home garden at its
-   * photograph (D153, made passive by D155: `ground-check.ts`). Messages are cut at `textMax`
-   * characters, `listMax` of each kind at most. `watchedFrames`: the first frames of each GL
-   * context after whose every step the GL's errors are read (D155, `ground-experiment.ts`).
-   * `beforeD152`: the camera's distance and the ground plane's side before D152 moved them (240 m
-   * and 600 m since), for the experiment's `old-camera` frames. `recordedFrames`: the first
-   * frames of each GL context whose time and reflection the check notes (D157, `frames …`).
+   * photograph (D153, made passive by D155, lightened by D164: `ground-check.ts`). Messages are cut
+   * at `textMax` characters, `listMax` of each kind at most. `settledMs`: the hair's guard (D164,
+   * `screen-check/hair-guard.ts`) holds the first frame of a GL context until the home's frame has
+   * not moved for this long (the room measured, as when the lake was missing, D158).
    */
   groundCheck: {
     textMax: 160,
     listMax: 4,
-    watchedFrames: 3,
-    recordedFrames: 60,
-    beforeD152: { cameraDistance: 120, groundSize: 260 },
-    /**
-     * D158, the variants `settled-…`: the first frame of a context waits until the home's frame
-     * has not moved for this long (the room measured, as when the lake was missing).
-     */
     settledMs: 5000,
-    /**
-     * D158: the frame of a context at which a `settled-heal-…` variant tries its one cure: two
-     * frames without it first, and early enough to fall inside the film of 120 s (D157's 4th frames
-     * came 60 to 99 s after the first).
-     */
-    healFrame: 3,
-    /**
-     * D158, `settled-heal-camera`: how much wider the frustum is for that one frame (a hair). The
-     * app's own hair (`cameraHair`, D160) is this value.
-     */
-    healNudge: 1e-4,
-    /**
-     * D161, `settled-hair-once-2` and `settled-hair-once-3`: the one frame of a context drawn a hair
-     * wider (`healNudge`), the app's own hair cut; the frame after it is as it was.
-     */
-    hairOnceEarly: 2,
-    hairOnceLate: 3,
-    /**
-     * D161, `settled-hair-window`: a hair one frame in two, on the even frames from the 2nd to this
-     * one; the frame's value changes at every frame until the one after it.
-     */
-    hairWindowFrames: 40,
-    /** D161: the changes of the frame's value journaled one by one in a context; then a count. */
-    frameChangesListed: 10,
-    /** D158: the most changes listed for a value of the frames line; then `+<the rest>`. */
-    changesMax: 8,
-    /** D158: the most events kept in the journal (the same told again counts once). */
-    eventsMax: 44,
-    /** D158: the longest line the check copies (`ios-check.yml`, `cut -c1-1500`). */
-    lineMax: 1500,
   },
 } as const;
 

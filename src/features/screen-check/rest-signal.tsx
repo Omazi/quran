@@ -13,10 +13,9 @@
  * D140: the launch's hook says so through the `launch-held` handle). In a browser
  * (the web export of the check's build) the same lines are kept in `globalThis.screenCheckState`.
  *
- * D157: beside them, from the first frame of the home garden on, the line on its first frames
- * (`frames …`, `ground-experiment.ts`), written again each time it changes, rest or not: the check
- * copies the last one once its film of the launch is over. D158: and the journal of what the home
- * told its garden (`events …`), the same way.
+ * D164: for the launch that asks for the hair's guard (`-screenCheckHairGuard 1`), the first frame
+ * of the garden's GL context is held until the home has settled (`hair-guard.ts`); every other
+ * launch draws as the app does.
  */
 
 import { File, Paths } from 'expo-file-system';
@@ -29,16 +28,12 @@ import {
   groundDiagnosisLine,
   type GroundCheckRequest,
 } from '@/features/garden';
-// Imported here only, so that a published bundle does not hold it (D155).
-import {
-  createCheckFrames,
-  parseGroundVariant,
-} from '@/features/garden/garden3d/ground-experiment';
 
 import { getHandle, openHandles, publishHandle } from './handles';
 import { createHeldClock, type HeldClock } from './held-clock';
+import { createFirstFrameHold } from './hair-guard';
 import { readLaunchArgument } from './launch-arguments';
-import { CHECK_ARGUMENTS, type CheckLaunch, type CheckMoment } from './parse';
+import { parseCheckLaunch, type CheckLaunch, type CheckMoment } from './parse';
 import { createRestWatch, turnedOnceCalm, type GardenRest } from './rest-watch';
 import { createThreeConsoleWatch } from './three-console';
 
@@ -47,18 +42,18 @@ openHandles();
 
 // D153: the home garden watches its ground for the line written at each photograph (this handle
 // is what tells it so, before it mounts), and what three.js says in its console is kept for it.
-// D155: its frames are drawn by the check's own (`ground-experiment.ts`), composed as the launch
-// asks (`-screenCheckGroundVariant`, the experiment on the missing ground; `normal` otherwise),
-// with the GL's errors read after each step of the first frames.
-function askedGroundVariant() {
+// D164: for the launch of the hair's guard, it also holds the first frame of its GL context.
+function hairGuardAsked(): boolean {
   try {
-    return parseGroundVariant(readLaunchArgument(CHECK_ARGUMENTS.groundVariant));
+    return parseCheckLaunch(readLaunchArgument, true)?.hairGuard === true;
   } catch {
     // No launch arguments to read (a test without the native settings): the app's own way.
-    return parseGroundVariant(undefined);
+    return false;
   }
 }
-const groundCheck: GroundCheckRequest = { frames: createCheckFrames(askedGroundVariant()) };
+const groundCheck: GroundCheckRequest = hairGuardAsked()
+  ? { holdsFirstFrame: createFirstFrameHold() }
+  : {};
 publishHandle(GROUND_CHECK_HANDLE, groundCheck);
 const threeConsole = createThreeConsoleWatch((type, message, ...params) => {
   // eslint-disable-next-line no-console -- three.js's own console, passed on as it was.
@@ -217,22 +212,7 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
       describeAbsent: isFriend ? describeFriend : undefined,
       waitingLookSteps: Math.round(WAITING_LINE_MS[moment === null ? 'rest' : 'moment'] / POLL_MS),
     });
-    // D157: what the frames drawn so far say, as soon as it changes; nothing waits for it.
-    // D158: and the journal of what the home told its garden.
-    const written = { frames: null as string | null, events: null as string | null };
-    const writeFrames = () => {
-      const frames = getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE)?.frames;
-      for (const kind of ['frames', 'events'] as const) {
-        const line = (kind === 'frames' ? frames?.framesLine() : frames?.eventsLine()) ?? null;
-        if (line === null || line === written[kind]) continue;
-        written[kind] = line;
-        sink.write(line);
-      }
-    };
-    const timer = setInterval(() => {
-      watch.step();
-      writeFrames();
-    }, POLL_MS);
+    const timer = setInterval(() => watch.step(), POLL_MS);
     return () => clearInterval(timer);
   }, [moment, launchMoment, clock, launch.screen, launch.page]);
   return null;

@@ -2,36 +2,32 @@
  * La ligne du sol que le contrôle écrit à chaque photo d'un écran à jardin (D153, passive depuis
  * D155). Elle ne tourne que si la version du contrôle le demande (`diagnosesGround`) : sans elle,
  * rien n'est compté, rien n'est accroché à three.js. Elle ne dessine rien et ne relit rien : la
- * sonde de D153 le faisait, et abîmait les photos. Et, dans la version du contrôle, les images du
- * jardin sont dessinées par celles du contrôle (`checkFrames`, l'essai à variantes de D155).
+ * sonde de D153 le faisait, et abîmait les photos. Et le garde-fou du cheveu (D164) : la première
+ * image d'un contexte GL attend que le contrôle le permette (`holdsFirstFrame`) ; tout le reste du
+ * chemin de dessin est celui de l'appli.
  */
 import type * as THREE from 'three';
 
 import { readGardenModel } from '../garden-model';
 import { GardenSurface } from '../garden-surface';
 import { parseGlb } from '../glb';
-import type { CheckFrames } from '../ground-check';
+import type { FirstFrameHold } from '../ground-check';
 import { fakeFrames } from '../test-support/fake-frames';
 import { shippedGardenBytes } from '../test-support/shipped-model';
 
-/** What was drawn: the frames, the app's own among them, the renders and resets of three.js. */
+/** What was drawn: the frames, and the renders of three.js. */
 const buffer = {
   alpha: 0,
   frames: 0,
-  appFrames: 0,
   renders: 0,
-  resets: 0,
 };
 let lastRenderer: FakeRenderer | null = null;
 
 interface FakeRenderer {
   autoClear: boolean;
   debug: { checkShaderErrors: boolean; onShaderError: unknown };
-  info: { render: { calls: number } };
-  properties: { get: (material: unknown) => { currentProgram?: object } };
   shadowMap: { needsUpdate: boolean };
   render: (scene: THREE.Scene) => void;
-  resetState: () => void;
   dispose: () => void;
 }
 
@@ -39,20 +35,12 @@ const groundOf = (scene: THREE.Scene) => scene.getObjectByName('garden-lake');
 
 jest.mock('../garden-renderer', () => ({
   createGardenRenderer: (): FakeRenderer => {
-    const programmed = new Set<unknown>();
     const renderer: FakeRenderer = {
       autoClear: true,
       debug: { checkShaderErrors: true, onShaderError: null },
-      info: { render: { calls: 37 } },
-      properties: {
-        get: (material) => (programmed.has(material) ? { currentProgram: {} } : {}),
-      },
       shadowMap: { needsUpdate: false },
       render: () => {
         buffer.renders += 1;
-      },
-      resetState: () => {
-        buffer.resets += 1;
       },
       dispose: () => undefined,
     };
@@ -62,7 +50,6 @@ jest.mock('../garden-renderer', () => ({
   // A frame for the screen, the app's own way: it holds the ground when its group is visible.
   drawFrame: (_renderer: unknown, _gl: unknown, scene: THREE.Scene) => {
     buffer.frames += 1;
-    buffer.appFrames += 1;
     buffer.alpha = groundOf(scene)?.visible === true ? 255 : 0;
     return true;
   },
@@ -90,7 +77,7 @@ function fakeGl() {
 
 const MODEL = readGardenModel(parseGlb(shippedGardenBytes()));
 
-function surface(diagnosesGround: boolean, checkFrames?: CheckFrames) {
+function surface(diagnosesGround: boolean, holdsFirstFrame?: FirstFrameHold) {
   const frames = fakeFrames();
   const view = new GardenSurface({
     onReady: () => undefined,
@@ -99,7 +86,7 @@ function surface(diagnosesGround: boolean, checkFrames?: CheckFrames) {
     },
     frames: frames.scheduler,
     diagnosesGround,
-    checkFrames,
+    holdsFirstFrame,
   });
   view.setSize({ width: 390, height: 844 });
   const gl = fakeGl();
@@ -109,9 +96,7 @@ function surface(diagnosesGround: boolean, checkFrames?: CheckFrames) {
 beforeEach(() => {
   buffer.alpha = 0;
   buffer.frames = 0;
-  buffer.appFrames = 0;
   buffer.renders = 0;
-  buffer.resets = 0;
   lastRenderer = null;
 });
 
@@ -136,16 +121,23 @@ describe('GardenSurface.diagnoseGround', () => {
     expect(diagnosis).toMatchObject({
       expected: 'lake',
       scene: { kind: 'lake', isInScene: true, isGroupVisible: true, isWaterVisible: true },
-      drawCalls: 37,
-      variant: null,
       glErrors: [],
-      glSteps: null,
-      variantErrors: [],
     });
-    // Nothing drawn for the diagnosis: no frame, no render of its own, no reset of three.js.
+    // D164: nothing of the trials' fields (the programs, the draw calls, the steps, the variant).
+    for (const gone of [
+      'programs',
+      'drawCalls',
+      'variant',
+      'glSteps',
+      'variantErrors',
+      'sinceMs',
+      'lastWaitMs',
+    ]) {
+      expect(diagnosis).not.toHaveProperty(gone);
+    }
+    // Nothing drawn for the diagnosis: no frame, no render of its own.
     expect(buffer.frames).toBe(frames);
     expect(buffer.renders).toBe(renders);
-    expect(buffer.resets).toBe(0);
     expect(gl.reads).toEqual([]);
     view.dispose();
   });
@@ -195,79 +187,10 @@ describe('GardenSurface.diagnoseGround', () => {
     view.dispose();
   });
 
-  it('dit si three.js a fait un programme pour l’eau et pour la terre', () => {
-    const { view, gl } = surface(true);
-    view.setGround('lake');
-    view.attach(gl as never, MODEL);
-    expect(view.diagnoseGround()?.programs).toEqual({ water: false, earth: false });
-    view.dispose();
-  });
-
   it('sans contexte GL, le dit au lieu de mesurer', () => {
     const { view } = surface(true);
     view.setGround('lake');
-    expect(view.diagnoseGround()).toMatchObject({
-      expected: 'lake',
-      scene: null,
-      programs: null,
-      glErrors: [],
-    });
-    view.dispose();
-  });
-});
-
-describe('the check’s own frames (D155)', () => {
-  function checkFrames() {
-    const drawn: string[] = [];
-    const frames: CheckFrames = {
-      variant: 'one-pass',
-      cutsHair: false,
-      draw: (_renderer, _gl, frame) => {
-        drawn.push(frame.ground.group.name);
-        buffer.frames += 1;
-        return true;
-      },
-      glSteps: () => ({
-        watched: 3,
-        errors: [{ context: 1, frame: 1, step: 'before', codes: [1282] }],
-      }),
-      errors: () => ['canvas refused'],
-      framesLine: () => null,
-      note: () => undefined,
-      eventsLine: () => null,
-    };
-    return { frames, drawn };
-  }
-
-  it('draws every frame of the home garden through them, given its ground', () => {
-    const { frames, drawn } = checkFrames();
-    const { view, gl } = surface(true, frames);
-    view.setGround('lake');
-    view.attach(gl as never, MODEL);
-    view.settle();
-    expect(drawn).toEqual(['garden-lake', 'garden-lake']);
-    expect(buffer.appFrames).toBe(0);
-    view.dispose();
-  });
-
-  it('writes their variant, the errors of their steps and what they could not do', () => {
-    const { frames } = checkFrames();
-    const { view, gl } = surface(true, frames);
-    view.setGround('lake');
-    view.attach(gl as never, MODEL);
-    expect(view.diagnoseGround()).toMatchObject({
-      variant: 'one-pass',
-      glSteps: { watched: 3, errors: [{ frame: 1, step: 'before', codes: [1282] }] },
-      variantErrors: ['canvas refused'],
-    });
-    view.dispose();
-  });
-
-  it('a garden without them draws as the app does', () => {
-    const { view, gl } = surface(true);
-    view.setGround('lake');
-    view.attach(gl as never, MODEL);
-    expect(buffer.appFrames).toBe(1);
+    expect(view.diagnoseGround()).toMatchObject({ expected: 'lake', scene: null, glErrors: [] });
     view.dispose();
   });
 });
@@ -296,85 +219,96 @@ describe('the ground is in every frame handed to the GL, from the first (D153, h
 });
 
 /**
- * D158 : le lac manque quand la pièce de l'accueil était mesurée avant la première image. Le
- * contrôle doit savoir, image par image, où l'accueil a placé le jardin, et dans quel ordre il lui
- * a dit son sol, son cadre, son ciel et sa vue.
+ * D164, le garde-fou du cheveu : le contrôle peut retenir la première image d'un contexte GL (celle
+ * d'un accueil dont la pièce n'est pas encore mesurée, l'ordre qui perdait le lac, D158). Rien d'autre
+ * ne change du chemin de dessin : une image retenue ne dessine rien, ne compte pas pour le cheveu et
+ * ne dit pas « prêt » ; passée la première image, le contrôle n'est plus interrogé.
  */
-describe('what the surface tells the check’s frames (D158)', () => {
+describe('the hold of a context’s first frame, for the hair’s guard (D164)', () => {
   const MEASURED = { kind: 'stage', widthShare: 0.84, centerYShare: 0.43 } as const;
 
-  function listening() {
-    const notes: string[] = [];
-    const views: unknown[] = [];
-    const frames: CheckFrames = {
-      variant: 'settled-first',
-      cutsHair: false,
-      draw: (_renderer, _gl, _frame, _options, view) => {
-        views.push(view);
-        buffer.frames += 1;
-        return true;
-      },
-      glSteps: () => ({ watched: 0, errors: [] }),
-      errors: () => [],
-      framesLine: () => null,
-      note: (event) => notes.push(event),
-      eventsLine: () => null,
+  /** A hold that says « wait » for its first `waits` askings, and keeps what it was asked. */
+  function holdFor(waits: number) {
+    const asked: { context: object; anchor: unknown }[] = [];
+    const hold: FirstFrameHold = (context, anchor) => {
+      asked.push({ context, anchor });
+      return asked.length <= waits;
     };
-    return { frames, notes, views };
+    return { hold, asked };
   }
 
-  it('gives each frame the home’s frame and the zoom it is drawn with', () => {
-    const { frames, views } = listening();
-    const { view, gl } = surface(true, frames);
+  it('draws nothing while the check holds the first frame, and the garden is not ready', () => {
+    const { hold, asked } = holdFor(2);
+    const { view, gl } = surface(true, hold);
     view.setAnchor(MEASURED);
     view.attach(gl as never, MODEL);
-    // D160: and whether it carries the camera's hair (never the first frame).
-    expect(views).toEqual([{ anchor: MEASURED, zoom: 1, hasHair: false }]);
+    view.settle();
+    expect(asked).toHaveLength(2);
+    expect(buffer.frames).toBe(0);
+    expect(buffer.renders).toBe(0);
+    expect(view.isAtRest).toBe(false);
     view.dispose();
   });
 
-  it('journals what the home tells its garden and what the garden does, in order', () => {
-    const { frames, notes } = listening();
-    const { view, gl } = surface(true, frames);
-    view.setGround('lake');
-    view.setSunPlace(0.8125);
+  it('draws the first frame as soon as the check lets it, and tells the garden is ready once', () => {
+    const { hold } = holdFor(2);
+    const frames = fakeFrames();
+    const onReady = jest.fn();
+    const view = new GardenSurface({
+      onReady,
+      onFail: (error) => {
+        throw error;
+      },
+      frames: frames.scheduler,
+      holdsFirstFrame: hold,
+    });
+    view.setSize({ width: 390, height: 844 });
+    view.attach(fakeGl() as never, MODEL);
+    view.settle();
+    expect(onReady).not.toHaveBeenCalled();
+    view.settle();
+    expect(buffer.frames).toBe(1);
+    expect(onReady).toHaveBeenCalledTimes(1);
+    view.dispose();
+  });
+
+  it('asks with the GL context and the home’s frame it is drawn with', () => {
+    const { hold, asked } = holdFor(0);
+    const { view, gl } = surface(true, hold);
     view.setAnchor(MEASURED);
     view.attach(gl as never, MODEL);
-    view.setStage({ count: 3, water: 2, foliage: 0 });
-    view.setGround('lake');
-    view.setSunPlace(null);
-    expect(notes).toEqual([
-      'size:390x844',
-      'ground:lake',
-      'sun:0.813',
-      'anchor:0.840/0.430',
-      'ctx',
-      'view:390x844',
-      'first-shown',
-      'stage:3-2-0',
-      'sun:none',
-    ]);
+    expect(asked).toEqual([{ context: gl, anchor: MEASURED }]);
     view.dispose();
   });
 
-  it('notes a first frame queued for the GL thread apart from the moment it is shown', () => {
-    const { frames, notes } = listening();
-    const { view, gl, frames: clock } = surface(true, frames);
-    // expo-gl's context: its frames are queued (`flushEXP`), the first one waited for.
-    Object.assign(gl, { flushEXP: () => undefined, endFrameEXP: () => undefined });
+  it('is never asked again once the first frame is on the screen', () => {
+    const { hold, asked } = holdFor(0);
+    const { view, gl } = surface(true, hold);
     view.attach(gl as never, MODEL);
-    expect(notes.slice(-2)).toEqual(['view:390x844', 'first-queued']);
-    clock.advance(32);
-    expect(notes).toContain('first-shown');
+    view.settle();
+    view.settle();
+    view.setGround('lake');
+    expect(asked).toHaveLength(1);
+    expect(buffer.frames).toBeGreaterThan(2);
     view.dispose();
   });
 
-  it('notes nothing, and gives no frame, in a build without the check', () => {
+  it('holds the first frame of each new GL context: the screen left, then back', () => {
+    const { hold, asked } = holdFor(0);
+    const { view, gl } = surface(true, hold);
+    view.attach(gl as never, MODEL);
+    view.detach();
+    const next = fakeGl();
+    view.attach(next as never, MODEL);
+    expect(asked.map(({ context }) => context)).toEqual([gl, next]);
+    view.dispose();
+  });
+
+  it('a garden without a hold draws its first frame at once, as the app does', () => {
     const { view, gl } = surface(true);
     view.setGround('lake');
-    view.setAnchor(MEASURED);
     view.attach(gl as never, MODEL);
-    expect(buffer.appFrames).toBe(1);
+    expect(buffer.frames).toBe(1);
     view.dispose();
   });
 });

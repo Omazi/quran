@@ -9922,3 +9922,65 @@ l'aspect de l'eau partagée entre les feuillages. Le contrôle iOS devrait montr
 
 _Changerait si_ le propriétaire trouve les vignettes trop floues sur les cartes (750 pixels :
 environ 1,75 fois le poids) ou veut l'étape exacte.
+
+## D164 — Ménage : le code des essais du lac est retiré, un seul garde-fou reste
+
+Les essais de D155 à D161 ont trouvé la cause (le cadre de la caméra mesuré avant la première image)
+et la correction est dans l'appli (D160, D161 : le cheveu, 26 lancements sur 26). Leur code ne sert
+plus : il alourdissait l'appli du contrôle et le contrôle lui-même (175 minutes). Rien de ce que fait
+l'appli ne change.
+
+### Ce qui est retiré
+
+- **Dans l'appli du contrôle** : les vingt et une variantes d'image de `ground-experiment.ts` (le
+  fichier est supprimé), l'argument `-screenCheckGroundVariant`, les lignes `frames …` et `events …`,
+  le journal de l'accueil (`noteCheck`, `cutsHair`…), la lecture des erreurs du GL à chaque étape des
+  premières images, la passe du reflet « imbriquée » nommée et ses accès (`LakeView.reflection`,
+  `redrawn`, `setNested`, `drawNow`, `target`), les repères de `config.ts` qui ne servaient qu'aux
+  variantes (`healFrame`, `healNudge`, `watchedFrames`…). `garden-renderer.ts` est revenu à sa
+  forme de D152.
+- **Dans le contrôle iOS** : les tables et les fonctions de `essai-sol-*` (D155), `water_trial`
+  (D157), `first_frame_trial` (D158), `hair_trial` (D160), `hair2_trial` (D161, quatorze lancements
+  `essai-cheveu2-*`), la copie des lignes `frames` et `events`, leur lecture dans
+  `publish-screens.py`. Les champs de la ligne sur le sol qui ne servaient qu'aux essais (`variant=`,
+  `since=`, `last-frame=`, `programs=`, `calls=`, `gl-steps=`) ne sont plus écrits.
+- **Dans les tests** : `ground-experiment.test.ts`, `ground-experiment-three.test.ts`,
+  `ground-first-frame-three.test.ts` (ce que three.js fait sans cheveu : l'essai D158, couvert par
+  `camera-hair-three.test.ts`), `three-reset-state.test.ts` (la sonde de D155 sur three.js), et les
+  parties des autres fichiers qui ne portaient que sur ces variantes.
+
+### Ce qui est gardé
+
+- **Le comportement de l'appli** : le cheveu de D161 (`GARDEN_3D.cameraHair`, `setOrbit`,
+  `frameDrawn`), le filet de D159 (`keepsFlatGround`, `ground-follow.ts`, `useGroundGlide`) et le
+  chemin de dessin. Les tests du cheveu (`camera-hair-three.test.ts`, `garden-surface-hair.test.ts`)
+  et du filet restent, ceux du cheveu sans leurs variantes. Le contrôle dessine désormais l'accueil
+  par le même code que l'appli (`engine.drawFrame`), sans chemin à part.
+- **Un seul garde-fou pour D161** : `garde-cheveu-jardin-fr-clair`, un lancement filmé (15 s × 8) de
+  l'accueil du jardin mûr dans le cas provoqué de `settled-first` : `-screenCheckHairGuard 1`. La
+  première image du contexte GL est retenue (`src/features/screen-check/hair-guard.ts`) jusqu'à ce
+  que le cadre de l'accueil n'ait plus bougé depuis 5 s, et le sol plat 2D n'est pas gardé. La seule
+  exception dans l'appli est une option de la surface, `holdsFirstFrame`, donnée par le seul
+  contrôle, et deux lignes dans `drawNow` ; un test montre que, une fois la première image lâchée,
+  les appels GL sont ceux de l'appli. Le README des photos dit en une phrase ce qu'on y regarde : le
+  lac 3D doit être là à la fin. Il ne compte pas dans les 124 écrans attendus (préfixe `garde-`).
+- Le film long de l'ouverture (D156, `15x16`), la ligne sur le sol à chaque photo (D153, allégée :
+  sol attendu, sol de la scène, images, erreurs du GL), tout ce que D162 et D163 ont ajouté
+  (`friend-rest`, `friend-garden-rest`, la ligne `friend-garden … packs-started=…`, la photo
+  `proche-jardin-tourne`). Les décisions D155 à D161 restent telles quelles.
+
+### La durée
+
+Le dernier contrôle complet (`ca87902e`) a pris 175 minutes avec les quatorze lancements de D161
+(environ 2,5 minutes chacun, tenus par leur film de 120 s). On en retire treize et on garde le
+garde-fou : environ 143 minutes attendues. Le temps permis de l'étape « First screen » passe de 210
+à 185 minutes (une marge d'environ 40 minutes pour un Mac plus lent).
+
+### Pas vérifié
+
+Rien n'a tourné sur un iPhone, sur le simulateur ni sur GitHub : le contrôle de cette version n'a pas
+encore eu lieu. L'étape « Open the app on each screen… » a été jouée ici avec de fausses commandes
+`xcrun`, `simctl` et `sips` ; elle n'a pas été jouée sur un Mac.
+
+_Changerait si_ le garde-fou montre un lac absent à la fin : la correction de D161 ne tient plus, et
+il faut rouvrir D160 et D161 plutôt que remettre les variantes.
