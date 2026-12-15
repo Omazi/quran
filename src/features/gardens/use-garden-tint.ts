@@ -7,7 +7,8 @@ import { useColorValues } from '@/ui';
 import { GARDEN_STYLE_ART } from './garden-style-art';
 
 /**
- * The placeholder colour cast of a garden style in the current appearance, or null (D46).
+ * The placeholder colour cast of a garden style in the current appearance, or null (D46). Read by
+ * no screen since D162 (`garden-style-art.ts`).
  * `appearance` fixes it, for a picture that is always light (the card of a shared badge).
  */
 export function useGardenTint(

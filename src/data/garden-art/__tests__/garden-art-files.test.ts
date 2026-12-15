@@ -14,6 +14,7 @@ function deviceWith(level: number, sha256: string): Device {
     download: async () => {
       throw new Error('nothing should be downloaded');
     },
+    hasPack: () => false,
     packSize: () => 0,
     packDigest: async () => '',
     readPack: async () => new Uint8Array(),
@@ -48,5 +49,17 @@ describe('loadGardenArtFiles', () => {
       revisions.add((await loadGardenArtFiles(level, deviceWith(level, entry.sha256))).revision);
     }
     expect(revisions.size).toBe(6);
+  });
+
+  it('names the model alone of each level beside its pack, on the same addresses (D162)', () => {
+    for (const level of [2, 3, 4, 5, 6, 7]) {
+      const entry = gardenArtEntry(level);
+      const model = entry?.model;
+      expect(model?.file).toBe(`level-${level}.glb`);
+      expect(model?.sha256).toMatch(/^[0-9a-f]{64}$/);
+      // A model is a few MB, a fraction of its pack.
+      expect(model?.bytes).toBeLessThan((entry?.bytes ?? 0) / 4);
+      expect(model?.urls).toEqual(entry?.urls.map((url) => url.replace(/gardenpack$/, 'glb')));
+    }
   });
 });

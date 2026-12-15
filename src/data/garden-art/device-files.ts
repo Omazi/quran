@@ -1,6 +1,7 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 
 import type { PackDevice } from './install';
+import type { ModelDevice } from './install-model';
 
 /**
  * The garden packs on a phone: a pack is downloaded into the cache, checked, then unpacked into
@@ -21,6 +22,7 @@ export const deviceGardenFiles: DeviceGardenFiles = {
     if (file.exists) file.delete();
     await File.downloadFileAsync(url, file);
   },
+  hasPack: (level) => packFile(level).exists,
   packSize: (level) => packFile(level).size,
   packDigest: (level) => packFile(level).digest('SHA-256'),
   async readPack(level, offset, length) {
@@ -50,4 +52,42 @@ export const deviceGardenFiles: DeviceGardenFiles = {
     if (directory.exists) directory.delete();
   },
   uri: (level, path) => new File(levelDirectory(level), path).uri,
+};
+
+/**
+ * The models alone (D162): downloaded into the cache, checked, then moved into the documents
+ * folder under their SHA-256 (`garden-art/models/level-N-<sha256>.glb`), where they stay. A move
+ * within the app's own folders is one rename: an app closed meanwhile leaves either no model or
+ * the whole one.
+ */
+const modelDirectory = () => new Directory(Paths.document, 'garden-art', 'models');
+const keptModel = (level: number, sha256: string) =>
+  new File(modelDirectory(), `level-${level}-${sha256}.glb`);
+const downloadedModel = (level: number) => new File(Paths.cache, `garden-level-${level}.glb`);
+
+export const deviceGardenModels: ModelDevice = {
+  async downloadModel(level, url) {
+    const file = downloadedModel(level);
+    if (file.exists) file.delete();
+    await File.downloadFileAsync(url, file);
+  },
+  downloadedModelSize: (level) => downloadedModel(level).size,
+  downloadedModelDigest: (level) => downloadedModel(level).digest('SHA-256'),
+  discardDownloadedModel(level) {
+    const file = downloadedModel(level);
+    if (file.exists) file.delete();
+  },
+  keepDownloadedModel(level, sha256) {
+    const directory = modelDirectory();
+    if (!directory.exists) directory.create({ intermediates: true });
+    for (const entry of directory.list()) {
+      if (entry instanceof File && entry.name.startsWith(`level-${level}-`)) entry.delete();
+    }
+    downloadedModel(level).moveSync(keptModel(level, sha256));
+  },
+  hasKeptModel: (level, sha256) => keptModel(level, sha256).exists,
+  async readKeptModel(level, sha256) {
+    const file = keptModel(level, sha256);
+    return file.exists ? file.bytes() : null;
+  },
 };

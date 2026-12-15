@@ -36,6 +36,29 @@ export interface GardenRest {
   diagnose?(): GroundDiagnosis | null;
   /** CHECK BUILD (D155): what keeps it from rest, as `name:yes|no` pairs joined by commas. */
   whyNotAtRest?(): string;
+  /** CHECK BUILD (D162): turns the garden by `angle` radians, as a finger or VoiceOver does. */
+  turnBy?(angle: number): void;
+}
+
+/**
+ * D162: the second picture of a friend's page shows its garden turned. Calm once the screen is,
+ * its garden has rested once, been turned by `angle`, and (the rest watch looks again) rests.
+ */
+export function turnedOnceCalm(
+  calm: () => boolean,
+  garden: () => GardenRest | undefined,
+  angle: number,
+): () => boolean {
+  let hasTurned = false;
+  return () => {
+    if (!calm()) return false;
+    if (hasTurned) return true;
+    const view = garden();
+    if (view === undefined || !view.isAtRest()) return false;
+    view.turnBy?.(angle);
+    hasTurned = true;
+    return false;
+  };
 }
 
 export interface RestWatchSources {
@@ -53,6 +76,8 @@ export interface RestWatchSources {
   readonly write: (line: string) => void;
   /** D153: the line on the garden's ground, or null when there is none to read. */
   readonly describeGround?: (garden: GardenRest) => string | null;
+  /** D162: the line written while waiting when no garden is there yet; `ground no-garden` else. */
+  readonly describeAbsent?: () => string | null;
   /**
    * D155: after this many looks without the word, the ground's line is written once all the same,
    * with what holds the rest back. None: never.
@@ -70,6 +95,7 @@ export function createRestWatch({
   isHeld,
   write,
   describeGround,
+  describeAbsent,
   waitingLookSteps,
 }: RestWatchSources): {
   /** Looks once; call it at a regular pace. */
@@ -111,7 +137,8 @@ export function createRestWatch({
         steps >= waitingLookSteps
       ) {
         hasToldWaiting = true;
-        const ground = view === undefined ? 'ground no-garden' : describeGround(view);
+        const ground =
+          view === undefined ? (describeAbsent?.() ?? 'ground no-garden') : describeGround(view);
         if (ground !== null) write(`${ground} ${waitingFor(view, isHomeCalm)}`);
       }
       if (!isThere) {

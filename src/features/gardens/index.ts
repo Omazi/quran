@@ -10,7 +10,13 @@ export { GARDEN_STYLE_ART, packLevelOf } from './garden-style-art';
 export { GardenThumb } from './garden-thumb';
 // The skies of the seven gardens, for the profile's band « Tes jardins » (D134).
 export { CARD_GRADIENT, cardSkyOf, GARDEN_HOURS, type CardSky } from './garden-cards';
-export { useGardenArt, type StyleArt } from './use-garden-art';
+export { GardenWaiting, type GardenWaitingProps } from './garden-waiting';
+export {
+  FETCH_NEXT_GARDEN_FROM_HIZB,
+  levelsToFetchAhead,
+  usePrefetchGardens,
+} from './prefetch-gardens';
+export { useGardenArt, type GardenArtLoaders, type StyleArt } from './use-garden-art';
 export {
   badgeParam,
   celebrationOf,

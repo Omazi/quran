@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { UserId } from '@/domain/social';
-import { GardenScene } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import { genderContext } from '@/i18n';
 import {
@@ -24,6 +23,7 @@ import {
   useElevation,
 } from '@/ui';
 
+import { CardGarden } from './card-garden';
 import { cardLines, rowLabel } from './friend-words';
 import { isThirstyFriend } from './friends-list-model';
 import type { FriendCard } from './friends-model';
@@ -151,7 +151,7 @@ export function FriendSkyCard({
             {card.garden === null ? (
               <Placeholder name={t('card.hidden')} style={styles.hidden} />
             ) : (
-              <GardenScene state={card.garden} size="band" />
+              <CardGarden state={card.garden} level={card.level} />
             )}
           </View>
           <View

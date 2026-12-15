@@ -39,6 +39,7 @@ export {
 } from './garden-readout';
 export {
   LEVEL_1_ART,
+  modelOnlyGardenArt,
   packedGardenArt,
   type GardenArt,
   type GardenImageSource,

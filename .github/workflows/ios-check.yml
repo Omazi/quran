@@ -256,6 +256,13 @@ jobs:
               { grep -E '^ground ' "$state" 2>/dev/null || echo "no ground line"; } \
                 | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
             fi
+            # D162: a friend's page wrote what its garden waited for (its art: model, pictures,
+            # loading or unavailable; when it was there; since when the page was open), at its
+            # word or once its word was long in coming (src/features/screen-check/rest-signal.tsx).
+            if [ -n "$state" ] && [ "$screen" = friend ]; then
+              { grep -E '^friend-garden ' "$state" 2>/dev/null || echo "no friend-garden line"; } \
+                | cut -c1-1500 | sed "s/^/$name: /" >> build/crash/screen-notes.txt || true
+            fi
             # D156: the app is kept running until the last picture of the film is taken.
             if [ -n "$film_pid" ]; then
               wait "$film_pid" || true

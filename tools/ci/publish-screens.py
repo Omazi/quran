@@ -56,7 +56,11 @@ MAX_NOTES_BYTES = 200_000  # the ground's lines (D153): a few hundred characters
 # One line of screen-notes.txt: a picture of the list, then the app's line on its ground, or (D157)
 # on the first frames of a filmed launch, or (D158) its journal, in plain printable characters (no
 # backquote, no angle bracket, no backslash: nothing that acts in a README).
-NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|(?:ground (?P<verdict>[a-z-]+)|frames|events)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
+# D162: or what a friend's garden waited for (`friend-garden ...`, `no friend-garden line`).
+NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|no friend-garden line|(?:ground (?P<verdict>[a-z-]+)|frames|events|friend-garden)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
+FRIEND_LINES = ("friend-garden", "no friend-garden line")
+# The app's stamp at the end of a line (` 14100 ms`): the moment it was written.
+STAMP = re.compile(r" [0-9]+ ms$")
 
 
 def png_size(data: bytes) -> tuple[int, int] | None:
@@ -183,7 +187,9 @@ def ground_section(notes: list[tuple[str, str]]) -> list[str]:
     by_name = {
         name: lines
         for name, lines in _lines_by_picture(notes).items()
-        if f"{name}.png" not in VARIANT_OF and name not in TRIAL
+        if f"{name}.png" not in VARIANT_OF
+        and name not in TRIAL
+        and not all(line.startswith(FRIEND_LINES) for line in lines)
     }
     summaries = {name: _summary(lines) for name, lines in by_name.items()}
     verdicts = [verdict for verdict, _ in summaries.values()]
@@ -211,6 +217,30 @@ def ground_section(notes: list[tuple[str, str]]) -> list[str]:
         if verdict is not None
     ]
     return lines + ([""] + rows if rows else [])
+
+
+def friend_section(notes: list[tuple[str, str]]) -> list[str]:
+    """D162: what a friend's garden waited for at each photograph of a friend's page."""
+    rows = []
+    for name, lines in _lines_by_picture(notes).items():
+        mine = [line for line in lines if line.startswith(FRIEND_LINES)]
+        if not mine:
+            continue
+        last = mine[-1]
+        text = "pas de ligne" if last == "no friend-garden line" else STAMP.sub("", last[len("friend-garden "):])
+        rows.append(f"- `{name}` : {text}")
+    if not rows:
+        return []
+    return [
+        "",
+        "## Le jardin d'un proche (D162)",
+        "",
+        "Au moment de la photo de la page d'un proche, l'appli dit ce que son jardin attendait : son",
+        "dessin (`model` : le modèle 3D seul ; `pictures` : le paquet entier ; `loading` ; `unavailable`),",
+        "quand il est arrivé et depuis quand la page était ouverte.",
+        "",
+        *rows,
+    ]
 
 
 def experiment_section(notes: list[tuple[str, str]] | None, kept: list[tuple[str, str, tuple[int, int]]], repository: str) -> list[str]:
@@ -430,6 +460,7 @@ def main() -> int:
         ]
     if notes:
         lines += ground_section(notes)
+        lines += friend_section(notes)
     lines += experiment_section(notes, kept, repository)
     by_group: dict[str, list] = {}
     for name, label, size in kept:

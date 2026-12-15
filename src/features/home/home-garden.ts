@@ -63,16 +63,17 @@ export function homeFramingOf(model: HomeReadyModel): StageFraming {
 
 /**
  * Whether the home garden is drawn with the first garden's own art, the one whose beds are where
- * the gold plan draws them. The route always gives an art (`useGardenArt`): the art in the app
- * with no cast for the first garden, the same art under a colour cast while another level's
- * loads, then that level's own. No art given at all (tests, the render tool) is the first garden
- * too. Reading « no art given » alone as the first garden took the plan away from every real
+ * the gold plan draws them. The route always gives what `useGardenArt` gives: the art in the app
+ * for the first garden; for another level, nothing while it comes (D162: no stand-in), then that
+ * level's own. No art given at all (tests, the render tool) is the first garden too. Reading « no art given » alone as the first garden took the plan away from every real
  * garden as soon as its first page was read (D117).
  */
 export function isFirstGardenArt(
-  gardenArt: { readonly art: GardenArt; readonly tint: GardenSceneTint | null } | undefined,
+  gardenArt: { readonly art: GardenArt | null; readonly tint?: GardenSceneTint | null } | undefined,
 ): boolean {
-  return gardenArt === undefined || (gardenArt.art === LEVEL_1_ART && gardenArt.tint === null);
+  return (
+    gardenArt === undefined || (gardenArt.art === LEVEL_1_ART && (gardenArt.tint ?? null) === null)
+  );
 }
 
 /**

@@ -38,6 +38,7 @@ import {
   type StageRoom,
 } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
+import { GardenWaiting } from '@/features/gardens/garden-waiting';
 import { screenCheckLaunch } from '@/features/screen-check';
 import { publishHandle } from '@/features/screen-check/handles';
 import { DropOverlay } from '@/features/reader/drop-overlay';
@@ -109,11 +110,23 @@ const PANEL_INSET = spacing.sm;
 /** How far above the day's reading the foot veil starts to fade in. */
 const FOOT_VEIL_FADE = spacing.xxl * 2;
 
-/** The art of a level garden on the home screen (from `useGardenArt` in the route). */
-export interface HomeGardenArt {
-  readonly art: GardenArt;
-  readonly tint: GardenSceneTint | null;
-}
+/**
+ * The art of a level garden on the home screen (from `useGardenArt` in the route). D162: or none
+ * yet, while the garden of the person's level is coming (`loading`) or cannot come (`unavailable`):
+ * the garden's place then says so, never with another garden.
+ */
+export type HomeGardenArt =
+  | {
+      readonly art: GardenArt;
+      readonly tint?: GardenSceneTint | null;
+      /** False while only its 3D model is on the device (D162): no still picture yet. */
+      readonly hasPictures?: boolean;
+    }
+  | {
+      readonly art: null;
+      readonly status: 'loading' | 'unavailable';
+      readonly retry?: () => void;
+    };
 
 export interface LivingHomeProps {
   model: HomeReadyModel;
@@ -686,8 +699,8 @@ export function LivingHome({
     () =>
       shareGarden({
         garden,
-        art: gardenArt?.art,
-        tint: gardenArt?.tint ?? null,
+        art: gardenArt?.art ?? undefined,
+        tint: gardenArt === undefined || gardenArt.art === null ? null : (gardenArt.tint ?? null),
         sky,
         hizb: hizbShown,
       }),
@@ -711,17 +724,37 @@ export function LivingHome({
         <SkyLights sky={sky} centre={skyBodyCentre} testID="home-sky-lights" />
       )}
       <Animated.View style={[StyleSheet.absoluteFill, gardenStyle]} testID="home-garden-layer">
-        <GardenView3D
-          state={garden}
-          playsGrowth
-          isActive={isFocused}
-          living={living}
-          art={gardenArt?.art}
-          tint={gardenArt?.tint ?? null}
-          label={sceneLabel}
-          hintPlacement="none"
-          testID="home-garden-3d"
-        />
+        {gardenArt?.art === null ? (
+          // D162: the garden of the person's level is not on the device yet, or cannot come.
+          <View style={styles.gardenWaiting}>
+            <AppearanceScope appearance={appearance}>
+              <GardenWaiting
+                state={gardenArt.status}
+                onRetry={gardenArt.retry}
+                testID="home-garden-waiting"
+              />
+            </AppearanceScope>
+          </View>
+        ) : (
+          <GardenView3D
+            state={garden}
+            playsGrowth
+            isActive={isFocused}
+            living={living}
+            art={gardenArt?.art}
+            tint={gardenArt?.tint ?? null}
+            still={
+              gardenArt?.hasPictures === false ? (
+                <AppearanceScope appearance={appearance}>
+                  <GardenWaiting state="loading" testID="home-garden-still" />
+                </AppearanceScope>
+              ) : undefined
+            }
+            label={sceneLabel}
+            hintPlacement="none"
+            testID="home-garden-3d"
+          />
+        )}
       </Animated.View>
       <HoldRing ring={ring} />
       <AppearanceScope appearance={appearance}>
@@ -928,6 +961,8 @@ const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   fill: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 },
+  // D162: the waiting garden in the middle of the room the garden has.
+  gardenWaiting: { flex: 1, justifyContent: 'center' },
   veil: { position: 'absolute', top: 0, start: 0, end: 0, height: layout.homeHeaderVeil },
   top: { rowGap: spacing.md },
   friends: { paddingHorizontal: layout.screenMargin },

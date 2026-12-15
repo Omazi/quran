@@ -50,6 +50,19 @@ class ListTest(unittest.TestCase):
                 continue
             self.assertRegex(shot.name, r"^(intro|ecran)-[a-z0-9-]+-(fr|en|ar)-(clair|sombre)\.png$")
 
+    def test_the_friend_garden_is_photographed_then_photographed_turned(self):
+        # D162: the owner saw a friend's first garden in the place of their own, which did not
+        # turn. The page is photographed once the friend's own garden is drawn in 3D, then turned.
+        by_name = {shot.name: shot for shot in screens.SHOTS}
+        for look in ("clair", "sombre"):
+            still = by_name[f"ecran-proche-jardin-fr-{look}.png"]
+            turned = by_name[f"ecran-proche-jardin-tourne-fr-{look}.png"]
+            self.assertEqual((still.screen, still.page, still.seed), ("friend", None, "demo"))
+            self.assertEqual((turned.screen, turned.page, turned.seed), ("friend", 2, "demo"))
+            row = [line.split("\t") for line in screens.plan().splitlines() if line.startswith(turned.name[:-4] + "\t")]
+            self.assertEqual(row[0][5], "2")
+            self.assertEqual(row[0][10], "rest")
+
     def test_the_ground_experiment_is_out_of_the_plan_but_its_tables_stay(self):
         # D156: the 24 photographs of D155's experiment gave their answer; the plan no longer holds
         # them, nor does the list of names. Its tables stay until the full clean-up: the app's tests
@@ -207,11 +220,11 @@ class ListTest(unittest.TestCase):
         self.assertEqual(screens.FILM_GROUPS["essai-film-essai-cheveu2-settled-first-1-015.png"], groups[0])
         rows = {line.split("\t")[0]: line.split("\t") for line in screens.plan().splitlines()}
         self.assertEqual(rows["essai-cheveu2-settled-hair-window-3"][12:], ["settled-hair-window", "15x8"])
-        self.assertEqual(len(rows), 122 + 14)
-        # Not screens of the app: still 122 of those.
+        self.assertEqual(len(rows), 124 + 14)
+        # Not screens of the app: still 124 of those (D162: the friend's garden turned, twice).
         self.assertFalse([name for name in screens.APP_EXPECTED if name.startswith("essai-")])
-        self.assertEqual(len(screens.APP_EXPECTED), 122)
-        self.assertEqual(len(screens.SHOTS), 122 + 14)
+        self.assertEqual(len(screens.APP_EXPECTED), 124)
+        self.assertEqual(len(screens.SHOTS), 124 + 14)
         self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 14 + 14 * 8)
 
     def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
@@ -356,9 +369,15 @@ class ListTest(unittest.TestCase):
         for shot in profiles:
             self.assertEqual(shot.signal, "rest", shot.name)
             self.assertEqual(shot.timeout, screens.REST_TIMEOUT, shot.name)
+        # D162: a friend's page too, once the friend's own garden is drawn, with a longer wait.
+        friends = [shot for shot in screens.SHOTS if shot.screen == "friend"]
+        self.assertEqual(len(friends), 4)
+        for shot in friends:
+            self.assertEqual(shot.signal, "rest", shot.name)
+            self.assertEqual(shot.timeout, screens.FRIEND_REST_TIMEOUT, shot.name)
         # Every other screen keeps its wait.
         for shot in screens.SHOTS:
-            if shot.screen not in ("garden", "profile", "first-day"):
+            if shot.screen not in ("garden", "profile", "first-day", "friend"):
                 self.assertIsNone(shot.signal, shot.name)
         for line in screens.plan().splitlines():
             fields = line.split("\t")
@@ -472,7 +491,8 @@ class ListTest(unittest.TestCase):
         # D150: the first day's five moments in place of the four pages and the water back, and
         # all five in English too (four more, no new switch of language). D155: the photographs of
         # the experiment on the ground are not screens of the app (in French, no new switch).
-        self.assertEqual(len(screens.APP_EXPECTED), 97 + 6 + 1 + 3 + 4 + 2 + 5 + 4)
+        # D162: the friend's garden turned, in French, light and dark (two more, no new switch).
+        self.assertEqual(len(screens.APP_EXPECTED), 97 + 6 + 1 + 3 + 4 + 2 + 5 + 4 + 2)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
@@ -572,6 +592,26 @@ class PublishTest(unittest.TestCase):
         self.assertNotIn("essai du sol", readme)
         self.assertNotIn("essai-sol", readme)
         self.assertIn(f"Images : 1 sur {len(screens.APP_EXPECTED)}", readme)
+
+    def test_keeps_the_friend_garden_lines_apart_from_the_ground(self):
+        # D162: a friend's page says what its garden waited for; not a line on a ground.
+        friend = "ecran-proche-jardin-fr-clair"
+        turned = "ecran-proche-jardin-tourne-fr-sombre"
+        notes = (
+            f"{friend}: friend-garden level=3 art=model art-ready=2310ms page-open=14022ms 14100 ms\n"
+            f"{turned}: no friend-garden line\n"
+            "ecran-jardin-fr-clair: ground in-scene variant=normal expected=lake frames=9 4822 ms\n"
+        )
+        result, kept, readme = self.run_publish(
+            {f"{friend}.png": png(), screens.GROUND_NOTES: notes.encode()}
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(screens.GROUND_NOTES, kept)
+        # The ground's count is of the gardens with a ground only.
+        self.assertIn("**1 en scène, 0 hors scène, 0 sans ligne**", readme)
+        self.assertIn("## Le jardin d'un proche (D162)", readme)
+        self.assertIn(f"- `{friend}` : level=3 art=model art-ready=2310ms page-open=14022ms", readme)
+        self.assertIn(f"- `{turned}` : pas de ligne", readme)
 
     def test_a_line_on_a_photograph_of_the_retired_ground_experiment_is_refused(self):
         notes = "essai-sol-jeune-jour-1-one-pass: ground in-scene variant=one-pass expected=bare frames=5\n"
@@ -676,9 +716,10 @@ class PublishTest(unittest.TestCase):
     def test_the_total_allowed_holds_every_listed_picture(self):
         # D157: 291 pictures listed (the films of the water trial among them); D158: 300 (18
         # launches of its trial for 17); D160: 210 (8 launches for 18); D161: 264 (14 launches for
-        # 8). Even if the films were not halved (`sips` failing in silence), at about 2 MB each (the
-        # size the cap was set from) none would be refused for the total.
-        self.assertEqual(len(screens.EXPECTED), 264)
+        # 8); D162: 266 (the friend's garden turned, light and dark). Even if the films were not
+        # halved (`sips` failing in silence), at about 2 MB each (the size the cap was set from)
+        # none would be refused for the total.
+        self.assertEqual(len(screens.EXPECTED), 266)
         self.assertGreaterEqual(publish.MAX_TOTAL_BYTES, len(screens.EXPECTED) * 2 * 1024 * 1024)
 
     def test_keeps_a_halved_picture_of_a_film(self):

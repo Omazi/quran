@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import type { UserId } from '@/domain/social';
-import { GardenScene } from '@/features/garden';
 import { useGenderedTranslation } from '@/features/gender';
 import {
   AppText,
@@ -19,6 +18,7 @@ import {
   useColors,
 } from '@/ui';
 
+import { CardGarden } from './card-garden';
 import { pinMenuItems, type FriendGesture, type FriendPin } from './friend-card-grid';
 import { compactDetails } from './friend-words';
 import { isThirstyFriend } from './friends-list-model';
@@ -124,7 +124,7 @@ export function FriendRow({
               <Placeholder name={t('card.hidden')} style={StyleSheet.absoluteFill} />
             ) : (
               <View style={styles.zoomed}>
-                <GardenScene state={card.garden} size="band" />
+                <CardGarden state={card.garden} level={card.level} />
               </View>
             )}
           </View>

@@ -209,3 +209,67 @@ describe('the journal of what the home told its garden (D158)', () => {
     ]);
   });
 });
+
+/** A friend's page and its garden, as they publish themselves (D162), over the home behind. */
+function publishFriend(state: { own: boolean; rest: boolean; turns: number[] }) {
+  publishHome({ calm: true, rest: true, settled: 0 });
+  publishHandle('friend-rest', () => state.own);
+  publishHandle('friend-garden-state', { describe: () => 'friend-garden level=3 art=model' });
+  publishHandle('friend-garden-rest', {
+    isAtRest: () => state.rest,
+    settle: () => undefined,
+    turnBy: (angle: number) => {
+      state.turns.push(angle);
+      state.rest = false;
+    },
+  });
+}
+
+describe("ScreenCheckRestSignal on a friend's page (D162)", () => {
+  const friend = (page: number | null): CheckLaunch => ({ ...launch(), screen: 'friend', page });
+
+  it('waits for the friend’s own garden, not for the home behind the page', async () => {
+    await render(<ScreenCheckRestSignal launch={friend(null)} />);
+    const state = { own: false, rest: true, turns: [] as number[] };
+    publishFriend(state);
+    await act(async () => jest.advanceTimersByTime(5000));
+    expect(lines().some((line) => line.startsWith('rest'))).toBe(false);
+    state.own = true;
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(lines()).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^friend-garden level=3 art=model/),
+        expect.stringMatching(/^rest /),
+      ]),
+    );
+    expect(state.turns).toEqual([]);
+  });
+
+  it('turns the garden once at rest for the second picture, then waits for it to rest again', async () => {
+    await render(<ScreenCheckRestSignal launch={friend(2)} />);
+    const state = { own: true, rest: true, turns: [] as number[] };
+    publishFriend(state);
+    await act(async () => jest.advanceTimersByTime(2000));
+    expect(state.turns).toEqual([Math.PI / 4]);
+    expect(lines().some((line) => line.startsWith('rest'))).toBe(false);
+    state.rest = true;
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(lines().filter((line) => line.startsWith('rest'))).toHaveLength(1);
+    expect(state.turns).toHaveLength(1);
+  });
+
+  it('says what the page waited for when its garden is long in coming', async () => {
+    await render(<ScreenCheckRestSignal launch={friend(null)} />);
+    publishHome({ calm: true, rest: true, settled: 0 });
+    publishHandle('friend-rest', () => false);
+    publishHandle('friend-garden-state', {
+      describe: () => 'friend-garden level=3 art=loading',
+    });
+    await act(async () => jest.advanceTimersByTime(75_000));
+    expect(lines()).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^friend-garden level=3 art=loading rest=not-yet/),
+      ]),
+    );
+  });
+});

@@ -29,6 +29,11 @@ export interface FriendCard {
   readonly water: WaterStatus | null;
   /** Days in a row they have watered; null when the garden is hidden. */
   readonly streakDays: number | null;
+  /**
+   * Their level, whose garden their card draws (D46, D162); null when they hide it (the first
+   * garden is drawn: the style would tell the level). Absent: not known (the first garden).
+   */
+  readonly level?: number | null;
 }
 
 export interface PendingRequest {
@@ -135,6 +140,7 @@ export function friendCardOf(
     hizbCompleted: garden === null ? null : garden.hizbCompleted,
     water: garden === null ? null : waterStatusOf(garden.lastWateredOn, today),
     streakDays: garden === null ? null : garden.streakDays,
+    level: friend.level?.level ?? null,
   };
 }
 

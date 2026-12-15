@@ -146,11 +146,30 @@ première fois qu'un écran montre ce jardin (l'accueil au niveau atteint, la c�
 jardins », le jardin d'un proche dont le niveau est visible), depuis la branche `garden-art` du
 dépôt du propriétaire (comme le modèle de voix, D42). Il est vérifié (taille et SHA-256 du
 manifeste `src/data/garden-art/garden-art.json`) avant d'être dépaqueté dans les documents de
-l'appli, puis gardé. Tant qu'il n'est pas là (téléchargement, hors ligne, copie refusée), l'image du
-niveau 1 avec la teinte du style reste, comme avant. Un proche qui cache son niveau montre le
-jardin du niveau 1 : le style dirait le niveau. Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
-du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
-jardin pèse 25 à 37 Mo : à confirmer, D60).
+l'appli, puis gardé. Un proche qui cache son niveau montre le jardin du niveau 1 : le style dirait
+le niveau.
+
+**Depuis D162 (14 décembre 2026) : jamais un autre jardin à la place du bon.** L'image du niveau 1
+teintée ne remplace plus rien. Chaque niveau a aussi son **modèle 3D seul** (`level-N.glb`, 4 à
+6 Mo, les mêmes octets que le `garden.glb` du paquet), publié à côté du paquet, avec sa taille et
+son SHA-256 dans le manifeste (`levels.N.model`) :
+
+- la page d'un proche et la visionneuse d'un badge ne prennent que le modèle (les images seulement
+  si le paquet est déjà sur le téléphone) ; l'accueil et le profil prennent le modèle d'abord, puis
+  le paquet pour les images (image fixe, vignettes, widget) ;
+- tant que rien n'est là : « Le jardin de Mostapha arrive » (ou « Ton jardin arrive ») sous
+  l'indicateur d'activité ; si rien ne peut venir : « Jardin pas encore téléchargé » et
+  « Réessayer » ;
+- si le modèle seul ne répond pas (pas encore publié, adresse en panne), le paquet entier sert ;
+- un seul téléchargement à la fois, un modèle avant les paquets qui attendent ;
+- le dépaquetage va par lots de 8 fichiers, avec une pause entre eux, et reprend là où il s'était
+  arrêté (le paquet vérifié reste dans le cache jusqu'au dernier fichier, `progress.json`) ;
+- en tâche de fond, une fois par niveau : les modèles des niveaux des proches dès que leur liste est
+  connue, le modèle du niveau suivant à partir du hizb 50 de la khatma en cours ;
+- les cartes de la liste des proches ne téléchargent rien : le jardin d'un niveau dont les images
+  sont sur le téléphone, sinon la silhouette du terrain (P3 : un petit jeu d'images par niveau). Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
+  du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
+  jardin pèse 25 à 37 Mo : à confirmer, D60).
 
 **Pas vérifié** : le téléchargement sur un iPhone (aucun iPhone ici, D24), et l'adresse elle-même
 tant que la branche `garden-art` n'est pas poussée par le propriétaire.
