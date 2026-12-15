@@ -1,69 +1,168 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { loadGardenArtFiles, type GardenArtFiles } from '@/data/garden-art';
+import {
+  installedGardenArtFiles,
+  loadGardenArtFiles,
+  loadGardenModelFiles,
+  type GardenArtFiles,
+  type GardenModelFiles,
+} from '@/data/garden-art';
 import type { GardenStyleId } from '@/domain/levels';
 import {
   LEVEL_1_ART,
+  modelOnlyGardenArt,
   packedGardenArt,
   type GardenArt,
-  type GardenSceneTint,
 } from '@/features/garden';
 
 import { packLevelOf } from './garden-style-art';
-import { useGardenTint } from './use-garden-tint';
 
 /**
- * What draws a garden style now: its own art once its pack is on the device, the level-1 pictures
- * with the style's colour cast until then (`loading`), or for good when the pack cannot be had
- * (`unavailable`: offline, a server down, a file that failed its check; tried again next time).
+ * What draws a garden style now (D162: never another garden in the place of the right one):
+ *
+ * - `ready`: its own art. `hasPictures` false when only its 3D model is on the device (the 3D
+ *   garden draws it; there is no still picture, no thumbnail yet).
+ * - `loading`: nothing of it yet. No art: the screen says that the garden is coming.
+ * - `unavailable`: it cannot be had now (offline, a server down, a file that failed its check).
+ *   No art: the screen says so and offers `retry`.
+ *
+ * Until D162 the first garden stood in for a level garden, under a colour cast, until its pack was
+ * on the device: the owner saw his friends' first garden in the place of their own (14 December
+ * 2026, TestFlight 148).
  */
-export interface StyleArt {
-  readonly art: GardenArt;
-  readonly tint: GardenSceneTint | null;
-  readonly status: 'ready' | 'loading' | 'unavailable';
+export type StyleArt =
+  | { readonly status: 'ready'; readonly art: GardenArt; readonly hasPictures: boolean }
+  | { readonly status: 'loading'; readonly art: null }
+  | { readonly status: 'unavailable'; readonly art: null; readonly retry: () => void };
+
+export interface GardenArtLoaders {
+  /**
+   * What the screen needs: `model`, the 3D garden alone (a friend's page, a badge's garden), whose
+   * pictures are taken only if they are already on the device; `pictures`, the pictures alone (a
+   * thumbnail, the widget); `both` (default), the 3D garden first, then its pictures (the person's
+   * own garden on the home and the profile); `pictures-on-device`, the pictures only if they are
+   * already on the device, nothing downloaded (a friend's card in the list: `unavailable` else).
+   */
+  readonly need?: 'model' | 'pictures' | 'both' | 'pictures-on-device';
+  readonly loadModel?: (level: number) => Promise<GardenModelFiles>;
+  readonly loadPack?: (level: number) => Promise<GardenArtFiles>;
+  readonly installedPack?: (level: number) => Promise<GardenArtFiles | null>;
+}
+
+const READY_FIRST: StyleArt = Object.freeze({
+  status: 'ready',
+  art: LEVEL_1_ART,
+  hasPictures: true,
+});
+const LOADING: StyleArt = Object.freeze({ status: 'loading', art: null });
+
+type Loaded =
+  | { readonly kind: 'model'; readonly art: GardenArt }
+  | { readonly kind: 'pictures'; readonly art: GardenArt }
+  | { readonly kind: 'failed' };
+
+/** The art of a pack, or null when its pictures are not of the size the scene is laid out for. */
+function picturesOf(files: GardenArtFiles): GardenArt | null {
+  return packedGardenArt(files);
 }
 
 /**
- * The art of `styleId` (null: the level-1 garden, e.g. a friend who hides their level). The pack
- * of a level garden is downloaded the first time a screen shows it, once for the whole app.
+ * The art of `styleId` (null: the level-1 garden, e.g. a friend who hides their level). The model
+ * and the pack of a level garden are downloaded the first time a screen shows it, once for the
+ * whole app (src/data/garden-art).
  */
 export function useGardenArt(
   styleId: GardenStyleId | null,
   {
-    appearance,
-    load = loadGardenArtFiles,
-  }: {
-    /** Fixes the placeholder's appearance (a picture that is always light). */
-    appearance?: 'light' | 'dark';
-    load?: (level: number) => Promise<GardenArtFiles>;
-  } = {},
+    need = 'both',
+    loadModel = loadGardenModelFiles,
+    loadPack = loadGardenArtFiles,
+    installedPack = installedGardenArtFiles,
+  }: GardenArtLoaders = {},
 ): StyleArt {
   const level = styleId === null ? null : packLevelOf(styleId);
-  const tint = useGardenTint(styleId ?? 'fountain-courtyard', appearance);
-  const [loaded, setLoaded] = useState<{ level: number; art: GardenArt | null } | null>(null);
+  // The loaders are read when a level is asked for, not followed: a new function each render
+  // (a test, an inline option) must not start a download again.
+  const loaders = useRef({ loadModel, loadPack, installedPack });
+  useEffect(() => {
+    loaders.current = { loadModel, loadPack, installedPack };
+  });
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState<{
+    readonly key: string;
+    readonly value: Loaded;
+  } | null>(null);
+  const key = `${level}-${need}-${attempt}`;
 
   useEffect(() => {
     if (level === null) return undefined;
     let isCurrent = true;
-    load(level).then(
-      (files) => {
-        if (isCurrent) setLoaded({ level, art: packedGardenArt(files) });
-      },
-      (error: unknown) => {
-        console.warn(
-          `The garden of level ${level} is not available; its placeholder stays.`,
-          error,
-        );
-        if (isCurrent) setLoaded({ level, art: null });
-      },
-    );
+    let hasPictures = false;
+    const show = (value: Loaded) => {
+      if (isCurrent) setLoaded({ key, value });
+    };
+    const { loadModel: model, loadPack: pack, installedPack: installed } = loaders.current;
+    const onModel = (files: GardenModelFiles) => {
+      if (!hasPictures) show({ kind: 'model', art: modelOnlyGardenArt(files) });
+    };
+    const onPictures = (files: GardenArtFiles | null): boolean => {
+      const art = files === null ? null : picturesOf(files);
+      if (art === null) return false;
+      hasPictures = true;
+      show({ kind: 'pictures', art });
+      return true;
+    };
+    const warn = (what: string) => (error: unknown) =>
+      console.warn(`The ${what} of the garden of level ${level} is not available.`, error);
+
+    if (need === 'model') {
+      installed(level)
+        .catch(() => null)
+        .then((files) => (onPictures(files) ? undefined : model(level).then(onModel)))
+        .catch((error: unknown) => {
+          warn('model')(error);
+          show({ kind: 'failed' });
+        });
+    } else if (need === 'pictures-on-device') {
+      installed(level)
+        .catch(() => null)
+        .then((files) => {
+          if (!onPictures(files)) show({ kind: 'failed' });
+        });
+    } else if (need === 'pictures') {
+      pack(level)
+        .then((files) => {
+          if (!onPictures(files)) throw new Error('pictures of another size');
+        })
+        .catch((error: unknown) => {
+          warn('pictures')(error);
+          show({ kind: 'failed' });
+        });
+    } else {
+      // Both gone: nothing to draw. One of them is enough: the model alone for the 3D garden.
+      const gone = { model: false, pictures: false };
+      const failed = (what: 'model' | 'pictures') => (error: unknown) => {
+        warn(what)(error);
+        gone[what] = true;
+        if (gone.model && gone.pictures) show({ kind: 'failed' });
+      };
+      model(level).then(onModel, failed('model'));
+      pack(level).then((files) => {
+        if (!onPictures(files)) failed('pictures')(new Error('pictures of another size'));
+      }, failed('pictures'));
+    }
     return () => {
       isCurrent = false;
     };
-  }, [level, load]);
+    // `key` holds the level, the need and the attempt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
-  if (level === null) return { art: LEVEL_1_ART, tint: null, status: 'ready' };
-  if (loaded?.level !== level) return { art: LEVEL_1_ART, tint, status: 'loading' };
-  if (loaded.art === null) return { art: LEVEL_1_ART, tint, status: 'unavailable' };
-  return { art: loaded.art, tint: null, status: 'ready' };
+  if (level === null) return READY_FIRST;
+  if (loaded === null || loaded.key !== key) return LOADING;
+  const { value } = loaded;
+  if (value.kind === 'failed') {
+    return { status: 'unavailable', art: null, retry: () => setAttempt((n) => n + 1) };
+  }
+  return { status: 'ready', art: value.art, hasPictures: value.kind === 'pictures' };
 }

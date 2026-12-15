@@ -1,4 +1,5 @@
 import type { DeviceGardenFiles } from './device-files';
+import type { ModelDevice } from './install-model';
 
 /**
  * The garden packs in a browser (the web export, used to look at the app): downloaded with fetch,
@@ -26,6 +27,7 @@ export const deviceGardenFiles: DeviceGardenFiles = {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     packs.set(level, new Uint8Array(await response.arrayBuffer()));
   },
+  hasPack: (level) => packs.has(level),
   packSize: (level) => packs.get(level)?.length ?? 0,
   async packDigest(level) {
     const pack = packs.get(level) ?? new Uint8Array();
@@ -58,4 +60,34 @@ export const deviceGardenFiles: DeviceGardenFiles = {
     }
     return file.url;
   },
+};
+
+/** The models alone (D162), in memory for the page's life, as the packs. */
+const downloadedModels = new Map<number, Uint8Array>();
+const keptModels = new Map<string, Uint8Array>();
+
+export const deviceGardenModels: ModelDevice = {
+  async downloadModel(level, url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    downloadedModels.set(level, new Uint8Array(await response.arrayBuffer()));
+  },
+  downloadedModelSize: (level) => downloadedModels.get(level)?.length ?? 0,
+  async downloadedModelDigest(level) {
+    const model = downloadedModels.get(level) ?? new Uint8Array();
+    return hex(await crypto.subtle.digest('SHA-256', model.slice().buffer));
+  },
+  discardDownloadedModel(level) {
+    downloadedModels.delete(level);
+  },
+  keepDownloadedModel(level, sha256) {
+    for (const key of [...keptModels.keys()]) {
+      if (key.startsWith(`${level}-`)) keptModels.delete(key);
+    }
+    const model = downloadedModels.get(level);
+    if (model !== undefined) keptModels.set(`${level}-${sha256}`, model);
+    downloadedModels.delete(level);
+  },
+  hasKeptModel: (level, sha256) => keptModels.has(`${level}-${sha256}`),
+  readKeptModel: async (level, sha256) => keptModels.get(`${level}-${sha256}`) ?? null,
 };

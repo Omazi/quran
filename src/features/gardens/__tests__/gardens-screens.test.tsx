@@ -31,6 +31,17 @@ import { celebrationOf, ownGardenView, ownShelf } from '../gardens-model';
 import { KhatmaCelebrationScreen } from '../khatma-celebration-screen';
 import { MyGardensScreen } from '../my-gardens-screen';
 
+// D162: a level garden's 3D model, there at once (src/data/garden-art downloads it on a phone).
+jest.mock('@/data/garden-art', () => ({
+  ...jest.requireActual<object>('@/data/garden-art'),
+  loadGardenModelFiles: jest.fn(async (level: number) => ({
+    level,
+    modelKey: `level-${level}-model-test`,
+    modelBytes: async () => new ArrayBuffer(4),
+  })),
+  installedGardenArtFiles: jest.fn(async () => null),
+}));
+
 jest.mock('expo-haptics', () => ({
   ...jest.requireActual('expo-haptics'),
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -405,7 +416,7 @@ describe('the garden viewer', () => {
     await render(<GardenViewerScreen view={view} />);
     expect(screen.getByText('Jardin en cours')).toBeOnTheScreen();
     expect(screen.getByTestId('garden-viewer-caption')).toHaveTextContent('9 hizb sur 60');
-    expect(screen.getByTestId('garden-viewer-3d').props.accessibilityLabel).toMatch(
+    expect((await screen.findByTestId('garden-viewer-3d')).props.accessibilityLabel).toMatch(
       /^Jardin, 9 hizb sur 60/,
     );
   });

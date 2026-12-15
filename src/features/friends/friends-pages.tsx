@@ -2,7 +2,12 @@ import { useEffect, type ReactNode } from 'react';
 
 import { useGenderedTranslation } from '@/features/gender';
 import type { GroupId, UserId } from '@/domain/social';
-import { friendGardenView, GardenViewerScreen, type GardenViewBadge } from '@/features/gardens';
+import {
+  friendGardenView,
+  GardenViewerScreen,
+  usePrefetchGardens,
+  type GardenViewBadge,
+} from '@/features/gardens';
 import type { ConfirmAction } from '@/ui';
 
 import { AddFriendScreen } from './add-friend-screen';
@@ -83,6 +88,8 @@ function FriendsListPage({
   const { state, refusal, notice, closeness, actions } = useFriendsList(navigation, {
     share,
   });
+  // D162: their gardens' 3D models, fetched ahead as soon as the list is known.
+  usePrefetchFriendGardens(state.status === 'ready' ? state.value.friends : null);
   if (state.status === 'loading') return <FriendsLoading testID="friends-loading" />;
   if (state.status === 'failed') return <Failed />;
   return (
@@ -287,5 +294,16 @@ export function NewGroupPage(props: Parameters<typeof NewGroupPageContent>[0]) {
     <SignedIn>
       <NewGroupPageContent {...props} />
     </SignedIn>
+  );
+}
+
+/** The levels of the friends' gardens that are fetched ahead (D162): those they show. */
+function usePrefetchFriendGardens(friends: readonly { readonly level?: number | null }[] | null) {
+  usePrefetchGardens(
+    friends === null
+      ? []
+      : friends.flatMap((friend) =>
+          friend.level === undefined || friend.level === null ? [] : [friend.level],
+        ),
   );
 }

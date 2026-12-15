@@ -12,6 +12,7 @@ import { AppState, Platform } from 'react-native';
 import { quranStructure } from '@/data/quran';
 import { getTodayProgress } from '@/domain/khatm';
 import { createAppGroupFiles, type WidgetFiles } from '@/data/widgets';
+import { modelOnlyGardenArt } from '@/features/garden';
 import { useGardenArt, useProgression } from '@/features/gardens';
 import { useToday } from '@/features/home';
 import { devicePlace } from '@/features/sky-clock';
@@ -60,6 +61,12 @@ export interface WidgetSyncDependencies {
 
 const systemClock = () => new Date();
 
+/** A garden whose pictures are not on the device yet (D162): the widget draws no garden picture. */
+const WAITING_ART = modelOnlyGardenArt({
+  modelKey: 'pictures-coming',
+  modelBytes: () => Promise.reject(new Error('The widget reads no model')),
+});
+
 export function useWidgetSync({
   files = getDeviceFiles(),
   resolvePicture = resolveDevicePicture,
@@ -76,7 +83,10 @@ export function useWidgetSync({
   const savedLanguage = useAppStore((state) => state.settings.language);
   const today = useToday(clock);
   const progression = useProgression();
-  const { art } = useGardenArt(progression?.styleId ?? null);
+  // D162: the pictures of the person's level, or none while they are not on the device: the
+  // widget then shows no garden picture rather than the first garden's.
+  const garden = useGardenArt(progression?.styleId ?? null, { need: 'pictures' });
+  const art = garden.art ?? WAITING_ART;
 
   // The last state asked for, and when the last snapshot was written.
   const write = useMemo(

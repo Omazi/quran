@@ -113,5 +113,12 @@
     "unavailableText": "Il n’est pas partagé pour le moment. Les autres jardins de la page restent ouverts.",
     "friendKhatma": "Khatma {{khatm}} de {{name}}, terminée le {{date}}.",
     "friendCurrent": "Le jardin en cours de {{name}} : {{progress}}."
+  },
+  "waiting": {
+    "friend": "Le jardin de {{name}} arrive",
+    "own": "Ton jardin arrive",
+    "unavailableTitle": "Jardin pas encore téléchargé",
+    "unavailableText": "Pour le télécharger une première fois, il faut une connexion. Vérifie-la, puis réessaie.",
+    "retry": "Réessayer"
   }
 }

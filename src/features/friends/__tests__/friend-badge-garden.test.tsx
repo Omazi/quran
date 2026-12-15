@@ -11,6 +11,17 @@ import { showLanguage } from '@/features/garden/test-support/screen-conditions';
 import { FriendGardenPage, FriendPage } from '../friends-pages';
 import { signedInDemoForTest, withStore } from '../test-support/demo';
 
+// D162: a level garden's 3D model, there at once (src/data/garden-art downloads it on a phone).
+jest.mock('@/data/garden-art', () => ({
+  ...jest.requireActual<object>('@/data/garden-art'),
+  loadGardenModelFiles: jest.fn(async (level: number) => ({
+    level,
+    modelKey: `level-${level}-model-test`,
+    modelBytes: async () => new ArrayBuffer(4),
+  })),
+  installedGardenArtFiles: jest.fn(async () => null),
+}));
+
 jest.mock(
   'expo-camera',
   () =>
@@ -56,7 +67,7 @@ describe("a friend's badges open their gardens", () => {
     expect(screen.getByTestId('friend-garden-viewer-caption')).toHaveTextContent(
       'Le jardin en cours de Mostapha : 42 hizb sur 60.',
     );
-    const label = screen.getByTestId('friend-garden-viewer-3d').props.accessibilityLabel;
+    const label = (await screen.findByTestId('friend-garden-viewer-3d')).props.accessibilityLabel;
     expect(label).toMatch(/42 hizb sur 60/);
     expect(label).not.toMatch(/complet/);
     expect(onTitle).toHaveBeenCalledWith('Le jardin de Mostapha');

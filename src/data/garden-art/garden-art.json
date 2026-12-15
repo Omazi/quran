@@ -10,7 +10,16 @@
       "urls": [
         "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-2.gardenpack",
         "https://github.com/Omazi/quran/raw/garden-art/level-2.gardenpack"
-      ]
+      ],
+      "model": {
+        "file": "level-2.glb",
+        "bytes": 4989656,
+        "sha256": "f3f5aa718c3ecc578226dec07a3777fe81edbdc364bcf2b11dc4fc3554d32382",
+        "urls": [
+          "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-2.glb",
+          "https://github.com/Omazi/quran/raw/garden-art/level-2.glb"
+        ]
+      }
     },
     "3": {
       "style": "waterside-orchard",
@@ -20,7 +29,16 @@
       "urls": [
         "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-3.gardenpack",
         "https://github.com/Omazi/quran/raw/garden-art/level-3.gardenpack"
-      ]
+      ],
+      "model": {
+        "file": "level-3.glb",
+        "bytes": 5947644,
+        "sha256": "2d1c3791775d9aaac961c428d9dcb607ff364a98aa28bb3c334a0de65068c000",
+        "urls": [
+          "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-3.glb",
+          "https://github.com/Omazi/quran/raw/garden-art/level-3.glb"
+        ]
+      }
     },
     "4": {
       "style": "mountain-garden",
@@ -30,7 +48,16 @@
       "urls": [
         "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-4.gardenpack",
         "https://github.com/Omazi/quran/raw/garden-art/level-4.gardenpack"
-      ]
+      ],
+      "model": {
+        "file": "level-4.glb",
+        "bytes": 4048316,
+        "sha256": "6bb2fc63d36ae4feb0073e07d841cf6ff7407b94e125143bf4d22ce4c8ebb104",
+        "urls": [
+          "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-4.glb",
+          "https://github.com/Omazi/quran/raw/garden-art/level-4.glb"
+        ]
+      }
     },
     "5": {
       "style": "cherry-blossoms",
@@ -40,7 +67,16 @@
       "urls": [
         "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-5.gardenpack",
         "https://github.com/Omazi/quran/raw/garden-art/level-5.gardenpack"
-      ]
+      ],
+      "model": {
+        "file": "level-5.glb",
+        "bytes": 5080572,
+        "sha256": "b7ee4b11c05a4855086643f9012dcf58664e5ff623483836034b871340b4de4b",
+        "urls": [
+          "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-5.glb",
+          "https://github.com/Omazi/quran/raw/garden-art/level-5.glb"
+        ]
+      }
     },
     "6": {
       "style": "pine-clearing",
@@ -50,7 +86,16 @@
       "urls": [
         "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-6.gardenpack",
         "https://github.com/Omazi/quran/raw/garden-art/level-6.gardenpack"
-      ]
+      ],
+      "model": {
+        "file": "level-6.glb",
+        "bytes": 4941764,
+        "sha256": "97a8e7acb2bbeee0a38af7749273fcf732b58bd09ff46e2d6647118f75c78f56",
+        "urls": [
+          "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-6.glb",
+          "https://github.com/Omazi/quran/raw/garden-art/level-6.glb"
+        ]
+      }
     },
     "7": {
       "style": "night-garden",
@@ -60,7 +105,16 @@
       "urls": [
         "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-7.gardenpack",
         "https://github.com/Omazi/quran/raw/garden-art/level-7.gardenpack"
-      ]
+      ],
+      "model": {
+        "file": "level-7.glb",
+        "bytes": 5650700,
+        "sha256": "7c831f4cab5c3488ba9df1a9efeed193c9c77ece8f42c7fc137a50fb3891529b",
+        "urls": [
+          "https://raw.githubusercontent.com/Omazi/quran/garden-art/level-7.glb",
+          "https://github.com/Omazi/quran/raw/garden-art/level-7.glb"
+        ]
+      }
     }
   }
 }

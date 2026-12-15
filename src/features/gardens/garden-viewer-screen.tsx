@@ -15,6 +15,7 @@ import {
 
 import { formatBadgeDate } from './format';
 import type { GardenView } from './gardens-model';
+import { GardenWaiting } from './garden-waiting';
 import { useGardenArt } from './use-garden-art';
 
 export interface GardenViewerScreenProps {
@@ -48,7 +49,8 @@ export function GardenViewerScreen({
 }: GardenViewerScreenProps) {
   const { t, i18n } = useTranslation('gardens');
   const insets = useSafeInsets();
-  const { art, tint } = useGardenArt(view?.styleId ?? null);
+  // D162: the garden of the badge's level, its 3D model alone if its pictures are not here.
+  const garden = useGardenArt(view?.styleId ?? null, { need: 'model' });
   const bottom = { marginBottom: insets.bottom + layout.controlGap };
 
   if (view === null) {
@@ -89,15 +91,28 @@ export function GardenViewerScreen({
       <GradientBackdrop name="growing" style={StyleSheet.absoluteFill} />
       {/* The garden takes all the room above the card; its view dissolves at its edges. */}
       <View style={styles.garden}>
-        <GardenView3D
-          state={view.state}
-          hintPlacement="below"
-          fill
-          isActive={isFocused}
-          art={art}
-          tint={tint}
-          testID={`${testID}-3d`}
-        />
+        {garden.art === null ? (
+          <GardenWaiting
+            state={garden.status}
+            ownerName={ownerName}
+            onRetry={garden.status === 'unavailable' ? garden.retry : undefined}
+            testID={`${testID}-waiting`}
+          />
+        ) : (
+          <GardenView3D
+            state={view.state}
+            hintPlacement="below"
+            fill
+            isActive={isFocused}
+            art={garden.art}
+            still={
+              garden.hasPictures ? undefined : (
+                <GardenWaiting state="loading" ownerName={ownerName} testID={`${testID}-still`} />
+              )
+            }
+            testID={`${testID}-3d`}
+          />
+        )}
       </View>
       <Card style={[styles.sheet, bottom]} testID={`${testID}-card`}>
         {/* One element for VoiceOver: which garden, and when (accessibility.md › Vision). */}

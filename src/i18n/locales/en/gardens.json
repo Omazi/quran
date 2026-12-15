@@ -115,5 +115,12 @@
     "unavailableText": "It isn’t shared right now. The other gardens on the page are still open.",
     "friendKhatma": "{{name}}’s khatma {{khatm}}, completed on {{date}}.",
     "friendCurrent": "{{name}}’s garden in progress: {{progress}}."
+  },
+  "waiting": {
+    "friend": "{{name}}’s garden is on its way",
+    "own": "Your garden is on its way",
+    "unavailableTitle": "Garden not downloaded yet",
+    "unavailableText": "Downloading it the first time needs a connection. Check it, then try again.",
+    "retry": "Try Again"
   }
 }

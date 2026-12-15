@@ -39,7 +39,7 @@ import { getHandle, openHandles, publishHandle } from './handles';
 import { createHeldClock, type HeldClock } from './held-clock';
 import { readLaunchArgument } from './launch-arguments';
 import { CHECK_ARGUMENTS, type CheckLaunch, type CheckMoment } from './parse';
-import { createRestWatch, type GardenRest } from './rest-watch';
+import { createRestWatch, turnedOnceCalm, type GardenRest } from './rest-watch';
 import { createThreeConsoleWatch } from './three-console';
 
 // The home screen and its garden publish themselves from here on (as auto-run.tsx does).
@@ -93,7 +93,22 @@ const REST_HANDLES = {
   // The art too: a level garden's pack may come after its placeholder was drawn (« Oasis »,
   // 8 December 2026).
   profile: { screen: ['profile-rest', 'profile-art-rest'], garden: 'garden-portrait-rest' },
+  // D162: a friend's page, once the friend's own garden is there and drawn in 3D; not the home
+  // that stays mounted under it.
+  friend: { screen: ['friend-rest'], garden: 'friend-garden-rest' },
 } as const;
+
+/**
+ * D162: the second picture of a friend's page (`-screenCheckPage 2`) shows its garden turned by
+ * an eighth of a turn: the island seen from a side, not from its corner, so that the turn shows
+ * at a glance in the photograph.
+ */
+export const CHECK_FRIEND_TURN = Math.PI / 4;
+
+/** D162: the line on what a friend's garden waited for (`friend-garden ...`), or null. */
+function describeFriend(): string | null {
+  return getHandle<{ describe: () => string }>('friend-garden-state')?.describe() ?? null;
+}
 
 /** One answer for several: calm once all are there and all say so. */
 function allCalm(names: readonly string[]): (() => boolean) | undefined {
@@ -176,17 +191,30 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
   useEffect(() => {
     const sink = stateSink();
     sink.reset();
-    const names = REST_HANDLES[launch.screen === 'profile' ? 'profile' : 'home'];
+    const isFriend = launch.screen === 'friend';
+    const names =
+      REST_HANDLES[launch.screen === 'profile' ? 'profile' : isFriend ? 'friend' : 'home'];
+    const garden = () => getHandle<GardenRest>(names.garden);
+    // The friend's page turned once for its second picture: the same answer every look after.
+    let turned: (() => boolean) | null = null;
+    const home = () => {
+      const calm = allCalm(names.screen);
+      if (calm === undefined || !isFriend || launch.page !== 2) return calm;
+      turned ??= turnedOnceCalm(calm, garden, CHECK_FRIEND_TURN);
+      return turned;
+    };
     const watch = createRestWatch({
-      home: () => allCalm(names.screen),
-      garden: () => getHandle<GardenRest>(names.garden),
+      home,
+      garden,
       moment,
       isHeld: () =>
         launchMoment !== null
           ? (getHandle<() => boolean>('launch-held')?.() ?? false)
           : (clock?.isHeld() ?? false),
       write: sink.write,
-      describeGround,
+      // A friend's garden has no ground to read: what it waited for, and how long.
+      describeGround: isFriend ? () => describeFriend() : describeGround,
+      describeAbsent: isFriend ? describeFriend : undefined,
       waitingLookSteps: Math.round(WAITING_LINE_MS[moment === null ? 'rest' : 'moment'] / POLL_MS),
     });
     // D157: what the frames drawn so far say, as soon as it changes; nothing waits for it.
@@ -206,6 +234,6 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
       writeFrames();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [moment, launchMoment, clock, launch.screen]);
+  }, [moment, launchMoment, clock, launch.screen, launch.page]);
   return null;
 }

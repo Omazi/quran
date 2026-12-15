@@ -26,7 +26,13 @@ import {
   type StageRoom,
 } from '@/features/garden';
 import { useSkyChrome } from '@/features/home/use-sky-chrome';
-import { FriendLevelSection, useGardenArt, type GardenViewBadge } from '@/features/gardens';
+import {
+  FriendLevelSection,
+  GardenWaiting,
+  useGardenArt,
+  type GardenViewBadge,
+  type StyleArt,
+} from '@/features/gardens';
 import {
   ActionButton,
   AppearanceScope,
@@ -327,8 +333,11 @@ export function FriendScreen({
           style={[styles.firstScreen, { minHeight: area.height }]}
           testID="friend-first-screen"
         >
-          <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <SkyLights sky={chrome.sky} testID="friend-sky-lights" />
+          {/* D162: the garden takes the finger (it turns and zooms); the sky's lights do not. */}
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <SkyLights sky={chrome.sky} testID="friend-sky-lights" />
+            </View>
             {card.garden === null ? (
               <View style={styles.hiddenRoom}>
                 <Placeholder
@@ -341,6 +350,8 @@ export function FriendScreen({
               <FriendGarden
                 state={card.garden}
                 level={level?.level ?? null}
+                name={name}
+                appearance={chrome.appearance}
                 isFocused={isFocused}
                 sky={chrome.sky}
                 room={room}
@@ -349,7 +360,13 @@ export function FriendScreen({
             )}
           </View>
           <AppearanceScope appearance={chrome.appearance}>
-            <View style={styles.head} onLayout={onHeadLayout}>
+            {/* Words over the garden, nothing to press: its touches go to the garden (D162). */}
+            <View
+              style={styles.head}
+              onLayout={onHeadLayout}
+              pointerEvents="none"
+              testID="friend-head"
+            >
               {/* An example friend's name and its mark are read as one: « Exemple : Mostapha »
                   (D119). A real friend's name is read as it is. */}
               <View
@@ -380,7 +397,7 @@ export function FriendScreen({
                 {visitSummary(card, t)}
               </AppText>
             </View>
-            <View style={styles.fill} />
+            <View style={styles.fill} pointerEvents="none" testID="friend-garden-room" />
             <View style={styles.sheetRoom} onLayout={onSheetLayout}>
               <GlassSurface
                 appearance={chrome.appearance}
@@ -543,6 +560,9 @@ export function friendGardenLiving(
     room,
     framing: 'island',
     growthRing: 'hidden',
+    // D162: the page scrolls under the garden; the check reads this garden, not the home's.
+    ownsVerticalDrag: false,
+    restHandle: 'friend-garden-rest',
     onAnchors: (anchors) =>
       onFountain(anchors === null || !anchors.centre.isInFront ? null : anchors.centre),
   };
@@ -552,10 +572,17 @@ export function friendGardenLiving(
  * The friend's garden, full under the sky of the hour (ui-award `friend`, D94): the living garden
  * of the home, in the style of the friend's level (D46). A friend who hides their level shows the
  * first garden: the style would tell the level.
+ *
+ * D162 (the owner's report of 14 December 2026): always the friend's own garden, never the first
+ * one in its place. Its 3D model alone is fetched (about 6 MB, src/data/garden-art), and until it
+ * is there the room says that it is coming; if it cannot come, it says so and offers to try again.
+ * The garden turns under a sideways drag and zooms under a pinch; a vertical drag scrolls the page.
  */
 function FriendGarden({
   state,
   level,
+  name,
+  appearance,
   isFocused,
   sky,
   room,
@@ -563,26 +590,93 @@ function FriendGarden({
 }: {
   state: GardenState;
   level: number | null;
+  name: string;
+  appearance: 'light' | 'dark';
   isFocused: boolean;
   sky: SkyState;
   room: StageRoom | null;
   onFountain: (point: { x: number; y: number } | null) => void;
 }) {
-  const { art, tint } = useGardenArt(level === null ? null : styleOfLevel(level));
+  const garden = useGardenArt(level === null ? null : styleOfLevel(level), { need: 'model' });
   const living = useMemo<LivingGarden>(
     () => friendGardenLiving(sky, room, onFountain),
     [sky, room, onFountain],
   );
+  useFriendGardenCheck(level, garden);
+  const roomStyle =
+    room === null ? StyleSheet.absoluteFill : { top: room.top, height: room.bottom - room.top };
+  if (garden.art === null) {
+    return (
+      <AppearanceScope appearance={appearance}>
+        <View style={[styles.waitingRoom, roomStyle]} pointerEvents="box-none">
+          <GardenWaiting
+            state={garden.status}
+            ownerName={name}
+            onRetry={garden.status === 'unavailable' ? garden.retry : undefined}
+            testID="friend-garden-waiting"
+          />
+        </View>
+      </AppearanceScope>
+    );
+  }
   return (
     <GardenView3D
       state={state}
       isActive={isFocused}
       hintPlacement="none"
-      art={art}
-      tint={tint}
+      art={garden.art}
+      // Its model is there, its pictures not (they are not fetched for a friend's page): until
+      // the 3D garden has drawn, the room says it is coming, as before the model.
+      still={
+        garden.hasPictures ? undefined : (
+          <AppearanceScope appearance={appearance}>
+            <View style={[styles.waitingRoom, roomStyle]}>
+              <GardenWaiting state="loading" ownerName={name} testID="friend-garden-still" />
+            </View>
+          </AppearanceScope>
+        )
+      }
       living={living}
       testID="friend-garden-3d"
     />
+  );
+}
+
+/**
+ * CHECK BUILD ONLY (D162): what the iOS check reads before it photographs a friend's page. The
+ * page is calm once the friend's own garden is there (its art, not a stand-in); the line says what
+ * the garden was waiting for and how long, for a picture taken too early. Nothing is kept in the
+ * app people have (`publishHandle`).
+ */
+function useFriendGardenCheck(level: number | null, garden: StyleArt): void {
+  const [since] = useState(() => Date.now());
+  const state = useRef({
+    level,
+    status: garden.status,
+    readyAt: null as number | null,
+    hasPictures: false,
+  });
+  useEffect(() => {
+    const was = state.current;
+    state.current = {
+      level,
+      status: garden.status,
+      hasPictures: garden.status === 'ready' && garden.hasPictures,
+      readyAt: garden.status !== 'ready' ? null : (was.readyAt ?? Date.now() - since),
+    };
+  });
+  useEffect(() => publishHandle('friend-rest', () => state.current.status === 'ready'), []);
+  useEffect(
+    () =>
+      publishHandle('friend-garden-state', {
+        describe: () => {
+          const now = state.current;
+          const art = now.status !== 'ready' ? now.status : now.hasPictures ? 'pictures' : 'model';
+          const ready = now.readyAt === null ? 'not-yet' : `${now.readyAt}ms`;
+          return `friend-garden level=${now.level ?? 'hidden'} art=${art} art-ready=${ready} page-open=${Date.now() - since}ms`;
+        },
+      }),
+    [since],
   );
 }
 
@@ -727,6 +821,8 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
   name: { flexShrink: 1 },
   hiddenRoom: { flex: 1, justifyContent: 'center' },
+  // Where the garden would stand: between the title and the card (D162).
+  waitingRoom: { position: 'absolute', start: 0, end: 0 },
   hiddenGarden: {
     aspectRatio: GARDEN_PICTURE_ASPECT_RATIO,
     marginHorizontal: layout.screenMargin,

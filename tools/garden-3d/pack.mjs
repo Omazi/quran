@@ -5,7 +5,8 @@
  *
  *   node tools/garden-3d/pack.mjs           : packs dist/garden-art/level-N (garden.glb from
  *       bake.py, base/ and water/ from render.py, grow/ and sprites.json from
- *       tools/garden-pictures/growth-sprites.py --level N) into dist/garden-art/level-N.gardenpack
+ *       tools/garden-pictures/growth-sprites.py --level N) into dist/garden-art/level-N.gardenpack,
+ *       copies its model alone to dist/garden-art/level-N.glb (D162: the 3D garden needs only it),
  *       and writes their sizes and SHA-256 into src/data/garden-art/garden-art.json.
  *   node tools/garden-3d/pack.mjs --verify  : checks the manifest, and the packs against it when
  *       they are in dist/garden-art (npm run garden:verify).
@@ -116,12 +117,22 @@ function build() {
     const pack = encodePack(level, files);
     const file = `level-${level}.gardenpack`;
     writeFileSync(join(DIST, file), pack);
+    // D162: the same model, alone, published beside the pack (the same bytes as in the pack).
+    const model = files.find((f) => f.path === 'garden.glb').bytes;
+    const modelFile = `level-${level}.glb`;
+    writeFileSync(join(DIST, modelFile), model);
     levels[level] = {
       style,
       file,
       bytes: pack.length,
       sha256: sha256(pack),
       urls: HOSTS.map((host) => host + file),
+      model: {
+        file: modelFile,
+        bytes: model.length,
+        sha256: sha256(model),
+        urls: HOSTS.map((host) => host + modelFile),
+      },
     };
     console.log(`level ${level}: ${files.length} files, ${(pack.length / 1e6).toFixed(1)} MB`);
   }
@@ -137,6 +148,19 @@ function verify() {
     if (!entry) fail(`garden-art.json: level ${level} is missing`);
     if (!/^[0-9a-f]{64}$/.test(entry.sha256)) fail(`garden-art.json: level ${level} has no sha256`);
     if (!entry.urls.every((u) => u.startsWith('https://'))) fail(`level ${level}: not https`);
+    const { model } = entry;
+    if (model !== undefined) {
+      if (!/^[0-9a-f]{64}$/.test(model.sha256)) fail(`level ${level}: its model has no sha256`);
+      if (!model.urls.every((u) => u.startsWith('https://')))
+        fail(`level ${level}: model not https`);
+      const modelPath = join(DIST, model.file);
+      if (existsSync(modelPath)) {
+        const bytes = readFileSync(modelPath);
+        if (bytes.length !== model.bytes || sha256(bytes) !== model.sha256) {
+          fail(`level ${level}: ${model.file} does not match garden-art.json`);
+        }
+      }
+    }
     const path = join(DIST, entry.file);
     if (!existsSync(path)) {
       console.log(`level ${level}: ${entry.file} not built here, manifest only`);
@@ -148,9 +172,15 @@ function verify() {
         `level ${level}: ${entry.file} does not match garden-art.json: run node tools/garden-3d/pack.mjs`,
       );
     }
-    const { header } = decodeHeader(pack);
-    if (header.level !== level || !header.files.some((f) => f.path === 'garden.glb')) {
+    const { header, dataStart } = decodeHeader(pack);
+    const glb = header.files.find((f) => f.path === 'garden.glb');
+    if (header.level !== level || glb === undefined) {
       fail(`level ${level}: the pack holds another garden`);
+    }
+    // D162: the model alone is the pack's own, byte for byte.
+    const inPack = pack.subarray(dataStart + glb.offset, dataStart + glb.offset + glb.length);
+    if (model !== undefined && sha256(inPack) !== model.sha256) {
+      fail(`level ${level}: the model alone is not the pack's`);
     }
     console.log(`level ${level}: ${entry.file} matches (${header.files.length} files)`);
   }

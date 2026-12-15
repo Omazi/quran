@@ -2,9 +2,10 @@ import type { GardenStyleId } from '@/domain/levels';
 import type { PaletteRole } from '@/ui';
 
 /**
- * A colour cast laid over the level-1 pictures (`GardenScene`'s `tint`): how a level garden is
- * drawn while its pack is not on the device yet (downloading, offline, or a pack that failed its
- * check), so that the style is never shown with another garden's look without a hint of its own.
+ * A colour cast laid over the level-1 pictures (`GardenScene`'s `tint`): how a level garden was
+ * drawn while its pack was not on the device yet. NO LONGER DRAWN since D162 (the owner saw his
+ * friends' first garden in the place of theirs): a level garden that is not there says it is
+ * coming (`GardenWaiting`). Kept, with `useGardenTint`, until its removal is agreed (D162).
  */
 export interface PlaceholderTint {
   /** A colour of the charter's palette, read in the current appearance. */

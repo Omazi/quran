@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from 'react';
 import {
   Animated,
@@ -186,6 +187,18 @@ export interface LivingGarden {
    * (`-screenCheckGroundVariant`).
    */
   readonly keepsFlatGround?: boolean;
+  /**
+   * D162: whether a drag that starts vertically tilts the garden at once. True by default (the
+   * home, full screen, nothing scrolls under it); false on a page that scrolls (a friend's), where
+   * a vertical drag scrolls the page and a sideways one turns the garden (gestures.md › Best
+   * practices: no unique gesture for a standard action like scrolling a long view).
+   */
+  readonly ownsVerticalDrag?: boolean;
+  /**
+   * D162: the name under which the iOS check reads whether this garden is at rest. The home's by
+   * default; a friend's page has its own, under the home that stays mounted behind it.
+   */
+  readonly restHandle?: string;
 }
 
 export interface GardenView3DProps {
@@ -209,8 +222,14 @@ export interface GardenView3DProps {
   isActive?: boolean;
   /** The garden's art: level 1 by default, or a downloaded level garden (D46). */
   art?: GardenArt;
-  /** A colour cast on the picture while a level garden is not downloaded yet (D46). */
+  /** A colour cast on the still picture (the night's, D149). */
   tint?: GardenSceneTint | null;
+  /**
+   * D162: what stands in for the still picture until the 3D garden has taken its place, for an
+   * art whose pictures are not on the device (a level garden whose model alone is there). Never
+   * another garden's picture.
+   */
+  still?: ReactNode;
   /** What VoiceOver says of the scene, in place of the words of the garden's state (home, D112). */
   label?: string;
   /** The home garden, full screen and alive; absent, the still garden of the pictures. */
@@ -336,6 +355,7 @@ export function GardenView3D({
   isActive = true,
   art = LEVEL_1_ART,
   tint = null,
+  still,
   label,
   living,
   testID = 'garden-3d',
@@ -586,9 +606,10 @@ export function GardenView3D({
       isLoaded: playback.isLoaded,
     };
   });
+  const restHandle = living?.restHandle ?? 'home-garden-rest';
   useEffect(() => {
     if (!isLiving) return undefined;
-    return publishHandle('home-garden-rest', {
+    return publishHandle(restHandle, {
       isAtRest: () => {
         const now = settled.current;
         if (now.hasPicture) return true;
@@ -608,14 +629,16 @@ export function GardenView3D({
           said('still', surface.isAtRest),
         ].join(',');
       },
+      // D162: the check photographs a friend's garden turned, as a finger or VoiceOver turns it.
+      turnBy: (angle: number) => surface.controller.turnBy(angle),
     });
-  }, [isLiving, surface]);
+  }, [isLiving, surface, restHandle]);
 
   const gesture = useGardenGestures(
     surface.controller,
     isReady && !hasFailed && !tellsStory,
     testID,
-    isLiving,
+    isLiving && living?.ownsVerticalDrag !== false,
     living?.hold,
     living?.pull,
   );
@@ -885,7 +908,9 @@ export function GardenView3D({
             importantForAccessibility="no-hide-descendants"
             pointerEvents="none"
           >
-            {stageFrame !== null ? (
+            {still !== undefined ? (
+              still
+            ) : stageFrame !== null ? (
               <View
                 style={[
                   styles.stagePicture,

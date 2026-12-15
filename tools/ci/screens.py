@@ -85,6 +85,16 @@ FILLED_SCREENS = [
     ("ecoute", "Écoute et reconnaissance (prête, micro éteint)", "listening", None, None, 2),
     ("proches", "Onglet Proches", "friends", None, None, 2),
     ("proche-jardin", "Jardin d'un proche (démonstration)", "friend", None, None, 2),
+    # D162: the same garden turned by an eighth of a turn (`-screenCheckPage 2`), as a finger turns
+    # it: the proof that it is the friend's own 3D garden (level 3, « Verger au bord de l'eau »).
+    (
+        "proche-jardin-tourne",
+        "Jardin d'un proche, tourné d'un huitième de tour (démonstration)",
+        "friend",
+        2,
+        None,
+        2,
+    ),
     ("reglages", "Réglages", "settings", None, None, 0),
 ]
 
@@ -398,8 +408,13 @@ STATE_FILE = "screen-check-state.txt"
 # The screens that say it: the home (D117) and the profile, which draws the garden's portrait and
 # prepares its figures (D134; its pictures of 8 December 2026, taken after ten seconds, showed the
 # wheel of the figures and the still picture standing in for the garden).
-SAYS_ITS_REST = ("garden", "profile", "first-day")
+# D162: and a friend's page, once the friend's own garden (level 3 for Mostapha) is drawn in 3D: its
+# picture of d337e2a1 showed the first garden, taken before the garden of level 3 was there.
+SAYS_ITS_REST = ("garden", "profile", "first-day", "friend")
 REST_TIMEOUT = 90  # seconds: the first frame of the garden, several times over
+# A friend's garden is downloaded first (its model, about 6 MB; the whole pack of 37 MB if the model
+# alone is not published), then drawn: the simulator's first frames take seconds each.
+FRIEND_REST_TIMEOUT = 180
 MOMENT_TIMEOUT = 150  # the first frame, the camera's glide, the drop, then the frame held
 
 # The hour the sky of the home and the paper of the reader are pinned to (-screenCheckHour). Without
@@ -480,7 +495,7 @@ class Shot:
         if self.signal == "moment":
             return MOMENT_TIMEOUT
         if self.signal == "rest":
-            return REST_TIMEOUT
+            return FRIEND_REST_TIMEOUT if self.screen == "friend" else REST_TIMEOUT
         return DEFAULT_WAIT + self.wait
 
 

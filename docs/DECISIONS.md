@@ -9736,3 +9736,119 @@ Pour un vrai iPhone, aucune ligne ne prouve rien : son GL n'est pas celui du sim
 Rien n'a tourné sur un simulateur ni sur un iPhone, ni le flux sur GitHub (seul son commentaire
 change). Que le lac revienne avec le cheveu porté pour de bon ; que le témoin refasse le défaut ; que
 176 minutes environ suffisent. Aucun écart de design (rien d'interface ne change).
+
+### Résultat du contrôle (15 décembre 2026)
+
+Contrôle iOS de `ca87902e`, run 49378131512 (3e essai : les deux premiers annulés par GitHub faute
+de machine Mac, sans rien exécuter), fini le 15 décembre 2026 à 02:30 UTC. 122 images sur 122,
+chasse au plantage `VERDICT: OK`.
+
+Les 14 lancements `essai-cheveu2-*` (mauvais ordre forcé, GL seul), lus sur les films (une image
+toutes les 15 s) et la photo finale, et sur les lignes `frames` (`hair=`) :
+
+| Façon                                              | `hair=`    | Lac 3D à la fin | Remarque                                                                                  |
+| -------------------------------------------------- | ---------- | --------------- | ----------------------------------------------------------------------------------------- |
+| `settled-first` (l'appli : dès la 2e image, gardé) | `0111111…` | 4 sur 4         | dans 2 films, la 1re image 3D (sans cheveu) est prise sans lac ; lac dès l'image suivante |
+| `settled-hair-once-2` (une image, la 2e)           | `0100000…` | 1 sur 3         | comme D160 (1 sur 3)                                                                      |
+| `settled-hair-once-3` (une image, la 3e)           | `0010000…` | 2 sur 2         |                                                                                           |
+| `settled-hair-window` (une image sur deux)         | `0101010…` | 3 sur 3         |                                                                                           |
+| `settled-first-no-nudge` (témoin)                  | `0000000…` | 0 sur 2         | le défaut se reproduit                                                                    |
+
+Ligne du tableau de D161 : « Plusieurs pleines » → la plus simple, celle de l'appli. La façon de
+D161 est gardée ; le filet D159 reste ; on arrête de chercher de ce côté. Avec les tours
+précédents, « un changement de cadre à la 2e image, qui reste » : 26 lancements sur 26.
+
+La première image 3D reste sans lac par construction (le cheveu ne peut venir qu'à la 2e image) :
+dans l'appli elle est couverte par le sol 2D gardé dessous (D159) et par le fondu de la révélation.
+
+Les écrans de l'accueil (jardin mûr clair, sombre, nuit, en, ar, objectif ; à sec ; jeunes
+jardins ; première eau ; intro 01 à 05) : un sol partout, pas de trou.
+
+Preuve vocale : suivi 14 mots sur 52 (22 sur 52 au contrôle de `d337e2a1`), reconnaissance 2 sur 5
+(inchangée). Le Mac de ce contrôle était plus lent (étalon : 5 s de silence lues en 6120 ms, contre
+3957 ms) ; aucun fichier de la voix n'a changé entre les deux commits (`git diff --stat`). Non
+prouvé autrement.
+
+Reste à faire : ménage du code d'essai D155 à D161 ; limite « First screen » à ramener vers 185 min.
+
+## D162 — Le jardin d'un proche : toujours le sien, en 3D, qui tourne au doigt
+
+Signalement du propriétaire (14 décembre 2026, TestFlight 148) : chez un proche qui en est à son
+deuxième jardin, « je dois voir son deuxième jardin et je dois pouvoir le pivoter et le tourner.
+C'est pas je vois son premier jardin et que c'est une photo statique. » Ses règles : le profil
+montre aux autres le jardin en cours ; on visite et on fait tourner en 3D le jardin des proches ;
+chaque niveau a son jardin (D46).
+
+### La cause (établie, skill `systematic-debugging`)
+
+1. **Le premier jardin à la place du bon, par construction.** `useGardenArt` rendait l'art du
+   niveau 1 (avec une teinte) tant que le paquet du niveau n'était pas installé, et pour de bon s'il
+   échouait. Le paquet du niveau 3 pèse 37 Mo (783 fichiers) ; il est téléchargé, vérifié, puis
+   dépaqueté. Pendant tout ce temps, la page du proche montrait le jardin 3D du niveau 1. Photos du
+   contrôle (`ecran-proche-jardin-fr-clair`, 4 décembre et `d337e2a1`) : Mostapha, niveau 3, avec la
+   cour à fontaine. Sur la même page, les badges du proche demandaient en même temps les paquets
+   de leurs niveaux (deux ou trois paquets à la fois sur le réseau).
+2. **Le jardin d'un proche ne recevait aucun doigt, quel que soit le niveau.** Depuis D94
+   (`71a592ba`), le calque du jardin est dans une vue `pointerEvents="none"`, sous le titre et une
+   vue vide qui le couvrent. Sur iOS (React Native 0.88, Fabric), une telle vue met
+   `userInteractionEnabled` à NON et son `hitTest` rend `nil` (`RCTViewComponentView.mm`) ; les
+   gestes de react-native-gesture-handler sont des `UIGestureRecognizer` posés sur la vue du jardin
+   (`RNGestureHandler.mm › bindToView`) : aucun toucher ne les atteint. D'où « photo statique ».
+   Le contrôle ne le voyait pas : sa chasse au plantage tourne le jardin par son contrôleur
+   (poignée `garden-controller`), jamais par un doigt.
+3. **Pas prouvé** : que le dépaquetage gèle le fil JavaScript. Chaque écriture d'expo-file-system 58
+   est un appel natif asynchrone : le fil reprend la main entre deux fichiers. Mesuré ici, sous Node :
+   783 écritures en 0,23 s, SHA-256 du paquet en 0,17 s, téléchargement en 3,1 s ; sur un iPhone,
+   pas mesuré. Le dépaquetage passe quand même par lots (ci-dessous).
+
+### Ce qui change
+
+- **Le modèle 3D seul** de chaque niveau (`level-N.glb`, 4 à 6 Mo, les mêmes octets que le
+  `garden.glb` du paquet) est publié à côté des paquets, avec taille et SHA-256 dans le manifeste
+  (`levels.N.model`, écrit par `tools/garden-3d/pack.mjs`, que `--verify` contrôle aussi).
+  `loadGardenModelFiles` : le modèle du paquet s'il est installé, sinon le modèle seul (téléchargé,
+  vérifié, gardé sous son SHA-256), sinon le paquet entier. Un seul téléchargement à la fois ; un
+  modèle avant les paquets qui attendent (`download-queue.ts`).
+- **`useGardenArt` ne rend plus jamais un autre jardin** : `ready` (son art ; `hasPictures` faux
+  quand seul son modèle est là), `loading` (pas d'art), `unavailable` (pas d'art, `retry`). Ce que
+  demande chaque écran : `model` (page d'un proche, visionneuse), `both` (accueil, profil : la 3D
+  d'abord, les images ensuite), `pictures` (vignettes, widget), `pictures-on-device` (cartes de la
+  liste : rien n'est téléchargé). La 3D ne se relit pas quand les images arrivent après son modèle
+  (`GardenArt.modelKey`).
+- **L'attente et l'échec** (`GardenWaiting`, habitudes de D88) : l'indicateur d'activité du système
+  et « Le jardin de Mostapha arrive » / « Ton jardin arrive » ; « Jardin pas encore téléchargé »,
+  « Pour le télécharger une première fois, il faut une connexion. Vérifie-la, puis réessaie. » et
+  « Réessayer ». Sur la page d'un proche, la visionneuse, l'accueil, le profil ; dans une vignette,
+  la silhouette du terrain avec l'indicateur ; le widget n'a pas d'image de jardin tant qu'il attend.
+- **Le jardin d'un proche tourne au doigt** : le calque laisse passer les touchers (`box-none`), le
+  titre et la vue vide au-dessus aussi (`none`) ; un glissé de côté tourne, un pincement zoome, un
+  glissé vertical fait défiler la page (`ownsVerticalDrag: false`, gestures.md › Best practices).
+- **Dépaquetage** par lots de 8 fichiers avec une pause entre eux, repris là où il s'était arrêté
+  (le paquet vérifié reste dans le cache jusqu'au dernier fichier ; `progress.json`).
+- **À l'avance**, une fois par niveau, modèles seulement : ceux des proches dès que la liste est
+  connue ; celui du niveau suivant à partir du hizb 50 (`FETCH_NEXT_GARDEN_FROM_HIZB`).
+- **Les cartes de la liste** : le jardin du niveau du proche si ses images sont sur le téléphone,
+  sinon la silhouette du terrain (écart 575). P3 proposé, pas fait (ci-dessous).
+- La teinte provisoire (`placeholderTint`, `useGardenTint`) n'est plus lue ; laissée en place
+  jusqu'à accord pour la retirer.
+- **Le contrôle iOS** : la page d'un proche dit son repos (`friend-rest`, `friend-garden-rest`) une
+  fois le jardin du niveau 3 dessiné en 3D, attente 180 s ; une seconde photo
+  (`ecran-proche-jardin-tourne-*`, `-screenCheckPage 2`) le montre tourné d'un huitième de tour,
+  par le même `turnBy` que VoiceOver. La ligne `friend-garden level=… art=… art-ready=… page-open=…`
+  va dans `screen-notes.txt` et dans le README des photos. 124 écrans de l'appli (122 avant).
+
+### P3 chiffré (pas fait)
+
+Les images de fond et d'eau d'un niveau, réduites à 390 points de large (WebP 80, mesuré sur un
+échantillon d'un huitième du niveau 3) : fonds 3,8 Mo, eaux 1,8 Mo, 5,6 Mo par niveau, 34 Mo les six.
+Trop pour l'appli. Un jeu plus petit (une image par hizb, feuillage plein, eau comprise : 61 images,
+environ 0,9 Mo par niveau, 5,5 Mo les six) tiendrait dans l'appli ou se téléchargerait avec le modèle.
+
+### Pas vérifié
+
+Rien n'a tourné sur un iPhone ni sur le simulateur : que le doigt tourne bien le jardin (la cause est
+lue dans le code de React Native, pas observée) ; la durée réelle du téléchargement et du dépaquetage
+sur un téléphone ; l'aspect de l'attente sous le ciel. Les fichiers `level-N.glb` ne sont pas encore
+en ligne : sans eux, l'appli prend le paquet entier (plus lent, même jardin).
+
+_Changerait si_ le propriétaire préfère que la liste télécharge les images des proches, ou valide P3.

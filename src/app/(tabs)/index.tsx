@@ -3,7 +3,12 @@ import { useMemo } from 'react';
 
 import { deviceNotificationPermissions } from '@/data/notifications';
 import { useFirstDayStory } from '@/features/first-day';
-import { useGardenArt, useProgression } from '@/features/gardens';
+import {
+  levelsToFetchAhead,
+  useGardenArt,
+  usePrefetchGardens,
+  useProgression,
+} from '@/features/gardens';
 import {
   AccountInvitation,
   HomeScreen,
@@ -36,8 +41,10 @@ export default function HomeRoute() {
   // The tab stays mounted under the reader: the garden's growth plays when it is in front again.
   const isFocused = useIsFocused();
   const progression = useProgression();
-  // The garden of the person's level (D46): its own once downloaded, a placeholder until then.
+  // The garden of the person's level (D46): its own, never another in its place (D162); and the
+  // next one's 3D model, fetched ahead in the last part of the khatma.
   const gardenArt = useGardenArt(progression?.styleId ?? null);
+  usePrefetchGardens(levelsToFetchAhead(progression));
   // `?introAt=lake` opens the first day at one of its moments, in the iOS check's build only.
   const { welcome, introAt } = useLocalSearchParams<{ welcome?: string; introAt?: string }>();
   // At the first launch the home tells the first day itself (D150): the bare earth, the water,

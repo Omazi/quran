@@ -32,7 +32,13 @@ export interface GardenArt {
    * (D116: a garden redrawn by an update kept its old pictures in the widgets).
    */
   readonly key: string;
-  /** The names of the pictures the set has. */
+  /**
+   * What tells its 3D model from another (D162), when it is not `key`: the model alone of a level
+   * and the whole pack of that level hold the same model, so the 3D garden on the screen is not
+   * read again when the pictures arrive after it.
+   */
+  readonly modelKey?: string;
+  /** The names of the pictures the set has (none for a model alone, D162). */
   readonly images: GardenImageNames;
   base(name: string): GardenImageSource | undefined;
   water(name: string): GardenImageSource | undefined;
@@ -67,6 +73,8 @@ export interface PackedGarden {
   readonly level: number;
   /** What tells this pack from another of the same level: the start of its SHA-256. */
   readonly revision: string;
+  /** What tells its model from another (`GardenArt.modelKey`). */
+  readonly modelKey?: string;
   readonly index: {
     readonly size: { readonly width: number; readonly height: number };
     readonly base: readonly string[];
@@ -112,6 +120,7 @@ export function packedGardenArt(garden: PackedGarden): GardenArt | null {
   };
   return {
     key: `level-${garden.level}-${garden.revision}`,
+    modelKey: garden.modelKey,
     images: { base: baseNames, water: waterNames },
     base: (name) => (baseNames.has(name) ? source(`base/${name}.webp`) : undefined),
     water: (name) => (waterNames.has(name) ? source(`water/${name}.webp`) : undefined),
@@ -122,5 +131,33 @@ export function packedGardenArt(garden: PackedGarden): GardenArt | null {
       return { ...place, source: source(`grow/${name}.webp`) };
     },
     loadModel: () => garden.modelBytes(),
+  };
+}
+
+/** What the model alone of a level garden gives (src/data/garden-art `GardenModelFiles`). */
+export interface GardenModelOnly {
+  readonly modelKey: string;
+  modelBytes(): Promise<ArrayBuffer>;
+}
+
+const NO_PICTURES: GardenImageNames = Object.freeze({
+  base: new Set<string>(),
+  water: new Set<string>(),
+});
+
+/**
+ * The art of a level garden whose model is on the device and whose pictures are not (D162): the
+ * 3D garden draws it; it has no still picture, no thumbnail, no picture for the widget. Whoever
+ * draws it says what stands in until the 3D garden is there (`GardenView3D`'s `still`).
+ */
+export function modelOnlyGardenArt(model: GardenModelOnly): GardenArt {
+  return {
+    key: model.modelKey,
+    modelKey: model.modelKey,
+    images: NO_PICTURES,
+    base: () => undefined,
+    water: () => undefined,
+    sprite: () => undefined,
+    loadModel: () => model.modelBytes(),
   };
 }

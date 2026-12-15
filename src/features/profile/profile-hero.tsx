@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Progression } from '@/domain/levels';
 import { GardenPortrait, SkyLights, type PortraitThirst } from '@/features/garden';
-import { useGardenArt } from '@/features/gardens';
+import { GardenWaiting, useGardenArt } from '@/features/gardens';
 import type { SkyChrome } from '@/features/home';
 import { publishHandle } from '@/features/screen-check/handles';
 import {
@@ -73,7 +73,9 @@ export function ProfileHero({
   const { width } = useWindowDimensions();
   const { sky } = chrome;
   // The garden of the level: its own art once its pack is on the device (D46), level 1 until then.
-  const { art, status: artStatus } = useGardenArt(progression?.styleId ?? null);
+  // D162: nothing in its place while it comes; its 3D model first, its pictures after.
+  const garden = useGardenArt(progression?.styleId ?? null);
+  const { art, status: artStatus } = garden;
   // For the check's photograph: the garden's own art is there (or will not come). Until then the
   // first garden stands in for a level garden. In the app people have, publishing keeps nothing.
   const hasOwnArt = useRef(false);
@@ -167,7 +169,17 @@ export function ProfileHero({
           )}
         </View>
       </AppearanceScope>
-      {progression === null ? null : (
+      {progression === null ? null : art === null ? (
+        <View
+          style={[styles.portrait, { width, height: width * profileShapes.portraitHeightShare }]}
+        >
+          <GardenWaiting
+            state={garden.status === 'unavailable' ? 'unavailable' : 'loading'}
+            onRetry={garden.status === 'unavailable' ? garden.retry : undefined}
+            testID="profile-portrait-waiting"
+          />
+        </View>
+      ) : (
         <GardenPortrait
           variant={progression.styleId}
           hizbDone={portrait.hizbDone}
