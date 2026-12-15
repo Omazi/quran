@@ -216,6 +216,9 @@ function GardenCard({
             styleId={step.styleId}
             state={step.status === 'completed' ? COMPLETE_GARDEN : currentState}
             style={isCurrent ? styles.growingPicture : styles.earnedPicture}
+            // The person's own gardens, 172 and 230 points wide: their packs' full pictures
+            // when they are on the phone, the thumbnails of the app until then (D163).
+            prefersPack
           />
         )}
         {sky.veilOpacity === 0 ? null : (

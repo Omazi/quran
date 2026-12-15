@@ -1,0 +1,18 @@
+Garden pictures (thumbnails of the levels 2 to 7): provenance and licences
+==========================================================================
+
+Added on 14 December 2026 (decision D163) so that a friend's card, a badge and "Mes jardins" draw
+the garden of its level, in its state, without downloading the pack of that level. Each picture
+is a picture of the pack of its level (tools/garden-3d: the app's own 3D scene, render.py set),
+reduced to 500 pixels wide and written in WebP by tools/garden-pictures/garden-thumbs.py, which
+reads the packs published on the branch "garden-art" (checked against their SHA-256): for each
+sampled step of src/features/gardens/garden-thumbs-config.json, the four leaf states of the dry
+garden (hNN-f0 to hNN-f3) and its two waters (hNN-w1, hNN-w2, from the full-leaf water).
+
+Models: Quaternius "Ultimate Stylized Nature Pack" and Kenney kits, CC0 1.0, and the objects
+generated with Higgsfield (fountains, pavilions, gates, lanterns, bridges, tents, the mill,
+shelters: its terms leave the outputs and their commercial use to the user), as detailed in
+assets/models/garden/NOTICE.txt ("Gardens of levels 2 to 7" and "Higgsfield objects"). The
+ground, the water and the light are the project's own tool and shaders.
+
+CC0 asks for no credit; this notice is kept for provenance, not because it is required.

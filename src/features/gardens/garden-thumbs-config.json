@@ -1,0 +1,8 @@
+{
+  "about": "D163: the thumbnails of the level gardens shipped with the app (tools/garden-pictures/garden-thumbs.py writes them from this; the app draws the nearest sampled step). Steps are hizb completed: dense at the start, where a garden changes most at a glance (the water, the first tree, the first bed, the paving), then wider.",
+  "levels": [2, 3, 4, 5, 6, 7],
+  "counts": [0, 1, 2, 4, 8, 14, 22, 27, 32, 38, 45, 52, 60],
+  "width": 500,
+  "height": 349,
+  "quality": 72
+}

@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
-import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { GardenState } from '@/domain/garden';
 import type { GardenStyleId } from '@/domain/levels';
 import { baseAsset, GARDEN_PICTURE_ASPECT_RATIO, GardenScene } from '@/features/garden';
-import { AppearanceScope, ProgressIndicator, useColorValues } from '@/ui';
+import { AppearanceScope, useColorValues } from '@/ui';
 
 import { useGardenArt } from './use-garden-art';
 
@@ -13,50 +12,43 @@ import { useGardenArt } from './use-garden-art';
  * A garden of a style, as a picture inside something that already says what it is (a badge, a
  * card, a step of the path): hidden from VoiceOver, the container carries the words.
  *
- * D162: never another garden's picture in its place. Until the pictures of its level are on the
- * device, the plot's silhouette stands in, with the system's activity indicator while they come
- * (progress-indicators.md › Best practices: keep it moving while something happens).
+ * D163: the garden of its level, in its state, from the thumbnails shipped with the app (the
+ * nearest sampled step): never another garden, never a download. `prefersPack`: a large picture
+ * of the person's own garden (the sheet of a finished hizb) takes the full pictures of its pack
+ * when they are on the device, the thumbnail until then.
  */
 export function GardenThumb({
   styleId,
   state,
   style,
   appearance,
-  downloads = true,
+  prefersPack = false,
 }: {
   styleId: GardenStyleId;
   state: GardenState;
   style?: StyleProp<ViewStyle>;
   /** Fixes the appearance whatever the device's: for a picture that is always light. */
   appearance?: 'light' | 'dark';
-  /**
-   * False: only pictures already on the device, nothing downloaded (a friend's card in the list,
-   * D162: a pack of 25 to 37 MB per level is not fetched for a card).
-   */
-  downloads?: boolean;
+  /** The full pictures of the level's pack, when they are on the device (the person's own). */
+  prefersPack?: boolean;
 }) {
-  const { t } = useTranslation('gardens');
-  const garden = useGardenArt(styleId, { need: downloads ? 'pictures' : 'pictures-on-device' });
-  const isWaiting =
-    garden.status === 'loading' || (garden.status === 'ready' && !garden.hasPictures);
+  const thumbnail = useGardenArt(styleId, { need: 'thumbnail' });
+  const pack = useGardenArt(styleId, { need: prefersPack ? 'pictures-on-device' : 'thumbnail' });
+  const art = prefersPack && pack.status === 'ready' ? pack.art : thumbnail.art;
   return (
     <View
       style={style}
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      testID="garden-thumb"
     >
-      {garden.status === 'ready' && garden.hasPictures ? (
-        <GardenScene state={state} size="band" anchor="center" art={garden.art} />
+      {art !== null ? (
+        <GardenScene state={state} size="band" anchor="center" art={art} />
       ) : (
+        // No thumbnail for this style: a new garden shipped without its set (a test forbids it).
         <AppearanceScope appearance={appearance ?? null}>
           <GardenSilhouette testID="garden-thumb-silhouette" />
-          {isWaiting ? (
-            <View style={styles.indicator} testID="garden-thumb-waiting">
-              {/* Hidden with the thumbnail: the container says what it is. */}
-              <ProgressIndicator accessibilityLabel={t(`styles.${styleId}`)} />
-            </View>
-          ) : null}
         </AppearanceScope>
       )}
     </View>
@@ -97,13 +89,4 @@ export function GardenSilhouette({
 
 const styles = StyleSheet.create({
   silhouette: { width: '100%', aspectRatio: GARDEN_PICTURE_ASPECT_RATIO },
-  indicator: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    start: 0,
-    end: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

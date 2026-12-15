@@ -81,8 +81,11 @@ that made the file.
 
 CC0 asks for no credit; this notice is kept for provenance, not because it is required.
 
-Gardens of levels 2 to 7 (decision D46) - downloaded packs, not in the app
--------------------------------------------------------------------------
+Gardens of levels 2 to 7 (decision D46) - downloaded packs; small pictures in the app
+-------------------------------------------------------------------------------------
+Since D163 the app also ships small pictures of these gardens, cut from the packs:
+assets/images/garden/thumbs/level-N/ (thumbnails) and assets/images/garden/mist/ (the gardens to
+come). Same works, same licences as below; their own notices say how they were made.
 dist/garden-art/level-N.gardenpack (N = 2 to 7) holds the garden of one level: its baked GLB, its
 pictures and growth sprites, and a copy of this notice. The packs are built by tools/garden-3d
 (levels/make_levels.py, bake.py, render.py, pack.mjs), published on the branch "garden-art" of the

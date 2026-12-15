@@ -121,6 +121,8 @@ export type HomeGardenArt =
       readonly tint?: GardenSceneTint | null;
       /** False while only its 3D model is on the device (D162): no still picture yet. */
       readonly hasPictures?: boolean;
+      /** Meanwhile, the thumbnails of its level (D163): the shared image is never without garden. */
+      readonly pictureArt?: GardenArt;
     }
   | {
       readonly art: null;
@@ -699,7 +701,11 @@ export function LivingHome({
     () =>
       shareGarden({
         garden,
-        art: gardenArt?.art ?? undefined,
+        // D163: while its pictures are coming, the thumbnails of its level, not an empty garden.
+        art:
+          gardenArt === undefined || gardenArt.art === null
+            ? undefined
+            : (gardenArt.pictureArt ?? gardenArt.art),
         tint: gardenArt === undefined || gardenArt.art === null ? null : (gardenArt.tint ?? null),
         sky,
         hizb: hizbShown,

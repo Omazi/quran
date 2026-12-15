@@ -237,7 +237,8 @@ def friend_section(notes: list[tuple[str, str]]) -> list[str]:
         "",
         "Au moment de la photo de la page d'un proche, l'appli dit ce que son jardin attendait : son",
         "dessin (`model` : le modèle 3D seul ; `pictures` : le paquet entier ; `loading` ; `unavailable`),",
-        "quand il est arrivé et depuis quand la page était ouverte.",
+        "quand il est arrivé, depuis quand la page était ouverte, et combien de paquets entiers elle a",
+        "fait télécharger (`packs-started`, D163 : aucun attendu).",
         "",
         *rows,
     ]
