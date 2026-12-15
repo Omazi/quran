@@ -156,7 +156,7 @@ son SHA-256 dans le manifeste (`levels.N.model`) :
 
 - la page d'un proche et la visionneuse d'un badge ne prennent que le modèle (les images seulement
   si le paquet est déjà sur le téléphone) ; l'accueil et le profil prennent le modèle d'abord, puis
-  le paquet pour les images (image fixe, vignettes, widget) ;
+  le paquet pour les images (image fixe, widget) ;
 - tant que rien n'est là : « Le jardin de Mostapha arrive » (ou « Ton jardin arrive ») sous
   l'indicateur d'activité ; si rien ne peut venir : « Jardin pas encore téléchargé » et
   « Réessayer » ;
@@ -166,10 +166,17 @@ son SHA-256 dans le manifeste (`levels.N.model`) :
   arrêté (le paquet vérifié reste dans le cache jusqu'au dernier fichier, `progress.json`) ;
 - en tâche de fond, une fois par niveau : les modèles des niveaux des proches dès que leur liste est
   connue, le modèle du niveau suivant à partir du hizb 50 de la khatma en cours ;
-- les cartes de la liste des proches ne téléchargent rien : le jardin d'un niveau dont les images
-  sont sur le téléphone, sinon la silhouette du terrain (P3 : un petit jeu d'images par niveau). Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
-  du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
-  jardin pèse 25 à 37 Mo : à confirmer, D60).
+- **les vignettes (D163)** : les cartes des proches, les badges, « Mes jardins » et toute
+  vignette (`GardenThumb`) dessinent un jardin des niveaux 2 à 7 avec un petit jeu d'images
+  livré avec l'appli (`assets/images/garden/thumbs/`, `tools/garden-pictures/garden-thumbs.py`) :
+  13 étapes échantillonnées (l'appli prend la plus proche), les quatre états du feuillage et les
+  deux eaux de chacune, 500 pixels de large. Aucune vignette ne télécharge de paquet. Le
+  propriétaire voit son propre jardin en grand (« Mes jardins », profil, feuille d'un hizb fini)
+  avec les images de son paquet quand elles sont sur le téléphone.
+
+Le téléchargement se fait en Wi-Fi comme en données mobiles (décision
+du propriétaire, 27 novembre 2026, prise sur environ 20 Mo par jardin, une seule fois ; depuis la v2 un
+jardin pèse 25 à 37 Mo : à confirmer, D60).
 
 **Pas vérifié** : le téléchargement sur un iPhone (aucun iPhone ici, D24), et l'adresse elle-même
 tant que la branche `garden-art` n'est pas poussée par le propriétaire.

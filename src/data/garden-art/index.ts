@@ -80,8 +80,18 @@ const prefetched = new Set<number>();
 function queuedPack(device: DeviceGardenFiles): DeviceGardenFiles {
   return {
     ...device,
-    download: (level, url) => queue.run('pack', () => device.download(level, url)),
+    download: (level, url) => {
+      packDownloads += 1;
+      return queue.run('pack', () => device.download(level, url));
+    },
   };
+}
+
+/** How many downloads of a whole pack this run of the app has started (D163, the iOS check). */
+let packDownloads = 0;
+
+export function gardenPackDownloadsStarted(): number {
+  return packDownloads;
 }
 
 function queuedModel(device: ModelDevice): ModelDevice {

@@ -141,6 +141,8 @@ export function GardensBand({
                   styleId={styleId}
                   state={currentGardenOf(progression, garden)}
                   style={styles.picture}
+                  // The person's own garden, a third of a screen wide (D163).
+                  prefersPack
                 />
                 <AppearanceScope appearance={sky.appearance}>
                   <View style={styles.words}>

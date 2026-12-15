@@ -121,6 +121,8 @@ export type HomeGardenArt =
       readonly tint?: GardenSceneTint | null;
       /** False while only its 3D model is on the device (D162): no still picture yet. */
       readonly hasPictures?: boolean;
+      /** Meanwhile, the thumbnails of its level (D163): the shared image is never without garden. */
+      readonly pictureArt?: GardenArt;
     }
   | {
       readonly art: null;
@@ -516,9 +518,10 @@ export function LivingHome({
     if (titleRef.current !== null)
       AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
   }, []);
-  // The flat ground stays under the 3D garden (D159), unless the iOS check was launched to
-  // photograph what the GL draws alone (`-screenCheckGroundVariant`): null in every other build.
-  const keepsFlatGround = screenCheckLaunch?.glGroundAlone !== true;
+  // The flat ground stays under the 3D garden (D159), unless the iOS check was launched for the
+  // hair's guard, to photograph what the GL draws alone (`-screenCheckHairGuard`, D164): null in
+  // every other build.
+  const keepsFlatGround = screenCheckLaunch?.hairGuard !== true;
   const living = useMemo<LivingGarden>(
     () => ({
       keepsFlatGround,
@@ -699,7 +702,11 @@ export function LivingHome({
     () =>
       shareGarden({
         garden,
-        art: gardenArt?.art ?? undefined,
+        // D163: while its pictures are coming, the thumbnails of its level, not an empty garden.
+        art:
+          gardenArt === undefined || gardenArt.art === null
+            ? undefined
+            : (gardenArt.pictureArt ?? gardenArt.art),
         tint: gardenArt === undefined || gardenArt.art === null ? null : (gardenArt.tint ?? null),
         sky,
         hizb: hizbShown,

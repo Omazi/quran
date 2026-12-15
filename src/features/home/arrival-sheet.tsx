@@ -86,7 +86,8 @@ export function ArrivalSheet({ arrival, onDismiss, onShare }: ArrivalSheetProps)
         <IconTile symbol={ELEMENT_SYMBOLS[arrival.element.kind]} tone="waterStrong" size="large" />
       ) : (
         <View style={styles.garden} testID="home-arrival-garden">
-          <GardenThumb styleId={garden.styleId} state={garden.state} />
+          {/* The person's own garden, the sheet's width: its pack's full pictures (D163). */}
+          <GardenThumb styleId={garden.styleId} state={garden.state} prefersPack />
         </View>
       )}
       <View style={styles.words}>

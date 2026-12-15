@@ -240,7 +240,7 @@ describe('GardenView3D and the screen check (D117)', () => {
   });
 
   type Diagnosing = Rest & {
-    diagnose(): { expected: string; scene: unknown; variant: string | null } | null;
+    diagnose(): { expected: string; scene: unknown } | null;
     whyNotAtRest(): string;
   };
 
@@ -260,7 +260,6 @@ describe('GardenView3D and the screen check (D117)', () => {
     expect(getHandle<Diagnosing>('home-garden-rest')?.diagnose()).toMatchObject({
       expected: 'lake',
       scene: null,
-      variant: null,
     });
   });
 

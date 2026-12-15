@@ -212,4 +212,29 @@ describe('useGardenArt (D162: never another garden in the place of the right one
     await rerender({ style: 'waterside-orchard' });
     expect(result.current).toEqual({ status: 'loading', art: null });
   });
+
+  it('for a thumbnail: the thumbnails of the app at once, nothing loaded (D163)', async () => {
+    const loadModel = jest.fn();
+    const loadPack = jest.fn();
+    const installedPack = jest.fn();
+    const { result } = await renderHook(() =>
+      useGardenArt('mountain-garden', { need: 'thumbnail', loadModel, loadPack, installedPack }),
+    );
+    expect(result.current.status === 'ready' && result.current.hasPictures).toBe(true);
+    expect(result.current.art?.key).toBe('level-4-thumbs');
+    expect([loadModel, loadPack, installedPack].map((load) => load.mock.calls.length)).toEqual([
+      0, 0, 0,
+    ]);
+  });
+
+  it('gives the thumbnails as pictures while only the model is there (D163: the shared image)', async () => {
+    const model = pending<GardenModelFiles>();
+    const { result } = await renderHook(() =>
+      useGardenArt('waterside-orchard', { loadModel: model.load, loadPack: never() }),
+    );
+    await act(async () => model.resolve(modelOf(3)));
+    expect(result.current.status === 'ready' && result.current.pictureArt?.key).toBe(
+      'level-3-thumbs',
+    );
+  });
 });

@@ -3,18 +3,15 @@
  * le vrai moteur, le vrai `WebGLRenderer` de three.js sur un faux GL qui note tout et déclare les
  * uniformes, avec la file d'expo-gl (`flushEXP`) : la 1re image est mise en file, la 2e part une fois
  * la 1re à l'écran, puis les suivantes. Ce que reçoit le programme de l'eau à chaque image ; ce que la
- * surface dit à l'interface (les ancres des bulles, sans cheveu) ; la version du contrôle (`normal`,
- * appel pour appel comme l'appli ; `settled-first` avec le cheveu de l'appli ; le cheveu porté
- * autrement par `settled-hair-once-2`, `settled-hair-once-3`, `settled-hair-window` ;
- * `settled-first-no-nudge`, le témoin, sans).
+ * surface dit à l'interface (les ancres des bulles, sans cheveu). D164 : le garde-fou du contrôle (la
+ * 1re image retenue jusqu'à ce que l'accueil se soit posé) dessine ensuite par le même chemin, appel
+ * GL pour appel GL.
  */
 import type { FrameAnchor } from '../camera-rig';
 import { GARDEN_3D } from '../config';
 import { readGardenModel } from '../garden-model';
 import { GardenSurface, type GardenAnchors } from '../garden-surface';
 import { parseGlb } from '../glb';
-import type { CheckFrames } from '../ground-check';
-import { createCheckFrames, type GroundVariant } from '../ground-experiment';
 import { projectGardenPoint } from '../project-point';
 import { fakeFrames } from '../test-support/fake-frames';
 import { shippedGardenBytes } from '../test-support/shipped-model';
@@ -27,22 +24,17 @@ const MEASURED: FrameAnchor = { kind: 'stage', widthShare: 0.84, centerYShare: 0
 const WATER = 'uSunPath';
 const FRAMES = 6;
 
-/** A clock that moves on by the settling time at each reading: a held first frame goes next asking. */
-function steppingClock(): () => number {
-  let ms = 0;
-  return () => (ms += GARDEN_3D.groundCheck.settledMs);
-}
-
-/** The home's garden drawn `FRAMES` times, the app's way or the check's (`variant`). */
-function homeFrames(variant?: GroundVariant) {
+/**
+ * The home's garden drawn `FRAMES` times, the app's way, or with the guard of the check (D164) that
+ * holds the first frame at its first asking (`held`).
+ */
+function homeFrames(held = false) {
   const recording = recordingGl({ uniforms: true });
   const frames = fakeFrames();
   const told: (GardenAnchors | null)[] = [];
   const notes: string[] = [];
-  const checkFrames: CheckFrames | undefined =
-    variant === undefined
-      ? undefined
-      : createCheckFrames(variant, GARDEN_3D.groundCheck.watchedFrames, steppingClock());
+  const asked: unknown[][] = [];
+  let holding = held;
   const view = new GardenSurface({
     onReady: () => undefined,
     onFail: (error) => {
@@ -50,7 +42,14 @@ function homeFrames(variant?: GroundVariant) {
     },
     anchor: MEASURED,
     frames: frames.scheduler,
-    checkFrames,
+    holdsFirstFrame: held
+      ? (...args) => {
+          asked.push(args);
+          const was = holding;
+          holding = false;
+          return was;
+        }
+      : undefined,
     note: (line) => notes.push(line),
   });
   view.setSize(SIZE);
@@ -63,15 +62,15 @@ function homeFrames(variant?: GroundVariant) {
   ];
   try {
     view.attach(recording.gl as never, MODEL);
-    // A `settled-…` variant holds the first frame at the first asking: asked again.
-    if (variant?.startsWith('settled-') === true) view.settle();
+    // A held first frame is drawn at the next asking.
+    if (held) view.settle();
     // The first frame on screen: the second is drawn at once (what changed meanwhile, D117).
     frames.advance(16);
     while (byFrame(recording.calls).length < FRAMES) view.settle();
   } finally {
     for (const spy of quiet) spy.mockRestore();
   }
-  return { ...recording, view, told, notes, checkFrames };
+  return { ...recording, view, told, notes, asked };
 }
 
 type Home = ReturnType<typeof homeFrames>;
@@ -118,8 +117,6 @@ function plainCalls(calls: readonly GlCall[]): string[] {
 /** The frames where `sent` holds a value. */
 const sentAt = (sent: readonly (unknown[] | null)[]) => sent.map((values) => values !== null);
 
-const ALL = Array.from({ length: FRAMES }, () => true);
-const ONLY_FIRST = Array.from({ length: FRAMES }, (_, k) => k === 0);
 const FIRST_TWO = Array.from({ length: FRAMES }, (_, k) => k < 2);
 
 describe('the camera’s hair on the home’s path (D160, D161)', () => {
@@ -175,49 +172,18 @@ describe('the camera’s hair on the home’s path (D160, D161)', () => {
     expect(home.told[0]?.centre).toEqual(centre);
   });
 
-  it('the check’s « normal » asks the GL exactly what the app asks, the hair included', () => {
+  it('the check’s guard (D164): the first frame held, then the app’s own frames, call for call, the hair included', () => {
     const app = homeFrames();
-    const check = homeFrames('normal');
-    expect(plainCalls(check.calls)).toEqual(plainCalls(app.calls));
-    expect(check.checkFrames?.eventsLine()).toMatch(/[ ,=]frame:2@/);
-    expect(check.checkFrames?.eventsLine()).not.toMatch(/[ ,=]frame:[13-9]/);
-    expect(check.checkFrames?.framesLine()).toContain(' hair=011111 ');
-  });
-
-  it('« settled-first » keeps the wrong order forced, with the app’s hair from its second frame', () => {
-    const home = homeFrames('settled-first');
-    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual(FIRST_TWO);
-    expect(home.checkFrames?.eventsLine()).toMatch(/[ ,]held:[\d.]+@[\d.]+,.*frame:2@/);
-    expect(home.checkFrames?.framesLine()).toContain(' hair=011111 ');
-  });
-
-  it('« settled-hair-once-2 »: the app’s hair cut, a hair at the second frame only', () => {
-    const home = homeFrames('settled-hair-once-2');
-    const sent = sentToWater(home, 'projectionMatrix');
-    expect(sentAt(sent)).toEqual([true, true, true, false, false, false]);
-    expect(sent[2]).toEqual(sent[0]);
-    expect(home.checkFrames?.framesLine()).toContain(' hair=010000 ');
-  });
-
-  it('« settled-hair-once-3 »: the app’s hair cut, a hair at the third frame only', () => {
-    const home = homeFrames('settled-hair-once-3');
-    const sent = sentToWater(home, 'projectionMatrix');
-    expect(sentAt(sent)).toEqual([true, false, true, true, false, false]);
-    expect(sent[3]).toEqual(sent[0]);
-    expect(home.checkFrames?.framesLine()).toContain(' hair=001000 ');
-  });
-
-  it('« settled-hair-window »: the app’s hair cut, a hair one frame in two: the water’s projection changes at every frame', () => {
-    const home = homeFrames('settled-hair-window');
-    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual(ALL);
-    expect(home.checkFrames?.framesLine()).toContain(' hair=010101 ');
-  });
-
-  it('« settled-first-no-nudge », the control: the same order, the hair cut; the water’s projection sent in the first frame only', () => {
-    const home = homeFrames('settled-first-no-nudge');
-    expect(sentAt(sentToWater(home, 'projectionMatrix'))).toEqual(ONLY_FIRST);
-    expect(home.checkFrames?.eventsLine()).not.toMatch(/[ ,=]frame:/);
-    expect(home.checkFrames?.eventsLine()).toMatch(/[ ,]held:/);
-    expect(home.checkFrames?.framesLine()).toContain(' hair=000000 ');
+    const guard = homeFrames(true);
+    // Asked once for the held frame, and the context's first frame is never asked again.
+    expect(guard.asked).toHaveLength(2);
+    expect(guard.asked[0]?.[1]).toEqual(MEASURED);
+    // The flushes of expo-gl's queue are left out: how many the test asks for depends on when it
+    // settles the held frame, they draw nothing.
+    const drawn = (calls: readonly GlCall[]) =>
+      plainCalls(calls).filter((call) => !call.startsWith('["flushEXP"'));
+    expect(drawn(guard.calls)).toEqual(drawn(app.calls));
+    expect(sentAt(sentToWater(guard, 'projectionMatrix'))).toEqual(FIRST_TWO);
+    expect(sentAt(sentToWater(guard, 'textureMatrix'))).toEqual(FIRST_TWO);
   });
 });

@@ -111,112 +111,46 @@ garde une seule installation), avant de lancer le contrôle sur GitHub (1 h 40).
 la barre d'onglets du système, et le dessin d'expo-gl (sur un téléphone, une image n'est que mise
 en file pour le fil GL ; dans un navigateur elle est dessinée aussitôt).
 
-**Le sol du jardin à chaque photo (D153, D155).** Juste avant son mot (`rest`, `moment …`),
-l'accueil écrit une ligne sur le sol de son jardin : `ground <verdict> variant=normal expected=lake
-scene=lake … frames=… since=… last-frame=… programs=… calls=… gl=… gl-steps=… shader=… three=…`.
+**Le sol du jardin à chaque photo (D153, D155, D164).** Juste avant son mot (`rest`, `moment …`),
+l'accueil écrit une ligne sur le sol de son jardin : `ground <verdict> expected=lake scene=lake
+in-scene=… visible=… water=… earth=… shown=… opacity=… frames=… gl=… shader=… three=…`.
 Elle ne redessine rien et ne relit pas l'écran (la sonde de D153 le faisait et abîmait les photos,
 D155) : c'est la photo qui dit si le sol est là. Le verdict : `in-scene` (la scène tient le sol
 attendu, visible), `not-in-scene` (un autre sol, ou caché), `no-gl` (pas encore de contexte GL,
-l'image fixe est à l'écran), `none` (pas de sol attendu). `gl=` : les erreurs du GL en attente ;
-`gl-steps=` : celles lues après chaque étape des trois premières images de chaque contexte
-(`before`, `sky`, `clear-depth`, `garden`, `fade`, `present`, et `reflection` pour la passe du
-reflet de `reflection-first` ; par exemple `1.before:1282`), pour
-savoir quelle étape lève l'erreur 1282 ; `variant=` : la façon dont l'image est composée (ci-dessous).
-Quand le mot tarde (70 s pour un repos, 130 s pour un moment), la ligne est écrite quand même, suivie
-de ce qui retient le repos (`rest=not-yet home=… garden=moving(picture:…,ready:…,loaded:…,revealed:…,still:…)`) :
-le jardin mûr n'avait aucune ligne au passage `ecdfba8a`. Le contrôle iOS rassemble ces lignes dans
-`screen-notes.txt`, publié avec les captures sur la branche `ci-screens`, résumé dans son README.
-L'export web les donne aussi (`tools/ci/web-screens.py … --viewport 402x874`). Tout cela n'existe
-que dans la version du contrôle.
-
-**L'essai du sol (D155).** `-screenCheckGroundVariant <variante>` (`?screenCheckGroundVariant=` sur
-le web) choisit comment chaque image de l'accueil est composée, dans la version du contrôle
-seulement (`src/features/garden/garden3d/ground-experiment.ts`, importé par le seul
-`rest-signal.tsx`) : `normal` (le chemin de l'appli, le témoin), `one-pass`, `depth-state`,
-`clear-depth-stencil`, `reset-state`, `partial-reset`, `opaque-ground`, `blend-replace`,
-`double-side`, `near-back`, `old-camera` (et, depuis D157, `no-reflection`, `reflection-first`,
-`reflection-8bit` ; depuis D158, les `settled-…`, ci-dessous).
-Le contrôle photographiait `jeune-hizb-1` (lac) et
-`jeune-jour-1` (terre nue), de jour, en français, avec chacune, le témoin au début et à la fin :
-`essai-sol-<écran>-<variante>.png`. Le tableau « variante × cause → sol attendu » est dans
-`docs/DECISIONS.md` (D155). Depuis D156 ces 24 photos ne sont plus au plan du contrôle (elles ont
-donné leur réponse) ; le code de l'essai reste dans l'appli jusqu'au ménage complet.
+l'image fixe est à l'écran), `none` (pas de sol attendu). `expected=` : le sol que l'accueil
+demande ; `scene=` : celui de la scène ; `frames=` : les images dessinées avec un sol ; `gl=` :
+les erreurs du GL en attente ; `shader=` : les erreurs de compilation. Quand le mot tarde (70 s pour
+un repos, 130 s pour un moment), la ligne est écrite quand même, suivie de ce qui retient le repos
+(`rest=not-yet home=… garden=moving(picture:…,ready:…,loaded:…,revealed:…,still:…)`). Le contrôle
+iOS rassemble ces lignes dans `screen-notes.txt`, publié avec les captures sur la branche
+`ci-screens`, résumé dans son README. L'export web les donne aussi
+(`tools/ci/web-screens.py … --viewport 402x874`). Tout cela n'existe que dans la version du contrôle.
+Depuis D164, les champs qui ne servaient qu'aux essais (`variant=`, `since=`, `last-frame=`,
+`programs=`, `calls=`, `gl-steps=`) ne sont plus écrits, ni les lignes `frames …` et `events …` de
+D157 et D158.
 
 **Le film de l'ouverture du jardin (D156).** Le plan du contrôle a 14 colonnes ; la dernière, `film`,
 vaut `15x16` (une capture toutes les 15 s, 16 fois) pour `ecran-jardin-fr-clair` (premier lancement
-rempli, à froid ; depuis D157 le film de `ecran-jardin-en-clair` n'est plus au plan), `15x8` pour les
-lancements d'un essai (D157, puis D158, ci-dessous), `-` ailleurs. Dès le lancement, l'étape
-« Open the app on each screen… » prend en plus, en arrière-plan, `essai-film-<écran>-<SSS>.png`
-(SSS : 015, 030 … en secondes), puis attend la fin du film avant de fermer l'appli ; l'attente normale
-et la photo de l'écran ne changent pas. Ces images sont publiées dans leur propre groupe du README,
-hors du compte des écrans de l'appli.
+rempli, à froid), `15x8` pour le lancement du garde-fou (ci-dessous), `-` ailleurs. Dès le
+lancement, l'étape « Open the app on each screen… » prend en plus, en arrière-plan,
+`essai-film-<écran>-<SSS>.png` (SSS : 015, 030 … en secondes), puis attend la fin du film avant de
+fermer l'appli ; l'attente normale et la photo de l'écran ne changent pas. Ces images sont publiées
+dans leur propre groupe du README, hors du compte des écrans de l'appli, et réduites de moitié sur le
+Mac une fois toutes les photos prises (`sips -Z 1311`, toujours en PNG, même nom).
 
-**L'essai de l'eau du lac (D157).** Trois variantes de plus pour `-screenCheckGroundVariant` :
-`no-reflection` (l'eau ne redessine jamais son reflet), `reflection-first` (le reflet périmé est
-dessiné dans sa propre passe, au début de l'image, avant le ciel et le jardin : plus de rendu
-imbriqué) et `reflection-8bit` (le reflet imbriqué comme dans l'appli, dans une cible de 8 bits par
-canal au lieu de demi-flottants). Le contrôle lance dix-sept fois l'accueil du jardin mûr (histoire
-de démonstration, français, clair, 10 h), en alternant `normal`, `no-reflection`, `reflection-first`
-(quatre fois chacune), `reflection-8bit` (trois fois) et `blend-replace` (deux fois) :
-`essai-eau-<variante>-<n>.png`, chacun filmé 15 s × 8 et photographié au repos. Pour ses 60
-premières images de chaque contexte GL, l'appli note le temps de chaque image depuis la première
-demandée et si le reflet y a été redessiné, et écrit à chaque changement dans son fichier d'état `frames variant=… ctx=… t0=… n=… reflect=0110… t=0.0,6.1,…`
-(`t0` : l'horloge de l'appli, en secondes, à la première image demandée au contexte). Pour un
-lancement filmé, l'étape recopie la dernière de ces lignes dans `screen-notes.txt` une fois le film
-fini, avant de fermer l'appli. Le README les montre sous chaque lancement. Une fois toutes les
-photos prises, les images des films (`essai-film-*.png`) sont réduites de moitié sur le Mac
-(`sips -Z 1311`, toujours en PNG, même nom) ; les autres restent en taille réelle. Depuis D158, ces
-dix-sept lancements ne sont plus au plan (leurs tables restent dans `tools/ci/screens.py`).
-
-**L'essai de la première image (D158).** Six variantes de plus pour `-screenCheckGroundVariant`.
-`settled-first` : la première image de chaque contexte GL attend que le cadre de l'accueil n'ait
-plus bougé depuis 5 s (`GARDEN_3D.groundCheck.settledMs`), l'ordre des lancements dont le lac
-manquait. Les cinq autres font de même, puis changent une seule chose : `settled-first-errors` (les
-erreurs du GL lues aussi autour du dessin du sol, voir plus bas) ; `settled-ground-later` (le sol
-absent de la première image, dessiné dès la deuxième) ; à la 3e image
-(`groundCheck.healFrame`), `settled-heal-camera` (le cadre de la caméra un cheveu plus large une
-image : three.js renvoie la projection à chaque programme), `settled-heal-uniforms` (three.js oublie
-ce qu'il croit avoir envoyé aux programmes de l'eau et de la terre, et renvoie tout) ou
-`settled-heal-dispose` (les matières de l'eau et de la terre refaites). Le contrôle lance dix-huit
-fois l'accueil du jardin mûr, comme pour D157 : deux tours des sept variantes, puis un troisième de
-`settled-first`, `settled-ground-later`, `settled-heal-camera` et `settled-heal-uniforms` :
-`essai-premiere-<variante>-<n>.png`, filmé 15 s × 8 et photographié au repos. La ligne `frames`
-dit en plus, pour chaque image, le sol montré (`ground=WWW…` : `W` l'eau, `E` la terre, `-` rien) et
-où changent la sorte du sol, le cadre de l'accueil, le zoom et le tampon (`anchor=1:0.940/0.470,2:…`).
-Une ligne `events variant=… n=… e=ground:lake@12.0,anchor:…@12.1,ctx@38.2,first-queued@38.3,…`
-dit ce que l'accueil a dit à son jardin et quand (même horloge que `t0`). Dans
-`settled-first-errors` seulement, `gl-steps=` lit aussi les erreurs du GL juste avant le sol (`garden.before-ground`), après le reflet que l'eau dessine alors
-(`garden.reflection`) et juste après le dessin du sol (`garden.ground`). Pour un lancement filmé,
-l'étape recopie la dernière ligne `frames` et la dernière ligne `events` (1500 caractères au plus
-chacune). Depuis D160, ces dix-huit lancements ne sont plus au plan (leurs tables et leurs variantes
-restent jusqu'au ménage).
-
-**L'essai du cheveu de la caméra (D160).** Depuis D160, l'appli elle-même élargit le cadre de la
-caméra du jardin d'un cheveu (×(1+1e-4), `GARDEN_3D.cameraHair`) pendant une image : la 2e de chaque
-contexte GL, et celle qui suit le premier dessin d'une autre sorte de sol (`garden-three.ts`
-`setOrbit`, compté par `frameDrawn` que dit la surface de l'accueil). Une variante de plus pour
-`-screenCheckGroundVariant` : `settled-first-no-nudge`, l'ordre forcé de `settled-first` avec ce
-cheveu coupé (le témoin) ; `settled-first` garde l'ordre forcé avec le cheveu de l'appli. Le contrôle
-lance huit fois l'accueil du jardin mûr, comme pour D158 : `settled-first`, `settled-first-no-nudge`,
-`normal`, deux fois, puis `settled-first` et `settled-first-no-nudge` :
-`essai-cheveu-<variante>-<n>.png`, filmé 15 s × 8 et photographié au repos. La ligne `events` dit
-l'image du cheveu (`nudge:2@51.1`). Le tableau des prédictions est dans `docs/DECISIONS.md` (D160).
-Depuis D161, ces huit lancements ne sont plus au plan (leurs tables restent jusqu'au ménage).
-
-**Le deuxième tour de l'essai du cheveu (D161).** Depuis D161, l'appli porte le cheveu dès la 2e
-image dessinée de chaque contexte GL, et le garde ; chaque vrai changement de sorte de sol le
-retourne (porté → retiré, retiré → porté) à l'image qui suit le premier dessin du nouveau sol, pour
-de bon. Trois variantes de plus pour `-screenCheckGroundVariant`, qui coupent le cheveu de l'appli
-et le portent autrement, toutes dans l'ordre forcé de `settled-first` : `settled-hair-once-2` (à la
-2e image seulement), `settled-hair-once-3` (à la 3e seulement), `settled-hair-window` (une image
-sur deux pendant les 40 premières). Le contrôle lance quatorze fois l'accueil du jardin mûr, en
-alternance : `settled-first` ×4, `settled-hair-once-2` ×3, `settled-hair-once-3` ×2,
-`settled-hair-window` ×3, `settled-first-no-nudge` ×2 : `essai-cheveu2-<variante>-<n>.png`,
-filmé 15 s × 8 et photographié au repos. La ligne `frames` dit le cheveu image par image
-(`hair=0111…`) ; la ligne `events` dit chaque image où le cadre de la caméra change de valeur
-(`frame:2@50.1`, dix au plus, puis `frame-more:<compte>`), à l'heure où l'image est composée. Le
-`nudge:2@…` de D160 était daté après les lectures d'erreurs de l'image, donc une fois le fil GL
-passé : à l'heure de l'image suivante. Le tableau des prédictions est dans `docs/DECISIONS.md` (D161).
+**Le garde-fou du cheveu de la caméra (D161, D164).** Depuis D161, l'appli porte elle-même le cheveu
+de la caméra du jardin (×(1+1e-4), `GARDEN_3D.cameraHair`) dès la 2e image dessinée de chaque
+contexte GL, et le retourne une fois à chaque vrai changement de sorte de sol (`garden-three.ts`
+`setOrbit`, compté par `frameDrawn` que dit la surface de l'accueil). Les essais qui l'ont trouvé
+(D155 à D161) sont retirés (D164). Il en reste un seul lancement, le garde-fou : l'accueil du jardin
+mûr (histoire de démonstration, français, clair, 10 h) avec `-screenCheckHairGuard 1` (le cas
+provoqué : la première image du contexte GL attend que le cadre de l'accueil n'ait plus bougé depuis
+5 s, `GARDEN_3D.groundCheck.settledMs`, et le sol plat 2D n'est pas gardé sous le 3D). Pour le reste,
+l'image est dessinée par le même code que dans l'appli. Il est filmé 15 s × 8 (`15x8`) et
+photographié au repos : `garde-cheveu-jardin-fr-clair.png`, les images du film sont
+`essai-film-garde-cheveu-jardin-fr-clair-<SSS>.png`. Ce qu'on y regarde : **le lac 3D doit être là à
+la fin** ; sinon la correction de D161 ne tient plus. Le README des photos le dit en une phrase. Ce
+n'est pas un écran de l'appli : il ne compte pas dans les 124 écrans attendus (`APP_EXPECTED`).
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

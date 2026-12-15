@@ -1,12 +1,10 @@
 /**
  * La ligne du sol que le contrôle écrit à chaque photo d'un écran à jardin (D153, allégée par
- * D155). Plus de redessin ni de relecture de l'écran (la sonde abîmait les photos) : ce que la
- * scène tient du sol, les images dessinées, les erreurs du GL (en attente, et après chaque étape
- * des premières images), la façon dont l'image est composée (la variante de l'essai). La photo,
- * elle, dit si le sol est à l'écran.
+ * D155, puis par D164). Plus de redessin ni de relecture de l'écran (la sonde abîmait les photos) :
+ * le sol attendu, ce que la scène en tient, les images dessinées avec lui, les erreurs du GL, des
+ * shaders et de three.js. La photo, elle, dit si le sol est à l'écran.
  */
 import {
-  glStepsField,
   groundDiagnosisLine,
   groundVerdictOf,
   pendingGlErrors,
@@ -28,15 +26,8 @@ function diagnosis(change: Partial<GroundDiagnosis> = {}): GroundDiagnosis {
     expected: 'lake',
     scene: SCENE,
     framesWithGround: 12,
-    sinceMs: 31_400,
-    lastWaitMs: 2712,
-    programs: { water: true, earth: false },
-    drawCalls: 41,
-    variant: 'normal',
     glErrors: [],
-    glSteps: { watched: 3, errors: [] },
     shaderErrors: [],
-    variantErrors: [],
     ...change,
   };
 }
@@ -70,54 +61,41 @@ describe('groundVerdictOf', () => {
   });
 });
 
-describe('glStepsField', () => {
-  it('« - » tant qu’aucune image n’a été suivie, « none » quand elles l’ont été sans erreur', () => {
-    expect(glStepsField(null)).toBe('-');
-    expect(glStepsField({ watched: 0, errors: [] })).toBe('-');
-    expect(glStepsField({ watched: 3, errors: [] })).toBe('none');
-  });
-
-  it('nomme l’image et l’étape qui lève chaque erreur', () => {
-    expect(
-      glStepsField({
-        watched: 3,
-        errors: [
-          { context: 1, frame: 1, step: 'before', codes: [1282] },
-          { context: 1, frame: 2, step: 'present', codes: [1282, 1286] },
-          { context: 2, frame: 1, step: 'garden', codes: [1281] },
-        ],
-      }),
-    ).toBe('1.before:1282,2.present:1282+1286,c2.1.garden:1281');
-  });
-});
-
 describe('groundDiagnosisLine', () => {
-  it('une seule ligne : le verdict, la variante, puis tout ce qui permet de lire la photo', () => {
+  it('une seule ligne : le verdict, le sol attendu, ce que la scène en tient, les images, les erreurs', () => {
     expect(groundDiagnosisLine(diagnosis())).toBe(
-      'ground in-scene variant=normal expected=lake scene=lake in-scene=yes visible=yes' +
-        ' water=yes earth=no shown=1.00 opacity=1.00 frames=12 since=31.4s last-frame=2712ms' +
-        ' programs=water:yes,earth:no calls=41 gl=- gl-steps=none shader=- three=-',
+      'ground in-scene expected=lake scene=lake in-scene=yes visible=yes' +
+        ' water=yes earth=no shown=1.00 opacity=1.00 frames=12 gl=- shader=- three=-',
     );
   });
 
-  it('ne parle plus de sonde ni de lecture de l’écran', () => {
+  it('ne parle plus de sonde, de lecture de l’écran, ni des champs des essais retirés (D164)', () => {
     const line = groundDiagnosisLine(diagnosis());
-    for (const gone of ['probe', 'screen=', 'unclipped']) expect(line).not.toContain(gone);
+    for (const gone of [
+      'probe',
+      'screen=',
+      'unclipped',
+      'variant',
+      'since=',
+      'last-frame=',
+      'programs=',
+      'calls=',
+      'gl-steps=',
+    ]) {
+      expect(line).not.toContain(gone);
+    }
   });
 
-  it('donne les erreurs du GL, des shaders, de three.js et de la variante, courtes et simples', () => {
+  it('donne les erreurs du GL, des shaders et de three.js, courtes et simples', () => {
     const line = groundDiagnosisLine(
       diagnosis({
         glErrors: [1282, 1285],
-        glSteps: { watched: 3, errors: [{ context: 1, frame: 1, step: 'sky', codes: [1282] }] },
         shaderErrors: ['ERROR: 0:12: `uSpread` : précision\nnot supported'],
-        variantErrors: ['canvas refused'],
       }),
       { three: ['THREE.WebGLRenderer: Context Lost.'] },
     );
-    expect(line).toContain(' gl=1282,1285 gl-steps=1.sky:1282 ');
+    expect(line).toContain(' gl=1282,1285 ');
     expect(line).toContain(' shader="ERROR: 0:12: uSpread : pr?cision not supported" ');
-    expect(line).toContain(' variant-error="canvas refused"');
     expect(line).toContain(' three="THREE.WebGLRenderer: Context Lost."');
     expect(line).not.toContain('\n');
     expect(line).not.toContain('`');
@@ -138,21 +116,8 @@ describe('groundDiagnosisLine', () => {
   });
 
   it('dit ce qui n’a pas pu être mesuré au lieu de l’inventer', () => {
-    expect(
-      groundDiagnosisLine(
-        diagnosis({
-          scene: null,
-          sinceMs: null,
-          lastWaitMs: null,
-          programs: null,
-          drawCalls: null,
-          variant: null,
-          glSteps: null,
-        }),
-      ),
-    ).toBe(
-      'ground no-gl variant=- expected=lake scene=- frames=12 since=- last-frame=-' +
-        ' programs=- calls=- gl=- gl-steps=- shader=- three=-',
+    expect(groundDiagnosisLine(diagnosis({ scene: null }))).toBe(
+      'ground no-gl expected=lake scene=- frames=12 gl=- shader=- three=-',
     );
   });
 });

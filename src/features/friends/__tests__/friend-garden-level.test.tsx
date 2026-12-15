@@ -6,7 +6,11 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import type { GardenModelFiles } from '@/data/garden-art';
+import {
+  installedGardenArtFiles,
+  loadGardenArtFiles,
+  type GardenModelFiles,
+} from '@/data/garden-art';
 import { DEMO_USERS } from '@/data/social';
 import { LEVEL_1_ART, type GardenView3DProps } from '@/features/garden';
 import { showLanguage } from '@/features/garden/test-support/screen-conditions';
@@ -91,6 +95,8 @@ describe("a friend's page shows the friend's own garden, in 3D (D162)", () => {
   beforeEach(() => {
     models.length = 0;
     mockGarden = null;
+    jest.mocked(loadGardenArtFiles).mockClear();
+    jest.mocked(installedGardenArtFiles).mockClear();
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
@@ -171,5 +177,41 @@ describe("a friend's page shows the friend's own garden, in 3D (D162)", () => {
       }),
     );
     expect(shownGarden()?.props.living?.restHandle).toBe('friend-garden-rest');
+  });
+
+  it('starts no download of a whole pack: its badges are the thumbnails of the app (D163)', async () => {
+    await renderMostapha();
+    await act(async () => undefined);
+    expect(loadGardenArtFiles).not.toHaveBeenCalled();
+    expect(installedGardenArtFiles).toHaveBeenCalledWith(3);
+    expect(installedGardenArtFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws each badge with the garden of its own level, from the thumbnails (D163)', async () => {
+    await renderMostapha();
+    const pictures: string[] = [];
+    const walk = (node: { props: Record<string, unknown>; children: unknown[] }) => {
+      const given = node.props.source;
+      for (const source of Array.isArray(given) ? given : given === undefined ? [] : [given]) {
+        const uri = (source as { testUri?: unknown } | null)?.testUri;
+        if (typeof uri === 'string') pictures.push(uri.replace(/^.*assets\/images\/garden\//, ''));
+      }
+      for (const child of node.children) {
+        if (typeof child === 'object' && child !== null) walk(child as typeof node);
+      }
+    };
+    for (const thumb of screen.getAllByTestId('garden-thumb', { includeHiddenElements: true })) {
+      walk(thumb as unknown as Parameters<typeof walk>[0]);
+    }
+    // Khatma 1: the first garden, whole; khatma 2: the second, whole; in progress: the third at
+    // hizb 42 (the step 45), its water flowing.
+    expect(pictures).toEqual([
+      'level-1/base/h60-f0.webp',
+      'level-1/water/h60-f0-w2.webp',
+      'thumbs/level-2/h60-f0.webp',
+      'thumbs/level-2/h60-w2.webp',
+      'thumbs/level-3/h45-f0.webp',
+      'thumbs/level-3/h45-w2.webp',
+    ]);
   });
 });

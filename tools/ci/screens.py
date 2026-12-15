@@ -9,10 +9,10 @@ screens are opened by launch arguments that only a build made for the check unde
 (`src/features/screen-check`, docs/BUILD.md).
 
 The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
-seed, seconds to wait, hour, signal, timeout, variant (D155; since D161 only on the launches of
-the second hair trial, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of
-them, for the screens that carry a film; `15x8` for the launches of a trial, D157, D158, D160,
-D161; `-` otherwise). An empty field is written `-`.
+seed, seconds to wait, hour, signal, timeout, guard (D164: `hair` on the one launch of the hair's
+guard, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of them, for the
+screens that carry a film; `15x8` for the hair's guard; `-` otherwise). An empty field is written
+`-`.
 """
 
 import sys
@@ -24,11 +24,9 @@ CRASH_REPORT = "crash-report.txt"
 CRASH_VERDICTS = ("OK", "CRASH", "INCOMPLETE")
 
 # D153: at each photograph of a screen with the home garden, the app writes a line on its ground
-# (src/features/garden/garden3d/ground-check.ts: `ground <verdict> ...`, and `later ground ...` when
-# it looked again); ios-check.yml gathers them, `<picture name>: <line>`, in this file, which
-# publish-screens.py checks and publishes next to the pictures. D157: for a filmed launch, the last
-# line on its first frames too (`frames ...`, ground-experiment.ts), copied once the film is over;
-# D158: and the last line of its journal (`events ...`).
+# (src/features/garden/garden3d/ground-check.ts: `ground <verdict> ...`); ios-check.yml gathers them, `<picture name>: <line>`, in this file, which
+# publish-screens.py checks and publishes next to the pictures. D162: and, for a friend's page, the
+# line on what its garden waited for (`friend-garden ...`).
 GROUND_NOTES = "screen-notes.txt"
 
 # Réglages › Revoir la présentation: the eleven pages (src/features/onboarding/pages.ts, D113). A
@@ -199,175 +197,29 @@ GOAL_SCREENS = [
     ("jardin-objectif", "Jardin (accueil) : objectif du jour atteint, le fil d'or", "goal", 5),
 ]
 
-# ---- D155 : l'essai à variantes du sol manquant ------------------------------------------------
-# Sur les photos du simulateur, l'île du jeune jardin flotte souvent sans son lac ni sa terre. Un
-# passage coûte plus de deux heures : le même écran est photographié avec chaque façon de composer
-# une image (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts), et la
-# photo qui retrouve le sol dit la cause (le tableau des prédictions est dans docs/DECISIONS.md,
-# D155). Version du contrôle seulement ; ces photos ne comptent pas parmi les écrans de l'appli.
-# (écran, graine, sol attendu.)
-GROUND_EXPERIMENT_SCREENS = [
-    ("jeune-hizb-1", "first-hizb", "le lac"),
-    ("jeune-jour-1", "day-one", "la terre nue"),
-]
-# (nom dans la photo, variante de l'appli, ce qu'elle essaie.) Le témoin aux deux bouts.
-GROUND_VARIANTS = [
-    ("normal", "normal", "le chemin de l'appli (témoin)"),
-    ("one-pass", "one-pass", "le jardin seul, d'un trait, sans la passe du ciel"),
-    ("depth-state", "depth-state", "l'état de profondeur remis dans le GL avant l'effacement"),
-    ("clear-depth-stencil", "clear-depth-stencil", "profondeur et pochoir effacés ensemble"),
-    ("reset-state", "reset-state", "la remise à zéro complète de three.js entre les deux passes"),
-    ("partial-reset", "partial-reset", "la remise à zéro arrêtée en route, comme la sonde (contrôle)"),
-    ("opaque-ground", "opaque-ground", "le sol opaque"),
-    ("blend-replace", "blend-replace", "le sol transparent, écrit sans mélange"),
-    ("double-side", "double-side", "le sol jamais caché par les faces arrière"),
-    ("near-back", "near-back", "aucun triangle du sol coupé par les plans de la caméra"),
-    ("old-camera", "old-camera", "la caméra et le plan du sol d'avant D152"),
-    ("normal-fin", "normal", "le chemin de l'appli, à la fin (témoin)"),
-]
-# ---- fin du bloc D155 -----------------------------------------------------------------------------
-# D156 : ces 24 photos ont donné leur réponse et ne sont plus au plan (`build()` n'appelle plus
-# `ground_experiment()`) ; les tables ci-dessus restent jusqu'au ménage complet de l'essai.
-
 # ---- D156 : le film de l'ouverture du jardin ------------------------------------------------------
 # Sur le simulateur le jardin 3D se dessine très lentement ; au contrôle de 3454b1a6, la photo prise
-# avant le repos montrait l'île sans son lac. Pour deux lancements du jardin (le premier lancement
-# rempli, à froid ; le lancement anglais, à chaud), le contrôle prend en plus une capture toutes les
-# FILM[0] secondes, FILM[1] fois, à partir du lancement : `essai-film-<écran>-<SSS>.png` (SSS = les
-# secondes, sur trois chiffres). Ce ne sont pas des écrans de l'appli (le préfixe `essai-` les sort
-# de APP_EXPECTED).
+# avant le repos montrait l'île sans son lac. Pour un lancement du jardin (le premier lancement
+# rempli, à froid), le contrôle prend en plus une capture toutes les FILM[0] secondes, FILM[1] fois,
+# à partir du lancement : `essai-film-<écran>-<SSS>.png` (SSS = les secondes, sur trois chiffres).
+# Ce ne sont pas des écrans de l'appli (le préfixe `essai-` les sort de APP_EXPECTED).
 FILM = (15, 16)  # (pas en secondes, nombre d'images)
 FILM_GROUP = "Le film de l'ouverture du jardin (D156)"
-# D157 : le film du lancement anglais (à chaud) sort du plan ; celui du premier lancement reste.
 # ---- fin du bloc D156 -----------------------------------------------------------------------------
 
-# ---- D157 : l'essai de l'eau du lac ---------------------------------------------------------------
-# Sur le simulateur, l'île 3D du jardin mûr reste deux minutes sans son lac alors que la scène le
-# tient. L'eau est un miroir dont le reflet est redessiné en plein milieu du rendu du jardin. Le même
-# accueil (l'histoire de démonstration, en français, clair, de jour, comme `ecran-jardin-fr-clair`)
-# est lancé dix-sept fois, chaque fois avec une façon de dessiner le reflet
-# (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts), filmé
-# WATER_FILM[0] s × WATER_FILM[1] et photographié au repos. Plusieurs lancements par variante, en
-# alternance, parce que le défaut va et vient : une dérive dans le temps ne se confond pas avec une
-# variante. Le tableau des prédictions est dans docs/DECISIONS.md, D157. Pas des écrans de l'appli.
-WATER_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
-# (variante de l'appli, ce qu'elle essaie, en français simple)
-WATER_VARIANTS = {
-    "normal": "le chemin de l'appli (témoin)",
-    "no-reflection": "sans reflet : l'eau ne redessine jamais son miroir",
-    "reflection-first": "le reflet dessiné à part, avant le ciel et le jardin",
-    "reflection-8bit": "le reflet dans une cible de 8 bits par canal, au lieu de demi-flottants",
-    "blend-replace": "l'eau écrite sans mélange (si elle paraît tôt, son alpha est nul)",
-}
-WATER_ORDER = [
-    "normal",
-    "no-reflection",
-    "reflection-first",
-    "reflection-8bit",
-    "blend-replace",
-    "normal",
-    "no-reflection",
-    "reflection-first",
-    "reflection-8bit",
-    "normal",
-    "no-reflection",
-    "reflection-first",
-    "reflection-8bit",
-    "blend-replace",
-    "normal",
-    "no-reflection",
-    "reflection-first",
-]
-WATER_GROUP = "L'essai de l'eau du lac (D157)"
-# D158 : ces 17 lancements ont donné leur réponse (le reflet n'y est pour rien) et ne sont plus au
-# plan (`build()` n'appelle plus `water_trial()`) ; les tables restent jusqu'au ménage de l'essai.
-# ---- fin du bloc D157 -----------------------------------------------------------------------------
-
-# ---- D158 : la première image du jardin et le lac -------------------------------------------------
-# Au contrôle de c09f8c84, les 14 lancements dont le lac 3D était là dès la première capture 3D
-# commençaient tous par l'image fixe d'avant la mesure de la pièce ; les 4 sans lac, par une image
-# fixe déjà mesurée. La 1re image du contexte GL est-elle partie avant ou après que l'accueil a mesuré
-# sa pièce ? Le même accueil que D157 est lancé dix-huit fois, chaque fois avec une façon de faire
-# (`-screenCheckGroundVariant`, src/features/garden/garden3d/ground-experiment.ts) : le témoin ; le
-# mauvais ordre forcé (la première image attend que l'accueil soit mesuré) ; puis, toujours dans cet
-# ordre, une seule chose changée. Deux ou trois lancements par variante, en alternance. Filmé
-# FIRST_FRAME_FILM[0] s × FIRST_FRAME_FILM[1] et photographié au repos. Le tableau des prédictions
-# est dans docs/DECISIONS.md, D158. Pas des écrans de l'appli.
-FIRST_FRAME_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
-# (variante de l'appli, ce qu'elle essaie, en français simple)
-FIRST_FRAME_VARIANTS = {
-    "normal": "le chemin de l'appli (témoin)",
-    "settled-first": "la première image attend que l'accueil soit mesuré (le mauvais ordre, forcé)",
-    "settled-first-errors": "même ordre forcé, les erreurs du GL lues juste avant et juste après le dessin du sol",
-    "settled-ground-later": "même ordre forcé, le sol absent de la première image et dessiné dès la deuxième",
-    "settled-heal-camera": "même ordre forcé, puis à la 3e image la caméra renvoyée à l'eau (un cheveu plus large une image)",
-    "settled-heal-uniforms": "même ordre forcé, puis à la 3e image tous les réglages de l'eau et de la terre renvoyés",
-    "settled-heal-dispose": "même ordre forcé, puis à la 3e image les matières de l'eau et de la terre refaites",
-}
-# Deux tours des sept, puis un troisième des quatre essayées trois fois : 18 lancements. `normal`,
-# `settled-first-errors` et `settled-heal-dispose` deux fois chacune.
-FIRST_FRAME_ORDER = list(FIRST_FRAME_VARIANTS) * 2 + [
-    "settled-first",
-    "settled-ground-later",
-    "settled-heal-camera",
-    "settled-heal-uniforms",
-]
-FIRST_FRAME_GROUP = "L'essai de la première image (D158)"
-# D160 : ces 18 lancements ont donné leur réponse (le lac revient avec une image au cadre un cheveu
-# plus large) et ne sont plus au plan (`build()` n'appelle plus `first_frame_trial()`) ; les tables
-# restent jusqu'au ménage de l'essai.
-# ---- fin du bloc D158 -----------------------------------------------------------------------------
-
-# ---- D160 : le cheveu de la caméra, dans l'appli --------------------------------------------------
-# Depuis D160, l'appli élargit le cadre de sa caméra d'un cheveu pendant une image (la 2e de chaque
-# contexte GL, et celle qui suit le premier dessin d'une autre sorte de sol), ce que
-# `settled-heal-camera` avait fait revenir au simulateur. La preuve : le mauvais ordre forcé avec le
-# cheveu de l'appli (`settled-first` : le lac doit être là dès la première capture 3D), le même
-# ordre avec le cheveu coupé (`settled-first-no-nudge`, le témoin : le lac doit y manquer), et le
-# chemin de l'appli (`normal`). Trois, trois et deux lancements, en alternance, filmés
-# HAIR_FILM[0] s × HAIR_FILM[1] et photographiés au repos. Le tableau des prédictions est dans
-# docs/DECISIONS.md, D160. Pas des écrans de l'appli.
-HAIR_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
-# (variante de l'appli, ce qu'elle essaie, en français simple)
-HAIR_VARIANTS = {
-    "settled-first": "la première image attend que l'accueil soit mesuré (le mauvais ordre, forcé), avec le cheveu de l'appli",
-    "settled-first-no-nudge": "même ordre forcé, le cheveu de l'appli coupé (le témoin : le lac devrait y manquer)",
-    "normal": "le chemin de l'appli, avec son cheveu",
-}
-# Deux tours des trois, puis un troisième des deux variantes à l'ordre forcé : 8 lancements.
-HAIR_ORDER = list(HAIR_VARIANTS) * 2 + ["settled-first", "settled-first-no-nudge"]
-HAIR_GROUP = "L'essai du cheveu de la caméra (D160)"
-# D161 : ces 8 lancements ont donné leur réponse (le lac 1 fois sur 3 avec l'ordre forcé et le
-# cheveu) et ne sont plus au plan (`build()` n'appelle plus `hair_trial()`) ; les tables restent
-# jusqu'au ménage de l'essai.
-# ---- fin du bloc D160 -----------------------------------------------------------------------------
-
-# ---- D161 : le cheveu porté pour de bon, et d'autres façons de le porter --------------------------
-# Depuis D161, l'appli porte le cheveu dès la 2e image dessinée d'un contexte GL, pour de bon (le
-# seul cas toujours bon : un changement de cadre tout de suite, qui reste). Tous les lancements
-# forcent le mauvais ordre (la première image attend que l'accueil soit mesuré), puis portent le
-# cheveu d'une façon : celle de l'appli (`settled-first`), à la 2e image seulement, à la 3e
-# seulement, une image sur deux pendant les 40 premières, ou jamais (le témoin). Quatorze
-# lancements, en alternance, filmés HAIR2_FILM[0] s × HAIR2_FILM[1] et photographiés au repos. Le
-# tableau des prédictions est dans docs/DECISIONS.md, D161. Pas des écrans de l'appli.
-HAIR2_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
-# (variante de l'appli, ce qu'elle essaie, en français simple)
-HAIR2_VARIANTS = {
-    "settled-first": "la première image attend que l'accueil soit mesuré (le mauvais ordre, forcé), avec le cheveu de l'appli, porté dès la 2e image et pour de bon",
-    "settled-hair-once-2": "même ordre forcé, le cheveu de l'appli coupé ; un cheveu à la 2e image seulement, retiré à la 3e",
-    "settled-hair-once-3": "même ordre forcé, le cheveu de l'appli coupé ; un cheveu à la 3e image seulement, retiré à la 4e",
-    "settled-hair-window": "même ordre forcé, le cheveu de l'appli coupé ; un cheveu une image sur deux pendant les 40 premières (le cadre change à chaque image)",
-    "settled-first-no-nudge": "même ordre forcé, jamais de cheveu (le témoin : le lac devrait y manquer)",
-}
-# Deux tours des cinq, puis un troisième de trois, puis l'appli : 4, 3, 2, 3 et 2 lancements.
-HAIR2_ORDER = list(HAIR2_VARIANTS) * 2 + [
-    "settled-first",
-    "settled-hair-once-2",
-    "settled-hair-window",
-    "settled-first",
-]
-HAIR2_GROUP = "L'essai du cheveu, deuxième tour (D161)"
-# ---- fin du bloc D161 -----------------------------------------------------------------------------
+# ---- D164 : le garde-fou du cheveu de la caméra ---------------------------------------------------
+# D161 : sur le simulateur, le lac 3D du jardin mûr manquait quand la première image du contexte GL
+# partait avant que l'accueil ait mesuré sa pièce ; l'appli porte donc le cheveu de sa caméra dès la
+# 2e image (`GARDEN_3D.cameraHair`, garden-three.ts), ce qui l'a ramené 26 fois sur 26. Ce lancement
+# le garde : le même accueil que `ecran-jardin-fr-clair`, mais dans le cas provoqué (la première
+# image attend que le cadre de l'accueil n'ait plus bougé depuis 5 s) et sans le sol à plat de
+# D159 sous la 3D (`-screenCheckHairGuard 1`), pour que seul le GL montre le lac. Filmé GUARD_FILM[0]
+# s × GUARD_FILM[1] et photographié au repos : le lac 3D doit y être à la fin. Pas un écran de
+# l'appli (le préfixe `garde-` le sort de APP_EXPECTED).
+GUARD_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
+GUARD_GROUP = "Le garde-fou du cheveu de la caméra (D161, D164)"
+GUARD_NAME = "garde-cheveu-jardin-fr-clair.png"
+# ---- fin du bloc D164 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
@@ -453,21 +305,15 @@ class Shot:
         wait=0,
         hour=None,
         signal=None,
-        variant=None,
-        slug=None,
+        guard=False,
         film=None,
-        trial=None,
     ):
         self.name, self.label, self.group = name, label, group
-        # D155: the way the frames of the home garden are composed (`-screenCheckGroundVariant`),
-        # for the photographs of the experiment on the missing ground only; None everywhere else.
-        self.variant, self.slug = variant, slug
+        # D164: the one launch of the hair's guard (`-screenCheckHairGuard 1`): the first frame held
+        # until the home has settled, the flat ground left out; False everywhere else.
+        self.guard = guard
         # D156: None, or (step in seconds, number of pictures) of the film taken from the launch.
         self.film = film
-        # D157, D158, D160, D161: a launch of a trial ("water": the lake's reflection;
-        # "first-frame": the order of the first frame; "hair", "hair2": the camera's hair), its
-        # variant the way it is drawn; not D155's experiment.
-        self.trial = trial
         self.look, self.language = look, language
         self.screen, self.page, self.script, self.seed, self.wait = screen, page, script, seed, wait
         self.hour = hour
@@ -483,11 +329,6 @@ class Shot:
             (f"essai-film-{stem}-{step * i:03d}.png", f"Film de l'ouverture : {self.label}, à {step * i} s")
             for i in range(1, count + 1)
         ]
-
-    @property
-    def experiment(self):
-        # D155's experiment on the ground (out of the plan since D156).
-        return self.variant is not None and self.trial is None
 
     @property
     def timeout(self):
@@ -686,126 +527,25 @@ def build() -> list[Shot]:
                     )
                 )
 
-    def ground_experiment():
-        # D155: by day, in French, light: the same screen with each variant.
-        for screen, seed, ground in GROUND_EXPERIMENT_SCREENS:
-            group = f"L'essai du sol (D155) : {screen}, {ground}"
-            for slug, variant, label in GROUND_VARIANTS:
-                shots.append(
-                    Shot(
-                        f"essai-sol-{screen}-{slug}.png",
-                        label,
-                        group,
-                        "light",
-                        "fr",
-                        "garden",
-                        seed=seed,
-                        wait=5,
-                        hour=DAY_HOUR,
-                        variant=variant,
-                        slug=slug,
-                    )
-                )
-
-    def water_trial():
-        # D157: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, with each way of
-        # drawing the water's reflection, the variants alternating.
-        slug, label, screen, page, script, wait = FILLED_SCREENS[0]
-        counted: dict[str, int] = {}
-        for launch, variant in enumerate(WATER_ORDER, start=1):
-            counted[variant] = counted.get(variant, 0) + 1
-            what = WATER_VARIANTS[variant]
-            shots.append(
-                Shot(
-                    f"essai-eau-{variant}-{counted[variant]}.png",
-                    f"{label} au repos, {what}",
-                    f"{WATER_GROUP}, lancement {launch} sur {len(WATER_ORDER)} : {what}",
-                    "light",
-                    "fr",
-                    screen,
-                    seed="demo",
-                    wait=wait,
-                    hour=DAY_HOUR,
-                    variant=variant,
-                    film=WATER_FILM,
-                    trial="water",
-                )
-            )
-
-    def first_frame_trial():
-        # D158: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, with each way of
-        # ordering or curing the first frame of its GL context, the variants alternating.
+    def hair_guard():
+        # D164: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, in the case that
+        # lost its lake (the first frame held until the home has settled, no flat ground under the 3D).
         _slug, label, screen, _page, _script, wait = FILLED_SCREENS[0]
-        counted: dict[str, int] = {}
-        for launch, variant in enumerate(FIRST_FRAME_ORDER, start=1):
-            counted[variant] = counted.get(variant, 0) + 1
-            what = FIRST_FRAME_VARIANTS[variant]
-            shots.append(
-                Shot(
-                    f"essai-premiere-{variant}-{counted[variant]}.png",
-                    f"{label} au repos, {what}",
-                    f"{FIRST_FRAME_GROUP}, lancement {launch} sur {len(FIRST_FRAME_ORDER)} : {what}",
-                    "light",
-                    "fr",
-                    screen,
-                    seed="demo",
-                    wait=wait,
-                    hour=DAY_HOUR,
-                    variant=variant,
-                    film=FIRST_FRAME_FILM,
-                    trial="first-frame",
-                )
+        shots.append(
+            Shot(
+                GUARD_NAME,
+                f"{label} au repos, la première image retenue et sans sol à plat : le lac 3D seul",
+                GUARD_GROUP,
+                "light",
+                "fr",
+                screen,
+                seed="demo",
+                wait=wait,
+                hour=DAY_HOUR,
+                guard=True,
+                film=GUARD_FILM,
             )
-
-    def hair_trial():
-        # D160: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, with the app's
-        # hair in the wrong order, the hair cut in the same order, and the app's path, alternating.
-        _slug, label, screen, _page, _script, wait = FILLED_SCREENS[0]
-        counted: dict[str, int] = {}
-        for launch, variant in enumerate(HAIR_ORDER, start=1):
-            counted[variant] = counted.get(variant, 0) + 1
-            what = HAIR_VARIANTS[variant]
-            shots.append(
-                Shot(
-                    f"essai-cheveu-{variant}-{counted[variant]}.png",
-                    f"{label} au repos, {what}",
-                    f"{HAIR_GROUP}, lancement {launch} sur {len(HAIR_ORDER)} : {what}",
-                    "light",
-                    "fr",
-                    screen,
-                    seed="demo",
-                    wait=wait,
-                    hour=DAY_HOUR,
-                    variant=variant,
-                    film=HAIR_FILM,
-                    trial="hair",
-                )
-            )
-
-    def hair2_trial():
-        # D161: the ripe garden of the demonstration, as `ecran-jardin-fr-clair`, the wrong order
-        # forced in every launch, the hair worn each way in turn.
-        _slug, label, screen, _page, _script, wait = FILLED_SCREENS[0]
-        counted: dict[str, int] = {}
-        for launch, variant in enumerate(HAIR2_ORDER, start=1):
-            counted[variant] = counted.get(variant, 0) + 1
-            what = HAIR2_VARIANTS[variant]
-            shots.append(
-                Shot(
-                    f"essai-cheveu2-{variant}-{counted[variant]}.png",
-                    f"{label} au repos, {what}",
-                    f"{HAIR2_GROUP}, lancement {launch} sur {len(HAIR2_ORDER)} : {what}",
-                    "light",
-                    "fr",
-                    screen,
-                    seed="demo",
-                    wait=wait,
-                    hour=DAY_HOUR,
-                    variant=variant,
-                    film=HAIR2_FILM,
-                    trial="hair2",
-                )
-            )
+        )
 
     def moments(language, look):
         group = f"Les moments du jeune jardin ({_how(language, look)})"
@@ -851,10 +591,8 @@ def build() -> list[Shot]:
     first_day("en", "light")
     first_day("ar", "light")
     filled("fr", "light")
-    # D161: where the demonstration's history is set, in French, light, by day (in the place of
-    # D160's hair_trial(), D158's first_frame_trial() and D157's water_trial(), out of the plan:
-    # the functions stay).
-    hair2_trial()
+    # D164: where the demonstration's history is set, in French, light, by day.
+    hair_guard()
     launch("light")
     profile("fr", "light")
     in_amiri_bold("fr", "light")
@@ -872,7 +610,6 @@ def build() -> list[Shot]:
     at_night("fr", "light")
     # Each of these sets its own history.
     young_garden("fr", "light")
-    # D156: no ground_experiment() any more: its 24 photographs gave their answer (the function stays).
     moments("fr", "light")
     goal_reached("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
@@ -882,22 +619,15 @@ def build() -> list[Shot]:
 
 SHOTS = build()
 EXPECTED = {shot.name: f"{shot.label} ({_how(shot.language, shot.look)})" for shot in SHOTS}
-# D156: the pictures of the films come after the screens, each with its own label and group (D157,
-# D158: a launch of a trial keeps its film in its own group).
+# D156: the pictures of the films come after the screens, each with its own label and group (D164:
+# the guard's film keeps its launch's group).
 FILM_GROUPS = {}
 for _shot in SHOTS:
     for _name, _label in _shot.film_frames():
         EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
-        FILM_GROUPS[_name] = _shot.group if _shot.trial is not None else FILM_GROUP
-# D157, D158: the heading said once before the launches of each trial.
-TRIAL_GROUPS = {
-    "water": WATER_GROUP,
-    "first-frame": FIRST_FRAME_GROUP,
-    "hair": HAIR_GROUP,
-    "hair2": HAIR2_GROUP,
-}
-# The screens of the app, without the photographs of the experiment and of the film (the prefix `essai-`).
-APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith("essai-")}
+        FILM_GROUPS[_name] = _shot.group if _shot.guard else FILM_GROUP
+# The screens of the app, without the guard's pictures (`garde-`) and the films' (`essai-`).
+APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith(("essai-", "garde-"))}
 
 
 def plan() -> str:
@@ -917,7 +647,7 @@ def plan() -> str:
             shot.hour or "",
             shot.signal or "",
             str(shot.timeout),
-            shot.variant or "",
+            "hair" if shot.guard else "",
             "-" if shot.film is None else f"{shot.film[0]}x{shot.film[1]}",
         ]
         # An empty field would be swallowed by `read` with a tab separator: "-" says "none".

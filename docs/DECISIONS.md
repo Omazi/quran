@@ -9852,3 +9852,150 @@ sur un téléphone ; l'aspect de l'attente sous le ciel. Les fichiers `level-N.g
 en ligne : sans eux, l'appli prend le paquet entier (plus lent, même jardin).
 
 _Changerait si_ le propriétaire préfère que la liste télécharge les images des proches, ou valide P3.
+
+### Résultat du contrôle (15 décembre 2026)
+
+Contrôle iOS de `f2afa33d` (run 49463710226, 176 min) : 124 images sur 124, chasse au plantage
+`VERDICT: OK`. Les photos `ecran-proche-jardin-fr-{clair,sombre}` montrent le jardin du niveau 3
+de Mostapha (le verger au bord de l'eau) dessiné en 3D, et `ecran-proche-jardin-tourne-*` le même
+jardin tourné d'un huitième de tour. Lignes du contrôle : `friend-garden level=3 art=model`,
+modèle prêt en 306 à 408 ms, page au repos après 92 à 168 s (le GL du simulateur). Les cartes de
+la liste montraient la silhouette du terrain, comme prévu avant D163.
+
+Non prouvé par le contrôle : que le doigt tourne le jardin (le contrôle le tourne par la poignée) ;
+c'est à confirmer sur un iPhone.
+
+Preuve vocale : suivi 22 mots sur 52, étalon 4609 ms. Le 14 sur 52 du contrôle de `ca87902e`
+(étalon 6120 ms) tenait donc à la lenteur du Mac de ce contrôle-là.
+
+## D163 — Les vignettes des jardins 2 à 7 livrées avec l'appli
+
+Décision du coordinateur (15 décembre 2026), suite de D162 (P3) : le propriétaire ne doit jamais
+voir une liste de proches faite de silhouettes. Un petit jeu d'images par niveau 2 à 7 est livré
+avec l'appli, pour les cartes des proches et pour toutes les vignettes (`GardenThumb` : badges,
+« Mes jardins », profil, célébration). Plus aucun paquet entier n'est téléchargé pour une carte,
+un badge ou la page d'un proche ; les paquets ne servent plus qu'au jardin du propriétaire
+(image fixe de l'accueil et du profil, widget). Le niveau 1 ne change pas ; un proche qui cache
+son niveau garde le premier jardin (D46).
+
+### Ce qui est livré, et pourquoi ce choix
+
+- **Le bon niveau, puis le bon état, puis l'étape approchée.** Pour chaque étape échantillonnée :
+  les quatre états du feuillage (plein, terne, à moitié nu, nu) et les deux eaux (qui dort, qui
+  coule), posées sur l'image sèche comme dans le jeu complet. Un proche qui a soif se voit donc sur
+  sa carte comme au niveau 1. L'eau du feuillage plein sert aux quatre feuillages : elles diffèrent
+  d'environ 1 % par canal (mesuré sur le niveau 3, hizb 12 et 40).
+- **13 étapes** (hizb terminés) : 0, 1, 2, 4, 8, 14, 22, 27, 32, 38, 45, 52, 60. Serrées au début
+  (l'eau, le premier arbre, le premier parterre, le dallage changent le jardin d'un coup d'œil),
+  puis plus larges ; l'appli prend la plus proche (la plus basse à égalité), jamais la terre nue
+  pour un jardin qui a son eau ; 4 hizb d’écart au plus. Un hizb sur quatre (18 étapes) aurait
+  pesé environ 8,8 Mo (estimé : 0,49 Mo par étape pour les six niveaux).
+- **500 pixels de large**, WebP qualité 72. Tailles affichées mesurées dans le code : carte d'un
+  proche 250 points (750 pixels à @3x), ligne d'un proche 60 points, badge 71 points (fenêtre de
+  60 % d'un badge de 92 points, image à 128 %), « Mes jardins » 172 et 230 points, profil un tiers
+  d'écran, célébration 64 points. 500 pixels font @2x sur la carte (écart 577). Le jardin du
+  propriétaire en grand (« Mes jardins », profil, feuille d'un hizb fini) prend les images de son
+  paquet quand elles sont sur le téléphone (`prefersPack`).
+- **Poids ajouté à l'appli : 6 356 928 octets** (456 images) : niveau 2 1 006 766, niveau 3
+  1 188 636, niveau 4 1 174 726, niveau 5 1 074 958, niveau 6 1 082 016, niveau 7 829 826. Premier
+  essai à 10 étapes : 4 604 748 octets.
+
+### Fabrication
+
+`python3 -I tools/garden-pictures/garden-thumbs.py` lit les réglages de
+`src/features/gardens/garden-thumbs-config.json`, prend chaque paquet dans `dist/garden-art` ou le
+télécharge depuis le manifeste (un à la fois, vérifié par sa taille et son SHA-256, supprimé
+après usage), écrit `assets/images/garden/thumbs/level-N/` et
+`src/features/gardens/garden-thumbs.generated.ts` (un `require` par image). `--verify` (sans
+Pillow) échoue si une image manque. Le test `thumbnail-art.test.ts` échoue aussi si une image
+manque pour un niveau, un état ou une étape (vérifié en retirant une image).
+
+### Le reste
+
+- `useGardenArt` : nouveau besoin `thumbnail` (immédiat, rien de chargé) ; avec le modèle seul, il
+  donne aussi `pictureArt`, les vignettes du niveau.
+- **Partager depuis « Contempler »** pendant que les images d'un nouveau niveau arrivent : l'image
+  partagée prend les vignettes du niveau (le bon jardin, à l'étape la plus proche), jamais un jardin
+  vide. Pas de test du branchement dans l'accueil (le crochet est testé).
+- La ligne du contrôle `friend-garden …` dit aussi `packs-started=N` : les paquets entiers que la
+  page a fait télécharger (0 attendu).
+- **Licences** : mêmes œuvres que les paquets (Quaternius et Kenney CC0, objets Higgsfield).
+  `assets/images/garden/thumbs/NOTICE.txt` dit leur provenance ; `assets/models/garden/NOTICE.txt`
+  dit que des images des niveaux 2 à 7 sont dans l'appli (les vignettes et les jardins à venir de
+  `mist/`). Le bloc public (« The pictures of the garden are drawn from the 3D garden ») les couvre
+  déjà ; `compliance/THIRD_PARTY_NOTICES.md` ne note que les exceptions et les attributions
+  obligatoires : rien à y ajouter pour du CC0.
+- La teinte provisoire morte (`placeholderTint`, `use-garden-tint.ts`) reste, en attendant le
+  propriétaire.
+
+### Pas vérifié
+
+Rien n'a tourné sur un iPhone ni sur le simulateur : la netteté des vignettes à @2x sur une carte,
+l'aspect de l'eau partagée entre les feuillages. Le contrôle iOS devrait montrer, sur la photo
+« proches », le jardin du niveau 3 sur la carte de Mostapha et celui du niveau 4, mourant de soif
+(nu, sans eau), sur celle de Sarah.
+
+_Changerait si_ le propriétaire trouve les vignettes trop floues sur les cartes (750 pixels :
+environ 1,75 fois le poids) ou veut l'étape exacte.
+
+## D164 — Ménage : le code des essais du lac est retiré, un seul garde-fou reste
+
+Les essais de D155 à D161 ont trouvé la cause (le cadre de la caméra mesuré avant la première image)
+et la correction est dans l'appli (D160, D161 : le cheveu, 26 lancements sur 26). Leur code ne sert
+plus : il alourdissait l'appli du contrôle et le contrôle lui-même (175 minutes). Rien de ce que fait
+l'appli ne change.
+
+### Ce qui est retiré
+
+- **Dans l'appli du contrôle** : les vingt et une variantes d'image de `ground-experiment.ts` (le
+  fichier est supprimé), l'argument `-screenCheckGroundVariant`, les lignes `frames …` et `events …`,
+  le journal de l'accueil (`noteCheck`, `cutsHair`…), la lecture des erreurs du GL à chaque étape des
+  premières images, la passe du reflet « imbriquée » nommée et ses accès (`LakeView.reflection`,
+  `redrawn`, `setNested`, `drawNow`, `target`), les repères de `config.ts` qui ne servaient qu'aux
+  variantes (`healFrame`, `healNudge`, `watchedFrames`…). `garden-renderer.ts` est revenu à sa
+  forme de D152.
+- **Dans le contrôle iOS** : les tables et les fonctions de `essai-sol-*` (D155), `water_trial`
+  (D157), `first_frame_trial` (D158), `hair_trial` (D160), `hair2_trial` (D161, quatorze lancements
+  `essai-cheveu2-*`), la copie des lignes `frames` et `events`, leur lecture dans
+  `publish-screens.py`. Les champs de la ligne sur le sol qui ne servaient qu'aux essais (`variant=`,
+  `since=`, `last-frame=`, `programs=`, `calls=`, `gl-steps=`) ne sont plus écrits.
+- **Dans les tests** : `ground-experiment.test.ts`, `ground-experiment-three.test.ts`,
+  `ground-first-frame-three.test.ts` (ce que three.js fait sans cheveu : l'essai D158, couvert par
+  `camera-hair-three.test.ts`), `three-reset-state.test.ts` (la sonde de D155 sur three.js), et les
+  parties des autres fichiers qui ne portaient que sur ces variantes.
+
+### Ce qui est gardé
+
+- **Le comportement de l'appli** : le cheveu de D161 (`GARDEN_3D.cameraHair`, `setOrbit`,
+  `frameDrawn`), le filet de D159 (`keepsFlatGround`, `ground-follow.ts`, `useGroundGlide`) et le
+  chemin de dessin. Les tests du cheveu (`camera-hair-three.test.ts`, `garden-surface-hair.test.ts`)
+  et du filet restent, ceux du cheveu sans leurs variantes. Le contrôle dessine désormais l'accueil
+  par le même code que l'appli (`engine.drawFrame`), sans chemin à part.
+- **Un seul garde-fou pour D161** : `garde-cheveu-jardin-fr-clair`, un lancement filmé (15 s × 8) de
+  l'accueil du jardin mûr dans le cas provoqué de `settled-first` : `-screenCheckHairGuard 1`. La
+  première image du contexte GL est retenue (`src/features/screen-check/hair-guard.ts`) jusqu'à ce
+  que le cadre de l'accueil n'ait plus bougé depuis 5 s, et le sol plat 2D n'est pas gardé. La seule
+  exception dans l'appli est une option de la surface, `holdsFirstFrame`, donnée par le seul
+  contrôle, et deux lignes dans `drawNow` ; un test montre que, une fois la première image lâchée,
+  les appels GL sont ceux de l'appli. Le README des photos dit en une phrase ce qu'on y regarde : le
+  lac 3D doit être là à la fin. Il ne compte pas dans les 124 écrans attendus (préfixe `garde-`).
+- Le film long de l'ouverture (D156, `15x16`), la ligne sur le sol à chaque photo (D153, allégée :
+  sol attendu, sol de la scène, images, erreurs du GL), tout ce que D162 et D163 ont ajouté
+  (`friend-rest`, `friend-garden-rest`, la ligne `friend-garden … packs-started=…`, la photo
+  `proche-jardin-tourne`). Les décisions D155 à D161 restent telles quelles.
+
+### La durée
+
+Le dernier contrôle complet (`ca87902e`) a pris 175 minutes avec les quatorze lancements de D161
+(environ 2,5 minutes chacun, tenus par leur film de 120 s). On en retire treize et on garde le
+garde-fou : environ 143 minutes attendues. Le temps permis de l'étape « First screen » passe de 210
+à 185 minutes (une marge d'environ 40 minutes pour un Mac plus lent).
+
+### Pas vérifié
+
+Rien n'a tourné sur un iPhone, sur le simulateur ni sur GitHub : le contrôle de cette version n'a pas
+encore eu lieu. L'étape « Open the app on each screen… » a été jouée ici avec de fausses commandes
+`xcrun`, `simctl` et `sips` ; elle n'a pas été jouée sur un Mac.
+
+_Changerait si_ le garde-fou montre un lac absent à la fin : la correction de D161 ne tient plus, et
+il faut rouvrir D160 et D161 plutôt que remettre les variantes.

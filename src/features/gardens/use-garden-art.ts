@@ -16,6 +16,7 @@ import {
 } from '@/features/garden';
 
 import { packLevelOf } from './garden-style-art';
+import { thumbnailGardenArt } from './thumbnail-art';
 
 /**
  * What draws a garden style now (D162: never another garden in the place of the right one):
@@ -31,7 +32,16 @@ import { packLevelOf } from './garden-style-art';
  * 2026, TestFlight 148).
  */
 export type StyleArt =
-  | { readonly status: 'ready'; readonly art: GardenArt; readonly hasPictures: boolean }
+  | {
+      readonly status: 'ready';
+      readonly art: GardenArt;
+      readonly hasPictures: boolean;
+      /**
+       * D163: when `art` has no pictures (its model alone), the thumbnails of its level shipped
+       * with the app: a picture of the right garden for what needs one (the shared image).
+       */
+      readonly pictureArt?: GardenArt;
+    }
   | { readonly status: 'loading'; readonly art: null }
   | { readonly status: 'unavailable'; readonly art: null; readonly retry: () => void };
 
@@ -41,9 +51,10 @@ export interface GardenArtLoaders {
    * pictures are taken only if they are already on the device; `pictures`, the pictures alone (a
    * thumbnail, the widget); `both` (default), the 3D garden first, then its pictures (the person's
    * own garden on the home and the profile); `pictures-on-device`, the pictures only if they are
-   * already on the device, nothing downloaded (a friend's card in the list: `unavailable` else).
+   * already on the device, nothing downloaded (`unavailable` else); `thumbnail`, the thumbnails
+   * shipped with the app (D163: a card, a badge, « Mes jardins »), at once, nothing loaded.
    */
-  readonly need?: 'model' | 'pictures' | 'both' | 'pictures-on-device';
+  readonly need?: 'model' | 'pictures' | 'both' | 'pictures-on-device' | 'thumbnail';
   readonly loadModel?: (level: number) => Promise<GardenModelFiles>;
   readonly loadPack?: (level: number) => Promise<GardenArtFiles>;
   readonly installedPack?: (level: number) => Promise<GardenArtFiles | null>;
@@ -95,7 +106,7 @@ export function useGardenArt(
   const key = `${level}-${need}-${attempt}`;
 
   useEffect(() => {
-    if (level === null) return undefined;
+    if (level === null || need === 'thumbnail') return undefined;
     let isCurrent = true;
     let hasPictures = false;
     const show = (value: Loaded) => {
@@ -159,10 +170,20 @@ export function useGardenArt(
   }, [key]);
 
   if (level === null) return READY_FIRST;
+  if (need === 'thumbnail') {
+    const thumbnail = thumbnailGardenArt(level);
+    return thumbnail === null
+      ? { status: 'unavailable', art: null, retry: () => undefined }
+      : { status: 'ready', art: thumbnail, hasPictures: true };
+  }
   if (loaded === null || loaded.key !== key) return LOADING;
   const { value } = loaded;
   if (value.kind === 'failed') {
     return { status: 'unavailable', art: null, retry: () => setAttempt((n) => n + 1) };
   }
-  return { status: 'ready', art: value.art, hasPictures: value.kind === 'pictures' };
+  if (value.kind === 'pictures') return { status: 'ready', art: value.art, hasPictures: true };
+  const pictureArt = thumbnailGardenArt(level);
+  return pictureArt === null
+    ? { status: 'ready', art: value.art, hasPictures: false }
+    : { status: 'ready', art: value.art, hasPictures: false, pictureArt };
 }

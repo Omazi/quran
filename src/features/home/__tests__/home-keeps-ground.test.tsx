@@ -1,7 +1,7 @@
 /**
  * D159: the home asks its garden to keep its flat ground under the 3D (a net for the lake the
  * simulator's GL sometimes does not draw), except when the iOS check is launched to photograph
- * what the GL draws alone (`-screenCheckGroundVariant`). The check's seam is a field of the launch
+ * what the GL draws alone (`-screenCheckHairGuard`, D164). The check's seam is a field of the launch
  * it parsed (`screenCheckLaunch`, null in every build that is published).
  */
 import { render } from '@testing-library/react-native';
@@ -33,7 +33,7 @@ jest.mock('@/features/garden', () => {
 });
 
 /** What the check parsed from its launch: null in the app people have. */
-let mockLaunch: { glGroundAlone?: boolean } | null = null;
+let mockLaunch: { hairGuard?: boolean } | null = null;
 jest.mock('@/features/screen-check', () => ({
   get screenCheckLaunch() {
     return mockLaunch;
@@ -87,14 +87,14 @@ describe('the home garden’s flat ground (D159)', () => {
     expect(living?.keepsFlatGround).toBe(true);
   });
 
-  it('is kept under any launch of the check that does not ask for a ground variant', async () => {
+  it('is kept under any launch of the check that does not ask for the hair’s guard', async () => {
     mockLaunch = {};
     await renderHome();
     expect(living?.keepsFlatGround).toBe(true);
   });
 
-  it('is not kept when the check is launched to see what the GL draws alone', async () => {
-    mockLaunch = { glGroundAlone: true };
+  it('is not kept when the check is launched for the hair’s guard, to see what the GL draws alone', async () => {
+    mockLaunch = { hairGuard: true };
     await renderHome();
     expect(living?.keepsFlatGround).toBe(false);
   });

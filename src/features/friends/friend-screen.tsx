@@ -10,6 +10,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
+import { gardenPackDownloadsStarted } from '@/data/garden-art';
 import type { GardenState } from '@/domain/garden';
 import { styleOfLevel } from '@/domain/levels';
 import { useGenderedTranslation } from '@/features/gender';
@@ -650,6 +651,8 @@ function FriendGarden({
  */
 function useFriendGardenCheck(level: number | null, garden: StyleArt): void {
   const [since] = useState(() => Date.now());
+  // D163: the page starts no download of a whole pack (its badges are thumbnails of the app).
+  const [packsAtOpen] = useState(gardenPackDownloadsStarted);
   const state = useRef({
     level,
     status: garden.status,
@@ -673,10 +676,11 @@ function useFriendGardenCheck(level: number | null, garden: StyleArt): void {
           const now = state.current;
           const art = now.status !== 'ready' ? now.status : now.hasPictures ? 'pictures' : 'model';
           const ready = now.readyAt === null ? 'not-yet' : `${now.readyAt}ms`;
-          return `friend-garden level=${now.level ?? 'hidden'} art=${art} art-ready=${ready} page-open=${Date.now() - since}ms`;
+          const packs = gardenPackDownloadsStarted() - packsAtOpen;
+          return `friend-garden level=${now.level ?? 'hidden'} art=${art} art-ready=${ready} page-open=${Date.now() - since}ms packs-started=${packs}`;
         },
       }),
-    [since],
+    [since, packsAtOpen],
   );
 }
 

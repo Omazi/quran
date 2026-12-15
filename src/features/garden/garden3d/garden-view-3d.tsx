@@ -183,8 +183,8 @@ export interface LivingGarden {
    * The home's flat ground stays under its 3D garden once the 3D has drawn (D159), as the first
    * day's does (D152): where the GL does not draw its lake or its earth, as the simulator's did
    * for one to three minutes, the flat ground is seen, not the sky's gradient. Only the home
-   * says it. The iOS check says no when it is asked to photograph what the GL draws alone
-   * (`-screenCheckGroundVariant`).
+   * says it. The iOS check says no for the hair's guard, which photographs what the GL draws alone
+   * (`-screenCheckHairGuard`, D164).
    */
   readonly keepsFlatGround?: boolean;
   /**
@@ -391,9 +391,9 @@ export function GardenView3D({
   const [isCameraAtRest, setCameraAtRest] = useState(true);
   // The check's clock for the home garden, when it photographs a moment (none in any other build).
   const [check] = useState(() => (isLiving ? getHandle<GardenCheck>('garden-check') : undefined));
-  // The check reads the ground at each photograph of the home garden (D153), and draws its frames
-  // its own way (D155): only in its build, where its rest signal opened this handle before the
-  // garden mounted.
+  // The check reads the ground at each photograph of the home garden (D153), and holds the first
+  // frame for the hair's guard (D164): only in its build, where its rest signal opened this handle
+  // before the garden mounted.
   const [groundCheck] = useState(() =>
     isLiving ? getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE) : undefined,
   );
@@ -413,7 +413,7 @@ export function GardenView3D({
         pixelRatio: () => Math.min(PixelRatio.get(), GARDEN_3D.maxPixelRatio),
         frames: check?.frames,
         diagnosesGround: groundCheck !== undefined,
-        checkFrames: groundCheck?.frames,
+        holdsFirstFrame: groundCheck?.holdsFirstFrame,
       }),
   );
 

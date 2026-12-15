@@ -36,15 +36,13 @@ def _load_screens():
 SCREENS = _load_screens()
 # File name -> caption shown under the picture. The names are those of ios-check.yml.
 EXPECTED = SCREENS.EXPECTED
-# The screens of the app, without the photographs of the experiment on the ground (D155) nor of the film (D156).
+# The screens of the app, without the guard's pictures (D164) nor the films' (D156).
 APP_EXPECTED = SCREENS.APP_EXPECTED
 GROUP_OF = {shot.name: shot.group for shot in SCREENS.SHOTS}
 # D156: the pictures of the opening film, in a group of their own (not screens of the app).
 GROUP_OF.update(SCREENS.FILM_GROUPS)
-VARIANT_OF = {shot.name: shot.variant for shot in SCREENS.SHOTS if shot.experiment}
-# D157, D158, D160, D161: the launches of a trial, by name without .png; and their groups.
-TRIAL = {shot.name[: -len(".png")]: shot for shot in SCREENS.SHOTS if shot.trial is not None}
-TRIAL_OF_GROUP = {shot.group: shot.trial for shot in TRIAL.values()}
+# D164: the launch of the hair's guard, by name without .png.
+GUARD = [shot.name[: -len(".png")] for shot in SCREENS.SHOTS if shot.guard]
 COLUMNS = 4
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -53,11 +51,10 @@ MAX_TOTAL_BYTES = 700 * 1024 * 1024  # all the pictures together (300 since D158
 MAX_REPORT_BYTES = 320_000  # the crash hunt's text report, with its crash reports' text (D69)
 MAX_SIDE = 4000  # an iPhone screenshot is at most 1320 x 2868 pixels today
 MAX_NOTES_BYTES = 200_000  # the ground's lines (D153): a few hundred characters per garden picture
-# One line of screen-notes.txt: a picture of the list, then the app's line on its ground, or (D157)
-# on the first frames of a filmed launch, or (D158) its journal, in plain printable characters (no
-# backquote, no angle bracket, no backslash: nothing that acts in a README).
+# One line of screen-notes.txt: a picture of the list, then the app's line on its ground, in plain
+# printable characters (no backquote, no angle bracket, no backslash: nothing that acts in a README).
 # D162: or what a friend's garden waited for (`friend-garden ...`, `no friend-garden line`).
-NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|no friend-garden line|(?:ground (?P<verdict>[a-z-]+)|frames|events|friend-garden)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
+NOTE_LINE = re.compile(r"(?P<name>[a-z0-9-]+): (?P<text>no ground line|no friend-garden line|(?:ground (?P<verdict>[a-z-]+)|friend-garden)(?: [^`<>\\\x00-\x1f\x7f-\U0010ffff]*)?)")
 FRIEND_LINES = ("friend-garden", "no friend-garden line")
 # The app's stamp at the end of a line (` 14100 ms`): the moment it was written.
 STAMP = re.compile(r" [0-9]+ ms$")
@@ -157,22 +154,18 @@ def _lines_by_picture(notes: list[tuple[str, str]]) -> dict[str, list[str]]:
 
 def _summary(lines: list[str]) -> tuple[str | None, str]:
     """The verdict of a picture's last line on its ground (None without one), and what it says in a few words."""
-    # D157, D158: the lines on the first frames and the journal are not lines on the ground.
-    lines = [line for line in lines if not line.startswith(("frames ", "events "))] or [""]
-    last = lines[-1]
-    if not last.startswith("ground "):
+    lines = [line for line in lines if line.startswith("ground ")]
+    if not lines:
         return None, ""
+    last = lines[-1]
     verdict = last.split(" ")[1]
     parts = []
     frames = _field(last, "frames")
     if frames is not None and frames.isdigit():
         parts.append(_count(int(frames), "image", "images"))
-    wait = _field(last, "last-frame")
-    if wait is not None:
-        parts.append(f"dernière image {wait.replace('ms', ' ms')}")
-    steps = _field(last, "gl-steps")
-    if steps is not None:
-        parts.append(f"erreurs GL par étape : {'aucune' if steps == 'none' else steps}")
+    errors = _field(last, "gl")
+    if errors is not None and errors != "?":
+        parts.append(f"erreurs GL : {errors}")
     text = "".join(f", {part}" for part in parts)
     for line in lines:
         waiting = WAITING.search(line)
@@ -187,8 +180,7 @@ def ground_section(notes: list[tuple[str, str]]) -> list[str]:
     by_name = {
         name: lines
         for name, lines in _lines_by_picture(notes).items()
-        if f"{name}.png" not in VARIANT_OF
-        and name not in TRIAL
+        if name not in GUARD
         and not all(line.startswith(FRIEND_LINES) for line in lines)
     }
     summaries = {name: _summary(lines) for name, lines in by_name.items()}
@@ -201,12 +193,12 @@ def ground_section(notes: list[tuple[str, str]]) -> list[str]:
     total += f", {others} autres (sans GL, sans sol attendu)**" if others else "**"
     lines = [
         "",
-        "## Le sol du jardin à chaque photo (D153, D155)",
+        "## Le sol du jardin à chaque photo (D153, D155, D164)",
         "",
         "Au moment de chaque photo d'un écran à jardin, l'appli écrit ce qu'elle sait de son sol : le sol",
-        "attendu, ce que la scène en tient, combien d'images ont été dessinées avec lui, les erreurs du GL",
-        "(en attente, et après chaque étape des trois premières images), des shaders et de three.js. Elle",
-        "ne relit plus l'écran (D155) : c'est la photo qui dit si le sol y est. Détail dans",
+        "attendu, ce que la scène en tient, combien d'images ont été dessinées avec lui, les erreurs du GL,",
+        "des shaders et de three.js. Elle ne relit pas l'écran : c'est la photo qui dit si le sol y est.",
+        "Détail dans",
         f"[`{SCREENS.GROUND_NOTES}`]({SCREENS.GROUND_NOTES}).",
         "",
         total,
@@ -237,130 +229,33 @@ def friend_section(notes: list[tuple[str, str]]) -> list[str]:
         "",
         "Au moment de la photo de la page d'un proche, l'appli dit ce que son jardin attendait : son",
         "dessin (`model` : le modèle 3D seul ; `pictures` : le paquet entier ; `loading` ; `unavailable`),",
-        "quand il est arrivé et depuis quand la page était ouverte.",
+        "quand il est arrivé, depuis quand la page était ouverte, et combien de paquets entiers elle a",
+        "fait télécharger (`packs-started`, D163 : aucun attendu).",
         "",
         *rows,
     ]
 
 
-def experiment_section(notes: list[tuple[str, str]] | None, kept: list[tuple[str, str, tuple[int, int]]], repository: str) -> list[str]:
-    """D155: the photographs of the experiment on the missing ground, apart from the app's screens."""
-    shots = [shot for shot in SCREENS.SHOTS if shot.experiment]
-    if not shots:
-        return []
-    kept_names = {name: size for name, _, size in kept}
-    by_name = _lines_by_picture(notes or [])
-    lines = [
-        "",
-        "## L'essai du sol (D155)",
-        "",
-        "Pas des écrans de l'appli : le même écran photographié avec chaque façon de composer une image",
-        "du jardin (`-screenCheckGroundVariant`, version du contrôle seulement). La photo qui retrouve son",
-        "sol dit la cause, d'après le tableau des prédictions de",
-        f"[`docs/DECISIONS.md`]({repository}/blob/main/docs/DECISIONS.md) (D155). Le témoin est pris au",
-        "début et à la fin.",
-        "",
-        f"Photos : {sum(1 for shot in shots if shot.name in kept_names)} sur {len(shots)}.",
-    ]
-    groups: dict[str, list] = {}
-    for shot in shots:
-        groups.setdefault(shot.group, []).append(shot)
-    for group, members in groups.items():
-        lines += ["", f"### {group}", "", "<table>"]
-        for start in range(0, len(members), COLUMNS):
-            lines.append("<tr>")
-            for shot in members[start : start + COLUMNS]:
-                caption = html.escape(shot.label)
-                picture_lines = by_name.get(shot.name[: -len(".png")])
-                verdict, text = _summary(picture_lines) if picture_lines else (None, "")
-                said = html.escape(f"{verdict}{text}") if verdict is not None else "pas de ligne"
-                if shot.name in kept_names:
-                    width, height = kept_names[shot.name]
-                    lines.append(
-                        f'<td valign="top"><img src="{shot.name}" alt="{caption}" width="160"><br>'
-                        f"<sub><b>{html.escape(shot.variant)}</b> : {caption}<br>{said}<br><code>{shot.name}</code> {width}×{height}</sub></td>"
-                    )
-                else:
-                    lines.append(f"<td valign=\"top\"><sub><b>{html.escape(shot.variant)}</b> : {caption}<br>photo manquante</sub></td>")
-            lines.append("</tr>")
-        lines.append("</table>")
-    return lines
-
-
-def trial_intro(trial: str, repository: str) -> list[str]:
-    """D157, D158, D160, D161: said once, before the first group of a trial."""
+def guard_intro(repository: str) -> list[str]:
+    """D164: said once, before the guard's group: what the launch is and what is looked at in it."""
     decisions = f"[`docs/DECISIONS.md`]({repository}/blob/main/docs/DECISIONS.md)"
-    if trial == "water":
-        return [
-            "",
-            f"## {SCREENS.WATER_GROUP}",
-            "",
-            "Pas des écrans de l'appli : l'accueil du jardin mûr lancé dix-sept fois, chaque fois avec une",
-            "façon de dessiner le reflet de l'eau (`-screenCheckGroundVariant`, version du contrôle",
-            "seulement), filmé toutes les 15 s pendant 120 s puis photographié au repos. Sous chaque",
-            "lancement : ce que l'appli a dit de son sol au repos, et sa ligne `frames` (pour ses premières",
-            "images : le temps depuis la première, en secondes, et `1` quand le reflet a été redessiné). Le",
-            "tableau des prédictions est dans",
-            f"{decisions} (D157).",
-        ]
-    if trial == "hair2":
-        return [
-            "",
-            f"## {SCREENS.HAIR2_GROUP}",
-            "",
-            "Pas des écrans de l'appli : l'accueil du jardin mûr lancé quatorze fois, toujours dans le mauvais",
-            "ordre (la première image attend que l'accueil soit mesuré). Depuis D161, l'appli porte le cheveu de",
-            "sa caméra (un cadre un dix-millième plus large) dès la 2e image, et pour de bon : `settled-first`.",
-            "Les autres coupent ce cheveu et le portent autrement : `settled-hair-once-2` (à la 2e image",
-            "seulement), `settled-hair-once-3` (à la 3e seulement), `settled-hair-window` (une image sur deux",
-            "pendant les 40 premières) ; `settled-first-no-nudge` : jamais (le témoin)",
-            "(`-screenCheckGroundVariant`, version du contrôle seulement). Chacun filmé toutes les 15 s",
-            "pendant 120 s puis photographié au repos. Sous chaque lancement : ce que l'appli a dit de son sol",
-            "au repos, sa ligne `frames` (le cheveu image par image : `hair=0111…`) et sa ligne `events`",
-            "(chaque image où le cadre change : `frame:2@…`, puis `frame-more:<compte>`). Le tableau des",
-            f"prédictions est dans {decisions} (D161).",
-        ]
-    if trial == "hair":
-        return [
-            "",
-            f"## {SCREENS.HAIR_GROUP}",
-            "",
-            "Pas des écrans de l'appli : l'accueil du jardin mûr lancé huit fois. Depuis D160, l'appli élargit",
-            "le cadre de sa caméra d'un cheveu pendant une image (la 2e de chaque contexte GL, puis celle qui",
-            "suit le premier dessin d'une autre sorte de sol). `settled-first` : la première image attend que",
-            "l'accueil soit mesuré (l'ordre qui perdait le lac), avec ce cheveu ; `settled-first-no-nudge` : le",
-            "même ordre, le cheveu coupé (le témoin) ; `normal` : le chemin de l'appli",
-            "(`-screenCheckGroundVariant`, version du contrôle seulement). Chacun filmé toutes les 15 s",
-            "pendant 120 s puis photographié au repos. Sous chaque lancement : ce que l'appli a dit de son sol",
-            "au repos, sa ligne `frames` et sa ligne `events` (l'image du cheveu : `nudge:2@…`). Le tableau des",
-            f"prédictions est dans {decisions} (D160).",
-        ]
     return [
         "",
-        f"## {SCREENS.FIRST_FRAME_GROUP}",
+        f"## {SCREENS.GUARD_GROUP}",
         "",
-        "Pas des écrans de l'appli : l'accueil du jardin mûr lancé dix-huit fois, chaque fois avec une",
-        "façon d'ordonner ou de soigner la première image du jardin 3D (`-screenCheckGroundVariant`,",
-        "version du contrôle seulement), filmé toutes les 15 s pendant 120 s puis photographié au repos.",
-        "Sous chaque lancement : ce que l'appli a dit de son sol au repos ; sa ligne `frames` (pour ses",
-        "premières images : le temps depuis la première demandée, le reflet redessiné, le sol montré `W`,",
-        "puis là où changent la sorte du sol, le cadre de l'accueil, le zoom et le tampon) ; et sa ligne",
-        "`events` (ce que l'accueil a dit au jardin, et quand, sur la même horloge que `t0`). Le tableau",
-        f"des prédictions est dans {decisions} (D158).",
+        "Pas un écran de l'appli : l'accueil du jardin mûr dans le cas qui lui faisait perdre son lac (la",
+        "première image de la 3D attend que l'accueil ait mesuré sa pièce), sans le sol à plat de dessous",
+        "(`-screenCheckHairGuard`, version du contrôle seulement), filmé toutes les 15 s pendant 120 s puis",
+        "photographié au repos. **Ce qu'on y regarde : le lac 3D doit être là à la fin** (la dernière",
+        f"photo et la dernière image du film) ; sinon la correction de D161 ne tient plus ({decisions}, D164).",
     ]
 
 
-def trial_notes(lines: list[str] | None) -> list[str]:
-    """D157, D158: what a launch of a trial said: its ground at rest, its last frames and events lines."""
-    lines = lines or []
+def guard_notes(lines: list[str] | None) -> list[str]:
+    """D164: what the guard's launch said of its ground at rest."""
     verdict, text = _summary(lines) if lines else (None, "")
-    said = [f"Au repos : **{verdict}**{text}" if verdict is not None else "Au repos : pas de ligne sur le sol."]
-    frames = [line for line in lines if line.startswith("frames ")]
-    said.append(f"Images : `{frames[-1]}`" if frames else "Images : pas de ligne `frames`.")
-    events = [line for line in lines if line.startswith("events ")]
-    if events:
-        said.append(f"Journal : `{events[-1]}`")
-    return ["", *(f"- {line}" for line in said)]
+    said = f"Au repos : **{verdict}**{text}" if verdict is not None else "Au repos : pas de ligne sur le sol."
+    return ["", f"- {said}"]
 
 
 def find(folder: pathlib.Path, name: str) -> pathlib.Path | None:
@@ -461,23 +356,14 @@ def main() -> int:
     if notes:
         lines += ground_section(notes)
         lines += friend_section(notes)
-    lines += experiment_section(notes, kept, repository)
     by_group: dict[str, list] = {}
     for name, label, size in kept:
-        if name in VARIANT_OF:
-            continue
         by_group.setdefault(GROUP_OF[name], []).append((name, label, size))
     by_picture = _lines_by_picture(notes or [])
-    trials_said: set[str] = set()
     for group, pictures in by_group.items():
-        trial = TRIAL_OF_GROUP.get(group)
-        if trial is not None:
-            if trial not in trials_said:
-                lines += trial_intro(trial, repository)
-                trials_said.add(trial)
-            lines += ["", f"## {group}"]
-            stem = next(name for name, shot in TRIAL.items() if shot.group == group)
-            lines += trial_notes(by_picture.get(stem))
+        if group == SCREENS.GUARD_GROUP:
+            lines += guard_intro(repository)
+            lines += guard_notes(by_picture.get(GUARD[0]))
             lines += ["", "<table>"]
         else:
             lines += ["", f"## {group}", "", "<table>"]
