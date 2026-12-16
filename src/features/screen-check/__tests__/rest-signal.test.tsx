@@ -147,6 +147,30 @@ describe('ScreenCheckRestSignal', () => {
   });
 });
 
+describe('the line written while the home is long in coming (D155, D166)', () => {
+  it('is written within 60 s of the launch, well before the check stops waiting at 90 s', async () => {
+    await render(<ScreenCheckRestSignal launch={launch()} />);
+    publishHandle('home-rest', () => true);
+    publishHandle('home-garden-rest', {
+      isAtRest: () => false,
+      settle: () => undefined,
+      diagnose: () => ({
+        expected: 'lake',
+        scene: null,
+        framesWithGround: 0,
+        glErrors: [],
+        shaderErrors: [],
+      }),
+    });
+    await act(async () => jest.advanceTimersByTime(59_000));
+    expect(lines().some((line) => line.includes('rest=not-yet'))).toBe(false);
+    await act(async () => jest.advanceTimersByTime(1_500));
+    expect(lines()).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^ground no-gl expected=lake .*rest=not-yet/)]),
+    );
+  });
+});
+
 describe('the ground of the home garden at each photograph (D153, D164)', () => {
   /** A fresh copy of the module, loaded for its side effect, as the launch `arguments` read. */
   function handleOf(args: Record<string, unknown>): GroundCheckRequest | undefined {
@@ -179,6 +203,47 @@ describe('the ground of the home garden at each photograph (D153, D164)', () => 
     expect(
       handleOf({ screenCheckGo: 'garden', screenCheckHairGuard: '0' })?.holdsFirstFrame,
     ).toBeUndefined();
+  });
+
+  it('adds what the guard held to the ground line of its launch only (D166)', () => {
+    const garden = {
+      isAtRest: () => true,
+      settle: () => undefined,
+      diagnose: () => ({
+        expected: 'lake' as const,
+        scene: null,
+        framesWithGround: 0,
+        glErrors: [],
+        shaderErrors: [],
+      }),
+    };
+    const lineOf = (args: Record<string, unknown>, held: boolean) => {
+      let line: string | null = null;
+      jest.isolateModules(() => {
+        jest.doMock('../launch-arguments', () => ({
+          readLaunchArgument: (name: string) => args[name],
+          canReadLaunch: () => true,
+        }));
+        /* eslint-disable @typescript-eslint/no-require-imports -- a fresh copy of the module, loaded for its side effect */
+        const signal = require('../rest-signal') as typeof import('../rest-signal');
+        const handles = require('../handles') as typeof import('../handles');
+        /* eslint-enable @typescript-eslint/no-require-imports */
+        const hold = handles.getHandle<GroundCheckRequest>(GROUND_CHECK_HANDLE)?.holdsFirstFrame;
+        if (held && hold !== undefined) {
+          const context = {};
+          hold(context, 'stage');
+          jest.advanceTimersByTime(6000);
+          hold(context, 'stage');
+        }
+        line = signal.describeGround(garden);
+      });
+      jest.dontMock('../launch-arguments');
+      return line as string | null;
+    };
+    const guarded = lineOf({ screenCheckGo: 'garden', screenCheckHairGuard: '1' }, true);
+    expect(guarded).toMatch(/^ground no-gl expected=lake .* guard-held=\d+ms guard-contexts=1$/);
+    expect(guarded).toMatch(/guard-held=(5\d{3}|6000)ms/);
+    expect(lineOf({ screenCheckGo: 'garden' }, false)).not.toContain('guard');
   });
 
   it('does not hold when the launch arguments cannot be read', () => {

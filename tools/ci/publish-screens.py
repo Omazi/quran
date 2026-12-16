@@ -152,6 +152,28 @@ def _lines_by_picture(notes: list[tuple[str, str]]) -> dict[str, list[str]]:
     return by_name
 
 
+def _seconds(milliseconds: str) -> str:
+    return f"{int(milliseconds) / 1000:.1f} s".replace(".", ",")
+
+
+GUARD_MS = re.compile(r"([0-9]{1,9})ms")
+
+
+def _guard_held(line: str) -> str | None:
+    """D166: what the guard's launch held of its first frame (`guard-held=`), in a few words; None elsewhere."""
+    if " guard-held=" not in f" {line}":
+        return None
+    held = re.search(r"(?:^| )guard-held=([^ ]+)", line)
+    value = held.group(1) if held else "-"
+    if value == "-":
+        return "première image jamais demandée"
+    if value == "no":
+        since = GUARD_MS.fullmatch(_field(line, "guard-holding") or "")
+        return f"première image encore retenue ({_seconds(since.group(1))})" if since else "première image encore retenue"
+    done = GUARD_MS.fullmatch(value)
+    return f"première image retenue {_seconds(done.group(1))}" if done else None
+
+
 def _summary(lines: list[str]) -> tuple[str | None, str]:
     """The verdict of a picture's last line on its ground (None without one), and what it says in a few words."""
     lines = [line for line in lines if line.startswith("ground ")]
@@ -166,6 +188,9 @@ def _summary(lines: list[str]) -> tuple[str | None, str]:
     errors = _field(last, "gl")
     if errors is not None and errors != "?":
         parts.append(f"erreurs GL : {errors}")
+    guard = _guard_held(last)
+    if guard is not None:
+        parts.append(guard)
     text = "".join(f", {part}" for part in parts)
     for line in lines:
         waiting = WAITING.search(line)
@@ -254,7 +279,8 @@ def guard_intro(repository: str) -> list[str]:
 def guard_notes(lines: list[str] | None) -> list[str]:
     """D164: what the guard's launch said of its ground at rest."""
     verdict, text = _summary(lines) if lines else (None, "")
-    said = f"Au repos : **{verdict}**{text}" if verdict is not None else "Au repos : pas de ligne sur le sol."
+    # D166: its line may be the one written while its rest was long in coming, hence « à la photo ».
+    said = f"À la photo : **{verdict}**{text}" if verdict is not None else "À la photo : pas de ligne sur le sol."
     return ["", f"- {said}"]
 
 

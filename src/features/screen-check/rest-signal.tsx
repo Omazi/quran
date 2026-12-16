@@ -51,9 +51,8 @@ function hairGuardAsked(): boolean {
     return false;
   }
 }
-const groundCheck: GroundCheckRequest = hairGuardAsked()
-  ? { holdsFirstFrame: createFirstFrameHold() }
-  : {};
+const hairGuard = hairGuardAsked() ? createFirstFrameHold() : null;
+const groundCheck: GroundCheckRequest = hairGuard === null ? {} : { holdsFirstFrame: hairGuard };
 publishHandle(GROUND_CHECK_HANDLE, groundCheck);
 const threeConsole = createThreeConsoleWatch((type, message, ...params) => {
   // eslint-disable-next-line no-console -- three.js's own console, passed on as it was.
@@ -61,20 +60,27 @@ const threeConsole = createThreeConsoleWatch((type, message, ...params) => {
 });
 setConsoleFunction(threeConsole.handle);
 
-/** The line on the ground of the garden photographed (D153), or null for a garden without one. */
-function describeGround(garden: GardenRest): string | null {
+/**
+ * The line on the ground of the garden photographed (D153), or null for a garden without one. The
+ * guard's launch adds what it held (D166, `HairGuardHold.describe`): its proof that the first frame
+ * was held, in the line the check already gathers.
+ */
+export function describeGround(garden: GardenRest): string | null {
   const diagnosis = garden.diagnose?.() ?? null;
-  return diagnosis === null
-    ? null
-    : groundDiagnosisLine(diagnosis, { three: threeConsole.messages() });
+  if (diagnosis === null) return null;
+  const line = groundDiagnosisLine(diagnosis, { three: threeConsole.messages() });
+  return hairGuard === null ? line : `${line} ${hairGuard.describe()}`;
 }
 
 /**
  * D155: when the word is this long in coming, the ground's line is written all the same, with what
  * holds the rest back. Before the check's own wait ends (tools/ci/screens.py: 90 s for a rest,
- * 150 s for a moment, counted from the launch).
+ * 150 s for a moment, counted from the launch). D166: counted in time, not in looks, and 30 s
+ * before that end: the JS thread can be held 7 s by a frame of the garden on the simulator (the
+ * line is written at the first look after the time), and the watch starts a few seconds after the
+ * launch (the launch's moments were said 5 to 6 s after it on ccb6f3b8's check).
  */
-const WAITING_LINE_MS = { rest: 70_000, moment: 130_000 } as const;
+const WAITING_LINE_MS = { rest: 60_000, moment: 120_000 } as const;
 
 export const STATE_FILE = 'screen-check-state.txt';
 
@@ -210,7 +216,8 @@ export function ScreenCheckRestSignal({ launch }: { launch: CheckLaunch }) {
       // A friend's garden has no ground to read: what it waited for, and how long.
       describeGround: isFriend ? () => describeFriend() : describeGround,
       describeAbsent: isFriend ? describeFriend : undefined,
-      waitingLookSteps: Math.round(WAITING_LINE_MS[moment === null ? 'rest' : 'moment'] / POLL_MS),
+      waitingAfterMs: WAITING_LINE_MS[moment === null ? 'rest' : 'moment'],
+      now: () => performance.now(),
     });
     const timer = setInterval(() => watch.step(), POLL_MS);
     return () => clearInterval(timer);

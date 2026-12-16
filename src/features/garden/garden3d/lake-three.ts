@@ -215,8 +215,9 @@ float contact = min(uContactShape.z,
   uContactAmount.x * exp(-contactDistance / uContactShape.x) + uContactAmount.y * exp(-contactDistance / uContactShape.y));
 bed = mix(bed, uShade, contact);
 bed = mix(bed, uHaze, hazeShare);
-// To the renderer's linear light; the garden's own shadows on it (the trees by day).
-vec3 bedLinear = sRGBTransferEOTF(vec4(bed, 1.0)).rgb * getShadowMask();
+// To the renderer's linear light. No cast shadow of the garden on it (D166): its only shade of the
+// island is the contact shadow above, the one the flat ground lays.
+vec3 bedLinear = sRGBTransferEOTF(vec4(bed, 1.0)).rgb;
 float bedShown = bedAlpha * smoothstep(uUnder.x - uUnder.y, uUnder.x, length(vGround.xz));
 gl_FragColor = vec4(bedLinear, bedShown);`;
 
@@ -312,10 +313,13 @@ export function buildLakeView(): LakeView {
   group.add(water);
 
   // --- The lake's bed (D165): the same plane, when the water is not there --------------------------
-  // A Lambert material only to receive the garden's shadows (`getShadowMask`): its colour is the
-  // bed's own (`ground-bed.ts`), given by the hour and the screen, never lit by the garden's light
-  // (the light of the garden turned the sand grey at night: the owner's « d'un coup c'est gris
-  // foncé » of 14 December 2026).
+  // Its colour is the bed's own (`ground-bed.ts`), given by the hour and the screen, never lit by the
+  // garden's light (the light of the garden turned the sand grey at night: the owner's « d'un coup
+  // c'est gris foncé » of 14 December 2026). It receives none of the garden's cast shadows either
+  // (D166): the garden's light grazes the ground at dusk and dawn (16° to 19°), so the palms threw
+  // shadows three times their height across the bed, to the horizon and towards the sun the screen
+  // draws on the other side; the flat ground never had them. The island's contact shadow stays.
+  // The Lambert material is kept only as the program's host (its chunks, its colour space).
   const earthGeometry = flatGeometry();
   earthGeometry.rotateX(-Math.PI / 2);
   const earthMaterial = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: true });
@@ -373,17 +377,13 @@ vScreen = gl_Position.xy / gl_Position.w;`,
       );
     compiled.fragmentShader = compiled.fragmentShader
       .replace('#include <common>', `#include <common>\n${BED_PARS}`)
-      .replace(
-        '#include <shadowmap_pars_fragment>',
-        '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>',
-      )
       .replace('#include <opaque_fragment>', BED_FRAGMENT);
   };
   earthMaterial.customProgramCacheKey = () => 'lake-bed';
   disposables.push(earthGeometry, earthMaterial, reliefMaps.bare, reliefMaps.dry);
   const earth = new THREE.Mesh(earthGeometry, earthMaterial);
   earth.position.y = lake.earthY;
-  earth.receiveShadow = true;
+  earth.receiveShadow = false;
   earth.renderOrder = -1;
   earth.frustumCulled = false;
   group.add(earth);

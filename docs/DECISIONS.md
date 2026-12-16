@@ -10021,7 +10021,7 @@ Contrôle iOS de `594db96c` (run 49492710806, 157 min pour 143 attendues, limite
 15 décembre 2026 à 10:34 UTC : 124 images sur 124 (149 avec les films et le garde-fou), chasse au
 plantage `VERDICT: OK`.
 
-la photo `garde-cheveu-jardin-fr-clair` et les images de son film à partir de 60 s montrent
+La photo `garde-cheveu-jardin-fr-clair` et les images de son film à partir de 60 s montrent
 le jardin en 3D avec son lac et le reflet de l'île, alors que le sol 2D est retiré dans ce
 lancement. NON prouvé : que la première image y a bien été retenue (le cas provoqué) ; ce
 lancement n'a pas de ligne du sol (« no ground line », comme `ecran-jardin-fr-clair` et d'autres
@@ -10094,3 +10094,95 @@ Native et l'interface sont imités dans l'outil (`gen/sol-lit/tool`).
 
 _Changerait si_ le propriétaire veut le ciel gris de D90 aussi la nuit, un lit plus clair, ou si le
 contrôle iOS montre un sol à plat différent du 3D au passage.
+
+## D166 — Le lit du lac ne reçoit plus les ombres du jardin ; les lignes du contrôle arrivent à temps
+
+### Le défaut
+
+Sur la capture du contrôle iOS de `ccb6f3b8` (`ecran-jardin-sec-coucher-fr-clair`, jardin mûr qui
+se dessèche, ciel de 18 h 12), les ombres des palmiers s'étiraient sur le lit du lac jusqu'à
+l'horizon, vers le soleil dessiné en haut à droite.
+
+### La cause (mesurée, pas devinée)
+
+- La lumière 3D du jardin vient de `skyStateAt(...).sunDirection` (`sky-state.ts`, `LIGHT`) : elle
+  tourne autour de la direction des images du jardin (le soleil « à gauche de l'image »,
+  `x = −14, z = 22`) selon la place de l'astre dans le ciel du modèle, et s'élève avec lui. Mesuré
+  avec le code de l'appli (`gen/ombres-lit/tool/probe.py`), vue depuis la caméra au repos :
+  à 6 h 18, la lumière vient de la gauche et un peu de derrière, à 16° de hauteur ; à 10 h, de la
+  gauche, à 47° ; à 18 h 12, de la gauche et de l'avant (du côté de celui qui regarde), à **18,5°**,
+  donc des ombres **3 fois plus longues** que les arbres, qui partent vers le haut et la droite de
+  l'écran ; la nuit (la lune), de la gauche et de l'avant, à 38° à 45°.
+- Le soleil ou la lune de l'accueil, eux, sont toujours dessinés en haut, du côté de fin de ligne
+  (à droite ; à gauche en arabe : `homeSkyBodyCentre`), quelle que soit l'heure. La lumière 3D ne
+  change pas en arabe.
+- Le lit (D165) recevait les ombres portées du jardin (`earth.receiveShadow = true`,
+  `getShadowMask()`), et il est 0,30 m sous l'île : à jour rasant, l'ombre d'un palmier de quelques
+  mètres y court sur trois fois sa hauteur. Le sol à plat (2D) n'a jamais eu ces ombres.
+- Le même désaccord existe sur l'île elle-même : sa lumière vient toujours de la gauche, l'astre
+  est dessiné à droite, et ses ombres partent vers la droite. Il n'est pas corrigé ici.
+
+### Ce qui change
+
+- **Le lit ne reçoit plus les ombres du jardin** (`lake-three.ts` : `receiveShadow = false`, plus de
+  `getShadowMask` dans son programme, donc aussi plus de lecture de la carte d'ombre sur la moitié
+  basse de l'écran). Il garde l'ombre de contact de l'île (D165), la même que le sol à plat. Une
+  ombre portée courte, effacée à 0,5 m du bord de l'île, a été essayée : on ne la voit presque pas
+  au coucher et le jour elle ne fait qu'éloigner le 3D du sol à plat ; elle n'est pas gardée.
+- Le lac ne change pas d'un pixel (rendu avant/après identique, 0 pixel différent ; empreinte de son
+  programme tenue par le test). La direction de la lumière du jardin ne change pas.
+- **Le test long du premier jour** (`first-day-handle.test.tsx`, « goes from the bare earth to the
+  home… ») a un délai de 30 s, avec un commentaire : 2 à 2,6 s ici, au-delà des 5 s par défaut sur
+  la machine de GitHub (CI de `ccb6f3b8`). L'autre test du fichier prend 0,6 s ; aucun autre test du
+  dossier du contrôle ne dépasse 1 s.
+- **Les lignes « no ground line » de l'accueil** : ce sont exactement les quinze lancements dont le
+  mot `rest` n'est pas venu en 90 s (journal du contrôle `ccb6f3b8`, run 49692541787 :
+  `ecran-jardin-*`, `ecran-jardin-objectif`, `intro-03-pousse-*`, deux `intro-04-soif`, le
+  garde-fou). D155 devait alors écrire la ligne « en attendant » après 70 s, comptées en
+  **regards** de 250 ms. Or une image du jardin mûr bloque le fil JavaScript environ 7 s sur ce
+  simulateur (`GPU behind, a frame waited 7372 ms` dans le rapport : `waitForPreviousFrame` attend
+  le fil GL) : les regards s'espacent et les 280 regards n'arrivent jamais avant la photo. La ligne
+  compte désormais le **temps** (`waitingAfterMs`, `performance.now`), 60 s pour un repos et 120 s
+  pour un moment, soit 30 s avant la fin de l'attente du contrôle (90 s, 150 s). Un écran qui se
+  repose entre 60 et 90 s aura deux lignes (l'attente, puis le repos), comme le prévoyait D155.
+  Pourquoi le jardin mûr ne se repose pas en 90 s n'est pas établi : la ligne d'attente le dira
+  (`garden=moving(...)`) au prochain contrôle.
+- **Le garde-fou laisse une trace** : sa ligne sur le sol se termine par `guard-held=<ms>ms` (combien
+  de temps la première image a été retenue, de la première demande à son lâcher),
+  `guard-held=no guard-holding=<ms>ms` (encore retenue) ou `guard-held=-` (jamais demandée), puis
+  `guard-contexts=<n>`. Le sol attendu, le sol en scène et les images dessinées sont déjà dans la
+  ligne. Le flux la recopie sans changement (`^ground `) ; le README des photos la résume
+  (« première image retenue 5,2 s »). Le garde-fou ne se reposant pas en 90 s, c'est la ligne
+  d'attente qui la portera : le README dit donc « À la photo » et non plus « Au repos ».
+- D164 : la majuscule de « La photo `garde-cheveu…` ».
+
+Le contrôle iOS : aucun écran ajouté (128 écrans de l'appli, 157 images), le flux
+`ios-check.yml` n'est pas touché, rien n'est allongé.
+
+### Pas fait, proposé
+
+- **Le soleil dessiné et la lumière du jardin** : faire venir la lumière du côté où l'astre est
+  dessiné (de derrière à droite en français, à gauche en arabe) mettrait les ombres de l'île dans le
+  bon sens. Mais les images fixes du jardin sont faites avec le soleil à gauche (`GARDEN_3D.light`) :
+  il faudrait les refaire, ou accepter un écart au passage image → 3D. À décider avec une maquette.
+- **Le jardin très éclairé au coucher sous un ciel sombre** : au coucher en sécheresse, le ciel est
+  gris-bleu sombre (`skyInDrought`, haut `#2B354A`), mais la lumière du jardin est celle d'un coucher
+  clair : soleil chaud `#FFCA98` d'intensité 1,77 venant de la gauche, et surtout la lumière du ciel
+  (`HemisphereLight`) presque blanche `#F6EDE8` à 1,67 (la nuit : 0,75 et 1,25), plus le réglage du
+  jardin (`shapedLight`, aux trois quarts au coucher). `skyInDrought` change les couleurs du ciel,
+  pas la lumière. Réglage simple possible : affaiblir la lumière du ciel et le soleil avec la part de
+  gris de la sécheresse (un ciel couvert), ce qui raccourcirait aussi les ombres sur l'île. Cela
+  touche l'île, pas le lit : non fait, à montrer en maquette.
+- **Le récit du premier jour et `chromeOf(..., { ground })`** : `storyChromeOf` ne reçoit que
+  « terre » ou « lac » ; il faudrait lui passer le sol réel (`bare`, `dry`, ou `dry-if-thirsty`
+  résolu dans `use-first-day.tsx`) et garder le plancher du voile du récit. Cela peut épaissir le
+  voile du pied sur les vingt écrans `intro-*` : à regarder en rendu avant de le faire.
+
+### Pas vérifié
+
+Rien n'a tourné sur un iPhone ni sur le simulateur. Le 3D est rendu par le code de l'appli dans
+Chromium (`gen/ombres-lit/`), l'interface y est imitée. La ligne d'attente à 60 s et la ligne du
+garde-fou ne seront vues qu'au prochain contrôle iOS.
+
+_Changerait si_ le propriétaire veut une ombre portée courte sur le lit, ou s'il choisit de faire
+venir la lumière du côté de l'astre dessiné.

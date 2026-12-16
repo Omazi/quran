@@ -92,7 +92,12 @@ describe('the first day played through its handle (D152)', () => {
     } finally {
       jest.useRealTimers();
     }
-  });
+    // A long test, not a slow one (D166): it renders the home and plays the whole first day, frame
+    // by frame (16 ms a frame). 2 to 2.6 s on the work machine; it went past
+    // Jest's default 5 s on GitHub's runner (CI of ccb6f3b8, the suite at 9.2 s). Thirty seconds
+    // leave room for a runner four times slower without hiding a script that never ends (its loop
+    // stops after 20 000 frames anyway).
+  }, 30_000);
 
   it('moves its progress day by day through the drought, and « Passer » brings the goal (D155)', async () => {
     jest.useFakeTimers();

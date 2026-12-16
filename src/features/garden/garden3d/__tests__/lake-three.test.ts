@@ -307,7 +307,25 @@ describe('le lit du lac en 3D (D165)', () => {
     };
     material.onBeforeCompile(compiled as never, undefined as never);
     expect(compiled.fragmentShader.match(/texture2D\(uRelief/g)).toHaveLength(3);
-    expect(compiled.fragmentShader).toContain('getShadowMask()');
+  });
+
+  it('ne reçoit plus les ombres portées du jardin, qui s’étiraient jusqu’à l’horizon (D166)', () => {
+    // Au coucher (capture du contrôle de ccb6f3b8), la lumière du jardin rase le sol à 18° et
+    // vient de l'avant gauche : les palmiers jetaient sur le lit des ombres trois fois plus longues
+    // qu'eux, vers le soleil dessiné en haut à droite. Le lit garde son ombre de contact (D165).
+    const { lake } = restingBed('dry', 18.2, 331);
+    const earth = earthOf(lake);
+    expect(earth.receiveShadow).toBe(false);
+    const compiled = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '#include <common>\n#include <worldpos_vertex>',
+      fragmentShader:
+        '#include <common>\n#include <shadowmap_pars_fragment>\n#include <opaque_fragment>',
+    };
+    (earth.material as THREE.Material).onBeforeCompile(compiled as never, undefined as never);
+    expect(compiled.fragmentShader).not.toContain('getShadowMask');
+    expect(compiled.fragmentShader).toContain('uContactAmount');
+    lake.dispose();
   });
 });
 

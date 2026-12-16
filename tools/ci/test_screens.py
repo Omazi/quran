@@ -591,7 +591,8 @@ class PublishTest(unittest.TestCase):
         name = "garde-cheveu-jardin-fr-clair"
         film = [f"essai-film-{name}-{seconds:03d}.png" for seconds in (15, 120)]
         notes = (
-            f"{name}: ground in-scene expected=lake scene=lake in-scene=yes frames=6 gl=- shader=- three=- 98000 ms\n"
+            f"{name}: ground in-scene expected=lake scene=lake in-scene=yes frames=6 gl=- shader=- three=-"
+            " guard-held=5230ms guard-contexts=1 98000 ms\n"
             "ecran-jardin-fr-clair: ground in-scene expected=lake frames=6 gl=- shader=- three=-\n"
         )
         result, kept, readme = self.run_publish(
@@ -615,7 +616,8 @@ class PublishTest(unittest.TestCase):
         self.assertIn("le lac 3D doit être là à la fin", section)
         for picture in [f"{name}.png", *film]:
             self.assertIn(f'src="{picture}"', section)
-        self.assertIn("Au repos : **in-scene**, 6 images", section)
+        # D166: what the guard held, from its own line: the proof that the first frame waited.
+        self.assertIn("À la photo : **in-scene**, 6 images, première image retenue 5,2 s", section)
         # The app's count: only the app's picture, its ground line summed up as before.
         self.assertIn("1 en scène, 0 hors scène, 0 sans ligne", readme)
         self.assertIn("`ecran-jardin-fr-clair` : **in-scene**", readme)
@@ -628,7 +630,21 @@ class PublishTest(unittest.TestCase):
     def test_the_guard_says_so_when_its_picture_is_there_without_a_ground_line(self):
         result, _, readme = self.run_publish({"garde-cheveu-jardin-fr-clair.png": png(), "ecran-jardin-fr-clair.png": png()})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("Au repos : pas de ligne sur le sol.", readme)
+        self.assertIn("À la photo : pas de ligne sur le sol.", readme)
+
+    def test_the_guard_says_when_its_first_frame_was_still_held_or_never_asked(self):
+        # D166: its line may be the one written while the rest is long in coming.
+        name = "garde-cheveu-jardin-fr-clair"
+        for fields, said in (
+            ("guard-held=no guard-holding=61000ms guard-contexts=1", "première image encore retenue (61,0 s)"),
+            ("guard-held=- guard-contexts=0", "première image jamais demandée"),
+        ):
+            notes = f"{name}: ground no-gl expected=lake scene=- frames=0 gl=- shader=- three=- {fields} rest=not-yet home=calm garden=moving 98000 ms\n"
+            result, _, readme = self.run_publish(
+                {f"{name}.png": png(), "ecran-jardin-fr-clair.png": png(), screens.GROUND_NOTES: notes.encode()}
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn(f"À la photo : **no-gl**, 0 images, {said}", readme)
 
     def test_refuses_ground_notes_of_an_unexpected_shape(self):
         # Data from a job that ran third-party tools: a line that is not the app's is refused whole.

@@ -21,6 +21,16 @@ function keyOf(anchor: FrameAnchor): string {
   return `${anchor.widthShare.toFixed(3)}/${anchor.centerYShare.toFixed(3)}`;
 }
 
+/** D166: what the guard held, for the line of the photograph. */
+export interface HairGuardHold extends FirstFrameHold {
+  /**
+   * `guard-held=<ms>ms` (the last GL context's first frame was let go that long after it was first
+   * asked), `guard-held=no guard-holding=<ms>ms` (still held, since), or `guard-held=-` (never
+   * asked); then `guard-contexts=<n>`, the GL contexts it was asked for.
+   */
+  describe(): string;
+}
+
 /**
  * `clock`: milliseconds. The hold of a context starts when its first frame is first asked, and
  * starts again each time the home's frame moves; it lets the frame go once the frame has stood
@@ -29,16 +39,41 @@ function keyOf(anchor: FrameAnchor): string {
 export function createFirstFrameHold(
   settledMs: number = GARDEN_3D.groundCheck.settledMs,
   clock: () => number = () => performance.now(),
-): FirstFrameHold {
-  const holds = new WeakMap<object, { key: string; since: number }>();
-  return (context, anchor) => {
+): HairGuardHold {
+  // Per context: the home's frame it waits on and since when; when it was first asked, and when its
+  // first frame was let go.
+  const holds = new WeakMap<
+    object,
+    { key: string; since: number; firstAsked: number; letGo: number | null }
+  >();
+  let lastAsked: object | null = null;
+  let contexts = 0;
+  const hold = (context: object, anchor: FrameAnchor): boolean => {
     const now = clock();
     const key = keyOf(anchor);
-    let hold = holds.get(context);
-    if (hold === undefined || hold.key !== key) {
-      hold = { key, since: now };
-      holds.set(context, hold);
+    let held = holds.get(context);
+    if (held === undefined) {
+      contexts += 1;
+      held = { key, since: now, firstAsked: now, letGo: null };
+      holds.set(context, held);
+    } else if (held.key !== key) {
+      held.key = key;
+      held.since = now;
     }
-    return now - hold.since < settledMs;
+    lastAsked = context;
+    const isHeld = now - held.since < settledMs;
+    if (!isHeld && held.letGo === null) held.letGo = now;
+    return isHeld;
   };
+  return Object.assign(hold, {
+    describe(): string {
+      const count = `guard-contexts=${contexts}`;
+      const held = lastAsked === null ? undefined : holds.get(lastAsked);
+      if (held === undefined) return `guard-held=- ${count}`;
+      if (held.letGo === null) {
+        return `guard-held=no guard-holding=${Math.round(clock() - held.firstAsked)}ms ${count}`;
+      }
+      return `guard-held=${Math.round(held.letGo - held.firstAsked)}ms ${count}`;
+    },
+  });
 }
