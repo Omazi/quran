@@ -150,7 +150,7 @@ l'image est dessinée par le même code que dans l'appli. Il est filmé 15 s × 
 photographié au repos : `garde-cheveu-jardin-fr-clair.png`, les images du film sont
 `essai-film-garde-cheveu-jardin-fr-clair-<SSS>.png`. Ce qu'on y regarde : **le lac 3D doit être là à
 la fin** ; sinon la correction de D161 ne tient plus. Le README des photos le dit en une phrase. Ce
-n'est pas un écran de l'appli : il ne compte pas dans les 124 écrans attendus (`APP_EXPECTED`).
+n'est pas un écran de l'appli : il ne compte pas dans les 128 écrans attendus (124 avant les quatre du lit du lac, D165) (`APP_EXPECTED`).
 
 ### Diagnostic d'une fermeture (l'appli se ferme seule, sans journal)
 

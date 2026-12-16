@@ -64,9 +64,12 @@ import { useGardenModel } from './use-garden-model';
 import { useGrowthPlayback } from './use-growth-playback';
 import { useLaunchLanding } from './use-launch-landing';
 import { groundGlideMs, isHorizonAtRest, type GroundMove } from './ground-follow';
-import { groundLookOf, lakeLookOf } from './lake-look';
+import { bedSceneOf } from './ground-bed';
+import { lakeLookOf } from './lake-look';
 import { landingPoints } from './launch-landing';
-import { IslandShadow, StillLake } from './still-lake';
+import { StillBed } from './still-bed';
+import { wallBelowBed } from './still-bed-drawing';
+import { StillLake } from './still-lake';
 
 /**
  * Where the first-time hint goes: over the bottom of the garden, in a row under it, or nowhere
@@ -741,34 +744,42 @@ export function GardenView3D({
   // earth, from the horizon of the camera at rest. The entrance comes down onto exactly this.
   const livingSky = living?.sky ?? null;
   const livingGround = living?.ground ?? 'none';
+  const livingSkyBodyX = living?.skyBody?.x ?? null;
   // The frame the horizon is of: the garden's, or the contemplated one's while it is contemplated
   // (D159: the surface goes to that frame, `GardenSurface.contemplate`).
   const isOnContemplatedFrame = isContemplating && contemplateFrame !== null;
   const groundFrame = isOnContemplatedFrame ? contemplateFrame : (stageFrame?.frame ?? null);
-  const groundPicture = isOnContemplatedFrame
-    ? viewSize === null
-      ? null
-      : stagePictureRect(viewSize, contemplateFrame)
-    : (stageFrame?.picture ?? null);
   const stillGround = useMemo(() => {
     if (!isLiving || livingSky === null || livingGround === 'none') return null;
     if (groundFrame === null || viewSize === null) return null;
     const { horizonY } = landingPoints(groundFrame, viewSize, { x: 0, y: 0 });
-    const look =
+    // The lake's bed when the water is not there (D165): the same as the 3D bed draws, its light
+    // from the side the screen draws the moon on (the trailing end until the header is laid out,
+    // as the 3D garden's `setSunPlace(null)`).
+    const bed =
       livingGround === 'lake'
-        ? { ...lakeLookOf(livingSky), isWater: true }
-        : { ...groundLookOf(livingGround), isWater: false };
+        ? null
+        : bedSceneOf({
+            kind: livingGround,
+            sky: livingSky,
+            frame: groundFrame,
+            view: viewSize,
+            bodyX: livingSkyBodyX ?? viewSize.width,
+          });
+    const lake = livingGround === 'lake' ? lakeLookOf(livingSky) : null;
     return {
       horizonY,
       width: viewSize.width,
       depth: Math.max(0, viewSize.height - horizonY),
-      far: look.far,
-      near: look.near,
+      far: lake?.far ?? bed?.look.far ?? livingSky.low,
+      near: lake?.near ?? bed?.look.near ?? livingSky.low,
       skyLow: livingSky.low,
       isNight: livingSky.night >= 0.5,
-      isWater: look.isWater,
+      isWater: lake !== null,
+      bed,
+      frame: groundFrame,
     };
-  }, [isLiving, livingSky, livingGround, groundFrame, viewSize]);
+  }, [isLiving, livingSky, livingGround, livingSkyBodyX, groundFrame, viewSize]);
 
   const shows3D = model !== null && !hasFailed && hasSize && keepsGl && !waitsForEntrance;
   const isInteractive = shows3D && isReady;
@@ -871,15 +882,19 @@ export function GardenView3D({
               ]}
               testID={`${testID}-still-ground`}
             >
-              <StillLake
-                width={stillGround.width}
-                depth={stillGround.depth}
-                far={stillGround.far}
-                near={stillGround.near}
-                skyLow={stillGround.skyLow}
-                isNight={stillGround.isNight}
-                isWater={stillGround.isWater}
-              />
+              {stillGround.bed === null ? (
+                <StillLake
+                  width={stillGround.width}
+                  depth={stillGround.depth}
+                  far={stillGround.far}
+                  near={stillGround.near}
+                  skyLow={stillGround.skyLow}
+                  isNight={stillGround.isNight}
+                  isWater={stillGround.isWater}
+                />
+              ) : (
+                <StillBed scene={stillGround.bed} frame={stillGround.frame} />
+              )}
               {/* Under the box, in the colour its foot ends in: where the horizon glides down the
                   box is lifted, and no band of sky may show under it (D159). */}
               <View
@@ -890,14 +905,6 @@ export function GardenView3D({
                 testID={`${testID}-still-ground-foot`}
               />
             </Animated.View>
-            {groundPicture === null || viewSize === null ? null : (
-              <IslandShadow
-                picture={groundPicture}
-                width={viewSize.width}
-                height={viewSize.height}
-                isWater={stillGround.isWater}
-              />
-            )}
           </View>
         )}
         {showsStill ? (
@@ -945,6 +952,23 @@ export function GardenView3D({
             {stageFrame !== null && showsPlan && viewSize !== null ? (
               <EarthPlanPicture frame={stageFrame.frame} view={viewSize} shown={plan} />
             ) : null}
+            {/* The island's wall under the bed's level is the bed's (D165): the picture shows the
+                island down to its foot, the 3D bed hides what is under it. */}
+            {stillGround === null || stillGround.bed === null || viewSize === null ? null : (
+              <Animated.View
+                style={[
+                  styles.stillGround,
+                  { top: stillGround.horizonY, transform: [{ translateY: groundGlide }] },
+                ]}
+              >
+                <StillBed
+                  scene={stillGround.bed}
+                  frame={stillGround.frame}
+                  clip={wallBelowBed(stillGround.frame, viewSize)}
+                  testID={`${testID}-still-wall`}
+                />
+              </Animated.View>
+            )}
           </View>
         ) : null}
         {shows3D ? (

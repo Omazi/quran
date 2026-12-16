@@ -9999,3 +9999,70 @@ encore eu lieu. L'étape « Open the app on each screen… » a été jouée ici
 
 _Changerait si_ le garde-fou montre un lac absent à la fin : la correction de D161 ne tient plus, et
 il faut rouvrir D160 et D161 plutôt que remettre les variantes.
+
+## D165 — Le lit du lac : le sol sans eau de l'accueil
+
+Le 14 décembre 2026, le propriétaire a signalé, capture de son iPhone à l'appui : « Regarde la
+différence de couleur. Hop, d'un coup c'est gris foncé. On est d'accord, c'est moche. » Sans eau
+(jeune jardin, jardin assoiffé), la terre était la nuit un aplat gris plus clair que le ciel, la
+barre du bas virait au marron, le jardin flottait, le texte du bas se lisait mal et le halo de la
+lune était coupé par le sol. Le 15 décembre, il a validé la direction A de la maquette « sol-nuit »
+(« Oui, construis-la ») : **quand l'eau n'est pas là, on voit le fond du lac**. Branche
+`work/sol-lit`.
+
+### Ce qui est construit
+
+- **Une seule description du lit** (`src/features/garden/garden3d/ground-bed.ts`, pure) que suivent
+  les deux dessins du sol : le 3D (`lake-three.ts`) et le sol à plat posé sous l'image fixe et sous
+  la 3D (`still-bed.tsx`, D159). `bedColorAt` dit l'ordre des couches : la couleur du lit de
+  l'horizon au pied, la lueur sous la lune, la lumière et l'ombre de la matière, l'ombre de contact
+  de l'île, la brume. Les couleurs se mélangent en sRGB, comme un dégradé à l'écran.
+- **Les couleurs de la maquette** (`lakeColors.bed`) : la nuit, terre nue `#191729` → `#242139`,
+  terre sèche `#15142A` → `#201F3A`, lueur `#7F8CCB` à 14 % ; le jour, le sable garde sa couleur.
+  La brume de l'horizon est la couleur du ciel à la hauteur de l'horizon (`skyColorAt` : le dégradé
+  de l'écran et la brume du ciel 3D). Entre jour et nuit, le lit passe par un mauve pâle en OKLCH,
+  jamais par un brun ; au crépuscule il prend les tons de l'heure (son pied le haut du ciel, son loin
+  le milieu, ses crêtes la lumière du bas du ciel) ; son pied est sombre quand les mots du pied
+  deviennent clairs (luminance du haut du ciel). C'est la reprise du coucher et de l'aube demandée.
+- **La matière** : deux petites textures répétables faites par nous, par
+  `tools/ground-bed/make_bed.py` (bruits à graine fixe, aucune ressource externe, `--check` et
+  `test_make_bed.py`) : les rides de vent de la terre nue (320 × 320, tuile de 6,3 m) et les
+  craquelures de la terre sèche (512 × 512, tuile de 6,9 m). Le programme 3D lit la hauteur au point
+  et à ses deux voisins (3 lectures par pixel) et éclaire la pente du côté de la lune, même quand on
+  tourne le jardin ; le sol à plat pose la même lumière, cuite pour la caméra au repos, en motifs
+  SVG (`assets/images/ground/*.png`), en miroir quand la lune est à gauche (l'arabe).
+- **Le lit abaissé** : `GARDEN_3D.lake.earthY` passe de −0,04 à −0,30 m ; le bord de l'île se voit,
+  avec l'ombre de contact. Les images fixes montrent l'île jusqu'à son pied : le sol à plat est posé
+  par-dessus elles sous le niveau du lit (`wallBelowBed`), à l'accueil et dans l'entrée, pour que
+  l'image et la 3D montrent le même bord. L'ellipse d'ombre de D150 n'est plus dessinée sur la terre.
+- **La lune jamais coupée** (`homeSkyBodyCentre` reçoit l'horizon) : elle remonte pour que son
+  halo (46 points, le plus large de la lune et du soleil bas) finisse 12 points au-dessus de
+  l'horizon, sans monter à moins de 12 points des mots de l'en-tête ; les astres sont dessinés
+  au-dessus de la couche du jardin, leur halo n'est jamais coupé par le sol.
+- **Le voile du pied calculé sur le sol** (`chromeOf(..., { ground })`, `bedBehindFoot`) : la couleur
+  du lit sous les mots, ses crêtes et ses creux (95 % de la tuile), plus seulement le ciel. Le lac et
+  l'absence de sol gardent le calcul d'avant.
+- **La sécheresse ne grise plus le ciel de nuit** (`skyInDrought`) : entière le jour, en partie au
+  crépuscule, plus du tout la nuit, comme sur l'écran validé « Ton jardin se dessèche, la nuit ».
+- Le lac, quand il y a de l'eau, ne change pas : son programme et ses valeurs sont tenus par un test
+  (empreinte de main 594db96c). La lune, elle, remonte aussi au-dessus du lac quand il la coupait.
+- Contrôle iOS : quatre écrans de plus (128) : `ecran-jeune-a-sec-nuit-ar-clair` (l'écran du
+  signalement), `ecran-jeune-a-sec-aube-fr-clair` (7 h 05 UTC), `ecran-jardin-sec-nuit-fr-clair`,
+  `ecran-jardin-sec-coucher-fr-clair` (16 h 25 UTC, le ciel de 18 h 12 en décembre).
+
+### Le coût
+
+Deux textures d'un octet par texel (100 Ko et 256 Ko de mémoire, mipmaps en plus), 3 lectures et
+une quarantaine d'opérations par pixel du sol, sur la moitié basse de l'écran ; aucun second
+dessin. Le sol à plat : 4 images en niveaux de gris (179 Ko), dessinées une fois. Rien n'a été
+mesuré sur un iPhone.
+
+### Pas vérifié
+
+Rien n'a tourné sur un iPhone ni sur le simulateur. Le 3D est rendu par le code de l'appli dans
+Chromium (dessin logiciel) ; le sol à plat par la même description, dessinée en SVG par Chromium et
+non par react-native-svg sur iOS (motifs, masques de luminance, découpe) ; le verre, le ciel React
+Native et l'interface sont imités dans l'outil (`gen/sol-lit/tool`).
+
+_Changerait si_ le propriétaire veut le ciel gris de D90 aussi la nuit, un lit plus clair, ou si le
+contrôle iOS montre un sol à plat différent du 3D au passage.

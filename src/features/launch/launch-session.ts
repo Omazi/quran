@@ -3,6 +3,9 @@
  * the JavaScript runtime, so a module variable is the right lifetime: a root layout that mounts
  * again (a reload of the routes, a hot refresh) must not play it twice.
  */
+
+import type { FrameAnchor } from '@/features/garden/garden3d/camera-rig';
+import type { BedScene } from '@/features/garden/garden3d/ground-bed';
 let hasPlayed = false;
 
 export function hasLaunchPlayed(): boolean {
@@ -149,8 +152,17 @@ export interface LaunchLanding {
     readonly low: string;
     readonly bottom: string;
   };
-  /** The ground around the island: its colour at the horizon and close to the viewer; water or earth. */
-  readonly ground: { readonly far: string; readonly near: string; readonly isWater: boolean };
+  /**
+   * The ground around the island: its colour at the horizon and close to the viewer; water or
+   * earth. On an earth, the lake's bed the screen lays at rest (D165) and the frame it is laid in.
+   */
+  readonly ground: {
+    readonly far: string;
+    readonly near: string;
+    readonly isWater: boolean;
+    readonly bed?: BedScene;
+    readonly frame?: FrameAnchor;
+  };
   /** How much of a night the sky is, 0 to 1: the clouds are velvet past one half. */
   readonly night: number;
   /** The sun and the moon as the screen draws them, if it does. */

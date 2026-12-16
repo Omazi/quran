@@ -251,13 +251,13 @@ export const GARDEN_3D = {
    *   room the layout leaves the garden on any iPhone (D152, `ground-footprint.test.ts`: 260 m
    *   showed its edge under the goal's sheet in large text);
    * - `waterY`, `earthY`: where the plane lies, in metres, under the island's rim (`island.bottom`
-   *   is −0.71): the water a little below it, so the island stands out of the lake; the earth just
-   *   under it, so the island rests on the ground;
+   *   is −0.71): the water a little below it, so the island stands out of the lake; the lake's bed
+   *   when the water is not there 0.30 m under it (D165, −0.04 before): the island's edge shows as
+   *   it does over the lake, the bed lying a little above where the water would be;
    * - `fade`: in metres from the garden's centre, away from the viewer, where the plane starts to
    *   melt into the sky and where it is gone: the horizon, just behind the island;
    * - `span`: over these metres, from the viewer to the far side, the water goes from its near
    *   colour to its far one;
-   * - `earthNearReach`: how far the earth's near colour reaches, in metres, past the island's rim;
    * - `reflection.texture`: the side of the square the garden's reflection is drawn into, in
    *   pixels. It is a second drawing of the garden: it is made again only when the camera, the
    *   sky or the garden itself has moved (`LakeView.invalidate`), not at every frame;
@@ -266,10 +266,9 @@ export const GARDEN_3D = {
   lake: {
     size: 600,
     waterY: -0.35,
-    earthY: -0.04,
-    fade: { water: { from: 16.6, to: 18.4 }, earth: { from: 16, to: 18.2 } },
+    earthY: -0.3,
+    fade: { water: { from: 16.6, to: 18.4 } },
     span: { from: -18, to: 15 },
-    earthNearReach: 9,
     reflection: { texture: 512 },
     ripple: { speed: 0.35 },
     /**
@@ -278,13 +277,35 @@ export const GARDEN_3D = {
      */
     spread: { from: 9, to: 30, edge: 2.5 },
     /**
-     * The earth's own glow, a share of its colour, far and near the viewer (D150): lit by the sun
-     * and the sky it came out about 10 % darker than its look, more so near us (#D7C29F against
-     * #C2AC8C, measured on the web render), which the still picture's drawn ground shows as it is
-     * (D149). With it, the earth of the 3D garden and of the still picture differ by less than 8
-     * levels.
+     * The lake's bed when the water is not there (D165, maquette « sol-nuit », direction A), drawn
+     * the same by the 3D (lake-three.ts) and by the flat ground before it (still-bed.tsx), from the
+     * pure description of `ground-bed.ts`. Lengths on the screen are in points from the horizon:
+     * - `melt`: over these points under the horizon the bed comes out of the sky (alpha 0 to 1);
+     * - `haze`: over these points the bed melts into a haze of the colour of the sky at the
+     *   horizon, `hazeAmount` of it at the horizon itself;
+     * - `reliefFar`: how much of the relief the far bed loses (1 − this is left at the horizon);
+     * - `glow`: the ellipse of the moon's light on the bed (the sun's by day), in points: its half
+     *   width `rx`, its half height `ry`, its centre `below` the horizon under the moon;
+     * - `lightUnder`: how much the ridges catch, everywhere (`base`) and added at the middle of the
+     *   glow (`peak`): under the moon they shine 2.3 times as much (the mockup's 0.45 + 1.9);
+     * - `contact`: the island's shadow, in metres: its tight foot falls by e every `tight`, its wide
+     *   shade every `wide`, the whole shifted `shift` away from the moon; never darker than `most`;
+     * - `lean`: where the moon's light comes from on the bed: across towards the moon, 1, and away
+     *   from the viewer, this much (the mockup's `uMoonDir`);
+     * - `footFar`: the farthest share of the bed's far colour under the words of the foot (on an
+     *   iPhone of 844 points, « Aujourd'hui » lies where the bed is 0.06 to 0.28 of its far colour).
      */
-    earthGlow: { far: 0.12, near: 0.18 },
+    bed: {
+      melt: 18,
+      haze: 120,
+      hazeAmount: 0.92,
+      reliefFar: 0.65,
+      glow: { rx: 123, ry: 222, below: 51 },
+      lightUnder: { base: 0.45, peak: 1.9 },
+      contact: { tight: 0.5, wide: 3.6, shift: 0.7, most: 0.92 },
+      lean: 1.1,
+      footFar: 0.3,
+    },
   },
   /**
    * Where the entrance of the day's first opening lands on this garden (D149,

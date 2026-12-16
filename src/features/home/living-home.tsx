@@ -98,6 +98,7 @@ import type { NeighbourGardens } from './neighbours';
 import { PassageOverlay } from './transitions/passage-overlay';
 import { useHomePassage } from './transitions/use-home-passage';
 import { homeSkyBodyCentre } from './sky-place';
+import { homeHorizonY } from '@/features/garden/garden3d/ground-bed';
 import { homeLineOf, homeLineText } from './sky-line';
 import { useDropHome } from './use-drop-home';
 import { useShownPages } from './use-shown-pages';
@@ -203,7 +204,8 @@ export function LivingHome({
   const { t: tReader } = useTranslation('reader');
   // A garden that withers: the sky greys with it (planche-02, « Dix jours sans eau », D90). A young
   // garden with no plant yet has nothing to wither: it keeps the sky of the hour (D112).
-  const skyChrome = useSkyChrome(undefined, skyIsGrey(model));
+  // The words of the foot lie on the ground the garden rests on: its veil is worked out on it (D165).
+  const skyChrome = useSkyChrome(undefined, skyIsGrey(model), homeGroundOf(model));
   const chrome = story?.chrome ?? givenChrome ?? skyChrome;
   const realSunNotice = useSunNotice();
   const sunNotice = givenSunNotice === undefined ? realSunNotice : givenSunNotice;
@@ -464,7 +466,9 @@ export function LivingHome({
   const onFriendsRowLayout = useCallback((event: LayoutChangeEvent) => {
     setFriendsRowTop(event.nativeEvent.layout.y);
   }, []);
-  const { width: viewWidth } = useWindowDimensions();
+  const { width: viewWidth, height: viewHeight } = useWindowDimensions();
+  // The bottom of the garden's room (the line of water of the dock, or the story's sheet).
+  const homeRoomBottom = story?.roomBottom ?? panelTop;
   const showsFriendLine = hasFriendLine(neighbours);
   // The sun and the moon stand in the sky, at the end of the friend line or under it, never on
   // the words nor behind the trees (audit A à Z, défauts 17 et 18; 01-accueil.jpg).
@@ -484,8 +488,27 @@ export function LivingHome({
       isRightToLeft: getWritingDirection() === 'rtl',
       headerBottom,
       friends,
+      // The moon is never cut by the ground (D165): the horizon of the garden at rest.
+      horizonY:
+        homeRoomBottom === null
+          ? undefined
+          : homeHorizonY(
+              { width: viewWidth, height: viewHeight },
+              { top: headerBottom, bottom: homeRoomBottom },
+              framing,
+            ),
     });
-  }, [headerBottom, headerTop, showsFriendLine, friendsPill, friendsRowTop, viewWidth]);
+  }, [
+    headerBottom,
+    headerTop,
+    showsFriendLine,
+    friendsPill,
+    friendsRowTop,
+    viewWidth,
+    viewHeight,
+    homeRoomBottom,
+    framing,
+  ]);
   // The lake lays the sun's own path under the sun the screen draws (D142): the same place, as a
   // share of the screen's width. None until the header is laid out, as the sun itself.
   const sunPlace =
@@ -725,11 +748,6 @@ export function LivingHome({
         fadeInto={chrome.pageFoot ?? undefined}
         testID="home-sky"
       />
-      {/* The sun and the moon in the sky, beside or under the friend line (audit A à Z). Until
-          the header is laid out, none: they never show where they would not stay. */}
-      {skyBodyCentre === undefined ? null : (
-        <SkyLights sky={sky} centre={skyBodyCentre} testID="home-sky-lights" />
-      )}
       <Animated.View style={[StyleSheet.absoluteFill, gardenStyle]} testID="home-garden-layer">
         {gardenArt?.art === null ? (
           // D162: the garden of the person's level is not on the device yet, or cannot come.
@@ -763,6 +781,13 @@ export function LivingHome({
           />
         )}
       </Animated.View>
+      {/* The sun and the moon in the sky, beside or under the friend line (audit A à Z). Until
+          the header is laid out, none: they never show where they would not stay. Over the
+          garden's layer (D165): their halo lies on the haze of the horizon, never cut by the
+          ground; they rise above it (`homeSkyBodyCentre`), so they never stand on the island. */}
+      {skyBodyCentre === undefined ? null : (
+        <SkyLights sky={sky} centre={skyBodyCentre} testID="home-sky-lights" />
+      )}
       <HoldRing ring={ring} />
       <AppearanceScope appearance={appearance}>
         <Animated.View style={[styles.veil, veilStyle]} pointerEvents="none">

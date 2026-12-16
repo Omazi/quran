@@ -77,7 +77,12 @@ const living = (story: Partial<LivingGarden>): LivingGarden => ({
   ...story,
 });
 
-const stillGround = () => screen.queryByTestId('still-lake', { includeHiddenElements: true });
+// The lake laid flat, or the lake's bed when the water is not there (D165).
+const stillGround = () =>
+  screen.queryByTestId('still-lake', { includeHiddenElements: true }) ??
+  screen.queryAllByTestId('still-bed', { includeHiddenElements: true })[0] ??
+  null;
+const bed = () => screen.queryAllByTestId('still-bed', { includeHiddenElements: true })[0] ?? null;
 const picture = () => screen.queryByTestId('garden-scene', { includeHiddenElements: true });
 
 async function showDrawn(garden: LivingGarden, hizb = 1) {
@@ -112,6 +117,7 @@ describe('the ground under the first day (D152)', () => {
       />,
     );
     expect(stillGround()).not.toBeNull();
+    expect(bed()).not.toBeNull();
     expect(screen.queryByTestId('still-lake-ripples', { includeHiddenElements: true })).toBeNull();
   });
 

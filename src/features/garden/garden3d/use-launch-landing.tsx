@@ -12,7 +12,8 @@ import { GardenScene, type GardenSceneTint } from '../garden-scene';
 import { SkyLights } from '../sky/sky-lights';
 import { mixHex, type SkyState } from '../sky/sky-state';
 import type { StageFrame } from './camera-rig';
-import { groundLookOf, lakeLookOf, type GroundKind } from './lake-look';
+import { bedSceneOf } from './ground-bed';
+import { lakeLookOf, type GroundKind } from './lake-look';
 import { landingPoints } from './launch-landing';
 import type { Rect } from './stage-frame';
 
@@ -53,9 +54,25 @@ export function useLaunchLanding(source: LaunchLandingSource): void {
     }
     if (!isRoomMeasured) return null;
     const points = landingPoints(stage.frame, view, offset);
+    // The lake's bed when the water is not there (D165): the very bed the home lays at rest.
     const look =
       ground === 'bare' || ground === 'dry'
-        ? { ...groundLookOf(ground), isWater: false }
+        ? (() => {
+            const bed = bedSceneOf({
+              kind: ground,
+              sky,
+              frame: stage.frame,
+              view,
+              bodyX: skyBody?.x ?? view.width,
+            });
+            return {
+              far: bed.look.far,
+              near: bed.look.near,
+              isWater: false,
+              bed,
+              frame: stage.frame,
+            };
+          })()
         : (() => {
             const lake = lakeLookOf(sky);
             return { far: lake.far, near: lake.near, isWater: true };

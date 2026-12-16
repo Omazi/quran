@@ -10,6 +10,7 @@ import {
   type Ink,
 } from '../sky-contrast';
 import { chromeOf } from '../use-sky-chrome';
+import { bedBehindFoot } from '@/features/garden/garden3d/ground-bed';
 
 const EVERY_MINUTE = Array.from({ length: 24 * 4 }, (_, k) => k / 4);
 
@@ -36,7 +37,16 @@ describe('the words over the sky are readable at every hour (accessibility.md �
       for (const hour of EVERY_MINUTE) {
         const chrome = chromeOf(skyStateAt(hour), device, { isDrought: true });
         const colors = colorValuesFor(chrome.appearance);
-        expect(chrome.sky.top).toBe(droughtSkies[chrome.appearance].top);
+        // The grey of the day, going out with the night (D165).
+        const hourSky = skyForAppearance(skyStateAt(hour), device);
+        const share = 1 - hourSky.night;
+        expect(chrome.sky.top).toBe(
+          share >= 1
+            ? droughtSkies[chrome.appearance].top
+            : share <= 0
+              ? hourSky.top
+              : mixHex(hourSky.top, droughtSkies[chrome.appearance].top, share),
+        );
         for (const behind of skyBehind(chrome.sky).header) {
           const veil = chrome.headerVeilTone === 'shade' ? scrollEdgeShade : colors.glassVeil;
           const surface = composite(behind, veil, chrome.headerVeil);
@@ -162,5 +172,61 @@ describe('the sun’s halo never washes out the date and the title (owner’s br
     const hours = EVERY_MINUTE.filter((hour) => sunHaloBehindTitle(skyStateAt(hour)) !== null);
     expect(hours.length).toBeGreaterThan(0);
     expect(sunHaloBehindTitle(skyStateAt(0))).toBeNull();
+  });
+});
+
+describe('the words of the foot over the lake bed (D165)', () => {
+  // « Aujourd'hui », its count and the thread lie on the bed, not on the sky: the veil under them
+  // is worked out on the bed (its near colour, its light ridges, its shade), at every hour.
+  for (const device of ['light', 'dark'] as const) {
+    for (const ground of ['bare', 'dry'] as const) {
+      it(`reach 4.5:1 on the ${ground} bed, every quarter of an hour (device ${device})`, () => {
+        for (const hour of EVERY_MINUTE) {
+          const chrome = chromeOf(skyStateAt(hour), device, {
+            isDrought: ground === 'dry',
+            ground,
+          });
+          const colors = colorValuesFor(chrome.appearance);
+          const behind = bedBehindFoot(ground, chrome.sky);
+          expect(behind.length).toBeGreaterThanOrEqual(3);
+          for (const colour of behind) {
+            const surface = composite(colour, colors.glassVeil, chrome.footVeil);
+            expect(contrastRatio(colors.heading, surface)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      });
+    }
+  }
+
+  it('is worked out on the bed, not on the sky alone', () => {
+    for (const hour of EVERY_MINUTE) {
+      for (const device of ['light', 'dark'] as const) {
+        const chrome = chromeOf(skyStateAt(hour), device, { ground: 'bare' });
+        const colors = colorValuesFor(chrome.appearance);
+        expect(chrome.footVeil).toBe(
+          veilOpacityFor(
+            bedBehindFoot('bare', chrome.sky),
+            colors.glassVeil,
+            [{ color: colors.heading, minimum: 4.5 }],
+            glassVeilMinimum.foot[chrome.appearance],
+          ),
+        );
+      }
+    }
+  });
+
+  it('needs no veil on the night bed (the mockup: 6.95:1 without)', () => {
+    expect(chromeOf(skyStateAt(21.5), 'light', { ground: 'bare' }).footVeil).toBe(0);
+    expect(chromeOf(skyStateAt(21.5), 'light', { ground: 'dry', isDrought: true }).footVeil).toBe(
+      0,
+    );
+  });
+
+  it('leaves the lake as it was', () => {
+    for (const hour of EVERY_MINUTE) {
+      expect(chromeOf(skyStateAt(hour), 'light', { ground: 'lake' })).toEqual(
+        chromeOf(skyStateAt(hour), 'light'),
+      );
+    }
   });
 });

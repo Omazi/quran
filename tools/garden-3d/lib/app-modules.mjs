@@ -41,8 +41,8 @@ function sourceOf(fromDir, specifier) {
   throw new Error(`app-modules: cannot find ${specifier} from ${relative(ROOT, fromDir)}`);
 }
 
-/** What the pictures of the home garden need besides (home-scene.js). */
-const HOME_ENTRIES = ['stage-frame', 'first-water', 'earth-plan'];
+/** What the pictures of the home garden need besides (home-scene.js), and the flat bed (D165). */
+const HOME_ENTRIES = ['stage-frame', 'first-water', 'earth-plan', 'still-bed-drawing'];
 
 export function writeAppModules(output) {
   const ts = createRequire(import.meta.url)(join(ROOT, 'node_modules', 'typescript'));

@@ -306,19 +306,27 @@ export function skyForAppearance(sky: SkyState, device: Appearance): SkyState {
  * The sky over a garden without water (D90; ui-award `dry`, planche-02: « le ciel grisonne avec
  * le jardin »): its gradient and its haze turn to the drought's greys, in the light or the night
  * appearance of the glass over it; the sun, the moon, the stars and the light on the garden stay
- * those of the hour. Pure.
+ * those of the hour. The grey goes out with the night (D165, maquette « sol-nuit » validated on
+ * 15 December 2026: « Ton jardin se dessèche, la nuit » under the night's blue sky, the lake's
+ * bed under it): whole by day, as much of it as the day is still in the sky at dusk and dawn,
+ * none at night. Pure.
  */
 export function skyInDrought(sky: SkyState, appearance: Appearance): SkyState {
   const grey = droughtSkies[appearance];
+  const share = 1 - clamp01(sky.night);
+  const grain = sky.grain ?? 1;
+  // The ends are the values themselves, as they are written.
+  const toGrey = (own: string, dry: string) =>
+    share >= 1 ? dry : share <= 0 ? own : mixHex(own, dry, share);
   return {
     ...sky,
-    top: grey.top,
-    mid: grey.mid,
-    low: grey.low,
-    haze: grey.haze,
-    hazeAlpha: grey.hazeAlpha,
-    cloud: Math.min(sky.cloud, grey.cloud),
-    grain: grey.grain,
+    top: toGrey(sky.top, grey.top),
+    mid: toGrey(sky.mid, grey.mid),
+    low: toGrey(sky.low, grey.low),
+    haze: toGrey(sky.haze, grey.haze),
+    hazeAlpha: sky.hazeAlpha + (grey.hazeAlpha - sky.hazeAlpha) * share,
+    cloud: Math.min(sky.cloud, grey.cloud + (sky.cloud - grey.cloud) * (1 - share)),
+    grain: grain + (grey.grain - grain) * share,
   };
 }
 

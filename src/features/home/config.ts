@@ -166,6 +166,11 @@ function brightRadius(size: number, at: number): number {
  * (`skyLightShapes.sun`, the stop at 0.085) and the moon's face (the stop at 0.15). `gap`: the least
  * air between the disc and the end of the line beside it; `below`: the air between the bottom of
  * the header and the disc when the line leaves no room beside it (the mockup's Arabic sun).
+ *
+ * The moon never cut by the ground (D165, maquette « sol-nuit »): `halo`, how far its light reaches
+ * from its centre (the pale blue of the moon down to a tenth, the stop at 0.32; the sun's own light
+ * down to 0.14, the stop at 0.12, is narrower); it ends at least `horizonGap` above the horizon.
+ * To get there it rises, but never closer than `headerClear` under the words of the header.
  */
 export const HOME_SKY_BODY = {
   inset: 59,
@@ -177,6 +182,14 @@ export const HOME_SKY_BODY = {
   ),
   gap: spacing.xs,
   below: spacing.s5,
+  halo: Math.ceil(
+    Math.max(
+      brightRadius(SKY_BODIES.moon.size, skyLightShapes.moon[3].at),
+      brightRadius(SKY_BODIES.sun.size, skyLightShapes.sun[4].at),
+    ),
+  ),
+  horizonGap: spacing.s3,
+  headerClear: spacing.s3,
 } as const;
 
 /**

@@ -11,6 +11,8 @@ import {
   type Appearance,
   type SkyState,
 } from '@/features/garden';
+import { bedBehindFoot } from '@/features/garden/garden3d/ground-bed';
+import type { GroundKind } from '@/features/garden/garden3d/lake-look';
 import { screenCheckClock } from '@/features/screen-check/pinned-clock';
 import { sunNoticeAt, type SunNotice } from '@/domain/sun';
 import { useSunMoment } from '@/features/sky-clock';
@@ -87,7 +89,7 @@ export interface SkyChrome {
 export function chromeOf(
   hourSky: SkyState,
   device: Appearance,
-  options: { readonly isDrought?: boolean } = {},
+  options: { readonly isDrought?: boolean; readonly ground?: GroundKind | 'none' } = {},
 ): SkyChrome {
   const shownSky = skyForAppearance(hourSky, device);
   const appearance = chromeAppearanceOf(shownSky.theme, device);
@@ -111,8 +113,12 @@ export function chromeOf(
   ];
   // Light words over the sky: the mockups' blue shade behind them (D88).
   const isShade = appearance === 'dark';
+  // The words of the foot lie on the ground: on the lake's bed, its colours are behind them (D165;
+  // over the lake and with no ground, the sky's, as before).
+  const ground = options.ground;
+  const foot = ground === 'bare' || ground === 'dry' ? bedBehindFoot(ground, sky) : behind.panel;
   const footVeil = veilOpacityFor(
-    behind.panel,
+    foot,
     colors.glassVeil,
     [text(colors.heading)],
     glassVeilMinimum.foot[appearance],
@@ -130,7 +136,7 @@ export function chromeOf(
     headerVeilTone: isShade ? 'shade' : 'glass',
     footVeil,
     footVeilClose: veilOpacityFor(
-      [...behind.panel, colors.heading].map((colour) => mixHex(colour, colors.glassVeil, footVeil)),
+      [...foot, colors.heading].map((colour) => mixHex(colour, colors.glassVeil, footVeil)),
       colors.glassVeil,
       [text(colors.heading)],
       0,
@@ -163,12 +169,16 @@ export function useSkyHour(clock: Clock = systemClock): number {
  * The sky of the real sun's hour and what floats over it (maquette-wow, js/sky.js; D51); grey over
  * a garden without water (D90).
  */
-export function useSkyChrome(clock?: Clock, isDrought = false): SkyChrome {
+export function useSkyChrome(
+  clock?: Clock,
+  isDrought = false,
+  ground: GroundKind | 'none' = 'none',
+): SkyChrome {
   const hour = useSkyHour(clock);
   const device: Appearance = useColorScheme() === 'dark' ? 'dark' : 'light';
   return useMemo(
-    () => chromeOf(skyStateAt(hour), device, { isDrought }),
-    [hour, device, isDrought],
+    () => chromeOf(skyStateAt(hour), device, { isDrought, ground }),
+    [hour, device, isDrought, ground],
   );
 }
 

@@ -5,7 +5,7 @@
  * terre nue avant la première eau, terre sèche quand le jardin a soif).
  */
 import { skyStateAt } from '../../sky/sky-state';
-import { groundLookOf, lakeLookOf, type GroundKind } from '../lake-look';
+import { lakeLookOf } from '../lake-look';
 
 /** La luminance perçue d'une couleur `#rrggbb`, pour comparer « plus clair / plus sombre ». */
 function lightnessOf(hex: string): number {
@@ -75,25 +75,5 @@ describe('lakeLookOf', () => {
     for (const key of ['near', 'far', 'tint', 'glint', 'horizon'] as const) {
       expect(look[key]).toMatch(/^#[0-9a-f]{6}$/i);
     }
-  });
-});
-
-describe('groundLookOf', () => {
-  it('rend la terre nue du premier jour et la terre sèche de la soif', () => {
-    const bare = groundLookOf('bare');
-    const dry = groundLookOf('dry');
-    for (const look of [bare, dry]) {
-      // Une terre : le rouge l'emporte sur le bleu.
-      const far = Number.parseInt(look.far.slice(1), 16);
-      expect((far >> 16) & 255).toBeGreaterThan(far & 255);
-      // Elle s'assombrit vers le spectateur (le bord du lac, pas un aplat).
-      expect(lightnessOf(look.near)).toBeLessThan(lightnessOf(look.far));
-    }
-    // La terre sèche d'un jardin qui a soif est un peu plus grise que la terre nue du premier jour.
-    expect(lightnessOf(dry.far)).toBeLessThan(lightnessOf(bare.far));
-  });
-
-  it('refuse un sol qui n’en est pas un', () => {
-    expect(() => groundLookOf('lake' as GroundKind & 'bare')).toThrow(RangeError);
   });
 });
