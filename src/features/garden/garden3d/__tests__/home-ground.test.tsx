@@ -89,7 +89,12 @@ const living = (garden: Partial<LivingGarden>): LivingGarden => ({
 const home = (garden: Partial<LivingGarden> = {}) =>
   living({ keepsFlatGround: true, ground: 'lake', framing: 'island', ...garden });
 
-const stillGround = () => screen.queryByTestId('still-lake', { includeHiddenElements: true });
+// The lake laid flat, or the lake's bed when the water is not there (D165).
+const stillGround = () =>
+  screen.queryByTestId('still-lake', { includeHiddenElements: true }) ??
+  screen.queryAllByTestId('still-bed', { includeHiddenElements: true })[0] ??
+  null;
+const bed = () => screen.queryAllByTestId('still-bed', { includeHiddenElements: true })[0] ?? null;
 const ripples = () => screen.queryByTestId('still-lake-ripples', { includeHiddenElements: true });
 const picture = () => screen.queryByTestId('garden-scene', { includeHiddenElements: true });
 const GROUND_BOX = 'garden-3d-still-ground';
@@ -130,11 +135,15 @@ describe('the flat ground under the home garden, once its 3D has drawn (D159)', 
     expect(ripples()).not.toBeNull();
   });
 
-  it.each(['dry', 'bare'] as const)('keeps the earth of a garden that is %s', async (ground) => {
-    await showDrawn(home({ ground }));
-    expect(stillGround()).not.toBeNull();
-    expect(ripples()).toBeNull();
-  });
+  it.each(['dry', 'bare'] as const)(
+    'keeps the earth of a garden that is %s: the lake’s bed (D165)',
+    async (ground) => {
+      await showDrawn(home({ ground }));
+      expect(stillGround()).not.toBeNull();
+      expect(bed()).not.toBeNull();
+      expect(ripples()).toBeNull();
+    },
+  );
 
   it('keeps the kind the state says when the state changes', async () => {
     const view = await showDrawn(home({ ground: 'lake' }));

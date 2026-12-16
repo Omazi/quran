@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, type DerivedValue } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
+import { StillBed } from '@/features/garden/garden3d/still-bed';
+import { wallBelowBed } from '@/features/garden/garden3d/still-bed-drawing';
 import { StillLake } from '@/features/garden/garden3d/still-lake';
 import { SkyGradient, entranceLook } from '@/ui';
 
@@ -86,15 +88,19 @@ export function EntranceScenery({
       <Animated.View
         style={[styles.lake, { top: rest, height: depth, transformOrigin: 'bottom' }, lake]}
       >
-        <StillLake
-          width={width}
-          depth={depth}
-          far={ground.far}
-          near={ground.near}
-          skyLow={sky.low}
-          isNight={night}
-          isWater={ground.isWater}
-        />
+        {ground.bed === undefined || ground.frame === undefined ? (
+          <StillLake
+            width={width}
+            depth={depth}
+            far={ground.far}
+            near={ground.near}
+            skyLow={sky.low}
+            isNight={night}
+            isWater={ground.isWater}
+          />
+        ) : (
+          <StillBed scene={ground.bed} frame={ground.frame} />
+        )}
       </Animated.View>
       {picture === null ? null : (
         <Animated.View
@@ -106,6 +112,22 @@ export function EntranceScenery({
           testID="launch-island"
         >
           {landing.picture()}
+          {/* The island's wall under the bed's level is the bed's, as on the home at rest (D165). */}
+          {ground.bed === undefined || ground.frame === undefined ? null : (
+            <View
+              style={[
+                styles.wall,
+                { left: -picture.x, top: rest - picture.y, width, height: depth },
+              ]}
+            >
+              <StillBed
+                scene={ground.bed}
+                frame={ground.frame}
+                clip={wallBelowBed(ground.frame, { width, height })}
+                testID="launch-island-wall"
+              />
+            </View>
+          )}
         </Animated.View>
       )}
     </View>
@@ -115,4 +137,5 @@ export function EntranceScenery({
 const styles = StyleSheet.create({
   lake: { position: 'absolute', left: 0, right: 0 },
   island: { position: 'absolute' },
+  wall: { position: 'absolute' },
 });

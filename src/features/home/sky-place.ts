@@ -22,15 +22,32 @@ export interface HomeSkyLayout {
   readonly headerBottom: number;
   /** The friend line's pill, or null when it is not shown (signed out, alone). */
   readonly friends: ScreenBox | null;
+  /**
+   * Where the ground meets the sky, from the top of the screen (D165), when the garden says it: the
+   * halo of the moon (the low sun) must end above it, never be cut by the ground.
+   */
+  readonly horizonY?: number;
 }
 
 /**
  * The centre of the sun (by day) or the moon (by night): at the trailing end of the screen,
  * `HOME_SKY_BODY.inset` from its edge (the mockup mirrors it in Arabic, where the friend line
  * leaves the left free). On the friend line's middle when its free end leaves the disc and its gap;
- * otherwise under the header, so that it never covers the line, the title or the date.
+ * otherwise under the header, so that it never covers the line, the title or the date. Then the
+ * moon is never cut by the ground (D165): it rises until its halo ends `horizonGap` above the
+ * horizon, but never closer than `headerClear` under the header's words.
  */
 export function homeSkyBodyCentre(layout: HomeSkyLayout): { x: number; y: number } {
+  const placed = laidOut(layout);
+  const { horizonY, headerBottom } = layout;
+  if (horizonY === undefined || !Number.isFinite(horizonY)) return placed;
+  const { halo, horizonGap, headerClear, radius } = HOME_SKY_BODY;
+  const highest = headerBottom + radius + headerClear;
+  const clear = Math.max(highest, horizonY - halo - horizonGap);
+  return { x: placed.x, y: Math.min(placed.y, clear) };
+}
+
+function laidOut(layout: HomeSkyLayout): { x: number; y: number } {
   const { viewWidth, isRightToLeft, headerBottom, friends } = layout;
   if (!(viewWidth > 0) || !Number.isFinite(headerBottom)) {
     throw new RangeError(`A sky needs a width and a header, not ${viewWidth} and ${headerBottom}.`);

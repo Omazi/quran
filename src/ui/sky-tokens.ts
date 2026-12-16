@@ -328,9 +328,9 @@ export const droughtSkies = {
  *   the top of the sky, the far water towards its middle, where the horizon is. Without this the
  *   lake kept the colours of ten o'clock and of half past nine at night and nothing else: at dawn
  *   and at sunset, between the two, it turned a muddy grey under a sky of fire.
- * - `earth`: the same plane in earth, before the first water (`bare`, D111) and when the garden
- *   is thirsty (`dry`, greyer). `near` is the earth close to the viewer, `far` the earth going
- *   to the horizon.
+ * - `bed`: when the water is not there, the bed of the lake (maquette « sol-nuit », direction A,
+ *   « le lit du lac », validated by the owner on 15 December 2026, D165): bare before the first
+ *   water (`bare`, wind ripples) and dry when the garden thirsts (`dry`, mud cracks). See `bed`.
  */
 export const lakeColors = {
   water: {
@@ -361,9 +361,42 @@ export const lakeColors = {
     /** Nothing added: the ripples and the sun's path are added to the water, so no light is black. */
     nothing: '#000000',
   },
-  earth: {
-    bare: { near: '#CDB48A', far: '#DDCBA8' },
-    dry: { near: '#C8B48F', far: '#D9CBAE' },
+  /**
+   * The lake's bed (D165, `gen/sol-nuit/NOTES.md`, the mockup's `tool/look.js`). By night an indigo
+   * of the sky's and the lake's family, darker than the sky at the horizon; by day the sand keeps
+   * its colour. `near`: close to the viewer (the foot of the screen); `far`: at the horizon;
+   * `light`: what the ripples or the plates' edges catch on the moon's (or the sun's) side;
+   * `shade`: their other side, the cracks, the island's contact shadow.
+   * - `glow`: the pale light of the moon (the sun by day) on the bed, under it: its colour and how
+   *   much of it, at the middle of its ellipse.
+   * - `amount`: how much of the light the relief takes (`light`), how much of the shade (`shade`).
+   * - `contact`: the island's shadow on the bed, a tight dark foot (`near`) and a wide soft shade
+   *   (`wide`), as shares of the shade colour where the bed meets the island.
+   * - `dusk`: at dawn and at sunset (D165, past the mockup, whose foot stayed brown-mauve) the bed
+   *   takes the tones of the hour instead of passing through a muddy brown: its near part goes
+   *   towards the top of the sky (`near`, a share), its far part towards the middle of the sky
+   *   (`far`), and the light on the ridges towards the bottom of the sky, the low sun's (`light`).
+   *   From the sand to the indigo the bed goes by `via`, a pale mauve: the colour of a dusk on a
+   *   dry bed, light enough that the way down from it never passes a brown.
+   */
+  bed: {
+    night: {
+      bare: { near: '#191729', far: '#242139', light: '#C2BEDA', shade: '#0A0818' },
+      dry: { near: '#15142A', far: '#201F3A', light: '#BCC3E6', shade: '#06061A' },
+      glow: { color: '#7F8CCB', opacity: 0.14 },
+      amount: { light: 0.38, shade: 0.55 },
+      contact: { near: 0.7, wide: 0.35 },
+    },
+    day: {
+      bare: { near: '#C9AE86', far: '#DCCAA6', light: '#FFF6E2', shade: '#7E6243' },
+      dry: { near: '#C5AE8A', far: '#D8C8AA', light: '#FFF8E8', shade: '#7A5E42' },
+      glow: { color: '#FFF1D6', opacity: 0.1 },
+      amount: { light: 0.85, shade: 0.75 },
+      contact: { near: 0.5, wide: 0.22 },
+    },
+    dusk: { near: 0.3, far: 0.45, light: 0.7, via: '#A99AB2' },
+    /** The black the flat bed lays over its masks to keep less of their light (`still-bed`). */
+    maskOut: '#000000',
   },
 } as const;
 

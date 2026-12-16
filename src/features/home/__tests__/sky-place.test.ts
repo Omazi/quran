@@ -108,3 +108,42 @@ describe('the sun and the moon of the home sky, in the sky (audit A à Z, défau
     expect(skyBodiesOf(skyStateAt(12.5), VIEW).sun?.center).not.toEqual(centre);
   });
 });
+
+describe('the moon never cut by the ground (D165, maquette « sol-nuit »)', () => {
+  // The moon's halo reaches HOME_SKY_BODY.halo points from its centre (the pale blue, `skyLightShapes`
+  // moon at 0.32; the sun's own light is narrower): it ends at least `horizonGap` above the horizon.
+  it('rises so that its halo ends 12 points above the horizon (the owner’s iPhone: 238 → 209)', () => {
+    const layout = layoutOf({ friends: null, headerBottom: 168 });
+    const atRest = homeSkyBodyCentre(layout);
+    const lifted = homeSkyBodyCentre({ ...layout, horizonY: 267 });
+    expect(lifted.x).toBe(atRest.x);
+    expect(lifted.y).toBe(267 - HOME_SKY_BODY.halo - HOME_SKY_BODY.horizonGap);
+    expect(lifted.y).toBeLessThan(atRest.y);
+  });
+
+  it('stays where the layout puts it when the horizon is far enough below', () => {
+    const layout = layoutOf({ friends: null, headerBottom: 168 });
+    expect(homeSkyBodyCentre({ ...layout, horizonY: 600 })).toEqual(homeSkyBodyCentre(layout));
+  });
+
+  it('never climbs onto the words of the header: its disc stays 10 points under them', () => {
+    const layout = layoutOf({ friends: null, headerBottom: 190 });
+    const centre = homeSkyBodyCentre({ ...layout, horizonY: 221 });
+    expect(centre.y).toBe(190 + HOME_SKY_BODY.radius + HOME_SKY_BODY.headerClear);
+  });
+
+  it('beside the friend line, it does not move down to go under it', () => {
+    const centre = homeSkyBodyCentre({ ...layoutOf(), horizonY: 240 });
+    expect(centre.y).toBe((172 + 208) / 2);
+  });
+
+  it('counts the larger of the moon’s halo and the low sun’s light', () => {
+    const view = { width: 393, height: 852 };
+    const centre = { x: 300, y: 200 };
+    const { moon } = skyBodiesOf(skyStateAt(22), view, { centre });
+    const { sun } = skyBodiesOf(skyStateAt(18.2), view, { centre });
+    // The pale halo of the moon (0.1 of its light left) and the sun's own light (0.14 left).
+    expect(HOME_SKY_BODY.halo).toBeGreaterThanOrEqual(((moon!.size / 2) * Math.SQRT2 * 0.32) | 0);
+    expect(HOME_SKY_BODY.halo).toBeGreaterThanOrEqual(((sun!.size / 2) * Math.SQRT2 * 0.12) | 0);
+  });
+});

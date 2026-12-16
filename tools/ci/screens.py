@@ -11,7 +11,7 @@ screens are opened by launch arguments that only a build made for the check unde
 The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
 seed, seconds to wait, hour, signal, timeout, guard (D164: `hair` on the one launch of the hair's
 guard, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of them, for the
-screens that carry a film; `15x8` for the hair's guard; `-` otherwise). An empty field is written
+screens that carry a film; `15x8` for the hair's guard; `15x4` for the flat bed, D165; `-` otherwise). An empty field is written
 `-`.
 """
 
@@ -220,6 +220,29 @@ GUARD_FILM = (15, 8)  # (pas en secondes, nombre d'images) : 120 s
 GUARD_GROUP = "Le garde-fou du cheveu de la caméra (D161, D164)"
 GUARD_NAME = "garde-cheveu-jardin-fr-clair.png"
 # ---- fin du bloc D164 -----------------------------------------------------------------------------
+
+# ---- D165 : le lit du lac (le sol sans eau) --------------------------------------------------------
+# Ce qu'il faut pour juger le lit du lac de l'accueil (maquette « sol-nuit » validée le 15 décembre
+# 2026) au-delà des écrans de nuit déjà au plan (jeune jardin, premier jour, l'eau avance) : le
+# jardin mûr qui se dessèche de nuit (craquelures, ciel de nuit), l'écran exact du signalement du
+# propriétaire (jeune jardin à sec, de nuit, en arabe), un coucher sur terre sèche et une aube sur la
+# terre nue. La machine de CI est en UTC (lieu de repli 30° N 0°) : en décembre 16 h 25 y donne le
+# ciel de 18 h 12 de la maquette et 7 h 05 celui de 6 h 20 (un mois plus tard, une dizaine de minutes
+# de moins : à revoir si le contrôle tourne loin de décembre). (slug, label, seed, langue, heure.)
+LAKE_BED_SCREENS = [
+    ("jeune-a-sec-nuit", "Jardin : jeune jardin à sec, de nuit, 22 h (le signalement du 14 décembre)", "young-left", "ar", "22"),
+    ("jeune-a-sec-aube", "Jardin : jeune jardin à sec, à l'aube (ciel de 6 h 20)", "young-left", "fr", "07:05"),
+    ("jardin-sec-nuit", "Jardin (accueil) en sécheresse, de nuit, 22 h : le lit craquelé", "drought", "fr", "22"),
+    ("jardin-sec-coucher", "Jardin (accueil) en sécheresse, au coucher (ciel de 18 h 12)", "drought", "fr", "16:25"),
+]
+LAKE_BED_GROUP = "Le lit du lac, le sol sans eau (D165)"
+# Le lit à plat (react-native-svg : motifs et masques) ne se voit qu'avant le jardin 3D, ce que les
+# photos prises au repos ne montrent jamais. Un écran du lit est donc filmé depuis son lancement,
+# BED_FILM[0] s × BED_FILM[1] : le jeune jardin à sec à l'aube (les rides de la terre nue, dans une
+# lumière qui les montre). Environ une minute de contrôle en plus.
+BED_FILM = (15, 4)  # (pas en secondes, nombre d'images)
+BED_FILM_SCREEN = "jeune-a-sec-aube"
+# ---- fin du bloc D165 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
 # is left as if its moment had not been seen yet (-screenCheckSeed: parse.ts CHECK_MOMENT_SEEDS),
@@ -547,6 +570,27 @@ def build() -> list[Shot]:
             )
         )
 
+    def lake_bed(seeds, languages):
+        # D165: each from its own history; the drought's last of all (it replaces the demonstration's);
+        # the Arabic one with the other Arabic screens (no new switch of language).
+        for slug, label, seed, language, hour in LAKE_BED_SCREENS:
+            if seed not in seeds or language not in languages:
+                continue
+            shots.append(
+                Shot(
+                    f"ecran-{slug}-{_suffix(language, 'light')}.png",
+                    label,
+                    f"{LAKE_BED_GROUP} ({_how(language, 'light')})",
+                    "light",
+                    language,
+                    "garden",
+                    seed=seed,
+                    wait=5,
+                    hour=hour,
+                    film=BED_FILM if slug == BED_FILM_SCREEN else None,
+                )
+            )
+
     def moments(language, look):
         group = f"Les moments du jeune jardin ({_how(language, look)})"
         for slug, label, seed in MOMENT_SCREENS:
@@ -607,13 +651,16 @@ def build() -> list[Shot]:
     profile("ar", "light", only={"profil"})
     in_amiri_bold("ar", "light")
     replay("ar", "light")
+    lake_bed({"young-left"}, {"ar"})
     at_night("fr", "light")
     # Each of these sets its own history.
     young_garden("fr", "light")
+    lake_bed({"young-left"}, {"fr"})
     moments("fr", "light")
     goal_reached("fr", "light")
     # Last: the drought history replaces the demonstration's, and nothing after it needs that one.
     in_a_drought("fr", "light")
+    lake_bed({"drought"}, {"fr"})
     return shots
 
 
@@ -625,7 +672,7 @@ FILM_GROUPS = {}
 for _shot in SHOTS:
     for _name, _label in _shot.film_frames():
         EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
-        FILM_GROUPS[_name] = _shot.group if _shot.guard else FILM_GROUP
+        FILM_GROUPS[_name] = FILM_GROUP if _shot.film == FILM and not _shot.guard else _shot.group
 # The screens of the app, without the guard's pictures (`garde-`) and the films' (`essai-`).
 APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith(("essai-", "garde-"))}
 

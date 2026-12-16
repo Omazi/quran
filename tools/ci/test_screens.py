@@ -130,28 +130,44 @@ class ListTest(unittest.TestCase):
         self.assertEqual({screens.FILM_GROUPS[name] for name in film}, {screens.GUARD_GROUP})
         rows = {line.split("\t")[0]: line.split("\t") for line in screens.plan().splitlines()}
         self.assertEqual(rows["garde-cheveu-jardin-fr-clair"][12:], ["hair", "15x8"])
-        self.assertEqual(len(rows), 124 + 1)
-        # Still 124 screens of the app (D162: the friend's garden turned, twice).
+        self.assertEqual(len(rows), 128 + 1)
+        # 128 screens of the app (D162: the friend's garden turned, twice; D165: the lake's bed, 4).
         self.assertFalse([name for name in screens.APP_EXPECTED if name.startswith(("essai-", "garde-"))])
-        self.assertEqual(len(screens.APP_EXPECTED), 124)
-        self.assertEqual(len(screens.SHOTS), 124 + 1)
-        # The long film (16), the guard's picture and its film (1 + 8).
-        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 1 + 8)
+        self.assertEqual(len(screens.APP_EXPECTED), 128)
+        self.assertEqual(len(screens.SHOTS), 128 + 1)
+        # The long film (16), the film of the flat bed (D165: 4), the guard's picture and its film (1 + 8).
+        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 4 + 1 + 8)
 
     def test_the_long_opening_film_is_the_first_filled_launch_only(self):
         # D156: the home garden of the first filled launch (cold), one picture every 15 s from 15 s
         # to 240 s after the launch. D157: the warm English one leaves the plan.
         rows = [line.split("\t") for line in screens.plan().splitlines()]
-        filmed = [row for row in rows if row[13] != "-" and not row[0].startswith("garde-")]
+        filmed = [row for row in rows if row[13] == "15x16"]
         self.assertEqual([row[0] for row in filmed], ["ecran-jardin-fr-clair"])
-        self.assertEqual({row[13] for row in filmed}, {"15x16"})
         expected = [f"essai-film-ecran-jardin-fr-clair-{seconds:03d}.png" for seconds in range(15, 241, 15)]
         self.assertEqual(len(expected), 16)
         for name in expected:
             self.assertIn(name, screens.EXPECTED)
-        self.assertEqual([name for name in screens.EXPECTED if name.startswith("essai-film-ecran-")], expected)
+        self.assertEqual(
+            [name for name in screens.EXPECTED if name.startswith("essai-film-ecran-jardin-fr-clair-")], expected
+        )
         self.assertIn("Film de l'ouverture : Jardin (accueil), à 45 s", screens.EXPECTED["essai-film-ecran-jardin-fr-clair-045.png"])
         self.assertEqual({screens.FILM_GROUPS[name] for name in expected}, {"Le film de l'ouverture du jardin (D156)"})
+
+    def test_films_the_flat_bed_before_the_3d_once(self):
+        # D165: the flat bed (react-native-svg: patterns, masks) is only seen before the 3D garden,
+        # which the photographs taken at rest never show. One screen of the lake's bed is filmed from
+        # its launch, one picture every 15 s, four of them: the young garden left dry, at dawn (the
+        # ripples of the bare bed in a light that shows them).
+        rows = [line.split("\t") for line in screens.plan().splitlines()]
+        filmed = [row for row in rows if row[13] not in ("-", "15x16") and not row[0].startswith("garde-")]
+        self.assertEqual([(row[0], row[13]) for row in filmed], [("ecran-jeune-a-sec-aube-fr-clair", "15x4")])
+        expected = [f"essai-film-ecran-jeune-a-sec-aube-fr-clair-{seconds:03d}.png" for seconds in (15, 30, 45, 60)]
+        self.assertEqual(
+            [name for name in screens.EXPECTED if name.startswith("essai-film-ecran-jeune-")], expected
+        )
+        for name in expected:
+            self.assertEqual(screens.FILM_GROUPS[name].split(" (")[0], screens.LAKE_BED_GROUP.split(" (")[0])
         self.assertNotIn("essai-film-ecran-jardin-en-clair-240.png", screens.EXPECTED)
 
     def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
@@ -219,10 +235,15 @@ class ListTest(unittest.TestCase):
         profile = by_name["ecran-profil-sec-fr-clair.png"]
         self.assertEqual((profile.screen, profile.seed, profile.hour), ("profile", "drought", "10"))
         # The histories are set, not added: nothing after the drought counts on the demonstration's.
-        self.assertIs(screens.SHOTS[-1], profile)
+        # D165: the lake's dry bed at night and at sunset come after them, with the same history.
         self.assertEqual(
             [shot.name for shot in screens.SHOTS if shot.seed == "drought"],
-            [dry.name, profile.name],
+            [
+                dry.name,
+                profile.name,
+                "ecran-jardin-sec-nuit-fr-clair.png",
+                "ecran-jardin-sec-coucher-fr-clair.png",
+            ],
         )
 
     def test_the_young_garden_is_photographed_in_its_eight_states_by_day_and_by_night(self):
@@ -419,7 +440,8 @@ class ListTest(unittest.TestCase):
         # all five in English too (four more, no new switch of language). D155: the photographs of
         # the experiment on the ground are not screens of the app (in French, no new switch).
         # D162: the friend's garden turned, in French, light and dark (two more, no new switch).
-        self.assertEqual(len(screens.APP_EXPECTED), 97 + 6 + 1 + 3 + 4 + 2 + 5 + 4 + 2)
+        # D165: the lake's bed, four more (the Arabic one with the Arabic screens: no new switch).
+        self.assertEqual(len(screens.APP_EXPECTED), 97 + 6 + 1 + 3 + 4 + 2 + 5 + 4 + 2 + 4)
         switches = sum(
             1
             for before, after in zip(screens.SHOTS, screens.SHOTS[1:])
@@ -631,9 +653,11 @@ class PublishTest(unittest.TestCase):
     def test_the_total_allowed_holds_every_listed_picture(self):
         # D157: 291 pictures listed; D161: 264; D162: 266 (the friend's garden turned, light and
         # dark); D164: 149 (the 14 launches of the hair trial leave, one guard launch and its film
-        # of 8 stay). Even if the films were not halved (`sips` failing in silence), at about 2 MB
-        # each (the size the cap was set from) none would be refused for the total.
-        self.assertEqual(len(screens.EXPECTED), 149)
+        # of 8 stay); D165: 157 (four screens of the lake's bed, and the film of its flat bed, 4). Even if
+        # the films were not halved
+        # (`sips` failing in silence), at about 2 MB each (the size the cap was set from) none would
+        # be refused for the total.
+        self.assertEqual(len(screens.EXPECTED), 157)
         self.assertGreaterEqual(publish.MAX_TOTAL_BYTES, len(screens.EXPECTED) * 2 * 1024 * 1024)
 
     def test_keeps_a_halved_picture_of_a_film(self):
@@ -652,3 +676,36 @@ class PublishTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LakeBedScreensTest(unittest.TestCase):
+    """D165: four screens to judge the lake's bed, each from its own history, at its own hour."""
+
+    def test_the_four_screens_of_the_lake_bed(self):
+        shots = {shot.name: shot for shot in screens.SHOTS}
+        expected = {
+            "ecran-jeune-a-sec-nuit-ar-clair.png": ("young-left", "ar", "22"),
+            "ecran-jeune-a-sec-aube-fr-clair.png": ("young-left", "fr", "07:05"),
+            "ecran-jardin-sec-nuit-fr-clair.png": ("drought", "fr", "22"),
+            "ecran-jardin-sec-coucher-fr-clair.png": ("drought", "fr", "16:25"),
+        }
+        for name, (seed, language, hour) in expected.items():
+            self.assertIn(name, screens.APP_EXPECTED)
+            shot = shots[name]
+            self.assertEqual((shot.seed, shot.language, shot.hour, shot.screen), (seed, language, hour, "garden"))
+            self.assertEqual(shot.look, "light")
+
+    def test_the_drought_comes_last(self):
+        # The drought's history replaces the demonstration's: nothing after it may need that one.
+        order = [shot.name for shot in screens.SHOTS]
+        last_other = max(i for i, shot in enumerate(screens.SHOTS) if shot.seed not in ("drought",))
+        first_drought = min(i for i, shot in enumerate(screens.SHOTS) if shot.seed == "drought")
+        self.assertGreater(first_drought, last_other)
+        self.assertEqual(order[-1], "ecran-jardin-sec-coucher-fr-clair.png")
+
+    def test_the_hours_are_ones_the_app_reads(self):
+        # `parseCheckHour` takes HH or HH:MM only.
+        import re
+
+        for _slug, _label, _seed, _language, hour in screens.LAKE_BED_SCREENS:
+            self.assertRegex(hour, re.compile(r"^\d{2}(:\d{2})?$"))

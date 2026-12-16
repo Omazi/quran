@@ -1091,6 +1091,7 @@ export function buildGardenThree(
       (waterReturn !== null && waterReturn.start !== null),
     setView(width, height, pixelRatio) {
       skyView.setView(width, height, pixelRatio);
+      lake.setView(width, height);
       life.setPixelRatio(pixelRatio);
     },
     tick(time, dt) {
@@ -1161,6 +1162,8 @@ export function buildGardenThree(
       camera.up.set(0, 1, 0);
       camera.lookAt(target);
       camera.updateProjectionMatrix();
+      // The lake's bed finds its horizon and the moon's side on the ground (D165).
+      lake.setCamera(camera);
       return hasHair;
     },
     frameDrawn() {

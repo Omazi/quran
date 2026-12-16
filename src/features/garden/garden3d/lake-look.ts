@@ -16,7 +16,7 @@ import { mixHex, type SkyState } from '../sky/sky-state';
 /** What lies around the island: the lake, the dry earth of a thirst, the bare earth of day one. */
 export type GroundKind = 'lake' | 'dry' | 'bare';
 
-/** An earth around the island: no reflection, no ripple, only its two colours. */
+/** An earth around the island: the lake's bed, bare or dry (D165, `ground-bed.ts`). */
 export type EarthKind = Exclude<GroundKind, 'lake'>;
 
 export interface LakeLook {
@@ -34,11 +34,6 @@ export interface LakeLook {
   readonly reflect: number;
   /** The light of the sun's own path on the water, added; black where no sun shows. */
   readonly glitter: string;
-}
-
-export interface EarthLook {
-  readonly near: string;
-  readonly far: string;
 }
 
 function clamp01(value: number): number {
@@ -66,11 +61,4 @@ export function lakeLookOf(sky: SkyState): LakeLook {
       clamp01(sky.sun.on * (1 - n)),
     ),
   };
-}
-
-/** The earth around the island: bare before the first water (D111), dry when the garden thirsts. */
-export function groundLookOf(kind: EarthKind): EarthLook {
-  const look = lakeColors.earth[kind as 'bare' | 'dry'] as EarthLook | undefined;
-  if (look === undefined) throw new RangeError(`A ground is bare or dry, not ${kind}.`);
-  return look;
 }

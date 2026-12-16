@@ -18,8 +18,10 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { GARDEN_3D } from './config';
 import { lakeColors } from '@/ui/sky-tokens';
 
+import { BED_LIGHT, BED_LIT_RANGE, BED_RELIEF, type BedReliefTile } from './bed-relief.generated';
+import { bedLookOf, contactCentre, decodeRelief, skyColorAt, tileAxes } from './ground-bed';
 import type { GroundInspection } from './ground-check';
-import { groundLookOf, lakeLookOf, type GroundKind } from './lake-look';
+import { lakeLookOf, type EarthKind, type GroundKind } from './lake-look';
 import type { SkyState } from '../sky/sky-state';
 
 export type { GroundKind };
@@ -36,6 +38,13 @@ export interface LakeView {
   setSky(sky: SkyState): void;
   /** Which way the garden is turned: the plane melts into the sky away from the viewer. */
   setAzimuth(azimuth: number): void;
+  /** The view the garden is drawn in, in points: the bed is laid on it as the flat ground is. */
+  setView(width: number, height: number): void;
+  /**
+   * The camera as it is placed (`setOrbit`): the bed finds its horizon on the screen and where the
+   * moon's light comes from on the ground (D165).
+   */
+  setCamera(camera: THREE.Camera): void;
   /** Moves the ripples to `time` seconds. */
   setTime(time: number): void;
   /**
@@ -144,6 +153,94 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/**
+ * The lake's bed (D165, `ground-bed.ts` `bedColorAt`): the same layers as the flat ground lays,
+ * in sRGB as it lays them. The relief is read at the point and at its two neighbours across and
+ * away (3 reads a pixel): the slope facing the moon catches its light, the slope turned from it
+ * and the low places are in shade (tools/ground-bed/make_bed.py `light_of`, the same rule).
+ */
+const BED_PARS = `varying vec3 vGround;
+varying vec2 vScreen;
+uniform sampler2D uRelief;
+uniform vec4 uTileShape;
+uniform vec3 uRelieve;
+uniform vec2 uRight;
+uniform vec2 uAway;
+uniform float uSide;
+uniform vec2 uLightDir;
+uniform vec3 uNear;
+uniform vec3 uFar;
+uniform vec3 uHaze;
+uniform vec3 uLight;
+uniform vec3 uShade;
+uniform vec3 uGlowColor;
+uniform vec4 uAmounts;
+uniform vec2 uLightUnder;
+uniform vec2 uView;
+uniform float uHorizonY;
+uniform vec4 uProfile;
+uniform vec4 uGlow;
+uniform vec4 uContact;
+uniform vec2 uContactAmount;
+uniform vec3 uContactShape;
+uniform vec2 uUnder;`;
+
+const BED_FRAGMENT = `// The tile's frame: metres across (towards the moon) and away, fixed on the ground.
+vec2 tileAt = vec2(uSide * dot(vGround.xz, uRight), dot(vGround.xz, uAway));
+vec2 uv = tileAt / uTileShape.x;
+float h0 = texture2D(uRelief, uv).r;
+float hAcross = texture2D(uRelief, uv + vec2(uTileShape.y, 0.0)).r;
+float hAway = texture2D(uRelief, uv + vec2(0.0, uTileShape.y)).r;
+vec2 slope = vec2(hAcross - h0, hAway - h0) * uTileShape.z / (uTileShape.x * uTileShape.y);
+float facing = -dot(slope, uLightDir);
+float litMask = clamp(facing * uRelieve.x, 0.0, uRelieve.z) / uRelieve.z;
+float shadeMask = clamp(clamp(-facing * uRelieve.x, 0.0, 1.0) + (1.0 - h0) * uRelieve.y, 0.0, 1.0);
+// The profile from the horizon down, in points of the screen.
+vec2 point = vec2((vScreen.x + 1.0) * 0.5 * uView.x, (1.0 - vScreen.y) * 0.5 * uView.y);
+float below = point.y - uHorizonY;
+float farness = smoothstep(0.0, 1.0, 1.0 - below / max(uView.y - uHorizonY, 1.0));
+float bedAlpha = smoothstep(0.0, uProfile.x, below);
+float hazeShare = uProfile.z * (1.0 - smoothstep(0.0, uProfile.y, below));
+float relief = 1.0 - uProfile.w * farness;
+vec2 fromGlow = (point - uGlow.xy) / uGlow.zw;
+float glow = exp(-dot(fromGlow, fromGlow));
+vec3 bed = mix(uNear, uFar, farness);
+bed = mix(bed, uGlowColor, uAmounts.x * glow);
+bed = mix(bed, uLight, min(1.0, uAmounts.y * (uLightUnder.x + uLightUnder.y * glow)) * litMask * relief);
+bed = mix(bed, uShade, uAmounts.z * shadeMask * relief);
+// The island's contact shadow, around its square, shifted away from the moon.
+vec2 outside = max(abs(vGround.xz - uContact.xy) - uContact.z, 0.0);
+float contactDistance = length(outside);
+float contact = min(uContactShape.z,
+  uContactAmount.x * exp(-contactDistance / uContactShape.x) + uContactAmount.y * exp(-contactDistance / uContactShape.y));
+bed = mix(bed, uShade, contact);
+bed = mix(bed, uHaze, hazeShare);
+// To the renderer's linear light; the garden's own shadows on it (the trees by day).
+vec3 bedLinear = sRGBTransferEOTF(vec4(bed, 1.0)).rgb * getShadowMask();
+float bedShown = bedAlpha * smoothstep(uUnder.x - uUnder.y, uUnder.x, length(vGround.xz));
+gl_FragColor = vec4(bedLinear, bedShown);`;
+
+/** A tile of the bed's relief as a texture: one byte a texel, repeated, with its mipmaps. */
+function reliefTexture(tile: BedReliefTile): THREE.DataTexture {
+  const map = new THREE.DataTexture(
+    decodeRelief(tile),
+    tile.size,
+    tile.size,
+    THREE.RedFormat,
+    THREE.UnsignedByteType,
+  );
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  // Rows go away from the viewer as they are written (make_bed.py): no flip.
+  map.flipY = false;
+  map.unpackAlignment = 1;
+  map.needsUpdate = true;
+  return map;
+}
+
 /** Past any horizon: the lake is whole. */
 const WHOLE_REACH = 1e6;
 
@@ -214,64 +311,141 @@ export function buildLakeView(): LakeView {
   };
   group.add(water);
 
-  // --- The earth: the same plane, in earth, which receives the garden's shadows -----------------
+  // --- The lake's bed (D165): the same plane, when the water is not there --------------------------
+  // A Lambert material only to receive the garden's shadows (`getShadowMask`): its colour is the
+  // bed's own (`ground-bed.ts`), given by the hour and the screen, never lit by the garden's light
+  // (the light of the garden turned the sand grey at night: the owner's « d'un coup c'est gris
+  // foncé » of 14 December 2026).
   const earthGeometry = flatGeometry();
   earthGeometry.rotateX(-Math.PI / 2);
   const earthMaterial = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: true });
-  const earthUniforms = {
-    uDir: { value: new THREE.Vector2(1, 1).normalize() },
-    uFade: { value: new THREE.Vector2(lake.fade.earth.from, lake.fade.earth.to) },
-    uNear: { value: new THREE.Color() },
-    uNearReach: { value: lake.earthNearReach },
+  const reliefMaps = {
+    bare: reliefTexture(BED_RELIEF.bare),
+    dry: reliefTexture(BED_RELIEF.dry),
+  };
+  const axes = tileAxes();
+  const { bed } = lake;
+  const bedUniforms = {
+    uRelief: { value: reliefMaps.bare as THREE.Texture },
+    // x: metres a tile covers; y: one texel of it; z: the height of a byte of 255; w: unused.
+    uTileShape: { value: new THREE.Vector4() },
+    uTile: { value: BED_RELIEF.bare.tile },
+    // x: the slope's gain; y: the low places' darkening; z: the most light a slope takes.
+    uRelieve: { value: new THREE.Vector3() },
+    uRight: { value: new THREE.Vector2(...axes.right) },
+    uAway: { value: new THREE.Vector2(...axes.away) },
+    uSide: { value: 1 },
+    uLightDir: { value: new THREE.Vector2(...BED_LIGHT) },
+    uNear: { value: new THREE.Vector3() },
+    uFar: { value: new THREE.Vector3() },
+    uHaze: { value: new THREE.Vector3() },
+    uLight: { value: new THREE.Vector3() },
+    uShade: { value: new THREE.Vector3() },
+    uGlowColor: { value: new THREE.Vector3() },
+    // x: the glow's opacity; y: the light's share of a full ridge; z: the shade's; w: unused.
+    uAmounts: { value: new THREE.Vector4() },
+    uLightUnder: { value: new THREE.Vector2(bed.lightUnder.base, bed.lightUnder.peak) },
+    uView: { value: new THREE.Vector2(1, 1) },
+    uHorizonY: { value: 0 },
+    uProfile: { value: new THREE.Vector4(bed.melt, bed.haze, bed.hazeAmount, bed.reliefFar) },
+    uGlow: { value: new THREE.Vector4(0, 0, bed.glow.rx, bed.glow.ry) },
+    uContact: { value: new THREE.Vector4(0, 0, GARDEN_3D.island.half, 0) },
+    // x: the tight foot's share; y: the wide shade's; z, w: unused.
+    uContactAmount: { value: new THREE.Vector2() },
+    uContactShape: {
+      value: new THREE.Vector3(bed.contact.tight, bed.contact.wide, bed.contact.most),
+    },
     // The earth under a lake that arrives: x is where the water reaches (0: all earth), y its rim.
     uUnder: { value: new THREE.Vector2(0, lake.spread.edge) },
-    // Its own glow, far and near (D150): lit, it has the colour the still picture draws.
-    uGlow: { value: new THREE.Vector2(lake.earthGlow.far, lake.earthGlow.near) },
   };
   earthMaterial.onBeforeCompile = (compiled) => {
-    Object.assign(compiled.uniforms, earthUniforms);
+    Object.assign(compiled.uniforms, bedUniforms);
     compiled.vertexShader = compiled.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;')
-      .replace(
-        '#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;',
-      );
-    compiled.fragmentShader = compiled.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>
-varying vec3 vGround;
-uniform vec2 uDir;
-uniform vec2 uFade;
-uniform vec3 uNear;
-uniform float uNearReach;
-uniform vec2 uUnder;
-uniform vec2 uGlow;`,
+        '#include <common>\nvarying vec3 vGround;\nvarying vec2 vScreen;',
       )
       .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-float towardsViewer = dot(vGround.xz, uDir);
-float earthNear = smoothstep(9.0, 9.0 + uNearReach, towardsViewer);
-diffuseColor.rgb = mix(diffuseColor.rgb, uNear, earthNear);
-float away = -towardsViewer;
-diffuseColor.a *= 1.0 - smoothstep(uFade.x, uFade.y, away);
-diffuseColor.a *= smoothstep(uUnder.x - uUnder.y, uUnder.x, length(vGround.xz));`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+vGround = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vScreen = gl_Position.xy / gl_Position.w;`,
       );
+    compiled.fragmentShader = compiled.fragmentShader
+      .replace('#include <common>', `#include <common>\n${BED_PARS}`)
+      .replace(
+        '#include <shadowmap_pars_fragment>',
+        '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>',
+      )
+      .replace('#include <opaque_fragment>', BED_FRAGMENT);
   };
-  earthMaterial.customProgramCacheKey = () => 'lake-earth';
-  disposables.push(earthGeometry, earthMaterial);
+  earthMaterial.customProgramCacheKey = () => 'lake-bed';
+  disposables.push(earthGeometry, earthMaterial, reliefMaps.bare, reliefMaps.dry);
   const earth = new THREE.Mesh(earthGeometry, earthMaterial);
   earth.position.y = lake.earthY;
   earth.receiveShadow = true;
   earth.renderOrder = -1;
   earth.frustumCulled = false;
   group.add(earth);
+
+  // What the bed is worked out from: the hour, the view, where the moon stands, the camera.
+  let bedSky: SkyState | null = null;
+  const view = { width: 1, height: 1 };
+  let bodyPlace: number | null = null;
+  const camera = {
+    // The horizon's height in clip space (1 at the top of the view, -1 at its foot).
+    horizonNdc: 0,
+    right: new THREE.Vector2(...axes.right),
+    away: new THREE.Vector2(...axes.away),
+  };
+  const setColour = (name: keyof typeof bedUniforms, hex: string) => {
+    const n = Number.parseInt(hex.slice(1, 7), 16);
+    (bedUniforms[name].value as THREE.Vector3).set(
+      ((n >> 16) & 255) / 255,
+      ((n >> 8) & 255) / 255,
+      (n & 255) / 255,
+    );
+  };
+  const updateBed = () => {
+    const earthKind: EarthKind = kind === 'dry' ? 'dry' : 'bare';
+    const tile = BED_RELIEF[earthKind];
+    bedUniforms.uRelief.value = reliefMaps[earthKind];
+    bedUniforms.uTile.value = tile.tile;
+    bedUniforms.uTileShape.value.set(tile.tile, 1 / tile.size, tile.scale, 0);
+    bedUniforms.uRelieve.value.set(tile.gain, tile.groove, BED_LIT_RANGE);
+    // The moon's side: where the screen draws it (the trailing end; the left in Arabic).
+    const horizonY = ((1 - camera.horizonNdc) / 2) * view.height;
+    const bodyX = (bodyPlace ?? 1) * view.width;
+    const side: 1 | -1 = bodyX < view.width / 2 ? -1 : 1;
+    bedUniforms.uSide.value = side;
+    bedUniforms.uView.value.set(view.width, view.height);
+    bedUniforms.uHorizonY.value = horizonY;
+    bedUniforms.uGlow.value.set(bodyX, horizonY + bed.glow.below, bed.glow.rx, bed.glow.ry);
+    // The light comes from the moon's side of the screen and from away: in the tile's frame, as
+    // the camera turns (`bedSceneOf` at rest gives `BED_LIGHT`).
+    const light = camera.right.clone().multiplyScalar(side).addScaledVector(camera.away, bed.lean);
+    const lu = side * light.dot(new THREE.Vector2(...axes.right));
+    const lv = light.dot(new THREE.Vector2(...axes.away));
+    const length = Math.hypot(lu, lv) || 1;
+    bedUniforms.uLightDir.value.set(lu / length, lv / length);
+    const [cx, cz] = contactCentre(side);
+    bedUniforms.uContact.value.set(cx, cz, GARDEN_3D.island.half, 0);
+    if (bedSky === null) return;
+    const look = bedLookOf(earthKind, bedSky, skyColorAt(bedSky, horizonY, view.height));
+    setColour('uNear', look.near);
+    setColour('uFar', look.far);
+    setColour('uHaze', look.haze);
+    setColour('uLight', look.light);
+    setColour('uShade', look.shade);
+    setColour('uGlowColor', look.glow);
+    bedUniforms.uAmounts.value.set(
+      look.glowOpacity,
+      look.lightAmount * BED_LIT_RANGE,
+      look.shadeAmount,
+      0,
+    );
+    bedUniforms.uContactAmount.value.set(look.contactNear, look.contactWide);
+  };
 
   let kind: GroundShown = 'none';
   let spread = { reach: WHOLE_REACH, shown: 1 };
@@ -281,7 +455,7 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
     // Under a lake that arrives, the bare earth it floods.
     earth.visible = kind === 'dry' || kind === 'bare' || (kind === 'lake' && isArriving());
     group.visible = kind !== 'none';
-    const under = earthUniforms.uUnder.value;
+    const under = bedUniforms.uUnder.value;
     // The earth is whole unless a lake is arriving on it; a fading lake leaves it whole under it.
     under.x = kind === 'lake' && spread.shown >= 1 ? spread.reach : 0;
     const values = waterUniforms.uSpread?.value as THREE.Vector3 | undefined;
@@ -295,12 +469,8 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
       if (next === kind) return;
       kind = next;
       show();
-      if (kind === 'dry' || kind === 'bare' || kind === 'lake') {
-        // A lake arrives on the bare earth of day one: that is the earth under it.
-        const look = groundLookOf(kind === 'lake' ? 'bare' : kind);
-        earthMaterial.color.set(look.far);
-        earthUniforms.uNear.value.set(look.near);
-      }
+      // A lake arrives on the bare earth of day one: that is the bed under it.
+      updateBed();
       reflectionIsStale = true;
     },
     setSpread(next) {
@@ -317,9 +487,33 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
       waterUniforms.uHorizonGlow?.value.set(look.horizon);
       waterUniforms.uGlitterColor?.value.set(look.glitter);
       if (waterUniforms.uMix !== undefined) waterUniforms.uMix.value = look.reflect;
+      bedSky = next;
+      updateBed();
       reflectionIsStale = true;
     },
+    setView(width, height) {
+      if (!(width > 0 && height > 0)) return;
+      view.width = width;
+      view.height = height;
+      updateBed();
+    },
+    setCamera(seen) {
+      seen.updateMatrixWorld();
+      const e = seen.matrixWorld.elements;
+      camera.right.set(e[0] ?? 1, e[2] ?? 0).normalize();
+      camera.away.set(-(e[8] ?? 0), -(e[10] ?? 1)).normalize();
+      // The horizon: where the water's plane melts into the sky, straight away from the viewer (the
+      // same point as `landingPoints`, seen by this camera).
+      const { from, to } = lake.fade.water;
+      const reach = (from + to) / 2;
+      const at = new THREE.Vector3(camera.away.x * reach, lake.waterY, camera.away.y * reach);
+      at.project(seen);
+      camera.horizonNdc = at.y;
+      updateBed();
+    },
     setSunPlace(place) {
+      bodyPlace = place;
+      updateBed();
       const value = waterUniforms.uSunPath?.value as THREE.Vector3 | undefined;
       // The interface draws the sun at a share of the screen's width; the water wants clip space.
       if (value !== undefined)
@@ -331,7 +525,6 @@ totalEmissiveRadiance += diffuseColor.rgb * mix(uGlow.x, uGlow.y, earthNear);`,
       const towards = azimuth + Math.PI / 4;
       const x = Math.sin(towards);
       const z = Math.cos(towards);
-      earthUniforms.uDir.value.set(x, z);
       waterUniforms.uDir?.value.set(x, z);
       reflectionIsStale = true;
     },

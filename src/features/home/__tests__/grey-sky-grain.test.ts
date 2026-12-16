@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 
-import { skyForAppearance, skyInDrought, skyStateAt } from '@/features/garden';
+import { mixHex, skyForAppearance, skyInDrought, skyStateAt } from '@/features/garden';
 import { buildSkyView } from '@/features/garden/garden3d/sky-three';
 import { droughtSkies, skyEnrichment } from '@/ui/sky-tokens';
 
@@ -56,5 +56,31 @@ describe('the grain of the grey sky', () => {
     view.setSky(skyStateAt(12.5));
     expect(strengthOf()).toBeCloseTo(skyEnrichment.grain.strength);
     view.dispose();
+  });
+});
+
+describe('the grey sky goes out with the night (D165, maquette « sol-nuit » validated on 15 December 2026)', () => {
+  it('greys the sky of the day whole, and leaves the night sky as it is', () => {
+    const noon = skyStateAt(12.5);
+    expect(skyInDrought(noon, 'light').top).toBe(droughtSkies.light.top);
+    const night = skyStateAt(21.5);
+    const dry = skyInDrought(night, 'dark');
+    // « Ton jardin se dessèche, la nuit » : le ciel bleu nuit de l'heure, et le lit du lac dessous.
+    expect([dry.top, dry.mid, dry.low, dry.haze]).toEqual([
+      night.top,
+      night.mid,
+      night.low,
+      night.haze,
+    ]);
+    expect(dry.hazeAlpha).toBe(night.hazeAlpha);
+  });
+
+  it('greys a dusk as much as the day is still in it: no jump at the turn of the night', () => {
+    const dusk = skyStateAt(18.8);
+    expect(dusk.night).toBeGreaterThan(0.2);
+    expect(dusk.night).toBeLessThan(0.8);
+    const dry = skyInDrought(dusk, 'dark');
+    expect(dry.top).toBe(mixHex(dusk.top, droughtSkies.dark.top, 1 - dusk.night));
+    expect(dry.low).toBe(mixHex(dusk.low, droughtSkies.dark.low, 1 - dusk.night));
   });
 });
