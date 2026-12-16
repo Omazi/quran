@@ -83,6 +83,14 @@ export interface RestWatchSources {
    * with what holds the rest back. None: never.
    */
   readonly waitingLookSteps?: number;
+  /**
+   * D166: the same line once this many milliseconds have passed since the watch began, on `now`,
+   * however few the looks were: on the check's simulator a frame of the garden holds the JS thread
+   * for seconds (it waits for the GL thread, `waitForPreviousFrame`), and the looks with it.
+   */
+  readonly waitingAfterMs?: number;
+  /** Milliseconds, for `waitingAfterMs`. */
+  readonly now?: () => number;
 }
 
 /** How many looks in a row must find the awaited state. */
@@ -97,6 +105,8 @@ export function createRestWatch({
   describeGround,
   describeAbsent,
   waitingLookSteps,
+  waitingAfterMs,
+  now,
 }: RestWatchSources): {
   /** Looks once; call it at a regular pace. */
   step(): void;
@@ -106,6 +116,10 @@ export function createRestWatch({
   let looks = 0;
   let steps = 0;
   let hasToldWaiting = false;
+  const startedAt = now?.() ?? 0;
+  const isLongInComing = () =>
+    (waitingLookSteps !== undefined && steps >= waitingLookSteps) ||
+    (waitingAfterMs !== undefined && now !== undefined && now() - startedAt >= waitingAfterMs);
 
   /** What holds the word back, for the line written while waiting. */
   const waitingFor = (view: GardenRest | undefined, isHomeCalm: (() => boolean) | undefined) => {
@@ -129,13 +143,7 @@ export function createRestWatch({
         view !== undefined &&
         isHomeCalm !== undefined &&
         (moment === null ? isHomeCalm() && view.isAtRest() : isHeld());
-      if (
-        !isThere &&
-        !hasToldWaiting &&
-        describeGround !== undefined &&
-        waitingLookSteps !== undefined &&
-        steps >= waitingLookSteps
-      ) {
+      if (!isThere && !hasToldWaiting && describeGround !== undefined && isLongInComing()) {
         hasToldWaiting = true;
         const ground =
           view === undefined ? (describeAbsent?.() ?? 'ground no-garden') : describeGround(view);

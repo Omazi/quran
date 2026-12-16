@@ -88,4 +88,41 @@ describe('the first frame hold of the hair’s guard', () => {
     time.advance(SETTLED);
     expect(hold(second, MEASURED)).toBe(false);
   });
+
+  it('says how long it held the first frame, for the line of the photograph (D166)', () => {
+    const time = clock();
+    const hold = createFirstFrameHold(SETTLED, time.now);
+    // Never asked: no GL context has wanted its first frame yet.
+    expect(hold.describe()).toBe('guard-held=- guard-contexts=0');
+    const context = {};
+    hold(context, UNMEASURED);
+    time.advance(1200);
+    hold(context, MEASURED);
+    time.advance(SETTLED - 1);
+    hold(context, MEASURED);
+    // Still holding: since when.
+    expect(hold.describe()).toBe(
+      `guard-held=no guard-holding=${1200 + SETTLED - 1}ms guard-contexts=1`,
+    );
+    time.advance(1);
+    hold(context, MEASURED);
+    // Let go: from its first ask to the frame let go, the room measured on the way.
+    expect(hold.describe()).toBe(`guard-held=${1200 + SETTLED}ms guard-contexts=1`);
+    time.advance(30_000);
+    hold(context, MEASURED);
+    expect(hold.describe()).toBe(`guard-held=${1200 + SETTLED}ms guard-contexts=1`);
+  });
+
+  it('tells of the last GL context, and how many there were', () => {
+    const time = clock();
+    const hold = createFirstFrameHold(SETTLED, time.now);
+    const first = {};
+    hold(first, MEASURED);
+    time.advance(SETTLED);
+    hold(first, MEASURED);
+    const second = {};
+    hold(second, MEASURED);
+    time.advance(700);
+    expect(hold.describe()).toBe('guard-held=no guard-holding=700ms guard-contexts=2');
+  });
 });

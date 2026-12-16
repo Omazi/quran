@@ -222,6 +222,36 @@ describe('the ground at the photograph (D153, D155)', () => {
     ]);
   });
 
+  it('counts its wait in time, not in looks: a JS thread held by the GL looks seldom (D166)', () => {
+    // On the simulator of ccb6f3b8 a frame of the mature garden waited about 7 s for the GL
+    // thread, the JS thread with it: the looks every 250 ms came every few seconds, and the
+    // line due after 280 looks never came before the check's 90 s (13 launches without a line).
+    let now = 1_000;
+    const events: string[] = [];
+    const watch = createRestWatch({
+      home: () => () => true,
+      garden: () => ({ isAtRest: () => false, settle: () => undefined }),
+      moment: null,
+      isHeld: () => false,
+      write: (line) => events.push(line),
+      describeGround: () => 'ground in-scene expected=lake frames=2',
+      waitingAfterMs: 60_000,
+      now: () => now,
+    });
+    watch.step();
+    now += 59_999;
+    watch.step();
+    expect(events).toEqual([]);
+    now += 1;
+    watch.step();
+    expect(events).toEqual([
+      'ground in-scene expected=lake frames=2 rest=not-yet home=calm garden=moving',
+    ]);
+    now += 60_000;
+    watch.step();
+    expect(events).toHaveLength(1);
+  });
+
   it('says what is missing when the screen has no garden or no home yet', () => {
     const events: string[] = [];
     const watch = createRestWatch({
