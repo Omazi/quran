@@ -11,7 +11,7 @@ screens are opened by launch arguments that only a build made for the check unde
 The 14 columns of `plan`: name (without .png), appearance, language, locale, screen, page, script,
 seed, seconds to wait, hour, signal, timeout, guard (D164: `hair` on the one launch of the hair's
 guard, `-` elsewhere), film (D156: `15x16` = one extra picture every 15 s, 16 of them, for the
-screens that carry a film; `15x8` for the hair's guard; `-` otherwise). An empty field is written
+screens that carry a film; `15x8` for the hair's guard; `15x4` for the flat bed, D165; `-` otherwise). An empty field is written
 `-`.
 """
 
@@ -236,6 +236,12 @@ LAKE_BED_SCREENS = [
     ("jardin-sec-coucher", "Jardin (accueil) en sécheresse, au coucher (ciel de 18 h 12)", "drought", "fr", "16:25"),
 ]
 LAKE_BED_GROUP = "Le lit du lac, le sol sans eau (D165)"
+# Le lit à plat (react-native-svg : motifs et masques) ne se voit qu'avant le jardin 3D, ce que les
+# photos prises au repos ne montrent jamais. Un écran du lit est donc filmé depuis son lancement,
+# BED_FILM[0] s × BED_FILM[1] : le jeune jardin à sec à l'aube (les rides de la terre nue, dans une
+# lumière qui les montre). Environ une minute de contrôle en plus.
+BED_FILM = (15, 4)  # (pas en secondes, nombre d'images)
+BED_FILM_SCREEN = "jeune-a-sec-aube"
 # ---- fin du bloc D165 -----------------------------------------------------------------------------
 
 # The moments photographed while they happen (D117), apart from the states at rest: the history
@@ -581,6 +587,7 @@ def build() -> list[Shot]:
                     seed=seed,
                     wait=5,
                     hour=hour,
+                    film=BED_FILM if slug == BED_FILM_SCREEN else None,
                 )
             )
 
@@ -665,7 +672,7 @@ FILM_GROUPS = {}
 for _shot in SHOTS:
     for _name, _label in _shot.film_frames():
         EXPECTED[_name] = f"{_label} ({_how(_shot.language, _shot.look)})"
-        FILM_GROUPS[_name] = _shot.group if _shot.guard else FILM_GROUP
+        FILM_GROUPS[_name] = FILM_GROUP if _shot.film == FILM and not _shot.guard else _shot.group
 # The screens of the app, without the guard's pictures (`garde-`) and the films' (`essai-`).
 APP_EXPECTED = {name: label for name, label in EXPECTED.items() if not name.startswith(("essai-", "garde-"))}
 

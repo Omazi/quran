@@ -135,23 +135,39 @@ class ListTest(unittest.TestCase):
         self.assertFalse([name for name in screens.APP_EXPECTED if name.startswith(("essai-", "garde-"))])
         self.assertEqual(len(screens.APP_EXPECTED), 128)
         self.assertEqual(len(screens.SHOTS), 128 + 1)
-        # The long film (16), the guard's picture and its film (1 + 8).
-        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 1 + 8)
+        # The long film (16), the film of the flat bed (D165: 4), the guard's picture and its film (1 + 8).
+        self.assertEqual(len(screens.EXPECTED) - len(screens.APP_EXPECTED), 16 + 4 + 1 + 8)
 
     def test_the_long_opening_film_is_the_first_filled_launch_only(self):
         # D156: the home garden of the first filled launch (cold), one picture every 15 s from 15 s
         # to 240 s after the launch. D157: the warm English one leaves the plan.
         rows = [line.split("\t") for line in screens.plan().splitlines()]
-        filmed = [row for row in rows if row[13] != "-" and not row[0].startswith("garde-")]
+        filmed = [row for row in rows if row[13] == "15x16"]
         self.assertEqual([row[0] for row in filmed], ["ecran-jardin-fr-clair"])
-        self.assertEqual({row[13] for row in filmed}, {"15x16"})
         expected = [f"essai-film-ecran-jardin-fr-clair-{seconds:03d}.png" for seconds in range(15, 241, 15)]
         self.assertEqual(len(expected), 16)
         for name in expected:
             self.assertIn(name, screens.EXPECTED)
-        self.assertEqual([name for name in screens.EXPECTED if name.startswith("essai-film-ecran-")], expected)
+        self.assertEqual(
+            [name for name in screens.EXPECTED if name.startswith("essai-film-ecran-jardin-fr-clair-")], expected
+        )
         self.assertIn("Film de l'ouverture : Jardin (accueil), à 45 s", screens.EXPECTED["essai-film-ecran-jardin-fr-clair-045.png"])
         self.assertEqual({screens.FILM_GROUPS[name] for name in expected}, {"Le film de l'ouverture du jardin (D156)"})
+
+    def test_films_the_flat_bed_before_the_3d_once(self):
+        # D165: the flat bed (react-native-svg: patterns, masks) is only seen before the 3D garden,
+        # which the photographs taken at rest never show. One screen of the lake's bed is filmed from
+        # its launch, one picture every 15 s, four of them: the young garden left dry, at dawn (the
+        # ripples of the bare bed in a light that shows them).
+        rows = [line.split("\t") for line in screens.plan().splitlines()]
+        filmed = [row for row in rows if row[13] not in ("-", "15x16") and not row[0].startswith("garde-")]
+        self.assertEqual([(row[0], row[13]) for row in filmed], [("ecran-jeune-a-sec-aube-fr-clair", "15x4")])
+        expected = [f"essai-film-ecran-jeune-a-sec-aube-fr-clair-{seconds:03d}.png" for seconds in (15, 30, 45, 60)]
+        self.assertEqual(
+            [name for name in screens.EXPECTED if name.startswith("essai-film-ecran-jeune-")], expected
+        )
+        for name in expected:
+            self.assertEqual(screens.FILM_GROUPS[name].split(" (")[0], screens.LAKE_BED_GROUP.split(" (")[0])
         self.assertNotIn("essai-film-ecran-jardin-en-clair-240.png", screens.EXPECTED)
 
     def test_every_moment_of_the_first_day_is_photographed_in_french_and_arabic(self):
@@ -637,10 +653,11 @@ class PublishTest(unittest.TestCase):
     def test_the_total_allowed_holds_every_listed_picture(self):
         # D157: 291 pictures listed; D161: 264; D162: 266 (the friend's garden turned, light and
         # dark); D164: 149 (the 14 launches of the hair trial leave, one guard launch and its film
-        # of 8 stay); D165: 153 (four screens of the lake's bed). Even if the films were not halved
+        # of 8 stay); D165: 157 (four screens of the lake's bed, and the film of its flat bed, 4). Even if
+        # the films were not halved
         # (`sips` failing in silence), at about 2 MB each (the size the cap was set from) none would
         # be refused for the total.
-        self.assertEqual(len(screens.EXPECTED), 153)
+        self.assertEqual(len(screens.EXPECTED), 157)
         self.assertGreaterEqual(publish.MAX_TOTAL_BYTES, len(screens.EXPECTED) * 2 * 1024 * 1024)
 
     def test_keeps_a_halved_picture_of_a_film(self):
